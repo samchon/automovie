@@ -67,7 +67,7 @@ export function prepareHumanTimedInfluence<Instant extends string>(
     8 * Number.EPSILON * Math.max(1, window, Math.abs(start), Math.abs(end));
   function check(axis: "fall" | "rise", ramp: number, room: number): number {
     if (ramp > room && ramp - room <= slack) return room;
-    if (ramp < 0 || ramp > room)
+    if (!(ramp >= 0 && ramp <= room))
       report({
         kind: "parameter",
         axis,
@@ -85,11 +85,11 @@ export function prepareHumanTimedInfluence<Instant extends string>(
   }
   if (window > 0) {
     fall = check("fall", fall, window);
-    if (fall >= 0 && fall <= window) rise = check("rise", rise, window - fall);
-    else if (rise < 0 || rise > window) check("rise", rise, window);
+    rise =
+      check("rise", rise, fall >= 0 && fall <= window ? window - fall : window);
   }
   const peak: number = spec.peak ?? 1;
-  if (peak < 0 || peak > 1)
+  if (!(peak >= 0 && peak <= 1))
     report({
       kind: "parameter",
       axis: "peak",

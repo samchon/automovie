@@ -9,7 +9,11 @@ export function reportMotionFindings(
   let success: boolean = true;
   for (const error of errors) {
     const root: IAutoMovieMotionError.IDroppedAction = error.causedBy ?? error;
-    const key: string = JSON.stringify([root.performer, root.act, root.instance]);
+    const key: string = JSON.stringify([
+      root.performer,
+      root.act,
+      root.instance,
+    ]);
     const group: IAutoMovieMotionError[] | undefined = findings.get(key);
     if (group === undefined) findings.set(key, [error]);
     else group.push(error);
@@ -17,9 +21,14 @@ export function reportMotionFindings(
   }
   for (const [key, group] of findings) {
     write(`motion ${key}`);
-    for (const error of group.sort((a: IAutoMovieMotionError, b: IAutoMovieMotionError): number =>
+    for (const error of group.sort((
+      a: IAutoMovieMotionError,
+      b: IAutoMovieMotionError,
+    ): number =>
       Number(a.causedBy !== undefined) - Number(b.causedBy !== undefined))) {
-      write(`  ${error.causedBy === undefined ? "root" : "cascade"} ${error.severity} ${error.performer} ${error.act} #${error.instance} ${error.path} ${error.reason} ${error.fix}`);
+      write(
+        `  ${error.causedBy === undefined ? "root" : "cascade"} ${error.severity} ${error.performer} ${error.act} #${error.instance} ${error.path} ${error.reason} ${error.fix}`,
+      );
     }
   }
   return success;

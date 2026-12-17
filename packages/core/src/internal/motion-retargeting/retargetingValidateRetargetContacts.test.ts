@@ -4,6 +4,14 @@ import { AutoMovieCoreViolationCollector } from "../validation-diagnostics/AutoM
 import { retargetingValidateRetargetContacts } from "./retargetingValidateRetargetContacts";
 
 describe("retargetingValidateRetargetContacts", () => {
+  test("rejects invalid inferred speeds and skips unused speed for authored holds", (): void => {
+    const collector: AutoMovieCoreViolationCollector = new AutoMovieCoreViolationCollector();
+    for (const plantSpeed of [-1, Infinity, NaN])
+      retargetingValidateRetargetContacts({ plantSpeed }, 1, collector);
+    retargetingValidateRetargetContacts({ plantSpeed: NaN, plants: [] }, 1, collector);
+    assert.equal(collector.items.length, 3);
+    for (const item of collector.items) assert.equal(item.path, "$input.contacts.plantSpeed");
+  });
   test("ignores an absent or disabled policy", () => {
     const collector = new AutoMovieCoreViolationCollector();
     retargetingValidateRetargetContacts(undefined, 1, collector);

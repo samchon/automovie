@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalStanceDemand } from "../../internal/physical-stance/preparePhysicalStanceDemand";
-import type { AutoMovieCorePhysicalIcpController } from "../solver/AutoMovieCorePhysicalIcpController";
 import type { AutoMovieCorePhysicalStancePressure } from "../contact/AutoMovieCorePhysicalStancePressure";
+import type { AutoMovieCorePhysicalIcpController } from "../solver/AutoMovieCorePhysicalIcpController";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 
 /**

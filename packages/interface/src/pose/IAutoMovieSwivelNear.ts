@@ -19,6 +19,8 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
    * and positive. This sets the ideal contraction's target width; binary64
    * probes can coincide before a smaller width is representable. An arbitrary
    * score has no global objective-error or global-minimum bound.
+   *
+   * @exclusiveMinimum 0
    */
   tolerance: number;
 
@@ -29,6 +31,9 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
    * frame, so the swivel's speed stays bounded by one step a frame however many
    * frames one fit spans. Absent, one: a fit continued from the frame just
    * before.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
   steps?: number;
 

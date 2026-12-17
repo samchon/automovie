@@ -1,13 +1,13 @@
 import type { IAutoMovieError } from "../../errors/IAutoMovieError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieScheduleError } from "../../errors/IAutoMovieScheduleError";
+import type { IAutoMovieScheduleSite } from "../target/IAutoMovieScheduleSite";
 import type { IAutoMovieIntent } from "./IAutoMovieIntent";
 import type { IAutoMovieIntentTiming } from "./IAutoMovieIntentTiming";
 import type { IAutoMovieScheduleAlignment } from "./IAutoMovieScheduleAlignment";
 import type { IAutoMovieScheduleContext } from "./IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
 import type { IAutoMovieScheduleEntry } from "./IAutoMovieScheduleEntry";
-import type { IAutoMovieScheduleSite } from "../target/IAutoMovieScheduleSite";
 
 /** The production's pure laws. */
 export interface IAutoMovieScheduleLaws {

@@ -9,7 +9,9 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 /**
  * The inverse of a unit-scale frame.
  */
-export function invertCostumeArmour(frame: IAutoMovieTransform): IAutoMovieTransform {
+export function invertCostumeArmour(
+  frame: IAutoMovieTransform,
+): IAutoMovieTransform {
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
     frame.rotation,
   );

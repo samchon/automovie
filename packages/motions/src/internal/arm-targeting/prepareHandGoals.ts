@@ -35,7 +35,9 @@ export function prepareHandGoals(
   );
   const goals: readonly ReturnType<typeof prepareHumanArmTargetGoal>[] =
     sides.map(
-      (side: AutoMovieHumanSide): ReturnType<typeof prepareHumanArmTargetGoal> =>
+      (
+        side: AutoMovieHumanSide,
+      ): ReturnType<typeof prepareHumanArmTargetGoal> =>
         prepareHumanArmTargetGoal(body, side),
     );
   return (

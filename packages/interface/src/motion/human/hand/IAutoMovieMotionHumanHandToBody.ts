@@ -1,11 +1,11 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanArmPhrase } from "../body/IAutoMovieMotionHumanArmPhrase";
+import type { IAutoMovieMotionHumanHeldUse } from "../templates/interaction/IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanHandToFace } from "./IAutoMovieMotionHumanHandToFace";
 import type { IAutoMovieMotionHumanHandToFaceRows } from "./IAutoMovieMotionHumanHandToFaceRows";
-import type { IAutoMovieMotionHumanHeldUse } from "../templates/interaction/IAutoMovieMotionHumanHeldUse";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 
 /**
  * Inputs, choices and presets for hand-to-body actions.

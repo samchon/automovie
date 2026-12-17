@@ -146,7 +146,12 @@ export function measureSceneCollision(
           ...pair,
           seconds: props.seconds,
           basis,
-          status: classifySceneContact(basis, -contact.separation, margin, allowance),
+          status: classifySceneContact(
+            basis,
+            -contact.separation,
+            margin,
+            allowance,
+          ),
           separation: contact.separation,
           point: { ...contact.point },
           allowance,

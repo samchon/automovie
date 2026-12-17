@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 
 /** Locate the admitted shifted grip on the prop's rigid geometry. */
 export function prepareHumanRegripShift(

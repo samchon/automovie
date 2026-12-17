@@ -256,7 +256,9 @@ export function edgeRescueRescuer(
     );
   }
   const stances: IAutoMovieMotionHumanSupport.IStance[] = placed.map(
-    ({ contacts, ...stance }: IPlacedStance): IAutoMovieMotionHumanSupport.IStance => ({
+    (
+      { contacts, ...stance }: IPlacedStance,
+    ): IAutoMovieMotionHumanSupport.IStance => ({
       ...stance,
       contacts: contacts.map((place: IPlace) => place.contact),
     }),

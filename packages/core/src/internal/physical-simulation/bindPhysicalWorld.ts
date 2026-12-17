@@ -8,10 +8,10 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
-import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
@@ -281,7 +281,8 @@ export function bindPhysicalWorld(
         for (const bone of limb.chain) {
           const segment: number = places.get(bone)!;
           if ((carriers[segment] ?? -1) >= 0)
-            for (const descendant of descendants[segment]!) selected.add(descendant);
+            for (const descendant of descendants[segment]!)
+              selected.add(descendant);
         }
       }
       return [...selected];

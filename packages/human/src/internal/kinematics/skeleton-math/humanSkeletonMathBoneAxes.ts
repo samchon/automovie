@@ -62,7 +62,8 @@ export function humanSkeletonMathBoneAxes(
   // Midline column and pelvis: flex forward, bend right, turn the face left.
   if (["hips", "spine", "chest", "neck", "atlas", "head"].includes(bone))
     return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, -1), -1);
-  if (bone === "jaw") return toward(AutoMovieCoreSolidVector.scale(UP, -1), LEFT, 1);
+  if (bone === "jaw")
+    return toward(AutoMovieCoreSolidVector.scale(UP, -1), LEFT, 1);
   // A side's axes are the left's reflected as axial vectors (-M a for the
   // mirror M across the median plane), so a twist's sign flips with the side
   // and a pose and its side-swapped mirror move the skin as mirror images.
@@ -81,7 +82,8 @@ export function humanSkeletonMathBoneAxes(
   if (bone.endsWith("Shoulder")) return toward(FORWARD, UP, s);
   if (bone.endsWith("UpperArm") || bone.endsWith("UpperLeg"))
     return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, s), s);
-  if (bone.endsWith("LowerArm")) return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, s), -s);
+  if (bone.endsWith("LowerArm"))
+    return toward(FORWARD, AutoMovieCoreSolidVector.scale(LEFT, s), -s);
   if (bone.endsWith("LowerLeg"))
     return toward(AutoMovieCoreSolidVector.scale(FORWARD, -1), AutoMovieCoreSolidVector.scale(LEFT, s), s);
   if (

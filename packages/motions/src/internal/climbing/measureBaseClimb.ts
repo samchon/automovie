@@ -12,7 +12,8 @@ export function measureBaseClimb(
   props: IAutoMovieMotionHumanBase.IMeasureClimb,
 ): IAutoMovieMotionHumanBase.IClimbMeasure {
   const prepared = prepareBaseClimbCourse(context, props, 0);
-  if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+  if (!prepared.success && prepared.value === null)
+    return { ...prepared, value: null };
   const plan = prepared.value!;
   return {
     ...prepared,

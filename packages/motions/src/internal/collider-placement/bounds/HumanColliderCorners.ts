@@ -14,7 +14,8 @@ import type {
 export function HumanColliderCorners(
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] {
-  if (shape.kind === "hull") return AutoMovieCorePhysics.physicalShapeHull(shape).vertices;
+  if (shape.kind === "hull")
+    return AutoMovieCorePhysics.physicalShapeHull(shape).vertices;
   if (shape.kind === "box") {
     const h: IAutoMovieVector3 = shape.halfExtents;
     return [-1, 1].flatMap((x: number): IAutoMovieVector3[] =>

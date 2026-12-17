@@ -39,7 +39,8 @@ export function preparePlanarSupportBounds(
   const firstSpans: AutoMovieCorePlanarSupport.IBounds[] = upper.type === "capsule" && -upper.radius < floorLimit
     ? []
     : headings(first, -(floorLimit + firstEndRadius) / upper.length);
-  const secondEndMinimum: number = floorLimit + (lower.type === "capsule" ? lower.radius : 0);
+  const secondEndMinimum: number = floorLimit +
+    (lower.type === "capsule" ? lower.radius : 0);
   const reach: IPlanarSupportProximalReach[] = [];
   for (const span of firstSpans) {
     const firstY: AutoMovieCorePlanarSupport.IBounds = multiply(
@@ -92,7 +93,10 @@ export function preparePlanarSupportBounds(
       y3,
       multiply(boundPlanarSupportCosine(third), middle.length),
     );
-    if (Math.min(y2.maximum, y3.maximum) - radial(middle, thirdSine).minimum < floor - roundoff)
+    if (
+      Math.min(y2.maximum, y3.maximum) - radial(middle, thirdSine).minimum <
+      floor - roundoff
+    )
       return false;
     const z2: AutoMovieCorePlanarSupport.IBounds = add(
       add(z4, multiply(fourthSine, -terminal.length)),
@@ -117,7 +121,9 @@ export function preparePlanarSupportBounds(
     );
   };
 
-  function widened(bounds: AutoMovieCorePlanarSupport.IBounds): AutoMovieCorePlanarSupport.IBounds {
+  function widened(
+    bounds: AutoMovieCorePlanarSupport.IBounds,
+  ): AutoMovieCorePlanarSupport.IBounds {
     return {
       minimum: bounds.minimum - angleRoundoff,
       maximum: bounds.maximum + angleRoundoff,
@@ -133,7 +139,8 @@ export function preparePlanarSupportBounds(
     const arc: number = Math.max(0, Math.acos(maximumCosine) - angleRoundoff);
     if (!(arc > 0)) return [bounds];
     const original: number = Math.floor((bounds.minimum - arc) / fullTurn);
-    const windows: number = Math.ceil((bounds.maximum - bounds.minimum) / fullTurn) + 2;
+    const windows: number = Math.ceil((bounds.maximum - bounds.minimum) / fullTurn) +
+      2;
     const spans: AutoMovieCorePlanarSupport.IBounds[] = [];
     for (let offset: number = 0; offset < windows; offset++) {
       const revolution: number = (original + offset) * fullTurn;
@@ -147,7 +154,9 @@ export function preparePlanarSupportBounds(
     return spans;
   }
 
-  function sine(bounds: AutoMovieCorePlanarSupport.IBounds): AutoMovieCorePlanarSupport.IBounds {
+  function sine(
+    bounds: AutoMovieCorePlanarSupport.IBounds,
+  ): AutoMovieCorePlanarSupport.IBounds {
     return boundPlanarSupportCosine(bounds, -Math.PI / 2);
   }
 
@@ -170,7 +179,9 @@ export function preparePlanarSupportBounds(
     return { minimum: Math.min(a, b), maximum: Math.max(a, b) };
   }
 
-  function magnitude(bounds: AutoMovieCorePlanarSupport.IBounds): AutoMovieCorePlanarSupport.IBounds {
+  function magnitude(
+    bounds: AutoMovieCorePlanarSupport.IBounds,
+  ): AutoMovieCorePlanarSupport.IBounds {
     const a: number = Math.abs(bounds.minimum);
     const b: number = Math.abs(bounds.maximum);
     return {

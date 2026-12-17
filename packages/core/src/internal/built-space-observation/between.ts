@@ -4,7 +4,11 @@ import type { ILinear } from "./ILinear";
 /**
  * The parameters where a linear quantity lies between two bounds.
  */
-export function between(value: ILinear, lo: number, hi: number): IInterval | null {
+export function between(
+  value: ILinear,
+  lo: number,
+  hi: number,
+): IInterval | null {
   if (value.rate === 0)
     return value.start >= lo && value.start <= hi
       ? { lo: -Infinity, hi: Infinity }

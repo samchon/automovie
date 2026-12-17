@@ -2,25 +2,22 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanPose,
-} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import type { CollapseInstant } from "./CollapseInstant";
 import { FOLD } from "./FOLD";
 
 /**
  * An in-place collapse's fold: the entry, the knees' landing and the rest
- * over them, keyed on the floor with the pelvis over where it stood.
+ * over them, keyed on the floor with the pelvis over where it stood: the
+ * keys to bind on the action clock.
  */
 export function folded(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
-  phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
-): ReturnType<typeof AutoMovieMotionHumanPose.keys<CollapseInstant>> {
+): IAutoMovieMotionHumanPartPoseKeys<CollapseInstant>["props"] {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   function key(
     at: "knees" | "hands" | "down",
@@ -44,8 +41,7 @@ export function folded(
       },
     };
   }
-  return AutoMovieMotionHumanPose.keys(context, {
-    phases,
+  return {
     keys: [
       { time: "sag", posture: { ...entry, limbs: {} } },
       // The knees land and stop before the trunk settles over them.
@@ -55,5 +51,5 @@ export function folded(
     ],
     support: { type: "surface", under: entry.root },
     pivot: "hips",
-  });
+  };
 }

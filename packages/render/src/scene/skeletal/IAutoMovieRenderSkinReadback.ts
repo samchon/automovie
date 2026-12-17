@@ -15,7 +15,11 @@ export interface IAutoMovieRenderSkinReadback {
    */
   read(
     renderer: THREE.WebGLRenderer,
-    visit: (part: string, mesh: THREE.SkinnedMesh, positions: Float32Array) => void,
+    visit: (
+      part: string,
+      mesh: THREE.SkinnedMesh,
+      positions: Float32Array,
+    ) => void,
   ): void;
 
   /**
@@ -31,7 +35,11 @@ export interface IAutoMovieRenderSkinReadback {
    */
   readNormals(
     renderer: THREE.WebGLRenderer,
-    visit: (part: string, mesh: THREE.SkinnedMesh, normals: Float32Array) => void,
+    visit: (
+      part: string,
+      mesh: THREE.SkinnedMesh,
+      normals: Float32Array,
+    ) => void,
   ): void;
 
   /** Release inspection resources. The model and renderer remain usable. */

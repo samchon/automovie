@@ -53,7 +53,10 @@ export function buildHumanNeckSource(
     );
   }
 
-  function regressionSize(s: IAutoMovieHumanNeckPrior.ISize, k: number): number {
+  function regressionSize(
+    s: IAutoMovieHumanNeckPrior.ISize,
+    k: number,
+  ): number {
     return (
       scale *
       Math.exp(s.level[k]! + s.sex[k]! * inputs.sex + s.gain[k]! * logTapeAt(k))

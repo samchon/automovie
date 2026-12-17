@@ -10,6 +10,8 @@ export interface IArchetypeBuilderTypesOptions {
   /**
    * The part's flat colour as an sRGB swatch `#rrggbb`; a mid grey when
    * absent.
+   *
+   * @pattern ^#[0-9A-Fa-f]{6}$
    */
   color?: string;
 

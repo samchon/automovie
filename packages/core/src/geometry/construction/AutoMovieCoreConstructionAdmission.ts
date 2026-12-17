@@ -20,7 +20,8 @@ export namespace AutoMovieCoreConstructionAdmission {
    * Admit a tree.
    *
    * @param root The tree's root node.
-   * @returns The original premise that refused the tree, when one fails.
+   * @returns Independent subtree failures in declaration order. A failed
+   *   subtree suppresses checks that require its published faces.
    */
   export function admit(
     root: IAutoMovieConstructionNode,

@@ -41,7 +41,10 @@ export namespace AutoMovieHumanMaterialPath {
    * @param axis The person's path in its own stations, mm of arclength for a jointed path.
    * @param map The material map from the reference's stations to the person's, with its first two derivatives.
    */
-  export function create(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
+  export function create(
+    axis: IAutoMovieViewAxis.IAxis,
+    map: AutoMovieHumanPathRuns.IMap,
+  ): IAutoMovieViewAxis.IAxis {
     return humanMaterialPathCreate(axis, map);
   }
 

@@ -15,6 +15,10 @@
  *
  * Only the returned string survives; source bytes remain borrowed.
  */
-export function ascii(bytes: Uint8Array, offset: number, length: number): string {
+export function ascii(
+  bytes: Uint8Array,
+  offset: number,
+  length: number,
+): string {
   return String.fromCharCode(...bytes.subarray(offset, offset + length));
 }

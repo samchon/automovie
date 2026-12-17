@@ -26,6 +26,8 @@ export interface IHumanNativeSkeletonRest {
    * Every segment's rest frame in the figure frame by segment name:
    * forward kinematics `A_child = A_parent R`, `o_child = o_parent +
    * A_parent offset` over the admitted chain at the reference rotations.
+   * When a wall reference is supplied the final eye and ear origins include
+   * their soft-tissue displacements. The chain itself retains the bone offsets.
    */
   frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 }

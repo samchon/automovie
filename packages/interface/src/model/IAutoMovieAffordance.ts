@@ -35,6 +35,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * Stack-top support points in the affordance-local XZ plane: at least three
    * noncollinear finite points; `y` is ignored. `propSupportFace` takes their
    * convex hull. Other kinds require `null`. No toppling judgment is wired.
+   *
+   * @minItems 3
    */
   extent: IAutoMovieVector3[] | null;
 
@@ -135,6 +137,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * metres; `y` ignored. A simple polygon of at least three points within the
    * `width` by `depth` rectangle; surface graphics are clipped to it. Absent,
    * the outline is the whole rectangle. Other kinds leave it absent.
+   *
+   * @minItems 3
    */
   outline?: IAutoMovieVector3[];
 
@@ -160,6 +164,8 @@ export interface IAutoMovieAffordance<Id extends string = string> {
    * Most weight a `bar`, `ledge`, `seat` or `surface` bears at its frame before
    * failing, in newtons, positive; absent, the contact bears any load. A
    * support law refuses a stance that exceeds it.
+   *
+   * @exclusiveMinimum 0
    */
   load?: number;
 

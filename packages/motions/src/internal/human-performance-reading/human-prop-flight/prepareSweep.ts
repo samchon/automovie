@@ -43,7 +43,8 @@ export function prepareSweep(
   ): IAutoMovieResult<readonly IAutoMovieMotionHumanPropFlight.IFlight[], IAutoMovieMotionError> => {
     // A launch reading its own prop while its flights are swept sees the
     // flights before it.
-    if (state.flying !== undefined) return { success: true, value: state.flying };
+    if (state.flying !== undefined)
+      return { success: true, value: state.flying };
     const { launches, filmEnd }: ILaunches = collectLaunches(
       self,
       subject,

@@ -31,6 +31,9 @@ export function createFormationRepresentations(
     IFormationTierRepresentation
   >();
   const errors: IAutoMovieConstraintError[] = [];
+  // Tiers naming the same supplied model share one flattened, baked and bound
+  // representation; identity, not the model ID, proves the same source.
+  const prepared: Map<IAutoMovieModel, IFormationTierRepresentation> = new Map();
   try {
     for (const [index, lod] of input.formation.lod.entries()) {
       const model: IAutoMovieModel | undefined = input.models.get(
@@ -49,6 +52,13 @@ export function createFormationRepresentations(
         });
         continue;
       }
+      const reused: IFormationTierRepresentation | undefined = prepared.get(
+        model,
+      );
+      if (reused !== undefined) {
+        representations.set(lod.tier, reused);
+        continue;
+      }
       const flattened: ReturnType<typeof flattenInstancedModel> =
         flattenInstancedModel(
           model,
@@ -65,6 +75,7 @@ export function createFormationRepresentations(
         shadows: null,
       };
       representations.set(lod.tier, tier);
+      if (flattened.success) prepared.set(model, tier);
       if (cycle !== null)
         tier.shadows =
           createFormationCycleShadowMaterials(

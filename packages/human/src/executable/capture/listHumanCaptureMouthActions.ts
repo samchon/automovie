@@ -20,7 +20,10 @@ export function listHumanCaptureMouthActions(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "jaw" | "tongueMotions">,
 ): IHumanCaptureAction[] {
   const skeleton: string = prepared.skeleton.id;
-  function jaw(name: string, request: IAutoMovieHumanJawPose): IHumanCaptureAction {
+  function jaw(
+    name: string,
+    request: IAutoMovieHumanJawPose,
+  ): IHumanCaptureAction {
     const motion: IAutoMovieHumanJawArticulation =
       AutoMovieHumanJawPose.read(prepared, request);
     return {
@@ -63,14 +66,26 @@ export function listHumanCaptureMouthActions(
       },
     };
   }
+  // Keep the historical comparison poses for unregistered captures.
+  // Registered samples measure travel from the same neutral origin as poses.
+  const metric: IAutoMovieHumanPreparedSkin["jaw"] = prepared.jaw;
+  const registered: boolean = metric.type === "central-edge-ruler-v2";
+  const openings: number[] = [0];
+  if (metric.type === "central-edge-ruler-v2") {
+    for (const fraction of [0.25, 0.5, 0.75, 1])
+      openings.push(metric.travel * fraction);
+  } else openings.push(13.2, 26.5, 39.7, 52.9);
+  const protrusion: number = registered ? metric.protrusion : 8.5;
+  const left: number = metric.type === "chord" ? 10.35 : metric.left;
+  const right: number = metric.type === "chord" ? 10.35 : metric.right;
   return [
-    ...[0, 13.2, 26.5, 39.7, 52.9].map(
+    ...openings.map(
       (opening: number): IHumanCaptureAction =>
         jaw(`opening ${opening} mm`, { opening }),
     ),
-    jaw("protrusion 8.5 mm", { protrusion: 8.5 }),
-    jaw("left 10.35 mm", { lateralExcursion: 10.35 }),
-    jaw("right 10.35 mm", { lateralExcursion: -10.35 }),
+    ...(protrusion ? [jaw(`protrusion ${protrusion} mm`, { protrusion })] : []),
+    ...(left ? [jaw(`left ${left} mm`, { lateralExcursion: left })] : []),
+    ...(right ? [jaw(`right ${right} mm`, { lateralExcursion: -right })] : []),
     ...listHumanCaptureTongueActions(prepared),
     seal(0.5, 0.5),
     seal(1, 0.5),

@@ -10,7 +10,11 @@
  * 6(8):e04713, Table 2, goniometry).
  */
 export interface IAutoMovieFlexedCeiling {
-  /** The flexion at which the ceiling reaches `max`, degrees, above zero. */
+  /**
+   * The flexion at which the ceiling reaches `max`, degrees, above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   flexion: number;
 
   /**

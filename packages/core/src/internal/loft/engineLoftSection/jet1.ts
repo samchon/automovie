@@ -33,7 +33,11 @@ export function jet1(
   null
 > {
   if (!present(chain)) return { success: true, value: null };
-  const admitted: ReturnType<typeof owner> = owner(chain, station, admittedBracket);
+  const admitted: ReturnType<typeof owner> = owner(
+    chain,
+    station,
+    admittedBracket,
+  );
   if (!admitted.success) return admitted;
   const selected: Owner | null = admitted.value;
   if (selected === null) return { success: true, value: null };

@@ -31,7 +31,9 @@ export function humanHandHeelPrepareHeel(
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const span: number = prior.branch - prior.crease;
   const phase: number = humanHandFormOmega();
-  return (a: number): Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> => {
+  return (
+    a: number,
+  ): Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> => {
     const anchor: AutoMovieVector3Tuple = input.map([a, 0, 0]);
     const closing: number = smooth(
       (a - prior.branch + prior.thenar.reach) / prior.thenar.reach,

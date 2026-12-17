@@ -112,7 +112,10 @@ export interface IQuadrupedEquipmentPlan {
   ): boolean;
 
   /** Admit all three authored U dimensions before planning either assembly. */
-  admitHook(name: string, hook: AutoMovieArchetypeQuadrupedEquipment.IHook): void;
+  admitHook(
+    name: string,
+    hook: AutoMovieArchetypeQuadrupedEquipment.IHook,
+  ): void;
 
   /** Check independent fields before the assembly uses them. */
   admitFields(check: () => void): boolean;

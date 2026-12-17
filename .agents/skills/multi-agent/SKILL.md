@@ -1,25 +1,24 @@
 ---
 name: multi-agent
-description: Guides supervisors, workers and auditors on authorized teams.
+description: Coordinates supervisors, workers, auditors, advisers and reviewers.
 ---
 
 # Multi-agent
 
-Before work, read and follow project and folder instructions, [Development](../development/SKILL.md) and every applicable page in full, even if omitted from the brief. Obey direct and relayed user orders verbatim.
+Follow the user's current instructions, including those relayed by the supervisor. Read the project and folder instructions, [development rules](../development/SKILL.md) and applicable skills even if the brief omits them.
 
-Follow the [workflow](../development/workflow.md) across the mission. Continue current work while commands, CI, replies or other sessions are pending.
+Delegate a complete outcome with the authority and information to deliver it. User orders, briefs, applicable instructions and the methods they prescribe bind every agent. The owner decides only what they leave open and never departs from them on its own judgment.
 
-Decide within scope using skills and established practice. Ask the user only about reserved decisions. Never delay or sequence another agent's work, commits or pushes. The only approval between agents is [permission to stop](worker.md#reports).
+Implement a prescribed method first and verify the whole affected scope under its original conditions in one [workflow](../development/workflow.md) round. Never bypass it before that round. If the round disproves the method, change only the disproved premise. Record the contrary result and its rationale, then verify the whole affected scope again under the same conditions.
 
-Contact active owners directly. Route inactive or unreachable owners through the supervisor.
+Workers, auditors, advisers and reviewers carry their assignments through the workflow to completion without pausing for approval. Within the assignment, only [stopping](worker.md#stopping) requires supervisor approval. Actions the user reserves, such as delegating, pushing or destructive changes, still require the user's authorization.
 
-Immediately warn whoever introduced a type error. Group diagnostics by cause with check, code, message and file location. Unaffected agents continue.
-
-| Read | To |
+| Role | Read |
 | --- | --- |
-| [Supervisor](supervisor.md) | Assign work, verify results and push shared branches |
-| [Worker](worker.md) | Deliver and report |
-| [Audits](audits.md) | Inspect and warn |
-| [Continuing](continuing.md) | Resume Claude Code after context exhaustion |
+| Supervisor | [Assign work and verify delivery](supervisor.md) |
+| Worker | [Deliver an outcome](worker.md) |
+| Auditor | [Check the team's work](auditor.md) |
+| Adviser | [Investigate stalled work](advice.md) |
+| Reviewer | [Challenge the implementation](critique.md) |
 
-Follow [shared skill rules](../prompting/structure.md#shared-skills) when editing.
+Apply the [shared skill rules](../prompting/structure.md#shared-skills) when editing this skill.

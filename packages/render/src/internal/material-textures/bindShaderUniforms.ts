@@ -9,5 +9,7 @@ export function bindShaderUniforms(
 ): string[] {
   const existing: Set<string> = new Set(Object.keys(shader.uniforms));
   applyRenderShaderPatches(patches, shader);
-  return Object.keys(shader.uniforms).filter((name: string): boolean => !existing.has(name));
+  return Object.keys(shader.uniforms).filter(
+    (name: string): boolean => !existing.has(name),
+  );
 }

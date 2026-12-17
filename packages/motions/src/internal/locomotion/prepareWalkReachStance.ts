@@ -264,7 +264,8 @@ export function prepareWalkReachStance(
             const asked: number | undefined =
               degrees === pitch ? room() : undefined;
             // Both outcomes of the plantar test admit the asked pitch here.
-            if (asked !== undefined && asked >= WALK_REACH_STANCE_EASE) return asked;
+            if (asked !== undefined && asked >= WALK_REACH_STANCE_EASE)
+              return asked;
             return degrees + lean!(h, ankle) + WALK_LEG_PLANTAR > WALK_LEG_ANKLE
               ? (asked ?? room())
               : Infinity;
@@ -321,7 +322,9 @@ export function prepareWalkReachStance(
       );
       const down: number = h.y - placement.ankle.y;
       const excess: number =
-        (Math.atan2(Math.abs(aside), down) * 180) / Math.PI - WALK_REACH_STANCE_SIDE;
+        (Math.atan2(Math.abs(aside), down) *
+          180) / Math.PI -
+          WALK_REACH_STANCE_SIDE;
       let bearing: IAutoMovieVector3 = held;
       if (down > 0 && excess > 0) {
         // The border it rolls about is the sole point nearest the hip of those

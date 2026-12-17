@@ -1,0 +1,349 @@
+import assert from "node:assert/strict";
+import { type GLTF, GLTFLoader } from "#three-addon/loaders/GLTFLoader";
+import { AutoMovieCoreResolve } from "@automovie/core";
+import { AutoMovieExport } from "@automovie/exchange";
+import type {
+  IAutoMovieClip,
+  IAutoMovieExportAdmission,
+  IAutoMovieExportError,
+  IAutoMovieExportFile,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportProduction,
+  IAutoMovieExportScene,
+  IAutoMovieExportSource,
+  IAutoMovieLight,
+  IAutoMovieLightBase,
+  IAutoMovieScene,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+import * as THREE from "three";
+import { describe, test } from "vitest";
+
+import { AutoMovieRenderExport } from "../../delivery";
+
+const request: IAutoMovieExportScene = {
+  type: "scene", scene: "stage", aspectRatio: 2, evaluation: { type: "rest" }, revision: "r1",
+  target: {
+    format: "glb", recipient: "Three 0.187", extensions: ["KHR_lights_punctual"],
+    influences: 4, spotPenumbra: 0.25,
+  },
+  required: ["camera", "light"], budgets: [],
+  allow: [{ source: null, feature: "light", loss: "approximated" }],
+  limits: { captureBytes: 1024, outputBytes: 65536, samples: 1 },
+};
+
+function stage(): IAutoMovieScene {
+  const transform: IAutoMovieTransform = {
+    translation: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  const light: IAutoMovieLightBase = {
+    id: "key", intensity: 30, color: { r: 1, g: 0.5, b: 0.25, a: null, hex: null },
+    transform: {
+      ...transform, rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    },
+  };
+  return {
+    id: "stage", name: null, nodes: [],
+    cameras: [{
+      id: "wide", transform, fovY: 90, near: 1, far: 10,
+      depthPrecision: { minimumDepthBits: 24, maximumStepMeters: 0.01 },
+    }],
+    lights: [
+      { ...light, type: "spot", coneAngle: 30, range: 0 },
+      { ...light, type: "point", id: "fill", range: 4 },
+      { ...light, type: "directional", id: "sun" },
+    ],
+  };
+}
+
+async function prepare(
+  scene: IAutoMovieScene,
+  options: IAutoMovieExportScene,
+  clips: IAutoMovieExportSource.IClip[] = [],
+): ReturnType<IAutoMovieExportAdmission["prepare"]> {
+  const result: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+    request: options,
+    source: {
+      acquire: (): IAutoMovieExportSource.IGeneration => ({
+        revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+        models: [], scenes: [scene], resources: [], clips, production: null, outcomes: [],
+        release(): void {},
+      }),
+    },
+  });
+  assert.ok(result.success);
+  return result.value.prepare();
+}
+
+describe("staged camera and light delivery", (): void => {
+  test("reimports the off-origin frustum, clipping, aim and calibrated photometric parameters", async (): Promise<void> => {
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(stage(), request);
+    assert.ok(plan.success);
+    const written: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(written.success);
+    const gltf: GLTF = await new GLTFLoader().parseAsync(written.value.files[0]!.bytes.buffer, "");
+    gltf.scene.updateMatrixWorld(true);
+    const camera: THREE.Camera = gltf.cameras[0]!;
+    // A 90-degree vertical frustum at depth two is 4 m high and 8 m wide.
+    // The tolerance covers trigonometric and projection rounding in binary64.
+    for (const [x, y, z, u, v] of [[-3, 2, -2, -1, 1], [5, -2, -2, 1, -1],
+      [-3, -2, -2, -1, -1], [5, 2, -2, 1, 1], [1, 0, -2, 0, 0]]) {
+      const point: THREE.Vector3 = new THREE.Vector3(x, y, z).project(camera);
+      assert.ok(Math.abs(point.x - u) < 1e-12 && Math.abs(point.y - v) < 1e-12);
+    }
+    assert.ok(Math.abs(new THREE.Vector3(1, 0, -1).project(camera).z + 1) < 1e-12);
+    assert.ok(Math.abs(new THREE.Vector3(1, 0, -10).project(camera).z - 1) < 1e-12);
+    const spot: THREE.Object3D | undefined = gltf.scene.getObjectByProperty("isSpotLight", true);
+    const point: THREE.Object3D | undefined = gltf.scene.getObjectByProperty("isPointLight", true);
+    const sun: THREE.Object3D | undefined = gltf.scene.getObjectByProperty("isDirectionalLight", true);
+    assert.ok(spot instanceof THREE.SpotLight && point instanceof THREE.PointLight && sun instanceof THREE.DirectionalLight);
+    const axis: THREE.Vector3 = spot.target.getWorldPosition(new THREE.Vector3())
+      .sub(spot.getWorldPosition(new THREE.Vector3())).normalize();
+    assert.ok(axis.distanceTo(new THREE.Vector3(-1, 0, 0)) < 1e-12);
+    assert.ok(Math.abs(spot.angle - Math.PI / 6) < 1e-12);
+    assert.ok(Math.abs(spot.penumbra - 0.25) < 1e-12);
+    assert.equal(spot.distance, 0);
+    assert.equal(point.distance, 4);
+    assert.equal(point.decay, 2);
+    // A point at two metres has a normalized cutoff of one half.
+    // The Three recipient squares the quartic attenuation window.
+    const squaredRatio: number = (2 / point.distance) ** 2;
+    const window: number = 1 - squaredRatio ** 2;
+    assert.equal(point.intensity * window * window / 4, 6750 / 1024);
+    const edge: number = Math.cos(spot.angle);
+    const full: number = Math.cos(spot.angle * (1 - spot.penumbra));
+    assert.ok(Math.abs(edge - Math.sqrt(3) / 2) < 1e-12);
+    assert.ok(Math.abs(full - Math.sqrt(2 + Math.SQRT2) / 2) < 1e-12);
+    for (const light of [spot, point, sun]) {
+      assert.equal(light.intensity, 30);
+      assert.equal(light.color.r, 1);
+      assert.equal(light.color.g, 0.5);
+      assert.equal(light.color.b, 0.25);
+    }
+  });
+
+  test("seeks retimed native camera and punctual motion through independently loaded nodes", async (): Promise<void> => {
+    const scene: IAutoMovieScene = stage();
+    const bound: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+      id: "take", duration: 1, clock: { sourceStartSeconds: 1, rate: 2 }, scene,
+      shot: {
+        camera: "wide",
+        cameraMotion: { id: "truck", duration: 3, name: null, loop: "none", tracks: [{
+          channel: { kind: "node", node: "wide", path: "translation" },
+          interpolation: "linear", times: [0, 3], values: [0, 0, 0, 6, 0, 0],
+        }] },
+        lightMotions: [{ id: "follow", duration: 3, name: null, loop: "none", tracks: [{
+          channel: { kind: "pointer", pointer: "/lights/key/position", valueType: "vec3" },
+          interpolation: "linear", times: [1, 3], values: [2, 4, 6, 4, 6, 8],
+        }, {
+          channel: { kind: "pointer", pointer: "/lights/key/rotation", valueType: "quaternion" },
+          interpolation: "linear", times: [1, 3], values: [0, 0, 0, 1, 0, Math.SQRT1_2, 0, Math.SQRT1_2],
+        }] }],
+      },
+    });
+    assert.ok(bound.success, JSON.stringify(bound));
+    const plan: Awaited<ReturnType<typeof prepare>> = await prepare(scene, {
+      ...request, evaluation: { type: "clips", clips: [{ id: "take", start: 0, end: 1 }] },
+      allow: [...request.allow, { feature: "animation", loss: "approximated", source: null }],
+      limits: { ...request.limits, samples: 4 },
+    }, [bound.value]);
+    assert.ok(plan.success, JSON.stringify(plan));
+    const result: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(result.success);
+    const gltf: GLTF = await new GLTFLoader().parseAsync(result.value.files[0]!.bytes.buffer, "");
+    const mixer: THREE.AnimationMixer = new THREE.AnimationMixer(gltf.scene);
+    mixer.clipAction(gltf.animations[0]!).play();
+    mixer.setTime(0.5);
+    gltf.scene.updateMatrixWorld(true);
+    const spot: THREE.Object3D | undefined = gltf.scene.getObjectByProperty("isSpotLight", true);
+    assert.ok(spot instanceof THREE.SpotLight);
+    assert.deepEqual(spot.getWorldPosition(new THREE.Vector3()).toArray(), [3, 5, 7]);
+    const axis: THREE.Vector3 = spot.target.getWorldPosition(new THREE.Vector3())
+      .sub(spot.getWorldPosition(new THREE.Vector3())).normalize();
+    // One Float32 quaternion interpolation with a unit-length ray.
+    assert.ok(axis.distanceTo(new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2)) < 1e-7);
+    assert.ok(new THREE.Vector3(4, 0, -2).project(gltf.cameras[0]!).x === 0);
+    assert.equal(spot.intensity, 30);
+  });
+
+  test("uses the exact one-sided light cut after a trim, with escaped IDs and degree conversion", (): void => {
+    const scene: IAutoMovieScene = stage();
+    scene.lights[0]!.id = "key/~";
+    const clip: IAutoMovieClip = {
+      id: "cues", duration: 4, loop: "none", name: null,
+      tracks: [{
+        channel: { kind: "pointer", pointer: "/lights/key~1~0/intensity", valueType: "scalar" },
+        interpolation: "step", times: [0, 2, 4], values: [4, 18, 34],
+      }, {
+        channel: { kind: "pointer", pointer: "/lights/key~1~0/coneAngle", valueType: "scalar" },
+        interpolation: "linear", times: [0, 4], values: [20, 40],
+      }],
+    };
+    const props: AutoMovieRenderExport.IOptics = {
+      id: "cue", scene, duration: 1, clock: { sourceStartSeconds: 1, rate: 2 },
+      shot: { camera: "wide", cameraMotion: null, lightMotions: [clip] },
+    };
+    const plan: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics(props);
+    assert.ok(plan.success);
+    assert.deepEqual(plan.value.channels, [
+      { source: ["scene", "stage", "light", "key/~"], path: "intensity", interpolation: "STEP", times: [0.5] },
+      { source: ["scene", "stage", "light", "key/~"], path: "coneAngle", interpolation: "LINEAR", times: [] },
+    ]);
+    for (const side of ["at", "before", "after", "before"] as const) {
+      const rows: readonly ArrayLike<number>[] | IAutoMovieExportError = plan.value.sample!(0.5, side);
+      assert.ok(!("domain" in rows));
+      assert.equal(rows[0]![0], side === "before" ? 4 : 18);
+      assert.equal(rows[1]![0], Math.PI / 6);
+    }
+    const invalid: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+      ...props, shot: { ...props.shot, lightMotions: [clip, clip, { ...clip, loop: "repeat" }] },
+    });
+    assert.ok(!invalid.success);
+    assert.deepEqual(invalid.errors.map((error: IAutoMovieExportError): string => error.path),
+      ["lightMotions[1].tracks[0]", "lightMotions[1].tracks[1]", "lightMotions[2].loop"]);
+  });
+
+  test("retains an exactly playable STEP after inverse cancellation without moving a nearby cut", (): void => {
+    const scene: IAutoMovieScene = stage();
+    for (const at of [0.55, 0.55000001]) {
+      const bound: ReturnType<typeof AutoMovieRenderExport.prepareOptics> = AutoMovieRenderExport.prepareOptics({
+        id: "take", scene, clock: { sourceStartSeconds: 0.1, rate: 0.9 }, duration: 1,
+        shot: { camera: "wide", cameraMotion: null, lightMotions: [{
+          id: "cue", duration: 1, loop: "none", name: null,
+          tracks: [{
+            channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
+            interpolation: "step", times: [0, at], values: [10, 20],
+          }],
+        }] },
+      });
+      assert.ok(bound.success);
+      assert.deepEqual(bound.value.channels![0]!.times, [at === 0.55 ? 0.5 : (at - 0.1) / 0.9]);
+      assert.deepEqual(bound.value.sample!(0.5, "before"), [[10]]);
+      assert.deepEqual(bound.value.sample!(0.5, "at"), [[at === 0.55 ? 20 : 10]]);
+    }
+  });
+
+  test("binds both sides of a cropped camera cut with inherited light and visible focus loss", async (): Promise<void> => {
+    const crop: NonNullable<AutoMovieRenderExport.IStage["crop"]> = {
+      left: 0.125, top: 0, right: 0.875, bottom: 1,
+    };
+    const props: AutoMovieRenderExport.IProduction<IAutoMovieLight[]> = {
+      id: "film", revision: "r1", frameRate: { numerator: 24, denominator: 1 },
+      timeline: { runtime: 2, entries: [
+        { entry: 0, shot: "first", start: 0, played: 1, offset: 0 },
+        { entry: 1, shot: "second", start: 1, played: 1, offset: 0 },
+      ] },
+      acquire(): AutoMovieRenderExport.IPin<IAutoMovieLight[]> {
+        return {
+          revision: "r1", basis: "right-handed-y-up", metersPerUnit: 1, captureBytes: 0,
+          models: [], resources: [], opening: stage().lights, release(): void {},
+          advance(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): IAutoMovieLight[] {
+            assert.equal(entry.shot, "first");
+            const resolved: ReturnType<typeof AutoMovieCoreResolve.resolveShotLighting> =
+              AutoMovieCoreResolve.resolveShotLighting({ lights: opening, seconds: 1, clips: [{
+                id: "carry", duration: 1, loop: "none", name: null, tracks: [{
+                  channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "scalar" },
+                  interpolation: "step", times: [0, 1], values: [30, 48],
+                }],
+              }] });
+            assert.ok(resolved.success);
+            return resolved.value;
+          },
+          stage(entry: AutoMovieRenderExport.IEntry, opening: IAutoMovieLight[]): AutoMovieRenderExport.IStage {
+            const scene: IAutoMovieScene = stage();
+            scene.id = entry.shot;
+            scene.lights = opening;
+            scene.cameras.push({ ...scene.cameras[0]!, id: "close", fovY: 45 });
+            return {
+              scene, clip: null, topology: "constant", outcomes: [], aspectRatio: 2,
+              camera: entry.entry === 0 ? "wide" : "close",
+              crop: entry.entry === 0 ? { left: 0, top: 0, right: 1, bottom: 1 } : crop,
+              omitted: { cameraIntent: [{
+                start: 0.75, framing: "wide", move: "static", focalLength: 50, fNumber: 2,
+                focus: { x: 0, y: 0, z: -3 }, focusPull: { start: 0.75, end: 1, to: { x: 0, y: 0, z: -5 } },
+              }] },
+            };
+          },
+        };
+      },
+    };
+    const source: ReturnType<typeof AutoMovieRenderExport.prepareProduction<IAutoMovieLight[]>> =
+      AutoMovieRenderExport.prepareProduction(props);
+    assert.ok(source.success);
+    const options: IAutoMovieExportProduction = {
+      type: "production", production: "film", evaluation: { type: "range", start: 23, end: 25 },
+      target: { ...request.target, format: "gltf" }, revision: request.revision, required: request.required,
+      budgets: [], limits: request.limits, allow: [...request.allow,
+        { source: ["shot", "24", "scene", "second", "crop"], feature: "crop", loss: "unsupported" },
+        { source: ["shot", "0", "cameraIntent", "focus"], feature: "focus", loss: "unsupported" }],
+    };
+    const denied: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({
+      request: { ...options, allow: options.allow.map((grant: IAutoMovieExportProduction["allow"][number]): IAutoMovieExportProduction["allow"][number] =>
+        grant.feature === "crop" ? { ...grant, source: ["shot", "23", "scene", "second", "crop"] } : grant) },
+      source: source.value,
+    });
+    assert.ok(denied.success);
+    const refusal: Awaited<ReturnType<typeof denied.value.prepare>> = await denied.value.prepare();
+    assert.ok(!refusal.success);
+    assert.deepEqual(refusal.errors.map((error: IAutoMovieExportError): readonly unknown[] =>
+      [error.kind, error.path, error.value]), [
+      ["loss", JSON.stringify(["shot", "24", "scene", "second", "crop"]), "crop"],
+    ]);
+    const input: ReturnType<typeof AutoMovieExport.admit> = AutoMovieExport.admit({ request: options, source: source.value });
+    assert.ok(input.success, JSON.stringify(input));
+    const plan: Awaited<ReturnType<typeof input.value.prepare>> = await input.value.prepare();
+    assert.ok(plan.success, JSON.stringify(plan));
+    const delivery: ReturnType<typeof plan.value.write> = plan.value.write();
+    assert.ok(delivery.success);
+    const losses: IAutoMovieExportOutcome[] = delivery.value.report.outcomes.filter(
+      (row: IAutoMovieExportOutcome): boolean => row.status === "unsupported",
+    );
+    assert.deepEqual(losses.map((row: IAutoMovieExportOutcome): readonly string[] => row.source), [
+      ["shot", "0", "cameraIntent", "focus"], ["shot", "24", "scene", "second", "crop"],
+    ]);
+    const files: readonly IAutoMovieExportFile[] = delivery.value.files;
+    function read(name: string): string {
+      const file: IAutoMovieExportFile | undefined = files.find(
+        (item: IAutoMovieExportFile): boolean => item.name === name,
+      );
+      assert.ok(file);
+      return new TextDecoder().decode(file.bytes);
+    }
+    const timeline: { shots: { asset: string; camera: string; crop?: unknown; offset: number }[] } =
+      JSON.parse(read("timeline.json"));
+    assert.equal(timeline.shots.length, 2);
+    for (const [i, shot] of timeline.shots.entries()) {
+      assert.equal(shot.offset, i);
+      assert.deepEqual(shot.crop, i === 0 ? undefined : crop);
+      const doc: {
+        nodes: { camera: number }[];
+        cameras: { perspective: { yfov: number }; extras?: { crop: unknown } }[];
+        extensions: { KHR_lights_punctual: { lights: { intensity: number }[] } };
+      } = JSON.parse(read(shot.asset));
+      const selected: number = doc.nodes[Number(shot.camera.slice("/nodes/".length))]!.camera;
+      assert.equal(doc.cameras[selected]!.perspective.yfov, i === 0 ? Math.PI / 2 : Math.PI / 4);
+      for (const [index, camera] of doc.cameras.entries())
+        assert.deepEqual(camera.extras, index === selected && i === 1 ? { crop } : undefined);
+      assert.equal(doc.extensions.KHR_lights_punctual.lights[0]!.intensity, i === 0 ? 30 : 48);
+    }
+  });
+
+  test("refuses an unapproved cone, a collapsed transition, an unknown aspect or an omitted panel", async (): Promise<void> => {
+    assert.ok(!(await prepare(stage(), { ...request, allow: [] })).success);
+    assert.ok(!(await prepare(stage(), { ...request, aspectRatio: undefined })).success);
+    const narrow: IAutoMovieScene = stage();
+    const spot: IAutoMovieLight = narrow.lights[0]!;
+    assert.ok(spot.type === "spot");
+    spot.coneAngle = 0.01;
+    assert.ok(!(await prepare(narrow, request)).success);
+    const area: IAutoMovieScene = stage();
+    area.lights.push({ ...area.lights[0]!, type: "area", id: "panel", width: 2, height: 3 });
+    assert.ok(!(await prepare(area, request)).success);
+    const permitted: Awaited<ReturnType<typeof prepare>> = await prepare(area, {
+      ...request, allow: [...request.allow, { source: null, feature: "area-light", loss: "unsupported" }],
+    });
+    assert.ok(permitted.success);
+    permitted.value.dispose();
+  });
+});

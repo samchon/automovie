@@ -28,7 +28,11 @@ export function admitObstacles(
     if (!isFiniteClearanceBox(bounds))
       return { success: false, value: null, errors: [clearanceFinding("range", `${path}.bounds`, bounds,
         `${path}.bounds must use finite coordinates`, "Supply finite obstacle bounds at this instant")] };
-    if (bounds.min.x > bounds.max.x || bounds.min.y > bounds.max.y || bounds.min.z > bounds.max.z)
+    if (
+      bounds.min.x > bounds.max.x ||
+      bounds.min.y > bounds.max.y ||
+      bounds.min.z > bounds.max.z
+    )
       return {
         success: false,
         value: null,

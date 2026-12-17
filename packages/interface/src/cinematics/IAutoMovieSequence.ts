@@ -25,7 +25,11 @@ export interface IAutoMovieSequence {
   /** Human or LLM readable name, or `null` when unnamed. */
   name: string | null;
 
-  /** Shots in playback order; at least one entry. */
+  /**
+   * Shots in playback order; at least one entry.
+   *
+   * @minItems 1
+   */
   shots: IAutoMovieSequenceEntry[];
 
   /**

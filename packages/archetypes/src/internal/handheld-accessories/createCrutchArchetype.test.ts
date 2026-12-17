@@ -1,3 +1,4 @@
+import { AutoMovieCorePhysics, AutoMovieCoreQuaternion, AutoMovieCoreRigidTransform } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
@@ -17,6 +18,31 @@ describe("createCrutchArchetype", (): void => {
       assert.ok(Math.abs((grip.aperture ?? 0) - 1.5 * INCH) <= 1e-12, "1.5 inches across");
       const cuff = archetypeExtent(crutch, "y", ["cuff-1", "cuff-2", "cuff-3", "cuff-4"]);
       assert.ok(Math.abs((cuff.low + cuff.high) / 2 - (height + 9 * INCH)) <= 1e-12);
+      const opening = crutch.affordance("cuff");
+      assert.equal(opening.kind, "circular-aperture");
+      const centre = opening.frame.translation;
+      assert.ok(Math.abs(centre.y - (cuff.low + cuff.high) / 2) <= 1e-12);
+      assert.ok(opening.radius !== undefined);
+      const rear = { ...centre, z: centre.z - opening.radius };
+      // The displayed post is a cylinder. The shorter capsule core at
+      // its end does not bound the visible edge of the inclined cap.
+      const post = crutch.parts.find(({ id }) => id === "cuffPost")!;
+      assert.ok(post.transform && post.geometry.type === "primitive");
+      const cylinder = post.geometry.shape;
+      assert.ok(cylinder.type === "cylinder");
+      const local = AutoMovieCoreRigidTransform.preparePoint(AutoMovieCoreRigidTransform.inverse({
+        position: post.transform.translation,
+        rotation: post.transform.rotation,
+      }))(rear);
+      assert.ok(Math.abs(local.y) <= cylinder.height / 2);
+      assert.ok(Math.abs(Math.hypot(local.x, local.z) - cylinder.radius) < 1e-8);
+      const rest = { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieCoreQuaternion.identity() };
+      const chords = crutch.shapes().filter((s) => s.id.startsWith("cuff-"));
+      assert.equal(chords.length, 4);
+      for (const shape of chords) {
+        const distance = AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(rest);
+        assert.ok(Math.abs(distance(centre, centre) - 1.75 * INCH) < 1e-8);
+      }
       assert.ok(Math.abs(archetypeExtent(crutch, "y").low) <= 1e-12);
       assert.equal(crutch.affordance("tip").frame.translation.y, 0);
     }

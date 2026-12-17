@@ -59,7 +59,8 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
     halt.placement,
     recline.rest,
   );
-  if (!params.success) return { ...params, value: stance, warnings: stood.warnings };
+  if (!params.success)
+    return { ...params, value: stance, warnings: stood.warnings };
   const prepared =
     recline.lateral === undefined
       ? planQuadrupedRestArchetype(animal, params.value)
@@ -69,7 +70,8 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
     ...(prepared.warnings ?? []),
   ];
   const advisory = warnings.length === 0 ? {} : { warnings };
-  if (prepared.value === null) return { ...prepared, value: stance, ...advisory };
+  if (prepared.value === null)
+    return { ...prepared, value: stance, ...advisory };
   const clip: EquineLibertyRestClip<Id, D> = prepared.value;
   const from: number = recline.from;
   function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
@@ -89,12 +91,17 @@ export function afterEquineLibertyArchetype<Id extends string, D extends string>
   const instants: AutoMovieArchetypeRide.IRideInstant[] = [
     ...stance.instants,
     ...Object.entries(clip.events).map(
-      ([label, seconds]: [string, number]): AutoMovieArchetypeRide.IRideInstant => ({
+      (
+        [label, seconds]: [string, number],
+      ): AutoMovieArchetypeRide.IRideInstant => ({
         label: `rest:${label}`,
         time: recline.from + seconds,
       }),
     ),
-  ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time);
+  ].sort((
+    p: AutoMovieArchetypeRide.IRideInstant,
+    q: AutoMovieArchetypeRide.IRideInstant,
+  ): number => p.time - q.time);
   const value: AutoMovieArchetypeRide.IRide<Id, D> = {
     plan: ride.plan,
     duration: Math.max(stance.duration, recline.from + clip.duration),

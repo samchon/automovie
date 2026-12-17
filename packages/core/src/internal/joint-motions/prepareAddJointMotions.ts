@@ -36,7 +36,9 @@ export function prepareAddJointMotions(
 ): (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose {
   const helpers: Map<AutoMovieSkinJoint, IAutoMovieHelperBone> = new Map(
     (skeleton.helpers ?? []).map(
-      (helper: IAutoMovieHelperBone): [AutoMovieSkinJoint, IAutoMovieHelperBone] => [
+      (
+        helper: IAutoMovieHelperBone,
+      ): [AutoMovieSkinJoint, IAutoMovieHelperBone] => [
         helper.bone,
         helper,
       ],
@@ -173,7 +175,9 @@ function moveHelper(
 ): IAutoMovieHelperPose {
   const own: IAutoMovieVector3 | null | undefined = helper.translation;
   const slid: boolean =
-    sum.translation.x !== 0 || sum.translation.y !== 0 || sum.translation.z !== 0;
+    sum.translation.x !== 0 ||
+      sum.translation.y !== 0 ||
+      sum.translation.z !== 0;
   return {
     bone: helper.bone,
     flexion: add(helper.flexion, sum.flexion),

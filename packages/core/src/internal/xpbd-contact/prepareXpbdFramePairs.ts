@@ -58,7 +58,10 @@ export function prepareXpbdFramePairs(
   let collected: number[] = [];
 
   /** Widen the bounds just read by twice the body's motion bound. */
-  const widen = (collider: IXpbdFrameCollider, box: XpbdFramePairsBounds): XpbdFramePairsBounds => {
+  const widen = (
+    collider: IXpbdFrameCollider,
+    box: XpbdFramePairsBounds,
+  ): XpbdFramePairsBounds => {
     const { min, max }: XpbdFramePairsBounds = box;
     const { center, velocity, angularVelocity }: IXpbdFrameBody =
       collider.body;

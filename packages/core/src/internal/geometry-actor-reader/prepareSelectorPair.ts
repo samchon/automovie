@@ -29,7 +29,9 @@ export function prepareSelectorPair(
   world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
   shot?: string,
-): (t: number) => IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieGeometryError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieGeometryError, null> {
   if (from.kind === "actor" && to.kind === "actor" && from.actor === to.actor) {
     const found = findCompiledActor(shots, from.actor, shot);
     if (!found.success) return () => found;

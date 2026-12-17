@@ -46,13 +46,18 @@ export function prepareSupportHeldFrames(
   b: IAutoMovieMotionHumanPosture,
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ) => IPrepareSupportHeldFramesHeldFrames[] {
-  if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
+  if (demand?.size === 0)
+    return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   const hold: ReturnType<typeof prepareHold> = prepareHold(form);
   // A held foot's heel and ball sockets, which ride the foot bone itself.
   const seed: Partial<Record<AutoMovieHumanLimb, ReturnType<typeof prepareSupportLimbSeed>>> = {};
   const feet: Partial<Record<AutoMovieHumanLimb, { heel: SurfacePoint; ball: SurfacePoint }>> = {};
-  for (const limb of demand ?? (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)) {
+  for (
+    const limb of
+    demand ??
+    (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)
+  ) {
     seed[limb] = prepareSupportLimbSeed(body, limb);
     if (limb !== "leftLeg" && limb !== "rightLeg") continue;
     const left: boolean = limb === "leftLeg";

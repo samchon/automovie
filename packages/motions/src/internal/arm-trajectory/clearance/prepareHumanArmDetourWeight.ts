@@ -7,7 +7,11 @@
  * @param peak The detour's ratio.
  * @returns The reader of the weight in [0, 1] at the path's ratio.
  */
-export function prepareHumanArmDetourWeight(peak: number): (ratio: number) => number {
+export function prepareHumanArmDetourWeight(
+  peak: number,
+): (
+  ratio: number,
+) => number {
   return (ratio: number): number => {
     if (ratio <= 0 || ratio >= 1) return 0;
     const u: number = ratio <= peak ? ratio / peak : (1 - ratio) / (1 - peak);

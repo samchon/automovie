@@ -1,0 +1,190 @@
+import type {
+  IAutoMovieGarmentFabric,
+  IAutoMovieGeometryError,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieCoreGarmentFabric as Fabric } from "../../garment/AutoMovieCoreGarmentFabric";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { IFabricBend } from "./IFabricBend";
+import type { IFabricCurvature } from "./IFabricCurvature";
+import type { IFabricElement } from "./IFabricElement";
+import { yarnStress } from "./yarnStress";
+
+/**
+ * St Venant-Kirchhoff energy with independent warp, weft and shear moduli.
+ * Differentiate through C = FᵀF, as in Mueller et al., Strain Based
+ * Dynamics (2014), to recover the external force holding each vertex.
+ */
+export function prepareFabricPotential(
+  fabric: IAutoMovieGarmentFabric,
+  count: number,
+  elements: readonly IFabricElement[],
+  bends: readonly IFabricBend[],
+  curvature: readonly IFabricCurvature[][],
+  boundary: readonly boolean[],
+  observation?: { normals: readonly IAutoMovieVector3[]; metrics: Fabric.IMetric[] },
+): Fabric.IPotential {
+  const angles: Float64Array = new Float64Array(bends.length);
+  const moments: Float64Array = new Float64Array(bends.length);
+  const scratch: Float64Array = new Float64Array(12);
+  const diagonal: Float64Array = new Float64Array(count);
+  // At rest each strain is a linear form on three vertex increments.
+  // Apply (a+b+c)² <= 3(a²+b²+c²) separately to the three yarn modes.
+  if (!observation)
+    for (const { vertices, area, warp, weft } of elements)
+      for (let k: number = 0; k < 3; ++k) {
+        const u: number = k ? warp[k - 1]! : -warp[0] - warp[1];
+        const v: number = k ? weft[k - 1]! : -weft[0] - weft[1];
+        diagonal[vertices[k]!]! += 3 * area *
+          ((fabric.warp +
+            fabric.shear) * u * u +
+            (fabric.weft +
+            fabric.shear) * v * v);
+      }
+  return {
+    diagonal,
+    evaluate,
+    energy: (xyz: Float64Array): Fabric.Result<Fabric.IEnergy> => evaluate(xyz),
+  };
+
+  function evaluate(
+    xyz: Float64Array,
+    gradient?: Float64Array,
+  ): Fabric.Result<Fabric.IEnergy> {
+    const alias: boolean = !!gradient && xyz.buffer === gradient.buffer &&
+      xyz.byteOffset < gradient.byteOffset + gradient.byteLength &&
+      gradient.byteOffset < xyz.byteOffset + xyz.byteLength;
+    if (
+      xyz.length !== 3 * count ||
+      (gradient &&
+      gradient.length !== xyz.length) ||
+      alias
+    )
+      return refuseGeometry("measurement", "Expected separate position and gradient triples for every particle");
+    const errors: IAutoMovieGeometryError[] = [];
+    gradient?.fill(0);
+    let membrane: number = 0;
+    for (let i: number = 0; i < elements.length; ++i) {
+      const { vertices, area, warp, weft } = elements[i]!;
+      const a: number = vertices[0] * 3;
+      const b: number = vertices[1] * 3;
+      const c: number = vertices[2] * 3;
+      const x: number = xyz[b]! - xyz[a]!;
+      const y: number = xyz[b + 1]! - xyz[a + 1]!;
+      const z: number = xyz[b + 2]! - xyz[a + 2]!;
+      const dx: number = xyz[c]! - xyz[a]!;
+      const dy: number = xyz[c + 1]! - xyz[a + 1]!;
+      const dz: number = xyz[c + 2]! - xyz[a + 2]!;
+      const ux: number = warp[0] * x + warp[1] * dx;
+      const uy: number = warp[0] * y + warp[1] * dy;
+      const uz: number = warp[0] * z + warp[1] * dz;
+      const vx: number = weft[0] * x + weft[1] * dx;
+      const vy: number = weft[0] * y + weft[1] * dy;
+      const vz: number = weft[0] * z + weft[1] * dz;
+      const nx: number = uy * vz - uz * vy;
+      const ny: number = uz * vx - ux * vz;
+      const nz: number = ux * vy - uy * vx;
+      const normal = observation?.normals[i];
+      const square: number = nx * nx + ny * ny + nz * nz;
+      const oriented: number = normal
+        ? nx * normal.x + ny * normal.y + nz * normal.z
+        : square;
+      if (
+        !(oriented > 0 &&
+        Number.isFinite(oriented) &&
+        square > 0 &&
+        Number.isFinite(square))
+      ) {
+        errors.push(...refuseGeometry("measurement", "Collapsed or inverted fabric element", {
+          path: `faces[${i}]`, value: oriented,
+        }).errors);
+        continue;
+      }
+      const uu: number = ux * ux + uy * uy + uz * uz;
+      const vv: number = vx * vx + vy * vy + vz * vz;
+      const shear: number = ux * vx + uy * vy + uz * vz;
+      if (observation) {
+        const areaRatio: number = Math.sqrt(square);
+        observation.metrics.push({
+          warp: Math.sqrt(uu),
+          weft: Math.sqrt(vv),
+          shear: Math.atan2(shear, areaRatio),
+          areaRatio,
+        });
+      }
+      const s: number = yarnStress(fabric.warp, uu);
+      const t: number = yarnStress(fabric.weft, vv);
+      const g: number = fabric.shear * shear;
+      membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
+      if (!gradient) continue;
+      for (let k: number = 0; k < 2; ++k) {
+        const j: number = vertices[k + 1]! * 3;
+        const u: number = area * (warp[k]! * s + weft[k]! * g);
+        const v: number = area * (warp[k]! * g + weft[k]! * t);
+        const fx: number = u * ux + v * vx;
+        const fy: number = u * uy + v * vy;
+        const fz: number = u * uz + v * vz;
+        gradient[j]! += fx;
+        gradient[j + 1]! += fy;
+        gradient[j + 2]! += fz;
+        gradient[a]! -= fx;
+        gradient[a + 1]! -= fy;
+        gradient[a + 2]! -= fz;
+      }
+    }
+    if (errors.length) return { success: false, errors, value: null };
+    let bending: number = 0;
+    // Zero Poisson coupling, as for the membrane. Integrate the squared
+    // Frobenius norm, then differentiate the same quadratic form. Each
+    // hinge receives the contributions of both incident triangles.
+    for (let j: number = 0; j < bends.length; ++j)
+      angles[j] = bends[j]!.angle(xyz);
+    if (gradient) moments.fill(0);
+    let boundaryBending: number = 0;
+    for (const [i, weights] of curvature.entries()) {
+      const stiffness: number = fabric.bending * elements[i]!.area;
+      let a: number = 0;
+      let b: number = 0;
+      let c: number = 0;
+      for (const { bend, xx, xy, yy } of weights) {
+        a += xx * angles[bend]!;
+        b += xy * angles[bend]!;
+        c += yy * angles[bend]!;
+      }
+      const energy: number = stiffness * (a * a + 2 * b * b + c * c) / 2;
+      bending += energy;
+      if (boundary[i]) boundaryBending += energy;
+      if (!gradient) continue;
+      for (const { bend, xx, xy, yy } of weights)
+        moments[bend]! += stiffness * (xx * a + 2 * xy * b + yy * c);
+    }
+    for (const [j, bend] of bends.entries()) {
+      const angle: number = angles[j]!;
+      if (!gradient && Math.abs(angle) < Math.PI) continue;
+      const derivative: ArrayLike<number> | null = gradient
+        ? bend.gradient(xyz, scratch)
+        : null;
+      if (!gradient || !derivative || !(Math.abs(angle) < Math.PI)) {
+        errors.push(
+          ...refuseGeometry("measurement", "Unresolved fabric hinge", { value: bend.vertices }).errors,
+        );
+        continue;
+      }
+      const moment: number = moments[j]!;
+      for (const [i, vertex] of bend.vertices.entries()) {
+        gradient[3 * vertex]! += moment * derivative[3 * i]!;
+        gradient[3 * vertex + 1]! += moment * derivative[3 * i + 1]!;
+        gradient[3 * vertex + 2]! += moment * derivative[3 * i + 2]!;
+      }
+    }
+    if (errors.length) return { success: false, errors, value: null };
+    if (
+      !Number.isFinite(membrane + bending) ||
+      (gradient &&
+      !gradient.every(Number.isFinite))
+    )
+      return refuseGeometry("measurement", "Unrepresentable fabric energy or reaction");
+    return { success: true, value: { membrane, bending, boundaryBending } };
+  }
+}

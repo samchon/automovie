@@ -29,7 +29,10 @@ export function walkTempoEntrainment(
   times: readonly number[],
 ): IAutoMovieResult<IWalkTempoClock | undefined, IAutoMovieMotionError> {
   const errors: IAutoMovieMotionError[] = [];
-  const value: IWalkTempoClock | undefined = makeClock(planned, (index: number, interval: number): number => {
+  const value: IWalkTempoClock | undefined = makeClock(planned, (
+    index: number,
+    interval: number,
+  ): number => {
     const given: number | undefined = times[index + 1];
     const before: number | undefined = times[index];
     if (given === undefined || before === undefined) return interval;

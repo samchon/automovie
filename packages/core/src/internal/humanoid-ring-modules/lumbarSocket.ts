@@ -12,7 +12,11 @@ import { halfFacetSupport } from "./halfFacetSupport";
  * As in Jolt 7f019b736a52 ConvexHullShape::GetSupport (MIT), maximize the
  * vertex projection on each edge normal.
  */
-export function lumbarSocket(waist: ISection, ribs: ISection, shoulders: ISection): ISection {
+export function lumbarSocket(
+  waist: ISection,
+  ribs: ISection,
+  shoulders: ISection,
+): ISection {
   const depth: number = Math.min(waist.depth, ribs.depth);
   const breadth: number = Math.min(waist.breadth, ribs.breadth);
   const cos: number = Math.cos(Math.PI / SIDES);

@@ -31,7 +31,10 @@ export function humanTraceKeyed(
   const curve: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: points.map(
-      (point: IAutoMovieVector3, i: number): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
+      (
+        point: IAutoMovieVector3,
+        i: number,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey => ({
         time: times[i]!,
         type: stopped.has(times[i]!) ? "stop" : "pass",
         value: point,
@@ -55,7 +58,8 @@ export function humanTraceKeyed(
       const accelerationRatio: number = peak(acceleration) / limit.acceleration;
       stretch = Math.max(stretch, speedRatio, Math.sqrt(accelerationRatio));
       // A size draw rescales X and Z, with the lift height fixed.
-      if (axis !== 1) room = Math.min(room, 1 / speedRatio, 1 / accelerationRatio);
+      if (axis !== 1)
+        room = Math.min(room, 1 / speedRatio, 1 / accelerationRatio);
     }
   }
   return {

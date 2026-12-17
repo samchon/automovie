@@ -53,7 +53,10 @@ export function generateSupportCurve64(
     // In complex coordinates X=(h+i*h')*exp(i*theta), the two frequencies
     // contributed by harmonic n are n+1 and 1-n. Translation (n=1) vanishes.
     const majorantFactor: number =
-      (Math.abs(1 - n) * powBinary64(n + 1, 4) + (n + 1) * powBinary64(Math.abs(1 - n), 4)) / 2;
+      (Math.abs(1 - n) * powBinary64(n + 1, 4) +
+        (n +
+        1) * powBinary64(Math.abs(1 - n), 4)) /
+        2;
     error += amplitude * (errorFactor * majorantFactor);
   }
   // Detects overflow of this code's own qualification sums, not an invalid

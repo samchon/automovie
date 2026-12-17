@@ -52,7 +52,11 @@ export namespace AutoMovieHumanNativeSiteSection {
    * @param layout Its layout: extremes and medians only.
    * @param site The centre, both sets of reaches and the girth.
    */
-  export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, site: ISite): ISolved {
+  export function solve(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    site: ISite,
+  ): ISolved {
     return humanNativeSiteSectionSolve(values, layout, site);
   }
 }

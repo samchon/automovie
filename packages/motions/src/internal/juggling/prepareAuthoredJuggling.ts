@@ -2,17 +2,15 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanJuggling } from "../../templates/activity/exercise/AutoMovieMotionHumanJuggling";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { JUGGLE } from "./JUGGLE";
+import { JUGGLING_CUTS } from "./JUGGLING_CUTS";
 
 /** Prepare the entry and toss windows on the authored clock. */
 export function prepareAuthoredJuggling(
@@ -36,27 +34,16 @@ export function prepareAuthoredJuggling(
     "start" | "prepare" | "juggling" | "end" | "relax"
   > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      family: "juggle",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.juggle(context, {
-          ...pattern,
-          phases,
-          start: "juggling",
-        }),
+    JUGGLE(context, {
+      clocks: [phases],
+      interrupts: JUGGLING_CUTS,
+      operands: [
+        {
+          type: "custodyJuggle",
+          props: { ...pattern, start: "juggling" },
+        },
       ],
-      decisive: "relax",
-      interrupts: CUTS,
     }),
     timing,
   );
 }
-
-const CUTS: IAutoMovieMotionHumanPreparedCuts = defineHumanCuts({
-  rows: [
-    { target: "stand", window: "fromRelax", blend: "smooth" },
-    { target: "juggle", window: "fromRelax", blend: "smooth" },
-  ],
-});

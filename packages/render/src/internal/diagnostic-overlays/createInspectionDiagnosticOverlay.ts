@@ -66,7 +66,10 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         return [];
       }
       const fillCount: number = witnesses.reduce(
-        (count: number, witness: ICreateInspectionDiagnosticOverlayWitness): number =>
+        (
+          count: number,
+          witness: ICreateInspectionDiagnosticOverlayWitness,
+        ): number =>
           count + Number(witness.fill === true),
         0,
       );

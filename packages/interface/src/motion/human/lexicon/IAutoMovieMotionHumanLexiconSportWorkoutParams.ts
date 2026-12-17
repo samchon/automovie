@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionHumanGymMachine } from "../templates/activity/IAutoMovieMotionHumanGymMachine";
 import type { IAutoMovieMotionHumanConditioning } from "../templates/interaction/IAutoMovieMotionHumanConditioning";
 import type { IAutoMovieMotionHumanFloorStretch } from "../templates/locomotion/IAutoMovieMotionHumanFloorStretch";
-import type { IAutoMovieMotionHumanGymMachine } from "../templates/activity/IAutoMovieMotionHumanGymMachine";
 import type { IAutoMovieMotionHumanRun } from "../templates/locomotion/IAutoMovieMotionHumanRun";
 import type { IAutoMovieMotionHumanStand } from "../templates/locomotion/IAutoMovieMotionHumanStand";
 

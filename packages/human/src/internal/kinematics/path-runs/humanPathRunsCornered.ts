@@ -13,14 +13,21 @@ import { humanPathRunsRounded } from "./humanPathRunsRounded";
  * @param halves The half window of each interior run end, mm.
  * @returns The map.
  */
-export function humanPathRunsCornered(from: AutoMovieHumanPathRuns.IRuns, to: AutoMovieHumanPathRuns.IRuns, halves: readonly number[]): AutoMovieHumanPathRuns.IMap {
+export function humanPathRunsCornered(
+  from: AutoMovieHumanPathRuns.IRuns,
+  to: AutoMovieHumanPathRuns.IRuns,
+  halves: readonly number[],
+): AutoMovieHumanPathRuns.IMap {
   const n: number = from.length - 1;
-  if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("cornered material map needs matching run ends and one window per interior end");
-  if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return humanPathRunsIdentity;
+  if (n < 1 || from.length !== to.length || halves.length !== n - 1)
+    throw new Error("cornered material map needs matching run ends and one window per interior end");
+  if (from.every((s: number, k: number): boolean => Object.is(s, to[k])))
+    return humanPathRunsIdentity;
   const moves: number[] = from.slice(1).map(
     (s: number, i: number): number => (to[i + 1]! - to[i]!) / (s - from[i]!) - 1,
   );
-  if (!moves.every((g: number): boolean => g > -1)) throw new Error("cornered material map is not monotone: a run's ratio is not positive");
+  if (!moves.every((g: number): boolean => g > -1))
+    throw new Error("cornered material map is not monotone: a run's ratio is not positive");
   function jet(s: number): [number, number, number] {
     const out: [number, number, number] = [
       s + to[0]! - from[0]! + moves[0]! * (s - from[0]!),

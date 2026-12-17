@@ -42,7 +42,10 @@ export function prepareApart(
   thigh: number,
   shank: number,
   capsules: IWalkLegCapsulesPrepared["capsules"],
-): (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>) => boolean {
+): (
+  ground: IWalkReachGround,
+  feet: Record<AutoMovieHumanSide, IWalkFootEnd>,
+) => boolean {
   const thighSquared: number = thigh ** 2;
   const lengths: number = thighSquared - shank ** 2;
   const chains: Record<
@@ -58,7 +61,10 @@ export function prepareApart(
       capsules[AutoMovieCoreBoneIndex.rightLowerLeg],
     ],
   };
-  return (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>): boolean => {
+  return (
+    ground: IWalkReachGround,
+    feet: Record<AutoMovieHumanSide, IWalkFootEnd>,
+  ): boolean => {
     const parts: Record<AutoMovieHumanSide, IPartsItemEntry[]> = {
       left: [],
       right: [],

@@ -24,7 +24,8 @@ export function localInstancePoint(
   }
   if (layout.kind === "scatter") {
     const radius: number =
-      Math.sqrt(seededValue(instanceSet.seed, slot, 0x72616469)) * layout.radius;
+      Math.sqrt(seededValue(instanceSet.seed, slot, 0x72616469)) *
+        layout.radius;
     const angle: number =
       seededValue(instanceSet.seed, slot, 0x616e676c) * Math.PI * 2;
     return {

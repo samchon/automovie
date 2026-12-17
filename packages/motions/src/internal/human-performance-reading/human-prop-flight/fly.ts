@@ -215,7 +215,13 @@ export function fly(
   const resistance: number | undefined = outcomeProp.body?.contact?.rolling;
   const support: ReturnType<typeof levelRollSupport> =
     decided.value === undefined && launch.sphere !== undefined && resistance !== undefined
-      ? levelRollSupport(self, first, projectile, launch.sphere.radius, resistance)
+      ? levelRollSupport(
+          self,
+          first,
+          projectile,
+          launch.sphere.radius,
+          resistance,
+        )
       : undefined;
   const outcome: IAutoMovieProjectileContinue.IOutcome | undefined =
     support === undefined

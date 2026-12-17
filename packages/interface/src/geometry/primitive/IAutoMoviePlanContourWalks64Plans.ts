@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 import type { IAutoMoviePlanContourWalks64Ring } from "../loft/IAutoMoviePlanContourWalks64Ring";
+import type { AutoMovieVector3Tuple } from "./AutoMovieVector3Tuple";
 
 /**
  * Two-phase slit walks. Finish preparation and shared ring refinement before

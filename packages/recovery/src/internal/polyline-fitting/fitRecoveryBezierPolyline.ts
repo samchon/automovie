@@ -35,7 +35,11 @@ export function fitRecoveryBezierPolyline(
     parameters: readonly number[],
   ) => void,
 ): IAutoMovieResult<IAutoMoviePolylineFit, IAutoMovieRecoveryError.IAdmission, IAutoMoviePolylineFit | null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -110,11 +114,14 @@ export function fitRecoveryBezierPolyline(
       handleFallbacks,
     };
   }
-  function retain(failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>): IAutoMovieResult.IFailure<IAutoMoviePolylineFit | null, IAutoMovieRecoveryError.IAdmission> {
+  function retain(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>,
+  ): IAutoMovieResult.IFailure<IAutoMoviePolylineFit | null, IAutoMovieRecoveryError.IAdmission> {
     return { ...failure, value: spans.length === 0 ? null : value(false) };
   }
   function tangent(at: number): AutoMovieVector3Tuple | null {
-    if (!input.closed && at === 0) return unit(AutoMovieCoreCurveMath64.sub(points[1]!, points[0]!));
+    if (!input.closed && at === 0)
+      return unit(AutoMovieCoreCurveMath64.sub(points[1]!, points[0]!));
     if (!input.closed && at === n - 1)
       return unit(AutoMovieCoreCurveMath64.sub(points[n - 1]!, points[n - 2]!));
     return unit(
@@ -248,7 +255,8 @@ export function fitRecoveryBezierPolyline(
         points[split - 1]!,
       );
       if (Math.hypot(...center) === 0)
-        center = AutoMovieCoreCurveMath64.sub(points[split]!, points[split - 1]!);
+        center =
+          AutoMovieCoreCurveMath64.sub(points[split]!, points[split - 1]!);
       const direction: AutoMovieVector3Tuple | null = unit(center);
       if (direction === null)
         return retain(refuse(`$input.pointsMm[${split}]`, points[split], "Observation tangent is unresolved"));

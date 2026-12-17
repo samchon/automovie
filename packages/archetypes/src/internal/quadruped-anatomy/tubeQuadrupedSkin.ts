@@ -110,7 +110,11 @@ export function tubeQuadrupedSkin(
       tangent,
       across,
     );
-    if (normal !== undefined || incoming === undefined || outgoing === undefined)
+    if (
+      normal !== undefined ||
+      incoming === undefined ||
+      outgoing === undefined
+    )
       return { tangent, across, along, bend: undefined, stretch: 0 };
     const turn: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       outgoing,
@@ -176,7 +180,10 @@ export function tubeQuadrupedSkin(
   }
 
   /** Append one vertex with its section's influences. */
-  function vertex(at: IAutoMovieVector3, station: IQuadrupedSkinStation): number {
+  function vertex(
+    at: IAutoMovieVector3,
+    station: IQuadrupedSkinStation,
+  ): number {
     const index: number = mesh.positions.length / 3;
     mesh.positions.push(at.x, at.y, at.z);
     for (let k: number = 0; k < 4; k++) {

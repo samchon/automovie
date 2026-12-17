@@ -24,7 +24,12 @@ import { humanJoinLoopAddress } from "./humanJoinLoopAddress";
  * @param count The join's column count: the loop's shares.
  * @param side The dividing surface, mm: positive on the part's side, zero on it.
  */
-export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): AutoMovieHumanJoinLoop.IContact {
+export function humanJoinLoopCreate(
+  host: IAutoMovieViewPart,
+  part: IAutoMovieViewPart,
+  count: number,
+  side: (p: readonly number[]) => number,
+): AutoMovieHumanJoinLoop.IContact {
   const [onto, from]: IAutoMovieLoftViewFullSource.IReader[] = [
     humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(host)),
     humanCalibratedValue(AutoMovieCoreLoftViewFullSource.create(part)),
@@ -35,14 +40,21 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
   }
 
   // The part's skin cut by the surface: on each station line, the one place the line passes from the host's side to the part's.
-  const stations: number[] = Array.from({ length: HUMAN_JOIN_LOOP_PHASES }, (_: unknown, j: number): number => {
+  const stations: number[] = Array.from({ length: HUMAN_JOIN_LOOP_PHASES }, (
+    _: unknown,
+    j: number,
+  ): number => {
     const phase: number = (2 * Math.PI * j) / HUMAN_JOIN_LOOP_PHASES;
     function at(s: number): number {
       return side(humanCalibratedValue(from!.point(s, phase)));
     }
     const crossings: number[] = [];
     let previous: number = at(from!.domain[0]);
-    for (let s: number = from!.domain[0] + HUMAN_JOIN_LOOP_STEP_MM; s <= from!.domain[1]; s += HUMAN_JOIN_LOOP_STEP_MM) {
+    for (
+      let s: number = from!.domain[0] + HUMAN_JOIN_LOOP_STEP_MM;
+      s <= from!.domain[1];
+      s += HUMAN_JOIN_LOOP_STEP_MM
+    ) {
       const d: number = at(s);
       if (previous < 0 !== d < 0) {
         let [lo, hi]: [number, number] = [s - HUMAN_JOIN_LOOP_STEP_MM, s];
@@ -55,7 +67,8 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
       }
       previous = d;
     }
-    if (crossings.length !== 1) throw new Error("join loop: the part's station line at phase " + phase + " rad passes the dividing surface " + crossings.length + " times, not once");
+    if (crossings.length !== 1)
+      throw new Error("join loop: the part's station line at phase " + phase + " rad passes the dividing surface " + crossings.length + " times, not once");
     return crossings[0]!;
   });
 
@@ -80,14 +93,18 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     points.push([s, phase]);
   });
   const centre: [number, number] = [0, 1].map(
-    (k: number): number => points.reduce((sum: number, p: [number, number]): number => sum + p[k]!, 0) / HUMAN_JOIN_LOOP_PHASES,
+    (k: number): number => points.reduce((
+      sum: number,
+      p: [number, number],
+    ): number => sum + p[k]!, 0) / HUMAN_JOIN_LOOP_PHASES,
   ) as [number, number];
   const semi: [number, number] = [0, 1].map((k: number): number =>
     Math.max(
       ...points.map((p: [number, number]): number => Math.abs(p[k]! - centre[k]!)),
     ),
   ) as [number, number];
-  if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI) throw new Error("join loop: the loop's half extents on the host's chart are " + semi.join(" mm and ") + " rad");
+  if (semi[0] <= 0 || semi[1] <= 0 || semi[1] >= Math.PI)
+    throw new Error("join loop: the loop's half extents on the host's chart are " + semi.join(" mm and ") + " rad");
 
   // Star-shaped about the centre: the part's ring turns one way round it, once.
   const clocks: number[] = points.map((p: [number, number]): number =>
@@ -117,7 +134,8 @@ export function humanJoinLoopCreate(host: IAutoMovieViewPart, part: IAutoMovieVi
     side: (p: AutoMovieVector3Tuple): number => -side(p),
     reach: HUMAN_JOIN_LOOP_REACH,
   });
-  if (!shapeResult.success) throw new Error("join loop: " + humanResultReason(shapeResult));
+  if (!shapeResult.success)
+    throw new Error("join loop: " + humanResultReason(shapeResult));
   const shape: number[] = shapeResult.value;
 
   // The part's ring point nearest clock 0, for the seed.

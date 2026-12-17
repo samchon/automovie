@@ -27,7 +27,10 @@ export function placeSockSolids(
     for (const { probe, observation } of pairs)
       reached[observation]![probe] = true;
   return observed.map(
-    (solids, observation): (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[] =>
+    (
+      solids,
+      observation,
+    ): (AutoMovieCorePhysicsGjkTypes.IAdmittedSolid | undefined)[] =>
       solids.map((limb, probe) =>
         reached[observation]![probe]
           ? admit(probes[probe]!.placeSolid(limb.pose))

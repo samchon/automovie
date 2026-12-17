@@ -15,6 +15,7 @@ import { admitExpectedHumanBase } from "../../entry-support/admitExpectedHumanBa
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareBaseKneelPalm } from "../../material-contact/geometry/prepareBaseKneelPalm";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
 import { prepareBasePhaseSupport } from "../../phase-clock/prepareBasePhaseSupport";
@@ -94,16 +95,19 @@ export function prepareBaseKneelDown<Instant extends string>(
           supports.value,
         )
       : undefined;
-  if (preparePalm?.success === false) return withContactWarnings(preparePalm, supports);
+  if (preparePalm?.success === false)
+    return withContactWarnings(preparePalm, supports);
   const target: ReturnType<ReturnType<typeof context.prepareAim>> | undefined =
     on === undefined
       ? undefined
       : context.prepareAim(on)(context.offset + contact);
-  if (target?.success === false) return withContactWarnings(target, supports, preparePalm);
+  if (target?.success === false)
+    return withContactWarnings(target, supports, preparePalm);
   // The single-knee pose settles on contact. A later authored settled mark
   // lies on its hold, while the two-knee settled mark lands the second knee.
   const landing: number = knees === "one" ? contact : settled;
-  const planned: ReturnType<typeof planKneel> = withContactWarnings(planKneel({
+  const planned: ReturnType<typeof planKneel> = withContactWarnings(planKneel(
+    preserveHumanSettlement(context, {
       ...context,
       params: {
         kind: knees,
@@ -120,7 +124,9 @@ export function prepareBaseKneelDown<Instant extends string>(
               },
             }),
       },
-  }, hands === "thigh" ? "thigh" : "free"), supports, preparePalm, target);
+    }),
+    hands === "thigh" ? "thigh" : "free",
+  ), supports, preparePalm, target);
   const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
     planned,
     context,

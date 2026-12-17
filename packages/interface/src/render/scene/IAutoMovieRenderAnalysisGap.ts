@@ -1,5 +1,5 @@
-import type { AutoMovieRenderAnalysisStatus } from "./AutoMovieRenderAnalysisStatus";
 import type { AutoMovieRenderMetric } from "../inspection/AutoMovieRenderMetric";
+import type { AutoMovieRenderAnalysisStatus } from "./AutoMovieRenderAnalysisStatus";
 
 /**
  * One render-cost analysis gap with its owning metric, cause and recovery

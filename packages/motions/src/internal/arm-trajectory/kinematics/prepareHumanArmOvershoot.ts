@@ -58,63 +58,21 @@ export function prepareHumanArmOvershoot(
     prepareHumanArmOvershootRoom(others, rests, side, readers);
   const radius: number = body.measure.forearmRadius;
   const upperArm: number = body.measure.upperArm;
-  const samples: ISample[] = Array.from(
-    { length: SAMPLES },
-    (_: unknown, i: number): ISample => {
-      const s: number = i / SAMPLES;
-      return {
-        s,
-
-        // The skin may press its depth (`AutoMovieCoreFilmTolerance.SELF`)
-        // into a surface anywhere along the forearm, as the contact verdicts
-        // allow, and no deeper.
-        needed: Math.max(
-          radius * (1 - s),
-          radius - AutoMovieCoreFilmTolerance.SELF,
-        ),
-      };
-    },
-  );
   return (
     shapes: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     rival?: IAutoMovieVector3,
     hint?: IAutoMovieVector3,
   ): ((elbow: IAutoMovieVector3, wrist: IAutoMovieVector3) => number) =>
-    prepareCandidates(
-      radius,
-      upperArm,
-      samples,
-      goal,
-      roomOf(shapes),
-      rival,
-      hint,
-    );
+    prepareCandidates(radius, upperArm, goal, roomOf(shapes), rival, hint);
 }
 
 /**
- * One sample of a forearm's axis.
- */
-interface ISample {
-  /**
-   * Its share of the way from the elbow to the wrist.
-   */
-  s: number;
-
-  /**
-   * The clearance it needs, metres.
-   */
-  needed: number;
-}
-
-/**
- * Candidates read against one unchanged room. A hinged fit reads every
- * candidate: the near shapes and the axis samples are the call's own, and the
- * room's distance readers are prepared once, one a shape in the room's order.
+ * A hinged fit shares the room's distance readers across candidates.
+ * Each candidate selects its own near shapes in the room's order.
  */
 function prepareCandidates(
   radius: number,
   upperArm: number,
-  samples: readonly ISample[],
   goal: boolean,
   room: IHumanArmOvershootRoom,
   rival: IAutoMovieVector3 | undefined,
@@ -153,10 +111,13 @@ function prepareCandidates(
   const shapeCount: number = shapes.length;
   // Bind a hull's face-plane reader only if a candidate reaches its sphere.
   const readers: (IShapeReader | undefined)[] = new Array(shapeCount);
-  const sampleCount: number = samples.length;
-  // Re-entrancy-guarded overwritten scratch workspace (zero per-call heap allocations).
+  // A nested query must not overwrite the near list of its caller.
   const sharedNear: IShapeReader[] = new Array<IShapeReader>(shapeCount);
-  const sharedPoint: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
+  const taper: readonly [number, number] = [radius, 0];
+  const crossover: number = Math.min(
+    1,
+    AutoMovieCoreFilmTolerance.SELF / radius,
+  );
   let busy: boolean = false;
   return (elbow: IAutoMovieVector3, wrist: IAutoMovieVector3): number => {
     const ownShared: boolean = !busy;
@@ -164,9 +125,6 @@ function prepareCandidates(
     const near: IShapeReader[] = ownShared
       ? sharedNear
       : new Array<IShapeReader>(shapeCount);
-    const point: { x: number; y: number; z: number } = ownShared
-      ? sharedPoint
-      : { x: 0, y: 0, z: 0 };
     try {
       let depth: number =
         centre === undefined
@@ -244,7 +202,8 @@ function prepareCandidates(
         for (let i: number = 0; i < nearCount; ++i) {
           const { shape, distance, beyond }: IShapeReader = near[i]!;
           const mayGraze: boolean = !shape.free && !beyond(wrist, MARGIN);
-          const mayRest: boolean = shape.rest && !beyond(wrist, pressed + MARGIN);
+          const mayRest: boolean = shape.rest &&
+            !beyond(wrist, pressed + MARGIN);
           if (!mayGraze && !mayRest) continue;
           const clearance: number = distance(wrist, wrist);
           if (mayGraze && clearance < grazing) grazing = clearance;
@@ -253,23 +212,31 @@ function prepareCandidates(
         }
       }
 
-      for (let k: number = 0; k < sampleCount; ++k) {
-        const { s, needed }: ISample = samples[k]!;
-        point.x = elbow.x + ex * s;
-        point.y = elbow.y + ey * s;
-        point.z = elbow.z + ez * s;
-        for (let i: number = 0; i < nearCount; ++i) {
-          const { shape, distance, beyond }: IShapeReader = near[i]!;
-          // A shape that cannot ask more than the depth already found leaves
-          // the greatest as it is: the needed clearance less the least the
-          // distance can be, `grazing` only lowering it.
-          if (beyond(point, needed - depth + MARGIN)) continue;
-          const candidate: number =
-            needed +
-            (shape.rest ? resting * s : shape.free ? 0 : grazing * s) -
-            distance(point, point);
-          if (candidate > depth) depth = candidate;
+      // The required radius is max(r(1-s), r-SELF) + allowance*s.
+      // Maximise each line minus the signed distance over the closed axis.
+      // A common shift keeps both taper radii nonnegative, even at a goal
+      // inside a torso. Remove that shift from the resulting depth.
+      const reach: number = Math.sqrt(segLenSq) * crossover;
+      for (let i: number = 0; i < nearCount; ++i) {
+        const { shape, distance, beyond }: IShapeReader = near[i]!;
+        const allowance: number = shape.rest
+          ? resting
+          : shape.free
+            ? 0
+            : grazing;
+        if (pressed > 0) {
+          const shaft: number = allowance === 0
+            ? pressed - distance(elbow, wrist)
+            : pressed + allowance - distance(elbow, wrist, [-allowance, 0]);
+          if (shaft > depth) depth = shaft;
         }
+        // Beyond the crossover the shaft already dominates. The first
+        // portion fits in a sphere about the elbow with this extra reach.
+        if (beyond(elbow, radius + reach - depth + MARGIN)) continue;
+        const cone: number = allowance - distance(
+          elbow, wrist, allowance === 0 ? taper : [radius - allowance, 0],
+        );
+        if (cone > depth) depth = cone;
       }
       return degrees(depth, upperArm);
     } finally {
@@ -327,9 +294,3 @@ function degrees(metres: number, upperArm: number): number {
  * anything a forearm's room reads.
  */
 const MARGIN: number = 1e-9;
-
-/**
- * The intervals a forearm's axis is sampled in, from the elbow to short of the
- * wrist.
- */
-const SAMPLES: number = 8;

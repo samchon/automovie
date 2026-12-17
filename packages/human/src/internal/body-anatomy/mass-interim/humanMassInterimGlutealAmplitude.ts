@@ -16,5 +16,7 @@ export function humanMassInterimGlutealAmplitude(
   measures: IAutoMovieHumanBodyMeasures,
   scale: number,
 ): number {
-  return humanMassInterimGlutealTable(measures).values.amplitude * measures.stature * scale;
+  return humanMassInterimGlutealTable(measures).values.amplitude *
+    measures.stature *
+    scale;
 }

@@ -19,7 +19,10 @@ import type { ForestAxeDrawn } from "./ForestAxeDrawn";
  * @param d The drawn dimensions: the length, the edge, the head's length and
  *   mass, and the mass.
  */
-export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): void {
+export function buildForestAxe(
+  builder: ForestAxeBuilder,
+  d: ForestAxeDrawn,
+): void {
   const length: number = d.length;
   const edge: number = d.edge;
   const head: number = d.headLength;

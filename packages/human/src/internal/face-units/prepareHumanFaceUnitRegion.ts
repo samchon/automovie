@@ -67,6 +67,28 @@ export function prepareHumanFaceUnitRegion(input: {
     (side * p[2]!) / 1000,
   ];
   const l: IAutoMovieHumanFaceLandmarks = input.landmarks;
+  function registerEye(
+    eye: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]>,
+    side: 1 | -1,
+  ) {
+    const { globe, endocanthion, exocanthion } = eye;
+    const distance = (corner: typeof globe): number =>
+      Math.hypot(
+        corner[0] - globe[0],
+        corner[1] - globe[1],
+        corner[2] - globe[2],
+      );
+    return {
+      globe: metres(globe, side),
+      en: metres(endocanthion, side),
+      ex: metres(exocanthion, side),
+      orbit: Math.max(distance(endocanthion), distance(exocanthion)) / 1000,
+    };
+  }
+  const right = registerEye(l, 1);
+  const left = l.leftEye === undefined
+    ? registerEye(l, -1)
+    : registerEye(l.leftEye, 1);
   const pairs: [string, number[]][] = [
     ["nasion", metres(l.nasion, 1)],
     ["pronasale", metres(l.pronasale, 1)],
@@ -76,12 +98,12 @@ export function prepareHumanFaceUnitRegion(input: {
     ["sublabiale", metres(l.sublabiale, 1)],
     ["pogonion", metres(l.pogonion, 1)],
     ["menton", metres(l.menton, 1)],
-    ["rightGlobe", metres(l.globe, 1)],
-    ["leftGlobe", metres(l.globe, -1)],
-    ["rightEndocanthion", metres(l.endocanthion, 1)],
-    ["leftEndocanthion", metres(l.endocanthion, -1)],
-    ["rightExocanthion", metres(l.exocanthion, 1)],
-    ["leftExocanthion", metres(l.exocanthion, -1)],
+    ["rightGlobe", right.globe],
+    ["leftGlobe", left.globe],
+    ["rightEndocanthion", right.en],
+    ["leftEndocanthion", left.en],
+    ["rightExocanthion", right.ex],
+    ["leftExocanthion", left.ex],
     ["rightCheilion", metres(l.cheilion, 1)],
     ["leftCheilion", metres(l.cheilion, -1)],
     ["rightTragion", metres(l.tragion, 1)],
@@ -133,10 +155,8 @@ export function prepareHumanFaceUnitRegion(input: {
   const ownerLining: Uint8Array = new Uint8Array(input.owners.length);
   for (let o: number = 0; o < input.owners.length; ++o)
     if (HUMAN_MOUTH_LINING_OWNERS.has(input.owners[o]!)) ownerLining[o] = 1;
-  const lidPlane = (side: 1 | -1): number[] => {
-    const en: number[] = metres(l.endocanthion, side);
-    const ex: number[] = metres(l.exocanthion, side);
-    const globe: number[] = metres(l.globe, side);
+  const lidPlane = (eye: ReturnType<typeof registerEye>): number[] => {
+    const { en, ex, globe } = eye;
     const ax: number = ex[0]! - en[0]!;
     const ay: number = ex[1]! - en[1]!;
     const az: number = ex[2]! - en[2]!;
@@ -154,23 +174,8 @@ export function prepareHumanFaceUnitRegion(input: {
       -up * (nx * en[0]! + ny * en[1]! + nz * en[2]!),
     ];
   };
-  const planePos: number[] = lidPlane(1);
-  const planeNeg: number[] = lidPlane(-1);
-  const globePos: number[] = metres(l.globe, 1);
-  const globeNeg: number[] = metres(l.globe, -1);
-  const orbit: number =
-    Math.max(
-      Math.hypot(
-        l.endocanthion[0]! - l.globe[0]!,
-        l.endocanthion[1]! - l.globe[1]!,
-        l.endocanthion[2]! - l.globe[2]!,
-      ),
-      Math.hypot(
-        l.exocanthion[0]! - l.globe[0]!,
-        l.exocanthion[1]! - l.globe[1]!,
-        l.exocanthion[2]! - l.globe[2]!,
-      ),
-    ) / 1000;
+  const planePos: number[] = lidPlane(right);
+  const planeNeg: number[] = lidPlane(left);
   const tragionX: number = l.tragion[0]! / 1000;
   const cheilionZ: number = l.cheilion[2]! / 1000;
   const sublabialeY: number = l.sublabiale[1]! / 1000;
@@ -214,7 +219,7 @@ export function prepareHumanFaceUnitRegion(input: {
         rim !== 0 ? rim : 1000 * y >= input.lipContact(1000 * z) ? 1 : -1;
       c |= side > 0 ? 1 : 3;
     }
-    const globe: number[] = z >= 0 ? globePos : globeNeg;
+    const { globe, orbit } = z >= 0 ? right : left;
     if (Math.hypot(x - globe[0]!, y - globe[1]!, z - globe[2]!) <= orbit) {
       const plane: number[] = z >= 0 ? planePos : planeNeg;
       c |=

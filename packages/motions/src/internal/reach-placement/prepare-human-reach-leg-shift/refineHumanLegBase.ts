@@ -32,7 +32,9 @@ export function refineHumanLegBase(
   const linear: number = AutoMovieCoreFilmTolerance.REFINEMENT;
   const angular: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
   const scale: number = linear / Math.sin(angular * Math.PI / 360);
-  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(support.worldRotation);
+  const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    support.worldRotation,
+  );
   const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     AutoMovieCoreQuaternion.inverse(humanPostureHeading(base)),
     AutoMovieCoreVector3.subtract(hip, base.root),
@@ -41,7 +43,9 @@ export function refineHumanLegBase(
   const radius: number = AutoMovieCoreVector3.length(radial);
   if (radial.x === 0 && radial.z === 0) return undefined;
   const across: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
-    x: -radial.z, y: 0, z: radial.x,
+    x: -radial.z,
+    y: 0,
+    z: radial.x,
   });
   const rise: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.cross(radial, across),
@@ -56,7 +60,8 @@ export function refineHumanLegBase(
     };
     const ray: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
       AutoMovieCoreVector3.addScaled(radial, across, values[3]! * unit),
-      rise, values[4]! * unit,
+      rise,
+      values[4]! * unit,
     );
     changed.root = AutoMovieCoreVector3.subtract(
       AutoMovieCoreVector3.addScaled(mark, AutoMovieCoreVector3.normalize(ray), radius),
@@ -65,8 +70,14 @@ export function refineHumanLegBase(
     return changed;
   }
   function residual(foot: IAutoMovieResolvedBone): number[] {
-    const p: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(foot.worldPosition, support.worldPosition);
-    const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(foot.worldRotation, inverse);
+    const p: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      foot.worldPosition,
+      support.worldPosition,
+    );
+    const q: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
+      foot.worldRotation,
+      inverse,
+    );
     const factor: number = q.w < 0 ? -scale : scale;
     return [p.x, p.y, p.z, factor * q.x, factor * q.y, factor * q.z];
   }
@@ -84,7 +95,9 @@ export function refineHumanLegBase(
       Math.hypot(result[3]!, result[4]!, result[5]!) <= linear;
   }
   const values: number[] = [0, -excess, 0, 0, 0];
-  const initialPose: IAutoMovieMotionHumanPosture = excess === 0 ? base : pose(values);
+  const initialPose: IAutoMovieMotionHumanPosture = excess === 0
+    ? base
+    : pose(values);
   let error: number[] = residual(excess === 0 ? first : read(initialPose));
   if (admitted(error)) return initialPose;
   for (let pass: number = 0; pass < 2; ++pass) {
@@ -100,11 +113,15 @@ export function refineHumanLegBase(
     }
     const correction: number[] | null = AutoMovieCoreMath.solveLinearSystem(
       columns.map((a: number[], i: number): number[] =>
-        columns.map((b: number[], j: number): number => dot(a, b) + (i === j ? damping : 0))),
+        columns.map(
+          (b: number[], j: number): number => dot(a, b) + (i === j ? damping : 0),
+        ),
+      ),
       columns.map((a: number[]): number => -dot(a, error)),
     );
     if (correction === null) return undefined;
-    for (let i: number = 0; i < values.length; ++i) values[i] = values[i]! + correction[i]!;
+    for (let i: number = 0; i < values.length; ++i)
+      values[i] = values[i]! + correction[i]!;
     const next: IAutoMovieMotionHumanPosture = pose(values);
     const result: number[] = residual(read(next));
     if (admitted(result)) return next;

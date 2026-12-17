@@ -29,6 +29,9 @@ const F1_TOES: readonly string[] = [
  * operator run at full precision; this preset decouples display tessellation
  * and right-sizes operator band counts to land near ~55k–65k total skinned
  * vertices (hard ceiling <= 100k) while preserving PR #5098 invariants:
+ * - Chord limits take priority over draw spacing near caps and narrow folds.
+ *   Keep a maximum step for flat walls. A minimum step can suppress rows
+ *   needed to resolve a curved surface within its chord budget.
  * - `noseColumns` stays at `192` so nostril-cut crossings meet
  *   `AutoMovieSolidClip.CROSSING` (0.01 mm).
  * - `eyelidPort` uses `96 x 12` (~0.68 mm circumferential, ~0.2 mm shelf row
@@ -37,9 +40,8 @@ const F1_TOES: readonly string[] = [
  *   commissure quad parity and bilabial closure) with 6 graduated lip-collar
  *   rings and 1.5 mm vestibule row pitch.
  * - `trunk` concentrates 96 symmetric phases anteriorly (`2.5x` weight across
- *   `[-pi/3, +pi/3]`) and preserves localized face (`0.690–0.835 m`), lip
- *   (`0.722–0.758 m`) and eye (`0.784–0.830 m`) station windows while relaxing
- *   the smooth torso, neck and cranium walls.
+ *   `[-pi/3, +pi/3]`). The face interval follows the trunk material map.
+ *   The lip and eye intervals use its mapped widths around the current ports.
  * - `mouth` crowns, gums and tongue decouple from `HUMAN_CROWN_SAMPLES` (64,
  *   retained for occlusion hulls) to `24 / 32 / 40` display phases at
  *   `0.0002 m` chord.
@@ -87,10 +89,8 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
         collarMm: [0.15, 0.35, 0.7, 1.2, 2.0, 3.2],
       },
     },
-    nostril: {
-      ...HUMAN_F1_CONSTRUCTION_PARAMS.nostril,
-      blend: { count: 64, rows: 6 },
-    },
+    // Keep the original nostril construction. Reducing the trace to
+    // 64 columns loses a neighbouring rail on each side of the nose.
   },
   chord: 0.001,
   chords: HUMAN_F1_CHORD_TABLE,
@@ -98,7 +98,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
     {
       trunk: {
         stationChord: 0.004,
-        minStationStep: 0.008,
         maxStationStep: 0.024,
         phases: 96,
         phaseWindows: [
@@ -110,88 +109,76 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
             start: 0.69,
             end: 0.835,
             stationChord: 0.0006,
-            minStationStep: 0.002,
             maxStationStep: 0.006,
           },
           {
+            ports: ["mouth.sac"],
             start: 0.722,
             end: 0.758,
             stationChord: 0.00025,
-            minStationStep: 0.001,
             maxStationStep: 0.003,
           },
           {
+            ports: ["eye.pocket", "eye.pocket.mirror"],
             start: 0.784,
             end: 0.83,
             stationChord: 0.00025,
-            minStationStep: 0.0012,
             maxStationStep: 0.0035,
           },
         ],
       },
       arm: {
         stationChord: 0.0025,
-        minStationStep: 0.008,
         maxStationStep: 0.022,
         phases: 28,
       },
       hand: {
         stationChord: 0.0015,
-        minStationStep: 0.004,
         maxStationStep: 0.012,
         phases: 28,
       },
       leg: {
         stationChord: 0.003,
-        minStationStep: 0.01,
         maxStationStep: 0.026,
         phases: 32,
       },
       finger: {
         stationChord: 0.0006,
-        minStationStep: 0.003,
         maxStationStep: 0.008,
         phases: 20,
       },
       toe: {
         stationChord: 0.0006,
-        minStationStep: 0.003,
         maxStationStep: 0.008,
         phases: 16,
       },
       ear: {
         stationChord: 0.0008,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 40,
       },
       breast: {
         stationChord: 0.0015,
-        minStationStep: 0.002,
         maxStationStep: 0.008,
         phases: 32,
       },
       nose: {
         stationChord: 0.0006,
-        minStationStep: 0.001,
         maxStationStep: 0.0035,
         phases: 32,
       },
       nostril: {
         stationChord: 0.0005,
-        minStationStep: 0.0008,
         maxStationStep: 0.0025,
         phases: 24,
       },
       mouthSac: {
         stationChord: 0.0006,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 48,
       },
       eyePocket: {
         stationChord: 0.0006,
-        minStationStep: 0.0015,
         maxStationStep: 0.005,
         phases: 32,
       },
@@ -205,7 +192,6 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
       "eye.globe",
       {
         stationChord: 0.0002,
-        minStationStep: 0.0012,
         maxStationStep: 0.003,
         phases: 48,
       },
@@ -217,19 +203,16 @@ export const HUMAN_F1_MASTER_LOD: IHumanMasterLodProfile = {
     collarRows: 4,
     crownGrid: {
       stationChord: 0.0002,
-      minStationStep: 0.001,
       maxStationStep: 0.003,
       phases: 24,
     },
     gumGrid: {
       stationChord: 0.0003,
-      minStationStep: 0.0015,
       maxStationStep: 0.005,
       phases: 32,
     },
     tongueGrid: {
       stationChord: 0.0003,
-      minStationStep: 0.0015,
       maxStationStep: 0.004,
       phases: 40,
     },

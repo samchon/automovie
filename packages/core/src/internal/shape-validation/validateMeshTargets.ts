@@ -145,7 +145,10 @@ export function validateMeshTargets(
             "driver factor curve needs at least one point",
             fPoints,
           );
-        fPoints.forEach((point: IAutoMovieDrivenCurvePoint, k: number): void => {
+        fPoints.forEach((
+          point: IAutoMovieDrivenCurvePoint,
+          k: number,
+        ): void => {
           const pp: string = `${fp}.curve.points[${k}]`;
           if (k > 0 && point.source <= fPoints[k - 1]!.source)
             collector.push(

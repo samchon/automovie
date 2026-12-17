@@ -30,7 +30,8 @@ export function validateSoftCompliance(
   const lattice: IAutoMovieSoftBodyDomain | undefined = "lattice" in domain
     ? domain
     : undefined;
-  const compliance: IAutoMovieSoftCompliance | null = lattice?.solver.compliance ?? null;
+  const compliance: IAutoMovieSoftCompliance | null = lattice?.solver.compliance ??
+    null;
   if (compliance !== null)
     for (const family of ["structural", "shear", "bend"] as const)
       validateSoftNumeric(
@@ -53,7 +54,11 @@ export function validateSoftCompliance(
       false,
       Infinity,
     );
-    if (lattice !== undefined && (lattice.lattice.columns < 2 || lattice.lattice.rows < 2))
+    if (
+      lattice !== undefined &&
+      (lattice.lattice.columns < 2 ||
+      lattice.lattice.rows < 2)
+    )
       out.push(
         "type",
         `${root}.solver.compliance.dihedral`,
@@ -98,7 +103,9 @@ export function validateSoftCompliance(
       Infinity,
     );
   }
-  if (!domain.selfCollision || contact === null || !("lattice" in domain)) return;
+  if (!domain.selfCollision || contact === null || !("lattice" in
+    domain))
+    return;
   const cord: boolean =
     domain.lattice.columns === 1 || domain.lattice.rows === 1;
   if (!cord) return;

@@ -10,7 +10,7 @@ import type {
  *
  * The axis is the placed family path composed with its material length map
  * (`humanMaterialPathCreate`, e.g. `humanF1NativePathTrunk` for the trunk or
- * `humanF1NativePathCreate` for a limb), so reading it at a vertex's fixed
+ * `mapHumanMaterialAxis` for a limb), so reading it at a vertex's fixed
  * material station applies the axial map exactly. The scale is the owner's
  * anchored ratio profile over its caliper sites
  * (`AutoMovieHumanNativeScaleProfile.create`, or the trunk's

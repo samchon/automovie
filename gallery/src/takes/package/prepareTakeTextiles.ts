@@ -6,11 +6,14 @@ import type { PlaygroundPerformance } from "../../playground/package/PlaygroundP
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { ITake } from "../structures/ITake";
 
-/** Bind each admitted native textile to the frame grid used by the take. */
+/**
+ * Prepare each admitted native textile once, then bind a new set of tracks to
+ * the frame grid of each recording.
+ */
 export function prepareTakeTextiles(
   built: PlaygroundPerformance.IBuilt,
   objects: readonly IPlaygroundComposition.IObject[],
-): IAutoMovieResult<ITextileSampler, IAutoMovieError> {
+): IAutoMovieResult<ITextileSource, IAutoMovieError> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
   const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
@@ -32,35 +35,53 @@ export function prepareTakeTextiles(
     const read = prepared.value;
     if (read === null) return [];
     const project = AutoMovieCoreSoftBody.prepareSoftBodySurfaceGeometry(soft);
-    const track: ITake.ITextile = {
-      subject,
-      part: columns === 1 ? "line" : "panel",
-      topology: { indices: [], uvs: [] },
-      status: "solved",
-      frames: [],
-      ...(staff === undefined ? {} : { staff }),
-      ...(cordRadius === undefined ? {} : { cordRadius }),
-    };
-    return [{
-      track,
-      sample(seconds: number): void {
-        const step = Math.floor(seconds / soft.solver.fixedStepDuration);
-        const { mesh, ...surface } = project({ positions: read(seconds), step });
-        if (track.frames.length === 0)
-          track.topology = { indices: mesh.indices, uvs: mesh.uvs };
-        track.frames.push({ ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } });
-      },
+    return [(): ITextileReader => {
+      const track: ITake.ITextile = {
+        subject,
+        part: columns === 1 ? "line" : "panel",
+        topology: { indices: [], uvs: [] },
+        status: "solved",
+        frames: [],
+        ...(staff === undefined ? {} : { staff }),
+        ...(cordRadius === undefined ? {} : { cordRadius }),
+      };
+      return {
+        track,
+        sample(seconds: number): void {
+          const step = Math.floor(seconds / soft.solver.fixedStepDuration);
+          const { mesh, ...surface } = project({ positions: read(seconds), step });
+          if (track.frames.length === 0)
+            track.topology = { indices: mesh.indices, uvs: mesh.uvs };
+          track.frames.push({ ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } });
+        },
+      };
     }];
   });
-  const value: ITextileSampler = {
-    tracks: readers.map(({ track }) => track),
-    sample(seconds): void {
-      for (const reader of readers) reader.sample(seconds);
+  const value: ITextileSource = {
+    record(): ITextileSampler {
+      const bound: ITextileReader[] = readers.map((bind) => bind());
+      return {
+        tracks: bound.map(({ track }) => track),
+        sample(seconds: number): void {
+          for (const reader of bound) reader.sample(seconds);
+        },
+      };
     },
   };
   return errors.length === 0
     ? { success: true, value, warnings }
     : { success: false, value, errors, warnings };
+}
+
+/** The prepared textiles, bound to new tracks for each recording. */
+interface ITextileSource {
+  record(): ITextileSampler;
+}
+
+/** One textile's track and the reader that appends its frames. */
+interface ITextileReader {
+  track: ITake.ITextile;
+  sample(seconds: number): void;
 }
 
 interface ITextileSampler {

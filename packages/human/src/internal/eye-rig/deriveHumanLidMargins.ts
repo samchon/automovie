@@ -1,6 +1,5 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
-
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
 
 /**
@@ -10,10 +9,18 @@ import type { IHumanLidBoundaries } from "./IHumanLidBoundaries";
  * canthi, the lateral extrema in the seated head. Both paths run towards +Z.
  *
  * @param mesh Realized skin and owner charts before weight truncation.
+ * @param stations Generated lids keep both sides on one chart. Its contact
+ *   station separates the two regions even after unused vertices disappear.
  * @returns The posterior paths and the strip's fixed boundary for the face.
  */
 export function deriveHumanLidMargins(
-  mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">,
+  mesh: {
+    readonly positions: ArrayLike<number>;
+    readonly indices: ArrayLike<number>;
+    readonly coordinates: ArrayLike<number>;
+    readonly owners: readonly string[];
+  },
+  stations?: IPrepareHumanSkinOptions["lidMargins"],
 ): IHumanLidBoundaries {
   const { indices, coordinates, positions } = mesh;
   const kind: number[] = mesh.owners.map((owner: string): number =>
@@ -27,7 +34,14 @@ export function deriveHumanLidMargins(
   const paths: Map<number, [number[], number[]]> = new Map();
   const influence: Map<number, number> = new Map();
   const boundaries: IHumanLidBoundaries = { margins: paths, influence };
-  if (!kind.includes(2)) return boundaries;
+  const limits = new Map<number, number>();
+  for (const [name, { posterior: station }] of Object.entries(stations ?? {})) {
+    const owner: number = mesh.owners.indexOf(name);
+    if (owner < 0 || !Number.isFinite(station) || station <= 0)
+      throw new Error("Invalid eyelid margin chart");
+    limits.set(owner, station);
+  }
+  if (!kind.includes(2) && limits.size === 0) return boundaries;
   const links: Map<number, number[]> = new Map();
   function connect(a: number, b: number): void {
     const neighbours: number[] = links.get(a) ?? [];
@@ -35,7 +49,13 @@ export function deriveHumanLidMargins(
     links.set(a, neighbours);
   }
   function type(v: number): number {
-    return kind[coordinates[3 * v]!]!;
+    const owner: number = coordinates[3 * v]!;
+    const limit: number | undefined = limits.get(owner);
+    return limit === undefined
+      ? kind[owner]!
+      : coordinates[3 * v + 1]! >= limit
+        ? 1
+        : 2;
   }
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = indices[i]!;
@@ -87,12 +107,15 @@ export function deriveHumanLidMargins(
       return arc;
     }
     const edges: number[] = links.get(start)!;
-    if (edges.length !== 2) throw new Error("The eyelid port has no canthal pair");
+    if (edges.length !== 2)
+      throw new Error("The eyelid port has no canthal pair");
     const a: number[] = path(edges[0]!);
     const b: number[] = path(edges[1]!);
     if (a.length + b.length !== cycle.length + 2)
       throw new Error("The eyelid port has disconnected posterior edges");
     paths.set(sign, [a, b]);
   }
+  if (paths.size < limits.size)
+    throw new Error("Missing posterior eyelid boundary");
   return boundaries;
 }

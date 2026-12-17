@@ -82,7 +82,8 @@ export function prepareStandPart(
     stand,
     props.side ?? "right",
   );
-  if (!swaying.success) return withContactWarnings(swaying, stood, floor, surface);
+  if (!swaying.success)
+    return withContactWarnings(swaying, stood, floor, surface);
   const pose: ReturnType<typeof preparePoseStand> = preparePoseStand(
     context.body,
     stand,
@@ -152,7 +153,8 @@ export function prepareStandPart(
     frame,
     stand.feet.left,
   );
-  if (!left.success) return withContactWarnings(left, stood, floor, surface, swaying);
+  if (!left.success)
+    return withContactWarnings(left, stood, floor, surface, swaying);
   const right: ReturnType<typeof leg> = leg(
     context,
     "right",
@@ -161,7 +163,8 @@ export function prepareStandPart(
     frame,
     stand.feet.right,
   );
-  if (!right.success) return withContactWarnings(right, stood, floor, surface, swaying, left);
+  if (!right.success)
+    return withContactWarnings(right, stood, floor, surface, swaying, left);
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [
       root(context, stand, pose, end, settle, share, swaying.value, window, frame),

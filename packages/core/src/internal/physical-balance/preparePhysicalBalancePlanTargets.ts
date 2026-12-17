@@ -18,7 +18,9 @@ import type { IPhysicalBalancePlanTargetsLimb } from "./IPhysicalBalancePlanTarg
 
 export function preparePhysicalBalancePlanTargets(
   fixed: AutoMovieCorePhysicalBalance.IPlanTargetsFixed,
-): (moment: AutoMovieCorePhysicalBalance.IPlanTargetsMoment) => IAutoMovieResult<IAutoMoviePlanPhysicalSupportTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalSupportTargets.IResult | null> {
+): (
+  moment: AutoMovieCorePhysicalBalance.IPlanTargetsMoment,
+) => IAutoMovieResult<IAutoMoviePlanPhysicalSupportTargets.IResult, IAutoMoviePhysicalSimulationError, IAutoMoviePlanPhysicalSupportTargets.IResult | null> {
   /*
    * Fit world support intent in the measured floating-base frame. Reach-derived
    * lowering remains a separate root motor request; no lowered virtual root is
@@ -29,7 +31,9 @@ export function preparePhysicalBalancePlanTargets(
     typeof prepareRebasePhysicalTargets
   > = prepareRebasePhysicalTargets(root);
   const limbs: IPhysicalBalancePlanTargetsLimb[] = pattern.limbs.map(
-    (limb: IAutoMovieFootfallPattern["limbs"][number]): IPhysicalBalancePlanTargetsLimb => ({
+    (
+      limb: IAutoMovieFootfallPattern["limbs"][number],
+    ): IPhysicalBalancePlanTargetsLimb => ({
       bone: limb.bone,
       endpoint: preparePhysicalSupportPoint(limb.localPoint),
     }),
@@ -83,7 +87,9 @@ export function preparePhysicalBalancePlanTargets(
     });
     return mapAvailableResult(
       fitted,
-      (fitValue: IAutoMoviePlanPhysicalFloorSupportTargets.IResult): IAutoMoviePlanPhysicalSupportTargets.IResult => ({
+      (
+        fitValue: IAutoMoviePlanPhysicalFloorSupportTargets.IResult,
+      ): IAutoMoviePlanPhysicalSupportTargets.IResult => ({
         targets: fitValue.targets,
         residuals: fitValue.residuals,
         rootDrop,

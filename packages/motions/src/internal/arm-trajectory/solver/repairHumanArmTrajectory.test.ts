@@ -13,8 +13,47 @@ import { armTrajectoryReading as fixture } from "../../test/motions/armTrajector
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import type { IContext } from "../human-arm-trajectory-model/IContext";
 import type { IEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { repairHumanArmTrajectory } from "./repairHumanArmTrajectory";
+
+test("a refused repair reads its nearest trial on the whole path apart from the refused path", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(body, "left");
+  const times: number[] = [0, 1, 2, 3, 4];
+  const frames: IAutoMovieMotionHumanArmGeometry.IFrame[] = times.map(
+    (): IAutoMovieMotionHumanArmGeometry.IFrame => fixture.frame(setup, 0, []),
+  );
+  const context: IContext = {
+    ...fixture.context([setup], [frames], times, false),
+    open: false,
+    speed: (): number => 1,
+  };
+  // A site a metre from the straight wrist, past the arm's reach.
+  context.sites[0]![2] = {
+    point: { x: 0, y: 0, z: 1 },
+    contact: fixture.point(0),
+    disc: 0,
+  };
+  const rest: number[] = fixture.rest(setup);
+  const x: number[][][] = [times.map((): number[] => [...rest])];
+  const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+    prepareHumanArmTrajectoryEvaluate(context);
+  const evaluation: IEvaluation = evaluate(x);
+  const outcome: ReturnType<typeof repairHumanArmTrajectory> =
+    repairHumanArmTrajectory(context, { read: { x, evaluate, evaluation } });
+  assert.equal(outcome.reading, undefined);
+  const nearest: IHumanArmTrajectoryReading | undefined = outcome.nearest?.();
+  assert.ok(nearest !== undefined);
+  // The trial reaches toward the site and stays refused; the path handed in
+  // keeps its own reading.
+  assert.ok(nearest.evaluation.placement.value < evaluation.placement.value);
+  assert.ok(nearest.evaluation.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE);
+  assert.equal(evaluate(nearest.x).placement.value, nearest.evaluation.placement.value);
+  assert.equal(evaluate(x).placement.value, evaluation.placement.value);
+  for (const k of [0, 4])
+    assert.ok(rest.every((q: number, d: number): boolean => Object.is(nearest.x[0]![k]![d], q)));
+});
 
 for (const mixed of [false, true])
   test(`repairs a sunken palm ${mixed ? "and a separate body collision" : "without any collider pair"}`, async (): Promise<void> => {

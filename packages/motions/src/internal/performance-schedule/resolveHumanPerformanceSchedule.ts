@@ -29,18 +29,23 @@ import { instants as humanHitTrackInstants } from "../human-hit-resolution/human
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
 import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanMotionAbortFinding } from "../human-refusal-diagnostics/IHumanMotionAbortFinding";
 import type { IHumanMotionAbortPlace } from "../human-refusal-diagnostics/IHumanMotionAbortPlace";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
-import type { IHumanMotionAbortFinding } from "../human-refusal-diagnostics/IHumanMotionAbortFinding";
 import { recordHumanMotionFinding } from "../human-refusal-diagnostics/recordHumanMotionFinding";
 import { recordHumanRefusal } from "../human-refusal-diagnostics/recordHumanRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IMotionScheduleBinding } from "../motion-compiler/trace/IMotionScheduleBinding";
+import type { IMotionScheduleTrace } from "../motion-compiler/trace/IMotionScheduleTrace";
+import { prepareScheduleTrace } from "../motion-compiler/trace/prepareScheduleTrace";
 import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IAlignedArmSlot } from "./IAlignedArmSlot";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
 import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
+import { prepareDroppedHumanHolds } from "./prepareDroppedHumanHolds";
 import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
 import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
 import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
@@ -60,7 +65,13 @@ export function resolveHumanPerformanceSchedule(
   input: IAutoMovieMotionHumanPerformance.IInput,
   meetings: HumanMeetingIndex,
   composition: IAutoMovieComposition = input.composition,
+  explanation?: IMotionScheduleBinding,
+  reuseAlignedArms: boolean = true,
 ): IAutoMovieSchedule {
+  const observe = (globalThis as IAutoMoviePreparationHost).__automovieMotionPhase;
+  const arms: IAlignedArmSlot = {};
+  const tracing: IMotionScheduleTrace | undefined =
+    explanation && prepareScheduleTrace(explanation);
   const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
     new Map();
   // Each performer's composed prefix, as this resolution's last append left it.
@@ -72,6 +83,7 @@ export function resolveHumanPerformanceSchedule(
   // attempted placement before the next action at the same film second.
   const recorded: Set<IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"]> = new Set();
   const missing: Map<string, IAutoMovieMotionError.IDroppedAction> = new Map();
+  const holdCause = prepareDroppedHumanHolds();
   const result = AutoMovieCoreSchedule.resolveResult(composition, {
     skipUnplaced(
       error: IAutoMovieScheduleError,
@@ -87,6 +99,7 @@ export function resolveHumanPerformanceSchedule(
       if (node.type === "at" && root !== undefined)
         skipDependent(node.part, root);
       addFinding({ ...finding, source: error, ...(root === undefined ? {} : { causedBy: root }) }, site.start);
+      tracing?.refused(root);
       return true;
     },
     timing: (
@@ -122,15 +135,27 @@ export function resolveHumanPerformanceSchedule(
           prefixes,
           context.checkCut,
           context.reserveEntry,
+          tracing?.current(),
+          reuseAlignedArms ? arms : undefined,
         )(context.start);
         // A dependent alignment can refuse at this same second. Keep the
         // producer finding in the order the placements actually attempted.
         if (!placed.success) {
           let root: IAutoMovieMotionError.IDroppedAction | undefined;
+          const first = placed.errors[0];
+          const origin: IAutoMovieMotionError.IDroppedAction = {
+            performer: intent.subject,
+            act: intent.capability,
+            instance: first?.domain === "motion" && first.instance > 0
+              ? first.instance
+              : readHumanPerformanceWhere(self, intent).instance,
+            ...(intent.anchor === undefined ? {} : { anchor: intent.anchor }),
+          };
+          const person = readHumanPerformancePerson(self, intent.subject);
           for (const finding of placed.errors) {
             const cause: IAutoMovieMotionError.IDroppedAction | undefined =
               finding.domain === "motion"
-                ? finding.causedBy
+                ? (finding.causedBy ?? holdCause(person, context.start, finding, origin))
                 : finding.kind === "anchor"
                   ? missing.get(String(finding.value))
                   : undefined;
@@ -138,17 +163,10 @@ export function resolveHumanPerformanceSchedule(
             collect(finding, context.start, cause);
             recorded.add(finding);
           }
-          if (intent.anchor !== undefined) {
-            const first: (typeof placed.errors)[number] | undefined = placed.errors[0];
-            missing.set(intent.anchor, root ?? {
-              performer: intent.subject,
-              act: intent.capability,
-              instance: first?.domain === "motion" && first.instance > 0
-                ? first.instance
-                : readHumanPerformanceWhere(self, intent).instance,
-              anchor: intent.anchor,
-            });
-          }
+          if (intent.anchor !== undefined)
+            missing.set(intent.anchor, root ?? origin);
+          // A grip can supply entry state without publishing a named cue.
+          tracing?.refused(root, origin);
         } else if (intent.anchor !== undefined) missing.delete(intent.anchor);
         return placed;
       } finally {
@@ -170,6 +188,7 @@ export function resolveHumanPerformanceSchedule(
     ): number | undefined => {
       if (self.placement?.recorded !== undefined)
         self.placement.unrecordedSubjects?.add(intent.subject);
+      const finish = observe?.("proximity", intent.subject, intent.capability);
       try {
         return readHumanScheduleProximity(
           self,
@@ -183,10 +202,14 @@ export function resolveHumanPerformanceSchedule(
         recordHumanRefusal(self,
           error.locate(readHumanPerformanceWhere(self, intent)),
         );
+        tracing?.refused();
         return undefined;
+      } finally {
+        finish?.();
       }
     },
     state: (entry: IAutoMovieScheduleEntry): void => {
+      const finish = observe?.("state", entry.subject, entry.intent.capability);
       try {
         const stopped: IAutoMovieMotionHumanSegment | undefined =
           certifiedStops.get(entry.intent);
@@ -207,13 +230,20 @@ export function resolveHumanPerformanceSchedule(
         if (!overlay && entry.cut === undefined) return;
         if (overlay) {
           const where = readHumanPerformanceWhere(self, entry.intent);
-          for (const finding of humanPerformanceOverlaysFinish(self, person, entry))
-            addFinding({
+          for (
+            const finding of
+            humanPerformanceOverlaysFinish(self, person, entry)
+          ) {
+            const located: IAutoMovieMotionError = {
               ...finding,
               performer: finding.performer || where.performer,
               act: finding.act || where.act,
               instance: finding.instance || where.instance,
-            }, finding.location?.filmTime ?? entry.end);
+            };
+            addFinding(located, finding.location?.filmTime ?? entry.end);
+            if (tracing && located.severity === "error")
+              tracing.refused(located.causedBy);
+          }
         }
         if (entry.cut !== undefined)
           humanPerformanceContactsCutHolds(person, entry.index, entry.end).apply();
@@ -223,6 +253,9 @@ export function resolveHumanPerformanceSchedule(
           self, error.locate(readHumanPerformanceWhere(self, entry.intent)),
           entry.end,
         );
+        tracing?.refused();
+      } finally {
+        finish?.();
       }
     },
     realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
@@ -242,6 +275,9 @@ export function resolveHumanPerformanceSchedule(
     ): number | undefined => {
       const where: IHumanMotionAbortPlace =
         readHumanPerformanceWhere(self, intent);
+      const finish = observe?.("alignment", intent.subject, intent.capability);
+      delete arms.pending;
+      const trial: IAlignedArmSlot = {};
       try {
         const aligned = prepareHumanScheduleAlignment(
           self,
@@ -250,32 +286,53 @@ export function resolveHumanPerformanceSchedule(
           context,
           meetings,
           prefixes,
+          reuseAlignedArms ? trial : undefined,
         )(target + readHumanScheduleLatency(self, intent, context, where));
         if (!aligned.success) {
           for (const finding of aligned.errors) collect(finding, target);
-          for (const warning of aligned.warnings ?? []) collect(warning, target);
+          for (const warning of aligned.warnings ?? [])
+            collect(warning, target);
+          tracing?.refused();
           return undefined;
         }
+        if (trial.pending?.start === aligned.value)
+          arms.pending = trial.pending;
         return aligned.value;
       } catch (error) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         if (findHumanPerson(self, intent.subject) === undefined) throw error;
         recordHumanRefusal(self, error.locate(where), target);
+        tracing?.refused();
         return undefined;
+      } finally {
+        finish?.();
       }
     },
-  });
+  }, tracing?.callback);
+  delete arms.pending;
+  // Delayed object keys and layers can ask for an instant only after
+  // placement. Keep the producer identity without retaining its trial.
+  if (missing.size > 0) self.droppedAnchors = missing;
+  else delete self.droppedAnchors;
   for (const warning of result.warnings ?? []) collect(warning);
   if (result.success) return result.value;
-  for (const finding of result.errors)
-    if (!recorded.has(finding)) collect(finding);
+  for (const finding of result.errors) {
+    if (recorded.has(finding)) continue;
+    if (tracing && finding.domain === "schedule" && finding.kind !== "callback")
+      tracing.final(finding.site);
+    collect(finding);
+  }
   return result.value ?? { entries: [], end: 0 };
 
   // A skipped subtree cannot publish its anchors. Adjacent actions on the
   // same performer can refuse independently of this cue.
-  function skipDependent(node: IAutoMovieComposition, root: IAutoMovieMotionError.IDroppedAction): void {
+  function skipDependent(
+    node: IAutoMovieComposition,
+    root: IAutoMovieMotionError.IDroppedAction,
+  ): void {
     if (node.type === "intent") {
-      if (node.intent.anchor !== undefined) missing.set(node.intent.anchor, root);
+      if (node.intent.anchor !== undefined)
+        missing.set(node.intent.anchor, root);
     } else if (node.type === "at") skipDependent(node.part, root);
     else for (const part of node.parts) skipDependent(part, root);
   }
@@ -286,7 +343,10 @@ export function resolveHumanPerformanceSchedule(
     cause?: IAutoMovieMotionError.IDroppedAction,
   ): void {
     if (finding.domain === "motion") {
-      addFinding(cause === undefined ? finding : { ...finding, causedBy: cause }, finding.location?.filmTime ?? observed ?? 0);
+      addFinding(
+        cause === undefined ? finding : { ...finding, causedBy: cause },
+        finding.location?.filmTime ?? observed ?? 0,
+      );
       return;
     }
     const filmTime: number = observed ?? finding.site.start;
@@ -294,7 +354,8 @@ export function resolveHumanPerformanceSchedule(
       const stopped: unknown = finding.value;
       if (isHumanMotionAbort(stopped)) {
         if (stopped.structural) throw stopped;
-        const errors: readonly IHumanMotionAbortFinding[] = stopped.findings ?? [{ refusal: stopped }];
+        const errors: readonly IHumanMotionAbortFinding[] = stopped.findings ??
+          [{ refusal: stopped }];
         for (const error of errors)
           addFinding(toHumanMotionError(error.refusal, error.time ?? filmTime, error.point), filmTime);
         return;
@@ -328,7 +389,12 @@ export function resolveHumanPerformanceSchedule(
       fix: finding.fix,
     }, filmTime, finding.location?.point, finding.severity);
     addFinding(
-      { ...diagnosed, severity: finding.severity, source: finding, ...(cause === undefined ? {} : { causedBy: cause }) },
+      {
+        ...diagnosed,
+        severity: finding.severity,
+        source: finding,
+        ...(cause === undefined ? {} : { causedBy: cause }),
+      },
       filmTime,
     );
   }
@@ -360,6 +426,7 @@ export function resolveHumanPerformanceSchedule(
           ? undefined
           : describeUnplayedHumanActionEvent(of, lost, placed.end);
       },
+      missing,
     );
   }
 }

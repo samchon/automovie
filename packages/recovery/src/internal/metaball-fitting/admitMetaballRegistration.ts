@@ -11,6 +11,13 @@ export function admitMetaballRegistration(
   if (!source.trim() || !frame.trim() || !evaluatedPose.trim() ||
       !ids.length || ids.some((id: string): boolean => !id.trim()) || new Set(ids).size !== ids.length)
     throw new RangeError("Invalid registration or duplicate component ID.");
-  return { units, handedness, frame, componentPolicy, evaluatedPose,
-    sourceToRegistered: [...sourceToRegistered], uncertainty: uncertainty.slice() };
+  return {
+    units,
+    handedness,
+    frame,
+    componentPolicy,
+    evaluatedPose,
+    sourceToRegistered: [...sourceToRegistered],
+    uncertainty: uncertainty.slice(),
+  };
 }

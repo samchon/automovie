@@ -5,7 +5,9 @@ import type { IPhysicalDisturbanceResponseTestFall } from "./IPhysicalDisturbanc
 import { choosePhysicalDisturbanceResponse } from "./choosePhysicalDisturbanceResponse";
 import { plantedPhysicalDisturbanceResponse } from "./plantedPhysicalDisturbanceResponse";
 
-export function testPhysicalDisturbanceResponse(scope: AutoMovieCorePhysicalDisturbanceResponse.IResponse): AutoMovieCorePhysicalDisturbanceResponse.IResponse {
+export function testPhysicalDisturbanceResponse(
+  scope: AutoMovieCorePhysicalDisturbanceResponse.IResponse,
+): AutoMovieCorePhysicalDisturbanceResponse.IResponse {
   if (scope.mode === "single") return scope;
   const feet: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] =
     plantedPhysicalDisturbanceResponse(scope);

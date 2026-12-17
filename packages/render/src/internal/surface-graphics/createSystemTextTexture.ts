@@ -62,7 +62,10 @@ export function createSystemTextTexture(
       "System surface text needs positive, bounded box and font sizes",
       "Set a positive font size for the surface text.",
     );
-  for (const [field, value] of [["width", width], ["height", height], ["lineHeight", lineHeight]] as const)
+  for (
+    const [field, value] of
+    [["width", width], ["height", height], ["lineHeight", lineHeight]] as const
+  )
     if (value <= 0 || value > SYSTEM_TEXT_MAX_BOX)
       return refuse(field, value, `A text extent within (0, ${SYSTEM_TEXT_MAX_BOX}]`,
         "System surface text needs positive, bounded box and font sizes",

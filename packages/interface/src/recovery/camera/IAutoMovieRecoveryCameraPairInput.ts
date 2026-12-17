@@ -26,6 +26,9 @@ export interface IAutoMovieRecoveryCameraPairInput {
   /**
    * Exactly two unique calibrated views, ordered with the reference camera
    * first.
+   *
+   * @minItems 2
+   * @maxItems 2
    */
   views: IAutoMovieRecoveryCameraView[];
 

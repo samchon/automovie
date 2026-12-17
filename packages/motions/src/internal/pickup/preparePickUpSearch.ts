@@ -1,4 +1,4 @@
-import { AutoMovieCoreQuaternion } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -19,9 +19,11 @@ import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspRotation } from "../grasp-target/prepareHumanGraspRotation";
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 import { GRASP_USE_TURNS } from "../grasp/GRASP_USE_TURNS";
 import { HUMAN_GRIP_PAD } from "../grasp/HUMAN_GRIP_PAD";
+import { graspPlacement } from "../grasp/graspPlacement";
 import { humanGripCandidatesTilts } from "../grasp/humanGripCandidatesTilts";
 import { prepareGraspDemandGrip } from "../grasp/prepareGraspDemandGrip";
 import { prepareGraspDemandKey } from "../grasp/prepareGraspDemandKey";
@@ -31,13 +33,17 @@ import {
   prepareHumanGraspPlacements,
 } from "../grasp/prepareHumanGraspPlacements";
 import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareHumanGripPalmClear } from "../grasp/prepareHumanGripPalmClear";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareGripFits } from "../motion-compiler/contact/prepareGripFits";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import type { IStance as IPickUpPostureStance } from "./pick-up-posture/IStance";
 import { prepareReaches as pickUpPosturePrepareReaches } from "./pick-up-posture/prepareReaches";
 import { TIPS as PICK_UP_SEARCH_DATA_TIPS } from "./pick-up-search-data/TIPS";
 import type { ISearched as IPickUpSearchSearched } from "./pick-up-search/ISearched";
 import { TURNS as PICK_UP_SEARCH_TURNS } from "./pick-up-search/TURNS";
+import { prepareSphereGrip } from "./prepareSphereGrip";
 
 /**
  * The grasp the arm reaches best from a stance's posture, the lifted pose and
@@ -71,20 +77,20 @@ export function preparePickUpSearch(
   // (`IAutoMovieAffordance.symmetry`), and tilted only where a round handle
   // is taken in a power grip, whose handle lies diagonally across the palm
   // (`humanGripCandidatesTilts`).
-  const handAt: ReturnType<typeof prepareHumanGraspHand> =
-    prepareHumanGraspHand(
-      body,
-      side,
-      closure === undefined && authored.colliders.length === 1 &&
-      authored.colliders[0]!.shape.kind === "sphere"
-        ? "flat"
-        : "relaxed",
-    );
+  let rotate: ReturnType<typeof prepareHumanGraspRotation> | undefined;
   const around: ReturnType<typeof prepareHumanGraspReachAround> =
     prepareHumanGraspReachAround(authored);
-  function goal(turn: number): (tilt: number) => IAutoMovieMotionHumanHand.IWrist {
+  function goal(
+    turn: number,
+  ): (
+    tilt: number,
+  ) => IAutoMovieMotionHumanHand.IWrist {
     const target: ReturnType<typeof around> = around(turn);
-    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => handAt(target, tilt);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => {
+      return sphere === undefined
+        ? handAt!(target, tilt)
+        : sphere.at(rotate!(target, tilt));
+    };
   }
   const symmetry: NonNullable<IAutoMovieAffordance["symmetry"]> =
     context
@@ -174,6 +180,31 @@ export function preparePickUpSearch(
     );
   const floor: number | undefined =
     floors.length === 0 ? undefined : Math.min(...floors);
+  const bound: ReturnType<typeof prepareSphereGrip> = closure === undefined
+    ? prepareSphereGrip(body, side, authored, floor, () => {
+        rotate = prepareHumanGraspRotation(humanHandPrepareOffset(body, side, "grip", "flat")());
+        return rotate(authored);
+      },
+        declared.length > 1 || tilted.length > 1)
+    : undefined;
+  if (bound === null)
+    return refuseHumanMotion({
+      kind: "reach",
+      axis: "grip",
+      value: context.params.handle,
+      reason: "no palm station seats all five digits on the sphere within the joint and floor limits",
+      fix: "check the sphere's aperture, support and the hand's reach",
+    }, context.offset);
+  const sphere = bound;
+  // A seated sphere has its own wrist-local centre. Only its rotation
+  // changes across candidates, so no generic palm clearance is needed.
+  const handAt = sphere === undefined
+    ? prepareHumanGraspHand(
+        body, side,
+        closure === undefined && authored.colliders.length === 1 &&
+        authored.colliders[0]!.shape.kind === "sphere" ? "flat" : "relaxed",
+      )
+    : undefined;
   const tips: readonly IAutoMovieVector3[] = floor === undefined
     ? []
     : PICK_UP_SEARCH_DATA_TIPS.map(
@@ -186,13 +217,16 @@ export function preparePickUpSearch(
   // grip of that rail (Miller and Allen 2004, the grasps that collide with
   // the object rejected). Read on the closure itself (`closeHumanGrip`),
   // every closing digit ending within the contact tolerance of the object.
-  const wraps: boolean = tilted.length > 1;
+  const wraps: boolean = sphere === undefined && tilted.length > 1;
   const close: ReturnType<typeof prepareCloseHumanGrip> | undefined = wraps
     ? prepareCloseHumanGrip(body, side, authored.grip)
     : undefined;
   // The wrist, entry floor, fingertip offsets and colliders stay fixed
   // across stances of this pickup. Shoulder reach stays stance-specific.
   const screened: WeakMap<IAutoMovieMotionHumanHand.IWrist, boolean> = new WeakMap();
+  const palm = closure === undefined && wraps && authored.colliders.length > 1
+    ? prepareHumanGripPalmClear(body, side, authored)
+    : undefined;
   function clear(wrist: IAutoMovieMotionHumanHand.IWrist): boolean {
     if (floor === undefined && !wraps) return true;
     const known: boolean | undefined = screened.get(wrist);
@@ -205,7 +239,7 @@ export function preparePickUpSearch(
               AutoMovieCoreQuaternion.rotateVector(wrist.rotation, tip).y >=
             floor,
         )) &&
-      (!wraps || closes(wrist));
+      (sphere === undefined ? !wraps || closes(wrist) : sphere.clears(wrist));
     screened.set(wrist, accepted);
     return accepted;
   }
@@ -225,17 +259,39 @@ export function preparePickUpSearch(
   }
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
+  // Each pass still chooses and clears its own stances. Only the single-arm
+  // solve at an equal assembled support and wrist may cross into settlement.
+  const reuse: ReturnType<typeof prepareGripFits> =
+    closure === undefined && carried === undefined && use === undefined && demands === undefined &&
+    context.carrier === undefined && context.stops === undefined
+      ? prepareGripFits(body, context.handover, "pickupGrips")
+      : undefined;
   const searchFrom: ReturnType<typeof prepareHumanGraspSearch> =
-    prepareHumanGraspSearch(body, side, true);
+    prepareHumanGraspSearch(body, side, true, undefined, reuse);
   const entryPlacements: ReturnType<typeof prepareHumanGraspPlacements> =
     use === undefined
-      ? prepareHumanGraspPlacements(declared, tilted, goal, [], demands === undefined)
-      : prepareHumanGraspPlacements(GRASP_USE_TURNS, GRASP_USE_TILTS, goal, [], demands === undefined);
+      ? prepareHumanGraspPlacements(
+          declared,
+          tilted,
+          goal,
+          [],
+          demands === undefined,
+        )
+      : prepareHumanGraspPlacements(
+          GRASP_USE_TURNS,
+          GRASP_USE_TILTS,
+          goal,
+          [],
+          demands === undefined,
+        );
   // Different stance probes can branch from the same earlier result.
   // Their shoulder, arm and demand readings differ, their targets do not.
   let expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;
   let last: IPickUpSearchSearched | undefined;
-  function value(stance: IPickUpPostureStance, previous?: IPickUpSearchSearched): IPickUpSearchSearched {
+  function value(
+    stance: IPickUpPostureStance,
+    previous?: IPickUpSearchSearched,
+  ): IPickUpSearchSearched {
     const held: IAutoMovieMotionHumanPosture = stance.posture;
     // A zero-degree trunk adjustment wraps the same immutable posture.
     // Carry the new stance's motion readers forward. Keep live demands,
@@ -280,9 +336,15 @@ export function preparePickUpSearch(
     function* demandedStroke(
       _wrist: IAutoMovieMotionHumanHand.IWrist,
       shown: IAutoMovieMotionHumanHand.IWrist,
+      trial?: Parameters<ReturnType<typeof prepareGraspDemandGrip>>[1],
     ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
-      if (demands !== undefined && gripOf !== undefined && demanded !== undefined)
-        for (const demand of demands(gripOf(shown))) yield demanded(demand);
+      if (
+        demands !== undefined &&
+        gripOf !== undefined &&
+        demanded !== undefined
+      )
+        for (const demand of demands(gripOf(shown, trial)))
+          yield demanded(demand);
     }
 
     // A grasp whose wrist lies beyond the straight arm is tried only when
@@ -338,7 +400,22 @@ export function preparePickUpSearch(
       );
       chosen = search(expanded);
     }
-    last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist) };
+    // A wrist in range may be rotated by the joint limits. Resolve palm
+    // separation on that displayed hand, then refit the same turn and lift.
+    const corrected = palm?.(chosen.shown);
+    if (corrected?.success && corrected.value !== chosen.shown) {
+      const offset = AutoMovieCoreVector3.subtract(
+        corrected.value.point,
+        chosen.shown.point,
+      );
+      chosen = search([graspPlacement(chosen.turn, chosen.tilt, {
+        point: AutoMovieCoreVector3.add(chosen.wrist.point, offset),
+        rotation: chosen.wrist.rotation,
+      })]);
+    }
+    last = { chosen, bend, stance, readUse: chosen.use, withinReach: reaches(chosen.wrist),
+      ...(sphere === undefined ? {} : { sphere }),
+    };
     return last;
   }
   return geometry?.warnings === undefined

@@ -47,7 +47,8 @@ export function resolveHumanReferenceTarget(
         );
       if (!placed.success) return placed;
       function facing(point: IAutoMovieVector3): IAutoMovieQuaternion {
-        if (props.facing === undefined) return AutoMovieCoreQuaternion.identity();
+        if (props.facing === undefined)
+          return AutoMovieCoreQuaternion.identity();
         const yaw: number = context.entry.posture.yaw;
         const turn: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> =
           AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

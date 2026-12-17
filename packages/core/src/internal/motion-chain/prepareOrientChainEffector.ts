@@ -13,8 +13,8 @@ import type {
 import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionChainTwist } from "../../motion/evaluation/AutoMovieCoreMotionChainTwist";
-import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
+import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";

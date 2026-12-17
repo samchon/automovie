@@ -9,7 +9,9 @@ import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectorySt
  * @param solved The solve's end.
  * @returns Whether its frame-grid reading is within the tolerance.
  */
-export function isHumanArmTrajectoryStretchAdmitted(solved: IHumanArmTrajectoryStretchSolution): boolean {
+export function isHumanArmTrajectoryStretchAdmitted(
+  solved: IHumanArmTrajectoryStretchSolution,
+): boolean {
   return (
     solved.played.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
   );

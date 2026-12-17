@@ -302,7 +302,10 @@ export function prepareStaggerAdmission(
           place !== undefined &&
           planted.length === 2
         ) {
-          if (apart(ground, settled as Record<AutoMovieHumanSide, IWalkFootEnd>)) continue;
+          if (
+            apart(ground, settled as Record<AutoMovieHumanSide, IWalkFootEnd>)
+          )
+            continue;
           const pelvis: IAutoMovieQuaternion =
             ground.pelvis ??
             humanPostureHeading({ yaw: ground.yaw, pitch: 0, roll: 0 });

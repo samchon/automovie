@@ -64,6 +64,8 @@ export namespace IAutoMovieSolveBoundedDisplacement {
     /**
      * Maximum nonnegative bound violation over every original affine row on the
      * exact returned travel, in row-value units.
+     *
+     * @minimum 0
      */
     violation: number;
     /**

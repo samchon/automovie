@@ -83,10 +83,19 @@ export namespace AutoMovieHumanFeatureTemplate {
     /** Its height at the centre, mm: positive a mound, negative a hollow. */
     height: number;
 
-    /** The footprint's superellipse exponent, at least 2; absent, 2, an ellipse. A value over 2 needs `flat`. */
+    /**
+     * The footprint's superellipse exponent, at least 2; absent, 2, an ellipse. A value over 2 needs `flat`.
+     *
+     * @minimum 2
+     */
     squareness?: number;
 
-    /** The share of the footprint's radius, in [0, 1), over which the height is whole before its ramp; absent, the bump. */
+    /**
+     * The share of the footprint's radius over which the height is whole before its ramp; absent, the bump.
+     *
+     * @minimum 0
+     * @exclusiveMaximum 1
+     */
     flat?: number;
 
     /**
@@ -94,6 +103,8 @@ export namespace AutoMovieHumanFeatureTemplate {
      * chord length (`line`). The feature is then a ridge: its footprint is read by arc length along that line and signed distance
      * from it, `extent.along` is half the line's arc length, `centre` and `along` are the line's middle and its tangent there
      * (`curve`). Absent, the centre line is the straight segment through `centre` along `along`.
+     *
+     * @minItems 3
      */
     through?: AutoMovieVector3Tuple[];
 
@@ -220,7 +231,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param to The landmark it ends at.
    * @param span Its name, class, segment, the outward direction there, its half width and its height.
    */
-  export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
+  export function between(
+    from: AutoMovieVector3Tuple,
+    to: AutoMovieVector3Tuple,
+    span: ISpan,
+  ): ITemplate {
     return humanFeatureTemplateBetween(from, to, span);
   }
 
@@ -240,7 +255,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param frame Its segment's frame in the figure's frame.
    */
-  export function place(template: ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
+  export function place(
+    template: ITemplate,
+    frame: IAutoMovieHumanSegmentFrame,
+  ): IPlaced {
     return humanFeatureTemplatePlace(template, frame);
   }
 
@@ -262,7 +280,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param through Three or more landmarks in the segment's frame, mm, in order along the ridge.
    * @param span Its name, class, segment, the outward direction, its half width and its height.
    */
-  export function curve(through: readonly AutoMovieVector3Tuple[], span: ISpan): ITemplate {
+  export function curve(
+    through: readonly AutoMovieVector3Tuple[],
+    span: ISpan,
+  ): ITemplate {
     return humanFeatureTemplateCurve(through, span);
   }
 
@@ -276,7 +297,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, which a template standing on its host (`stands: "host"`) needs; otherwise unread.
    */
-  export function read(template: ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): IReading {
+  export function read(
+    template: ITemplate,
+    p: AutoMovieVector3Tuple,
+    normal?: AutoMovieVector3Tuple,
+  ): IReading {
     return humanFeatureTemplateRead(template, p, normal);
   }
 
@@ -287,7 +312,10 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param template The feature.
    * @param normal The host wall's normal at the point; needed only by a host-standing template.
    */
-  export function direction(template: ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+  export function direction(
+    template: ITemplate,
+    normal?: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
     return humanFeatureTemplateDirection(template, normal);
   }
 
@@ -302,7 +330,11 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @param p The point in the segment's frame, mm.
    * @param normal The host wall's unit normal at `p`, for host-standing templates.
    */
-  export function union(templates: readonly ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
+  export function union(
+    templates: readonly ITemplate[],
+    p: AutoMovieVector3Tuple,
+    normal?: AutoMovieVector3Tuple,
+  ): number {
     return humanFeatureTemplateUnion(templates, p, normal);
   }
 }

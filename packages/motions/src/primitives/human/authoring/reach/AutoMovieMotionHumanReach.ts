@@ -13,7 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../../../../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "../../../../internal/action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../../../internal/action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../../../internal/action-preparation/prepareHumanPlan";
@@ -28,6 +27,7 @@ import {
   prepareHumanArmAnglesAngles,
 } from "../../../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanOpenPalmReturn } from "../../../../internal/arm-targeting/prepareHumanOpenPalmReturn";
+import { projectFaceTask } from "../../../../internal/face-gestures/projectFaceTask";
 import { handToFace } from "../../../../internal/held-prop/handToFace";
 import { prepareHumanReachFace } from "../../../../internal/held-prop/prepareHumanReachFace";
 import { noHumanMotionValue } from "../../../../internal/human-refusal-diagnostics/noHumanMotionValue";
@@ -259,12 +259,25 @@ export namespace AutoMovieMotionHumanReach {
   }
 
   /**
-   * Prepare the timed approach, face task and return. With a carrier, the
-   * task writes only the channels its hand and head movements own.
+   * Prepare the timed approach, face task and return as one placed part.
+   *
+   * With a carrier, the part overlays only the channels the task's hand and
+   * head movements write. Each hand whose arm the task moves is driven, with
+   * or without a contact window. The arrival is the task's named contact,
+   * kept by a settled placement, or `ready` when the task names none.
+   *
+   * @param context The occurrence and its authored task and hold.
+   * @returns The part, its end in action seconds and its arrival. A refused
+   *   task keeps its findings with the playable prefix and no arrival, or
+   *   with `null` when no prefix is playable.
    */
   export function prepareFaceTask(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
-  ): IAutoMovieResult<IPreparedFaceTask, IAutoMovieMotionError, Omit<IPreparedFaceTask, "decisive"> | null> {
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanReach.IPreparedFaceTask,
+    IAutoMovieMotionError,
+    Omit<IAutoMovieMotionHumanReach.IPreparedFaceTask, "decisive"> | null
+  > {
     const result: IAutoMovieResult<
       IAutoMovieMotionHumanActionPlan,
       IAutoMovieMotionError,
@@ -276,27 +289,17 @@ export namespace AutoMovieMotionHumanReach {
       placeHumanActionResult(result, context);
     const motion: IHumanPlan | null = prepared.value;
     if (motion === null) return noHumanMotionValue(prepared);
-    const value: Omit<IPreparedFaceTask, "decisive"> = {
+    const { over, hands, decisive }: ReturnType<typeof projectFaceTask> =
+      projectFaceTask(context, action, motion);
+    const value: Omit<IAutoMovieMotionHumanReach.IPreparedFaceTask, "decisive"> = {
       end: motion.end,
       part: prepareHumanPlan(
-        motion,
-        context.carrier === undefined
-          ? undefined
-          : {
-              name: "faceTask",
-              start: 0,
-              end: motion.end,
-              channels: HUMAN_CHANNEL_ORDER.filter((channel) =>
-                action.channels?.includes(channel),
-              ),
-            },
+        hands === undefined ? motion : { ...motion, hands },
+        over,
       ),
     };
     return prepared.success
-      ? {
-          ...prepared,
-          value: { ...value, decisive: motion.decisive ?? "ready" },
-        }
+      ? { ...prepared, value: { ...value, decisive: decisive ?? "ready" } }
       : { ...prepared, value };
   }
 
@@ -897,7 +900,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasure(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachMeasurement(context, props);
   }
 
@@ -912,7 +917,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasureFrame(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
     return prepareHumanReachMeasurementFrame(context, props);
   }
 
@@ -928,14 +935,9 @@ export namespace AutoMovieMotionHumanReach {
   export function prepareMeasurePoint(
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IMeasuring, "align">,
-  ): (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+  ): (
+    point: IAutoMovieVector3,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
     return prepareHumanReachPointMeasurement(context, props);
-  }
-
-  /** A prepared face task and its action clock. */
-  interface IPreparedFaceTask {
-    end: number;
-    decisive: string;
-    part: IAutoMovieMotionHumanPreparedPart;
   }
 }

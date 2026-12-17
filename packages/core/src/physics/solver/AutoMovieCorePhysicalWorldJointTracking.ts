@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalWorldJointTracking } from "../../internal/physical-world-joint-tracking/preparePhysicalWorldJointTracking";
+import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalRootTracking } from "./AutoMovieCorePhysicalRootTracking";
 import type { AutoMovieCoreXpbdWorld } from "./AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 
 /** The joints' phase's inputs. */
 export namespace AutoMovieCorePhysicalWorldJointTracking {

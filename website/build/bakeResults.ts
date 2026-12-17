@@ -48,7 +48,7 @@ export function writeBakeResult(
 /**
  * Read a result written for the requested input key with its bytes intact, or
  * null for a missing, foreign, truncated or corrupted file. Only this writer
- * produces results, and the worker never writes an internal error as a refusal,
+ * produces results, and the process never writes an internal error as a refusal,
  * so the digest is the whole admission.
  */
 export function readBakeResult(file: string, key: string): BakeResult | null {

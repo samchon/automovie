@@ -32,7 +32,10 @@ export function checkFormExpectationShape(
       }
       return high - low;
     });
-    CHECK_FORM_EXPECTATION_AXES.forEach((axis: "x" | "y" | "z", at: number): void => {
+    CHECK_FORM_EXPECTATION_AXES.forEach((
+      axis: "x" | "y" | "z",
+      at: number,
+    ): void => {
       const expected: IAutoMovieFormExpectation.IRange | undefined =
         expectation.size![axis];
       const measured: number = extents[at]!;

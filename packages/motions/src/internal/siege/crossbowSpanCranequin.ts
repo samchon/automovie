@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanCrossbow } from "../../templates/siege/AutoMovieMotionHumanCrossbow";
 import { baseStand } from "../base/baseStand";
@@ -50,7 +50,8 @@ export function crossbowSpanCranequin(
     context.params.wind ?? defaultWind,
     { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
   );
-  if (!windSeconds.success) return humanValidationFailure(context, windSeconds.errors);
+  if (!windSeconds.success)
+    return humanValidationFailure(context, windSeconds.errors);
 
   const clock: ReturnType<
     typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "wind" | "spanned">

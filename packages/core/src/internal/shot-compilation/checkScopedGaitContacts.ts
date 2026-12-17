@@ -7,7 +7,9 @@ import type { ICheckScopedGaitContactsProps } from "./ICheckScopedGaitContactsPr
  * unsupported sole. In the reference gait the root moves the model's ground
  * plane (local Y=0 before articulation) and may bob around that plane.
  */
-export function checkScopedGaitContacts(props: ICheckScopedGaitContactsProps): void {
+export function checkScopedGaitContacts(
+  props: ICheckScopedGaitContactsProps,
+): void {
   if (props.period <= 0) return;
   const { indexAt, windowStarts } = props.scope;
   const contacted: number[] = [];

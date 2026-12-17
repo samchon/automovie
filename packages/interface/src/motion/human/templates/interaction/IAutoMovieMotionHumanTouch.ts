@@ -2,24 +2,24 @@ import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoM
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanLimbGoalAxisRange } from "../../body/IAutoMovieHumanLimbGoalAxisRange";
-import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
 import type { IAutoMovieMotionHumanArmAngles } from "../../body/IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "../../body/IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanTouchSite } from "../locomotion/IAutoMovieMotionHumanTouchSite";
+import type { IAutoMovieMotionHumanHeldUse } from "./IAutoMovieMotionHumanHeldUse";
 import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget";
 import type { IAutoMovieMotionHumanTouchContacts } from "./IAutoMovieMotionHumanTouchContacts";
 import type { IAutoMovieMotionHumanTouchEffector } from "./IAutoMovieMotionHumanTouchEffector";
 import type { IAutoMovieMotionHumanTouchEffectors } from "./IAutoMovieMotionHumanTouchEffectors";
 import type { IAutoMovieMotionHumanTouchForm } from "./IAutoMovieMotionHumanTouchForm";
-import type { IAutoMovieMotionHumanTouchSite } from "../locomotion/IAutoMovieMotionHumanTouchSite";
-import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
 /**
  * Touching a partner: a touch, a high five, a kiss and a leg touch.

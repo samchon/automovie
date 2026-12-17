@@ -72,7 +72,9 @@ export function prepareHumanCarriedPitch(
     if (chest === undefined) return read;
 
   // The bearer's forward and left across the floor.
-    const yaw: number = (humanFrameHeading(chest.worldRotation) * Math.PI) / 180;
+    const yaw: number = (humanFrameHeading(chest.worldRotation) *
+      Math.PI) /
+      180;
     const forward: IAutoMovieVector3 = {
       x: Math.sin(yaw),
       y: 0,
@@ -86,7 +88,9 @@ export function prepareHumanCarriedPitch(
 
   // The supports where the fit places them, and the borne centre of mass.
     const supports: IAutoMovieVector3[] = placers.map(
-    (placer: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>): IAutoMovieVector3 =>
+    (
+      placer: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion>,
+    ): IAutoMovieVector3 =>
       read.fit.place(placer(read.mine)),
   );
     const centre: IAutoMovieVector3 = read.fit.place(massCentre(read.mine));

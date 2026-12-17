@@ -1,0 +1,573 @@
+import { nclose } from "@automovie/config";
+import type {
+  IAutoMovieColor,
+  IAutoMovieHumanAppearance,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderPreparedModel,
+  type IAutoMovieRenderModelInstance,
+  type IAutoMovieRenderPreparedModel,
+} from "@automovie/render";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { test } from "vitest";
+
+import type { IHumanLashDiagnostic } from "../../../internal/eyelashes/IHumanLashDiagnostic";
+import type { IHumanLashOutcome } from "../../../internal/eyelashes/IHumanLashOutcome";
+import { humanHairTint } from "../../../internal/hair-material/humanHairTint";
+import type { IHumanIrisPaint } from "../../../internal/skin-appearance/IHumanIrisPaint";
+import type { IHumanSkinPaint } from "../../../internal/skin-appearance/IHumanSkinPaint";
+import { prepareHumanGarmentTube } from "../../../internal/test/skin-rig/prepareHumanGarmentTube";
+import { prepareHumanSkinTube } from "../../../internal/test/skin-rig/prepareHumanSkinTube";
+import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
+import type { IHumanLashMount } from "../eyelashes/IHumanLashMount";
+import { prepareHumanLashMount } from "../eyelashes/prepareHumanLashMount";
+import type { IHumanAppearanceChoice } from "../hair/IHumanAppearanceChoice";
+import type { IHumanAppearanceMount } from "../hair/IHumanAppearanceMount";
+import type { IHumanAppearanceProfile } from "../hair/IHumanAppearanceProfile";
+import type { IHumanBrowPainter } from "../hair-material/IHumanBrowPainter";
+import { prepareHumanBrowPaint } from "../hair-material/prepareHumanBrowPaint";
+import type { IHumanSkinPainter } from "../skin-appearance/IHumanSkinPainter";
+import { prepareHumanSkinPaint } from "../skin-appearance/prepareHumanSkinPaint";
+import type { IHumanVisemeScene } from "../viseme/IHumanVisemeScene";
+import type { IHumanDressedMounts } from "./IHumanDressedMounts";
+import { buildHumanDressedMatrix } from "./buildHumanDressedMatrix";
+import { prepareHumanUnderwearMount } from "./prepareHumanUnderwearMount";
+
+interface IFigure {
+  readonly prepared: IAutoMovieHumanPreparedSkin;
+  readonly template: IAutoMovieRenderPreparedModel;
+  readonly instance: IAutoMovieRenderModelInstance;
+  readonly root: THREE.Group;
+  readonly centre: THREE.Vector3;
+  readonly size: number;
+}
+
+/** What the mounted layers received and did, in call order. */
+interface IRecord {
+  paint?: IHumanSkinPaint;
+  choice?: IHumanAppearanceChoice;
+  representation?: "direct" | "cards";
+  hair?: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial>;
+  /** The lash pair and representation applied. */
+  lashes?: [IAutoMovieHumanAppearance["lashPair"] | undefined, "tube" | "ribbon"];
+  /** The layers in mounting order. */
+  readonly mounted: string[];
+  /** Each per-placement update, and whether the figure was hidden during it. */
+  readonly updates: [string, boolean][];
+  /** A garment piece to hide after each refit. */
+  drop?: string;
+  /** Whether the next lash updates fail. */
+  stale?: boolean;
+  readonly disposed: string[];
+}
+
+/** The template's colour buffers and skin material before dressing. */
+interface ITemplateState {
+  readonly arrays: THREE.TypedArray[];
+  readonly color: THREE.Color;
+  readonly roughness: number;
+}
+
+/** Body vertex the synthetic brow covers completely. */
+const BROW: number = 0;
+
+const HAIR: number = 0x3b2a20;
+
+const PIECES: readonly string[] = ["underwear.bra", "underwear.boxerBriefs"];
+
+const PROFILE: IHumanAppearanceProfile = {
+  hair: { cuts: 0, buffers: 0, bytes: 0, guides: 0, atlasBytes: 0, coverageBuilds: 0, materials: 0 },
+  brow: { margins: 0, ridges: 0, fields: 0, masks: 0 },
+};
+
+let garmentTube: IAutoMovieHumanPreparedSkin | undefined;
+
+/** The continuous garment test surface, shared read-only across tests. */
+function wearer(): IAutoMovieHumanPreparedSkin {
+  garmentTube ??= prepareHumanGarmentTube();
+  return garmentTube;
+}
+
+/**
+ * A prepared wearer with unit linear RGB factors on its body and one globe on
+ * the right eye, so the skin, iris and brow painters have buffers to write.
+ */
+function figure(tube: IAutoMovieHumanPreparedSkin): IFigure {
+  const count: number = tube.bodyMesh.positions.length / 3;
+  const bodyMesh: IAutoMovieMesh = { ...tube.bodyMesh, colors: new Array<number>(3 * count).fill(1) };
+  const globe: IAutoMovieMesh = {
+    positions: [0.012, 0, 0, 0, 0.012, 0, 0, 0, 0.012], indices: [0, 1, 2],
+    normals: null, uvs: null, colors: [0.2, 0.1, 0.05, 1, 1, 1, 1, 1, 1], skin: null,
+  };
+  const parts: IAutoMovieModelPart[] = tube.model.parts.map(
+    (part: IAutoMovieModelPart): IAutoMovieModelPart =>
+      part.id === "body" ? { ...part, geometry: { type: "mesh", mesh: bodyMesh } } : part,
+  );
+  parts.push({
+    id: "eye.globe", name: "eye.globe", material: "human.eye", attachedBone: "rightEye",
+    transform: null, geometry: { type: "mesh", mesh: globe },
+  });
+  const prepared: IAutoMovieHumanPreparedSkin = {
+    ...tube, bodyMesh, eyeMeshes: [{ bone: "rightEye", name: "eye.globe", mesh: globe }],
+    model: { ...tube.model, parts },
+  };
+  const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(prepared.model);
+  const instance: IAutoMovieRenderModelInstance = template.instantiate(prepared.jointAxes, prepared.restFrames);
+  const root: THREE.Group = new THREE.Group();
+  root.rotation.y = -Math.PI / 2;
+  root.add(instance.model.object);
+  root.updateMatrixWorld(true);
+  const box: THREE.Box3 = new THREE.Box3().setFromObject(root);
+  return {
+    prepared, template, instance, root,
+    centre: box.getCenter(new THREE.Vector3()),
+    size: box.getSize(new THREE.Vector3()).length(),
+  };
+}
+
+function scene(subject: IFigure, release: () => void): Omit<IHumanVisemeScene, "mouth"> {
+  return {
+    person: "tube", prepared: subject.prepared, instance: subject.instance, root: subject.root,
+    scene: new THREE.Scene().add(subject.root),
+    camera: new THREE.PerspectiveCamera(35, 1, 0.05, 20),
+    raster: 128,
+    dispose: release,
+  };
+}
+
+/** The static body and its moving regions. */
+function surfaces(instance: IAutoMovieRenderModelInstance): THREE.Mesh[] {
+  const body: THREE.Object3D | undefined = instance.model.parts.get("body");
+  assert.ok(body instanceof THREE.Mesh);
+  return [body, ...body.children.filter(
+    (child: THREE.Object3D): child is THREE.Mesh =>
+      child instanceof THREE.Mesh && child.userData.automovieMorphRegion === true,
+  )];
+}
+
+function colors(mesh: THREE.Object3D | undefined): THREE.BufferAttribute {
+  assert.ok(mesh instanceof THREE.Mesh);
+  const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = mesh.geometry.getAttribute("color");
+  assert.ok(attribute instanceof THREE.BufferAttribute);
+  return attribute;
+}
+
+function skin(instance: IAutoMovieRenderModelInstance): THREE.MeshStandardMaterial {
+  const material: unknown = (instance.model.parts.get("body") as THREE.Mesh).material;
+  assert.ok(material instanceof THREE.MeshStandardMaterial);
+  return material;
+}
+
+function capture(instance: IAutoMovieRenderModelInstance): ITemplateState {
+  return {
+    arrays: [...surfaces(instance), instance.model.parts.get("eye.globe")].map(
+      (mesh: THREE.Object3D | undefined): THREE.TypedArray => colors(mesh).array,
+    ),
+    color: skin(instance).color.clone(),
+    roughness: skin(instance).roughness,
+  };
+}
+
+/** Every colour buffer and the skin material are the template's own again, and no layer remains. */
+function restored(instance: IAutoMovieRenderModelInstance, before: ITemplateState): void {
+  capture(instance).arrays.forEach((array: THREE.TypedArray, i: number): void => assert.equal(array, before.arrays[i]));
+  assert.ok(skin(instance).color.equals(before.color));
+  assert.equal(skin(instance).roughness, before.roughness);
+  assert.equal(instance.model.bones.get("head")!.getObjectByName("scalp.cards"), undefined);
+  for (const name of PIECES) assert.equal(instance.model.object.getObjectByName(name), undefined);
+  assert.deepEqual(lashes(instance), []);
+}
+
+function lashes(instance: IAutoMovieRenderModelInstance): THREE.Object3D[] {
+  return instance.model.object.children.filter((child: THREE.Object3D): boolean => child.name.startsWith("lashes."));
+}
+
+function blank(): IRecord {
+  return { mounted: [], updates: [], disposed: [] };
+}
+
+/** Every placement refits the garment, then poses the lashes, both while hidden. */
+function placements(count: number): [string, boolean][] {
+  return Array.from({ length: count }, (): [string, boolean][] => [["garment", true], ["lashes", true]]).flat();
+}
+
+/**
+ * The actual skin and garment layers, recorded, with brows painted by the
+ * actual brow layer, a box standing in for the scalp hair and an empty mesh
+ * per side standing in for the lashes, which need lid margins the tube lacks.
+ */
+function mounts(record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
+  return {
+    paint: (instance: IAutoMovieRenderModelInstance, prepared: Parameters<IHumanDressedMounts["paint"]>[1]): IHumanSkinPainter => {
+      record.mounted.push("paint");
+      const painter: IHumanSkinPainter = prepareHumanSkinPaint(instance, prepared);
+      return {
+        apply(paint: IHumanSkinPaint | undefined): void {
+          record.paint = paint;
+          painter.apply(paint);
+        },
+        dispose(): void {
+          record.disposed.push("paint");
+          painter.dispose();
+        },
+      };
+    },
+    appearance: (
+      prepared: Parameters<IHumanDressedMounts["appearance"]>[0],
+      instance: IAutoMovieRenderModelInstance,
+      readSource: Parameters<IHumanDressedMounts["appearance"]>[2],
+    ): IHumanAppearanceMount => {
+      record.mounted.push("appearance");
+      const brow: IHumanBrowPainter = prepareHumanBrowPaint(instance, prepared, readSource);
+      const hair: THREE.Mesh<THREE.BoxGeometry, THREE.MeshPhysicalMaterial> = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.02, 0.14), new THREE.MeshPhysicalMaterial({ color: HAIR }),
+      );
+      hair.name = "scalp.cards";
+      record.hair = hair;
+      return {
+        apply(choice: IHumanAppearanceChoice | undefined, representation: "direct" | "cards"): void {
+          record.choice = choice;
+          record.representation = representation;
+          brow.apply([{
+            bodyMesh: prepared.bodyMesh, side: "left", color: "black",
+            vertices: Uint32Array.of(BROW), coverage: Float32Array.of(1),
+          }]);
+          instance.model.bones.get("head")!.add(hair);
+        },
+        profile: PROFILE,
+        dispose(): void {
+          record.disposed.push("appearance");
+          hair.removeFromParent();
+          hair.geometry.dispose();
+          hair.material.dispose();
+          brow.dispose();
+        },
+      };
+    },
+    lashes: (_: Parameters<IHumanDressedMounts["lashes"]>[0], instance: IAutoMovieRenderModelInstance): IHumanLashMount => {
+      record.mounted.push("lashes");
+      const drawn: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>[] = [];
+      return {
+        profile: { margins: 0, rows: 0, sets: 0 },
+        positions: new Float64Array(0),
+        apply(
+          pair: IAutoMovieHumanAppearance["lashPair"] | undefined,
+          representation: "tube" | "ribbon",
+        ): IHumanLashOutcome {
+          record.lashes = [pair, representation];
+          for (const side of ["left", "right"] as const) {
+            const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial> =
+              new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshPhysicalMaterial());
+            mesh.name = `lashes.${side}.${representation}`;
+            mesh.visible = false;
+            instance.model.object.add(mesh);
+            drawn.push(mesh);
+          }
+          return { success: true, value: [] };
+        },
+        update(): void {
+          record.updates.push(["lashes", !root.visible]);
+          if (record.stale === true) throw new Error("Stale lash skin generation");
+          for (const mesh of drawn) mesh.visible = true;
+        },
+        read: (): undefined => undefined,
+        dispose(): void {
+          record.disposed.push("lashes");
+          for (const mesh of drawn) {
+            mesh.removeFromParent();
+            mesh.geometry.dispose();
+            mesh.material.dispose();
+          }
+        },
+      };
+    },
+    garment: (...args: Parameters<IHumanDressedMounts["garment"]>): ReturnType<IHumanDressedMounts["garment"]> => {
+      record.mounted.push("garment");
+      const fitted: ReturnType<IHumanDressedMounts["garment"]> = prepareHumanUnderwearMount(...args);
+      const model: THREE.Object3D = args[1].model.object;
+      return {
+        update(): void {
+          record.updates.push(["garment", !root.visible]);
+          fitted.update();
+          if (record.drop !== undefined) model.getObjectByName(record.drop)!.visible = false;
+        },
+        dispose(): void {
+          record.disposed.push("garment");
+          fitted.dispose();
+        },
+      };
+    },
+  };
+}
+
+test("dressing composes pigment, brows, hair and lashes in order, keeps each layer's material and releases them before the instance", async (): Promise<void> => {
+  const subject: IFigure = figure(wearer());
+  const { instance, root }: IFigure = subject;
+  const record: IRecord = blank();
+  const before: ITemplateState = capture(instance);
+  let released: boolean = false;
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(scene(subject, (): void => {
+      // The dressing is released, in reverse, while the template still lives.
+      assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+      restored(instance, before);
+      released = true;
+    }), subject.centre, subject.size, mounts(record, root));
+    assert.equal(root.visible, false);
+    assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
+    assert.equal(record.representation, "cards");
+    assert.ok(record.choice?.hair !== undefined && record.choice.browPair !== undefined);
+    // Both lids carry lashes, unposed until the first placement.
+    const [pair, representation]: NonNullable<IRecord["lashes"]> = record.lashes!;
+    assert.ok(pair !== undefined && pair.left.length > 0 && pair.right.length > 0);
+    assert.equal(representation, "tube");
+    assert.deepEqual(
+      lashes(instance).map((mesh: THREE.Object3D): [string, boolean] => [mesh.name, mesh.visible]),
+      [["lashes.left.tube", false], ["lashes.right.tube", false]],
+    );
+    assert.deepEqual(record.updates, []);
+
+    // Pigment sets the skin base without changing its finish.
+    const paint: IHumanSkinPaint = record.paint!;
+    const material: THREE.MeshStandardMaterial = skin(instance);
+    assert.ok(paint.base !== null);
+    assert.ok(material.vertexColors);
+    assert.deepEqual([material.color.r, material.color.g, material.color.b], [...paint.base]);
+    assert.equal(material.roughness, before.roughness);
+    const iris: IHumanIrisPaint | undefined = paint.eyes.find((eye: IHumanIrisPaint): boolean => eye.name === "eye.globe");
+    assert.ok(iris !== undefined);
+    assert.deepEqual(Array.from(colors(instance.model.parts.get("eye.globe")).array), Array.from(iris.factors));
+
+    // A full brow divides its tint by the painted base, so every drawn copy
+    // shows the tint exactly only when pigment was applied first.
+    const tint: IAutoMovieColor = humanHairTint("black");
+    let copies: number = 0;
+    for (const mesh of surfaces(instance)) {
+      const source: Int32Array | undefined = mesh.geometry.userData.automovieSourceVertices;
+      const slot: number = source === undefined ? BROW : source.indexOf(BROW);
+      if (slot < 0) continue;
+      ++copies;
+      const factor: THREE.BufferAttribute = colors(mesh);
+      // One binary32 rounding of a factor below two.
+      assert.ok(nclose(material.color.r * factor.getX(slot), tint.r, 2.4e-7));
+      assert.ok(nclose(material.color.g * factor.getY(slot), tint.g, 2.4e-7));
+      assert.ok(nclose(material.color.b * factor.getZ(slot), tint.b, 2.4e-7));
+    }
+    assert.ok(copies > 0);
+
+    // The figure appears only after the first refit and lash pose, with every layer's own surface.
+    await matrix.seek(0);
+    assert.deepEqual(record.updates, placements(1));
+    assert.equal(root.visible, true);
+    assert.ok(lashes(instance).every((mesh: THREE.Object3D): boolean => mesh.visible));
+    assert.equal(record.hair!.parent, instance.model.bones.get("head"));
+    assert.equal(record.hair!.material.color.getHex(), HAIR);
+    const others: Set<THREE.Material> = new Set([material, record.hair!.material]);
+    const shells: THREE.Mesh[] = PIECES.map((name: string): THREE.Mesh => {
+      const piece: THREE.Object3D | undefined = instance.model.object.getObjectByName(name);
+      assert.ok(piece instanceof THREE.Mesh && piece.material instanceof THREE.MeshStandardMaterial);
+      assert.ok(!others.has(piece.material) && piece.material.vertexColors);
+      assert.equal(piece.material.color.getHex(), 0xffffff);
+      return piece;
+    });
+    const dyes: number[][] = shells.map((piece: THREE.Mesh): number[] => Array.from(colors(piece).array));
+    const neutral: Float32Array = Float32Array.from(shells[1]!.geometry.getAttribute("position").array);
+
+    // Each new pose refits the garment and poses the lashes while hidden. A
+    // failed lash pose or a missing piece keeps it hidden.
+    assert.equal(matrix.instants![17]!.label, "hip-abduction | body | front");
+    await matrix.seek(17);
+    assert.deepEqual(record.updates, placements(2));
+    const abducted: ArrayLike<number> = shells[1]!.geometry.getAttribute("position").array;
+    assert.ok(neutral.some((value: number, i: number): boolean => Math.abs(value - abducted[i]!) > 0.01));
+    record.stale = true;
+    await assert.rejects(matrix.seek(0), /Stale lash skin generation/u);
+    assert.equal(root.visible, false);
+    record.stale = undefined;
+    record.drop = "underwear.boxerBriefs";
+    await assert.rejects(matrix.seek(0), /opaque garment surface underwear\.boxerBriefs/u);
+    assert.equal(root.visible, false);
+    record.drop = undefined;
+    await matrix.seek(0);
+    assert.equal(root.visible, true);
+    assert.deepEqual(record.updates, placements(5));
+    assert.deepEqual(shells[1]!.geometry.getAttribute("position").array, neutral);
+    shells.forEach((piece: THREE.Mesh, i: number): void => assert.deepEqual(Array.from(colors(piece).array), dyes[i]));
+    assert.ok(skin(instance).color.equals(material.color) && skin(instance).vertexColors);
+  } finally {
+    try {
+      matrix?.dispose();
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+  assert.ok(released);
+});
+
+test("an unpigmented commission inherits none of the inspection layers", (): void => {
+  const subject = figure(wearer());
+  const record = blank();
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(
+      scene(subject, () => {}), subject.centre, subject.size, mounts(record, subject.root), {},
+    );
+    assert.deepEqual(record.mounted, ["paint", "appearance", "lashes", "garment"]);
+    assert.equal(record.paint, undefined);
+    assert.equal(record.choice, undefined);
+    assert.deepEqual(record.lashes, [undefined, "tube"]);
+  } finally {
+    matrix?.dispose();
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
+test("prepainted skin keeps its material while the garment tracks prepared vertices", async () => {
+  const subject = figure(wearer());
+  const record = blank();
+  const before = capture(subject.instance);
+  const count = subject.prepared.bodyMesh.positions.length / 3;
+  const sources = Int32Array.from({ length: count }, (_, index) => index);
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(
+      scene(subject, () => {}), subject.centre, subject.size,
+      { ...mounts(record, subject.root), textured: { sources } }, {},
+    );
+    assert.deepEqual(record.mounted, ["appearance", "lashes", "garment"]);
+    await matrix.seek(0);
+    assert.deepEqual(record.updates, placements(1));
+    assert.ok(skin(subject.instance).color.equals(before.color));
+    matrix.dispose();
+    matrix = undefined;
+    restored(subject.instance, before);
+  } finally {
+    matrix?.dispose();
+    subject.instance.dispose();
+    subject.template.dispose();
+  }
+});
+
+/** The recorded layers with one stage replaced by a failing one. */
+function failing(stage: "garment" | "appearance" | "lashes", record: IRecord, root: THREE.Object3D): IHumanDressedMounts {
+  const layers: IHumanDressedMounts = mounts(record, root);
+  if (stage === "garment")
+    return {
+      ...layers,
+      // No wearer face lies in the trunk, band, breast or leg.
+      garment: (...args: Parameters<IHumanDressedMounts["garment"]>): ReturnType<IHumanDressedMounts["garment"]> =>
+        layers.garment({ ...args[0], owners: args[0].owners.map((): string => "auricle") }, args[1], args[2]),
+    };
+  if (stage === "appearance")
+    return {
+      ...layers,
+      appearance: (): IHumanAppearanceMount => ({
+        apply(): void { throw new RangeError("refused look"); },
+        profile: PROFILE,
+        dispose(): void { record.disposed.push("appearance"); },
+      }),
+    };
+  return {
+    ...layers,
+    // The actual lash layer, which finds no lid margin on the tube.
+    lashes: (...args: Parameters<IHumanDressedMounts["lashes"]>): IHumanLashMount => {
+      const mount: IHumanLashMount = prepareHumanLashMount(...args);
+      return {
+        ...mount,
+        dispose(): void {
+          record.disposed.push("lashes");
+          mount.dispose();
+        },
+      };
+    },
+  };
+}
+
+test.each([
+  ["a garment without a surface", "garment", /Missing garment surface/u, ["lashes", "appearance", "paint"]],
+  ["a refused look", "appearance", /refused look/u, ["appearance", "paint"]],
+  ["lids without lash margins", "lashes", /dressed lashes were refused/u, ["lashes", "appearance", "paint"]],
+] as const)(
+  "%s leaves the figure hidden and releases the dressing in reverse",
+  (_: string, stage: "garment" | "appearance" | "lashes", message: RegExp, disposed: readonly string[]): void => {
+    const subject: IFigure = figure(wearer());
+    const { instance, root }: IFigure = subject;
+    const record: IRecord = blank();
+    const before: ITemplateState = capture(instance);
+    let released: boolean = false;
+    try {
+      assert.throws((): IHumanCaptureActionScene => buildHumanDressedMatrix(
+        scene(subject, (): void => { released = true; }),
+        subject.centre,
+        subject.size,
+        failing(stage, record, root),
+      ), (error: unknown): boolean => {
+        assert.ok(error instanceof Error);
+        assert.match(error.message, message);
+        // A refusal carries the lash reader's diagnostics, and its message
+        // names them for a record that keeps only the message.
+        if (stage === "lashes") {
+          assert.ok(Array.isArray(error.cause) && error.cause.length !== 0);
+          for (const diagnostic of error.cause as IHumanLashDiagnostic[])
+            assert.ok(error.message.includes(`${diagnostic.path}: ${diagnostic.reason}`));
+        }
+        return true;
+      });
+      assert.equal(root.visible, false);
+      assert.deepEqual(record.disposed, disposed);
+      assert.deepEqual(record.updates, []);
+      restored(instance, before);
+      // The caller owns the instance after a failed build.
+      assert.equal(released, false);
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  },
+);
+
+test("a wearer the garment cannot cover stays hidden after its refused refit and releases the dressing", async (): Promise<void> => {
+  // The plain tube's open pelvis fails the garment's coverage witnesses.
+  const subject: IFigure = figure(prepareHumanSkinTube(false).skin);
+  const { instance, root }: IFigure = subject;
+  const record: IRecord = blank();
+  const before: ITemplateState = capture(instance);
+  let released: boolean = false;
+  let matrix: IHumanCaptureActionScene | undefined;
+  try {
+    matrix = buildHumanDressedMatrix(
+      scene(subject, (): void => { released = true; }), subject.centre, subject.size, mounts(record, root),
+    );
+    await assert.rejects(matrix.seek(0), (error: unknown): boolean => {
+      assert.ok(error instanceof Error);
+      assert.match(error.message, /Garment coverage failed/u);
+      assert.ok(typeof error.cause === "object" && error.cause !== null && "success" in error.cause);
+      assert.equal(error.cause.success, false);
+      return true;
+    });
+    assert.equal(root.visible, false);
+    // The lashes stay unposed and the garment hidden after the refused refit.
+    assert.deepEqual(record.updates, [["garment", true]]);
+    assert.ok(lashes(instance).every((mesh: THREE.Object3D): boolean => !mesh.visible));
+    for (const name of PIECES) assert.notEqual(instance.model.object.getObjectByName(name)?.visible, true);
+    matrix.dispose();
+    assert.equal(root.visible, false);
+    assert.deepEqual(record.disposed, ["garment", "lashes", "appearance", "paint"]);
+    restored(instance, before);
+    assert.ok(released);
+  } finally {
+    try {
+      matrix?.dispose();
+    } finally {
+      instance.dispose();
+      subject.template.dispose();
+    }
+  }
+});

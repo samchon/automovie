@@ -92,9 +92,14 @@ export function prepareBaseSwim<Instant extends string>(
     motion.events.map(({ name }: IAutoMovieMotionEvent): string => name),
   );
   const events: IAutoMovieMotionEvent[] = [...motion.events];
-  for (let i: number = 0; planned.success && cycles !== undefined && i < cycles; i++) {
+  for (
+    let i: number = 0;
+    planned.success && cycles !== undefined && i < cycles;
+    i++
+  ) {
     const name: string = `stroke${i + 1}`;
-    if (!names.has(name)) events.push({ name, time: (i * motion.end) / cycles });
+    if (!names.has(name))
+      events.push({ name, time: (i * motion.end) / cycles });
   }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     ...motion,
@@ -107,9 +112,12 @@ export function prepareBaseSwim<Instant extends string>(
     posture: inWindow(motion.posture),
     ...(preparePosture === undefined
       ? {}
-      : { preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read => inWindow(preparePosture(channels)) }),
+      : { preparePosture: (
+        channels: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan.Read => inWindow(preparePosture(channels)) }),
   });
-  if (planned.success) return withContactWarnings({ success: true, value }, planned, clock);
+  if (planned.success)
+    return withContactWarnings({ success: true, value }, planned, clock);
   const retained: IAutoMovieMotionHumanPreparedPart & Pick<IAutoMovieMotionHumanPrepared, "end"> = {
     ...value,
     end: duration,

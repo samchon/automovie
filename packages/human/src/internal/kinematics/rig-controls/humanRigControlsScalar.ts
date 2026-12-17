@@ -7,7 +7,10 @@ import type { HumanRigControlsCompiledChannel } from "./HumanRigControlsCompiled
  * compiled path; the pose type fixes every reached region as an object and
  * every reached channel as a number, and only optional ones may be absent.
  */
-export function humanRigControlsScalar(pose: IAutoMovieHumanPose, row: HumanRigControlsCompiledChannel): number {
+export function humanRigControlsScalar(
+  pose: IAutoMovieHumanPose,
+  row: HumanRigControlsCompiledChannel,
+): number {
   let value: unknown = pose;
   for (const part of row.parts) {
     if (value === undefined) return 0;

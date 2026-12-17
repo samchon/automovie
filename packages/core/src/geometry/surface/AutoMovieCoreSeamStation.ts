@@ -105,7 +105,8 @@ export namespace AutoMovieCoreSeamStation {
     keep: readonly number[] = [],
   ): IAutoMovieLoftChain {
     const continued = continueSeamStations(chain, keep);
-    if (!continued.success) throw new Error(readGeometryFailureReason(continued));
+    if (!continued.success)
+      throw new Error(readGeometryFailureReason(continued));
     return continued.value;
   }
 }

@@ -12,6 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
+import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { solidJoinCrossing } from "../solid-construction/solidJoinCrossing";
 import { solidJoinNormalCheck } from "../solid-construction/solidJoinNormalCheck";
 import type { ISolidRailContactCache } from "../solid-rail/ISolidRailContactCache";
@@ -20,8 +22,6 @@ import { solidRailExplain } from "../solid-rail/solidRailExplain";
 import { solidIntersectionTrace } from "../solid-trace/solidIntersectionTrace";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../solid-trace/solidIntersectionTraceBeyond";
-import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
-import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidJoinComposeScope } from "./ISolidJoinComposeScope";
 import type { ISolidJoinCreateWidthsResult } from "./ISolidJoinCreateWidthsResult";
 import { SOLID_JOIN_FOLD_SHARES } from "./SOLID_JOIN_FOLD_SHARES";
@@ -251,7 +251,8 @@ export function solidJoinCompose(
         errors: [...sides.errors],
       };
     } else if (sides?.value === null) {
-      result = { rail: null, refusal: "the loop has no kept direction", quantities: {} };
+      result =
+        { rail: null, refusal: "the loop has no kept direction", quantities: {} };
     } else if (profiler === undefined) {
       result = solidRailExplain(
         input.part,
@@ -446,7 +447,12 @@ export function solidJoinCompose(
                 solidJoinRibbons(input.part, host.faces[r.hostFace]!, r, jets),
             );
           })();
-    if (reuse !== undefined && ribbons.success && jets.part !== null && jets.host !== null)
+    if (
+      reuse !== undefined &&
+      ribbons.success &&
+      jets.part !== null &&
+      jets.host !== null
+    )
       reuse.set(t, {
         part: jets.part,
         host: jets.host,
@@ -484,13 +490,13 @@ export function solidJoinCompose(
 
   try {
   // Every traced point carries both rails.
-  const columns: IAutoMovieSolidJoin.IColumn[] = [];
-  for (const [index, p] of curve.points.entries()) {
-    const sampled = column(p.t);
-    if (!sampled.success)
+    const columns: IAutoMovieSolidJoin.IColumn[] = [];
+    for (const [index, p] of curve.points.entries()) {
+      const sampled = column(p.t);
+      if (!sampled.success)
       return fail("rails", readGeometryFailureReason(sampled), [index], sampled.errors);
-    const c = sampled.value;
-    if (c === null)
+      const c = sampled.value;
+      if (c === null)
       return fail(
         "rails",
         `no rail at t ${p.t} (host width ${input.width.host(p.t)} mm): ${missing(p.t)}`,
@@ -501,46 +507,46 @@ export function solidJoinCompose(
             )
           : [index],
       );
-    const partDomain: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
+      const partDomain: IAutoMovieResult<null, IAutoMovieGeometryError, null> =
       solidIntersectionTraceBeyond(input.part, c.rail.s);
-    const domain: IAutoMovieResult<null, IAutoMovieGeometryError, null> = !partDomain.success
-      ? partDomain
-      : solidIntersectionTraceBeyond(
-          host.faces[c.rail.hostFace]!,
-          c.rail.host[0],
-        );
-    if (!domain.success)
+      const domain: IAutoMovieResult<null, IAutoMovieGeometryError, null> = !partDomain.success
+        ? partDomain
+        : solidIntersectionTraceBeyond(
+            host.faces[c.rail.hostFace]!,
+            c.rail.host[0],
+          );
+      if (!domain.success)
       return fail(
         "inside the layers",
         `the rails at t ${p.t}: ${readGeometryFailureReason(domain)}`,
         [index],
         domain.errors,
       );
-    columns.push(c);
-  }
+      columns.push(c);
+    }
 
   // The host's rail loop must stay simple in the chart (read where it
   // lies on one face; across faces each piece is clipped into its face).
-  const single: boolean = columns.every(
+    const single: boolean = columns.every(
     (c: IAutoMovieSolidJoin.IColumn): boolean =>
       c.rail.hostFace === columns[0]!.rail.hostFace,
   );
 
   /** List the points a crossing loop encloses, the shorter way round. */
-  function between(pair: [number, number]): number[] {
-    const n: number = columns.length;
-    const span: number = pair[1] - pair[0];
-    return span <= n / 2
-      ? Array.from(
-          { length: span + 1 },
-          (_: unknown, k: number): number => pair[0] + k,
-        )
-      : Array.from(
-          { length: n - span + 1 },
-          (_: unknown, k: number): number => (pair[1] + k) % n,
-        );
-  }
-  const crossing: [number, number] | null =
+    function between(pair: [number, number]): number[] {
+      const n: number = columns.length;
+      const span: number = pair[1] - pair[0];
+      return span <= n / 2
+        ? Array.from(
+            { length: span + 1 },
+            (_: unknown, k: number): number => pair[0] + k,
+          )
+        : Array.from(
+            { length: n - span + 1 },
+            (_: unknown, k: number): number => (pair[1] + k) % n,
+          );
+    }
+    const crossing: [number, number] | null =
     !single && input.clamp !== true
       ? null
       : profiler === undefined
@@ -578,13 +584,13 @@ export function solidJoinCompose(
                 },
               ),
           );
-  if (crossing !== null)
+    if (crossing !== null)
     return fail(
       "simple rail",
       `the host's rail crosses itself between edges ${crossing[0]} and ${crossing[1]}; a width passes the rail's radius of curvature`,
       between(crossing),
     );
-  const parts: [number, number] | null =
+    const parts: [number, number] | null =
     input.clamp !== true
       ? null
       : profiler === undefined
@@ -601,14 +607,16 @@ export function solidJoinCompose(
             op,
             (): [number, number] | null =>
               solidJoinCrossing(
-                columns.map((c: IAutoMovieSolidJoin.IColumn): [number, number] => [
-                  c.rail.s,
-                  c.rail.phi,
-                ]),
+                columns.map(
+                  (c: IAutoMovieSolidJoin.IColumn): [number, number] => [
+                    c.rail.s,
+                    c.rail.phi,
+                  ],
+                ),
                 false,
               ),
           );
-  if (parts !== null)
+    if (parts !== null)
     return fail(
       "simple rail",
       `the part's rail crosses itself between edges ${parts[0]} and ${parts[1]}; a width passes the rail's radius of curvature`,
@@ -617,10 +625,10 @@ export function solidJoinCompose(
 
   // Preserve the sampled predicate while reporting its already read operands.
   /** Run one normal check under the profiler's `normals` scope when active. */
-  function checkNormals(
+    function checkNormals(
     subset: readonly IAutoMovieSolidJoin.IColumn[],
   ): ReturnType<typeof solidJoinNormalCheck> {
-    if (profiler === undefined)
+      if (profiler === undefined)
       return solidJoinNormalCheck(
         subset,
         column,
@@ -630,68 +638,68 @@ export function solidJoinCompose(
         keep,
         mode,
       );
-    profiler.record.counters.normalCheckCalls += 1;
-    const previousNormal: boolean = profiler.inNormalCheck;
-    profiler.inNormalCheck = true;
-    try {
-      return profiler.measure(
-        `${op}.normals`,
-        owner,
-        op,
-        (): ReturnType<typeof solidJoinNormalCheck> =>
-          solidJoinNormalCheck(
-            subset,
-            column,
-            period,
-            curve,
-            SOLID_JOIN_FOLD_SHARES,
-            keep,
-            mode,
-          ),
-      );
-    } finally {
-      profiler.inNormalCheck = previousNormal;
+      profiler.record.counters.normalCheckCalls += 1;
+      const previousNormal: boolean = profiler.inNormalCheck;
+      profiler.inNormalCheck = true;
+      try {
+        return profiler.measure(
+          `${op}.normals`,
+          owner,
+          op,
+          (): ReturnType<typeof solidJoinNormalCheck> =>
+            solidJoinNormalCheck(
+              subset,
+              column,
+              period,
+              curve,
+              SOLID_JOIN_FOLD_SHARES,
+              keep,
+              mode,
+            ),
+        );
+      } finally {
+        profiler.inNormalCheck = previousNormal;
+      }
     }
-  }
-  const normalCheck: ReturnType<typeof solidJoinNormalCheck> =
+    const normalCheck: ReturnType<typeof solidJoinNormalCheck> =
     checkNormals(columns);
-  if (normalCheck !== null) {
-    const faults: number[] = [];
-    if (input.clamp === true) {
-      const startIndex: number =
+    if (normalCheck !== null) {
+      const faults: number[] = [];
+      if (input.clamp === true) {
+        const startIndex: number =
         normalCheck.index === undefined ? 0 : normalCheck.index + 1;
-      if (normalCheck.index !== undefined) faults.push(normalCheck.index);
-      for (let k: number = startIndex; k < columns.length; k++)
+        if (normalCheck.index !== undefined) faults.push(normalCheck.index);
+        for (let k: number = startIndex; k < columns.length; k++)
         if (checkNormals([columns[k]!]) !== null) faults.push(k);
+      }
+      return fail(
+        normalCheck.contract,
+        normalCheck.detail,
+        faults,
+        normalCheck.findings,
+      );
     }
-    return fail(
-      normalCheck.contract,
-      normalCheck.detail,
-      faults,
-      normalCheck.findings,
-    );
-  }
 
   /** Read the chord laws; only a sampled part has a varying part chord. */
-  const widths: IAutoMovieSolidJoin.IJoin["widths"] = (
+    const widths: IAutoMovieSolidJoin.IJoin["widths"] = (
     t: number,
   ): ISolidJoinCreateWidthsResult => ({
     host: input.width.host(t),
     part: partWidth.type === "sampled" ? partWidth.width(t) : null,
   });
-  return {
-    join: {
-      curve,
-      keep,
-      continuity: "G2",
-      rail,
-      explain,
-      column: (t: number) => cloneColumnResult(column(t)),
-      loop,
-      widths,
-    },
-    diagnostics,
-  };
+    return {
+      join: {
+        curve,
+        keep,
+        continuity: "G2",
+        rail,
+        explain,
+        column: (t: number) => cloneColumnResult(column(t)),
+        loop,
+        widths,
+      },
+      diagnostics,
+    };
   } finally {
     if (ownedScope !== undefined) {
       ownedScope.active = false;

@@ -27,21 +27,45 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 export interface IHumanArmscyeParams {
   /** Default arm-path root ring station about which contact crossings are sought, mm. */
   readonly ringMm: number;
-  /** Default half-width around `ringMm` searched for wall crossings, mm (positive). */
+  /**
+   * Default half-width around `ringMm` searched for wall crossings, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly nearMm: number;
-  /** Distance the arm family is carried proximal of its first knot, mm (non-negative). */
+  /**
+   * Distance the arm family is carried proximal of its first knot, mm (non-negative).
+   *
+   * @minimum 0
+   */
   readonly carriedMm: number;
   /** Uniform angular phases sampled around the arm ring (integer >= 16). */
   readonly phases: number;
-  /** Periodic Gaussian fairing standard deviation around the arm phase, radians (non-negative; 0 disables fairing). */
+  /**
+   * Periodic Gaussian fairing standard deviation around the arm phase, radians (non-negative; 0 disables fairing).
+   *
+   * @minimum 0
+   */
   readonly fairingSigmaRad: number;
-  /** Radial bracket search step along arm station for ring rule, mm (positive). */
+  /**
+   * Radial bracket search step along arm station for ring rule, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly bracketStepMm: number;
-  /** Forward scan step along arm station for outermost rule, mm (positive). */
+  /**
+   * Forward scan step along arm station for outermost rule, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly outermostStepMm: number;
   /** Bisection refinement iterations per crossing bracket (integer >= 1). */
   readonly bisectionIterations: number;
-  /** Radial enclosure margin for fallback contact port when merge contact reverses, mm (positive). */
+  /**
+   * Radial enclosure margin for fallback contact port when merge contact reverses, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly contactPortMarginMm: number;
   /** Four armscye dividing landmarks in the thorax frame, mm (shoulder, front fold, back fold, axilla apex). */
   readonly landmarksThoraxMm: readonly AutoMovieVector3Tuple[];

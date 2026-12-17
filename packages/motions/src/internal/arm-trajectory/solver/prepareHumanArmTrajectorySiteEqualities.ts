@@ -16,7 +16,9 @@ import type { IHumanArmTrajectorySiteLinearisation } from "./IHumanArmTrajectory
 export function prepareHumanArmTrajectorySiteEqualities(
   radius: number,
   key: string,
-): (error: IHumanArmTrajectorySiteLinearisation) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
+): (
+  error: IHumanArmTrajectorySiteLinearisation,
+) => IAutoMovieMotionHumanQuadraticProgram.IRow[] {
   return (
     error: IHumanArmTrajectorySiteLinearisation,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {

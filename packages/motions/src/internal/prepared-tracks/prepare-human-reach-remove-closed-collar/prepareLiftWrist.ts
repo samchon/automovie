@@ -85,7 +85,9 @@ export function prepareLiftWrist(
   const swivel = prepareReadPreparedScalar(track.swivel);
   const twist = prepareReadPreparedScalar(track.twist);
   let nextKey: number = 1;
-  function key(time: number): IAutoMovieResult<ILiftKey, IAutoMovieMotionError, null> {
+  function key(
+    time: number,
+  ): IAutoMovieResult<ILiftKey, IAutoMovieMotionError, null> {
     if (time === opening || time === clear) return {
       success: true,
       value: {
@@ -116,7 +118,11 @@ export function prepareLiftWrist(
     };
     return { ...seed, value };
   }
-  function curve(keys: readonly ILiftKey[], seconds: readonly number[], name: keyof ILiftKey): IAutoMovieMotionHumanPreparedLimb["swivel"] {
+  function curve(
+    keys: readonly ILiftKey[],
+    seconds: readonly number[],
+    name: keyof ILiftKey,
+  ): IAutoMovieMotionHumanPreparedLimb["swivel"] {
     return radiansHumanCurve(
       prepareHumanCurve({
         type: "scalar",
@@ -129,7 +135,10 @@ export function prepareLiftWrist(
       }),
     );
   }
-  function lift(keys: readonly ILiftKey[], seconds: readonly number[]): IAutoMovieMotionHumanPreparedLimb {
+  function lift(
+    keys: readonly ILiftKey[],
+    seconds: readonly number[],
+  ): IAutoMovieMotionHumanPreparedLimb {
     return {
       ...track,
       start: opening,
@@ -141,7 +150,11 @@ export function prepareLiftWrist(
   }
   // The original stop keys fix the wrist's position. Refine its elbow and
   // forearm curves where the displayed wrist hits a ROM limit between them.
-  function error(candidate: IAutoMovieMotionHumanPreparedLimb): (time: number) => number {
+  function error(
+    candidate: IAutoMovieMotionHumanPreparedLimb,
+  ): (
+    time: number,
+  ) => number {
     const lay = prepareLayPreparedLimb(body, candidate);
     return (time: number): number => {
       const shown: IAutoMovieRigidTransform = hand(lay(time, [], posture));

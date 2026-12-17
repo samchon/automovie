@@ -38,7 +38,9 @@ export function correspondenceConstructionPortCurveLengths(
     points: readonly AutoMovieVector3Tuple[],
   ): ICorrespondenceConstructionPortCurveLengthsNewellResult {
     let centre: AutoMovieVector3Tuple = [0, 0, 0];
-    for (const q of points) centre = AutoMovieCoreSolidVector.add(centre, AutoMovieCoreSolidVector.scale(q, 1 / points.length));
+    for (const q of points)
+      centre =
+      AutoMovieCoreSolidVector.add(centre, AutoMovieCoreSolidVector.scale(q, 1 / points.length));
     let area: AutoMovieVector3Tuple = [0, 0, 0];
     points.forEach((q: AutoMovieVector3Tuple, j: number): void => {
       area = AutoMovieCoreSolidVector.add(

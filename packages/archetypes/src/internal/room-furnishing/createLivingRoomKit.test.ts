@@ -5,7 +5,7 @@ import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } f
 
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createLivingRoomKit } from "./createLivingRoomKit";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
 const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext => ({

@@ -132,7 +132,9 @@ export namespace AutoMovieCoreResolve {
    * drivers precede direct inputs. World drivers then update matrices. A later
    * failure can follow earlier matrix writes.
    */
-  export function resolveFrame(input: IAutoMovieResolveInput): IAutoMovieResolveOutput {
+  export function resolveFrame(
+    input: IAutoMovieResolveInput,
+  ): IAutoMovieResolveOutput {
     return resolveFrameImplementation(input);
   }
 

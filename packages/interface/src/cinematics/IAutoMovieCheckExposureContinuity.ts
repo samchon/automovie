@@ -13,6 +13,8 @@ export namespace IAutoMovieCheckExposureContinuity {
      * Largest exposure difference, in stops, between consecutive cuts of one
      * group that is not reported; finite and at or above zero. Defaults to one
      * third of a stop.
+     *
+     * @minimum 0
      */
     tolerance?: number;
   }

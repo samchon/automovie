@@ -39,7 +39,9 @@ export function prepareProjectClipSequence(
     const segments: number[] = [];
     const ordinals: number[] | undefined = sequence.shared ? [] : undefined;
     return chosen.map(
-      (choose: IPreparedClipSequence["select"][number]): number[] | undefined => {
+      (
+        choose: IPreparedClipSequence["select"][number],
+      ): number[] | undefined => {
         const winner: IClipSequenceCandidate | undefined = choose(t, ordinals);
         if (winner === undefined) return undefined;
         const clip: IPreparedTracks = sequence.clips[winner.clip]!;

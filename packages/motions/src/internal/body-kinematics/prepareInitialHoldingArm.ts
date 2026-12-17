@@ -109,13 +109,20 @@ export function prepareInitialHoldingArm(
       partOf(a) !== "ahead"
         ? []
         : segments.flatMap(
-            (b: IAutoMovieMotionHumanColliders.ISegment, second: number): IPair[] =>
+            (
+              b: IAutoMovieMotionHumanColliders.ISegment,
+              second: number,
+            ): IPair[] =>
               partOf(b) !== "rest"
                 ? []
                 : a.shapes.flatMap(
-                    (sa: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): IPair[] =>
+                    (
+                      sa: IAutoMovieMotionHumanColliders.ISegment["shapes"][number],
+                    ): IPair[] =>
                       b.shapes.map(
-                        (sb: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): IPair => ({
+                        (
+                          sb: IAutoMovieMotionHumanColliders.ISegment["shapes"][number],
+                        ): IPair => ({
                           first,
                           second,
                           contact: AutoMovieCorePhysics.prepareShapePairContact(
@@ -133,7 +140,9 @@ export function prepareInitialHoldingArm(
     paired === undefined ? undefined : bindHumanGripFrame(body, paired);
   const supports: readonly ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport>[] =
     paired?.shapes.map(
-      (shape: IAutoMoviePhysicalShape): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport> =>
+      (
+        shape: IAutoMoviePhysicalShape,
+      ): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeSupport> =>
         AutoMovieCorePhysics.preparePhysicalShapeSupport(shape),
     ) ?? [];
   function reading(abduction: number): IReading {
@@ -212,7 +221,10 @@ export function prepareInitialHoldingArm(
       ),
     );
     if (rate <= 0) break;
-    abduction += ((CLEAR - read.contact.distance) / rate) * AutoMovieCoreSwingTwistBasis.DEG;
+    abduction +=
+      ((CLEAR -
+      read.contact.distance) /
+      rate) * AutoMovieCoreSwingTwistBasis.DEG;
   }
   return [relaxed[0], abduction, relaxed[2]];
 }

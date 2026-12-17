@@ -40,7 +40,9 @@ export function preparePhysicalSkeletonMarks(
       return [state.position.x, state.position.y, state.position.z];
     }
     return drawn.map(
-      ({ path, body, bone, parent }: IPhysicalSkeletonMarkDrawn): IAutoMovieMark =>
+      (
+        { path, body, bone, parent }: IPhysicalSkeletonMarkDrawn,
+      ): IAutoMovieMark =>
         parent === undefined
           ? {
               path,

@@ -62,7 +62,8 @@ function carried(
 ): IAutoMovieViewAxis.IAxis {
   const madeResult: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> =
     AutoMovieCoreViewAxis.jointed(family.centres, family.halves, family.up);
-  if (!madeResult.success) throw new Error("path: " + humanResultReason(madeResult));
+  if (!madeResult.success)
+    throw new Error("path: " + humanResultReason(madeResult));
   const made: IAutoMovieViewAxis.IAxis = madeResult.value;
   if (family.roll === undefined) return made;
   const base: IAutoMovieViewAxis.IAxis = made;

@@ -64,7 +64,8 @@ export function baseSupport<Instant extends string>(
       withContactWarnings(based, planned),
       context,
     );
-    if (!result.success && result.value === null) return { ...result, value: null };
+    if (!result.success && result.value === null)
+      return { ...result, value: null };
     const motion: IHumanPlan = result.value!;
     return {
       ...result,

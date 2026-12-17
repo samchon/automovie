@@ -1,6 +1,6 @@
+import type { IAutoMovieMarkPolyline } from "../curve/IAutoMovieMarkPolyline";
 import type { IAutoMovieMarkArrows } from "./IAutoMovieMarkArrows";
 import type { IAutoMovieMarkPoints } from "./IAutoMovieMarkPoints";
-import type { IAutoMovieMarkPolyline } from "../curve/IAutoMovieMarkPolyline";
 import type { IAutoMovieMarkSegments } from "./IAutoMovieMarkSegments";
 
 /**

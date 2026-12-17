@@ -27,7 +27,9 @@ import { retainedSocket } from "./placeRideFeetRetain-operations/retainedSocket"
  * Parameter input: The entering foot, goal and support.
  * Returns: A material-relative foot reader when the mount owns the plant.
  */
-export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IAutoMovieResult<IPlaceRideFeetRetained | undefined, IAutoMovieMotionError, null> {
+export function placeRideFeetRetain(
+  input: IPlaceRideFeetRetain,
+): IAutoMovieResult<IPlaceRideFeetRetained | undefined, IAutoMovieMotionError, null> {
   const { entry, foot, goal, support, side, id, start } = input;
   const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
     support.prepareSite;
@@ -87,7 +89,8 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IAutoMovieResu
       const current: ReturnType<typeof site> = part !== undefined
         ? { success: true, value: { position: part.translation, rotation: part.rotation } }
         : t === start ? { success: true, value: opening.value } : site(t);
-      if (!current.success && current.value === null) return { ...current, value: null };
+      if (!current.success && current.value === null)
+        return { ...current, value: null };
       const ankle: IAutoMovieRigidTransform =
         AutoMovieCoreRigidTransform.prepareCompose(current.value!)(local);
       const held: IAutoMovieHumanLimbGoal = {

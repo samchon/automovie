@@ -75,10 +75,15 @@ export function prepareWardrobeFootHandEnvelope(
   }
   const surfaces = shoe === undefined || shoe.shapes.length === 0
     ? parts
-    : [...parts, {
-        local: shoe.pose,
-        bounds: shoe.shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
-      }];
+    : [
+        ...parts,
+        {
+          local: shoe.pose,
+          bounds: shoe.shapes.map(
+            AutoMovieCorePhysics.preparePhysicalShapeBounds,
+          ),
+        },
+      ];
   function lowest(
     rotation: IAutoMovieQuaternion,
     axis?: IAutoMovieVector3,

@@ -41,7 +41,9 @@ export function prepareHumanGloveJointBounds(
   unresolved?: (bone: AutoMovieHumanoidBone) => void,
 ) => boolean {
   type Bound = (start: number, end: number) => boolean;
-  const checks: Bound[] = tracks.map(({ bone, angles }: IAutoMovieMotionHumanPreparedJoint): Bound => {
+  const checks: Bound[] = tracks.map((
+    { bone, angles }: IAutoMovieMotionHumanPreparedJoint,
+  ): Bound => {
     const own = body.bones[AutoMovieCoreBoneIndex[bone]]!;
     const constraint = AutoMovieCoreKinematics.getConstraint(
       bone,

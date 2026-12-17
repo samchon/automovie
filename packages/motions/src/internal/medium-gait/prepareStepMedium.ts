@@ -41,7 +41,11 @@ export function prepareStepMedium(
   context: IAutoMovieMotionHumanActionContext,
   media: readonly IAutoMovieMotionHumanStep.IMedium[],
 ): IAutoMovieResult<
-  (gait: IAutoMovieMotionHumanWalkGait, from: IAutoMovieVector3, to: IAutoMovieVector3) => IStepMedium,
+  (
+    gait: IAutoMovieMotionHumanWalkGait,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ) => IStepMedium,
   IAutoMovieMotionError,
   null
 > {
@@ -51,7 +55,9 @@ export function prepareStepMedium(
   const { measure }: typeof body = body;
   const gl: number = AutoMovieCoreGravity.STANDARD * measure.hipHeight;
   const weight: number = body.massModel.mass * AutoMovieCoreGravity.STANDARD;
-  const floor: number = (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 - measure.ankleHeight;
+  const floor: number = (entry.feet.left.ankle.y +
+    entry.feet.right.ankle.y) / 2 -
+    measure.ankleHeight;
   const water: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "water" }>[] = [];
   const wind: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "wind" }>[] = [];
   let groundPace: number = 1;
@@ -89,7 +95,8 @@ export function prepareStepMedium(
         }]).errors);
       if (!admitted.success) continue;
       depth = Math.max(depth, medium.depth);
-      groundPace = Math.min(groundPace, humanMediumTerrainPace(medium.type, medium.depth));
+      groundPace =
+        Math.min(groundPace, humanMediumTerrainPace(medium.type, medium.depth));
     }
   }
   if (errors.length > 0) return { success: false, value: null, errors };
@@ -103,7 +110,10 @@ export function prepareStepMedium(
   const wade: ((drag: number) => number) | undefined =
     bones === undefined ? undefined : prepareHumanWadePace(body, bones, floor);
   const pace: number = wet.reduce(
-    (current: number, forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>): number =>
+    (
+      current: number,
+      forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>,
+    ): number =>
       Math.min(
         current,
         wade!(AutoMovieCoreVector3.length(forces(bones!, FORWARD).drag)),
@@ -115,7 +125,10 @@ export function prepareStepMedium(
   );
   // Approximate the trunk's frontal section as a rectangle. Cd = 1.28 is
   // NASA Glenn's normal flat-plate coefficient. The engine owns the force law.
-  const area: number = measure.shoulderHalfWidth * 2 * (measure.shoulderHeight - measure.hipHeight);
+  const area: number = measure.shoulderHalfWidth *
+    2 *
+    (measure.shoulderHeight -
+    measure.hipHeight);
   return { success: true, value: adjust };
 
   function adjust(
@@ -140,7 +153,10 @@ export function prepareStepMedium(
       Math.sqrt(froude * gl),
     );
     let force: IAutoMovieVector3 = ZERO;
-    wet.forEach((forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>, index: number): void => {
+    wet.forEach((
+      forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>,
+      index: number,
+    ): void => {
       force = AutoMovieCoreVector3.add(force, forces(bones!, AutoMovieCoreVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);
     });
     for (const { velocity: air } of wind)
@@ -169,7 +185,9 @@ export function prepareStepMedium(
         const ramp: number = Math.min(first > 0 ? first : plan.end / 2, plan.end / 2);
         const entering: (t: number) => number = prepareMotionIntervalProgress(0, ramp);
         const leaving: (t: number) => number = prepareMotionIntervalProgress(plan.end - ramp, plan.end);
-        function lean(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+        function lean(
+          read: IAutoMovieMotionHumanActionPlan.Read,
+        ): IAutoMovieMotionHumanActionPlan.Read {
           return (t, projection, evaluation) => {
             const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
             const share: number = entering(t) - leaving(t);

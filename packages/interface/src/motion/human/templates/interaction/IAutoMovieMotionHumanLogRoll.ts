@@ -1,9 +1,9 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanLogRollByHalfTurns } from "../locomotion/IAutoMovieMotionHumanLogRollByHalfTurns";
 import type { IAutoMovieMotionHumanLogRollTo } from "./IAutoMovieMotionHumanLogRollTo";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 
 /**
  * Log-roll across the floor: the lying body, straight with the arms overhead,

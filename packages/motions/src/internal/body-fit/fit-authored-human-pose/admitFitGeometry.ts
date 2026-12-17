@@ -60,7 +60,11 @@ export function admitFitGeometry(
       prepareHumanFitGoalsLandmark(b)(bones),
       vertex,
     );
-    if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(first, last)) > 0) continue;
+    if (
+      AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(first, last)) >
+      0
+    )
+      continue;
     errors.push(toHumanMotionError({
       kind: "parameter",
       axis: `angles[${index}].at`,

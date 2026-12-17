@@ -22,7 +22,9 @@ export function preparePlacedReachArm(
           (track.bone === `${other}UpperArm` || track.bone === `${other}LowerArm` ||
             track.bone === `${other}Hand`))
       ) {
-        const weight: (time: number) => number = prepareReadPreparedWeight(track);
+        const weight: (time: number) => number = prepareReadPreparedWeight(
+          track,
+        );
         active.push((time: number): boolean =>
           track.start <= time && time < track.end && weight(time) > 0,
         );

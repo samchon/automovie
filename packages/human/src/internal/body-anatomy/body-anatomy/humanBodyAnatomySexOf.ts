@@ -9,6 +9,8 @@ import type {
  *
  * @param params Public input.
  */
-export function humanBodyAnatomySexOf(params: IAutoMovieHumanParameters): AutoMovieHumanSex {
+export function humanBodyAnatomySexOf(
+  params: IAutoMovieHumanParameters,
+): AutoMovieHumanSex {
   return params.body.anatomy.sex ?? "female";
 }

@@ -14,7 +14,11 @@ export function augmentRecoveryChartBoundaryNetwork(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
   context: IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult,
 ): IAutoMovieResult<number, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,

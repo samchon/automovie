@@ -6,13 +6,14 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../../model/AutoMovieGripKind";
 import type { IAutoMovieAffordance } from "../../../../model/IAutoMovieAffordance";
+import type { IAutoMovieArticulationSite } from "../../../../model/IAutoMovieArticulationSite";
 import type { IAutoMovieBody } from "../../../../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../../../../physics/IAutoMoviePhysicalShape";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieIndexedSoftCloth } from "../../../../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieSoftBodyDomain } from "../../../../soft/IAutoMovieSoftBodyDomain";
-import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanObject } from "../../performance/IAutoMovieMotionHumanObject";
+import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanTether } from "./IAutoMovieMotionHumanTether";
 
 /**
@@ -190,10 +191,7 @@ export interface IAutoMovieMotionHumanProp {
    * projections prepared by its articulation adapter. Undefined leaves the
    * contact to the full articulation callback.
    */
-  articulateSite?(
-    id: string,
-    state: Readonly<Record<string, number>>,
-  ): IAutoMovieAffordance | undefined;
+  articulateSite?: IAutoMovieArticulationSite;
 
   /**
    * The prop's own movements after a trigger, each an articulation's travel
@@ -243,6 +241,8 @@ export namespace IAutoMovieMotionHumanProp {
      * Absent for any other motion.
      */
     readonly velocity?: IAutoMovieVector3;
+    /** Seconds from the start of an aided walk until its fitted cuff is loaded. */
+    readonly aidReady?: number;
   }
 
   /** A grid cloth, model cord or sewn panel solved with a performer's display. */

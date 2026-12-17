@@ -1,6 +1,6 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
-import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieHeightRule } from "../geometry/surface/IAutoMovieHeightRule";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { AutoMovieSurfaceKind } from "./AutoMovieSurfaceKind";
 
@@ -52,6 +52,8 @@ export interface IAutoMovieSurface {
    * A curved edge has no spelling here. Author it as chords and read it as
    * exactly those chords: the footprint is never resampled, so what the ground
    * query answers is what was written rather than a curve somebody assumed.
+   *
+   * @minItems 3
    */
   polygon: IAutoMovieVector3[];
 

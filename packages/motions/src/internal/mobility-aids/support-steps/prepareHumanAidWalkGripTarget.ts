@@ -1,5 +1,6 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanHand,
   IAutoMovieQuaternion,
@@ -19,38 +20,47 @@ export function prepareHumanAidWalkGripTarget(
   offset: number,
   angle: number,
   palm?: IAutoMovieMotionHumanHand.IFrame,
+  side?: AutoMovieHumanSide,
 ): (world: IAutoMovieRigidTransform) => IHumanRideHandsMaterialGrip {
+  // Handle length runs along local +X, even on a model whose rail runs
+  // fore and aft. Slide and roll in that same frame before placing the aid.
+  const rod: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const approach: IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(angle);
+    AutoMovieCoreQuaternion.prepareAxisAngle(rod)(angle);
   const radius: number = (contact.aperture ?? 0) / 2;
-  const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
-  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const rod: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const axis: IAutoMovieVector3 =
+    AutoMovieCoreQuaternion.rotateVector(contact.frame.rotation, rod);
+  // A longitudinal rail has two transverse approaches. Choose the one
+  // with fingers pointing inward and keep it through every turn. Choosing
+  // against the walker's current heading can flip the grip at a right angle.
+  const across = side === undefined
+    ? undefined
+    : Math.abs(axis.z) > Math.abs(axis.x)
+      ? (axis.z > 0) === (side === "left")
+        ? 1
+        : -1
+      : axis.x >= 0
+        ? 1
+        : -1;
+  const station: IAutoMovieVector3 =
+    AutoMovieCoreVector3.addScaled(contact.frame.translation, axis, offset);
+  const normal: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+    AutoMovieCoreQuaternion.multiply(contact.frame.rotation, approach),
+    { x: 0, y: 1, z: 0 },
+  );
   const placement = palm === undefined
     ? undefined
     : preparePlaceRideReinPalm(palm);
   return (world: IAutoMovieRigidTransform): IHumanRideHandsMaterialGrip => {
-    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-      world.rotation,
-      contact.frame.rotation,
-    );
     return {
       point: AutoMovieCoreVector3.add(
-        AutoMovieCoreVector3.add(
-          world.position,
-          AutoMovieCoreQuaternion.rotateVector(
-            world.rotation,
-            contact.frame.translation,
-          ),
-        ),
-        AutoMovieCoreQuaternion.rotateVector(rotation, along),
+        world.position,
+        AutoMovieCoreQuaternion.rotateVector(world.rotation, station),
       ),
-      normal: AutoMovieCoreQuaternion.rotateVector(
-        AutoMovieCoreQuaternion.multiply(rotation, approach),
-        up,
-      ),
-      axis: AutoMovieCoreQuaternion.rotateVector(rotation, rod),
+      normal: AutoMovieCoreQuaternion.rotateVector(world.rotation, normal),
+      axis: AutoMovieCoreQuaternion.rotateVector(world.rotation, axis),
       radius,
+      ...(across === undefined ? {} : { across }),
 
       // The existing surface-aligned hand fit reads this wrist-relative frame.
       ...(placement === undefined ? {} : { reinPalm: placement }),

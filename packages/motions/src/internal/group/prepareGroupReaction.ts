@@ -6,18 +6,20 @@ import type {
   IAutoMovieMotionHumanGroup,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRandom,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { GroupReactionPhase } from "./GroupReactionPhase";
+import { groupReactionSettled } from "./groupReactionSettled";
+import { placeGroupReactionStroke } from "./placeGroupReactionStroke";
+import { prepareGroupLook } from "./prepareGroupLook";
+import { prepareGroupRefusal } from "./prepareGroupRefusal";
+import { prepareGroupUnfocused } from "./prepareGroupUnfocused";
 
 /** Prepare a cue's staggered gesture against an entered support and live focus. */
 export function prepareGroupReaction(
@@ -54,8 +56,7 @@ export function prepareGroupReaction(
     );
   if (!gestureStroke.success) return gestureStroke;
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = gestureStroke.value;
-  type Name = "waiting" | "reaction" | "reactionSettled";
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Name>> = AutoMovieMotionHumanPhases.sequenceResult(
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<GroupReactionPhase>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -69,75 +70,54 @@ export function prepareGroupReaction(
     ...(gestureStroke.warnings ?? []),
     ...(clock.warnings ?? []),
   ];
-  if (!clock.success) return warnings.length === 0 ? clock : { ...clock, warnings };
-  const phases: IAutoMovieMotionHumanPhases<Name | "start" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const entered: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(strokeContext, { phases: stroke.phases });
-  const bound: ReturnType<typeof stroke.bind> = stroke.bind(stroke.phases, [
-    entered,
-  ]);
-  if (!bound.success)
-    return withTimingWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [bound], overlay: true }));
-  warnings.push(...(bound.warnings ?? []));
-  const changed: IAutoMovieMotionHumanPreparedPart = bound.value.part;
-  const placed: ReturnType<typeof retimeHumanPart> = retimeHumanPart({
-    ...changed,
-    // The enclosing action carries the entered support through all phases.
-    contacts: [],
-    ...(base.ends === undefined ? {} : { ends: base.ends }),
-  }, {
-    offset: delay,
-    scale: 1,
-    sourceEnd: stroke.phases.end,
-    targetEnd: phases.end,
-  });
-  if (!placed.success)
-    return withTimingWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [placed], overlay: true }));
-  warnings.push(...(placed.warnings ?? []));
-  const watching: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, placed.value]);
-  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanFrame.of(context, { target });
-  if (focus.success) warnings.push(...(focus.warnings ?? []));
-  const look: ReturnType<typeof AutoMovieMotionHumanLook.at> = !focus.success
-    ? focus
-    : AutoMovieMotionHumanLook.at(watching, {
-        phases,
-        start: "start",
-        end: "end",
-        target: focus.value,
-        recruit: reaction === "deject" ? "head" : "auto",
-        track: "live",
-        fall: 0,
-      });
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  if (!clock.success)
+    return warnings.length === 0 ? clock : { ...clock, warnings };
+  const phases: IAutoMovieMotionHumanPhases<GroupReactionPhase | "start" | "end"> = clock.value;
+  const { base, placed }: ReturnType<typeof placeGroupReactionStroke> = placeGroupReactionStroke(
     context,
     {
+      strokeContext,
+      stroke,
       phases,
-      base,
-      parts: [placed.value, look],
-      decisive: "reaction",
-      overlay: true,
-      interrupts: {
-        any: [
-          {
-            window: { start: "reactionSettled", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-      },
+      delay,
     },
   );
-  return withTimingWarnings(prepared);
+  if (!placed.success)
+    return withTimingWarnings(prepareGroupRefusal(context, { clocks: [phases], parts: [base, placed] }));
+  warnings.push(...(placed.warnings ?? []));
+  const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
+    AutoMovieMotionHumanFrame.of(context, { target });
+  if (!focus.success)
+    return withTimingWarnings(prepareGroupUnfocused(context, {
+      clocks: [phases],
+      parts: [base, placed.value, focus],
+      interrupts: groupReactionSettled(),
+    }));
+  warnings.push(...(focus.warnings ?? []));
+  return withTimingWarnings(
+    prepareGroupLook(context, {
+      clocks: [phases],
+      parts: [base, placed.value],
+      operands: [
+        {
+          type: "lookAt",
+          props: {
+            start: "start",
+            end: "end",
+            target: focus.value,
+            recruit: reaction === "deject" ? "head" : "auto",
+            track: "live",
+            fall: 0,
+          },
+        },
+      ],
+      interrupts: groupReactionSettled(),
+    }),
+  );
 
   function withTimingWarnings(
-    action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult>,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    return warnings.length === 0
-      ? action
-      : { ...action, warnings: [...warnings, ...(action.warnings ?? [])] };
+    action: ReturnType<typeof prepareGroupLook>,
+  ): ReturnType<typeof prepareGroupLook> {
+    return withContactWarnings(action, { warnings });
   }
 }

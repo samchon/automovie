@@ -40,7 +40,8 @@ export function appendEpisodes(
       observation.time.shot === undefined ||
       sameInspectionShotClock(observation.time, packet.time);
     const checked: boolean =
-      coverage.get(createInspectionMarkCoverageKey(finding))?.coverage.success === true;
+      coverage.get(createInspectionMarkCoverageKey(finding))?.coverage.success ===
+        true;
     const previous: IMutableEpisode | undefined = checked
       ? adjacent?.episodes.get(key)
       : undefined;

@@ -131,7 +131,9 @@ export function observeRecoveryAtlasChart(
         (cycle: (typeof cycles)[number]): boolean => cycle.side === "after",
       );
     if (!before || !after)
-      return refuseRecoveryAdmission("$input.component.cycles", cycles.map(({ side }): string => side),
+      return refuseRecoveryAdmission("$input.component.cycles", cycles.map((
+        { side },
+      ): string => side),
         "A lower and an upper source boundary.", "An annulus must join distinct lower and upper cut cycles",
         "Supply the two boundaries on opposite cut planes.");
     const prepared: ReturnType<typeof prepareRecoveryAnnularChart> =

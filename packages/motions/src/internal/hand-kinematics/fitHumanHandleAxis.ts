@@ -25,7 +25,9 @@ export function fitHumanHandleAxis(
   length?: number,
 ): IAutoMovieVector3 {
   const nominal: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    socket.point, socket.normal, radius - AutoMovieCoreKinematics.HUMANOID_GRIP_RADIUS,
+    socket.point,
+    socket.normal,
+    radius - AutoMovieCoreKinematics.HUMANOID_GRIP_RADIUS,
   );
   if (length === undefined) return nominal;
   // Use the same tangential forward direction as hand alignment.
@@ -36,7 +38,8 @@ export function fitHumanHandleAxis(
   );
   if (AutoMovieCoreVector3.length(tangent) === 0) return nominal;
   const half: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-    AutoMovieCoreVector3.normalize(tangent), length / 2,
+    AutoMovieCoreVector3.normalize(tangent),
+    length / 2,
   );
   const bone: string = side === "left" ? "leftHand" : "rightHand";
   let shift: number = 0;
@@ -51,7 +54,9 @@ export function fitHumanHandleAxis(
         AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(pose);
       function gap(offset: number): number {
         const centre: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-          nominal, socket.normal, offset,
+          nominal,
+          socket.normal,
+          offset,
         );
         return distance(
           AutoMovieCoreVector3.subtract(centre, half),
@@ -60,14 +65,20 @@ export function fitHumanHandleAxis(
       }
       if (gap(shift) >= 0) continue;
       const support: IAutoMovieVector3 =
-        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(pose, socket.normal);
+        AutoMovieCorePhysics.preparePhysicalShapeSupport(shape)(
+          pose,
+          socket.normal,
+        );
       // One radius beyond tangency to the support plane brackets the exit
       // even if rounding places the tangent endpoint inside the shape.
       const clear: number = AutoMovieCoreVector3.dot(
         AutoMovieCoreVector3.subtract(support, nominal), socket.normal,
       ) + 2 * radius;
-      shift = AutoMovieCoreMath.bracketedRoot(gap, shift, clear, Number.EPSILON);
+      shift =
+        AutoMovieCoreMath.bracketedRoot(gap, shift, clear, Number.EPSILON);
     }
   }
-  return shift === 0 ? nominal : AutoMovieCoreVector3.addScaled(nominal, socket.normal, shift);
+  return shift === 0
+    ? nominal
+    : AutoMovieCoreVector3.addScaled(nominal, socket.normal, shift);
 }

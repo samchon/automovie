@@ -14,11 +14,18 @@ import { QUADRUPED_FOOTING_SIDES } from "./QUADRUPED_FOOTING_SIDES";
 export function prepareQuadrupedFootingOverlap(
   lowest: (transform: IAutoMovieTransform) => number,
   world: IAutoMovieTransform,
-): (patch: Pick<AutoMovieArchetypeQuadrupedFooting.IPlane, "x" | "z">) => boolean {
+): (
+  patch: Pick<AutoMovieArchetypeQuadrupedFooting.IPlane, "x" | "z">,
+) => boolean {
   const [minX, maxX, minZ, maxZ]: number[] = QUADRUPED_FOOTING_SIDES.map(
     (side: IAutoMovieTransform, index: number): number =>
       (index % 2 === 0 ? 1 : -1) * lowest(AutoMovieArchetypeFrame.compose(side, world)),
   );
-  return (patch: Pick<AutoMovieArchetypeQuadrupedFooting.IPlane, "x" | "z">): boolean =>
-    minX! < patch.x[1] && maxX! > patch.x[0] && minZ! < patch.z[1] && maxZ! > patch.z[0];
+  return (
+    patch: Pick<AutoMovieArchetypeQuadrupedFooting.IPlane, "x" | "z">,
+  ): boolean =>
+    minX! < patch.x[1] &&
+      maxX! > patch.x[0] &&
+      minZ! < patch.z[1] &&
+      maxZ! > patch.z[0];
 }

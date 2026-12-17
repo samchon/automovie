@@ -10,7 +10,9 @@ import { readCaptureMotionTrails } from "./readCaptureMotionTrails";
 /**
  * Read the persisted still fields that both consumers trust.
  */
-export function readStill<T extends IFields>(row: T): (T & IStoredStill) | null {
+export function readStill<T extends IFields>(
+  row: T,
+): (T & IStoredStill) | null {
   if (
     row.success !== true ||
     !isCaptureFileName(row.file) ||

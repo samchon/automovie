@@ -237,7 +237,11 @@ export function prepareWalkFootSwing(
     }
     // A running ankle continues moving as the forefoot lands. Match
     // the sole's horizontal position before it reaches bearing height.
-    if (arrival !== undefined && landingSole !== undefined && 1 - u < release + release) {
+    if (
+      arrival !== undefined &&
+      landingSole !== undefined &&
+      1 - u < release + release
+    ) {
       const point: IAutoMovieVector3 = landingSole(toes)(placement);
       const remaining: number = share(Math.max(0, (1 - u - release) / release));
       ankle.x += (arrival.point.x - point.x) * (1 - remaining);

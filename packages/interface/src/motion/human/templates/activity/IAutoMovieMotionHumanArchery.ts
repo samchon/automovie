@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionHumanRelease } from "../../custody/IAutoMovieMotionHumanRelease";
 import type { IAutoMovieMotionHumanLexiconArcheryParams } from "../../lexicon/IAutoMovieMotionHumanLexiconArcheryParams";
 import type { IAutoMovieMotionHumanPickUp } from "../interaction/IAutoMovieMotionHumanPickUp";
-import type { IAutoMovieMotionHumanRelease } from "../../custody/IAutoMovieMotionHumanRelease";
 import type { IAutoMovieMotionHumanThrowObjectParams } from "./IAutoMovieMotionHumanThrowObjectParams";
 import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
 

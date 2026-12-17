@@ -135,7 +135,10 @@ export function prepareHumanArmRoom(
     const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
       prepareHumanArmOvershoot(body, side, others, false, [], obstacleShapes);
     const slots: readonly number[] = placed.flatMap(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): number[] =>
+      (
+        segment: IAutoMovieMotionHumanColliders.IPlaced,
+        index: number,
+      ): number[] =>
         moved.includes(segment.bone) ? [index] : [],
     );
     // Only poses in the edited subtree change during the search.

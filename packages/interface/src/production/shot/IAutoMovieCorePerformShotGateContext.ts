@@ -2,8 +2,8 @@ import type { IAutoMoviePerformance } from "../../authoring/IAutoMoviePerformanc
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieViolationAppendShotGateSink } from "../../validation/IAutoMovieViolationAppendShotGateSink";
 import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
-import type { IAutoMoviePerformShotProps } from "./IAutoMoviePerformShotProps";
 import type { IAutoMovieStagedSet } from "../scene/IAutoMovieStagedSet";
+import type { IAutoMoviePerformShotProps } from "./IAutoMoviePerformShotProps";
 
 /**
  * The staged world and lookups `performShot` builds once and every one of its

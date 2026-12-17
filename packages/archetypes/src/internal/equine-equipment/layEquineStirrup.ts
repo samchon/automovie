@@ -53,9 +53,14 @@ export function layEquineStirrup(
   }: IEquineStirrupProps = props;
   const prefix: string = `stirrup-${side}`;
   const sign: number = side === "left" ? 1 : -1;
-  const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + EQUINE_STIRRUP_STEEL_RADIUS;
-  const above: number = EQUINE_STIRRUP_FILLIS.height - EQUINE_STIRRUP_TREAD.thickness - EQUINE_STIRRUP_STEEL_RADIUS;
-  const lower: number = above - 2 * (EQUINE_STIRRUP_STEEL_RADIUS + EQUINE_STIRRUP_LEATHER_RADIUS);
+  const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 +
+    EQUINE_STIRRUP_STEEL_RADIUS;
+  const above: number = EQUINE_STIRRUP_FILLIS.height -
+    EQUINE_STIRRUP_TREAD.thickness -
+    EQUINE_STIRRUP_STEEL_RADIUS;
+  const lower: number = above -
+    2 * (EQUINE_STIRRUP_STEEL_RADIUS +
+    EQUINE_STIRRUP_LEATHER_RADIUS);
   const half: number = width / 2 + EQUINE_STIRRUP_STEEL_RADIUS;
   const branchRadius: number = EQUINE_STIRRUP_STEEL_RADIUS / 2;
   function point(x: number, y: number, z: number = 0): IAutoMovieVector3 {
@@ -156,7 +161,8 @@ export function layEquineStirrup(
     round,
   );
 
-  const wrap: number = EQUINE_STIRRUP_STEEL_RADIUS + EQUINE_STIRRUP_LEATHER_RADIUS;
+  const wrap: number = EQUINE_STIRRUP_STEEL_RADIUS +
+    EQUINE_STIRRUP_LEATHER_RADIUS;
   const axis: number = barrel.from.y;
   const leather: AutoMovieArchetypeBuilder.IOptions & { round: true } = {
     color,
@@ -168,7 +174,10 @@ export function layEquineStirrup(
     end: { x: Math.abs(tread.x), y: tread.y + lower - axis },
     section: barrel.section,
   });
-  function placed(section: IEquineStirrupSection, offset: number): IAutoMovieVector3 {
+  function placed(
+    section: IEquineStirrupSection,
+    offset: number,
+  ): IAutoMovieVector3 {
     return AutoMovieCoreVector3.create(
       sign * section.x,
       axis + section.y,

@@ -103,7 +103,10 @@ export function prepareCourse<Instant extends string>(
   const value: IShareCourse = {
     track,
     ...(input === undefined ? {} : { input }),
-    at(t: number, posture: IAutoMovieMotionHumanPosture): ReturnType<IShareCourse["at"]> {
+    at(
+      t: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): ReturnType<IShareCourse["at"]> {
       const local: IAutoMovieRigidTransform = { position: position(t), rotation: rotation(t) };
       if (parent === undefined) return { success: true, value: local };
       const placed: ReturnType<typeof parent.at> = parent.at((): IAutoMovieMotionHumanPosture => posture, t);

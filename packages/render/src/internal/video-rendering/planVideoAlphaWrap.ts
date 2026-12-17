@@ -8,7 +8,9 @@ import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { refuseVideoEncoding } from "./refuseVideoEncoding";
 
 /** Plan a lossless, silent QuickTime wrapper for transparent PNG frames. */
-export function planVideoAlphaWrap(props: IAutoMoviePlanAlphaWrapProps): IAutoMovieResult<string[], IAutoMovieVideoEncodingError, null> {
+export function planVideoAlphaWrap(
+  props: IAutoMoviePlanAlphaWrapProps,
+): IAutoMovieResult<string[], IAutoMovieVideoEncodingError, null> {
   if (props.frameCount <= 0 || !Number.isSafeInteger(props.frameCount))
     return refuseVideoEncoding(
       "clock", "$input.frameCount", props.frameCount,

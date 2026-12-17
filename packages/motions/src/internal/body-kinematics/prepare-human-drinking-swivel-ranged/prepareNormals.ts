@@ -15,7 +15,10 @@ export function prepareNormals(
   const b: number = (bound * Math.PI) / 180;
   const p: (h: readonly [number, number]) => [number, number] = prepareTurn(b);
   const q: (h: readonly [number, number]) => [number, number] = prepareTurn(-b);
-  return (hip: IAutoMovieVector3, along: IAutoMovieVector3): IAutoMovieVector3[] => {
+  return (
+    hip: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+  ): IAutoMovieVector3[] => {
     const h: readonly [number, number] = [
       AutoMovieCoreVector3.dot(hip, along),
       AutoMovieCoreVector3.dot(hip, up),

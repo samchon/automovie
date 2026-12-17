@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import type { IHumanHandTerminals } from "../../hand/hand-construction/IHumanHandTerminals";
 import { humanHandJointsProximal } from "../../hand/hand-joints/humanHandJointsProximal";
 import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
 import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
@@ -36,6 +37,7 @@ export function humanFingerBonesOf(
   external: IAutoMovieHumanFingerBones.OfExternal,
   map: IAutoMovieHumanFingerBones.OfMap,
   hand: IAutoMovieHumanHandScales,
+  terminals?: IHumanHandTerminals,
 ): IAutoMovieHumanHandFinger {
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
@@ -89,6 +91,8 @@ export function humanFingerBonesOf(
     rootAt,
     [s1, s2],
     hand,
+    terminals?.across,
+    terminals?.nails?.[index],
   );
   return {
     ...out,

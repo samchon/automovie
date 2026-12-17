@@ -112,7 +112,10 @@ export function motionHumanMeetingKind(
 
   // Where the contact lies, refused beyond a role's reach. A site role is
   // put first, so `a` pivots on its sphere when either does.
-  function place(first: IHumanMeetingKindMet, second: IHumanMeetingKindMet): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  function place(
+    first: IHumanMeetingKindMet,
+    second: IHumanMeetingKindMet,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     if (fixed !== undefined) return { success: true, value: fixed };
     const flipped: boolean = second.declared.site;
     const a: IHumanMeetingKindMet = flipped ? second : first;
@@ -216,7 +219,13 @@ export function motionHumanMeetingKind(
       }
       const lowDifference: number = difference(low);
       const highDifference: number = difference(high);
-      if ((lowDifference > 0) !== (highDifference > 0) && lowDifference !== 0 && highDifference !== 0) {
+      if (
+        (lowDifference >
+        0) !== (highDifference >
+        0) &&
+        lowDifference !== 0 &&
+        highDifference !== 0
+      ) {
         const equal: number = AutoMovieCoreMath.bracketedCrossing({
           f: difference,
           past: (residual: number): boolean =>
@@ -280,7 +289,9 @@ export function motionHumanMeetingKind(
   }
 
   // A role with what the kind declares of it.
-  function definition(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindDeclared {
+  function definition(
+    role: IAutoMovieMotionMeetingRole,
+  ): IHumanMeetingKindDeclared {
     return declared.find(
       ({ name }: IHumanMeetingKindDeclared): boolean => name === role.name,
     )!;
@@ -308,7 +319,10 @@ export function motionHumanMeetingKind(
       ),
     );
   const value: IHumanMeetingDemand = {
-    entryBones: (body: IAutoMovieMotionHumanBody, name: string): readonly AutoMovieHumanoidBone[] | undefined => {
+    entryBones: (
+      body: IAutoMovieMotionHumanBody,
+      name: string,
+    ): readonly AutoMovieHumanoidBone[] | undefined => {
       // Clasp clearance reads the full entry posture. Other surfaces only
       // need the pivot and the starting point of the named material site.
       if (clasp) return undefined;

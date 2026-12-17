@@ -58,7 +58,7 @@ export function humanTrunkFeaturesScapulae(
       humanTrunkFeaturesPhaseAt(
         controls,
         "back",
-        Math.min(0.97 * s.width, Math.max(0, z)),
+        Math.min(s.width, Math.max(0, z)),
       ),
     base: humanTrunkFeaturesBaseSurface(col),
     ceiling: sites.neck - HUMAN_STERNAL_NOTCH_CLEARANCE,

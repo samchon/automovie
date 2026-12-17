@@ -8,17 +8,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
 } from "../../primitives/human/authoring/index";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ANKLE_CROSS_ACCEPTS } from "./ANKLE_CROSS_ACCEPTS";
 import { ANKLE_CROSS_CUTS } from "./ANKLE_CROSS_CUTS";
+import { compileAnkleCross } from "./compileAnkleCross";
 
 /**
  * Rest one ankle across the other knee and return it to the floor.
@@ -71,12 +70,9 @@ export function seatedTransitionsCrossAnkleOverKnee(
   );
   if (!crossed.success) return withContactWarnings(crossed, hold, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    compileAnkleCross(context, {
+      clocks: [phases],
       parts: [crossed.value],
-      family: "crossAnkleOverKnee",
-      decisive: "ankleContact",
       accepts: ANKLE_CROSS_ACCEPTS,
       interrupts: ANKLE_CROSS_CUTS,
     }),

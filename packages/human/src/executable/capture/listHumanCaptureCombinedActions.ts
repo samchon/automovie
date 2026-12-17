@@ -30,7 +30,9 @@ export function listHumanCaptureCombinedActions(
     prepareHumanCaptureLimit(skeleton);
   const poses: ReturnType<typeof humanCaptureDialoguePoses> =
     humanCaptureDialoguePoses(limit);
-  function pose(entry: IHumanCapturePoseEntry): IHumanCaptureAction["sample"]["pose"] {
+  function pose(
+    entry: IHumanCapturePoseEntry,
+  ): IHumanCaptureAction["sample"]["pose"] {
     return { skeleton: skeleton.id, root: null, joints: [...entry.joints] };
   }
   const actions: IHumanCaptureAction[] = [

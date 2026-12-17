@@ -27,7 +27,9 @@ export function excursion(
   >,
   effector: IAutoMovieMotionHumanRepeat.ILength["effector"],
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  function at(target: IAutoMovieMotionFrameTarget): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  function at(
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     const placed: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
       prepareHumanFrame(context, target)().at(0);
     return placed.success
@@ -65,7 +67,8 @@ export function excursion(
       );
       if (!target.success) return withContactWarnings(target, needed, side);
       const point: ReturnType<typeof at> = at(target.value);
-      if (!point.success) return withContactWarnings(point, needed, side, target);
+      if (!point.success)
+        return withContactWarnings(point, needed, side, target);
       const joint: ReturnType<typeof at> = at({
         type: "link",
         link:
@@ -77,7 +80,8 @@ export function excursion(
               ? "rightHand"
               : "rightLowerArm",
       });
-      if (!joint.success) return withContactWarnings(joint, needed, side, target, point);
+      if (!joint.success)
+        return withContactWarnings(joint, needed, side, target, point);
       return withContactWarnings({
         ...joint,
         value: ((Math.abs(stroke.angle) * Math.PI) / 180) *

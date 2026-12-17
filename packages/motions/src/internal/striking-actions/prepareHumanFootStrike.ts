@@ -13,8 +13,14 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+  AutoMovieMotionHumanStep,
+} from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import {
   AutoMovieMotionHumanBase,
 } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -22,23 +28,17 @@ import {
   AutoMovieMotionHumanFlight,
 } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import {
   AutoMovieMotionHumanFrame,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
-  AutoMovieMotionHumanGuard,
-} from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
-  AutoMovieMotionHumanStep,
-} from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import {
   AutoMovieMotionHumanVariation,
 } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
-import {
-  AutoMovieMotionHumanWeapon,
-} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -143,15 +143,18 @@ export function prepareHumanFootStrike(
   // reads its attitude through the turn.
   const travelled: ReturnType<typeof AutoMovieMotionHumanFlight.arc> | undefined = flight === undefined
     ? undefined
-    : AutoMovieMotionHumanFlight.arc(AutoMovieMotionHumanAuthoring.over(context, [
-        base,
-        ...(turning?.value === undefined || turning.value === null ? [] : [turning.value]),
-      ]), {
-        phases,
-        start: "hop",
-        end: "land",
-        velocity: flight.velocity,
-      });
+    : AutoMovieMotionHumanFlight.arc(
+        AutoMovieMotionHumanAuthoring.over(context, [
+          base,
+          ...(turning?.value === undefined || turning.value === null ? [] : [turning.value]),
+        ]),
+        {
+          phases,
+          start: "hop",
+          end: "land",
+          velocity: flight.velocity,
+        },
+      );
   if (travelled?.success === false)
     return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [travelled] }), resolved, solved, clock);
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {

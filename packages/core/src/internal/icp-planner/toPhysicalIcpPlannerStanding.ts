@@ -1,6 +1,6 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
 import { preparePlanarPolygonProject } from "../planar-polygon/preparePlanarPolygonProject";
@@ -10,7 +10,9 @@ import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "./PHYSICAL_ICP_PLANNER_DEFAULTS";
 import { midPhysicalIcpPlannerToolsFeet } from "./midPhysicalIcpPlannerToolsFeet";
 import { transferPhysicalIcpPlanner } from "./transferPhysicalIcpPlanner";
 
-export function toPhysicalIcpPlannerStanding(input: AutoMovieCorePhysicalIcpPlanner.IToStandingInput): AutoMovieCorePhysicalIcpPlanner.ITransferPlan {
+export function toPhysicalIcpPlannerStanding(
+  input: AutoMovieCorePhysicalIcpPlanner.IToStandingInput,
+): AutoMovieCorePhysicalIcpPlanner.ITransferPlan {
   const p: AutoMovieCorePhysicalIcpPlanner.IParameters = {
     ...PHYSICAL_ICP_PLANNER_DEFAULTS,
     ...input.parameters,
@@ -27,7 +29,9 @@ export function toPhysicalIcpPlannerStanding(input: AutoMovieCorePhysicalIcpPlan
   const support: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = planarPolygonHull([
     ...left.polygon,
     ...right.polygon.map(
-      (v: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
+      (
+        v: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      ): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
         toLeft(fromRight(v)),
     ),
   ]);

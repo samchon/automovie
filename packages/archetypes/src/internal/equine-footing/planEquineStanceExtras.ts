@@ -18,6 +18,7 @@ export function planEquineStanceExtras<Id extends string, D extends string>(
   start: IEquineStanceRowsState,
   cue: EquineStanceExtrasRow,
 ): IEquineStanceRowsPlan {
-  if (ownsEquineComfortRows(cue)) return planEquineComfortRows(body, start, cue);
+  if (ownsEquineComfortRows(cue))
+    return planEquineComfortRows(body, start, cue);
   return planEquineEncounterRows(body, start, cue);
 }

@@ -26,7 +26,10 @@ import { requireClearEquineHeadClearance } from "./requireClearEquineHeadClearan
  */
 export function prepareEquineHeadClearance(
   source: Pick<AutoMovieArchetype, "archetype" | "parts">,
-): (posed: Pick<AutoMovieArchetype, "parts">, point: IAutoMovieVector3) => readonly IAutoMovieArchetypeError[] {
+): (
+  posed: Pick<AutoMovieArchetype, "parts">,
+  point: IAutoMovieVector3,
+) => readonly IAutoMovieArchetypeError[] {
   const archetype: string = source.archetype;
   const head: IEquineHeadClearanceBar = prepareBarEquineHeadClearance(
     source.parts,

@@ -15,6 +15,8 @@ export interface IAutoMovieSimplexMinimum {
   /**
    * Computed nonnegative pricing-slack sum plus gapMassAllowance; not an
    * interval bound on dot-product roundoff.
+   *
+   * @minimum 0
    */
   gap: number;
 

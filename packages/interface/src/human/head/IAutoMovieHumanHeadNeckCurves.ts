@@ -89,7 +89,11 @@ export namespace IAutoMovieHumanHeadNeckCurves {
      */
     baseClock: number;
 
-    /** Chosen positive lower-radius root in the stated family. */
+    /**
+     * Chosen positive lower-radius root in the stated family.
+     *
+     * @exclusiveMinimum 0
+     */
     baseRadius: number;
 
     /**

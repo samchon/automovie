@@ -10,7 +10,10 @@ import { compareHumanPose } from "./compareHumanPose";
  * Parameter b: The second base.
  * Returns: -1 where `a` is first, 1 where `b` is, 0 where they are the same.
  */
-export function compareHumanArmBase(a: IHumanArmBase, b: IHumanArmBase): number {
+export function compareHumanArmBase(
+  a: IHumanArmBase,
+  b: IHumanArmBase,
+): number {
   return (
     compareHumanPose(a.pose, b.pose) ||
     compareLexicographic(a.others, b.others, compareHumanColliderPlaced)

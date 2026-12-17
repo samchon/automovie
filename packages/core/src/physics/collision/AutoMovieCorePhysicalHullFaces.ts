@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../../internal/convex-hull/physical-hull/buildPhysicalHullFaces";
+import { copyPhysicalHullFaces } from "../../internal/convex-hull/physical-hull/copyPhysicalHullFaces";
 import { mirrorPhysicalHullFaces } from "../../internal/convex-hull/physical-hull/mirrorPhysicalHullFaces";
 import { mirrorPhysicalHullPoints } from "../../internal/convex-hull/physical-hull/mirrorPhysicalHullPoints";
 import { shiftPhysicalHullFaces } from "../../internal/convex-hull/physical-hull/shiftPhysicalHullFaces";
@@ -21,7 +22,7 @@ export namespace AutoMovieCorePhysicalHullFaces {
    * carries its hull on its record.
    *
    * @param points Shape-local points, metres.
-   * @param includeTables Whether to precompute `flat` and `edges` tables (default true).
+   * @param includeTables Whether to install lazy `flat` and `edges` tables (default true).
    * @returns The faces, vertices, vertex mean, outer and inner radii about
    *   that mean, and the deepest input point's depth below the surface.
    */
@@ -30,6 +31,19 @@ export namespace AutoMovieCorePhysicalHullFaces {
     includeTables: boolean = true,
   ): IAutoMoviePhysicalHullFaces.IHull {
     return buildPhysicalHullFaces(points, includeTables);
+  }
+
+  /**
+   * Copy a built hull without repeating the supporting plane search.
+   *
+   * @param source The unmodified hull of an identical ordered point set.
+   * @returns Independent faces, vertices and summary with fresh lazy tables.
+   *   Source tables are never read, even when already materialized.
+   */
+  export function copyHull(
+    source: IAutoMoviePhysicalHullFaces.IHull,
+  ): IAutoMoviePhysicalHullFaces.IHull {
+    return copyPhysicalHullFaces(source);
   }
 
   /**

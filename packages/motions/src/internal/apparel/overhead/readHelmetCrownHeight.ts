@@ -21,7 +21,8 @@ export function readHelmetCrownHeight(
     for (const shape of shapes) {
       const bounds: ReturnType<ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds>> =
         AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(at);
-      if (height === undefined || -bounds.min.y > height) height = -bounds.min.y;
+      if (height === undefined || -bounds.min.y > height)
+        height = -bounds.min.y;
     }
   }
   return height;

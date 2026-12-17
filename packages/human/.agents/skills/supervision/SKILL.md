@@ -5,7 +5,7 @@ description: Audits and supervises work inside packages/human for parameterizati
 
 # Supervision
 
-Apply these package-specific checks alongside [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) and [audits](../../../../../.agents/skills/multi-agent/audits.md) whenever supervising or auditing work in `packages/human`.
+When supervising or auditing `packages/human`, apply these checks alongside the duties for your role, [supervisor](../../../../../.agents/skills/multi-agent/supervisor.md) or [auditor](../../../../../.agents/skills/multi-agent/auditor.md).
 
 ## Audit checks
 
@@ -24,7 +24,7 @@ At each audit, check these invariants on the actual diff, tests and captures:
   - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
-  - Verify retained preparation lifetimes and [pose by time](../../../../../.agents/skills/motion/laws/law-design.md#pose-by-time) compliance; stop and profile any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
+  - Verify retained preparation lifetimes and [pose by time](../../../../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) compliance; stop and [profile](../verification/SKILL.md#profile-skin-preparation) any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
   - Verify `src/index.ts` exports and `package.json` `files` exclude `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
 
 ## Correcting by cause

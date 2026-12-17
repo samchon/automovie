@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanExerciseKey";
 
 /**
  * The swimming strokes written as keyed postures on the water plane : the

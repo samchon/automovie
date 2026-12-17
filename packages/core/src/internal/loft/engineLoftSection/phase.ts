@@ -57,10 +57,16 @@ export function phase(
   const other: ReturnType<typeof otherPhase> = otherPhase(mixed, station);
   if (w[0] === 0 || !other.success) return other;
   const native: ReturnType<typeof nativePhase> = nativePhase(mixed, station);
-  return withSectionReading(native, (on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) =>
-    withSectionReading(other, (off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>) => ({
+  return withSectionReading(native, (
+    on: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>,
+  ) =>
+    withSectionReading(other, (
+      off: IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase>,
+    ) => ({
       success: true,
-      value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
+      value: (
+        phi: number,
+      ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> =>
         withSectionReading(on(phi), (a: IAutoMovieLoftSectionPhase) =>
           withSectionReading(off(phi), (b: IAutoMovieLoftSectionPhase) => ({
             success: true,

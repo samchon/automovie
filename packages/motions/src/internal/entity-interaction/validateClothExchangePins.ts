@@ -32,7 +32,13 @@ export function validateClothExchangePins(
     if (sample.length !== first.size)
       findings.push("physics", path, "one target for each pin from step zero", sample.length);
     for (const [index, { particle }] of sample.entries()) {
-      if (!Number.isInteger(particle) || particle < 0 || particle >= domain.mass.length || !first.has(particle) || seen.has(particle))
+      if (
+        !Number.isInteger(particle) ||
+        particle < 0 ||
+        particle >= domain.mass.length ||
+        !first.has(particle) ||
+        seen.has(particle)
+      )
         findings.push("range", `${path}[${index}].particle`, "a unique particle index held from step zero", particle);
       seen.add(particle);
     }

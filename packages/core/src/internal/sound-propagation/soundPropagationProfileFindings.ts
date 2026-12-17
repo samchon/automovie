@@ -18,12 +18,20 @@ export function soundPropagationProfileFindings(
     errors.push(productionSoundFinding("range", "$input.profile.distanceGain.coefficient", profile.distanceGain.coefficient,
       "A nonnegative distance coefficient", "sound propagation distance coefficient must be non-negative",
       "Supply a distance gain that does not amplify sound with distance."));
-  if (profile.assumptions.length === 0 || profile.assumptions.some((value: string): boolean => value.trim().length === 0))
+  if (
+    profile.assumptions.length === 0 ||
+    profile.assumptions.some((
+    value: string,
+  ): boolean => value.trim().length === 0)
+  )
     errors.push(productionSoundFinding("type", "$input.profile.assumptions", profile.assumptions,
       "One or more nonblank physical assumptions",
       "sound propagation profile must state non-blank physical assumptions",
       "State the physical assumptions of the selected propagation profile."));
-  if (profile.spectral.kind !== "none" && profile.spectral.absorptionDbPerMeter < 0)
+  if (
+    profile.spectral.kind !== "none" &&
+    profile.spectral.absorptionDbPerMeter < 0
+  )
     errors.push(productionSoundFinding("range", "$input.profile.spectral.absorptionDbPerMeter", profile.spectral.absorptionDbPerMeter,
       "A nonnegative absorption in decibels per metre",
       "sound propagation high-frequency absorption must be non-negative",

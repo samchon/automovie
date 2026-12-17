@@ -24,7 +24,9 @@ export namespace AutoMovieRecoveryMeshSections {
     input: IAutoMovieRecoveryInput,
     progress?: AutoMovieRecoveryBudgetCallback.Progress,
     sectionLimit?: number,
-    onSourceLineage?: (observation: IAutoMovieRecoverySourceLineage) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
+    onSourceLineage?: (
+      observation: IAutoMovieRecoverySourceLineage,
+    ) => AutoMovieRecoveryBudgetCallback.ICheckpointStatus,
   ): IAutoMovieResult<
     IAutoMovieRecoveryMeshSections,
     IAutoMovieRecoveryError.IInterruption | IAutoMovieRecoveryError.IAdmission,

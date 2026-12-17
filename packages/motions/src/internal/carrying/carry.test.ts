@@ -7,6 +7,7 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { carry } from "./carry";
+import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
 
 describe("carry", () => {
   test("yields the free opposite arm on one-handed carries, yields only head on two-handed carries, and slows loaded walks relative to push", async () => {
@@ -42,6 +43,7 @@ describe("carry", () => {
       }),
     ));
     assert.deepEqual(push.yields, ["head"]);
+    assert.deepEqual(push.interrupts, CARRY_INTERRUPTS);
     // A held 25% body-mass load slows walking pace relative to pushing on wheels (Middleton et al. 2022 slows above 20%).
     assert.ok(twoHands.end > push.end);
   });
@@ -58,5 +60,29 @@ describe("carry", () => {
       ));
       assert.deepEqual([refusal.kind, refusal.axis], ["parameter", "load"]);
     }
+  });
+
+  test("withholds the holds when the walk refuses a seated entry", async () => {
+    const body = await humanFixtureBody("m-average");
+    const result: ReturnType<typeof carry> = carry(
+      motionActionContext<IAutoMovieMotionHumanCarry.IParams>(
+        body,
+        { kind: "oneHand", to: { x: 0, y: 0, z: 1.5 } },
+        { base: { kind: "seated" } },
+      ),
+    );
+    const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+    assert.equal(result.value, null);
+    assert.deepEqual(
+      [refusal.kind, refusal.axis, refusal.value, refusal.feasible],
+      ["base", "base", "seated", { kind: "alternatives", values: ["standing"] }],
+    );
+    // The route's measure refuses alone: the travel, which would refuse the
+    // same base again, and the holds are never prepared.
+    assert.ok(!result.success);
+    assert.deepEqual(
+      result.errors.map((error) => [error.kind, error.axis]),
+      [["base", "base"]],
+    );
   });
 });

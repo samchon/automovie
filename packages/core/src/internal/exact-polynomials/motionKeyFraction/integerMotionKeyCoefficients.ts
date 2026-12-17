@@ -7,7 +7,9 @@ import { gcd } from "./gcd";
  * The ratios are kept, so an integer sign computation on the result matches the
  * fractions.
  */
-export function integerMotionKeyCoefficients(values: readonly IMotionKeyFraction[]): bigint[] {
+export function integerMotionKeyCoefficients(
+  values: readonly IMotionKeyFraction[],
+): bigint[] {
   const denominator: bigint = values.reduce(
     (common: bigint, value: IMotionKeyFraction): bigint =>
       (common / gcd(common, value.denominator)) * value.denominator,

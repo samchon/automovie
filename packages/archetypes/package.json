@@ -21,6 +21,8 @@
     "url": "https://github.com/samchon/automovie"
   },
   "files": [
+    "AGENTS.md",
+    ".agents/skills/**/*.md",
     "lib",
     "src",
     "!src/**/*.test.ts",
@@ -87,7 +89,9 @@
         "types": "./lib/environments/index.d.ts",
         "default": "./lib/environments/index.mjs"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md"
     }
   },
   "dependencies": {

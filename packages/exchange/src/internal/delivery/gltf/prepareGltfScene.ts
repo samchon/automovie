@@ -1,0 +1,287 @@
+import { AutoMovieCoreMatrix4, AutoMovieCoreProjection } from "@automovie/core";
+import type {
+  AutoMovieExportFeature,
+  IAutoMovieExportError,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportScene,
+  IAutoMovieScene,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { exportError } from "../admission/exportError";
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfLight } from "./IGltfLight";
+import { fitsGltfProjection } from "./fitsGltfProjection";
+import { fitsGltfSpot } from "./fitsGltfSpot";
+
+/**
+ * Preserve the staged camera and punctual-light frames in source order.
+ *
+ * The camera and aimed lights both look along local -Z. Directional light
+ * intensity is in lux and point and spot intensity in candela on both sides.
+ * Source incidence uses a squared range window and a minimum distance. The
+ * extension permits different near and cutoff laws, so local-light radiance
+ * is not guaranteed, even when every parameter transfers exactly.
+ *
+ * @see https://github.com/KhronosGroup/glTF/tree/f6925ecaa292418b810369de31949e898e81a467/extensions/2.0/Khronos/KHR_lights_punctual
+ */
+export function prepareGltfScene(
+  asset: IGltfAsset,
+  request: IAutoMovieExportScene,
+  scene: IAutoMovieScene,
+  outcomes: IAutoMovieExportOutcome[],
+  errors: IAutoMovieExportError[],
+): void {
+  const file: string = `scene.${request.target.format}`;
+  const aspect: number | undefined = request.aspectRatio;
+  if (request.crop) {
+    try {
+      if (!AutoMovieCoreProjection.deliveryCropNdc(request.crop).whole) {
+        const { left, top, right, bottom } = request.crop;
+        asset.crop = { left, top, right, bottom };
+      }
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      errors.push(
+        exportError(
+          "binding",
+          "crop",
+          scene.id,
+          "A normalized display window",
+          error.message,
+          "Provide the ordered edges of a nonempty window.",
+        ),
+      );
+    }
+    if (asset.crop) omit("crop", ["scene", scene.id, "crop"],
+      "Standard glTF displays the full projection. Apply the display crop separately.");
+  }
+  asset.activeCamera = request.camera ?? scene.cameras[0]?.id;
+  if (
+    request.camera !== undefined &&
+    !scene.cameras.some((
+    camera: IAutoMovieScene["cameras"][number],
+  ): boolean => camera.id === request.camera)
+  )
+    errors.push(exportError("binding", "camera", request.camera, "A staged camera",
+      "The active camera is missing.", "Select a camera in this stage."));
+  const ratio: number = scene.cameras.length ? Math.fround(aspect ?? 0) : 1;
+  const framed: boolean = ratio > 0 && Number.isFinite(ratio);
+  if (!framed)
+    errors.push(exportError("binding", "aspectRatio", aspect ?? null, "A positive viewport aspect ratio",
+      "The camera framing is ambiguous.", "Supply viewport width divided by height."));
+  for (const camera of scene.cameras) {
+    const before: number = errors.length;
+    const near: number = Math.fround(camera.near);
+    const far: number = Math.fround(camera.far);
+    if (!(near > 0 && near < far && Number.isFinite(far)))
+      errors.push(exportError("binding", "camera.clip", camera.id, "Ordered positive finite clip planes",
+        "The clip planes do not survive projection precision.", "Choose distinct representable distances."));
+    const yfov: number = camera.fovY * Math.PI / 180;
+    const radians: number = Math.fround(yfov);
+    if (!(radians > 0 && radians < Math.PI))
+      errors.push(exportError("binding", "camera.fovY", camera.id, "A field of view between zero and pi",
+        "The perspective projection degenerates at recipient precision.", "Choose a representable field of view."));
+    if (
+      framed &&
+      before === errors.length &&
+      !fitsGltfProjection(radians, ratio, near, far)
+    )
+      errors.push(exportError("binding", "camera.projection", camera.id, "A finite perspective matrix",
+        "Projection coefficients overflow or collapse.", "Adjust the field of view or clipping distances."));
+    const matrix: number[] | null = frame(
+      camera.transform,
+      "camera.transform",
+      camera.id,
+    );
+    if (!matrix || !framed || aspect === undefined || before !== errors.length)
+      continue;
+    const index: number = asset.nodes.length;
+    asset.roots.push(index);
+    asset.nodes.push({
+      name: `c${index}`,
+      camera: asset.cameras.length,
+      matrix,
+    });
+    asset.cameras.push({
+      type: "perspective",
+      extras: asset.crop && camera.id === asset.activeCamera
+        ? { crop: asset.crop }
+        : undefined,
+      perspective: {
+        aspectRatio: aspect,
+        yfov,
+        znear: camera.near,
+        zfar: camera.far,
+      },
+    });
+    outcomes.push({
+      source: ["scene", scene.id, "camera", camera.id],
+      feature: "camera",
+      status: "preserved",
+      destination: { file, pointer: `/nodes/${index}` },
+      evidence: [
+        {
+          type: "unknown",
+          metric: "projection-px",
+          reason: "Recipient projection has not been measured.",
+        },
+      ],
+    });
+  }
+  for (const light of scene.lights) {
+    const source: string[] = ["scene", scene.id, "light", light.id];
+    if (light.type === "area") {
+      omit(
+        "area-light",
+        source,
+        "A finite emitting panel has no punctual equivalent.",
+      );
+      continue;
+    }
+    if (!request.target.extensions.includes("KHR_lights_punctual")) {
+      omit(
+        "light",
+        source,
+        "The selected recipient lacks KHR_lights_punctual.",
+      );
+      continue;
+    }
+    const before: number = errors.length;
+    const matrix: number[] | null = frame(
+      light.transform,
+      "light.transform",
+      light.id,
+    );
+    const color: number[] = [light.color.r, light.color.g, light.color.b];
+    if (
+      !color.every((value: number): boolean => value === 0 || (value <= 1 && positive(value)))
+    )
+      errors.push(exportError("binding", "light.color", light.id, "Representable linear RGB",
+        "The light color is outside the recipient domain.", "Use linear components from zero to one."));
+    if (
+      light.type !== "directional" &&
+      light.range !== 0 &&
+      !positive(light.range)
+    )
+      errors.push(exportError("binding", "light.range", light.id, "Zero or a positive representable range",
+        "A finite cutoff could become an unlimited light.", "Supply a representable range in metres."));
+    if (light.intensity !== 0 && !positive(light.intensity))
+      errors.push(exportError("binding", "light.intensity", light.id, "Representable nonnegative intensity",
+        "The intensity cannot be represented by the recipient.", "Supply a finite intensity in source units."));
+    if (!matrix || before !== errors.length) continue;
+    let spot: IGltfLight["spot"];
+    if (light.type === "spot") {
+      const fraction: number | undefined = request.target.spotPenumbra;
+      if (fraction === undefined || !(fraction > 0 && fraction <= 1)) {
+        errors.push(exportError("policy", "target.spotPenumbra", fraction ?? null,
+          "A positive transition fraction at most one",
+          "The source has a hard cone and the recipient requires two different angles.",
+          "Select an explicit transition and allow light approximation."));
+        continue;
+      }
+      const outer: number = light.coneAngle * Math.PI / 180;
+      const inner: number = outer * (1 - fraction);
+      if (!fitsGltfSpot(outer, inner)) {
+        errors.push(
+          exportError(
+            "binding",
+            "spot",
+            light.id,
+            "Distinct inner and outer angles and cosines after narrowing",
+            "The transition collapses at shader precision.",
+            "Choose a representable cone transition.",
+          ),
+        );
+        continue;
+      }
+      spot = { innerConeAngle: inner, outerConeAngle: outer };
+    }
+    const index: number = asset.nodes.length;
+    asset.roots.push(index);
+    asset.nodes.push({
+      name: `l${index}`,
+      matrix,
+      extensions: { KHR_lights_punctual: { light: asset.lights.length } },
+    });
+    asset.lights.push({
+      type: light.type,
+      color,
+      intensity: light.intensity,
+      range: light.type !== "directional" && light.range > 0
+        ? light.range
+        : undefined,
+      spot,
+    });
+    outcomes.push({
+      source, feature: "light", status: light.type === "directional" ? "preserved" : "approximated",
+      destination: { file, pointer: `/nodes/${index}` },
+      evidence: [{
+        type: "unknown", metric: "illuminance-lux",
+        reason: light.type === "directional" ? "Recipient illumination has not been measured."
+          : light.type === "point" ? "Near and range attenuation depend on the recipient."
+            : "A smooth cone replaces the hard edge and distance attenuation depends on the recipient.",
+      }],
+    });
+  }
+  if (scene.environment) {
+    const path: string[] = ["scene", scene.id, "environment"];
+    if (
+      scene.environment.image !== null ||
+      scene.environment.background !== null
+    )
+      omit("environment", path, "Environment illumination and background are renderer settings.");
+    if (scene.environment.shadows.enabled)
+      omit("shadow", [...path, "shadows"], "Shadow maps belong to the source renderer.");
+    if (scene.environment.exposure !== 1)
+      omit("exposure", [...path, "exposure"], "Exposure is a display setting.");
+    if (scene.environment.toneMapping !== "none")
+      omit("tone-mapping", [...path, "toneMapping"], "Tone mapping is a display setting.");
+  }
+
+  function positive(value: number): boolean {
+    const encoded: number = Math.fround(value);
+    return encoded > 0 && Number.isFinite(encoded);
+  }
+
+  function frame(
+    transform: IAutoMovieTransform,
+    path: string,
+    id: string,
+  ): number[] | null {
+    const { x, y, z } = transform.scale;
+    const matrix: number[] = AutoMovieCoreMatrix4.compose(
+      transform.translation,
+      transform.rotation,
+      transform.scale,
+    );
+    const q: IAutoMovieTransform["rotation"] = transform.rotation;
+    if (Math.abs(Math.hypot(q.x, q.y, q.z, q.w) - 1) <= 1e-6 && positive(x) && positive(y) && positive(z) &&
+      matrix.every((value: number): boolean => Number.isFinite(Math.fround(value)))) return matrix;
+    errors.push(
+      exportError(
+        "binding",
+        path,
+        id,
+        "A nonsingular finite recipient frame",
+        "The frame collapses or overflows after conversion.",
+        "Use a representable transform.",
+      ),
+    );
+    return null;
+  }
+
+  function omit(
+    feature: AutoMovieExportFeature,
+    source: string[],
+    reason: string,
+  ): void {
+    outcomes.push({
+      source,
+      feature,
+      status: "unsupported",
+      destination: null,
+      evidence: [{ type: "unknown", metric: null, reason }],
+    });
+  }
+}

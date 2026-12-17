@@ -5,7 +5,9 @@ import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionM
  * time (no live-pose skinned mesh or formation cycle), so the instant remains
  * valid after the scene moves to later frames.
  */
-export function isSnapshottedInstant(instant: ICollisionMotionInstant): boolean {
+export function isSnapshottedInstant(
+  instant: ICollisionMotionInstant,
+): boolean {
   for (const layer of instant.layers.values()) {
     if (layer.collected.truncated || layer.collected.boundsDeferred)
       return false;

@@ -39,6 +39,7 @@ for (const file of consumers) {
     const deepPackageImport =
       scoped !== null &&
       scoped[2] !== undefined &&
+      !(scoped[1] === "@automovie/recovery" && scoped[2] === "photo") &&
       !(scoped[1] === "@automovie/gallery" && GALLERY_ENTRIES.has(scoped[2]));
     const resolved = specifier.startsWith(".")
       ? path.resolve(path.dirname(file), specifier)
@@ -58,4 +59,4 @@ if (violations.length) {
   );
   process.exit(1);
 }
-console.log("imports: package roots and published gallery entries");
+console.log("imports: package roots and published gallery and photo entries");

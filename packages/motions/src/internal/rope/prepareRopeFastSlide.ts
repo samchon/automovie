@@ -7,7 +7,9 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEntryState,
@@ -16,16 +18,16 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRopeDescend,
   IAutoMovieResolvedBones,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -45,7 +47,11 @@ import { refusal as ropeLineRefusal } from "./rope-line/refusal";
 export function prepareRopeFastSlide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+> {
   const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["hanging"],
@@ -69,7 +75,8 @@ export function prepareRopeFastSlide(
     props.speed ?? defaultSpeed!.value,
     { kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum" },
   );
-  if (!measured.success) return humanValidationFailure(context, measured.errors);
+  if (!measured.success)
+    return humanValidationFailure(context, measured.errors);
   const speed: number = measured.value;
   // The Flash–Hogan stop-to-stop quintic has peak share rate 15/8 at
   // midspan. The same stop keys drive the placed root below.
@@ -127,7 +134,13 @@ export function prepareRopeFastSlide(
       context,
       `${side}Foot`,
     );
-    if (foot === null || (foot.kind !== "plant" && foot.kind !== "pivot" && foot.kind !== "bear") || !belongs(foot))
+    if (
+      foot === null ||
+      (foot.kind !== "plant" &&
+      foot.kind !== "pivot" &&
+      foot.kind !== "bear") ||
+      !belongs(foot)
+    )
       return entryRefusal("feet", "both feet must already bear on the named line", context.offset);
   }
   if (entry.supports.some((contact): boolean =>
@@ -159,7 +172,9 @@ export function prepareRopeFastSlide(
     return ropeLineRefusal("line", site, "the displayed palms must meet the bar and both feet must straddle it", context.offset);
 
   const stations: number[] = [...hands, left, right].map(along);
-  if (stations.some((point): boolean => point < -tolerance || point > bar.length + tolerance))
+  if (
+    stations.some((point): boolean => point < -tolerance || point > bar.length + tolerance)
+  )
     return ropeLineRefusal("line", site, "a displayed station is outside the bar's ends", context.offset);
   const lowest: number = Math.min(...prepareHumanColliderPlacement(body)(bones).flatMap(
     ({ pose, shapes }): number[] => shapes.map(
@@ -186,7 +201,8 @@ export function prepareRopeFastSlide(
       phases: [{ name: "slide", length: duration, fixed: true, event: false }],
     },
   );
-  if (!timed.success) return withContactWarnings(timed, entered, staged, line, stationary);
+  if (!timed.success)
+    return withContactWarnings(timed, entered, staged, line, stationary);
   const phases: typeof timed.value = timed.value;
   const held: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
     context,
@@ -217,40 +233,41 @@ export function prepareRopeFastSlide(
       ],
     },
   );
-  if (!moving.success) return withContactWarnings(moving, entered, staged, line, stationary, timed);
+  if (!moving.success)
+    return withContactWarnings(moving, entered, staged, line, stationary, timed);
   const support: IAutoMovieMotionHumanContactWindowPropSupport = {
     kind: "prop",
     subject: rope,
     affordance: site,
     carries: false,
   };
+  const value: IAutoMovieMotionHumanBase.IPreparedRopeTraverse = {
+    phases,
+    base: {
+      ...held,
+      tracks: [
+        ...moving.value.tracks,
+        ...held.tracks.filter(({ type }): boolean => type !== "root"),
+      ],
+      contacts: PARTS.map(
+        (part): IAutoMovieMotionHumanPreparedContact => ({
+          kind: "bear",
+          part,
+          support,
+          start: 0,
+          end: 1,
+        }),
+      ),
+      events: [
+        { name: "slide", time: 0 },
+        { name: "stopped", time: phases.end },
+      ],
+      defaults: defaultSpeed === undefined ? [] : [defaultSpeed.use],
+      ends: { kind: "hanging" },
+    },
+  };
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: {
-        ...held,
-        tracks: [
-          ...moving.value.tracks,
-          ...held.tracks.filter(({ type }): boolean => type !== "root"),
-        ],
-        contacts: PARTS.map(
-          (part): IAutoMovieMotionHumanPreparedContact => ({
-            kind: "bear",
-            part,
-            support,
-            start: 0,
-            end: 1,
-          }),
-        ),
-        events: [
-          { name: "slide", time: 0 },
-          { name: "stopped", time: phases.end },
-        ],
-        defaults: defaultSpeed === undefined ? [] : [defaultSpeed.use],
-        ends: { kind: "hanging" },
-      },
-      parts: [],
-    }),
+    { success: true, value } as const,
     entered,
     staged,
     line,
@@ -259,16 +276,26 @@ export function prepareRopeFastSlide(
     moving,
   );
 
-  function onLine(line: IAutoMovieMotionHumanContactWindowPropSupport): boolean {
-    return line.subject === rope && (line.affordance === site || line.point === site);
+  function onLine(
+    line: IAutoMovieMotionHumanContactWindowPropSupport,
+  ): boolean {
+    return line.subject === rope &&
+      (line.affordance === site ||
+      line.point === site);
   }
 
-  function belongs({ support }: IAutoMovieMotionHumanEntryState.ISupport): boolean {
+  function belongs(
+    { support }: IAutoMovieMotionHumanEntryState.ISupport,
+  ): boolean {
     return support.kind === "prop" && onLine(support);
   }
 }
 
-function entryRefusal(axis: string, reason: string, filmTime: number): ReturnType<typeof refuseHumanMotion> {
+function entryRefusal(
+  axis: string,
+  reason: string,
+  filmTime: number,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     kind: "base",
     axis,
@@ -285,5 +312,6 @@ const PARTS: readonly IAutoMovieMotionHumanPreparedContact["part"][] = [
   "leftFoot",
   "rightFoot",
 ];
-const REST_TURN: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180;
+const REST_TURN: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI /
+  180;
 const UPRIGHT: number = Math.cos(REST_TURN);

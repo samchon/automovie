@@ -15,19 +15,18 @@ import {
   preparePlacedHumanArmColliders,
   type IPlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanLinkCertificateCertify } from "../../limb-chain-placement/prepareHumanLinkCertificateCertify";
 import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryShapeOwners } from "../clearance/HumanArmTrajectoryShapeOwners";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "../clearance/HumanArmTrajectoryShapeOwnersOwner";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { includeHumanArmTrajectoryBall } from "../clearance/includeHumanArmTrajectoryBall";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import { prepareReachesHumanArmCluster } from "../kinematics/prepareReachesHumanArmCluster";
+import { HUMAN_ARM_HELD_DEPTH } from "../solver/HUMAN_ARM_HELD_DEPTH";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmTrajectoryClustersCluster } from "../solver/IHumanArmTrajectoryClustersCluster";
 import { humanArmContactSkin } from "../solver/humanArmContactSkin";
@@ -173,10 +172,14 @@ export function prepareEmbedded(
       const pressure = shape.pressed;
       external.push({
         index,
-        box: certifies ? humanArmTrajectoryShapeBox(shape) : undefined,
-        pressed: pressure === undefined ? undefined : colliders.map((collider) =>
-          pressure.bones.some((bone) => bone === collider.bone) ? -pressure.depth : 0,
-        ),
+        box: certifies ? c.fixedBounds.world(shape) : undefined,
+        pressed: pressure === undefined
+          ? undefined
+          : colliders.map((collider) =>
+              pressure.bones.some((bone) => bone === collider.bone)
+                ? -pressure.depth
+                : 0,
+            ),
         contacts: [],
       });
     }
@@ -260,17 +263,12 @@ export function prepareEmbedded(
       // in `out`, -1 for none yet.
       const width: number = mine.length;
       const places: Int32Array = new Int32Array(rows * width).fill(-1);
-      const boundsAt: (HumanArmTrajectoryBox | undefined)[] = [];
-      function shapeBounds(j: number): HumanArmTrajectoryBox {
-        return (boundsAt[j] ??= humanArmTrajectoryShapeBox(mine[j]!));
-      }
+      const shapeBounds = colliding.bounds;
       bodyContacts(mine, shapeBounds, out, excess);
       if (stop !== undefined) {
         for (let oIdx: number = 0; oIdx < out.length; ++oIdx)
           if (stop(out[oIdx]!.short)) return out;
       }
-      const boxes: (((point: IAutoMovieVector3) => number) | undefined)[] =
-        new Array(width);
       // Each segment's sphere screens the corners before its shapes.
       const centres: readonly IAutoMovieVector3[] = centresAt(placed);
       const c0: IAutoMovieVector3 = centres[0]!;
@@ -314,9 +312,12 @@ export function prepareEmbedded(
         // stands off the corner by the sphere's gap less how far the segment's
         // shapes reach past its sphere.
         if (excess !== undefined) {
-          if (!cl0) note(excess, buckets[0]!, -1000 * (g0 - fixed.overhang[0]!));
-          if (!cl1) note(excess, buckets[1]!, -1000 * (g1 - fixed.overhang[1]!));
-          if (!cl2) note(excess, buckets[2]!, -1000 * (g2 - fixed.overhang[2]!));
+          if (!cl0)
+            note(excess, buckets[0]!, -1000 * (g0 - fixed.overhang[0]!));
+          if (!cl1)
+            note(excess, buckets[1]!, -1000 * (g1 - fixed.overhang[1]!));
+          if (!cl2)
+            note(excess, buckets[2]!, -1000 * (g2 - fixed.overhang[2]!));
         }
         if (!cl0 && !cl1 && !cl2) return false;
         const row: number = part.part * width;
@@ -381,7 +382,7 @@ export function prepareEmbedded(
           // Bounded as `deepest`: the bounding sphere and the hull's box
           // bound the distance from below, and a corner they show no deeper
           // than the pair's deepest so far is not read exactly.
-          const boxReader = (boxes[j] ??= prepareHumanArmShapeBoxDistance(shape));
+          const boxReader = colliding.boxDistance(j);
           const bound: number =
             1000 * (allowance - Math.max(apart, boxReader(cp)));
           if (known !== undefined && bound <= known.short) continue;
@@ -403,7 +404,8 @@ export function prepareEmbedded(
           }
           const distance: number = colliding.distance(j)(cp, cp);
           const short: number = 1000 * (allowance - distance);
-          if (excess !== undefined) noteExact(excess, held[j]!, short, distance);
+          if (excess !== undefined)
+            noteExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
             keep(out, places, row + j, {
               corner: i,
@@ -454,11 +456,15 @@ export function prepareEmbedded(
             s.part,
             rested,
           );
+          const compression: number = shape.part < model.parts.length
+            ? skin
+            : Math.min(skin, HUMAN_ARM_HELD_DEPTH);
           const allowance: number = Math.min(
-            s.rigid === true ? 0 : -skin,
+            s.rigid === true ? 0 : -compression,
             pressed?.[j] ?? 0,
           );
-          const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row + j]!];
+          const known: IHumanArmTrajectoryOverlapEmbedded | undefined = out[places[row +
+            j]!];
 
           // The bounding spheres bound the distance from below, as the
           // corners' screen does.
@@ -488,7 +494,10 @@ export function prepareEmbedded(
           const read = contacts[j] ??= AutoMovieCorePhysics.prepareShapePairContact(
             s.shape, shape.shape,
           );
-          const contact: IAutoMoviePhysicalShapePairContact = read(s.pose, shape.pose);
+          const contact: IAutoMoviePhysicalShapePairContact = read(
+            s.pose,
+            shape.pose,
+          );
           const short: number = 1000 * (allowance - contact.distance);
           if (excess !== undefined)
             noteExact(excess, held[j]!, short, contact.distance);
@@ -581,7 +590,10 @@ export function prepareEmbedded(
           active = 0;
           for (let j: number = 0; j < width; ++j) {
             const segment: number = segments[j]!;
-            if (segment === 0 ? !upperNear : segment === 1 ? !lowerNear : !handNear) continue;
+            if (
+              segment === 0 ? !upperNear : segment === 1 ? !lowerNear : !handNear
+            )
+              continue;
             if (part.related[j]) continue;
             const shape: IAutoMovieMotionHumanArmGeometry.IShape = mine[j]!;
             if (reaches(shape.centre, shape.radius)) {
@@ -607,7 +619,9 @@ export function prepareEmbedded(
             shapeBounds(j),
           );
           if (gap > maxZeroFloor) return (certificates[j] = gap);
-          const arm: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = [colliding.solid(j)];
+          const arm: readonly AutoMovieCorePhysicsGjkTypes.ISolid[] = [
+            colliding.solid(j),
+          ];
           let least: number = Infinity;
           for (const solid of part.shapes) {
             const v: number = part.certify(arm, solid(), floor);

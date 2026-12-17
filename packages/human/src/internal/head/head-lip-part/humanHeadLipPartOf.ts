@@ -18,6 +18,8 @@ import type {
 
 import { humanResultReason } from "../../result/humanResultReason";
 import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
+import { HUMAN_MOUTH_PITCH } from "../mouth/HUMAN_MOUTH_PITCH";
+import { humanHeadLipCorner } from "./humanHeadLipCorner";
 
 /**
  * Draw one lip; its planes remain parallel while their centres follow the
@@ -40,12 +42,15 @@ export function humanHeadLipPartOf(
   ),
 ): IAutoMovieViewPart {
   const half: number = plan.mouthWidth;
+  // Keep the cheek contact on a regular section. Only the hidden root
+  // reaches the two poles, one root inset beyond each mouth corner.
+  const extent: number = half + INSET;
   const height: number = upper ? plan.upperLip : plan.lowerLip;
   const relief: number = upper ? plan.lips.upper : plan.lips.lower;
   const ratio: number = plan.sex === 1 ? 11.8 / 48.1 : 13.3 / 50.9;
   const peak: number = ratio * half;
   function theta(s: number): number {
-    return Math.acos(Math.max(-1, Math.min(1, -s / half)));
+    return Math.acos(Math.max(-1, Math.min(1, -s / extent)));
   }
   const xs: number[] = [0, theta(-peak), Math.PI / 2, theta(peak), Math.PI];
   const base: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
@@ -74,11 +79,10 @@ export function humanHeadLipPartOf(
     ),
   );
   /**
-   * The border height in the engine's two-pole parameter; endpoints are exact
-   * shared corners.
+   * The support height in the engine's two-pole parameter.
    */
   function border(s: number): number {
-    return Math.abs(s) >= half
+    return Math.abs(s) >= extent
       ? 0
       : AutoMovieCoreNaturalSpline.evaluate(upper ? bow : lower, theta(s));
   }
@@ -87,11 +91,14 @@ export function humanHeadLipPartOf(
   const sites: Map<number, string> = new Map();
   for (let i: number = 0; i <= INTERVALS; i++)
     sites.set(
-      i === INTERVALS / 2 ? 0 : -half * Math.cos((Math.PI * i) / INTERVALS),
+      i === INTERVALS / 2 ? 0 : -extent * Math.cos((Math.PI * i) / INTERVALS),
       `lip.${upper ? "upper" : "lower"}.${i}`,
     );
   sites.set(-half, "cheilion.right");
   sites.set(half, "cheilion.left");
+  const start: number = Math.max(peak, half - INSET);
+  sites.set(-start, "lip.root.right");
+  sites.set(start, "lip.root.left");
   sites.set(0, upper ? "labrale.superius" : "labrale.inferius");
   // Border sites do not resample or redefine the borrowed contact field.
   sites.set(
@@ -114,18 +121,18 @@ export function humanHeadLipPartOf(
         (station: number): IAutoMovieViewPart.IKnot => ({
           site: sites.get(station)!,
           station,
-          value: station === -half || station === half ? 0 : read(station),
+          value: station === -extent || station === extent ? 0 : read(station),
         }),
       ),
     };
   }
-  const positive: IAutoMovieViewPart.IOutline = outline(
+  const support: IAutoMovieViewPart.IOutline = outline(
     (s: number): number => border(s) / 2,
   );
   const preparedResult: IAutoMovieViewOutline.IResult =
-    AutoMovieCoreViewOutline.create(positive, {
-      bottom: -half,
-      top: half,
+    AutoMovieCoreViewOutline.create(support, {
+      bottom: -extent,
+      top: extent,
     });
   if (!preparedResult.success)
     throw new Error(`Lip border source: ${humanResultReason(preparedResult)}`);
@@ -143,7 +150,8 @@ export function humanHeadLipPartOf(
     if (s === cachedStation && cachedSection !== undefined)
       return cachedSection;
     const ownResult = AutoMovieCoreViewOutlineRead.at(prepared, s);
-    if (!ownResult.success) throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
+    if (!ownResult.success)
+      throw new Error(`Lip border: ${humanResultReason(ownResult)}`);
     const own = ownResult.value;
     cachedSection = attachment.section(
       s,
@@ -156,18 +164,43 @@ export function humanHeadLipPartOf(
     cachedStation = s;
     return cachedSection;
   }
-  function frame(s: number): IAutoMovieLoftSectionFrame {
-    return section(s).frame;
+  function corner(side: 1 | -1): ReturnType<typeof humanHeadLipCorner> {
+    const inner = section(side * start).jet;
+    if (inner === null)
+      throw new Error("Lip root requires a regular contact jet");
+    return humanHeadLipCorner(
+      inner,
+      attachment,
+      side * start,
+      side * half,
+      relief * Math.sin(theta(side * half)),
+      INSET,
+      sign * border(side * half) / 2,
+    );
+  }
+  // Reserve the aperture the oral seam closes at rest. The opposing lips
+  // must not both consume the same host strip before the mouth is cut.
+  function margin(s: number): number {
+    const radius: number = border(s) / 2;
+    return radius - Math.min(HUMAN_MOUTH_PITCH, radius / 2);
+  }
+  const left = corner(1);
+  const right = corner(-1);
+  function physicalAt(s: number): IAutoMovieHumanHeadLipContact.FrameJet {
+    if (s > start) return left(s);
+    if (s < -start) return right(s);
+    return section(s).jet;
   }
   const axis: IAutoMovieViewAxis.IAxis = {
-    at: frame,
+    at: (s: number): IAutoMovieLoftSectionFrame =>
+      Math.abs(s) <= start ? section(s).frame : physicalAt(s)!.value,
     jet: (
       s: number,
       parameter?: IAutoMovieConstructionOutlineParameter,
     ): ReturnType<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>> => {
       const physical: ReturnType<
         NonNullable<IAutoMovieViewAxis.IAxis["jet"]>
-      > = section(s).jet;
+      > = physicalAt(s);
       if (physical === null) return null;
       const inverse: [number, number] | null =
         parameter === undefined
@@ -199,8 +232,10 @@ export function humanHeadLipPartOf(
     axis,
     stations,
     front: {
-      positive,
-      negative: outline((s: number): number => -border(s) / 2),
+      positive: upper ? support : outline(margin),
+      negative: outline((s: number): number =>
+        upper ? -margin(s) : -border(s) / 2,
+      ),
     },
     side: {
       positive: outline((s: number): number => relief * Math.sin(theta(s))),
@@ -209,7 +244,7 @@ export function humanHeadLipPartOf(
     fullness: {
       kind: "shoulder",
       shoulder: {
-        knots: [-half, half].map(
+        knots: [-extent, extent].map(
           (station: number): IAutoMovieViewPart.IKnot => ({
             site: "lip.section",
             station,

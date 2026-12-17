@@ -1,26 +1,25 @@
-import type { AutoMovieHostCaptureSession } from "./AutoMovieHostCaptureSession";
 import type {
-  IAutoMovieCapturePlanRequest,
-  IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureAdmissionError,
-  IAutoMovieConstraintError,
-  IAutoMovieInspectionViewError,
-  IAutoMovieVideoEncodingError,
+  IAutoMovieCaptureCompleteRecord,
+  IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureRequestSource,
+  IAutoMovieConstraintError,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionRequest,
+  IAutoMovieInspectionViewError,
   IAutoMovieResult,
   IAutoMovieRetainedFrameError,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import type { IAutoMovieHostChromium } from "./IAutoMovieHostChromium";
-
+import { captureProduction } from "../internal/capture/captureProduction";
 import { launchCaptureChromium } from "../internal/capture/launchCaptureChromium";
 import { planCaptureChromiumLaunch } from "../internal/capture/planCaptureChromiumLaunch";
 import { readCaptureRetainedFrames } from "../internal/capture/readCaptureRetainedFrames";
 import { readCaptureVideoProbe } from "../internal/capture/readCaptureVideoProbe";
-import { captureProduction } from "../internal/capture/captureProduction";
 import type { AutoMovieHostCaptureBackend } from "./AutoMovieHostCaptureBackend";
+import type { AutoMovieHostCaptureSession } from "./AutoMovieHostCaptureSession";
+import type { IAutoMovieHostChromium } from "./IAutoMovieHostChromium";
 
 /** Capture production subjects and read captured output. */
 export namespace AutoMovieHostCapture {

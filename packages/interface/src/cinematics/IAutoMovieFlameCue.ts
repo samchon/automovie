@@ -142,7 +142,11 @@ export namespace IAutoMovieFlameCue {
 
   /** The `emission` of `IAutoMovieFlameCue`. */
   export interface IEmission {
-    /** Surface luminance, cd/m², finite and positive. */
+    /**
+     * Surface luminance, cd/m², finite and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     luminance: number;
 
     /** Linear chromaticity; alpha is ignored. */

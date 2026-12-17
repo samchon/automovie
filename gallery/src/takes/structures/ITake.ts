@@ -1,8 +1,11 @@
+import type { AutoMovieArchetypeTrousers } from "@automovie/archetypes";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieError,
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidSurface,
+  IAutoMovieGarmentLayer,
+  IAutoMovieGarmentTopology,
   IAutoMovieHumanBindBone,
   IAutoMovieMesh,
   IAutoMovieModelPart,
@@ -14,10 +17,9 @@ import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroun
 import type { SceneTrack } from "../../scenes/SceneTrack";
 
 /**
- * One composition computed in the take worker: every figure's rest bones,
+ * A computed composition holds every figure's rest bones,
  * the placements of every figure and prop at a fixed rate, and the placed
- * actions. It is plain data, so it crosses from the worker to the page and
- * draws without the motion or Human code.
+ * actions. The page can draw it without loading the motion or Human code.
  */
 export interface ITake {
   /** The film's length, seconds. */
@@ -49,6 +51,9 @@ export interface ITake {
   /** World-space cloth projection on each recorded frame, when the scene has one. */
   cloth?: ITake.ICloth;
 
+  /** One accepted support interval on its own continuous clock. */
+  garment?: ITake.IGarment;
+
   /** Native human-performed textiles on the same frame grid. */
   textiles?: ITake.ITextile[];
 
@@ -62,6 +67,28 @@ export interface ITake {
   warnings?: readonly IAutoMovieError[];
 }
 export namespace ITake {
+  /** Store the physical configuration once per key, independently of panel seams. */
+  export interface IGarment {
+    subject: string;
+    duration: number;
+    finish: IAutoMovieGarmentLayer["finish"];
+    topology: IAutoMovieGarmentTopology;
+    start: number[];
+    motion: IBend | ILift;
+  }
+
+  /** Sagittal flexion from a vertical shin. The transverse knee axis lies at z = 0. */
+  export interface IBend extends AutoMovieArchetypeTrousers.ISections {
+    type: "bend";
+    knee: number;
+    radians: number;
+  }
+
+  export interface ILift {
+    type: "lift";
+    metres: number;
+  }
+
   /** A still basin or moving wave with optional spray sampled in film order. */
   export interface IWater {
     subject: string;
@@ -79,7 +106,8 @@ export namespace ITake {
   /** One cloth panel and its deformations in film order. */
   export interface ICloth {
     subject: string;
-    topology: IMeshTopology;
+    topology: IMeshTopology & Pick<IAutoMovieMesh, "physicalVertices">;
+    finish?: IAutoMovieRenderSoftPropFrame["finish"];
     status: IAutoMovieRenderSoftPropFrame["status"];
     frames: (Omit<IAutoMovieSoftBodySurface, "mesh"> & IFramedMesh)[];
   }

@@ -3,17 +3,21 @@ import type {
   IAutoMovieHumanNailPlate,
 } from "@automovie/interface";
 
+import type { IHumanNailPlateParams } from "../../limbs/nails/IHumanNailPlateParams";
 import { humanNailPlateSize } from "../nail-plate/humanNailPlateSize";
-import { humanDigitProfilePlateInput } from "./humanDigitProfilePlateInput";
 
 /**
- * The nail plate: its free edge at the cap's start, its root a plate length
- * back. Its size reads only the distal phalanx's length and the section's
- * width; the frame vectors are the plate chart's own axes.
- * Parameter input: The digit's base and loci.
+ * Read the digit's breadth at the root of its own nail.
  */
 export function humanDigitProfilePlateOf(
   input: IAutoMovieHumanDigitProfile.IInput,
+  params?: IHumanNailPlateParams,
 ): IAutoMovieHumanNailPlate.ISize {
-  return humanNailPlateSize(humanDigitProfilePlateInput(input));
+  return humanNailPlateSize(
+    {
+      phalanx: input.length - input.joints[1],
+      width: (length: number): number => 2 * input.base(input.cap - length)[0],
+    },
+    params,
+  );
 }

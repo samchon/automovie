@@ -18,7 +18,9 @@ import { safeThrownDescription } from "./safeThrownDescription";
  * Validate and bound every staged node once, pushing a refusal for each node
  * whose model is absent, invalid, empty or unboundable.
  */
-export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstacle[] {
+export function measureObstacles(
+  props: IMeasureObstaclesProps,
+): IMeasuredObstacle[] {
   const models = new Map<string, IReferencedModel>();
   for (const [index, model] of props.models.entries())
     models.set(model.id, { model, index });

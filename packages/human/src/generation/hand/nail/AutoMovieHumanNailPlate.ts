@@ -86,12 +86,14 @@ export namespace AutoMovieHumanNailPlate {
    * @param input The plate's inputs.
    * @param u Along the plate, 0 at the root and 1 at the free edge.
    * @param v Across it, -1 to 1.
+   * @param params The same local proportions supplied to size.
    */
   export function point(
     input: IAutoMovieHumanNailPlate.IInput,
     u: number,
     v: number,
+    params?: IHumanNailPlateParams,
   ): AutoMovieVector3Tuple {
-    return humanNailPlatePoint(input, u, v);
+    return humanNailPlatePoint(input, u, v, params);
   }
 }

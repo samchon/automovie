@@ -131,7 +131,8 @@ export function prepareHumanMeetingShare(
       ...met,
       value: null,
       errors: met.errors.map((finding): IAutoMovieMotionError => {
-        if (finding.kind !== "participant" || finding.axis !== "performer") return finding;
+        if (finding.kind !== "participant" || finding.axis !== "performer")
+          return finding;
         const index: number = props.roles.findIndex(({ subject }) => subject === finding.value);
         if (index === -1) return finding;
         const role: IAutoMovieMotionHumanMeeting.IShareRole = props.roles[index]!;

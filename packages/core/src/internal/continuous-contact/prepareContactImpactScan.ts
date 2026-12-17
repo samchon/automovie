@@ -131,7 +131,9 @@ export function prepareContactImpactScan(
       | IAutoMovieResolveContactEvents.Speed
       | undefined
     )[] = others.map(
-      ({ body }: IContactImpactScanOther): IAutoMovieResolveContactEvents.Speed | undefined =>
+      (
+        { body }: IContactImpactScanOther,
+      ): IAutoMovieResolveContactEvents.Speed | undefined =>
         until <= start || weapon.speed === undefined
           ? undefined
           : body.speed?.(grid, stops),
@@ -150,7 +152,13 @@ export function prepareContactImpactScan(
      * the body's bounds together), 0 where a bound is not stated or the weapon
      * is not live.
      */
-    function clear(at: number, t: number, d: number, k: number, limit: number): number {
+    function clear(
+      at: number,
+      t: number,
+      d: number,
+      k: number,
+      limit: number,
+    ): number {
       const reader: IAutoMovieResolveContactEvents.Speed | undefined =
         bounds[at];
       if (reader === undefined || moving === undefined || d <= 0) return 0;
@@ -168,7 +176,7 @@ export function prepareContactImpactScan(
       // scan's own expression of it), so a side bounding the grid times it
       // holds reads exactly those.
       let kept: number = 0;
-      for (let m: number = 1; ; m *= 2) {
+      for (let m: number = 1;; m *= 2) {
         const to: number = Math.min(limit, start + (k + m) * input.step);
         const h: number = to - t;
         const other: number | undefined = certifiedContactImpactScan(

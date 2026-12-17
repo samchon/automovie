@@ -1,31 +1,31 @@
+import type { IAutoMovieMotionHumanBaseball } from "../authoring/IAutoMovieMotionHumanBaseball";
+import type { IAutoMovieMotionHumanGroupDance } from "../authoring/IAutoMovieMotionHumanGroupDance";
+import type { IAutoMovieMotionHumanHeader } from "../body/IAutoMovieMotionHumanHeader";
+import type { IAutoMovieMotionHumanStep } from "../foot/IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanAquatic } from "../templates/activity/IAutoMovieMotionHumanAquatic";
 import type { IAutoMovieMotionHumanAthletics } from "../templates/activity/IAutoMovieMotionHumanAthletics";
 import type { IAutoMovieMotionHumanBallSport } from "../templates/activity/IAutoMovieMotionHumanBallSport";
-import type { IAutoMovieMotionHumanBallet } from "../templates/expression/IAutoMovieMotionHumanBallet";
-import type { IAutoMovieMotionHumanBaseball } from "../authoring/IAutoMovieMotionHumanBaseball";
-import type { IAutoMovieMotionHumanBend } from "../templates/interaction/IAutoMovieMotionHumanBend";
-import type { IAutoMovieMotionHumanChestTrap } from "../templates/interaction/IAutoMovieMotionHumanChestTrap";
-import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
-import type { IAutoMovieMotionHumanDance } from "../templates/expression/IAutoMovieMotionHumanDance";
 import type { IAutoMovieMotionHumanExercise } from "../templates/activity/IAutoMovieMotionHumanExercise";
-import type { IAutoMovieMotionHumanGroupDance } from "../authoring/IAutoMovieMotionHumanGroupDance";
 import type { IAutoMovieMotionHumanGymnastics } from "../templates/activity/IAutoMovieMotionHumanGymnastics";
-import type { IAutoMovieMotionHumanHammerTurn } from "../templates/locomotion/IAutoMovieMotionHumanHammerTurn";
-import type { IAutoMovieMotionHumanHeader } from "../body/IAutoMovieMotionHumanHeader";
-import type { IAutoMovieMotionHumanKneel } from "../templates/locomotion/IAutoMovieMotionHumanKneel";
-import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMotionHumanLexiconSurfaceParams";
-import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanMartialArt } from "../templates/activity/IAutoMovieMotionHumanMartialArt";
 import type { IAutoMovieMotionHumanRacket } from "../templates/activity/IAutoMovieMotionHumanRacket";
-import type { IAutoMovieMotionHumanSittingVolley } from "../templates/locomotion/IAutoMovieMotionHumanSittingVolley";
-import type { IAutoMovieMotionHumanStep } from "../foot/IAutoMovieMotionHumanStep";
 import type { IAutoMovieMotionHumanStickBall } from "../templates/activity/IAutoMovieMotionHumanStickBall";
-import type { IAutoMovieMotionHumanStreetDance } from "../templates/expression/IAutoMovieMotionHumanStreetDance";
 import type { IAutoMovieMotionHumanStretch } from "../templates/activity/IAutoMovieMotionHumanStretch";
 import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
 import type { IAutoMovieMotionHumanSwimImmersed } from "../templates/activity/IAutoMovieMotionHumanSwimImmersed";
+import type { IAutoMovieMotionHumanBallet } from "../templates/expression/IAutoMovieMotionHumanBallet";
+import type { IAutoMovieMotionHumanDance } from "../templates/expression/IAutoMovieMotionHumanDance";
+import type { IAutoMovieMotionHumanStreetDance } from "../templates/expression/IAutoMovieMotionHumanStreetDance";
 import type { IAutoMovieMotionHumanTapDance } from "../templates/expression/IAutoMovieMotionHumanTapDance";
+import type { IAutoMovieMotionHumanBend } from "../templates/interaction/IAutoMovieMotionHumanBend";
+import type { IAutoMovieMotionHumanChestTrap } from "../templates/interaction/IAutoMovieMotionHumanChestTrap";
+import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
+import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanThighTrap } from "../templates/interaction/IAutoMovieMotionHumanThighTrap";
+import type { IAutoMovieMotionHumanHammerTurn } from "../templates/locomotion/IAutoMovieMotionHumanHammerTurn";
+import type { IAutoMovieMotionHumanKneel } from "../templates/locomotion/IAutoMovieMotionHumanKneel";
+import type { IAutoMovieMotionHumanSittingVolley } from "../templates/locomotion/IAutoMovieMotionHumanSittingVolley";
+import type { IAutoMovieMotionHumanLexiconSurfaceParams } from "./IAutoMovieMotionHumanLexiconSurfaceParams";
 
 /**
  * Open parameters of the sport lexicon family, keyed by each runtime export

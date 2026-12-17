@@ -279,7 +279,8 @@ export function planRecoveredStagger(
       ? "leftLeg"
       : "rightLeg";
     const read: IAutoMovieMotionHumanActionPlan.Read =
-      reached.value.preparePosture?.(["root", "trunk", key]) ?? reached.value.posture;
+      reached.value.preparePosture?.(["root", "trunk", key]) ??
+        reached.value.posture;
     const posture: IAutoMovieMotionHumanPosture = read(step.land);
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = solveLanding[step.side](
       posture,

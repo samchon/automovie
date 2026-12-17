@@ -16,9 +16,7 @@ import type { IEnteringFrame } from "./IEnteringFrame";
 export function prepareEnteringParts(
   parts: readonly IAutoMovieMotionHumanAuditTangleModel.IPart[],
 ): EnteringFrame {
-  const centred: readonly Centre[] = parts.map(
-    prepareCentre,
-  );
+  const centred: readonly Centre[] = parts.map(prepareCentre);
   return (
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   ): IEnteringFrame => ({

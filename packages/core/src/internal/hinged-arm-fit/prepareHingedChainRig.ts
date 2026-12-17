@@ -6,8 +6,8 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
-import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
+import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { prepareFreeEffector } from "../motion-kinematics/prepareFreeEffector";
 import { prepareHingeCharts } from "../motion-kinematics/prepareHingeCharts";

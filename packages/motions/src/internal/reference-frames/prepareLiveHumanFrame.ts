@@ -38,9 +38,15 @@ export function prepareLiveHumanFrame(
   return {
     pose: (before: HumanPostureAt, t: number): IAutoMovieRigidTransform =>
       read().pose(t, before),
-    at: (before: HumanPostureAt, t: number): ReturnType<IHumanLiveFrameReader["at"]> =>
+    at: (
+      before: HumanPostureAt,
+      t: number,
+    ): ReturnType<IHumanLiveFrameReader["at"]> =>
       read().at(t, before),
-    sample: (before: HumanPostureAt, t: number): ReturnType<IHumanLiveFrameReader["sample"]> =>
+    sample: (
+      before: HumanPostureAt,
+      t: number,
+    ): ReturnType<IHumanLiveFrameReader["sample"]> =>
       read().sample(t, before),
   };
 }

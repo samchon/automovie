@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanEnsemble } from "../../performance/IAutoMovieMotionHumanEnsemble";
-import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
-import type { IAutoMovieMotionHumanObstacle } from "../locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
 import type { IAutoMovieSteerCrowd } from "../../../trajectory/IAutoMovieSteerCrowd";
+import type { IAutoMovieMotionHumanEnsemble } from "../../performance/IAutoMovieMotionHumanEnsemble";
+import type { IAutoMovieMotionHumanObstacle } from "../locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "./IAutoMovieMotionHumanFormationTrajectory";
+import type { IAutoMovieMotionHumanResponse } from "./IAutoMovieMotionHumanResponse";
 
 /**
  * A crowd that keeps no formation, steered: each member (or each walking group,

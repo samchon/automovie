@@ -28,6 +28,8 @@ import {
   AutoMovieMotionHumanSeatedTransitions,
   AutoMovieMotionHumanVerdicts,
 } from "../../../index";
+import { UPPER_BODY_YIELDS } from "../../../internal/entry-support/UPPER_BODY_YIELDS";
+import { SHIFT_CUTS } from "../../../internal/seated-transitions/SHIFT_CUTS";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
 import {
   motionActionContext,
@@ -506,6 +508,9 @@ describe("everyday seated transition outputs plan", () => {
     const shifted: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanSeatedTransitions.shift(shiftContext));
     assert.equal(shifted.ends, shiftContext.entry.base);
+    assert.equal(shifted.family, "shift");
+    assert.equal(shifted.interrupts, SHIFT_CUTS);
+    assert.equal(shifted.yields, UPPER_BODY_YIELDS);
     assert.equal(shifted.decisive, "seatContact");
     assert.equal(shifted.end, shift.seconds);
     assert.equal(

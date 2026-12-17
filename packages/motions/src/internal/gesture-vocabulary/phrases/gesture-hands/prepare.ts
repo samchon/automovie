@@ -74,7 +74,9 @@ export function prepare(
   const emblem: ReturnType<typeof HumanHandShape> | undefined =
     p.shape === undefined ? undefined : humanHandEmblem(side, p.shape);
   // The finger table of a goal's shape: the emblem's when one is given.
-  function table(shape: IAutoMovieMotionHumanHand.Shape): readonly IGestureHandsFinger[] {
+  function table(
+    shape: IAutoMovieMotionHumanHand.Shape,
+  ): readonly IGestureHandsFinger[] {
     const angles: ReturnType<typeof HumanHandShape> =
       emblem ?? HumanHandShape(side, shape);
     return (Object.keys(angles) as AutoMovieHumanoidBone[]).map(

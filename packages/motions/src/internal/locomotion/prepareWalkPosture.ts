@@ -150,8 +150,12 @@ export function prepareWalkPosture(
             entryElbows === undefined
               ? bent
               : entryElbows.right + (bent - entryElbows.right) * settledEntry;
-          const leftElbow: number = leftBase + (gait.arms.elbow - leftBase) * amount;
-          const rightElbow: number = rightBase + (gait.arms.elbow - rightBase) * amount;
+          const leftElbow: number = leftBase +
+            (gait.arms.elbow -
+            leftBase) * amount;
+          const rightElbow: number = rightBase +
+            (gait.arms.elbow -
+            rightBase) * amount;
           joints.leftUpperArm = [-shoulder * swing, held, 0];
           joints.rightUpperArm = [shoulder * swing, held, 0];
           joints.leftLowerArm = [leftElbow - swung * swing, 0, 0];

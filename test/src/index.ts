@@ -73,7 +73,8 @@ async function main(): Promise<void> {
     },
     onComplete: (exec: DynamicExecutor.IExecution): void => {
       // An export in another workflow cannot account for a missing scenario.
-      if (missing.get(exec.location) === exec.name) missing.delete(exec.location);
+      if (missing.get(exec.location) === exec.name)
+        missing.delete(exec.location);
       const elapsed: number =
         new Date(exec.completed_at).getTime() -
         new Date(exec.started_at).getTime();

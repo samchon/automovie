@@ -62,7 +62,9 @@ export function prepareLocate(
             ...(preparePlaced === undefined
               ? {}
               : {
-                  preparePlaced: (...args: Parameters<typeof preparePlaced>): ReturnType<typeof preparePlaced> => {
+                  preparePlaced: (
+                    ...args: Parameters<typeof preparePlaced>
+                  ): ReturnType<typeof preparePlaced> => {
                     const placement: ReturnType<typeof preparePlaced> = runLocatedHumanRefusal(
                       where,
                       () => preparePlaced(...args),

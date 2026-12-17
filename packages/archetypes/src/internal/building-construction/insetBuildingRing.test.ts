@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { insetBuildingRing } from "./insetBuildingRing";
 
 test("insets a counterclockwise square by the setback on every side", (): void => {

@@ -37,7 +37,10 @@ export namespace AutoMovieHumanFootGuideSmoothing {
    * @param y Each knot's place, every one of the same dimension.
    * @returns The smoothing spline's values at the stations.
    */
-  export function of(t: readonly number[], y: readonly (readonly number[])[]): number[][] {
+  export function of(
+    t: readonly number[],
+    y: readonly (readonly number[])[],
+  ): number[][] {
     return humanFootGuideSmoothingOf(t, y);
   }
 }

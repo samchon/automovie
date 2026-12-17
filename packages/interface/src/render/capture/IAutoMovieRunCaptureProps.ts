@@ -1,5 +1,5 @@
-import type { IAutoMovieCaptureCell } from "./IAutoMovieCaptureCell";
 import type { IAutoMovieCaptureDrawing } from "../viewer/IAutoMovieCaptureDrawing";
+import type { IAutoMovieCaptureCell } from "./IAutoMovieCaptureCell";
 import type { IAutoMovieCaptureFolder } from "./IAutoMovieCaptureFolder";
 import type { IAutoMovieCapturePlan } from "./IAutoMovieCapturePlan";
 import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSource";

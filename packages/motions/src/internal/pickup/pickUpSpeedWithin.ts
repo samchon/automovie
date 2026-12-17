@@ -21,7 +21,13 @@ export function pickUpSpeedWithin(
       high = high * (high < 0 ? a : b) + term;
     }
     if (speed(low) <= limit && speed(high) <= limit) return true;
-    if (depth === 0 || (low > 0 && speed(low) > limit) || (high < 0 && speed(high) > limit))
+    if (
+      depth === 0 ||
+      (low > 0 &&
+      speed(low) > limit) ||
+      (high < 0 &&
+      speed(high) > limit)
+    )
       return false;
     const middle: number = (a + b) / 2;
     return covers(a, middle, depth - 1) && covers(middle, b, depth - 1);

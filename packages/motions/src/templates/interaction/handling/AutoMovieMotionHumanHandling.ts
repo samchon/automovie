@@ -4,10 +4,13 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDrawFromCarrier,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPlaying,
@@ -19,25 +22,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { pour as preparePour } from "../../../internal/action-preparation/pour";
 import { prepareDrawFromCarrier } from "../../../internal/carrier-draw/prepareDrawFromCarrier";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHarpAction } from "../../../internal/instrument-performance/prepareHarpAction";
 import { prepareInstrumentPlayAction } from "../../../internal/instrument-performance/prepareInstrumentPlayAction";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
+import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
 import { PICKUP_CUTS } from "../../../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../../../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../../../internal/pickup/prepareTakeFromCarrierAction";
+import { prepareHeldSiteBring } from "../../../internal/prop-handling/prepareHeldSiteBring";
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../../../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../../../internal/put-down/preparePutDownAction";
 import { preparePutDownApertureAction } from "../../../internal/put-down/preparePutDownApertureAction";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Handling action templates for grasps, placements and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -350,7 +350,9 @@ export namespace AutoMovieMotionHumanHandling {
       { kind: "range", minimum: 0, maximum: null, unit: "s" },
     );
     if (!hold.success) return hold;
-    const effector = (side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorHeld => ({
+    const effector = (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanEffectorHeld => ({
       type: "held",
       prop: context.params.hands[side]!.prop,
       site: context.params.hands[side]!.site,
@@ -375,11 +377,7 @@ export namespace AutoMovieMotionHumanHandling {
     }
     if (errors.length !== 0)
       return { success: false, value: null, errors, ...(warnings.length ? { warnings } : {}) };
-    const timed: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<"bring" | "brought" | "start" | "end">,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanPhases.sequenceResult(
+    return prepareBring(
       context,
       {
         phases: [
@@ -391,48 +389,52 @@ export namespace AutoMovieMotionHumanHandling {
           { name: "brought", length: hold.value, fixed: true },
         ],
       },
-    );
-    if (!timed.success) return withContactWarnings(timed, { warnings });
-    const phases: IAutoMovieMotionHumanPhases<
-      "bring" | "brought" | "start" | "end"
-    > = timed.value;
-    return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: sides.flatMap((side: AutoMovieHumanSide) => {
-          const hand: IBringHand = context.params.hands[side]!;
-          return [
-            AutoMovieMotionHumanReach.arm(context, {
-              phases,
-              side,
-              stages: [
-                {
-                  type: "goal",
-                  goal: {
-                    effector: effector(side),
-                    target: hand.target,
-                    align: hand.align ?? "frame",
-                  },
-                  start: "brought",
+      (): Omit<IAutoMovieMotionHumanBinding<"bring" | "brought">, "clocks" | "summaries" | "lengths"> => ({
+        // Each hand's reach, then its custody, read only once the entry is kept.
+        groups: [sides.flatMap(
+          (
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanOperand<"bring" | "brought" | "start" | "end">[] => {
+            // The row's hand, read by its reach and reused by its carry.
+            let hand: IBringHand | undefined;
+            return [
+              {
+                type: "reachArm",
+                get props(): IAutoMovieMotionHumanPartReachArm<"bring" | "brought" | "start" | "end">["props"] {
+                  hand = context.params.hands[side]!;
+                  return {
+                    side,
+                    stages: [
+                      {
+                        type: "goal",
+                        goal: {
+                          effector: effector(side),
+                          target: hand.target,
+                          align: hand.align ?? "frame",
+                        },
+                        start: "brought",
+                      },
+                    ],
+                  };
                 },
-              ],
-            }),
-            AutoMovieMotionHumanCustody.prepareCarry(context, {
-              phases,
-              prop: hand.prop,
-              sides: [side],
-              start: "start",
-              end: "end",
-            }),
-          ];
-        }),
-        decisive: "brought",
+              },
+              {
+                type: "custodyCarry",
+                get props(): IAutoMovieMotionHumanPartCustodyCarry<"bring" | "brought" | "start" | "end">["props"] {
+                  return { prop: hand!.prop, sides: [side], start: "start", end: "end" };
+                },
+              },
+            ];
+          },
+        )],
       }),
       { warnings },
-      timed,
     );
   }
+
+  /** Admit the aimed bring and its hold before any hand's reach or custody is read. */
+  const prepareBring: ReturnType<typeof compileMotionSequence<"bring" | "brought">> =
+    compileMotionSequence<"bring" | "brought">(prepareHeldSiteBring);
 
   /** Held sites brought to frames, by hand. */
   export interface IBring {

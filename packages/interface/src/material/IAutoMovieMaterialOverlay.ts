@@ -54,6 +54,8 @@ export interface IAutoMovieMaterialOverlay {
   /**
    * Strength of `normalTexture`'s slopes, a nonnegative finite factor; omitted,
    * one.
+   *
+   * @minimum 0
    */
   normalScale?: number;
 
@@ -72,13 +74,25 @@ export interface IAutoMovieMaterialOverlay {
 export namespace IAutoMovieMaterialOverlay {
   /** Unitless nonnegative factors on the decoded linear colour channels. */
   export interface IColorFactor {
-    /** Unitless nonnegative factor on the decoded linear red channel. */
+    /**
+     * Unitless nonnegative factor on the decoded linear red channel.
+     *
+     * @minimum 0
+     */
     r: number;
 
-    /** Unitless nonnegative factor on the decoded linear green channel. */
+    /**
+     * Unitless nonnegative factor on the decoded linear green channel.
+     *
+     * @minimum 0
+     */
     g: number;
 
-    /** Unitless nonnegative factor on the decoded linear blue channel. */
+    /**
+     * Unitless nonnegative factor on the decoded linear blue channel.
+     *
+     * @minimum 0
+     */
     b: number;
   }
 }

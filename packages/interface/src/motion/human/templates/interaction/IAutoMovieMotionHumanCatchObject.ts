@@ -109,6 +109,8 @@ export namespace IAutoMovieMotionHumanCatchObject {
      * @param context The action's context.
      * @returns The plan with its object path.
      */
-    plan(context: IAutoMovieMotionHumanActionContext<IStageParams>): IAutoMovieResult<IPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;
+    plan(
+      context: IAutoMovieMotionHumanActionContext<IStageParams>,
+    ): IAutoMovieResult<IPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null>;
   }
 }

@@ -186,7 +186,9 @@ export function observeLayer(
       hit.first,
       hit.second,
     );
-    const pair: string | undefined = usePairCache ? pairKey(hit.first, hit.second) : undefined;
+    const pair: string | undefined = usePairCache
+      ? pairKey(hit.first, hit.second)
+      : undefined;
     const cacheKey: string | undefined = pair !== undefined && !namedPairs.has(pair)
       ? `${layer.id}\u0000${pair}`
       : undefined;

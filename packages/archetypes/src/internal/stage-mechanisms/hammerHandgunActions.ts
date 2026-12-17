@@ -8,5 +8,7 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
  * @returns The angle.
  */
 export function hammerHandgunActions(travel: number): number {
-  return travel / HANDGUN_ACTIONS_ESTIMATES.spur / AutoMovieArchetypeUnits.DEGREE;
+  return travel /
+    HANDGUN_ACTIONS_ESTIMATES.spur /
+    AutoMovieArchetypeUnits.DEGREE;
 }

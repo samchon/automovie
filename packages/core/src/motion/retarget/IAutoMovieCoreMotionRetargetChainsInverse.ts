@@ -6,6 +6,11 @@ export interface IAutoMovieCoreMotionRetargetChainsInverse {
   /** The chains' names. */
   chains: readonly string[];
 
-  /** How far the tip is brought, 0 to 1; 1 when absent. */
+  /**
+   * How far the tip is brought, 0 to 1; 1 when absent.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   weight?: number;
 }

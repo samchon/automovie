@@ -18,7 +18,9 @@ export function prepareHeldSoftBodyLoads(
   edges: readonly (readonly ISoftBodyEdge[])[],
   dt: number,
   vertices: ArrayLike<number>,
-): (moment: AutoMovieCoreSoftBody.ISoftBodyHeldLoadsMoment) => readonly (IAutoMovieVector3 | undefined)[] {
+): (
+  moment: AutoMovieCoreSoftBody.ISoftBodyHeldLoadsMoment,
+) => readonly (IAutoMovieVector3 | undefined)[] {
   const scale: number = 1 / (dt * dt);
   const bends: IHeldBend[] = [];
   for (let at: number = 0; at * 4 < vertices.length; ++at)

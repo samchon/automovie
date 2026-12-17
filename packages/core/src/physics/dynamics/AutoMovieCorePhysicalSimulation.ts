@@ -51,11 +51,11 @@ import {
   resolvePhysicalPerformanceMode,
 } from "../../internal/physical-simulation/resolvePhysicalPerformanceMode";
 import { yieldPhysicalSimulation } from "../../internal/physical-simulation/yieldPhysicalSimulation";
-import { AutoMovieCorePhysicalTracking } from "../solver/AutoMovieCorePhysicalTracking";
-import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type {
   IAutoMovieCorePhysicalBinding,
 } from "../constraint/IAutoMovieCorePhysicalBinding";
+import { AutoMovieCorePhysicalTracking } from "../solver/AutoMovieCorePhysicalTracking";
+import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type { IAutoMovieCorePhysicalSimulationCheckpointCapture } from "./IAutoMovieCorePhysicalSimulationCheckpointCapture";
 
 /**

@@ -56,7 +56,9 @@ export function prepareClimbStairsCarry(
     part: IAutoMovieMotionHumanContactWindow["part"],
   ): IBorne[] {
     return footPlants(plan.contacts, part).map(
-      ({ support, start: from, end: to }: IAutoMovieMotionHumanContactWindow): IBorne => {
+      (
+        { support, start: from, end: to }: IAutoMovieMotionHumanContactWindow,
+      ): IBorne => {
         const onProp: boolean =
           support.kind === "prop" && support.subject === prop;
         const touchdown: IAutoMovieMotionHumanSupportCarry.ICarry =

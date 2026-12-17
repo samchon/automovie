@@ -12,8 +12,8 @@ import { HORSE_STANCE } from "../../internal/quadruped-anatomy/HORSE_STANCE";
 import type { IQuadrupedProportionsLengths } from "../../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
 import type { IQuadrupedProportionsMassShares } from "../../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
 import type { IQuadrupedProportionsStance } from "../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {

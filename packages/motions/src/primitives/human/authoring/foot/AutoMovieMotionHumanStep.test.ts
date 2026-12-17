@@ -77,6 +77,7 @@ import {
 import {
   prepareReadHumanFoot,
 } from "../../../../internal/foot-support/prepareReadHumanFoot";
+import { DOCK_CUTS } from "../../../../internal/carrier/DOCK_CUTS";
 import { ZERO } from "../../../../internal/reference-frames/ZERO";
 import { humanFixture } from "../../../../internal/test/human/fixtures/humanFixture";
 import {
@@ -709,16 +710,18 @@ describe("step", () => {
       },
     ));
     assert.ok(stay.candidate === "stay" && vclose(stay.root.position, entry.posture.root, 0), "a goal within reach stays at the entry root");
-    const need: number = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+    const measured = requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightArm",
       side: "right",
       target: far,
       effector: hand,
-    })(0)).step;
+    })(0));
+    const armRoot = body.poseResolution.prepareBones(["rightUpperArm"])
+      .map(display(entry.posture))[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
     const toward: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
-      x: farPoint.x - entry.posture.root.x,
+      x: farPoint.x - armRoot.x,
       y: 0,
-      z: farPoint.z - entry.posture.root.z,
+      z: farPoint.z - armRoot.z,
     });
     const step: IAutoMovieMotionHumanStep.IStance = requireMotionValue(AutoMovieMotionHumanStep.stance(
       context,
@@ -727,13 +730,20 @@ describe("step", () => {
         candidates: ["stay", "step"],
       },
     ));
-    assert.ok(need > 0 &&
+    const shift = AutoMovieCoreVector3.subtract(step.root.position, entry.posture.root);
+    const need: number = AutoMovieCoreVector3.length(shift);
+    const wristDistance = AutoMovieCoreVector3.distance(
+      AutoMovieCoreVector3.add(armRoot, shift),
+      farPoint,
+    );
+    assert.ok(measured.step > 0 && need > 0 &&
+        wristDistance <= measured.reach && nclose(wristDistance, measured.reach, 1e-9) &&
         step.candidate === "step" &&
         vclose(
           step.root.position,
           AutoMovieCoreVector3.addScaled(entry.posture.root, toward, need),
           1e-9,
-        ), "a goal out of reach steps toward it by the step it needs");
+        ), "the translated shoulder reaches the boundary without a trunk lean");
     assert.ok(requireMotionValue(AutoMovieMotionHumanStep.stance(context, {
         goals: [{ effector: hand, target: near }],
         candidates: ["step", "stay"],
@@ -4492,6 +4502,7 @@ describe("carrier prepared dock transfer", () => {
       });
     const template: IAutoMovieMotionHumanPrepared =
       requireMotionValue(AutoMovieMotionHumanCarrier.supportTransfer(context));
+    assert.equal(template.interrupts, DOCK_CUTS);
     assert.deepEqual({
         cues: template.events.map(({ name }) => name),
         decisive: template.decisive,

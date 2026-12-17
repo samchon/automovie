@@ -7,7 +7,10 @@ import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanN
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
-export function footBounceDuration(count: number, rate: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function footBounceDuration(
+  count: number,
+  rate: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const beats: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "count",
     count,

@@ -88,7 +88,9 @@ export function prepareHumanHandTraceTrack(
   const warnings: IAutoMovieMotionError[] = [];
   const probes: Map<number, ITraceProbe> = new Map();
   const poses: Map<number, IAutoMoviePose> = new Map();
-  function probe(time: number): IAutoMovieResult<ITraceProbe, IAutoMovieMotionError, null> {
+  function probe(
+    time: number,
+  ): IAutoMovieResult<ITraceProbe, IAutoMovieMotionError, null> {
     const known: ITraceProbe | undefined = probes.get(time);
     if (known !== undefined) return { success: true, value: known };
     const placed: ReturnType<IHandTraceTrack["observe"]> = props.observe(time);
@@ -130,10 +132,15 @@ export function prepareHumanHandTraceTrack(
   ): (time: number, probe: ITraceProbe) => IAutoMovieMotionHumanPosture {
     const lay: ReturnType<typeof prepareLayPreparedLimb> =
       prepareLayPreparedLimb(body, { ...track, source: 0 });
-    return (time: number, { posture, sample }: ITraceProbe): IAutoMovieMotionHumanPosture =>
+    return (
+      time: number,
+      { posture, sample }: ITraceProbe,
+    ): IAutoMovieMotionHumanPosture =>
       lay(time, [sample], posture);
   }
-  function naturalSurface(laid: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+  function naturalSurface(
+    laid: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieVector3 {
     // The opening pose supplies this point from its wrist and posed digits.
     return AutoMovieCoreRigidTransform.preparePoint(placeWrist(laid))(
       held.offset,
@@ -197,7 +204,9 @@ export function prepareHumanHandTraceTrack(
         : AutoMovieCoreRigidTransform.prepareCompose(sample.transform);
       swivel[0] = turn;
       twist[0] = pronation;
-      function aim(goal: IAutoMovieVector3): IAutoMovieResult<ITraceWristReading, IAutoMovieMotionError, null> {
+      function aim(
+        goal: IAutoMovieVector3,
+      ): IAutoMovieResult<ITraceWristReading, IAutoMovieMotionError, null> {
         position[0] = goal.x;
         position[1] = goal.y;
         position[2] = goal.z;
@@ -215,7 +224,9 @@ export function prepareHumanHandTraceTrack(
           value: { ...local(fitted.value.shown.point), trial: fitted.value },
         };
 
-        function lay(seed?: IAutoMovieSwivelSeed): IAutoMovieMotionHumanPosture {
+        function lay(
+          seed?: IAutoMovieSwivelSeed,
+        ): IAutoMovieMotionHumanPosture {
           if (seed !== undefined) {
             swivel[0] = (seed.swivel * Math.PI) / 180;
             twist[0] = ((seed.twist ?? 0) * Math.PI) / 180;
@@ -249,7 +260,8 @@ export function prepareHumanHandTraceTrack(
           aim,
         );
         if (!continued.success) return continued;
-        if (continued.warnings !== undefined) warnings.push(...continued.warnings);
+        if (continued.warnings !== undefined)
+          warnings.push(...continued.warnings);
         if (continued.value.gap < aimed.value.gap) aimed = continued;
       }
       const corrected: ITraceWrist = aimed.value;
@@ -293,7 +305,10 @@ export function prepareHumanHandTraceTrack(
       times.push(to);
     }
     let previous: IAutoMovieSwivelSeed | undefined;
-    function naturalSeed(time: number, index: number): IAutoMovieResult<IAutoMovieSwivelSeed, IAutoMovieMotionError, null> {
+    function naturalSeed(
+      time: number,
+      index: number,
+    ): IAutoMovieResult<IAutoMovieSwivelSeed, IAutoMovieMotionError, null> {
       const located: ReturnType<typeof probe> = probe(time);
       if (!located.success) return located;
       const { point, sample }: ITraceProbe = located.value;
@@ -321,7 +336,9 @@ export function prepareHumanHandTraceTrack(
             context.offset + time,
           );
       if (!fitted.success)
-        return { ...fitted, errors: fitted.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError => ({
+        return { ...fitted, errors: fitted.errors.map((
+          finding: IAutoMovieMotionError,
+        ): IAutoMovieMotionError => ({
           ...finding,
           axis: `keys[${index}].${finding.axis}`,
           path: `keys[${index}].${finding.path}`,
@@ -417,7 +434,9 @@ export function prepareHumanHandTraceTrack(
         keys,
       );
       const lay: ReturnType<typeof prepareLay> = prepareLay(track);
-      function displayed(time: number): IAutoMovieResult<ITraceDisplay, IAutoMovieMotionError, null> {
+      function displayed(
+        time: number,
+      ): IAutoMovieResult<ITraceDisplay, IAutoMovieMotionError, null> {
         const located: ReturnType<typeof probe> = probe(time);
         if (!located.success) return located;
         const { local, elbow: rule }: ITraceProbe = located.value;
@@ -594,7 +613,12 @@ export function prepareHumanHandTraceTrack(
 
   function select(): ReturnType<typeof tryTurn> {
     const opening: ReturnType<typeof tryTurn> = tryTurn(held.rotation);
-    if (opening.success || opening.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach"))
+    if (
+      opening.success ||
+      opening.errors.some((
+      { kind }: IAutoMovieMotionError,
+    ): boolean => kind !== "reach")
+    )
       return opening;
 
     // Use the un-oriented hand on the middle of the stroke as a second
@@ -646,7 +670,9 @@ export function prepareHumanHandTraceTrack(
       ),
     );
     const alternative: ReturnType<typeof tryTurn> = tryTurn(neutralTurn);
-    return alternative.success || alternative.errors.some(({ kind }: IAutoMovieMotionError): boolean => kind !== "reach")
+    return alternative.success || alternative.errors.some((
+      { kind }: IAutoMovieMotionError,
+    ): boolean => kind !== "reach")
       ? alternative
       : opening;
   }

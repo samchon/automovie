@@ -13,8 +13,12 @@ export function prepareHumanBeneathObservation(
   context: IAutoMovieMotionHumanActionContext,
   end: number = Infinity,
   channels?: readonly AutoMovieMotionHumanChannel[],
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
-  function posture(value: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
+  function posture(
+    value: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture {
     return value;
   }
   return prepareHumanBeneathProjection(

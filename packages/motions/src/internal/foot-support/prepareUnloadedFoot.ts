@@ -48,7 +48,9 @@ export function prepareUnloadedFoot(
       goal.rotation,
     );
     if (bent === null) return goal;
-    const excess: number = weight * (bent.dorsiflexion - HUMAN_MOUNT_PUSH_DORSAL);
+    const excess: number = weight *
+      (bent.dorsiflexion -
+      HUMAN_MOUNT_PUSH_DORSAL);
     if (excess <= 0) return goal;
     return {
       ...goal,

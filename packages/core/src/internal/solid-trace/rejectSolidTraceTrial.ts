@@ -13,6 +13,7 @@ export function rejectSolidTraceTrial(
   errors?: readonly IAutoMovieGeometryError[],
 ): null {
   if (state !== undefined)
-    state.trial = { reason, chart: [...chart], face, ...(errors === undefined ? {} : { errors }) };
+    state.trial =
+      { reason, chart: [...chart], face, ...(errors === undefined ? {} : { errors }) };
   return null;
 }

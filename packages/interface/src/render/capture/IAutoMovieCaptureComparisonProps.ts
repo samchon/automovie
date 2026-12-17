@@ -1,7 +1,7 @@
+import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieCaptureBudget } from "./IAutoMovieCaptureBudget";
 import type { IAutoMovieCaptureCellRecord } from "./IAutoMovieCaptureCellRecord";
 import type { IAutoMovieCaptureFolder } from "./IAutoMovieCaptureFolder";
-import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 
 /**
  * Current rows and an already opened reference round for pixel comparison.
@@ -13,6 +13,9 @@ import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieIn
 export interface IAutoMovieCaptureComparisonProps {
   /** The capture's folder, opened with the earlier round to compare against. */
   folder: IAutoMovieCaptureFolder.IComparison;
+
+  /** Source revision of the new stills, if available to the caller. */
+  revision?: string;
 
   /** Name of the earlier round. */
   round: string;

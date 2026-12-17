@@ -121,7 +121,8 @@ export function buildHumanPolygon(
   ): () => void {
     if (disposed) throw new Error("Polygon drawing is disposed");
     const joint: THREE.Group | undefined = groups.get(bone);
-    if (joint === undefined) throw new Error(`Unknown polygon attachment bone: ${bone}`);
+    if (joint === undefined)
+      throw new Error(`Unknown polygon attachment bone: ${bone}`);
     const mount: THREE.Group = new THREE.Group();
     bindCollisionIntangible(mount);
     mount.add(accessory);

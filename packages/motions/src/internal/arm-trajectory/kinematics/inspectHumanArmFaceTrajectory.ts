@@ -9,6 +9,7 @@ import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm
 import { prepareHumanArmChart } from "../../arm-placement/prepareHumanArmChart";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { inspectHumanMargin } from "../../prepared-motion-travel/inspectHumanMargin";
 import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 import type {
   IAdmittedHumanArmTrajectory,
@@ -26,7 +27,9 @@ import type { IUncertain as IIInspectionUncertain } from "./i-inspection/IUncert
  * target's analytic speed bounds the residual. Subdivide only when the end
  * errors and that bound leave an interval undecided.
  */
-export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspection {
+export function inspectHumanArmFaceTrajectory(
+  props: IFaceTrajectory,
+): IInspection {
   const { trajectory, rates, ready, recover, contact, target, targetSpeed } = props;
   const { context, x } = trajectory.read;
   const { times } = context;
@@ -66,17 +69,8 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   const radians = Math.PI / 180;
   // The planning chart's own boundary bounds its swing rate.
   const chart = prepareHumanArmChart(setup);
-  const table = chart.table;
   const radius = chart.greatest * radians;
-  const ray = (2 * Math.PI) / table.length;
-  let steepest = 0;
-  for (let i = 0; i < table.length; ++i)
-    steepest = Math.max(
-      steepest,
-      (Math.abs(table[i]! - table[(i + 1) % table.length]!) * radians) / ray,
-    );
-  // For the swing vector r(azimuth) q, |q d(azimuth)| <= |dq|.
-  const swingRate = (radius + steepest) / HUMAN_ARM_CHART_SCALE;
+  const swingRate = chart.swingRate / HUMAN_ARM_CHART_SCALE;
   const resolution = AutoMovieCoreRomTolerance * radians * levers[0]!;
   const tolerance = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
   const misses: number[] = [];
@@ -145,44 +139,21 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
             ? { time: start, metres: left }
             : { time: end, metres: right },
       };
-    const pending: IInterval[] = [{ start, end, left, right }];
+    const found: ReturnType<typeof inspectHumanMargin> = inspectHumanMargin(
+      start,
+      end,
+      (time: number): number =>
+        tolerance - (time === start ? left : time === end ? right : error(time)),
+      (a: number, b: number): number => speed * (b - a),
+      resolution,
+    );
     left = right;
-    while (pending.length !== 0) {
-      const interval = pending.pop()!;
-      const a = interval.start;
-      const b = interval.end;
-      const travel = speed * (b - a);
-      // The smaller of the two endpoint Lipschitz cones bounds the error.
-      if (
-        Math.max(
-          interval.left,
-          interval.right,
-          (interval.left + interval.right + travel) / 2,
-        ) <= tolerance
-      )
-        continue;
-      const time = a + (b - a) / 2;
-      if (a >= time || time >= b) {
-        uncertain = uncertain ?? { time: a };
-        continue;
-      }
-      const metres = error(time);
-      if (metres > tolerance) {
-        if (targetSpeed * Math.min(time - start, end - time) > resolution)
-          misses.push(time);
-        else uncertain = uncertain ?? { time, metres };
-        break;
-      }
-      // An undecided span as short as the rig can resolve cannot certify.
-      if (travel <= resolution) {
-        uncertain = uncertain ?? { time };
-        continue;
-      }
-      pending.push(
-        { start: time, end: b, left: metres, right: interval.right },
-        { start: a, end: time, left: interval.left, right: metres },
-      );
-    }
+    if (found === undefined) continue;
+    const { time } = found;
+    if (found.uncertain) uncertain ??= { time };
+    else if (targetSpeed * Math.min(time - start, end - time) > resolution)
+      misses.push(time);
+    else uncertain ??= { time, metres: tolerance - found.margin };
   }
   return { misses, ...(uncertain === undefined ? {} : { uncertain }) };
 }
@@ -204,13 +175,6 @@ interface IInspection {
   misses: number[];
   uncertain?: IIInspectionUncertain;
   unsupported?: true;
-}
-
-interface IInterval {
-  start: number;
-  end: number;
-  left: number;
-  right: number;
 }
 
 function same(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

@@ -1,7 +1,7 @@
-import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
-import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMoviePlaybackEntry";
-import type { IAutoMovieShotContract } from "../../production/shot/IAutoMovieShotContract";
 import type { IAutoMovieSoundPropagationProfile } from "../../production/delivery/IAutoMovieSoundPropagationProfile";
+import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
+import type { IAutoMovieShotContract } from "../../production/shot/IAutoMovieShotContract";
+import type { IAutoMoviePlaybackEntry } from "../../production/timeline/IAutoMoviePlaybackEntry";
 
 /**
  * Inputs of lowering the sound events a film's played shots realize onto the
@@ -28,7 +28,11 @@ export namespace IAutoMovieLowerFilmSoundEvents {
     /** The film's frames per second; a frame `f` shows the second `f / fps`. */
     fps: number;
 
-    /** The film's nonnegative safe-integer frame count and exclusive end. */
+    /**
+     * The film's nonnegative safe-integer frame count and exclusive end.
+     *
+     * @minimum 0
+     */
     totalFrames: number;
 
     /**

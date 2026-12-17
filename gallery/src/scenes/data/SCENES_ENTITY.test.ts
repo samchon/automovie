@@ -64,7 +64,27 @@ test("entity studies stay intact across the playground address", (): void => {
   }
 });
 
-/** The take response carries a positioned SDK refusal through the worker. */
+test("a supported trouser bend must hold the waist and reach the declared angle", (): void => {
+  const composition = SCENES_ENTITY.find(({ id }) => id === "entity-trouser-bend")!.composition!;
+  const motion = composition.entityMotion!;
+  const law = motion.cloth;
+  assert.ok(law?.name === "AutoMovieMotionGarmentPose.prepare");
+  const take = TakeCompute.take(composition, 12);
+  assert.ok("track" in take);
+  const cut = take.garment;
+  assert.ok(cut?.motion.type === "bend");
+  const check = (request: IPlaygroundComposition.IEntityMotion): void =>
+    checkEntityTake(request, take, BakedTake.decode(BakedTake.encode(take)));
+  check(motion);
+  assert.throws(() => check({ ...motion, cloth: { ...law, bend: law.bend * 2 } }), /cuff angle|knee miter/);
+  const height = Math.max(...cut.start.filter((_, i) => i % 3 === 1));
+  const waist = cut.start.findIndex((y, i) => i % 3 === 1 && y === height && cut.start[i - 1]! > 0);
+  assert.ok(waist > 0);
+  cut.motion = { ...cut.motion, shin: [...cut.motion.shin, (waist - 1) / 3] };
+  assert.throws(() => check(motion), /waist/);
+});
+
+/** The take response carries a positioned SDK refusal. */
 test("a refused stock pose names the placed animal and authored key", (): void => {
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-quadruped-pose");
   const composition = scene?.composition;
@@ -77,7 +97,6 @@ test("a refused stock pose names the placed animal and authored key", (): void =
   const subject = "named-dog";
   const response = structuredClone(TakeCompute.answer({
     kind: "take",
-    id: 37,
     fps: 12,
     composition: {
       ...composition,
@@ -87,9 +106,8 @@ test("a refused stock pose names the placed animal and authored key", (): void =
         laws: [{ ...law, subject, params: { ...law.params, keys: [first, first] } }],
       },
     },
-  }).response);
+  }));
   assert.ok(response.kind === "refusal");
-  assert.equal(response.id, 37);
   assert.equal(response.refusal.performer, subject);
   assert.equal(response.refusal.axis, "keys[1].time");
   assert.equal(response.refusal.value, 0);
@@ -104,16 +122,15 @@ test("a refused stock pose names the placed animal and authored key", (): void =
   }]);
 });
 
-/** Preserve independent route constraints through the take worker. */
+/** Preserve independent route constraints during take computation. */
 test("a malformed road names its car and both authored constraints", (): void => {
   const scene = SCENES_ENTITY.find(({ id }) => id === "entity-vehicle-drift");
   const composition = scene?.composition;
   const motion = composition?.entityMotion;
   const law = motion?.laws[0];
   assert.ok(composition && motion && law?.name === "AutoMovieMotionVehicle.drift");
-  const { response } = TakeCompute.answer({
+  const response = TakeCompute.answer({
     kind: "take",
-    id: 38,
     fps: 12,
     composition: {
       ...composition,
@@ -149,11 +166,10 @@ test("a missing model and subject preserve an independent road take", (): void =
   assert(composition && motion && car && law?.name === "AutoMovieMotionVehicle.drift");
   const broken = "missing-producer-prop";
   const absent = "absent-car";
-  const original = TakeCompute.answer({ kind: "take", id: 40, fps: 12, composition }).response;
+  const original = TakeCompute.answer({ kind: "take", fps: 12, composition });
   assert(original.kind === "take");
   const request: IComputeTakeRequest = {
     kind: "take",
-    id: 41,
     fps: 12,
     composition: {
       ...composition,
@@ -161,8 +177,8 @@ test("a missing model and subject preserve an independent road take", (): void =
       entityMotion: { ...motion, laws: [law, { ...law, subject: broken }, { ...law, subject: absent }] },
     },
   };
-  const strict = TakeCompute.answer(request).response;
-  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  const strict = TakeCompute.answer(request);
+  const preview = TakeCompute.answer({ ...request, preview: true });
   assert(strict.kind === "refusal" && strict.value === null);
   assert(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);
@@ -173,7 +189,6 @@ test("a missing model and subject preserve an independent road take", (): void =
   assert.deepEqual(preview.value.props, [car.subject]);
   assert.deepEqual(SceneTrack.sample(preview.value.track, 1)[0], SceneTrack.sample(original.take.track, 1)[0]);
   assert.deepEqual(preview.value.timeline, original.take.timeline);
-  assert.deepEqual(transfer, [preview.value.track.values.buffer]);
 });
 
 /** Authoring still draws the certified first flight leg and reports its stop. */
@@ -183,7 +198,6 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
   assert(composition && law?.name === "AutoMovieMotionAircraft.flight");
   const request: IComputeTakeRequest = {
     kind: "take",
-    id: 39,
     fps: 12,
     composition: {
       ...composition,
@@ -207,8 +221,8 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
       },
     },
   };
-  const strict = TakeCompute.answer(request).response;
-  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  const strict = TakeCompute.answer(request);
+  const preview = TakeCompute.answer({ ...request, preview: true });
   assert(strict.kind === "refusal" && strict.value === null);
   assert(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);
@@ -218,7 +232,6 @@ test("a refused aircraft course plays its reachable prefix only in preview", ():
   const track = preview.value.track;
   assert.equal(SceneTrack.sample(track, 1)[0]![0]!.position.z, 4);
   assert.equal(SceneTrack.sample(track, 2.5)[0]![0]!.position.z, 8);
-  assert.deepEqual(transfer, [track.values.buffer]);
 });
 
 test("a position beyond the track's storage range trims the displayed take", (): void => {
@@ -228,7 +241,6 @@ test("a position beyond the track's storage range trims the displayed take", ():
   const startZ = 2_147_483;
   const request: IComputeTakeRequest = {
     kind: "take",
-    id: 42,
     fps: 12,
     composition: {
       ...composition,
@@ -249,8 +261,8 @@ test("a position beyond the track's storage range trims the displayed take", ():
       },
     },
   };
-  const strict = TakeCompute.answer(request).response;
-  const { response: preview, transfer } = TakeCompute.answer({ ...request, preview: true });
+  const strict = TakeCompute.answer(request);
+  const preview = TakeCompute.answer({ ...request, preview: true });
   assert(strict.kind === "refusal" && strict.value === null);
   assert(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);
@@ -265,7 +277,6 @@ test("a position beyond the track's storage range trims the displayed take", ():
   assert.equal(track.duration, duration);
   assert.equal(track.frames, 2);
   assert.equal(SceneTrack.sample(track, duration)[0]?.[0]?.position.z, startZ + 0.333);
-  assert.deepEqual(transfer, [track.values.buffer]);
 });
 
 /** A wake follows its own hull even when the pool precedes that hull in the packed track. */
@@ -288,7 +299,6 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
   assert.ok(composition?.objects);
   const request: IComputeTakeRequest = {
     kind: "take",
-    id: 43,
     fps: 12,
     composition: {
       ...composition,
@@ -297,8 +307,8 @@ test("removing the yoke preserves the ox stride in a preview and refuses the car
         : object),
     },
   };
-  const strict: ITakeResponse = TakeCompute.answer(request).response;
-  const preview: ITakeResponse = TakeCompute.answer({ ...request, preview: true }).response;
+  const strict: ITakeResponse = TakeCompute.answer(request);
+  const preview: ITakeResponse = TakeCompute.answer({ ...request, preview: true });
   assert.ok(strict.kind === "refusal" && strict.value === null);
   assert.ok(preview.kind === "refusal" && preview.value !== null);
   assert.deepEqual(preview.refusal, strict.refusal);

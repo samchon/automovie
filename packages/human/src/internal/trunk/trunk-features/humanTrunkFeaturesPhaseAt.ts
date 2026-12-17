@@ -1,6 +1,7 @@
 import { AutoMovieCoreSplineCurve } from "@automovie/core";
 import type { IAutoMovieHumanTrunkQuadrant } from "@automovie/interface";
 
+import { HUMAN_TRUNK_GUIDES_KNOT } from "../trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
 import { HUMAN_TRUNK_QUADRANT_ORDER } from "../trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
 import { humanTrunkQuadrantPhase } from "../trunk-quadrant/humanTrunkQuadrantPhase";
 
@@ -18,7 +19,9 @@ export function humanTrunkFeaturesPhaseAt(
   side: IAutoMovieHumanTrunkQuadrant.Side,
   z: number,
 ): number {
-  const widest: number = humanTrunkQuadrantPhase(70);
+  const widest: number = humanTrunkQuadrantPhase(
+    HUMAN_TRUNK_GUIDES_KNOT.midAxillary,
+  );
   let lo: number = side === "front" ? 0 : widest;
   let hi: number = side === "front" ? widest : Math.PI;
 

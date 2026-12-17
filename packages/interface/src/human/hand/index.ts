@@ -1,6 +1,5 @@
 export type * from "./IAutoMovieHumanAnatomicalChainFinger";
 export type * from "./IAutoMovieHumanArmHandControls";
-export type * from "./IAutoMovieHumanF1Nails";
 export type * from "./IAutoMovieHumanHandClear";
 export type * from "./IAutoMovieHumanHandDigit";
 export type * from "./IAutoMovieHumanHandDigitDepthKnot";

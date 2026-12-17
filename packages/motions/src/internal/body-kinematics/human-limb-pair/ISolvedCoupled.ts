@@ -28,5 +28,7 @@ export interface ISolvedCoupled {
    * Parameter assess: The caller's observation of the returned pair.
    * Returns: The pair fitted.
    */
-  finish(assess?: HumanLimbPairAssessment): IAutoMovieResult<IHumanLimbPairFitted, IAutoMovieMotionError, null>;
+  finish(
+    assess?: HumanLimbPairAssessment,
+  ): IAutoMovieResult<IHumanLimbPairFitted, IAutoMovieMotionError, null>;
 }

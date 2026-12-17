@@ -99,7 +99,8 @@ export function createTrackedPath(
       UP,
       direction,
     );
-    lateral = AutoMovieCoreVector3.length(transverse) > 1e-9 ? transverse : { x: 1, y: 0, z: 0 };
+    lateral =
+      AutoMovieCoreVector3.length(transverse) > 1e-9 ? transverse : { x: 1, y: 0, z: 0 };
   }
   const prepared = AutoMovieCoreSweep.frameSweepSpine({
     points,
@@ -187,7 +188,12 @@ export function createTrackedPath(
   });
   return { ...prepared, value };
 
-  function refuse(axis: string, value: unknown, reason: string, fix: string): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype: "trackedPath",

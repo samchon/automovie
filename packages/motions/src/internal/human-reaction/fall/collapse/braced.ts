@@ -1,29 +1,25 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanJoints,
+  IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanPose,
-} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { BRACE } from "./BRACE";
 import type { CollapseInstant } from "./CollapseInstant";
 
 /**
  * A protective body's arms: raised toward the floor from the legs' giving
  * way, fullest as the hands reach it, back on the transition's arms as the
- * body is down.
+ * body is down: the additive pose to bind on the action clock.
  */
 export function braced(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
   phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
   direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "inPlace">,
   side: AutoMovieHumanSide,
   size: number,
-): ReturnType<typeof AutoMovieMotionHumanPose.add<CollapseInstant>> {
+): IAutoMovieMotionHumanPartAdd<CollapseInstant>["props"] {
   const angles: IAutoMovieMotionHumanJoints.Angles = {};
   for (const arm of ["left", "right"] as const) {
     if (direction === "sideways" && arm !== side) continue;
@@ -33,12 +29,11 @@ export function braced(
         : [BRACE.ahead * size, 0, 0];
     angles[`${arm}LowerArm` as const] = [BRACE.elbow * size, 0, 0];
   }
-  return AutoMovieMotionHumanPose.add(context, {
-    phases,
+  return {
     start: "sag",
     end: "down",
     rise: phases.time("hands") - phases.time("sag"),
     fall: phases.time("down") - phases.time("hands"),
     angles,
-  });
+  };
 }

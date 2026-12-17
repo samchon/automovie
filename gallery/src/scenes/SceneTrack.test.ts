@@ -218,6 +218,98 @@ function turningArm(): ITake {
 }
 
 describe("articulated playback", () => {
+  test("a 12 Hz carry follows the turning hand only between closure and release", (): void => {
+    const take: ITake = turningArm();
+    const dt: number = 1 / 12;
+    const q: number = 23170;
+    const left = { x: 0.6, y: 0, z: 0 };
+    const top = { x: 0, y: 0.6, z: 0 };
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    const turned = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
+    take.duration = 3 * dt;
+    take.track = {
+      figures: take.figures, orders: take.track.orders, fps: 12, frames: 4,
+      duration: take.duration,
+      // The hand turns through 90 degrees between keys 1 and 2. Before
+      // closure the prop waits on the table. It flies right after release.
+      values: Int16Array.from([
+        0, 500, 0, 0, 0, q, q, 0, 0, 0, 0, 0, q, q, 0, 300, 0, 0, 0, q, q,
+        600, 0, 0, 0, 0, 0, 32767,
+        500, 0, 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 32767, 300, 0, 0, 0, 0, 0, 32767,
+        600, 0, 0, 0, 0, 0, 32767,
+        0, 500, 0, 0, 0, q, q, 0, 0, 0, 0, 0, q, q, 0, 300, 0, 0, 0, q, q,
+        0, 600, 0, 0, 0, q, q,
+        500, 0, 0, 0, 0, 0, 32767, 0, 0, 0, 0, 0, 0, 32767, 300, 0, 0, 0, 0, 0, 32767,
+        400, 600, 0, 0, 0, q, q,
+      ]),
+    };
+    const chord = SceneTrack.sample(take.track, 1.5 * dt)[1]![0]!.position;
+    assert.ok(0.6 - Math.hypot(chord.x, chord.y) > 0.17);
+    take.track.attachments = [{
+      group: 1, figure: 0, bone: "hand", start: dt, end: 2 * dt,
+      local: { position: { x: 0.1, y: 0, z: 0 }, rotation: identity },
+      closed: { position: left, rotation: identity },
+      released: { position: top, rotation: turned },
+    }];
+    for (const track of [take.track, BakedTake.decode(BakedTake.encode(take)).track]) {
+      const reader = SceneTrack.prepare(track);
+      // The diagonal support of the prop's arc exceeds both stored ends
+      // and the hand arc. Include the independent flight endpoint below.
+      let support: number = 0;
+      reader.sweep(({ x, y }, padding) => {
+        support = Math.max(support, (x + y + 2 * padding) / Math.SQRT2);
+      });
+      assert.ok(support >= 0.6);
+      for (const k of [1.5, 2.5, 0.5, 1.25, 1.75, 1.5]) {
+        const groups = reader.sample(k * dt);
+        const prop = groups[1]![0]!;
+        assert.deepEqual(SceneTrack.sample(track, k * dt)[1]![0], prop);
+        if (k < 1) assert.deepEqual(prop.position, left);
+        else if (k > 2) {
+          assert.equal(prop.position.y, top.y);
+          assert.equal(prop.position.x, 0.2);
+        } else {
+          const hand = groups[0]![0]!;
+          const angle: number = (k - 1) * Math.PI / 2;
+          // Identical quantized components give exactly a quarter turn.
+          // Only binary64 operations separate this oracle and the decoder.
+          assert.ok(Math.abs(prop.position.x - hand.position.x - 0.1 * Math.cos(angle)) < 32 * Number.EPSILON);
+          assert.ok(Math.abs(prop.position.y - hand.position.y - 0.1 * Math.sin(angle)) < 32 * Number.EPSILON);
+          assert.deepEqual(prop.rotation, hand.rotation);
+        }
+      }
+    }
+  });
+
+  test("a reflected hand carries a changing offset only inside a partial frame", () => {
+    const take = turningArm();
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    const frame = (z: number) => ({ position: { x: 0, y: 0, z }, rotation: identity });
+    // A fixed displayed hand 300 mm along +X lies along world +Z.
+    // Its +90 degree display turn about Z is a -90 degree turn about X.
+    const q: number = 23170;
+    const track: SceneTrack.ITrack = {
+      figures: take.figures, orders: [["hand"], ["frame"]], fps: 12, frames: 2,
+      values: Int16Array.from([
+        300, 0, 0, 0, 0, q, q, 0, 0, 0, 0, 0, 0, 32767,
+        300, 0, 0, 0, 0, q, q, 0, 0, 600, 0, 0, 0, 32767,
+      ]),
+      attachments: [{
+        group: 1, figure: 0, bone: "hand", reflected: true,
+        start: 1 / 48, end: 3 / 48,
+        local: frame(0.1), final: frame(0.3),
+        closed: { position: { x: 0, y: 0.1, z: 0.3 }, rotation: identity },
+        released: { position: { x: 0, y: 0.3, z: 0.3 }, rotation: identity },
+      }],
+    };
+    const reader = SceneTrack.prepare(track);
+    for (const [at, y, z] of [[4, 0.2, 0.3], [7, 0.15, 0.45], [1, 0.05, 0.15], [2, 0.1, 0.3]] as const) {
+      const prop = reader.sample(at / 96)[1]![0]!;
+      // Reflection and two normalized binary64 quaternion products.
+      assert.ok(Math.hypot(prop.position.x, prop.position.y - y, prop.position.z - z) < 32 * Number.EPSILON);
+      if (at === 4) assert.equal(prop.rotation.x, -prop.rotation.w);
+    }
+  });
   test("visits world points in metres while reads keep the selected pose", (): void => {
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(turningArm().track);
     const held: SceneTrack.ITransform = decode(reader, 0.375);

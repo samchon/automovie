@@ -8,7 +8,9 @@ import { inverse, multiply } from "../rotation/quaternion";
 import type { PhysicalSupportFitAngle } from "./PhysicalSupportFitAngle";
 
 /** Prepare one joint's angle between two pose records. */
-export function preparePhysicalSupportFitAngle(joint: IAutoMoviePhysicalJoint): PhysicalSupportFitAngle {
+export function preparePhysicalSupportFitAngle(
+  joint: IAutoMoviePhysicalJoint,
+): PhysicalSupportFitAngle {
   const relative = preparePhysicalJointRelativeRotation(joint);
   return (
     first: Readonly<Record<string, IAutoMovieRigidTransform>>,

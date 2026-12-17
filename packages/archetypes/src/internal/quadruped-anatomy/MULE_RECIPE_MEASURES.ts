@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /**

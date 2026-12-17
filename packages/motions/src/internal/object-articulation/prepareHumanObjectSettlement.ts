@@ -24,7 +24,9 @@ export function prepareHumanObjectSettlement(
 ): IAutoMovieResult<() => void, IAutoMovieMotionError> {
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
-  const settled: IHumanObjectSettlement[] = self.props.map((state): IHumanObjectSettlement => {
+  const settled: IHumanObjectSettlement[] = self.props.map((
+    state,
+  ): IHumanObjectSettlement => {
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
     const all: readonly IHumanObjectWriter[] = state.writers(
       (error): void => {
@@ -158,7 +160,8 @@ export function prepareHumanObjectSettlement(
           (warning: IAutoMovieArchetypeError): IAutoMovieMotionError =>
             locateHumanObjectFinding(warning, time, prop.frame.position),
         );
-        if (!result.success) return { time, errors: result.errors, warnings: located };
+        if (!result.success)
+          return { time, errors: result.errors, warnings: located };
         notices.push(...located);
       }
     }

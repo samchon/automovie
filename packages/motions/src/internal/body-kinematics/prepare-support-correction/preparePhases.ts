@@ -75,7 +75,9 @@ export function preparePhases(
                   ((coordinates[phase]! >> BigInt(index)) & 1n) === 1n,
               )
               .map(
-                ({ variable }: IMovable): IAutoMovieMotionHumanJacobian.IVariable =>
+                (
+                  { variable }: IMovable,
+                ): IAutoMovieMotionHumanJacobian.IVariable =>
                   variable,
               ),
           });

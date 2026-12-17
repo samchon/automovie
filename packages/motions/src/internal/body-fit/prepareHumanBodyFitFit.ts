@@ -49,6 +49,7 @@ import {
 import {
   normalizeBalance,
 } from "./prepare-human-body-fit-fit/normalizeBalance";
+import { trialCoordinate } from "./prepare-human-body-fit-fit/trialCoordinate";
 import { prepareHumanBodyFitFloorRows } from "./prepareHumanBodyFitFloorRows";
 import { prepareHumanBodyFitMerit } from "./prepareHumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
@@ -64,8 +65,8 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
 
 /**
  * The fit and what it misses by.
- * Parameter fixed: The body, the variables solved and whether its deep folds are
- * kept apart.
+ * Parameter fixed: The body, the variables solved, whether its deep folds are
+ * kept apart and any further pairs of its own segments an action keeps apart.
  * Parameter exterior: Additional exterior contacts, if any.
  * Parameter mode: Allow a feasibility descent for simultaneous hand supports.
  * Returns: The reader, at the rest of the fit, of the fitted posture, its
@@ -73,19 +74,25 @@ import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVaria
  * ended.
  */
 export function prepareHumanBodyFitFit(
-  fixed: Pick<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed>,
+  fixed: Pick<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed> & {
+    pairs?: readonly IHumanFitPairsPair[];
+  },
   exterior?: IHumanBodyFitExterior,
   mode: "nearest" | "support" = "nearest",
 ): (
   props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
-  balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
+  balancePoints?: (
+    bones: IAutoMovieResolvedBones,
+  ) => readonly IAutoMovieVector3[],
   opening?: IHumanSupportOpening,
 ) => IAutoMovieMotionHumanBodyFitTypes.IResult {
   const { body }: typeof fixed = fixed;
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
     fixed.variables ?? HUMAN_FIT_VARIABLES_BODY;
-  const pairs: IHumanFitPairsPair[] =
-    fixed.self === false ? [] : HumanFitPairs(body);
+  const pairs: IHumanFitPairsPair[] = [
+    ...(fixed.self === false ? [] : HumanFitPairs(body)),
+    ...(fixed.pairs ?? []),
+  ];
   const n: number = variables.length;
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(variables);
@@ -159,7 +166,9 @@ export function prepareHumanBodyFitFit(
   }
   return (
     props: Omit<IAutoMovieMotionHumanBodyFitTypes.IProps, Fixed | "exterior" | "bearing"> & { bearing?: readonly HumanFloorBearing[] },
-    balancePoints?: (bones: IAutoMovieResolvedBones) => readonly IAutoMovieVector3[],
+    balancePoints?: (
+      bones: IAutoMovieResolvedBones,
+    ) => readonly IAutoMovieVector3[],
     opening?: IHumanSupportOpening,
   ): IAutoMovieMotionHumanBodyFitTypes.IResult => {
     const { posture }: typeof props = props;
@@ -197,7 +206,9 @@ export function prepareHumanBodyFitFit(
     const activePairs: readonly IHumanFitPairsPair[] = hasSelfContact
       ? pairs.filter(
           (pair: IHumanFitPairsPair): boolean =>
-            !targets.some((t: IAutoMovieMotionHumanBodyFitTypes.ITarget): boolean => {
+            !targets.some((
+              t: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+            ): boolean => {
               if (t.on === undefined) return false;
               const distal: string | undefined =
                 t.bone === "leftFoot"
@@ -222,7 +233,9 @@ export function prepareHumanBodyFitFit(
       activePairs.length === pairs.length
         ? pairRows
         : activePairs.map(
-            (pair: IHumanFitPairsPair): ReturnType<typeof prepareHumanFitPairRow> =>
+            (
+              pair: IHumanFitPairsPair,
+            ): ReturnType<typeof prepareHumanFitPairRow> =>
               pairRows[pairs.indexOf(pair)]!,
           );
     const merit: IHumanBodyFitMeritMerit = opening?.merit ?? prepareHumanBodyFitMerit({
@@ -367,7 +380,8 @@ export function prepareHumanBodyFitFit(
           );
 
     if (floorSimultaneous && initial !== undefined && admitted === undefined) {
-      admitted = support?.(merit, key, stepRows, targets, initial, activeLimits);
+      admitted =
+        support?.(merit, key, stepRows, targets, initial, activeLimits);
       if (admitted === undefined && activeMask !== undefined)
         admitted = support?.(merit, key, stepRows, targets, initial, limits);
     }
@@ -389,7 +403,10 @@ export function prepareHumanBodyFitFit(
     }
 
     const previous: IHumanQuadraticPreparationOwner = {};
-    function linearise(x: Float64Array, e: IEvaluation): ILinearisation["atPrice"] {
+    function linearise(
+      x: Float64Array,
+      e: IEvaluation,
+    ): ILinearisation["atPrice"] {
       // SciPy e29dcb65, optimize/_lsq/lsq_linear.py, lsq_linear. Test the
       // unconstrained minimum first. At the preferred pose the pull is
       // zero. Nonnegative penalties cannot improve on zero violation.
@@ -496,7 +513,9 @@ export function prepareHumanBodyFitFit(
           p: curvature,
           q,
           rows: rows.map(
-            (row: IAutoMovieMotionHumanQuadraticProgram.IRow): IAutoMovieMotionHumanQuadraticProgram.IRow =>
+            (
+              row: IAutoMovieMotionHumanQuadraticProgram.IRow,
+            ): IAutoMovieMotionHumanQuadraticProgram.IRow =>
               row.weight === undefined
                 ? row
                 : {
@@ -527,7 +546,9 @@ export function prepareHumanBodyFitFit(
 
             // The quadratic omits the pull's value at the iterate.
             return {
-              trial: moved(x, solved),
+              trial: Float64Array.from(x, (v: number, i: number): number =>
+                trialCoordinate(variables[i]!, key[i]!, seed[i]!, v + solved[i]! * units[i]!),
+              ),
               merit: e.objective + value(solved),
               failed: false,
             };
@@ -626,7 +647,9 @@ export function prepareHumanBodyFitFit(
         closest = pair;
     }
     const feasible: boolean =
-    recovered !== undefined || (exteriorClear && merit.holds(solved.evaluation.misses));
+    recovered !== undefined ||
+      (exteriorClear &&
+      merit.holds(solved.evaluation.misses));
     return {
     posture: r.written,
     ...(bearing.length === 0 ? {} : {

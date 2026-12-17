@@ -8,6 +8,7 @@ import type {
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
   IAutoMovieCapturePlanRequest,
+  IAutoMovieCaptureRecord,
   IAutoMovieCaptureRequestEntry,
   IAutoMovieCaptureRequestSource,
   IAutoMovieCaptureSubject,
@@ -32,6 +33,7 @@ import { planCaptureReviewFrames } from "../internal/capture-host/planCaptureRev
 import { planCaptureVideoFrames } from "../internal/capture-host/planCaptureVideoFrames";
 import { planRenderCapture } from "../internal/capture-host/planRenderCapture";
 import { readCaptureArguments } from "../internal/capture-host/readCaptureArguments";
+import { readCapturePart } from "../internal/capture-host/readCapturePart";
 import { resolveCaptureCue } from "../internal/capture-host/resolveCaptureCue";
 import { run as runInternal } from "../internal/capture-host/run";
 import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo";
@@ -59,6 +61,22 @@ export namespace AutoMovieRenderCapture {
     >
   > {
     return compareRoundsInternal(props);
+  }
+
+  /**
+   * Read one part's inputs, findings and coverage from either original record.
+   *
+   * @param record Original complete capture or its admitted comparison rows.
+   * @param name Exact earlier or current cell name from the comparison entry.
+   * @param path Stable part path in the source inspection scope.
+   * @returns The borrowed evidence, or null for missing, failed or ambiguous cells.
+   */
+  export function inspectPart(
+    record: IAutoMovieCaptureRecord.IComparison,
+    name: string,
+    path: string,
+  ): IAutoMovieCaptureComparison.IDetail | null {
+    return readCapturePart(record, name, path);
   }
 
   /**

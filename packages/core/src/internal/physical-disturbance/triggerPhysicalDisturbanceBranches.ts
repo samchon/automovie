@@ -1,9 +1,9 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalDisturbanceForm } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceForm";
 import type { AutoMovieCorePhysicalDisturbancePlacement } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbancePlacement";
 import type { AutoMovieCorePhysicalDisturbanceResponse } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceResponse";
 import type { AutoMovieCorePhysicalIcpPlanner } from "../../physics/solver/AutoMovieCorePhysicalIcpPlanner";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { physicalPushRecoveryFall } from "../physical-push-recovery/physicalPushRecoveryFall";
 import { toPhysicalSupportSpanContactsLocal } from "../physical-support/toPhysicalSupportSpanContactsLocal";
 import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
@@ -138,7 +138,9 @@ export function triggerPhysicalDisturbanceBranches(
     });
   const holding: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = planarPolygonHull(
     swing.polygon.map(
-      (v: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
+      (
+        v: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      ): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
         toPhysicalSupportSpanContactsLocal(
           addPhysicalDisturbanceForm(trial.xi, facing(v), -1),
         ),

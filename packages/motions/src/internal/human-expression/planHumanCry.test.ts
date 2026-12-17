@@ -11,6 +11,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
+import { RELEASE_CUTS } from "./RELEASE_CUTS";
 import { planHumanCry } from "./planHumanCry";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
@@ -49,6 +50,7 @@ describe("planHumanCry", () => {
     assert.deepEqual(plan.interrupts.any?.map(({ window }) => window), [
       { start: "release", end: 1 },
     ]);
+    assert.equal(plan.interrupts, RELEASE_CUTS, "the shared table itself is published");
   });
 
   test("refuses a right hand occupied at entry", async () => {

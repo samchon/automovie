@@ -82,7 +82,8 @@ export function prepareChange(
       // A relative velocity on the cone's axis names no leg; within the rounding of the inputs the right leg is taken, so a pair met head-on or in file passes the same way however the scene is placed.
       const cross: number = rx * sz - rz * sx;
       const left: boolean =
-        Math.abs(cross) > STEER_AUTO_MOVIE_CROWD_GEOMETRY_TIE * Math.sqrt(distance2 * s2) && cross > 0;
+        Math.abs(cross) > STEER_AUTO_MOVIE_CROWD_GEOMETRY_TIE * Math.sqrt(distance2 * s2) &&
+          cross > 0;
       const dx: number = left
         ? (rx * leg - rz * R) / distance2
         : -(rx * leg + rz * R) / distance2;

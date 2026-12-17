@@ -33,7 +33,9 @@ export function buildQuadrupedStridePlan(
   initial: IQuadrupedStridePlanStride,
   moved: readonly IQuadrupedStridePlanMoved[] = [],
 ): AutoMovieArchetype.IAdmission<IQuadrupedStridePlanPlan> {
-  const step: number = (clock.movingEnd - clock.start) / QUADRUPED_STRIDE_PLAN_STEPS;
+  const step: number = (clock.movingEnd -
+    clock.start) /
+    QUADRUPED_STRIDE_PLAN_STEPS;
   const warnings: IAutoMovieArchetypeError[] = [];
   const first: IQuadrupedStridePlanStride = decide(
     clock.at(clock.start),

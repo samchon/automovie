@@ -7,7 +7,9 @@ import type {
 /**
  * The rotation that turns +Y onto a unit direction.
  */
-export function wallRunHumanWallRunUpTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
+export function wallRunHumanWallRunUpTo(
+  normal: IAutoMovieVector3,
+): IAutoMovieQuaternion {
   const axis: IAutoMovieVector3 = { x: normal.z, y: 0, z: -normal.x };
   const length: number = AutoMovieCoreVector3.length(axis);
   if (length === 0)

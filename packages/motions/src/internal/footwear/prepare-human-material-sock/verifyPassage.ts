@@ -68,13 +68,21 @@ export function verifyPassage(
     back: IAutoMovieVector3,
     solids: readonly ISockObservedSolid[],
   ): string | undefined {
-    if (time === opening && (vector.length(front) > AutoMovieCoreFilmTolerance.SITE || back.z >= first))
+    if (
+      time === opening &&
+      (vector.length(front) > AutoMovieCoreFilmTolerance.SITE ||
+      back.z >= first)
+    )
       return "the displayed toe must reach the cuff before the heel";
     for (const [index, probe] of probes.entries()) {
       if (probe.part === "shin") continue;
       if (time === ready && solids[index]!.bounds.max.z >= first)
         return "align the whole foot outside the cuff at ready";
-      if (time >= clear && (solids[index]!.bounds.min.z <= last || back.z <= last))
+      if (
+        time >= clear &&
+        (solids[index]!.bounds.min.z <= last ||
+        back.z <= last)
+      )
         return "the displayed heel and toe must lie fully past the cuff at clear";
     }
     return undefined;
@@ -91,7 +99,8 @@ export function verifyPassage(
     const sample: ISockSample = samples[index]!;
     const next: number = observe(sample.time);
     const times: number[] = [(previous.time + sample.time) / 2];
-    if (previous.time < approach && approach < sample.time) times.push(approach);
+    if (previous.time < approach && approach < sample.time)
+      times.push(approach);
     const between: number[] = times.map(observe);
     intervals.push({
       before: previous,
@@ -135,7 +144,8 @@ export function verifyPassage(
   for (const [order, { after, read, fresh }] of intervals.entries()) {
     for (const observation of fresh) {
       const { time, broken }: ISockObservation = observed[observation]!;
-      if (broken !== undefined) return refuse("opening", offset + time, broken, offset + time);
+      if (broken !== undefined)
+        return refuse("opening", offset + time, broken, offset + time);
     }
     for (const screen of screens[order]!) {
       const clearance: ReturnType<typeof readSockFaceClearance> =
@@ -159,7 +169,10 @@ export function verifyPassage(
     );
     // The cuff closes the shell for the membership test. A rearward ray
     // crosses that cap alone. A forward hit verifies the closed toe end.
-    for (const point of [next.front, next.back, ...next.solids.flatMap(({ pose }, index): IAutoMovieVector3[] =>
+    for (const point of [next.front, next.back, ...next.solids.flatMap((
+      { pose },
+      index,
+    ): IAutoMovieVector3[] =>
       probes[index]!.part === "shin"
         ? []
         : [AutoMovieCoreRigidTransform.preparePoint(pose)(probes[index]!.interior)])]) {

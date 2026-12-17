@@ -56,7 +56,11 @@ export namespace AutoMovieArchetypeRide {
     /** The strap's radius, metres. */
     radius: number;
 
-    /** The points the line runs through, in order; at least two. */
+    /**
+     * The points the line runs through, in order; at least two.
+     *
+     * @minItems 2
+     */
     points: readonly ILinePoint[];
   }
 

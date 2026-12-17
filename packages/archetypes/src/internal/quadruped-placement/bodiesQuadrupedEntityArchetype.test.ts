@@ -37,6 +37,14 @@ function bodiesOf<Affordance extends string, Dimension extends string>(
 }
 
 describe("bodiesQuadrupedEntityArchetype", (): void => {
+  test("an unweighted accessory cannot acquire an inherited mass", (): void => {
+    const animal = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
+    const source = animal.parts.find((part) => part.geometry.type === "primitive")!;
+    const expected = bodiesOf(animal).map((link) => link.body.mass);
+    animal.parts.push({ ...source, id: "constructor" });
+    assert.deepEqual(bodiesOf(animal).map((link) => link.body.mass), expected);
+  });
+
   const horse = requireArchetypeFixture(AutoMovieArchetypeHorse.create({}, 1));
   const bodies: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = bodiesOf(horse);
 

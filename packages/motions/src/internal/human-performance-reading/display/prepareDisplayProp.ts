@@ -48,6 +48,7 @@ export function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
         demand.travel || needsTravel ? travelAt(time) : undefined;
       const sites: ISiteSample[] = [];
       const pending: number[] = [];
+      let diagnostics: readonly IAutoMovieArchetypeError[] | undefined;
       for (const index of requested) {
         const site: ISiteSample | undefined = demand.sites[index]!.early(
           time,
@@ -55,9 +56,12 @@ export function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
           travel,
         );
         if (site === undefined) pending.push(index);
-        else sites[index] = site;
+        else {
+          sites[index] = site;
+          // All selected sites read the same articulation. Publish its findings once.
+          diagnostics ??= site.diagnostics;
+        }
       }
-      let diagnostics: readonly IAutoMovieArchetypeError[] | undefined;
       if (pending.length > 0) {
         const posed = prop.poseAt?.(time, travel ?? {}) ??
           (travel === undefined ? undefined : prop.articulate?.(travel));

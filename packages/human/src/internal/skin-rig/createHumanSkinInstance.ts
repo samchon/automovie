@@ -42,6 +42,7 @@ import type {
 import { humanResultFailure } from "../result/humanResultFailure";
 import { readPreparedMeshBuffers } from "./archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
+import { supportsHumanJawChannel } from "./supportsHumanJawChannel";
 
 /**
  * Create an independent mutable pose instance backed by an immutable prepared
@@ -233,7 +234,8 @@ export function createHumanSkinInstance(
             morphs[index] = value;
           },
         );
-        if (placement) placement.project(cachedBones, out, driven, cachedPlaced.helpers, morphs);
+        if (placement)
+          placement.project(cachedBones, out, driven, cachedPlaced.helpers, morphs);
         else skin!(cachedBones, out, morphs, cachedPlaced.helpers);
       },
     };
@@ -295,7 +297,8 @@ export function createHumanSkinInstance(
     for (const [name, value] of resolvedWeights) {
       const idx: number | undefined = targetIndexByName.get(name);
       if (idx === undefined || drivenTargetNames.has(name)) continue;
-      if (body && cachedMorphs === cachedDriven) cachedMorphs = cachedDriven.slice();
+      if (body && cachedMorphs === cachedDriven)
+        cachedMorphs = cachedDriven.slice();
       cachedMorphs[idx] = value;
     }
     morphRevision = poseRevision;
@@ -335,10 +338,22 @@ export function createHumanSkinInstance(
 
   function validateExpressions(
     weights: Readonly<Record<string, number>>,
+    pose: IAutoMoviePose,
   ): string | null {
+    let active: boolean = false;
     for (const [name, value] of Object.entries(weights)) {
       if (!Number.isFinite(value))
         return `expression weight "${name}" is not finite`;
+      if (value !== 0 && !supportsHumanJawChannel(prepared.jaw, name))
+        return `expression weight "${name}" requires registered jaw guidance`;
+      if (value !== 0 && prepared.jaw.type !== "chord" &&
+          (name === "jawLeft" ||
+            name === "jawRight" ||
+            name === "jawForward" ||
+            name === "jawOpen")) {
+        if (active) return "No registered combined jaw trajectory";
+        active = true;
+      }
       if (
         !AutoMovieCoreArkitChannels.has(name as AutoMovieArkitChannel) &&
         !targetIndexByName.has(name)
@@ -347,6 +362,9 @@ export function createHumanSkinInstance(
       if (drivenTargetNames.has(name))
         return `target "${name}" is pose-driven and cannot be overridden as an expression`;
     }
+    if (active && pose.joints.some((joint: IAutoMovieJointPose): boolean =>
+      joint.bone === "jaw" && Boolean(joint.flexion || joint.abduction || joint.twist)))
+      return "No registered combined jaw trajectory";
     return null;
   }
 
@@ -384,7 +402,10 @@ export function createHumanSkinInstance(
     const helperError: string | null = validateHelperAdmission(nextPose);
     if (helperError !== null)
       return refuseUpdate(helperError, "$input.pose.helpers", nextPose.helpers, "helper poses admitted by the prepared skeleton");
-    const exprError: string | null = validateExpressions(nextExpressions);
+    const exprError: string | null = validateExpressions(
+      nextExpressions,
+      nextPose,
+    );
     if (exprError !== null)
       return refuseUpdate(exprError, "$input.expressionWeights", nextExpressions, "admitted expression weights");
     // The patch merge and snapshot reader already own the weight record.
@@ -679,7 +700,10 @@ function validatePoseAdmission(
   return null;
 }
 
-function mulQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {
+function mulQuat(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
   return {
     x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
     y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,

@@ -83,7 +83,11 @@ export namespace IAutoMovieCompileAttach {
     /** Shot-local second the coupling begins. */
     start: number;
 
-    /** Length of the coupling in seconds; must be finite and positive. */
+    /**
+     * Length of the coupling in seconds; must be finite and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     duration: number;
 
     /** The shot's length in seconds, which the clip's duration spans. */

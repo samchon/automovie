@@ -2,7 +2,12 @@ import { addPositiveMotionTransferRoot } from "./addPositiveMotionTransferRoot";
 import { solveMotionTransferResolvent } from "./solveMotionTransferResolvent";
 
 //! Calculate all roots of the monic quartic equation: x^4 + a*x^3 + b*x^2 + c*x + d = 0
-export function solveMotionTransferQuartic(a: number, b: number, c: number, d: number): number[] {
+export function solveMotionTransferQuartic(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+): number[] {
   const roots: number[] = [];
 
   if (Math.abs(d) < Number.EPSILON) {

@@ -39,7 +39,9 @@ export function leg(
           local: AutoMovieCoreRigidTransform.prepareLocalPoint(frame),
           inverse: AutoMovieCoreQuaternion.inverse(frame.rotation),
         };
-  const goals: readonly IHumanLimbKey[] = keys.map((key: IKey): IHumanLimbKey => {
+  const goals: readonly IHumanLimbKey[] = keys.map((
+    key: IKey,
+  ): IHumanLimbKey => {
     const { leftLeg, rightLeg } = key.posture.limbs;
     const goal: IAutoMovieHumanLimbGoal = (left ? leftLeg : rightLeg)!;
     const rotation: IAutoMovieRigidTransform["rotation"] = goal.rotation!;

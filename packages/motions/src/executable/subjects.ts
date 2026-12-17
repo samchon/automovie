@@ -103,7 +103,9 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
   }
 
   const spheres: IBuildSphere[] = (data.spheres ?? []).map(
-    ({ id, radius, color, centres }: IMotionCaptureProps.ISphere): IBuildSphere => {
+    (
+      { id, radius, color, centres }: IMotionCaptureProps.ISphere,
+    ): IBuildSphere => {
       const geometry: THREE.SphereGeometry = new THREE.SphereGeometry(
         radius,
         24,
@@ -159,7 +161,9 @@ function build(data: IMotionCaptureProps): IAutoMovieRenderDrawScene {
       drift: data.drift ?? [],
     });
   const solids: IBuildSphere[] = (data.solids ?? []).map(
-    ({ id, color, shapes, frames }: IMotionCaptureProps.ISolid): IBuildSphere => {
+    (
+      { id, color, shapes, frames }: IMotionCaptureProps.ISolid,
+    ): IBuildSphere => {
       const group: THREE.Group = new THREE.Group();
       group.name = id;
       const material: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial(

@@ -56,7 +56,10 @@ export function prepareHumanFrameEntity(
             ),
         );
         return readWorldFrameTarget(
-          (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> =>
+          (
+            film: number,
+            input?: HumanPostureAt,
+          ): ReturnType<HumanFrameAtResult> =>
             bind()(film, input),
         );
       };
@@ -125,7 +128,8 @@ export function prepareHumanFrameEntity(
         target.share ?? 0.5,
         { kind: "range", minimum: 0, maximum: 1, unit: "" },
       );
-      if (!share.success) return prepareRefusedFrameTarget(context.subject, share);
+      if (!share.success)
+        return prepareRefusedFrameTarget(context.subject, share);
       const a: EntityStage = prepareHumanFrameEntity(
         context,
         target.a,

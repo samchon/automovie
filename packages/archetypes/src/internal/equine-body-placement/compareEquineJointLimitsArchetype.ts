@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquineJointLimits } from "../../animals/equine/AutoMovieArchetypeEquineJointLimits";
 import { readEquineJointLimits } from "./readEquineJointLimits";
 
 /** Compare an independently measured angle in one selected study's convention. */

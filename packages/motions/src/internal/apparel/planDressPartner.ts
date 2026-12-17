@@ -3,17 +3,15 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -21,12 +19,16 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  * The act of dressing a partner (`dressPartner`), with a slack tie from the
  * worn item when it binds (`bindPartner`): the reach aimed at the partner's
  * region, the item laid and worn there (`AutoMovieMotionHumanCustody.place`),
- * the hand staying the named pause, and the arm's return.
+ * the hand staying the named pause, and the arm's return. Returns the clock
+ * and the placement for the entered support to perform (prepareDressPartner).
  */
 export function planDressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
   bond?: IAutoMovieMotionHumanCustody.IBond,
-): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
+): IAutoMovieResult<{
+  readonly phases: IAutoMovieMotionHumanPhases<string>;
+  readonly place: IAutoMovieMotionHumanPartCustodyPlace<string>["props"];
+}, IAutoMovieMotionError, null> {
   const params: IAutoMovieMotionHumanDressPartner = context.params;
   if (params.partner === context.subject)
     return refuseHumanMotion({
@@ -73,24 +75,19 @@ export function planDressPartner(
   const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
   return withContactWarnings({ success: true, value: {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
-        prop: params.prop,
-        side,
-        target: { type: "wear", on: region },
-        // An unkeyed item has no insertion axis. Keep the contact point and
-        // let the arm plan the return without a forced pull along the normal.
-        ...(params.point === undefined
-          ? { freedom: "preferred" as const, setback: 0 }
-          : { via: params.point }),
-        ...(bond === undefined ? {} : { bond }),
-        start: "start",
-        time: "stroke",
-        end: "end",
-      }),
-    ],
-    decisive: "stroke",
+    place: {
+      prop: params.prop,
+      side,
+      target: { type: "wear", on: region },
+      // An unkeyed item has no insertion axis. Keep the contact point and
+      // let the arm plan the return without a forced pull along the normal.
+      ...(params.point === undefined
+        ? { freedom: "preferred" as const, setback: 0 }
+        : { via: params.point }),
+      ...(bond === undefined ? {} : { bond }),
+      start: "start",
+      time: "stroke",
+      end: "end",
+    },
   } }, measured, timed);
 }

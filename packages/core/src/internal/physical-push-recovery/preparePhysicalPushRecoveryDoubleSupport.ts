@@ -10,13 +10,17 @@ import { PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW } from "./PHYSICAL_PUSH_RECOVERY_SAF
 
 export function preparePhysicalPushRecoveryDoubleSupport(
   prepared: AutoMovieCorePhysicalPushRecovery.IPeriods,
-): (input: AutoMovieCorePhysicalPushRecovery.IDoubleSupportInput) => AutoMovieCorePhysicalPushRecovery.IDoubleSupportResult {
+): (
+  input: AutoMovieCorePhysicalPushRecovery.IDoubleSupportInput,
+) => AutoMovieCorePhysicalPushRecovery.IDoubleSupportResult {
   const window: number = glitchFilterTicks(
     PHYSICAL_PUSH_RECOVERY_SAFE_WINDOW,
     prepared.period,
     prepared.dt,
   );
-  return (input: AutoMovieCorePhysicalPushRecovery.IDoubleSupportInput): AutoMovieCorePhysicalPushRecovery.IDoubleSupportResult => {
+  return (
+    input: AutoMovieCorePhysicalPushRecovery.IDoubleSupportInput,
+  ): AutoMovieCorePhysicalPushRecovery.IDoubleSupportResult => {
     const large: boolean =
       Math.hypot(
         input.desired.x - input.capture.x,

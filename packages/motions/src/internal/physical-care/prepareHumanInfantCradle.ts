@@ -7,10 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
@@ -18,6 +16,7 @@ import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareInfantHold } from "./prepareInfantHold";
 
 /** Plan the infant's cradle and its entry custody. */
 export function prepareHumanInfantCradle(
@@ -67,30 +66,36 @@ export function prepareHumanInfantCradle(
       ],
     },
   );
-  if (!timing.success) return withContactWarnings(timing, grasp, support, approach);
+  if (!timing.success)
+    return withContactWarnings(timing, grasp, support, approach);
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "approach" | "held" | "relax" | "end"
   > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.cradle(context, {
-          phases,
-          time: "held",
-          prop,
-          crook,
-          sway,
-        }),
+    prepareInfantHold(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyCradle",
+          props: {
+            time: "held",
+            prop,
+            crook,
+            sway,
+          },
+        },
       ],
-      decisive: "held",
-      family: "holdInfant",
-      interrupts: defineHumanCuts({
-        rows: [
-          { target: "any", window: { start: "relax", end: 1 }, keep: ["grip"] },
-        ],
-      }),
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [
+            {
+              target: "any",
+              window: { start: "relax", end: 1 },
+              keep: ["grip"],
+            },
+          ],
+        });
+      },
     }),
     grasp,
     support,

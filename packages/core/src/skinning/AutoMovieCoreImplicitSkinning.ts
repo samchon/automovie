@@ -166,10 +166,7 @@ export namespace AutoMovieCoreImplicitSkinning {
   /** Model-space input the shared region index indexes. */
   export type IRegionIndexInput = IImplicitRegionIndexInput;
 
-  /**
-   * Optional injected parallel map over independent work items, placing each
-   * result at its input index so one worker and N workers reduce identically.
-   */
+  /** Map independent samples to results in input order. */
   export type IBatchMap = IBatchMapInternal;
 
   /** Contiguous half-open slice `[start, end)` inside `[0, count)`. */
@@ -185,16 +182,17 @@ export namespace AutoMovieCoreImplicitSkinning {
   export type IInBetweenWaveRequest = IImplicitInBetweenWaveRequest;
 
   /**
-   * Partition `[0, count)` into deterministic balanced contiguous slices for
-   * parallel workers, reducing in slice index order for bit-identical 1/N
-   * outputs.
+   * Partition `[0, count)` into balanced contiguous slices.
+   *
+   * Both `maxRanges` and `minGrain` round down to integers with a minimum
+   * of one. Inputs shorter than `minGrain` stay together.
    */
   export function partitionRange(
     count: number,
-    workers: number,
+    maxRanges: number,
     minGrain?: number,
   ): IWorkRange[] {
-    return partitionImplicitRange(count, workers, minGrain);
+    return partitionImplicitRange(count, maxRanges, minGrain);
   }
 
   /** Bind a mutable projection workspace to one instance's joint axes. */
@@ -288,16 +286,17 @@ export namespace AutoMovieCoreImplicitSkinning {
     tolerance: number;
     limit: number;
     sample: (angle: number) => { vertices: Int32Array; shifts: Float64Array };
-    /** Optional parallel map over each wave's independent sample angles. */
+    /** Return displacements in the order of the requested sample angles. */
     batchMap?: IBatchMap;
   }): { angle: number; vertices: Int32Array; shifts: Float64Array }[] {
     return bakeImplicitInBetweens(input);
   }
 
   /**
-   * Bake multiple independent angle domains in lockstep waves, exposing all
-   * ready sample angles across all active specs to a single wave evaluator so
-   * multi-worker hosts stay saturated with bit-identical results.
+   * Bake independent angle domains in lockstep waves.
+   *
+   * Each call to `evaluateWave` receives the ready angles for all active
+   * specs. Return one displacement per request in the same order.
    */
   export function bakeInBetweensBatch(
     specs: readonly IInBetweenSpec[],

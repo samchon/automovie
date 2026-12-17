@@ -42,7 +42,8 @@ export function prepareBaseClimb<Instant extends string>(
     });
   const horizon: number = props.phases.end - start;
   const prepared = prepareCourse(context, props, start, horizon);
-  if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+  if (!prepared.success && prepared.value === null)
+    return { ...prepared, value: null };
   const plan: IClimbPlan = prepared.value!;
   const short = end - start < plan.end - 1e-9
     ? refuseHumanMotion({
@@ -105,7 +106,8 @@ export function prepareBaseClimb<Instant extends string>(
     value: { ...part, end: filmEnd },
     errors: [...(prepared.success ? [] : prepared.errors), ...(short?.errors ?? [])],
   }, prepared, mapped);
-  if (props.route.type !== "hands") return withContactWarnings({ ...mapped, value: part }, prepared);
+  if (props.route.type !== "hands")
+    return withContactWarnings({ ...mapped, value: part }, prepared);
   // The last transfer releases its outgoing grip at the course end. Only the
   // last grip continues through an authored tail after that transfer.
   const value: IAutoMovieMotionHumanPreparedPart = {
@@ -128,7 +130,10 @@ export function prepareBaseClimb<Instant extends string>(
 }
 
 /** The bar follows film seconds, including both holds outside the course. */
-function carryCourse(plan: IHumanPlan, velocity: IAutoMovieVector3): IHumanPlan {
+function carryCourse(
+  plan: IHumanPlan,
+  velocity: IAutoMovieVector3,
+): IHumanPlan {
   const { still: _still, legsStill: _legsStill, ...moving } = plan;
   const turn = AutoMovieCoreQuaternion.identity();
   return {

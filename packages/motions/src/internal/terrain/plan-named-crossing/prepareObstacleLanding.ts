@@ -24,7 +24,9 @@ export function prepareObstacleLanding(
   frame: IHumanFramePrepared,
 ): (obstacle: string) => IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
   const beyond: number = BEYOND * context.body.measure.footLength;
-  return (obstacle: string): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
+  return (
+    obstacle: string,
+  ): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
     const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
       context,
       obstacle,

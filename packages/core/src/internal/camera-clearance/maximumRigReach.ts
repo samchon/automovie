@@ -48,7 +48,8 @@ export function maximumRigReach(
       ? 0
       : resolve(bone.parent);
     let reach: number | null = parent === null ? null : step + parent;
-    if (overflowsBinary64(step) || (reach !== null && overflowsBinary64(reach))) {
+    if (overflowsBinary64(step) || (reach !== null &&
+      overflowsBinary64(reach))) {
       overflow(
         `$input.skeleton.bones[${skeleton!.bones.indexOf(bone)}].rest.translation`,
         name,
@@ -64,11 +65,16 @@ export function maximumRigReach(
     if (part.attachedBone !== null) {
       const attached: number | null = resolve(part.attachedBone);
       if (attached !== null) reach = Math.max(reach, attached);
-    } else if (part.geometry.type === "mesh" && part.geometry.mesh.skin !== null) {
+    } else if (
+      part.geometry.type === "mesh" &&
+      part.geometry.mesh.skin !== null
+    ) {
       const skin = part.geometry.mesh.skin;
       const helpers: Map<string, IAutoMovieSkinRollHelper> = new Map(
         (skin.rollHelpers ?? []).map(
-          (helper: IAutoMovieSkinRollHelper): [string, IAutoMovieSkinRollHelper] => [
+          (
+            helper: IAutoMovieSkinRollHelper,
+          ): [string, IAutoMovieSkinRollHelper] => [
             helper.name,
             helper,
           ],
@@ -86,7 +92,11 @@ export function maximumRigReach(
           const helperReach: number | null = parent === null
             ? null
             : step + parent;
-          if (overflowsBinary64(step) || (helperReach !== null && overflowsBinary64(helperReach)))
+          if (
+            overflowsBinary64(step) ||
+            (helperReach !== null &&
+            overflowsBinary64(helperReach))
+          )
             overflow(`$input.parts[${partIndex}].geometry.mesh.skin.rollHelpers[${skin.rollHelpers!.indexOf(helper)}].rest.translation`, joint, helperReach ?? step);
           else if (helperReach !== null) reach = Math.max(reach, helperReach);
         } else {

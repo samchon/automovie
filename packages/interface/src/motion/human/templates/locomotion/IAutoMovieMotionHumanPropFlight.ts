@@ -2,12 +2,12 @@ import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IA
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieProjectile } from "../../../../physics/IAutoMovieProjectile";
 import type { IAutoMovieProjectileState } from "../../../../physics/IAutoMovieProjectileState";
+import type { IAutoMovieMotionPropLaunch } from "../../../entity/prop/IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionHumanPropOutcome } from "../interaction/IAutoMovieMotionHumanPropOutcome";
+import type { IAutoMovieMotionHumanSegment } from "../interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanPropFlightStruckGround } from "./IAutoMovieMotionHumanPropFlightStruckGround";
 import type { IAutoMovieMotionHumanPropFlightStruckPerson } from "./IAutoMovieMotionHumanPropFlightStruckPerson";
 import type { IAutoMovieMotionHumanPropFlightStruckProp } from "./IAutoMovieMotionHumanPropFlightStruckProp";
-import type { IAutoMovieMotionHumanPropOutcome } from "../interaction/IAutoMovieMotionHumanPropOutcome";
-import type { IAutoMovieMotionHumanSegment } from "../interaction/IAutoMovieMotionHumanSegment";
-import type { IAutoMovieMotionPropLaunch } from "../../../entity/prop/IAutoMovieMotionPropLaunch";
 
 /**
  * Props that fly: every launch an action publishes

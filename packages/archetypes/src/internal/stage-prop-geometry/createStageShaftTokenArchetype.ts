@@ -23,7 +23,11 @@ export function createStageShaftTokenArchetype(
   const kind: AutoMovieArchetypeStageShaftToken.Kind = params.kind;
   if (!STAGE_SHAFT_TOKEN_KINDS.includes(kind))
     return refuseArchetypeVariant("stageShaftToken", "kind", kind, STAGE_SHAFT_TOKEN_KINDS);
-  return buildStageTokenConstruction(kind, params, seed, (builder, d, model) => {
+  return buildStageTokenConstruction(kind, params, seed, (
+    builder,
+    d,
+    model,
+  ) => {
     const length: number = d.length!;
     const head: number = kind === "bolt" ? d.head! : 0;
     const r: number = d.diameter! / 2;

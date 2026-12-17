@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
   AutoMovieMotionHumanWeapon,
 } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { StageKind } from "./prepare-staged-blade-action/StageKind";
 import type {

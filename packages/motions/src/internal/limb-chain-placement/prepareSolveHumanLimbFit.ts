@@ -95,20 +95,29 @@ export function prepareSolveHumanLimbFit({
   }: Omit<ISolveHumanLimbFitProps, Fixed>): IAutoMovieSeededChainFit => {
     // A roll or swivel retry changes the target, never its source FK.
     // A root frame can depend on the goal, so keep those reads independent.
-    let source: IHumanLimbTrials["source"] = frame === "world" ? trials?.source : undefined;
+    let source: IHumanLimbTrials["source"] = frame === "world"
+      ? trials?.source
+      : undefined;
     if (source !== undefined && (source.body !== body || source.limb !== limb ||
         source.pose !== pose || source.placed !== placed || source.rival !== rival ||
-        source.goal.on !== goal.on || source.goal.bend !== goal.bend ||
+        source.goal.on !== goal.on ||
         source.goal.clear !== goal.clear || source.goal.clearExternal !== goal.clearExternal ||
         source.goal.clearance !== goal.clearance || source.goal.clearanceOn !== goal.clearanceOn ||
         source.goal.rests !== goal.rests))
       source = undefined;
+    // The elbow hint changes the median-plane clearance, but not the
+    // original bones or their colliders. Rebind only that distance reader.
+    if (source !== undefined && source.goal.bend !== goal.bend) {
+      source.goal = goal;
+      delete source.obstruction;
+    }
     if (!admitted && source === undefined) admit(pose);
     const view: IHumanLimbView = source?.view ?? read(pose, goal, placed);
 
     // The image is read through a fresh reader of its own, so neither the
     // pose's rows nor its image's are recomputed for the other's sake.
-    const image: IAutoMoviePose = source?.image ?? (left ? mirrorHumanPose(view.pose) : view.pose);
+    const image: IAutoMoviePose = source?.image ??
+      (left ? mirrorHumanPose(view.pose) : view.pose);
     const asked: IAutoMovieHumanLimbGoal = left
       ? mirrorHumanLimbGoal(goal)
       : goal;

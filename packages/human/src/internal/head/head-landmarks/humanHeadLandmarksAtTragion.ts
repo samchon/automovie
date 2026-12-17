@@ -1,38 +1,45 @@
-import type {
-  IAutoMovieHumanHeadLayout,
-  IAutoMovieHumanHeadPrior,
-} from "@automovie/interface";
+import type { IAutoMovieHumanHeadPrior } from "@automovie/interface";
 
+import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
+import type { IHumanTragionFrame } from "../head-layout/IHumanTragionFrame";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { humanHeadGonion } from "./humanHeadGonion";
+import { humanHeadTragionDepth } from "./humanHeadTragionDepth";
 
 /**
- * Place the selected tragion height and retained t-n norm together. The base
- * half-width is the prior's declared t-t construction; the selected drop law
- * must not replace Y after X closed a different chord. Zygion retains its
- * declared share of that same forward depth.
+ * Retain the original t-n sphere and t-t breadth when changing ear height.
+ * A public layout without preparation data retains its sagittal chord.
  */
 export function humanHeadLandmarksAtTragion(
-  plan: IAutoMovieHumanHeadLayout,
+  plan: IHumanHeadLayout,
   height: number,
-): IAutoMovieHumanHeadLayout {
+): IHumanHeadLayout {
   const frame: IAutoMovieHumanHeadPrior.IFrame =
     HUMAN_HEAD_PRIOR_PRIOR.frame;
-  const squared: number =
-    (frame.tragion * plan.length) ** 2 -
-    ((frame.base * plan.breadth) / 2) ** 2 -
-    (plan.nasion - height) ** 2;
-  if (Math.abs(height) === Infinity || squared <= 0)
-    throw new Error(
-      "Selected tragion height cannot span the retained t-n norm and base width",
-    );
-  const depth: number = Math.sqrt(squared);
+  if (!(height < plan.vertex && height > plan.menton))
+    throw new Error("Tragion height must lie between menton and vertex");
+  const original: IHumanTragionFrame = plan.tragionFrame ?? {
+    halfBreadth: (frame.base * plan.breadth) / 2,
+    measuredBreadth: false,
+    sagittalSquared: (plan.landmarks.nasion[0] - plan.landmarks.tragion[0]) ** 2 +
+      (plan.nasion - plan.landmarks.tragion[1]) ** 2,
+    arch: frame.arch,
+  };
+  const depth: number = humanHeadTragionDepth(original, plan.nasion - height);
   const x: number = plan.landmarks.nasion[0] - depth;
   return {
     ...plan,
+    tragionFrame: original,
     landmarks: {
       ...plan.landmarks,
       tragion: [x, height],
-      zygion: [x + frame.arch * depth, plan.landmarks.zygion[1]],
+      gonion: humanHeadGonion(
+        plan.landmarks.menton,
+        [x, height],
+        plan.mandibularAngles ?? HUMAN_HEAD_PRIOR_PRIOR.mandible,
+        plan.sex,
+      ),
+      zygion: [x + original.arch * depth, plan.landmarks.zygion[1]],
     },
   };
 }

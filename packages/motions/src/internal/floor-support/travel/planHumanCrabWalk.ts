@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreBoneIndex,
+  AutoMovieCoreMotionSampling,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -63,7 +64,8 @@ export function planHumanCrabWalk<Instant extends string>(
       fix: "name distinct opening, settled and arrival instants in order",
     }], start);
   const stature: number = body.measure.stature;
-  const route: ICrabWalkRoute = measuredRoute ?? measureCrabWalkRoute(params.to, stature);
+  const route: ICrabWalkRoute = measuredRoute ??
+    measureCrabWalkRoute(params.to, stature);
   const raised: ReturnType<ReturnType<typeof prepareCrabWalkBoundsHeight>> = prepareCrabWalkBoundsHeight(body.measure)(
     params.height ?? 0.22,
   );
@@ -173,6 +175,7 @@ export function planHumanCrabWalk<Instant extends string>(
     arrived,
     end: params.phases.end,
     ratio: params.phases.ratio(params.settled, params.arrived),
+    inverse: AutoMovieCoreMotionSampling.prepareMinimumJerkTime(),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;

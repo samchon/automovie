@@ -46,6 +46,44 @@ import { testAffordance } from "../test/motions/testAffordance";
  * 5. An affordance the prop does not declare refuses, naming it.
  */
 describe("prepareHumanGripOnAt", () => {
+  test("moving the far wall of a carton changes the span but leaves the near hand seated", async () => {
+    const body = await humanFixtureBody("m-average");
+    const frame: IAutoMovieRigidTransform = {
+      position: { x: 0.4, y: 0.75, z: -0.2 },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(42),
+    };
+    for (const side of ["left", "right"] as const) {
+      const sign = side === "left" ? 1 : -1;
+      const site = testAffordance(
+        side, "handle", { x: 0, y: 0, z: 0 },
+        AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-sign * 90),
+        { grip: "two-hand", symmetry: "none" },
+      );
+      let previous: IAutoMovieVector3 | undefined;
+      for (const width of [0.25, 0.4]) {
+        const prop: IAutoMovieMotionHumanProp = {
+          subject: "carton", frame, points: {}, affordances: [site],
+          shapes: [{
+            id: "box", kind: "box", material: "paper",
+            transform: {
+              position: { x: -sign * width / 2, y: 0, z: 0 },
+              rotation: AutoMovieCoreQuaternion.identity(),
+            },
+            halfExtents: { x: width / 2, y: 0.15, z: 0.18 },
+          }],
+        };
+        const held = requireMotionValue(requireMotionValue(prepareHumanGripOnAt(
+          { prop: () => ({ prop, frame: () => frame }) },
+          body,
+          { subject: prop.subject, affordance: side, side, bend: { x: 0, y: 0, z: 0 } },
+        ))(0));
+        assert.ok(nclose(held.aperture, width, 1e-12));
+        if (previous !== undefined) assert.ok(vclose(held.goal.point, previous, 1e-12));
+        previous = held.goal.point;
+      }
+    }
+  });
+
   test("turns a hand holding an affordance into the arm's goal, contact and freedom", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const Q: typeof AutoMovieCoreQuaternion = AutoMovieCoreQuaternion;

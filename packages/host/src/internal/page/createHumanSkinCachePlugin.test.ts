@@ -8,6 +8,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test } from "vitest";
 
+import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
 import type { IHumanSkinCachePluginOptions } from "./IHumanSkinCachePluginOptions";
 import type { IHumanSkinPrepareRequest } from "./IHumanSkinPrepareRequest";
 import { createHumanSkinCachePlugin } from "./createHumanSkinCachePlugin";
@@ -16,7 +17,7 @@ import { createHumanSkinMemoryStore } from "./createHumanSkinMemoryStore";
 describe("createHumanSkinCachePlugin", () => {
   const HASH: string = "a".repeat(64);
   const IDENTITY: string = `sha256:${HASH}`;
-  const ARCHIVE: Buffer = Buffer.alloc(64, 7);
+  const ARCHIVE: Buffer = createSkinArchiveFixture(IDENTITY);
   const VERSION: string = "v1";
   const PATH: string = `/__automovie/human-skin/${VERSION}/${HASH}`;
   const PREPARE: string = "/__automovie/human-skin/prepare";
@@ -42,6 +43,7 @@ describe("createHumanSkinCachePlugin", () => {
       target: string,
       options?: IRequestOptions,
     ): Promise<IReply>;
+    stop(): Promise<void>;
     close(): Promise<void>;
   }
 
@@ -82,7 +84,8 @@ describe("createHumanSkinCachePlugin", () => {
     const port: number = (server.address() as net.AddressInfo).port;
     // The host header must name the server's port, so the plugin is built
     // once it is known; the dispatcher reads the routes live.
-    createHumanSkinCachePlugin(root, port, options).configureServer({
+    const plugin = createHumanSkinCachePlugin(root, port, options);
+    plugin.configureServer({
       middlewares: {
         use: (
           route: string,
@@ -151,6 +154,7 @@ describe("createHumanSkinCachePlugin", () => {
       port,
       root,
       request,
+      stop: plugin.close,
       close: (): Promise<void> =>
         new Promise<void>((resolve: () => void): void => {
           server.close((): void => resolve());
@@ -317,7 +321,7 @@ describe("createHumanSkinCachePlugin", () => {
           });
           assert.equal(stored.status, 204);
           assert.deepEqual(fs.readFileSync(storeFile(root)), ARCHIVE);
-          const replacement: Buffer = Buffer.alloc(80, 9);
+          const replacement: Buffer = createSkinArchiveFixture(IDENTITY, 9);
           const replaced: IReply = await server.request("PUT", PATH, {
             headers: writeHeaders(server.port),
             body: replacement,
@@ -722,6 +726,49 @@ describe("createHumanSkinCachePlugin", () => {
   });
 
   describe("POST /prepare concurrency", () => {
+    test("shutdown drains the active stager without publishing late success", async (): Promise<void> => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.mkdirSync(path.join(root, "src"));
+        fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+        let cancelled: boolean = false;
+        let start!: () => void;
+        let release!: () => void;
+        const started: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          start = resolve;
+        });
+        const gate: Promise<void> = new Promise<void>((resolve: () => void): void => {
+          release = resolve;
+        });
+        const server: IServer = await startServer(root, {
+          prepare: async (request: IHumanSkinPrepareRequest) => {
+            fs.writeFileSync(request.output, ARCHIVE);
+            start();
+            await gate;
+            cancelled = request.signal?.aborted === true;
+            return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.byteLength };
+          },
+        });
+        try {
+          const post = (): Promise<IReply> => server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: prepareBody({}),
+          });
+          const active: Promise<IReply> = post();
+          await started;
+          const closing: Promise<void> = server.stop();
+          release();
+          await closing;
+          assert.equal((await active).status, 503);
+          assert.ok(cancelled);
+          assert.deepEqual(fs.readdirSync(path.dirname(storeFile(root))), []);
+          assert.equal((await post()).status, 503);
+        } finally {
+          release();
+          await server.close();
+        }
+      });
+    });
+
     test("identical in-flight preparations share one run", async () => {
       await withRoot(async (root: string): Promise<void> => {
         fs.mkdirSync(path.join(root, "src"), { recursive: true });
@@ -792,10 +839,11 @@ describe("createHumanSkinCachePlugin", () => {
             concurrentMax = Math.max(concurrentMax, concurrent);
             try {
               await gate;
-              fs.writeFileSync(request.output, ARCHIVE);
+              const identity: string = identityOf(request.spec);
+              fs.writeFileSync(request.output, createSkinArchiveFixture(identity));
               return {
                 success: true as const,
-                identity: identityOf(request.spec),
+                identity,
                 bytes: ARCHIVE.byteLength,
               };
             } finally {
@@ -834,7 +882,7 @@ describe("createHumanSkinCachePlugin", () => {
         const otherHash: string = "c".repeat(64);
         const otherIdentity: string = `sha256:${otherHash}`;
         const damaged: Buffer = Buffer.alloc(64, 3);
-        const repaired: Buffer = Buffer.alloc(72, 9);
+        const repaired: Buffer = createSkinArchiveFixture(IDENTITY, 9);
         let blockerStarted: boolean = false;
         let releaseBlocker: (() => void) | undefined;
         const blocker: Promise<void> = new Promise<void>(
@@ -849,7 +897,10 @@ describe("createHumanSkinCachePlugin", () => {
             if (specRecord.kind === "blocker") {
               blockerStarted = true;
               await blocker;
-              fs.writeFileSync(request.output, ARCHIVE);
+              fs.writeFileSync(
+                request.output,
+                createSkinArchiveFixture(otherIdentity),
+              );
               return {
                 success: true as const,
                 identity: otherIdentity,
@@ -953,7 +1004,7 @@ describe("createHumanSkinCachePlugin", () => {
           const first: IReply = await server.request("GET", PATH);
           assert.equal(first.status, 200);
           assert.deepEqual(first.body, ARCHIVE);
-          const replacement: Buffer = Buffer.alloc(72, 11);
+          const replacement: Buffer = createSkinArchiveFixture(IDENTITY, 11);
           const put: IReply = await server.request("PUT", PATH, {
             headers: writeHeaders(server.port),
             body: replacement,
@@ -974,7 +1025,7 @@ describe("createHumanSkinCachePlugin", () => {
         fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
         writeStoreFile(root, ARCHIVE);
         let mode: "undersize" | "valid" = "undersize";
-        const replacement: Buffer = Buffer.alloc(88, 13);
+        const replacement: Buffer = createSkinArchiveFixture(IDENTITY, 13);
         const server: IServer = await startServer(root, {
           skinArchives: createHumanSkinMemoryStore(),
           prepare: async (request: IHumanSkinPrepareRequest) => {
@@ -1058,7 +1109,11 @@ describe("createHumanSkinCachePlugin", () => {
     test(
       "prepares through a real esbuild bundle in a spawned node child, bit-identically",
       async () => {
-        const spec = { subject: "hero", resolution: 3 };
+        const spec = {
+          subject: "hero",
+          resolution: 3,
+          version: CHILD_VERSION.slice(1),
+        };
         const { identity, file } = childStore(spec);
         fs.rmSync(path.dirname(file), { recursive: true, force: true });
         const server: IServer = await startServer(PACKAGE);

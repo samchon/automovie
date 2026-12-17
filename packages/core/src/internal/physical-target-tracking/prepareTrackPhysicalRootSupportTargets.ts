@@ -4,14 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import type {
+  IAutoMovieCorePhysicalBinding,
+} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type {
   AutoMovieCorePhysics,
 } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
 } from "../../physics/solver/AutoMovieCorePhysicsTrackingTypes";
-import type {
-  IAutoMovieCorePhysicalBinding,
-} from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import {
   preparePlanPhysicalRootSupportTargets,
 } from "../physical-support-planning/preparePlanPhysicalRootSupportTargets";
@@ -91,7 +91,10 @@ export function prepareTrackPhysicalRootSupportTargets(
             .filter((bone, index, list) => list.indexOf(bone) === index);
     if (!selected.length) return undefined;
     let fitted = bound.supportPlanned[at];
-    if (fitted?.plan.step !== input.step || fitted.plan.revision !== input.revision) {
+    if (
+      fitted?.plan.step !== input.step ||
+      fitted.plan.revision !== input.revision
+    ) {
       const balance:
       | IAutoMovieCorePhysicalBinding.IPlannedRecovery
       | undefined = bound.planned[at]?.plan;

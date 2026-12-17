@@ -94,7 +94,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
           (): IAutoMovieMotionHumanPosture => arrival.value,
           landTime,
         );
-  if (point !== undefined && !point.success) return withContactWarnings(point, { warnings });
+  if (point !== undefined && !point.success)
+    return withContactWarnings(point, { warnings });
   warnings.push(...(point?.warnings ?? []));
   const landing: IAutoMovieRigidTransform = point?.value ?? landed;
   const pivoted: IAutoMovieVector3 | undefined =
@@ -103,7 +104,9 @@ export function prepareHumanWarpRoot<Instant extends string>(
   if (!opened.success) return withContactWarnings(opened, { warnings });
   warnings.push(...(opened.warnings ?? []));
   const opening: IAutoMovieRigidTransform = placed.at(start, opened.value);
-  function path(t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  function path(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     if (t === start || t === landTime)
       return { success: true, value: t === start ? opening.position : landed.position };
     const pose: ReturnType<typeof readBeneath> = readBeneath(t);
@@ -115,7 +118,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
     mode === "skew"
       ? prepareHumanWarpSkew(path, start, landTime, context.offset)
       : undefined;
-  if (length?.success === false) return withContactWarnings(length, { warnings });
+  if (length?.success === false)
+    return withContactWarnings(length, { warnings });
   warnings.push(...(length?.warnings ?? []));
   const skew: ((t: number) => number) | undefined = length?.value;
   const target: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
@@ -126,7 +130,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
     (): IAutoMovieMotionHumanPosture => arrival.value,
     landTime,
   );
-  if (!targetAtLanding.success) return withContactWarnings(targetAtLanding, { warnings });
+  if (!targetAtLanding.success)
+    return withContactWarnings(targetAtLanding, { warnings });
   warnings.push(...(targetAtLanding.warnings ?? []));
   const displacement: ReturnType<
     typeof AutoMovieCoreMotionWarp.prepareDisplacement
@@ -145,7 +150,11 @@ export function prepareHumanWarpRoot<Instant extends string>(
   });
   // The root's turn and shift at a second: the displacement to the target
   // as it is read there, brought in by the mode's share.
-  function carry(t: number, root: IAutoMovieRigidTransform, aim: IAutoMovieRigidTransform): ICarry {
+  function carry(
+    t: number,
+    root: IAutoMovieRigidTransform,
+    aim: IAutoMovieRigidTransform,
+  ): ICarry {
     const warp: IAutoMovieMotionWarp.IDisplacement = displacement(landing, aim);
     return {
       root,
@@ -175,7 +184,9 @@ export function prepareHumanWarpRoot<Instant extends string>(
       ? undefined
       : body.poseResolution.prepareBones(
           chains.flatMap(
-            ({ lower, effector }: IAutoMoviePlantChain): AutoMovieHumanoidBone[] => [
+            (
+              { lower, effector }: IAutoMoviePlantChain,
+            ): AutoMovieHumanoidBone[] => [
               lower,
               effector,
             ],
@@ -196,11 +207,14 @@ export function prepareHumanWarpRoot<Instant extends string>(
         ...placed.times(start),
         ...held.flatMap(({ start, end }: IHeldLimb): number[] => [start, end]),
       ],
-      evaluate(t: number): IAutoMovieResult<IPrepareHumanAdaptiveKnotsPoint<ICarriedSample>, IAutoMovieMotionError, null> {
+      evaluate(
+        t: number,
+      ): IAutoMovieResult<IPrepareHumanAdaptiveKnotsPoint<ICarriedSample>, IAutoMovieMotionError, null> {
         const current: ReturnType<typeof readBeneath> =
           t === start ? opened : t === landTime ? arrival : readBeneath(t);
         if (!current.success) return current;
-        if (t !== start && t !== landTime) warnings.push(...(current.warnings ?? []));
+        if (t !== start && t !== landTime)
+          warnings.push(...(current.warnings ?? []));
         const root: IAutoMovieRigidTransform =
           t === start ? opening : t === landTime ? landed : placed.at(t, current.value);
         const aim: ReturnType<typeof target.at> = t >= landTime
@@ -252,7 +266,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
       },
     });
   warnings.push(...(sampled.warnings ?? []));
-  if (!sampled.success) return warnings.length === 0 ? sampled : { ...sampled, warnings };
+  if (!sampled.success)
+    return warnings.length === 0 ? sampled : { ...sampled, warnings };
   const { times, payloads }: typeof sampled.value = sampled.value;
   const keys: readonly ICarriedKey[] = times.map(
     (time: number, i: number): ICarriedKey => ({
@@ -302,7 +317,8 @@ export function prepareHumanWarpRoot<Instant extends string>(
       ...(context.work === undefined ? {} : { work: context.work }),
     });
     warnings.push(...(fitted.warnings ?? []));
-    if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!fitted.success)
+      return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
     limbs.push(fitted.value);
   }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({

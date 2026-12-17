@@ -7,7 +7,9 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 import { PERIOD } from "./PERIOD";
 
 /** Admit the measured cadence before preparing a body. */
-export function butterflyPeriod(tempo: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function butterflyPeriod(
+  tempo: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const cadence: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "tempo",
     tempo,

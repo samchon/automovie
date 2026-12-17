@@ -29,10 +29,11 @@ export function prepareHumanFitPairGap(
         bones[bBone]!.worldPosition,
         bones[bEnd]!.worldPosition,
       );
-    return {
+    const gap: IHumanFitPairsGap = {
       distance: w.distance - aRadius - bRadius,
       a: w.pointA,
       b: w.pointB,
     };
+    return pair.probe?.(bones, gap) ?? gap;
   };
 }

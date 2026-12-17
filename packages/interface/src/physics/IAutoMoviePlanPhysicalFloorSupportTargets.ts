@@ -80,6 +80,8 @@ export namespace IAutoMoviePlanPhysicalFloorSupportTargets {
     /**
      * Accumulated nonnegative lowering in metres, consuming one shared budget
      * across passes.
+     *
+     * @minimum 0
      */
     rootDrop: number;
   }

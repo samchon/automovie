@@ -14,7 +14,9 @@ import { plan } from "./plan";
  * @see {@link https://www.red3d.com/cwr/papers/1987/boids.html | Reynolds (1987), distributed flocking}
  * @see {@link https://github.com/mrdoob/three.js/blob/55ac1a2b1c21705e768cac2d0542f48d7e69bd32/examples/webgl_gpgpu_birds_gltf.html | Three.js bird steering and separate wing animation}
  */
-export function birds(props: AutoMovieMotionFlock.IBirds): AutoMovieMotionFlock.IResult {
+export function birds(
+  props: AutoMovieMotionFlock.IBirds,
+): AutoMovieMotionFlock.IResult {
   const { guide, ...flock }: AutoMovieMotionFlock.IBirds = props;
   return plan({
     ...flock,

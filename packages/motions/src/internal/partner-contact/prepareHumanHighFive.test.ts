@@ -72,5 +72,55 @@ describe("prepareHumanHighFive", () => {
       ),
     );
     assert.equal(readMotionFinding(refused).kind, "reach");
+
+    // An upright palm releases the striking arm from the entered support and
+    // keeps the shared family, decisive contact and relax cuts.
+    const upright: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHighFive(
+      motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
+        body,
+        { partner: "bob", kind: "high", hand: "right" },
+        { subject: "ann", meeting: () => ({ success: true, value: meeting }) },
+      ),
+    ));
+    assert.equal(upright.family, "highFive");
+    assert.equal(upright.decisive, "meet");
+    assert.deepEqual(Object.keys(upright.interrupts ?? {}).sort(), ["stand", "touch", "walk"]);
+
+    // Each side's declaration releases only its own arm: the kept arm holds
+    // the entered pose exactly, and the meeting is read once per occurrence.
+    for (const [hand, kept] of [["left", "rightUpperArm"], ["right", "leftUpperArm"]] as const) {
+      let meetings: number = 0;
+      const palmContext = motionActionContext<IAutoMovieMotionHumanHighFive.IParams>(
+        body,
+        { partner: "bob", kind: "high", hand },
+        {
+          subject: "ann",
+          meeting: () => {
+            ++meetings;
+            return { success: true, value: meeting };
+          },
+        },
+      );
+      const palm: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHighFive(palmContext));
+      assert.equal(meetings, 1);
+      const palmMeet: number | undefined = palm.events.find((e) => e.name === "meet")?.time;
+      assert.ok(palmMeet !== undefined);
+      const posture = palmContext.entry.posture;
+      const pose = AutoMovieMotionHumanEvaluator.prepareRead(body, palm)(palmMeet, [], undefined, posture);
+      const held: readonly number[] = posture.joints[kept] ?? [0, 0, 0];
+      const moved: readonly number[] = posture.joints[`${hand}UpperArm`] ?? [0, 0, 0];
+      held.forEach((angle, axis) => assert.ok(nclose(pose.joints[kept]?.[axis] ?? 0, angle, 0)));
+      assert.ok(moved.some((angle, axis) => !nclose(pose.joints[`${hand}UpperArm`]?.[axis] ?? 0, angle, 1e-6)));
+    }
+
+    // Every meeting compiles its own cut table: a later meeting shares no
+    // row with an earlier one, whether upright or striking.
+    const again: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanHighFive(context));
+    for (const [later, earlier] of [[again, prepared], [upright, prepared]] as const) {
+      assert.equal(Object.getPrototypeOf(later.interrupts), null);
+      assert.deepEqual(later.interrupts, earlier.interrupts);
+      assert.notEqual(later.interrupts, earlier.interrupts);
+      assert.notEqual(later.interrupts.stand, earlier.interrupts.stand);
+    }
   });
 });

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanTrace,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwipe";
 
 /**
@@ -10,7 +10,7 @@ import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwip
  */
 export function traceSwipe<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
-  props: AutoMovieMotionHumanTrace.ISwipe<Instant>,
+  props: IAutoMovieMotionHumanTrace.ISwipe<Instant>,
 ): ReturnType<typeof prepareHumanTraceSwipe> {
   const [start, end] = props.at;
   const travel: readonly [number, number] | undefined =

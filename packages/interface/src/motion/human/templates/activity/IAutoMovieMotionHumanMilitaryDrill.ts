@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanGesture } from "../../authoring/IAutoMovieMotionHumanGesture";
-import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
 import type { IAutoMovieMotionHumanPickUp } from "../interaction/IAutoMovieMotionHumanPickUp";
-import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 import type { IAutoMovieMotionHumanTouch } from "../interaction/IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
+import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 import type { IAutoMovieMotionHumanWeaponPresent } from "./IAutoMovieMotionHumanWeaponPresent";
 
 /** The preset types of the drill rows. */

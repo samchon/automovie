@@ -2,22 +2,20 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
+import { HOE_STROKE } from "./HOE_STROKE";
+import type { HoeStrokePhase } from "./HoeStrokePhase";
 
 /**
  * Stage a hoe's lowering, working pull and return above the bed.
@@ -32,7 +30,7 @@ export function prepareHumanHoeStroke(
     pullSeconds, liftSeconds,
   }: AutoMovieMotionHumanTasks.IHoeBed = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "bite" | "pullEnd" | "lifted" | "end" | "lower"
+    HoeStrokePhase | "start" | "end"
   >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
@@ -45,9 +43,7 @@ export function prepareHumanHoeStroke(
     },
   );
   if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "bite" | "pullEnd" | "lifted" | "end" | "lower"
-  > = timing.value;
+  const phases: IAutoMovieMotionHumanPhases<HoeStrokePhase | "start" | "end"> = timing.value;
   const ratio: (time: number) => number = phases.linear("start", "end");
   const effector: IAutoMovieMotionHumanEffectorHeld = {
     type: "held",
@@ -58,59 +54,35 @@ export function prepareHumanHoeStroke(
     context,
     effector,
   );
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
   if (!holder.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: hoe,
-      sides: [holder.value],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!held.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held],
-    });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      // The hand that holds the hoe keeps it through the draw.
-      held,
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "start",
-        end: "end",
-        frame: bed,
-        effector,
-        path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
-        ratios: [
-          0,
-          ratio(phases.time("bite")),
-          ratio(phases.time("pullEnd")),
-          1,
-        ],
-      }),
-    ],
-    decisive: "bite",
-    interrupts: {
-      any: [
-        {
-          window: { start: "pullEnd", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("smooth"),
+    return prepareHumanEnteredWithTail<HoeStrokePhase>(context, { clocks: [phases], tails: [[holder]] });
+  return HOE_STROKE(context, {
+    clocks: [phases],
+    assemblyWarnings: timing.warnings,
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: hoe, sides: [holder.value], start: "start", end: "end" },
+      },
+      {
+        type: "traceAlong",
+        // The draw's shares are read only once the hoe is held.
+        get props(): IAutoMovieMotionHumanPartTraceAlong<HoeStrokePhase | "start" | "end">["props"] {
+          return {
+            start: "start",
+            end: "end",
+            frame: bed,
+            effector,
+            path: { type: "polyline", points: [raised, bite, pullEnd, lifted] },
+            ratios: [
+              0,
+              ratio(phases.time("bite")),
+              ratio(phases.time("pullEnd")),
+              1,
+            ],
+          };
         },
-      ],
-    },
-  }), timing);
+      },
+    ],
+  });
 }

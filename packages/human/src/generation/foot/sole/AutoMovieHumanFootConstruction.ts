@@ -3,12 +3,14 @@ import type {
   IAutoMovieHumanFootBones,
   IAutoMovieHumanFootConstruction,
   IAutoMovieHumanFootFrame,
+  IAutoMovieHumanPair,
 } from "@automovie/interface";
 
 import { humanFootConstructionAdd } from "../../../internal/foot/foot-construction/humanFootConstructionAdd";
 import { humanFootConstructionBones } from "../../../internal/foot/foot-construction/humanFootConstructionBones";
 import { humanFootConstructionExpected } from "../../../internal/foot/foot-construction/humanFootConstructionExpected";
 import { humanFootConstructionOwns } from "../../../internal/foot/foot-construction/humanFootConstructionOwns";
+import type { IHumanRayPlates } from "../../../internal/limbs/nails/IHumanRayPlates";
 
 /**
  * Both feet generated from foot length, foot breadth and lateral malleolus
@@ -36,12 +38,18 @@ import { humanFootConstructionOwns } from "../../../internal/foot/foot-construct
  * `AutoMovieHumanLegConstruction.stand`.
  */
 export namespace AutoMovieHumanFootConstruction {
-  /** Calibration with both feet, their events and their poles added. */
+  /**
+   * Add the two feet with their own nail windows.
+   *
+   * @param nails Length and breadth shares determine each window. Index zero
+   *   is the hallux. Missing measurements use the plate conventions.
+   */
   export function add(
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanFootConstruction.IInputs,
+    nails?: Partial<IAutoMovieHumanPair<IHumanRayPlates>>,
   ): IAutoMovieHumanBodyCalibration {
-    return humanFootConstructionAdd(calibration, inputs);
+    return humanFootConstructionAdd(calibration, inputs, nails);
   }
 
   /**

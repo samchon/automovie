@@ -59,7 +59,10 @@ export namespace AutoMovieHumanPathRuns {
   /**
    * The exact run ends of a jointed path: 0, the middle of every interior centre's turn, and the path's arclength.
    */
-  export function joints(centres: readonly V3[], halves: readonly number[]): number[] {
+  export function joints(
+    centres: readonly V3[],
+    halves: readonly number[],
+  ): number[] {
     return humanPathRunsJoints(centres, halves);
   }
 
@@ -76,7 +79,11 @@ export namespace AutoMovieHumanPathRuns {
    * @param to The person's run ends, mm.
    * @param halves The half length of each interior run end's window on the reference path, mm: the turn's own half length.
    */
-  export function smooth(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
+  export function smooth(
+    from: IRuns,
+    to: IRuns,
+    halves: readonly number[],
+  ): IMap {
     return humanPathRunsSmooth(from, to, halves);
   }
 
@@ -91,14 +98,21 @@ export namespace AutoMovieHumanPathRuns {
    * The path station nearest a point: a scan every millimetre from 0 to `to`, refined by 60 golden-section steps within the best
    * millimetre either side. A definition, not a tuned search: the limb law's `nearest`, which read f1's limb sites.
    */
-  export function nearest(axis: IAutoMovieViewAxis.IAxis, to: number, p: V3): number {
+  export function nearest(
+    axis: IAutoMovieViewAxis.IAxis,
+    to: number,
+    p: V3,
+  ): number {
     return humanPathRunsNearest(axis, to, p);
   }
 
   /**
    * The run ends of a path: 0 at its first centre, the nearest approach to every interior centre, the polyline length at the last.
    */
-  export function ends(axis: IAutoMovieViewAxis.IAxis, centres: readonly V3[]): number[] {
+  export function ends(
+    axis: IAutoMovieViewAxis.IAxis,
+    centres: readonly V3[],
+  ): number[] {
     return humanPathRunsEnds(axis, centres);
   }
 
@@ -128,7 +142,11 @@ export namespace AutoMovieHumanPathRuns {
    * @param w The window's half length, mm.
    * @returns `[value, first derivative, second derivative]`.
    */
-  export function rounded(s: number, c: number, w: number): [number, number, number] {
+  export function rounded(
+    s: number,
+    c: number,
+    w: number,
+  ): [number, number, number] {
     return humanPathRunsRounded(s, c, w);
   }
 
@@ -143,7 +161,11 @@ export namespace AutoMovieHumanPathRuns {
    * @param halves The half window of each interior run end, mm.
    * @returns The map.
    */
-  export function cornered(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
+  export function cornered(
+    from: IRuns,
+    to: IRuns,
+    halves: readonly number[],
+  ): IMap {
     return humanPathRunsCornered(from, to, halves);
   }
 
@@ -154,7 +176,13 @@ export namespace AutoMovieHumanPathRuns {
    * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a
    * later equal value does not replace an earlier one. A sampled definition of a site such as the widest calf girth.
    */
-  export function extreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
+  export function extreme(
+    read: (s: number) => number | null,
+    from: number,
+    to: number,
+    step: number,
+    pick: 1 | -1,
+  ): number {
     return humanPathRunsExtreme(read, from, to, step, pick);
   }
 }

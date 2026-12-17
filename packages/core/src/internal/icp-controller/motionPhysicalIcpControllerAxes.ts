@@ -6,7 +6,9 @@ import type { IPhysicalIcpControllerMotionAxesResult } from "./IPhysicalIcpContr
  *
  * x runs along its rate and y = z × x (`Vector2dZUpFrame` l.140-158).
  */
-export function motionPhysicalIcpControllerAxes(velocity: AutoMovieCorePhysicalPlanarPolygon.IPoint): IPhysicalIcpControllerMotionAxesResult {
+export function motionPhysicalIcpControllerAxes(
+  velocity: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+): IPhysicalIcpControllerMotionAxesResult {
   const length: number = Math.hypot(velocity.x, velocity.y);
   const x: AutoMovieCorePhysicalPlanarPolygon.IPoint = {
     x: velocity.x / length,

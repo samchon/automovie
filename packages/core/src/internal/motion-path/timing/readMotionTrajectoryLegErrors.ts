@@ -28,7 +28,10 @@ export function readMotionTrajectoryLegErrors(
   };
   if (legs.length === 0)
     add("legs", legs.length, "A trajectory needs a leg.", "Supply at least one leg.");
-  for (const [name, value] of Object.entries({ cruise, acceleration, deceleration, transition, jerk }))
+  for (
+    const [name, value] of
+    Object.entries({ cruise, acceleration, deceleration, transition, jerk })
+  )
     if (value !== undefined && value <= 0)
       add(name, value, `${name} must be positive.`, `Supply a positive ${name}.`);
 

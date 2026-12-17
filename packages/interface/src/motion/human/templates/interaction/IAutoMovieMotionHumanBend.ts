@@ -4,11 +4,11 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { IAutoMovieJointPose } from "../../../../pose/IAutoMovieJointPose";
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 
 /**
  * Bending down to bring a hand to a low point (the floor, a low shelf, a note

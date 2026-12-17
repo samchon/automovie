@@ -16,7 +16,11 @@ import { readGeometryFailureReason } from "../geometry-result/readGeometryFailur
 export function viewLoftInputs(
   part: IAutoMovieViewPart,
   source: IAutoMovieLoftViewSource.ISource | null,
-  report: (contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
+  report: (
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
 ): IAutoMovieViewLoftInputsInputs | null {
   const reused: Partial<Record<string, IAutoMovieViewOutline.IOutline>> = {};
   if (source !== null) {

@@ -72,7 +72,9 @@ export function humanHeadTapeSourcePath(
   const derivative: AutoMovieVector3Tuple = turn.map(
     (x: number, i: number): number => x + rate * along[i]!,
   ) as AutoMovieVector3Tuple;
-  if (!derivative.every((value: number): boolean => Math.abs(value) !== Infinity))
+  if (
+    !derivative.every((value: number): boolean => Math.abs(value) !== Infinity)
+  )
     throw new Error("Head tape has an overflowed original world tangent");
   return { station, point: original.point, derivative };
 }

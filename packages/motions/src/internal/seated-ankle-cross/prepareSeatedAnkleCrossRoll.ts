@@ -32,7 +32,10 @@ export function prepareSeatedAnkleCrossRoll(
     return undefined;
   const { posture }: IAutoMovieMotionHumanEntryState = entry;
   function flexion(bone: "spine" | "chest"): number {
-    return (posture.joints[bone]?.[0] ?? 0) - (body.upright.joints[bone]?.[0] ?? 0);
+    return (posture.joints[bone]?.[0] ??
+      0) -
+      (body.upright.joints[bone]?.[0] ??
+      0);
   }
   const incline: number = posture.pitch + flexion("spine") + flexion("chest");
   if (posture.pitch >= 0 || incline <= 0) return undefined;

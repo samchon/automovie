@@ -19,6 +19,9 @@ export interface IAutoMovieDesignDecision {
   /**
    * Variant ids compared; at least two, distinct, each resolving, and all
    * sharing one base revision.
+   *
+   * @minItems 2
+   * @uniqueItems
    */
   options: string[];
 

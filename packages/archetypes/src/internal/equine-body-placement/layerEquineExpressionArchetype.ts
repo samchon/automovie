@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeEquineExpression } from "../../animals/equine/AutoMovieArchetypeEquineExpression";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/equine/AutoMovieArchetypeEquineExpressionCue";
-import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -110,12 +110,17 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   // The head channel's cues in time order, one at a time: a cue that starts where the one before ends takes over from it.
   const heads: readonly EquineExpressionConstantsHeading[] = held
     .filter(
-      (cue: EquineExpressionConstantsHeld): cue is EquineExpressionConstantsHeading =>
+      (
+        cue: EquineExpressionConstantsHeld,
+      ): cue is EquineExpressionConstantsHeading =>
         cue.kind === "attend" ||
         cue.kind === "reach" ||
         cue.kind === "carriage",
     )
-    .sort((p: EquineExpressionConstantsHeading, q: EquineExpressionConstantsHeading): number => p.from - q.from);
+    .sort((
+      p: EquineExpressionConstantsHeading,
+      q: EquineExpressionConstantsHeading,
+    ): number => p.from - q.from);
   const clearReach: ReturnType<typeof prepareEquineHeadClearance> | undefined =
     heads.some(
       (cue: EquineExpressionConstantsHeading): boolean => cue.kind === "reach",
@@ -160,7 +165,10 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   const turning: (t: number) => IEquineExpressionHeadWindow | undefined =
     AutoMovieCoreKeyframeSearch.prepareFirstContaining(
       heads.map(
-        (cue: EquineExpressionConstantsHeading, index: number): IEquineExpressionHeadWindow => ({
+        (
+          cue: EquineExpressionConstantsHeading,
+          index: number,
+        ): IEquineExpressionHeadWindow => ({
           start: cue.from,
           end: cue.to,
           index,
@@ -176,7 +184,9 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   }
 
   /** Pose an active expression and leave idle reads to the base ride. */
-  function posedAt(t: number): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
+  function posedAt(
+    t: number,
+  ): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
     const channels: IEquineExpressionPoseChannels = {
       ears: {},
       jaw: 0,
@@ -384,7 +394,8 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
         success: true,
         value: pitchedEquineHeadReach(bars, ...EQUINE_EXPRESSION_CONSTANTS_CARRIAGES[cue.carriage]),
       };
-    if (cue.kind === "attend") return { success: true, value: faceEquineHeadReach(bars, target!) };
+    if (cue.kind === "attend")
+      return { success: true, value: faceEquineHeadReach(bars, target!) };
     return reachEquineHeadReach(
       bars,
       target!,
@@ -439,13 +450,17 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
   const baseInstants: AutoMovieArchetypeRide.IRideInstant[] = [
     ...ride.instants,
     ...marks.map(
-      (mark: AutoMovieArchetypeEquineExpressionCue.IMark): AutoMovieArchetypeRide.IRideInstant => ({
+      (
+        mark: AutoMovieArchetypeEquineExpressionCue.IMark,
+      ): AutoMovieArchetypeRide.IRideInstant => ({
         time: mark.time,
         label: mark.label,
       }),
     ),
     ...cues.flatMap(
-      (cue: AutoMovieArchetypeEquineExpressionCue.Cue): AutoMovieArchetypeRide.IRideInstant[] =>
+      (
+        cue: AutoMovieArchetypeEquineExpressionCue.Cue,
+      ): AutoMovieArchetypeRide.IRideInstant[] =>
         cue.kind === "twitch"
           ? [{ time: cue.at, label: `twitch:${cue.region}` }]
           : [],
@@ -467,7 +482,10 @@ export function layerEquineExpressionArchetype<Id extends string, D extends stri
         if (confirmed(off)) reaches.push({ time: off, label: `${cue.act}Off` });
       }
       return (instants = [...baseInstants, ...reaches].sort(
-        (p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time,
+        (
+          p: AutoMovieArchetypeRide.IRideInstant,
+          q: AutoMovieArchetypeRide.IRideInstant,
+        ): number => p.time - q.time,
       ));
     },
     marks,

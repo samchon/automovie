@@ -21,7 +21,9 @@ export function prepareGeometryGround(
     walkable: surface.walkable,
     height: AutoMovieCoreWorld.prepareSurfaceHeight(surface),
   }));
-  return (point: IAutoMovieGroundQueryPoint): IAutoMovieReadGeometryGround.IResult => {
+  return (
+    point: IAutoMovieGroundQueryPoint,
+  ): IAutoMovieReadGeometryGround.IResult => {
     const surface: IGeometryGroundSurface | undefined = readers[indexOfSurface(
       point,
     )];

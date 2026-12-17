@@ -27,6 +27,9 @@ export interface IAutoMovieRecoveryCameraMapInput {
   /**
    * Exactly three views with unique IDs and exact RGB8 populations. The first
    * two define the seed, and the third is the resection target.
+   *
+   * @minItems 3
+   * @maxItems 3
    */
   views: IAutoMovieRecoveryCameraView[];
 

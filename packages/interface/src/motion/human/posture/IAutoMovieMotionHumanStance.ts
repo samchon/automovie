@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanRest } from "../templates/everyday/IAutoMovieMotionHumanRest";
+import type { IAutoMovieMotionHumanCrouch } from "../templates/interaction/IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanStand } from "../templates/locomotion/IAutoMovieMotionHumanStand";
 
 /**

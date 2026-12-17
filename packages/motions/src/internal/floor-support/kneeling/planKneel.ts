@@ -105,7 +105,8 @@ export function planKneel(
     context.params.at === undefined
       ? undefined
       : context.prepareAim(context.params.at)(0);
-  if (target?.success === false) return withContactWarnings(target, manner, opened);
+  if (target?.success === false)
+    return withContactWarnings(target, manner, opened);
   const placed: ReturnType<typeof solveKneelKeys> = solveKneelKeys(
     body,
     standing,
@@ -114,7 +115,8 @@ export function planKneel(
     target?.value.point,
     context.offset,
   );
-  if (!placed.success) return withContactWarnings(placed, manner, opened, target);
+  if (!placed.success)
+    return withContactWarnings(placed, manner, opened, target);
   const solved: IKneelKeys = placed.value;
   const keys: IKneelKey[] = solved.keys;
   const length: number = m.thigh + m.shank;
@@ -154,7 +156,8 @@ export function planKneel(
     ),
     context.offset,
   );
-  if (!sequence.success) return withContactWarnings(sequence, manner, opened, target, placed);
+  if (!sequence.success)
+    return withContactWarnings(sequence, manner, opened, target, placed);
   const display: IAutoMovieMotionClock = motionMannerTime(
     sequence.value,
     modifiers,
@@ -364,7 +367,8 @@ export function planKneel(
   };
 
   const rested: ReturnType<typeof standAtDuration> = standAtDuration(duration);
-  if (!rested.success) return withContactWarnings(rested, manner, opened, target, placed, sequence);
+  if (!rested.success)
+    return withContactWarnings(rested, manner, opened, target, placed, sequence);
   const base: IAutoMovieMotionHumanActionPlan = rested.value;
   const handParts: IAutoMovieMotionHumanPrimitive[] = [];
   const sides: readonly AutoMovieHumanSide[] =
@@ -385,7 +389,11 @@ export function planKneel(
     });
     handParts.push(...sides.map(hand), ...sides.map(open));
   }
-  if (kind === "one" && context.entry.holds[k] === undefined && !sides.includes(k)) {
+  if (
+    kind === "one" &&
+    context.entry.holds[k] === undefined &&
+    !sides.includes(k)
+  ) {
     const swingArm: IAutoMovieMotionHumanPrimitive | undefined = prepareKneelSwingArm(
       k,
       context.entry.posture,
@@ -414,18 +422,25 @@ export function planKneel(
       primitives: [kneelBody, ...handParts],
     },
   );
-  if (!composed.success) return withContactWarnings(composed, manner, opened, target, placed, sequence, rested);
+  if (!composed.success)
+    return withContactWarnings(composed, manner, opened, target, placed, sequence, rested);
   const trajectory: IAutoMovieMotionHumanActionPlan = composed.value;
   const physics: ReturnType<typeof humanPhysicsDeclared> = humanPhysicsDeclared(
     context.params,
     window,
   );
   const events: ReturnType<typeof display.events> = display.events();
-  function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+  function withHold(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
     const { prepare, preparePosture, ...plan }: IAutoMovieMotionHumanActionPlan = source;
     const held: IAutoMovieMotionHumanPosture = source.posture(settled);
-    function retime(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
-      return (...[t, projection, evaluation]: Parameters<IAutoMovieMotionHumanActionPlan.Read>): ReturnType<IAutoMovieMotionHumanActionPlan.Read> =>
+    function retime(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
+        ...[t, projection, evaluation]: Parameters<IAutoMovieMotionHumanActionPlan.Read>
+      ): ReturnType<IAutoMovieMotionHumanActionPlan.Read> =>
         settled <= t && t < release
           ? held
           : read(movingSecond(t), projection, evaluation);
@@ -438,13 +453,17 @@ export function planKneel(
       posture: retime(source.posture),
       ...(preparePosture === undefined
         ? {}
-        : { preparePosture: (channels: Parameters<typeof preparePosture>[0]): IAutoMovieMotionHumanActionPlan.Read => retime(preparePosture(channels)) }),
+        : { preparePosture: (
+          channels: Parameters<typeof preparePosture>[0],
+        ): IAutoMovieMotionHumanActionPlan.Read => retime(preparePosture(channels)) }),
       ...(prepare === undefined ? {} : { prepare: (): ReturnType<typeof readPreparedHumanPlan> => prepareHold(source) }),
       base: { kind: rise ? "standing" : "kneeling" },
       yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
     };
   }
-  function prepareHold(source: IAutoMovieMotionHumanActionPlan): ReturnType<typeof readPreparedHumanPlan> {
+  function prepareHold(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): ReturnType<typeof readPreparedHumanPlan> {
     const resolved: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
       source,
     );
@@ -455,9 +474,10 @@ export function planKneel(
   const held: ReturnType<typeof readPreparedHumanPlan> = context.settled === true
     ? prepareHold(trajectory)
     : { success: true, value: withHold(trajectory) };
-  if (!held.success) return withContactWarnings(held, manner, opened, target, placed, sequence, rested, composed);
+  if (!held.success)
+    return withContactWarnings(held, manner, opened, target, placed, sequence, rested, composed);
   return withContactWarnings(
-    prepareDryKneeSupport(context, held.value),
+    prepareDryKneeSupport(context, held.value, { start: settled, end: release }),
     manner,
     opened,
     target,

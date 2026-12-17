@@ -4,7 +4,7 @@
 
 <!-- @reference [Blender Studio lighting](https://studio.blender.org/tools/pipeline-overview/shot-production/lighting) starts from a key shot. [Scenario Blender lighting critique](https://github.com/scenario-labs/skills/blob/0a105d211a153584e697583b1f33d3562bcd6ab9/skills/dcc/blender/scenario-blender-lighting-rendering/references/critique.md) checks where the eye lands and how neighboring shots match. -->
 
-Set key light from a [motivated source](../../motion/cameras-and-lights.md). Add motivated fill or edge light for figure separation.
+Set key light from a [motivated source](../../motion/shot.md#frame-the-action). Add motivated fill or edge light for figure separation.
 
 Stage a light if a [flame or screen](../../development/entities.md#flames-screens-and-lettering) must cast direct light. Source environment maps through [asset sources](../../3d-modeling/sources.md).
 

@@ -23,7 +23,10 @@ export function exactPaletteMaterial(
   const clone: THREE.Material = borrowed ? material.clone() : material;
   // Material.copy leaves compile hooks behind. Restore the volume law without
   // transferring arbitrary callbacks from the borrowed prototype.
-  if (borrowed && readMaterialShaderPatches(material).includes(ABSORBING_CHANNEL_PATCH))
+  if (
+    borrowed &&
+    readMaterialShaderPatches(material).includes(ABSORBING_CHANNEL_PATCH)
+  )
     addRenderShaderPatch(clone, ABSORBING_CHANNEL_PATCH);
   if (
     isMeshStandardMaterial(clone) ||

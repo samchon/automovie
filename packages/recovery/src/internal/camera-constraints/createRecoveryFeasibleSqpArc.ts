@@ -58,7 +58,9 @@ export function createRecoveryFeasibleSqpArc(
       work: 0,
     },
   };
-  function fail(reason: string): IAutoMovieResult<IAutoMovieRecoverySqpArc, IAutoMovieRecoveryError.ISceneBudget, null> {
+  function fail(
+    reason: string,
+  ): IAutoMovieResult<IAutoMovieRecoverySqpArc, IAutoMovieRecoveryError.ISceneBudget, null> {
     result.report.reason = reason;
     result.step = null;
     result.correct = null;
@@ -90,7 +92,9 @@ export function createRecoveryFeasibleSqpArc(
     for (const entry of values) value = Math.hypot(value, entry);
     return value;
   }
-  function spend(amount: number): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> | null {
+  function spend(
+    amount: number,
+  ): IAutoMovieResult<null, IAutoMovieRecoveryError.ISceneBudget> | null {
     if (amount < 0 || amount > options.maxWork - result.report.work)
       return null;
     const charged: ReturnType<typeof charge> = charge(amount);

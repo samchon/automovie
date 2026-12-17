@@ -1,4 +1,10 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreMath, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreMath,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -71,9 +77,12 @@ export function prepareHumanGuardHold<Instant extends string>(
       unit: "s",
     },
   );
-  if (!instant.success) return humanValidationFailure(context, instant.errors, start);
-  const lead: AutoMovieHumanSide = props.lead ?? readHumanGuardStance(context).lead;
-  const sides: readonly AutoMovieHumanSide[] = props.sides ?? [lead, lead === "left" ? "right" : "left"];
+  if (!instant.success)
+    return humanValidationFailure(context, instant.errors, start);
+  const lead: AutoMovieHumanSide = props.lead ??
+    readHumanGuardStance(context).lead;
+  const sides: readonly AutoMovieHumanSide[] = props.sides ??
+    [lead, lead === "left" ? "right" : "left"];
   if (sides.length === 0)
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -106,7 +115,9 @@ export function prepareHumanGuardHold<Instant extends string>(
   for (const time of readHumanGuardFitTimes(beneath, ready, end)) {
     // The closing key still belongs to the outgoing head and trunk tracks.
     // Reading the next posture here draws the guard towards the next action.
-    const sample: ReturnType<typeof read> = read(humanOutgoingTrackSecond(time, end));
+    const sample: ReturnType<typeof read> = read(
+      humanOutgoingTrackSecond(time, end),
+    );
     warnings.push(...(sample.warnings ?? []));
     if (!sample.success) {
       errors.push(...sample.errors);
@@ -125,7 +136,8 @@ export function prepareHumanGuardHold<Instant extends string>(
       goals: guard(pose),
     });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const weight: IAutoMovieMotionHumanPreparedCurve | undefined = ready === start
     ? undefined
     : prepareHumanStopScalarCurve(
@@ -146,24 +158,45 @@ export function prepareHumanGuardHold<Instant extends string>(
     const shown: IHumanShownGoalKey[] = [];
     const { upper, lower, effector } = context.body.chains[limb]!.chain;
     const { fistLeft, fistRight } = context.body.surfaces.sockets;
-    const socket: IAutoMovieVector3 = (side === "left" ? fistLeft : fistRight).point;
+    const socket: IAutoMovieVector3 = (side === "left"
+      ? fistLeft
+      : fistRight).point;
     const reach: number = AutoMovieCoreVector3.length(socket);
-    const arm: ReturnType<typeof preparePoseBones> = preparePoseBones(context.body, [upper, lower, effector]);
+    const arm: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      [upper, lower, effector],
+    );
     const wrist: number = AutoMovieCoreBoneIndex[effector];
     const radius: number = context.body.measure.forearmRadius;
-    const inside: number = Math.max(0, radius - AutoMovieCoreFilmTolerance.REFINEMENT);
+    const inside: number = Math.max(
+      0,
+      radius - AutoMovieCoreFilmTolerance.REFINEMENT,
+    );
     for (const [index, key] of keys.entries()) {
       const goal: IAutoMovieHumanLimbGoal = key.goals[limb];
-      function place(candidate: IAutoMovieHumanLimbGoal): ReturnType<typeof fit> {
+      function place(
+        candidate: IAutoMovieHumanLimbGoal,
+      ): ReturnType<typeof fit> {
         context.work?.({
           kind: "fit",
           operation: "fitHumanLimb",
           command: "AutoMovieMotionHumanGuard.hold",
         });
-        return fit(key.pose, candidate, placed, undefined, undefined, context.offset + key.time);
+        return fit(
+          key.pose,
+          candidate,
+          placed,
+          undefined,
+          undefined,
+          context.offset + key.time,
+        );
       }
       let fitted: ReturnType<typeof fit> = place(goal);
-      if (fitted.success && (fitted.value.seed !== null || fitted.value.unseeded === "alternative")) {
+      if (
+        fitted.success &&
+        (fitted.value.seed !== null ||
+        fitted.value.unseeded === "alternative")
+      ) {
         // A guard covers a region. Keep the elbow and wrist of the
         // range-limited pose together, then refit on the original trunk.
         // Only the guard permits a displaced wrist. Exact reaches still
@@ -178,26 +211,45 @@ export function prepareHumanGuardHold<Instant extends string>(
         // by the error of the actual knuckle socket, including wrist turn.
         const mark: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
           goal.point,
-          AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(goal.point, goal.bend)),
+          AutoMovieCoreVector3.normalize(
+            AutoMovieCoreVector3.subtract(goal.point, goal.bend),
+          ),
           reach,
         );
         const offset: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-          reached[wrist]!.worldRotation, socket,
+          reached[wrist]!.worldRotation,
+          socket,
         );
-        const corrected: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(mark, offset);
-        const direct: number = AutoMovieCoreVector3.distance(corrected, reached[wrist]!.worldPosition);
+        const corrected: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+          mark,
+          offset,
+        );
+        const direct: number = AutoMovieCoreVector3.distance(
+          corrected,
+          reached[wrist]!.worldPosition,
+        );
         if (fitted.value.seed === null || fitted.value.seed.unreached || fitted.value.seed.vanished ||
-            (fitted.value.value?.overshoot ?? 0) > 0 || distance > radius || direct > radius) {
-          const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(corrected, goal.point);
+            (fitted.value.value?.overshoot ??
+              0) > 0 || distance > radius || direct > radius) {
+          const error: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+            corrected,
+            goal.point,
+          );
           const miss: number = AutoMovieCoreVector3.length(error);
           const aligned: IAutoMovieHumanLimbGoal = {
-            point: miss <= inside ? corrected : AutoMovieCoreVector3.addScaled(goal.point, error, inside / miss),
+            point: miss <= inside
+              ? corrected
+              : AutoMovieCoreVector3.addScaled(goal.point, error, inside / miss),
             bend: reached[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
           };
           const recovered: IAutoMovieHumanLimbGoal = {
             point: distance <= inside
               ? reached[wrist]!.worldPosition
-              : AutoMovieCoreVector3.addScaled(goal.point, delta, inside / distance),
+              : AutoMovieCoreVector3.addScaled(
+                  goal.point,
+                  delta,
+                  inside / distance,
+                ),
             bend: reached[AutoMovieCoreBoneIndex[lower]]!.worldPosition,
             elbow: "placed",
           };
@@ -208,20 +260,39 @@ export function prepareHumanGuardHold<Instant extends string>(
           );
           const faced: IAutoMovieHumanLimbGoal = {
             ...recovered,
-            rotation: AutoMovieCoreQuaternion.multiply(turn, reached[wrist]!.worldRotation),
+            rotation: AutoMovieCoreQuaternion.multiply(
+              turn,
+              reached[wrist]!.worldRotation,
+            ),
           };
-          const other: IAutoMovieVector3 = key.goals[side === "left" ? "rightArm" : "leftArm"].point;
-          const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(goal.point, other);
-          const outside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({ ...across, y: 0 });
+          const other: IAutoMovieVector3 = key.goals[side === "left"
+            ? "rightArm"
+            : "leftArm"].point;
+          const across: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+            goal.point,
+            other,
+          );
+          const outside: IAutoMovieVector3 = AutoMovieCoreVector3.normalize({
+            ...across,
+            y: 0,
+          });
           const ahead: IAutoMovieVector3 = side === "left"
             ? { x: -outside.z, y: 0, z: outside.x }
             : { x: outside.z, y: 0, z: -outside.x };
           // The shortest way out of the folded arm's inner reach sphere
           // follows the shoulder-to-wrist radius, even on a tilted trunk.
           const radial: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-            AutoMovieCoreVector3.subtract(goal.point, reached[AutoMovieCoreBoneIndex[upper]]!.worldPosition),
+            AutoMovieCoreVector3.subtract(
+              goal.point,
+              reached[AutoMovieCoreBoneIndex[upper]]!.worldPosition,
+            ),
           );
-          const boundaries: IAutoMovieVector3[] = [radial, { x: 0, y: -1, z: 0 }, outside, ahead];
+          const boundaries: IAutoMovieVector3[] = [
+            radial,
+            { x: 0, y: -1, z: 0 },
+            outside,
+            ahead,
+          ];
           let nearest: number = Infinity;
           for (const candidate of [faced, aligned, recovered, ...boundaries.map(
             (direction: IAutoMovieVector3): IAutoMovieHumanLimbGoal => ({
@@ -230,12 +301,21 @@ export function prepareHumanGuardHold<Instant extends string>(
           )]) {
             const trial: ReturnType<typeof fit> = place(candidate);
             if (!trial.success || trial.value.seed === null || trial.value.seed.unreached ||
-                trial.value.seed.vanished || (trial.value.value?.overshoot ?? 0) > 0) continue;
+                trial.value.seed.vanished || (trial.value.value?.overshoot ??
+                  0) > 0) continue;
             const hand = arm(trial.value.pose)[wrist]!;
-            if (AutoMovieCoreVector3.distance(hand.worldPosition, goal.point) > radius) continue;
-            const gap: number = AutoMovieCoreVector3.distance(mark, AutoMovieCoreVector3.add(
-              hand.worldPosition, AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket),
-            ));
+            if (
+              AutoMovieCoreVector3.distance(hand.worldPosition, goal.point) >
+              radius
+            )
+              continue;
+            const gap: number = AutoMovieCoreVector3.distance(
+              mark,
+              AutoMovieCoreVector3.add(
+                hand.worldPosition,
+                AutoMovieCoreQuaternion.rotateVector(hand.worldRotation, socket),
+              ),
+            );
             if (gap <= radius && gap < nearest) {
               fitted = trial;
               nearest = gap;

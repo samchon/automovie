@@ -8,6 +8,8 @@ import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLim
  * @param limb The arm.
  * @returns Its side.
  */
-export function trajectoryHumanElbowPathSide(limb: TrajectoryHumanElbowPathLimb): AutoMovieHumanSide {
+export function trajectoryHumanElbowPathSide(
+  limb: TrajectoryHumanElbowPathLimb,
+): AutoMovieHumanSide {
   return limb === "leftArm" ? "left" : "right";
 }

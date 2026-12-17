@@ -11,6 +11,9 @@ export interface IShift {
 
   /**
    * The share of the full shift applied, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   weight: number;
 

@@ -1,0 +1,122 @@
+import type { AutoMovieExportFeature } from "./AutoMovieExportFeature";
+import type { AutoMovieExportMetric } from "./AutoMovieExportMetric";
+
+/** Source identity and delivery constraints shared by all subjects. */
+export interface IAutoMovieExportOptions {
+  /**
+   * Opaque provider revision covering every input, binding and resource.
+   *
+   * @minLength 1
+   */
+  readonly revision: string;
+
+  /** Output format and recipient capabilities. */
+  readonly target: IAutoMovieExportOptions.ITarget;
+
+  /** Positive integer limits. Reaching a limit never licenses a quality cut. */
+  readonly limits: IAutoMovieExportOptions.ILimits;
+
+  /** Features that may never be omitted. */
+  readonly required: readonly AutoMovieExportFeature[];
+
+  /**
+   * Nonnegative absolute tolerances, at most one per feature and metric.
+   * Local animation budgets apply to channels in the corresponding units.
+   * A local translation tolerance does not establish a world-surface bound.
+   */
+  readonly budgets: readonly IAutoMovieExportOptions.IBudget[];
+
+  /** Only these changes to source semantics are allowed. */
+  readonly allow: readonly IAutoMovieExportOptions.IGrant[];
+}
+
+export namespace IAutoMovieExportOptions {
+  /** Capabilities of one version of a recipient. */
+  export interface ITarget {
+    /** JSON and relative resources, or one self-contained binary. */
+    readonly format: "gltf" | "glb";
+
+    /**
+     * Recipient name and version identifying the import behavior.
+     *
+     * @minLength 1
+     */
+    readonly recipient: string;
+
+    /** Exact glTF extension names the recipient understands. */
+    readonly extensions: readonly string[];
+
+    /** Maximum positive influences per vertex across all banks. */
+    readonly influences: 4 | 8;
+
+    /**
+     * Fraction of a spot's cone occupied by the transition.
+     * Required when approximating a hard spot edge for a punctual recipient.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    readonly spotPenumbra?: number;
+  }
+
+  /** Hard limits on synchronous capture, output and sampling. */
+  export interface ILimits {
+    /**
+     * Maximum bytes copied to detach the source at entry.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly captureBytes: number;
+
+    /**
+     * Maximum combined file size in bytes.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly outputBytes: number;
+
+    /**
+     * Maximum evaluations including independent checks.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 9007199254740991
+     * @multipleOf 1
+     */
+    readonly samples: number;
+  }
+
+  /** A required bound on each conversion of one feature. */
+  export interface IBudget {
+    /** Feature under test. */
+    readonly feature: AutoMovieExportFeature;
+
+    /** Quantity and unit of the residual. */
+    readonly metric: AutoMovieExportMetric;
+
+    /**
+     * Inclusive maximum in that unit.
+     *
+     * @minimum 0
+     */
+    readonly maximum: number;
+
+    /** Whether a sampled maximum suffices or a continuous bound is required. */
+    readonly coverage: "sampled" | "continuous";
+  }
+
+  /** Permission for one kind of loss, with no implicit permission for others. */
+  export interface IGrant {
+    /** Feature that can change. */
+    readonly feature: AutoMovieExportFeature;
+
+    /** Permitted loss of editability, accuracy or the feature itself. */
+    readonly loss: "baked" | "approximated" | "unsupported";
+
+    /** Exact path components or null for every occurrence of this feature. */
+    readonly source: readonly string[] | null;
+  }
+}

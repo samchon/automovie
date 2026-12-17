@@ -1,3 +1,5 @@
+import { createHumanSkinWeldTable } from "./createHumanSkinWeldTable";
+
 /**
  * Map every vertex to the first vertex, in index order, whose position rounds
  * to the same integer grid point, `Math.round(coordinate * scale)` on each
@@ -16,13 +18,14 @@
 export function groupCoincidentHumanSkinVertices(
   positions: readonly number[],
   scale: number,
+  table: Int32Array = createHumanSkinWeldTable(positions.length / 3),
 ): Int32Array {
   const count: number = positions.length / 3;
   const first: Int32Array = new Int32Array(count);
-  let capacity: number = 1;
-  while (capacity < 2 * count) capacity *= 2;
-  const mask: number = capacity - 1;
-  const table: Int32Array = new Int32Array(capacity).fill(-1);
+  const mask: number = table.length - 1;
+  if (table.length < 2 * count || (mask & table.length) !== 0)
+    throw new RangeError("Invalid skin weld table capacity.");
+  table.fill(-1);
   for (let v: number = 0; v < count; ++v) {
     const x: number = Math.round(positions[3 * v]! * scale);
     const y: number = Math.round(positions[3 * v + 1]! * scale);

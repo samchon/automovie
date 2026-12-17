@@ -14,21 +14,33 @@ import { humanPathRunsIdentity } from "./humanPathRunsIdentity";
  * @param to The person's run ends, mm.
  * @param halves The half length of each interior run end's window on the reference path, mm: the turn's own half length.
  */
-export function humanPathRunsSmooth(from: AutoMovieHumanPathRuns.IRuns, to: AutoMovieHumanPathRuns.IRuns, halves: readonly number[]): AutoMovieHumanPathRuns.IMap {
+export function humanPathRunsSmooth(
+  from: AutoMovieHumanPathRuns.IRuns,
+  to: AutoMovieHumanPathRuns.IRuns,
+  halves: readonly number[],
+): AutoMovieHumanPathRuns.IMap {
   const n: number = from.length - 1;
-  if (n < 1 || from.length !== to.length || halves.length !== n - 1) throw new Error("smooth material map needs matching run ends and one window per interior end");
+  if (n < 1 || from.length !== to.length || halves.length !== n - 1)
+    throw new Error("smooth material map needs matching run ends and one window per interior end");
   for (const runs of [from, to])
-    if (!runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!))
+    if (
+      !runs.every((s: number, k: number): boolean => k === 0 || s > runs[k - 1]!)
+    )
       throw new Error("smooth material map run ends must be increasing");
-  if (!halves.every((h: number): boolean => h >= 0)) throw new Error("smooth material map windows must be nonnegative");
-  if (from.every((s: number, k: number): boolean => Object.is(s, to[k]))) return humanPathRunsIdentity;
+  if (!halves.every((h: number): boolean => h >= 0))
+    throw new Error("smooth material map windows must be nonnegative");
+  if (from.every((s: number, k: number): boolean => Object.is(s, to[k])))
+    return humanPathRunsIdentity;
 
   // The window of interior end i (between runs i - 1 and i) has half length h[i]; h[0] and h[n] are the path's ends, without one.
   const h: number[] = [0, ...halves, 0];
   const L: number[] = from.slice(1).map(
     (s: number, i: number): number => s - from[i]!,
   );
-  for (let i: number = 0; i < n; ++i) if (h[i]! + h[i + 1]! > L[i]!) throw new Error("smooth material map windows overlap in run " + i);
+  for (let i: number = 0; i < n; ++i)
+    if (h[i]! + h[i +
+    1]! > L[i]!)
+    throw new Error("smooth material map windows overlap in run " + i);
 
   // Tridiagonal rows: lower k_(i-1), diagonal k_i, upper k_(i+1) = the person's run length.
   const lower: number[] = L.map(
@@ -48,8 +60,14 @@ export function humanPathRunsSmooth(from: AutoMovieHumanPathRuns.IRuns, to: Auto
     diagonal[i] = diagonal[i]! - f * upper[i - 1]!;
     k[i] = k[i]! - f * k[i - 1]!;
   }
-  for (let i: number = n - 1; i >= 0; --i) k[i] = (k[i]! - (i + 1 < n ? upper[i]! * k[i + 1]! : 0)) / diagonal[i]!;
-  if (!k.every((ratio: number): boolean => Math.abs(ratio) !== Infinity && ratio > 0)) throw new Error("smooth material map is not monotone: a run's solved ratio is not positive");
+  for (let i: number = n -
+    1; i >= 0; --i)
+    k[i] = (k[i]! -
+    (i + 1 < n ? upper[i]! * k[i + 1]! : 0)) / diagonal[i]!;
+  if (
+    !k.every((ratio: number): boolean => Math.abs(ratio) !== Infinity && ratio > 0)
+  )
+    throw new Error("smooth material map is not monotone: a run's solved ratio is not positive");
   const a: number[] = [...from];
   const b: number[] = [...to];
   function jet(s: number): [number, number, number] {
@@ -62,7 +80,8 @@ export function humanPathRunsSmooth(from: AutoMovieHumanPathRuns.IRuns, to: Auto
       : a[run + 1]! - s < h[run + 1]!
         ? run + 1
         : -1;
-    if (end < 1 || end > n - 1) return [b[run]! + k[run]! * (s - a[run]!) + (run > 0 ? SHARE * h[run]! * (k[run - 1]! - k[run]!) : 0), k[run]!, 0];
+    if (end < 1 || end > n - 1)
+      return [b[run]! + k[run]! * (s - a[run]!) + (run > 0 ? SHARE * h[run]! * (k[run - 1]! - k[run]!) : 0), k[run]!, 0];
     const w: number = h[end]!;
     const t: number = (s - a[end]! + w) / (2 * w);
     const [before, after]: [number, number] = [k[end - 1]!, k[end]!];

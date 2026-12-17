@@ -10,7 +10,11 @@ import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
  * @param plan The admitted technique plan.
  * @returns Reader of the film second: the pitch, zero outside a slide.
  */
-export function prepareSitEquineFootwork(plan: IEquineFootworkPlan): (t: number) => number {
+export function prepareSitEquineFootwork(
+  plan: IEquineFootworkPlan,
+): (
+  t: number,
+) => number {
   const pitch: (t: number) => number = preparePitchEquineBankArchetype(
     plan.bank,
   );

@@ -31,7 +31,9 @@ import type {
  * @param neck The neck chain.
  * @returns A layer carrying the neck's jets at its bottom.
  */
-export function humanTrunkNeckSeatLayer(neck: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain.ILayer, IAutoMovieGeometryError, null> {
+export function humanTrunkNeckSeatLayer(
+  neck: IAutoMovieLoftChain,
+): IAutoMovieResult<IAutoMovieLoftChain.ILayer, IAutoMovieGeometryError, null> {
   const a: IAutoMovieLoftChain.ILayer = neck.layers[0]!;
   const b: IAutoMovieLoftChain.ILayer = neck.layers[1]!;
   const H: number = b.y - a.y;
@@ -119,7 +121,8 @@ export function humanTrunkNeckSeatLayer(neck: IAutoMovieLoftChain): IAutoMovieRe
       AutoMovieCoreLoftSectionConnect.capture(neck, a.y);
     if (field.warnings !== undefined) warnings.push(...field.warnings);
     if (!field.success) return { ...field, warnings };
-    boundary.sectionSource = AutoMovieCoreLoftSectionSource.bind(boundary, field.value);
+    boundary.sectionSource =
+      AutoMovieCoreLoftSectionSource.bind(boundary, field.value);
   }
   return { success: true, value: boundary, warnings };
 }

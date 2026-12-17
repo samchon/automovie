@@ -7,12 +7,16 @@ import { prepareSolveProjection } from "./prepareSolveProjection";
  */
 export function distalTwistPrepareWithProjection(
   props: AutoMovieCoreMotionDistalTwist.IBody,
-): (request: AutoMovieCoreMotionDistalTwist.IRequest) => AutoMovieCoreMotionDistalTwist.IResult {
+): (
+  request: AutoMovieCoreMotionDistalTwist.IRequest,
+) => AutoMovieCoreMotionDistalTwist.IResult {
   const solve: (request: AutoMovieCoreMotionDistalTwist.IRequest) => ISolution = prepareSolveProjection(
     props,
     true,
   );
-  return (request: AutoMovieCoreMotionDistalTwist.IRequest): AutoMovieCoreMotionDistalTwist.IResult => {
+  return (
+    request: AutoMovieCoreMotionDistalTwist.IRequest,
+  ): AutoMovieCoreMotionDistalTwist.IResult => {
     const result: ISolution = solve(request);
     const winning: AutoMovieCoreMotionDistalTwist.IProjection = result.projection!;
     return {

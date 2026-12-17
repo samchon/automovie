@@ -3,31 +3,22 @@ import type {
   IAutoMovieMotionHumanPickUp,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
 import { PICKUP_CUTS } from "./PICKUP_CUTS";
+import { compilePickUpAction } from "./compilePickUpAction";
 
 /** Prepare the displayed pickup with its custody and interruption rules. */
 export function preparePickUpAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const pickup: ReturnType<typeof AutoMovieMotionHumanGrip.preparePickUp> = AutoMovieMotionHumanGrip.preparePickUp(
-    context,
-  );
-  if (!pickup.success) return pickup;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      ...pickup.value,
-      family: "pickUp",
-      interrupts: PICKUP_CUTS,
-      overlay: true,
-    },
-  );
-  return pickup.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...pickup.warnings, ...(prepared.warnings ?? [])],
-      };
+  const result = compilePickUpAction(context, { interrupts: PICKUP_CUTS });
+  if (!result.success) {
+    const { prop, hand } = context.params;
+    const side = AutoMovieMotionHumanDominance.hand(context, hand);
+    for (const error of result.errors)
+      HUMAN_HOLD_FAILURES.set(error, { role: "acquire", prop, side });
+  }
+  return result;
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
+import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanStrikingAdvance } from "./IAutoMovieMotionHumanStrikingAdvance";
 import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
 

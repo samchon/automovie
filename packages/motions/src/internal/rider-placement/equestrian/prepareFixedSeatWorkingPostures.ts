@@ -121,7 +121,8 @@ export function prepareFixedSeatWorkingPostures(
       };
       const fitted: ReturnType<ReturnType<typeof prepareFixedSeatTrunk>> =
       trunk(base);
-      for (const aligned of fitted(old)) yield prepareWithTrunk(aligned)(base, 1);
+      for (const aligned of fitted(old))
+        yield prepareWithTrunk(aligned)(base, 1);
       const left: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] =
       raw.limbs.leftArm;
       const right: IAutoMovieMotionHumanPosture["limbs"]["rightArm"] =

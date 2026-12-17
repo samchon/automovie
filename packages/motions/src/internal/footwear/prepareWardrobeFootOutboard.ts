@@ -40,7 +40,9 @@ export function prepareWardrobeFootOutboard(
   const place = prepareHumanColliderPlacementPlace(segments, ({ shapes }) =>
     shapes.map(AutoMovieCorePhysics.preparePhysicalShapeBounds),
   );
-  const upperShare = body.measure.upperArm / (body.measure.upperArm + body.measure.forearm);
+  const upperShare = body.measure.upperArm /
+    (body.measure.upperArm +
+    body.measure.forearm);
   return (posture, wrist): number => {
     let outside: number = 0;
     for (const { pose, prepared } of place(read(resolve(posture).pose))) {
@@ -57,6 +59,8 @@ export function prepareWardrobeFootOutboard(
     );
     // Set the shoulder far enough out for the inward shoulder–wrist chord at
     // the upper arm's share of the reach. The arm fit still checks true poses.
-    return outside + Math.max(0, outside - wristOffset) * upperShare / (1 - upperShare);
+    return outside +
+      Math.max(0, outside - wristOffset) * upperShare / (1 -
+      upperShare);
   };
 }

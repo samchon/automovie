@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion } from "../../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { DEG2RAD as DEGREE } from "../../rotation/quaternion/DEG2RAD";
 import type { IMotionTrajectoryTimedEvaluation } from "./IMotionTrajectoryTimedEvaluation";
 import type { IMotionTrajectoryTimedFacing } from "./IMotionTrajectoryTimedFacing";
@@ -62,6 +62,33 @@ export function buildTimedMotionTrajectory(
     }),
   );
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const first: number = times[0]!;
+  const last: number = times[n - 1]!;
+  // Equal chord velocities reduce the Hermite polynomial to its line.
+  // Divide each displacement directly. Multiplying by a rounded reciprocal
+  // and differentiating the cubic can move even a constant speed off a
+  // declared boundary and manufacture nonzero acceleration and jerk.
+  const displacement = AutoMovieCoreVector3.subtract(
+    points[n - 1]!,
+    points[0]!,
+  );
+  const duration: number = last - first;
+  const velocity: IAutoMovieVector3 = {
+    x: displacement.x / duration,
+    y: displacement.y / duration,
+    z: displacement.z / duration,
+  };
+  const length: number = AutoMovieCoreVector3.length(displacement);
+  const lineSpeed: number = length / duration;
+  const uniform: boolean = lineSpeed > 0 && Number.isFinite(lineSpeed) &&
+    (n === 2 || points.every((point, i): boolean => {
+      if (i === 0) return true;
+      const previous = points[i - 1]!;
+      const h: number = times[i]! - times[i - 1]!;
+      return (point.x - previous.x) / h === velocity.x &&
+        (point.y - previous.y) / h === velocity.y &&
+        (point.z - previous.z) / h === velocity.z;
+    }));
   const held: boolean[] = points
     .slice(1)
     .map((next: IAutoMovieVector3, i: number): boolean => {
@@ -74,53 +101,48 @@ export function buildTimedMotionTrajectory(
       1 / (times[i + 1]! - times[i]!),
     );
   }
-  const parabolas: readonly IAutoMovieVector3[] = points.map(
-    (_: IAutoMovieVector3, i: number): IAutoMovieVector3 => {
-      if (held[i - 1] || held[i]) return zero;
-      if (n === 2) return chord(0);
-      if (i === 0) {
-        const h0: number = times[1]! - times[0]!;
-        const h1: number = times[2]! - times[1]!;
+  const parabolas: readonly IAutoMovieVector3[] = uniform
+    ? []
+    : points.map((_: IAutoMovieVector3, i: number): IAutoMovieVector3 => {
+        if (held[i - 1] || held[i]) return zero;
+        if (n === 2) return chord(0);
+        if (i === 0) {
+          const h0: number = times[1]! - times[0]!;
+          const h1: number = times[2]! - times[1]!;
+          return AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.scale(chord(0), 2 * h0 + h1),
+              AutoMovieCoreVector3.scale(chord(1), h0),
+            ),
+            1 / (h0 + h1),
+          );
+        }
+        if (i === n - 1) {
+          const h0: number = times[n - 2]! - times[n - 3]!;
+          const h1: number = times[n - 1]! - times[n - 2]!;
+          return AutoMovieCoreVector3.scale(
+            AutoMovieCoreVector3.subtract(
+              AutoMovieCoreVector3.scale(chord(n - 2), 2 * h1 + h0),
+              AutoMovieCoreVector3.scale(chord(n - 3), h1),
+            ),
+            1 / (h0 + h1),
+          );
+        }
+        const before: number = times[i]! - times[i - 1]!;
+        const after: number = times[i + 1]! - times[i]!;
         return AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.subtract(
-            AutoMovieCoreVector3.scale(chord(0), 2 * h0 + h1),
-            AutoMovieCoreVector3.scale(chord(1), h0),
+          AutoMovieCoreVector3.add(
+            AutoMovieCoreVector3.scale(chord(i - 1), after),
+            AutoMovieCoreVector3.scale(chord(i), before),
           ),
-          1 / (h0 + h1),
+          1 / (before + after),
         );
-      }
-      if (i === n - 1) {
-        const h0: number = times[n - 2]! - times[n - 3]!;
-        const h1: number = times[n - 1]! - times[n - 2]!;
-        return AutoMovieCoreVector3.scale(
-          AutoMovieCoreVector3.subtract(
-            AutoMovieCoreVector3.scale(chord(n - 2), 2 * h1 + h0),
-            AutoMovieCoreVector3.scale(chord(n - 3), h1),
-          ),
-          1 / (h0 + h1),
-        );
-      }
-      const before: number = times[i]! - times[i - 1]!;
-      const after: number = times[i + 1]! - times[i]!;
-      return AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.add(
-          AutoMovieCoreVector3.scale(chord(i - 1), after),
-          AutoMovieCoreVector3.scale(chord(i), before),
-        ),
-        1 / (before + after),
-      );
-    },
-  );
+      });
 
   // Fritsch and Carlson's monotone limit: a start out of a hold never overshoots backward.
-  const tangents: readonly IAutoMovieVector3[] = limitMonotoneTangents(
-    times,
-    points,
-    held,
-    parabolas,
-  );
-  const first: number = times[0]!;
-  const last: number = times[n - 1]!;
+  const tangents: readonly IAutoMovieVector3[] = uniform
+    ? []
+    : limitMonotoneTangents(times, points, held, parabolas);
 
   // A heading for every second: the velocity's, or, at rest, the chord's the root rests on, the nearest moving chord, or the start's facing of +Z.
   const chordHeadings: readonly number[] = held.map(
@@ -200,7 +222,9 @@ export function buildTimedMotionTrajectory(
       });
   });
   if (errors.length !== 0) return { success: false, value: null, errors };
-  function facingOf(direction: IAutoMovieVector3): IMotionTrajectoryTimedFacing {
+  function facingOf(
+    direction: IAutoMovieVector3,
+  ): IMotionTrajectoryTimedFacing {
     return {
       heading: Math.atan2(direction.x, direction.z) / DEGREE,
       climb:
@@ -219,7 +243,10 @@ export function buildTimedMotionTrajectory(
   );
   // The same at an interval's first second, which a hold before it ends at.
   const arrives: readonly IMotionTrajectoryTimedFacing[] = stands.map(
-    (facing: IMotionTrajectoryTimedFacing, i: number): IMotionTrajectoryTimedFacing =>
+    (
+      facing: IMotionTrajectoryTimedFacing,
+      i: number,
+    ): IMotionTrajectoryTimedFacing =>
       holdDirections[i] === undefined && holdDirections[i - 1] !== undefined
         ? facingOf(holdDirections[i - 1]!)
         : facing,
@@ -227,7 +254,22 @@ export function buildTimedMotionTrajectory(
 
   // Position, velocity, acceleration and jerk inside an interval.
   const intervals: readonly ((u: number) => IMotionTrajectoryTimedEvaluation)[] = held.map(
-    (still: boolean, i: number): ((u: number) => IMotionTrajectoryTimedEvaluation) => {
+    (
+      still: boolean,
+      i: number,
+    ): ((
+      u: number,
+    ) => IMotionTrajectoryTimedEvaluation) => {
+      if (uniform) {
+        const line = AutoMovieCoreVector3.prepareLerp(points[i]!, points[i + 1]!);
+        return (u: number): IMotionTrajectoryTimedEvaluation => ({
+          point: u === 1 ? points[i + 1]! : line(u),
+          velocity,
+          acceleration: zero,
+          jerk: zero,
+          interval: i,
+        });
+      }
       if (still)
         return (): IMotionTrajectoryTimedEvaluation => ({
           point: points[i]!,
@@ -281,7 +323,10 @@ export function buildTimedMotionTrajectory(
   // Each interval with its seconds, its evaluator and its facings, joined
   // once where all of them are known.
   const spans: readonly IMotionTrajectoryTimedSpan[] = intervals.map(
-    (evaluate: (u: number) => IMotionTrajectoryTimedEvaluation, i: number): IMotionTrajectoryTimedSpan => ({
+    (
+      evaluate: (u: number) => IMotionTrajectoryTimedEvaluation,
+      i: number,
+    ): IMotionTrajectoryTimedSpan => ({
       start: times[i]!,
       end: times[i + 1]!,
       still: held[i]!,
@@ -330,6 +375,43 @@ export function buildTimedMotionTrajectory(
     for (let k: number = 0; k < MOTION_TRAJECTORY_TIMED_PIECES; k++)
       knots.push(times[i]! + ((times[i + 1]! - times[i]!) * k) / MOTION_TRAJECTORY_TIMED_PIECES);
   knots.push(times[n - 1]!);
+  const yawed: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const pitched: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  function linearDistance(t: number): number {
+    return length * ((clamp(t) - first) / duration);
+  }
+  if (uniform) {
+    // Keep the public piece boundaries for offset-path readers. The
+    // trajectory itself needs neither quadrature nor a bend scan.
+    const initial = state(first);
+    return publish({
+      length,
+      peak: lineSpeed,
+      bends: [],
+      steps: [],
+      when: (distance: number): number =>
+        distance <= 0
+          ? first
+          : distance >= length
+            ? last
+            : first + duration * (distance / length),
+      at: (t: number): IAutoMovieMotionTrajectory.IState => {
+        const distance: number = linearDistance(t);
+        return {
+          ...initial,
+          distance,
+          progress: distance,
+          placement: {
+            translation: { ...evaluate(t).point },
+            rotation: { ...initial.placement.rotation },
+            scale: { ...initial.placement.scale },
+          },
+        };
+      },
+    });
+  }
   // Each piece's first second and the arc length before it.
   const pieces: IMotionTrajectoryTimedPiece[] = [{ time: knots[0]!, arc: 0 }];
   for (let k: number = 1; k < knots.length; k++)
@@ -345,15 +427,12 @@ export function buildTimedMotionTrajectory(
       "next",
     );
   function distanceAt(t: number): number {
+    if (uniform) return linearDistance(t);
     const inside: number = clamp(t);
     const piece: IMotionTrajectoryTimedPiece = pieces[locatePiece(inside)]!;
     return piece.arc + integrate(piece.time, inside);
   }
 
-  const yawed: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  const pitched: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function state(t: number): IAutoMovieMotionTrajectory.IState {
     const at: IMotionTrajectoryTimedEvaluation = evaluate(t);
     const v: IAutoMovieVector3 = at.velocity;
@@ -373,7 +452,7 @@ export function buildTimedMotionTrajectory(
     const yaw: IAutoMovieQuaternion = yawed(facing.heading);
     const climb: number = facing.climb;
     const distance: number = distanceAt(t);
-    const speed: number = AutoMovieCoreVector3.length(v);
+    const speed: number = uniform ? lineSpeed : AutoMovieCoreVector3.length(v);
     const curvature: number = curvatureOf(at);
     // κ = c / g³ with c = (a × v)_y and g the ground speed, so with P = (v ·
     // a)_ground = g g', κ' = c' / g³ − 3 c P / g⁵ and κ'' = c'' / g³ − 6 c' P
@@ -441,7 +520,10 @@ export function buildTimedMotionTrajectory(
     let pullingTime: number = span.start;
     for (let k: number = 0; k <= MOTION_TRAJECTORY_TIMED_PIECES; k++) {
       const time: number =
-        span.start + ((span.end - span.start) * k) / MOTION_TRAJECTORY_TIMED_PIECES;
+        span.start +
+          ((span.end -
+          span.start) *
+          k) / MOTION_TRAJECTORY_TIMED_PIECES;
       const s: IAutoMovieMotionTrajectory.IState = state(time);
       peak = Math.max(peak, s.speed);
       if (
@@ -528,26 +610,30 @@ export function buildTimedMotionTrajectory(
     return t;
   }
 
-  const value: IAutoMovieMotionTrajectory.IPlan = {
-    kind: "plan",
-    trajectory: { kind: "timed", samples },
-    length: total,
-    end: last,
-    peak,
-    instants: [
-      { time: first, label: "depart" },
-      { time: last, label: "stop" },
-    ],
-    bends,
+  return publish({ length: total, peak, bends, steps, when, at: state });
 
-    // A timed trajectory is samples, not legs.
-    legSpans: [],
-    steps,
-    easements: [],
-    knots,
-    profile: null,
-    when,
-    at: state,
-  };
-  return { success: true, value };
+  function publish(
+    motion: Pick<IAutoMovieMotionTrajectory.IPlan, "length" | "peak" | "bends" | "steps" | "when" | "at">,
+  ): IAutoMovieMotionTrajectory.IResult {
+    const value: IAutoMovieMotionTrajectory.IPlan = {
+      kind: "plan",
+      trajectory: { kind: "timed", samples },
+      length: motion.length,
+      end: last,
+      peak: motion.peak,
+      instants: [
+        { time: first, label: "depart" },
+        { time: last, label: "stop" },
+      ],
+      bends: motion.bends,
+      legSpans: [],
+      steps: motion.steps,
+      easements: [],
+      knots,
+      profile: null,
+      when: motion.when,
+      at: motion.at,
+    };
+    return { success: true, value };
+  }
 }

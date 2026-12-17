@@ -5,7 +5,9 @@ import { prepareEnteredEquineLateral } from "./prepareEnteredEquineLateral";
 /**
  * The spans of the figures, in their listed order.
  */
-export function spansOfEquineLateral(windows: readonly IEquineLateralWindow[]): IEquineLateralSpan[] {
+export function spansOfEquineLateral(
+  windows: readonly IEquineLateralWindow[],
+): IEquineLateralSpan[] {
   return windows.map(
     (window: IEquineLateralWindow): IEquineLateralSpan => ({
       start: window.from,

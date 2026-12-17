@@ -1,5 +1,0 @@
-import { HUMAN_F1_BREAST_PROJECTION_PARAMS } from "../../native-body/f1/HUMAN_F1_BREAST_PROJECTION_PARAMS";
-
-/** Outer radial fade share sourced from `HUMAN_F1_BREAST_PROJECTION_PARAMS`. */
-export const HUMAN_F1_BREAST_PROJECTION_MARGIN: number =
-  HUMAN_F1_BREAST_PROJECTION_PARAMS.margin;

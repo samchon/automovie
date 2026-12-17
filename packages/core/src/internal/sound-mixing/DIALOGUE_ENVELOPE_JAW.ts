@@ -9,8 +9,9 @@ import type { IDialogueEnvelopeJaw } from "./IDialogueEnvelopeJaw";
  * `fullDbfs` is −20 dBFS, about the RMS level of a voiced frame in a line
  * levelled near the −23 LUFS dialogue target, so ordinary speech reaches the
  * full opening. `maximumOpeningMm` is 12 mm: jaw opening in conversational
- * speech is of the order of ten millimetres, well inside the 0 to 52.9 mm range
- * of `IAutoMovieHumanJawPose.opening`, which is the anatomical limit. The
+ * speech is of the order of ten millimetres. The sampler divides this cue
+ * by the envelope maximum to obtain an open-vowel weight. It supplies no
+ * measurement of the speaker's interincisal separation or motion limits. The
  * opening rises linearly in dB between the two levels. These are the envelope
  * jaw's chosen defaults, not values fitted to recorded speech.
  */

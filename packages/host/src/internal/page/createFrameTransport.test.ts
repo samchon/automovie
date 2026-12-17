@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import * as http from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, test } from "vitest";
 
+import type { IFrameBufferSlot } from "./IFrameBufferSlot";
+import { createFrameBufferSlot } from "./createFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
 import { createFrameTransport } from "./createFrameTransport";
 
@@ -11,7 +14,7 @@ describe("createFrameTransport", (): void => {
     await new Promise<undefined>((resolve: (value: undefined) => void): void => {
       server.listen(0, "127.0.0.1", (): void => resolve(undefined));
     });
-    const address = server.address();
+    const address: AddressInfo | string | null = server.address();
     assert.ok(address !== null && typeof address === "object");
     const transport: IFrameTransport = createFrameTransport(address.port);
     let uploadStarted: (() => void) | undefined;
@@ -50,10 +53,11 @@ describe("createFrameTransport", (): void => {
 
       const second: Response = await fetch(
         transport.handle.url("frame-2", payload.length),
-        { method: "POST", body: payload },
+        { method: "POST", body: new Uint8Array(payload.length).fill(78) },
       );
       assert.equal(second.status, 204);
       transport.handle.discard("frame-2");
+      assert.deepEqual([...received], [...payload]);
       assert.equal(transport.handle.take("frame-2"), undefined);
 
       const late: string = transport.handle.url("frame-3", payload.length);
@@ -138,4 +142,57 @@ describe("createFrameTransport", (): void => {
       });
     }
   });
+});
+
+test("only completed private rasters return to a single reusable slot", async (): Promise<void> => {
+  const server: http.Server = http.createServer();
+  await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+    server.listen(0, "127.0.0.1", (): void => resolve(undefined));
+  });
+  const address: AddressInfo | string | null = server.address();
+  assert.ok(address !== null && typeof address === "object");
+  const slot: IFrameBufferSlot = createFrameBufferSlot();
+  const transport: IFrameTransport = createFrameTransport(address.port, slot);
+  server.on("request", (request: http.IncomingMessage, response: http.ServerResponse): void => {
+    transport.middleware(request, response, (): void => { assert.fail("Expected POST"); });
+  });
+  async function upload(id: number): Promise<Uint8Array> {
+    const data: Uint8Array<ArrayBuffer> = new Uint8Array(32768).fill(id);
+    const response: Response = await fetch(transport.handle.url(String(id), data.length), {
+      method: "POST", body: data,
+    });
+    assert.equal(response.status, 204);
+    const received: Uint8Array | undefined = transport.handle.take(String(id));
+    assert.ok(received !== undefined);
+    assert.ok(received.every((value: number): boolean => value === id));
+    return new Uint8Array(received.buffer, received.byteOffset, received.length);
+  }
+  try {
+    const [first, second]: [Uint8Array, Uint8Array] = await Promise.all([upload(1), upload(2)]);
+    assert.notEqual(first.buffer, second.buffer);
+    slot.release(first.subarray(1));
+    slot.release(new Uint8Array(first.length));
+    const third: Uint8Array = await upload(3);
+    assert.notEqual(third.buffer, first.buffer);
+    assert.ok(first.every((value: number): boolean => value === 1));
+    slot.release(first);
+    slot.release(second);
+    const fourth: Uint8Array = await upload(4);
+    assert.equal(fourth.buffer, first.buffer);
+    const fifth: Uint8Array = await upload(5);
+    assert.notEqual(fifth.buffer, second.buffer);
+    assert.ok(third.every((value: number): boolean => value === 3));
+    slot.release(fifth);
+    transport.clear();
+    slot.release(fourth);
+    const restart: Uint8Array = await upload(6);
+    assert.notEqual(restart.buffer, fifth.buffer);
+    assert.notEqual(restart.buffer, fourth.buffer);
+  } finally {
+    transport.clear();
+    server.closeAllConnections();
+    await new Promise<undefined>((resolve: (value: undefined) => void): void => {
+      server.close((): void => resolve(undefined));
+    });
+  }
 });

@@ -7,7 +7,10 @@ import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
  * The outward normal of a role's contact, its partner's pivot giving the floor
  * direction it faces.
  */
-export function humanMeetingKindNormal(own: IHumanMeetingKindMet, partner: IHumanMeetingKindMet): IAutoMovieVector3 {
+export function humanMeetingKindNormal(
+  own: IHumanMeetingKindMet,
+  partner: IHumanMeetingKindMet,
+): IAutoMovieVector3 {
   const from: IAutoMovieVector3 = own.pivot.point;
   const other: IAutoMovieVector3 = partner.pivot.point;
   const flat: IAutoMovieVector3 = {

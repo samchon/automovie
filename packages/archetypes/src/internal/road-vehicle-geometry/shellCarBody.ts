@@ -1,16 +1,8 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
-import { CAR_BODY_BUMPER } from "./CAR_BODY_BUMPER";
-import { CAR_BODY_LEADING } from "./CAR_BODY_LEADING";
-import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
-import { CAR_RECIPE_BELT } from "./CAR_RECIPE_BELT";
-import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
-import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { frontCarBody } from "./frontCarBody";
+import { roofCarBody } from "./roofCarBody";
 
 /**
  * The shell: the floor, the front bumper, the bonnet rising from its leading
@@ -28,130 +20,6 @@ export function shellCarBody(
   >,
   l: ICarBodyLayout,
 ): void {
-  const width: number = l.d.width!;
-  builder.box(
-    "floor",
-    AutoMovieCoreVector3.create(width, 0.12, l.front - l.rear),
-    AutoMovieCoreVector3.create(0, l.floor - 0.06, (l.front + l.rear) / 2),
-    { color: CAR_BODY_PAINT },
-  );
-  // The front in profile: the bumper's face up to `BUMPER`, the bonnet's
-  // leading edge as far below the belt as a sedan's `LEADING` sits below
-  // its belt, and the bonnet rising from it to the belt at the
-  // windscreen's foot.
-  const lead: number =
-    l.belt - (CAR_RECIPE_ROCKER + CAR_RECIPE_BELT - CAR_BODY_LEADING);
-  const x: number = width / 2;
-  builder.box(
-    "bumper",
-    AutoMovieCoreVector3.create(width, CAR_BODY_BUMPER - l.floor, 0.12),
-    AutoMovieCoreVector3.create(
-      0,
-      (CAR_BODY_BUMPER + l.floor) / 2,
-      l.front - 0.06,
-    ),
-    { color: CAR_BODY_PAINT },
-  );
-  builder.convex(
-    "bonnet",
-    [
-      AutoMovieCoreVector3.create(-x, l.floor, l.front - 0.12),
-      AutoMovieCoreVector3.create(x, l.floor, l.front - 0.12),
-      AutoMovieCoreVector3.create(-x, lead, l.front),
-      AutoMovieCoreVector3.create(x, lead, l.front),
-      AutoMovieCoreVector3.create(-x, l.floor, l.firewall),
-      AutoMovieCoreVector3.create(x, l.floor, l.firewall),
-      AutoMovieCoreVector3.create(-x, l.belt, l.firewall),
-      AutoMovieCoreVector3.create(x, l.belt, l.firewall),
-    ],
-    undefined,
-    { color: CAR_BODY_PAINT },
-  );
-  // The lid's vertices about its own centre, so its frame is its middle
-  // and the hinge turns it about its rear edge.
-  const lid: number = 0.03;
-  const middle: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    0,
-    (lead + l.belt + lid) / 2,
-    (l.front + l.firewall) / 2,
-  );
-  builder.convex(
-    "bonnet-lid",
-    [
-      AutoMovieCoreVector3.create(-x + 0.02, lead, l.front),
-      AutoMovieCoreVector3.create(x - 0.02, lead, l.front),
-      AutoMovieCoreVector3.create(-x + 0.02, lead + lid, l.front),
-      AutoMovieCoreVector3.create(x - 0.02, lead + lid, l.front),
-      AutoMovieCoreVector3.create(-x + 0.02, l.belt, l.firewall),
-      AutoMovieCoreVector3.create(x - 0.02, l.belt, l.firewall),
-      AutoMovieCoreVector3.create(-x + 0.02, l.belt + lid, l.firewall),
-      AutoMovieCoreVector3.create(x - 0.02, l.belt + lid, l.firewall),
-    ].map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieCoreVector3.subtract(point, middle),
-    ),
-    middle,
-    { color: CAR_BODY_PAINT },
-  );
-  builder.affordance({
-    id: "bonnet",
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, l.belt + 0.03, l.firewall),
-      AutoMovieCoreVector3.create(-1, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    travel: l.d.bonnetSwing!,
-    parts: ["bonnet-lid"],
-  });
-  // The opener stands ahead of the car and hooks the lid's leading edge at its middle; the grip rides the hinge.
-  builder.affordance({
-    id: "bonnetGrip",
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(0, lead + lid / 2, l.front),
-      AutoMovieCoreVector3.create(0, 0, 1),
-      AutoMovieCoreVector3.create(1, 0, 0),
-    ),
-    extent: null,
-    grip: "hook",
-    aperture: lid,
-    length: CAR_RECIPE_HANDLE.length,
-    rides: "bonnet",
-  });
-  builder.box(
-    "roof",
-    AutoMovieCoreVector3.create(width, 0.04, l.firewall - 0.35 - l.back),
-    AutoMovieCoreVector3.create(
-      0,
-      l.top - 0.02,
-      (l.firewall - 0.35 + l.back) / 2,
-    ),
-    { color: CAR_BODY_PAINT },
-  );
-  // The van walls and pickup cab partition already carry the roof.
-  // A separate rear post at the van's inner door plane cuts into the leaf.
-  const rearPosts: readonly (readonly [string, number, number, number])[] =
-    l.kind === "van" || l.kind === "pickup"
-      ? []
-      : [
-          ["pillar-rear-left", l.half - 0.03, l.back, l.back],
-          ["pillar-rear-right", -l.half + 0.03, l.back, l.back],
-        ];
-  for (const [name, x, z0, z1] of [
-    ["pillar-front-left", l.half - 0.03, l.firewall, l.firewall - 0.35],
-    ["pillar-front-right", -l.half + 0.03, l.firewall, l.firewall - 0.35],
-    ...rearPosts,
-  ] as const)
-    builder.rod(
-      name,
-      0.03,
-      AutoMovieCoreVector3.create(x, l.belt, z0),
-      AutoMovieCoreVector3.create(x, l.top - 0.04, z1),
-      {
-        color: CAR_BODY_PAINT,
-      },
-    );
+  frontCarBody(builder, l);
+  roofCarBody(builder, l);
 }

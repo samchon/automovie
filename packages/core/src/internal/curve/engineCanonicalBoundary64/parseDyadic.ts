@@ -19,7 +19,10 @@ export function parseDyadic(key: string): CanonicalDyadic {
     BigInt(`0x${match[1]}`),
     exponent,
   );
-  if (encodeDyadic(value) !== key || subtractDyadic(value, { n: 1n, e: 0 }).n > 0n)
+  if (
+    encodeDyadic(value) !== key ||
+    subtractDyadic(value, { n: 1n, e: 0 }).n > 0n
+  )
     throw new Error("Noncanonical or out-of-range dyadic phase key");
   return value;
 }

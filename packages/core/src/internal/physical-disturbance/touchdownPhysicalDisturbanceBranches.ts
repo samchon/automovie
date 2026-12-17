@@ -36,7 +36,10 @@ export function touchdownPhysicalDisturbanceBranches(
   const landed: AutoMovieCorePhysicalDisturbanceResponse.IResponse = {
     ...scope,
     placed: scope.placed.map(
-      (foot: PhysicalDisturbanceBranchesFoot, place: number): PhysicalDisturbanceBranchesFoot => (place === s.limb
+      (
+        foot: PhysicalDisturbanceBranchesFoot,
+        place: number,
+      ): PhysicalDisturbanceBranchesFoot => (place === s.limb
         ? landing
         : foot),
     ),

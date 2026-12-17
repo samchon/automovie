@@ -6,8 +6,7 @@ export function readLoftSeamCurvatures(
   const n: number = t.length;
   const width: number = values[0]!.length;
   const out: number[][] = new Array<number[]>(n);
-  for (let i: number = 0; i < n; ++i)
-    out[i] = new Array<number>(width).fill(0);
+  for (let i: number = 0; i < n; ++i) out[i] = new Array<number>(width).fill(0);
   if (n < 3) return out;
   const h: Float64Array = new Float64Array(n - 1);
   for (let i: number = 0; i < n - 1; ++i) h[i] = t[i + 1]! - t[i]!;

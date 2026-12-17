@@ -1,15 +1,11 @@
-// Refuse a page that draws scenes but runs the motion or Human code on its
-// main thread.
+// Keep motion and Human out of initial page and player chunks.
 //
 //   pnpm run bundles     (after `next build`; `build` runs it)
 //
 // The landing page, the docs, the scene gallery and a scene's page, the
 // motion catalogue and a motion's page, and the archetypes read baked takes
-// or compute them in the take worker, so neither `@automovie/motions` nor
-// `@automovie/human` belongs in what the page itself loads: its initial
-// chunks, and the chunk that draws a take, which it loads on demand. Only
-// the take worker's chunk carries them. A string literal only each package
-// holds marks it, since minifying keeps string literals.
+// and load computation only when requested. Check both the initial chunks
+// and the player against package-specific string literals that survive minification.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -71,7 +67,7 @@ for (const [file, owner] of chunks) {
 }
 if (violations.length !== 0) {
   console.error(
-    "A page that draws scenes runs motion or Human code on its main thread:\n" +
+    "An initial page or player chunk includes motion or Human code:\n" +
       violations.map((line: string): string => `  ${line}`).join("\n"),
   );
   process.exit(1);

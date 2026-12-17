@@ -51,7 +51,8 @@ export function solidTraceSolvePoint(
     [ds, a.u],
     [dp, a.v],
   ]);
-  const qg: number = AutoMovieCoreSolidVector.dot(law.grad(t)[0], qa) + law.extra(a.p, tangent, t);
+  const qg: number = AutoMovieCoreSolidVector.dot(law.grad(t)[0], qa) +
+    law.extra(a.p, tangent, t);
   const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(qa, qb);
   const rate2: number[] | null = AutoMovieCoreMath.solveLinearSystem(J, [
     -q[0],
@@ -65,7 +66,9 @@ export function solidTraceSolvePoint(
   // The angle between the tangent planes from the normals' cross product.
   const na: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(a.u, a.v);
   const nb: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(b.u, b.v);
-  const sine: number = AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(na, nb)) / (AutoMovieCoreSolidVector.norm(na) * AutoMovieCoreSolidVector.norm(nb));
+  const sine: number = AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.cross(na, nb)) /
+    (AutoMovieCoreSolidVector.norm(na) *
+    AutoMovieCoreSolidVector.norm(nb));
 
   return {
     t,

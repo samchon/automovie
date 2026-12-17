@@ -29,7 +29,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Stature: the vertex above the standing surface, standing erect (ISO 7250-1
    * 6.1.2; ANSUR II). ANSUR II: 1628.5 (64.2) and 1756.2 (68.6).
    *
-   * Accepted range [400, 2500].
+   * @minimum 400
+   * @maximum 2500
    */
   stature?: number;
 
@@ -38,7 +39,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * of the bust or chest (ISO 8559-1 5.3.4). ANSUR 1988: 907.1 (63.5) and 991.4
    * (69.1).
    *
-   * Accepted range [180, 2000].
+   * @minimum 180
+   * @maximum 2000
    */
   chestCircumference?: number;
 
@@ -47,7 +49,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * ANSUR 1988 chest circumference below the bust). ANSUR 1988: 769.7 (51.0)
    * and 926.1 (65.5).
    *
-   * Accepted range [150, 2000].
+   * @minimum 150
+   * @maximum 2000
    */
   underbustCircumference?: number;
 
@@ -56,7 +59,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * lowest rib and the iliac crest (ANSUR 1988 natural waist circumference).
    * ANSUR 1988: 725.5 (63.0) and 839.9 (74.0).
    *
-   * Accepted range [180, 2200].
+   * @minimum 180
+   * @maximum 2200
    */
   waistCircumference?: number;
 
@@ -65,7 +69,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * 8559-1 5.3.12). No survey takes it; omitted, it is the mean of the waist
    * and hip girths.
    *
-   * Accepted range [200, 2200].
+   * @minimum 200
+   * @maximum 2200
    */
   highHipCircumference?: number;
 
@@ -74,7 +79,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * 8559-1 5.3.13; ANSUR 1988 buttock circumference). ANSUR 1988: 966.9 (60.2)
    * and 983.7 (62.2).
    *
-   * Accepted range [200, 2200].
+   * @minimum 200
+   * @maximum 2200
    */
   hipCircumference?: number;
 
@@ -83,7 +89,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * front neck point (ISO 8559-1 5.3.3; ANSUR 1988). ANSUR 1988: 346.2 (16.3)
    * and 408.4 (20.5).
    *
-   * Accepted range [150, 800].
+   * @minimum 150
+   * @maximum 800
    */
   neckBaseCircumference?: number;
 
@@ -91,7 +98,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Neck girth: just below the thyroid cartilage, perpendicular to the neck's
    * axis (ISO 8559-1 5.3.2; ANSUR II). ANSUR II: 329.8 (19.2) and 397.6 (25.8).
    *
-   * Accepted range [100, 700].
+   * @minimum 100
+   * @maximum 700
    */
   neckCircumference?: number;
 
@@ -100,7 +108,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * 5.2.3; ANSUR 1988 bustpoint-to-bustpoint breadth). ANSUR 1988: 184.8 (16.2)
    * and 215.9 (18.9).
    *
-   * Accepted range [50, 450].
+   * @minimum 50
+   * @maximum 450
    */
   bustPointWidth?: number;
 
@@ -109,16 +118,17 @@ export interface IAutoMovieHumanBodyAnatomy {
    * natural waist (ISO 8559-1 5.4.5; ANSUR 1988 natural waist back length).
    * ANSUR 1988: 367.3 (25.0) and 412.0 (23.2).
    *
-   * Accepted range [100, 800].
+   * @minimum 100
+   * @maximum 800
    */
   backNeckToWaist?: number;
 
   /**
    * Across back shoulder width: shoulder point to shoulder point over the back
-   * neck point (ISO 8559-1 5.4.3). No survey takes it; the references read
-   * 395.6 to 451.9.
+   * neck point (ISO 8559-1 5.4.3). When absent, the resolved value is a projected lower bound from the acromia and cervicale.
    *
-   * Accepted range [150, 800].
+   * @minimum 150
+   * @maximum 800
    */
   acrossBackShoulderWidth?: number;
 
@@ -126,22 +136,27 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Side neck point to bust point over the skin (ISO 8559-1 5.4.10; ANSUR 1988
    * neck to bust point length). ANSUR 1988: 268.0 (22.3) and 272.4 (18.1).
    *
-   * Accepted range [80, 600].
+   * @minimum 80
+   * @maximum 600
    */
   sideNeckToBustPoint?: number;
 
   /**
-   * Acromion-radiale length, arm hanging (ANSUR II). ANSUR II: 311.2 (17.2) and
-   * 335.2 (17.5).
+   * Acromion to the upper palpable edge of the radial head. Measure with the
+   * arm hanging. Abduction shortens the distance as the acromion moves toward
+   * the radiale. ANSUR II: 311.2 (17.2) and 335.2 (17.5).
    *
-   * Accepted range [50, 600].
+   * @minimum 50
+   * @maximum 600
    */
   upperArmLength?: number;
 
   /**
-   * Radiale-stylion length (ANSUR II). ANSUR II: 241.3 (15.2) and 267.9 (15.4).
+   * Radiale to the tip of the radial styloid process. ANSUR II: 241.3 (15.2)
+   * and 267.9 (15.4).
    *
-   * Accepted range [40, 500].
+   * @minimum 40
+   * @maximum 500
    */
   forearmLength?: number;
 
@@ -150,7 +165,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * (NHANES mid-upper arm circumference). NHANES 2015-2018, 20 to 29 years: 315
    * and 341 (means).
    *
-   * Accepted range [80, 800].
+   * @minimum 80
+   * @maximum 800
    */
   upperArmCircumference?: number;
 
@@ -163,7 +179,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * arm leaves its shoulder port at the mid-arm girth, flat to the mid-arm
    * site).
    *
-   * Accepted range [80, 900].
+   * @minimum 80
+   * @maximum 900
    */
   axillaryArmCircumference?: number;
 
@@ -171,7 +188,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Elbow girth over the olecranon, arm extended (ANSUR 1988 elbow
    * circumference). ANSUR 1988: 238.3 (13.4) and 277.1 (15.3).
    *
-   * Accepted range [80, 600].
+   * @minimum 80
+   * @maximum 600
    */
   elbowCircumference?: number;
 
@@ -179,7 +197,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Relaxed maximum forearm girth below the elbow (Heinz et al. 2003 forearm
    * girth, extended, palm up). Heinz 2003: 237.6 (16.8) and 282.4 (17.8).
    *
-   * Accepted range [70, 600].
+   * @minimum 70
+   * @maximum 600
    */
   forearmCircumference?: number;
 
@@ -187,7 +206,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Wrist girth over stylion (ANSUR II wrist circumference). ANSUR II: 154.8
    * (7.8) and 175.9 (9.0).
    *
-   * Accepted range [50, 300].
+   * @minimum 50
+   * @maximum 300
    */
   wristCircumference?: number;
 
@@ -198,7 +218,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * resolves to Perry's supination relation to the forearm girth (the fitted
    * ellipse's major semi-axis 0.1749 of the girth, doubled).
    *
-   * Accepted range [20, 200].
+   * @minimum 20
+   * @maximum 200
    */
   forearmBreadth?: number;
 
@@ -207,7 +228,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * same station. Absent, Perry's minor semi-axis 0.1365 of the forearm girth,
    * doubled.
    *
-   * Accepted range [15, 200].
+   * @minimum 15
+   * @maximum 200
    */
   forearmDepth?: number;
 
@@ -217,7 +239,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Absent, the ellipse of the wrist girth at Perry's circularity 0.674, its
    * breadth.
    *
-   * Accepted range [20, 120].
+   * @minimum 20
+   * @maximum 120
    */
   wristSkinBreadth?: number;
 
@@ -225,7 +248,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Wrist skin depth over stylion, mm: the same caliper across the styloid
    * line. Absent, the same ellipse's depth.
    *
-   * Accepted range [15, 120].
+   * @minimum 15
+   * @maximum 120
    */
   wristDepth?: number;
 
@@ -234,7 +258,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * hand circumference at metacarpale). ANSUR 1988: 186.2 (8.5) and 213.8
    * (9.7).
    *
-   * Accepted range [60, 400].
+   * @minimum 60
+   * @maximum 400
    */
   handCircumference?: number;
 
@@ -243,7 +268,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * 8559-1 5.7.6). ANSUR 1988 crotch height less lateral malleolus height:
    * 710.8 and 770.1 (means).
    *
-   * Accepted range [150, 1300].
+   * @minimum 150
+   * @maximum 1300
    */
   inseam?: number;
 
@@ -252,7 +278,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * fold (ISO 8559-1 5.3.20; ANSUR 1988 proximal thigh circumference, just
    * below the gluteal furrow). ANSUR 1988: 580.3 (45.1) and 596.5 (49.3).
    *
-   * Accepted range [120, 1300].
+   * @minimum 120
+   * @maximum 1300
    */
   thighCircumference?: number;
 
@@ -262,7 +289,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * circumference). It is the thigh's tape just above the knee. ANSUR II: 400.7
    * (35.2) and 409.3 (31.9).
    *
-   * Accepted range [80, 900].
+   * @minimum 80
+   * @maximum 900
    */
   lowerThighCircumference?: number;
 
@@ -270,7 +298,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Knee girth: horizontal at mid-patella (ISO 8559-1 5.3.22; ANSUR 1988 knee
    * circumference). ANSUR 1988: 365.2 (23.3) and 386.4 (22.1).
    *
-   * Accepted range [80, 900].
+   * @minimum 80
+   * @maximum 900
    */
   kneeCircumference?: number;
 
@@ -278,7 +307,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Calf girth: horizontal at the widest part of the calf (ISO 8559-1 5.3.24;
    * ANSUR II). ANSUR II: 373.3 (28.5) and 392.3 (29.7).
    *
-   * Accepted range [90, 800].
+   * @minimum 90
+   * @maximum 800
    */
   calfCircumference?: number;
 
@@ -289,7 +319,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * back shoulder width projects to the skin. ANSUR 1988: 362.6 (17.4) and
    * 397.0 (18.0).
    *
-   * Accepted range [200, 550].
+   * @minimum 200
+   * @maximum 550
    */
   biacromialBreadth?: number;
 
@@ -298,7 +329,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * 6.1.4 shoulder height; ANSUR II acromial height). ANSUR II: 1335.1 (58.1)
    * and 1440.7 (63.3).
    *
-   * Accepted range [600, 1900].
+   * @minimum 600
+   * @maximum 1900
    */
   acromialHeight?: number;
 
@@ -308,7 +340,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * stature and head height it fixes the neck's span. ANSUR II: 1395.7 (59.5)
    * and 1517.3 (63.3).
    *
-   * Accepted range [650, 2000].
+   * @minimum 650
+   * @maximum 2000
    */
   cervicaleHeight?: number;
 
@@ -319,7 +352,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * acromion in women and 67.0 (11.7) in men. ANSUR 1988: 1396.5 (58.4) and
    * 1509.5 (61.6).
    *
-   * Accepted range [650, 2000].
+   * @minimum 650
+   * @maximum 2000
    */
   sideNeckPointHeight?: number;
 
@@ -328,7 +362,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * above the standing surface (ANSUR 1988 and ANSUR II suprasternale height).
    * ANSUR 1988: 1330.3 (56.0) and 1438.4 (59.3).
    *
-   * Accepted range [600, 1900].
+   * @minimum 600
+   * @maximum 1900
    */
   suprasternaleHeight?: number;
 
@@ -337,7 +372,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * surface, arm hanging (ANSUR II axilla height). ANSUR II: 1239.0 (55.8) and
    * 1329.1 (59.5).
    *
-   * Accepted range [550, 1800].
+   * @minimum 550
+   * @maximum 1800
    */
   axillaHeight?: number;
 
@@ -351,7 +387,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * chest depth, against none in ANSUR 1988
    * (`test_human_survey_box_consistency`).
    *
-   * Accepted range [150, 500].
+   * @minimum 150
+   * @maximum 500
    */
   chestBreadth?: number;
 
@@ -362,7 +399,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * chest's box, the side outline's knot at that level. ANSUR 1988: 239.4
    * (21.1) and 243.2 (21.5); ANSUR II: 247.4 and 253.8 (means).
    *
-   * Accepted range [30, 700].
+   * @minimum 30
+   * @maximum 700
    */
   chestDepth?: number;
 
@@ -374,7 +412,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * this level. ANSUR 1988: 1056.5 (51.7) and 1127.1 (52.0), at or just above
    * the tenth rib (1044 and 1121) and 74 and 68 mm above the navel.
    *
-   * Accepted range [150, 1600].
+   * @minimum 150
+   * @maximum 1600
    */
   waistHeight?: number;
 
@@ -387,7 +426,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * breadth-on-girth law (ANSUR 1988) at the natural waist girth, 268.0 (20.6)
    * and 302.1 (23.6) at the surveyed natural girths.
    *
-   * Accepted range [40, 800].
+   * @minimum 40
+   * @maximum 800
    */
   waistBreadth?: number;
 
@@ -399,7 +439,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * natural waist girth, 185.6 (17.5) and 220.0 (20.5) at the surveyed natural
    * girths.
    *
-   * Accepted range [30, 800].
+   * @minimum 30
+   * @maximum 800
    */
   waistDepth?: number;
 
@@ -410,7 +451,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * It is the front outline's knot at its own widest level. ANSUR 1988: 342.7
    * (22.4) and 341.8 (20.3); ANSUR II: 353.8 (26.7) and 345.7 (24.2).
    *
-   * Accepted range [80, 800].
+   * @minimum 80
+   * @maximum 800
    */
   hipBreadth?: number;
 
@@ -421,7 +463,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * level. ANSUR 1988: 227.1 (21.0) and 248.6 (20.7); ANSUR II: 232.9 (24.3)
    * and 245.8 (26.5).
    *
-   * Accepted range [30, 800].
+   * @minimum 30
+   * @maximum 800
    */
   buttockDepth?: number;
 
@@ -434,7 +477,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * men, the outline's V-taper. ANSUR 1988: 432.6 (22.6) and 491.8 (25.9);
    * ANSUR II: 450.3 (28.7) and 510.4 (32.5).
    *
-   * Accepted range [90, 900].
+   * @minimum 90
+   * @maximum 900
    */
   bideltoidBreadth?: number;
 
@@ -445,7 +489,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * the skeleton and is not a knot of the skin's outline. ANSUR II: 273.3
    * (22.3) and 275.4 (17.5).
    *
-   * Accepted range [50, 500].
+   * @minimum 50
+   * @maximum 500
    */
   bicristalBreadth?: number;
 
@@ -456,7 +501,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * girth wraps, so the epicondyles' relief is its half less the tube's radius.
    * Heinz 2003: 61.9 (4.2) and 72.3 (4.4).
    *
-   * Accepted range [35, 110].
+   * @minimum 35
+   * @maximum 110
    */
   elbowBreadth?: number;
 
@@ -465,7 +511,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * caliper with firm pressure (ISAK wrist breadth; NHANES III wrist breadth).
    * Heinz 2003: 49.4 (3.3) and 56.3 (3.2).
    *
-   * Accepted range [30, 90].
+   * @minimum 30
+   * @maximum 90
    */
   wristBreadth?: number;
 
@@ -474,7 +521,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * the femur, knee flexed 90 degrees, caliper with firm pressure (ISAK femur
    * breadth). Heinz 2003: 90.5 (6.0) and 97.8 (5.4).
    *
-   * Accepted range [55, 150].
+   * @minimum 55
+   * @maximum 150
    */
   kneeBreadth?: number;
 
@@ -483,7 +531,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * and the most lateral point of the lateral malleolus, standing (ANSUR 1988
    * and ANSUR II bimalleolar breadth). ANSUR 1988: 64.4 (3.1) and 72.8 (3.9).
    *
-   * Accepted range [40, 110].
+   * @minimum 40
+   * @maximum 110
    */
   bimalleolarBreadth?: number;
 
@@ -492,7 +541,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * malleoli (ANSUR II ankle circumference). ANSUR II: 215.7 (14.9) and 229.3
    * (14.6).
    *
-   * Accepted range [120, 400].
+   * @minimum 120
+   * @maximum 400
    */
   ankleCircumference?: number;
 
@@ -500,7 +550,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Heel breadth: the maximum breadth of the heel behind the malleoli, standing
    * (ANSUR 1988 heel breadth). ANSUR 1988: 63.0 (4.8) and 70.1 (5.3).
    *
-   * Accepted range [35, 120].
+   * @minimum 35
+   * @maximum 120
    */
   heelBreadth?: number;
 
@@ -509,7 +560,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * metatarsal, along the foot's axis, standing (ANSUR II ball of foot length).
    * It places the metatarsal heads. ANSUR II: 182.1 (9.6) and 200.9 (10.5).
    *
-   * Accepted range [100, 300].
+   * @minimum 100
+   * @maximum 300
    */
   ballOfFootLength?: number;
 
@@ -520,7 +572,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * fullness with the foot breadth there. ANSUR II: 228.1 (11.8) and 252.0
    * (12.9).
    *
-   * Accepted range [120, 400].
+   * @minimum 120
+   * @maximum 400
    */
   ballOfFootCircumference?: number;
 
@@ -530,7 +583,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * circumference); the foot's diagonal girth, which bounds the dorsum's height
    * at the ankle's front. ANSUR II: 310.3 (15.3) and 343.5 (16.6).
    *
-   * Accepted range [180, 500].
+   * @minimum 180
+   * @maximum 500
    */
   heelAnkleCircumference?: number;
 
@@ -539,7 +593,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * the foot's axis, standing (ANSUR 1988 instep length). It places the
    * dorsum's crest. ANSUR 1988: 179.4 (9.6) and 196.0 (10.5).
    *
-   * Accepted range [90, 300].
+   * @minimum 90
+   * @maximum 300
    */
   instepLength?: number;
 
@@ -549,7 +604,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * thigh girth is sought just below this level. ANSUR 1988: 744.3 (43.0) and
    * 814.4 (45.6).
    *
-   * Accepted range [350, 1200].
+   * @minimum 350
+   * @maximum 1200
    */
   glutealFurrowHeight?: number;
 
@@ -559,7 +615,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * height). Absent, the leg takes ANSUR II's relation on stature (0.276 S
    * women, 0.278 S men).
    *
-   * Accepted range [200, 800].
+   * @minimum 200
+   * @maximum 800
    */
   midpatellaHeight?: number;
 
@@ -568,7 +625,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * above the standing surface (ANSUR 1988 (29)); the calf girth is taken
    * there. Absent, the leg places it by its own fibular relation.
    *
-   * Accepted range [150, 700].
+   * @minimum 150
+   * @maximum 700
    */
   calfHeight?: number;
 
@@ -578,7 +636,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * crotch length, omphalion). With its posterior part it places the perineum
    * along the trunk's median section. ANSUR II: 620.8 (42.4) and 622.3 (46.7).
    *
-   * Accepted range [250, 1400].
+   * @minimum 250
+   * @maximum 1400
    */
   crotchLength?: number;
 
@@ -588,7 +647,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * omphalion); less than the crotch length. ANSUR II: 341.9 (28.6) and 355.9
    * (29.5), 0.551 (SD 0.033) and 0.573 (0.037) of the crotch length.
    *
-   * Accepted range [120, 800].
+   * @minimum 120
+   * @maximum 800
    */
   posteriorCrotchLength?: number;
 
@@ -600,7 +660,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * Analyses of Healthy Adults, Bioengineering 2022 (PMC9774435), Table 4, 201
    * adults aged 18 to 70: 50.1 (8.2) and 49.6 (8.6).
    *
-   * Accepted range [10, 100].
+   * @minimum 10
+   * @maximum 100
    */
   kyphoticAngle?: number;
 
@@ -610,7 +671,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * inflection points, standing relaxed (DIERS formetric surface topography).
    * Same source as the kyphotic angle: 44.0 (8.5) and 34.9 (7.3).
    *
-   * Accepted range [5, 90].
+   * @minimum 5
+   * @maximum 90
    */
   lordoticAngle?: number;
 
@@ -619,7 +681,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * joint (ISO 7250-1 6.3.16; ANSUR 1988 thumb breadth). ANSUR 1988: 20.7 (1.3)
    * and 24.1 (1.4).
    *
-   * Accepted range [10, 40].
+   * @minimum 10
+   * @maximum 40
    */
   thumbBreadth?: number;
 
@@ -629,7 +692,8 @@ export interface IAutoMovieHumanBodyAnatomy {
    * US Navy circumference estimate from the person's neck, waist, hip and
    * stature (Hodgdon and Beckett 1984, NHRC report 84-11 and 84-29).
    *
-   * Accepted range [3, 70].
+   * @minimum 3
+   * @maximum 70
    */
   bodyFatPercentage?: number;
 }

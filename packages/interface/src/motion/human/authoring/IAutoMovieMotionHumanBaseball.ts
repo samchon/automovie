@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanRacket } from "../templates/activity/IAutoMovieMotionHumanRacket";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanRacket } from "../templates/activity/IAutoMovieMotionHumanRacket";
 
 /**
  * Baseball and softball fielding positions and the prepared batting stance.

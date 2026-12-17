@@ -18,8 +18,8 @@ import type {
   IAutoMovieHumanLimbRootStrip,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanArmGirth } from "../../../generation/body/measurement/AutoMovieHumanArmGirth";
 import type { AutoMovieHumanArmTube } from "../../../generation/anatomy/AutoMovieHumanArmTube";
+import type { AutoMovieHumanArmGirth } from "../../../generation/body/measurement/AutoMovieHumanArmGirth";
 import { humanLimbRootStrip } from "../../body-anatomy/limb-root-strip/humanLimbRootStrip";
 import { humanLimbRootStripPrepareJet } from "../../body-anatomy/limb-root-strip/humanLimbRootStripPrepareJet";
 import { humanLimbRootStripUnder } from "../../body-anatomy/limb-root-strip/humanLimbRootStripUnder";

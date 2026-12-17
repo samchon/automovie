@@ -15,7 +15,9 @@ import type { IHumanContactFreedomProps } from "./IHumanContactFreedomProps";
  * Parameter props: The hand, the affordance and the closed grip's frame.
  * Returns: The freedom.
  */
-export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovieMotionContactFreedom {
+export function humanContactFreedom(
+  props: IHumanContactFreedomProps,
+): IAutoMovieMotionContactFreedom {
   const affordance: IAutoMovieAffordance = props.affordance;
   if (
     affordance.symmetry === "round" &&

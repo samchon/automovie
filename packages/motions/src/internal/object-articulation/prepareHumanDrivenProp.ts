@@ -23,9 +23,13 @@ export function prepareHumanDrivenProp(
   let writers: IWriter[] = [];
   let settled: readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] = [];
   let after: (t: number) => number = (): number => 0;
-  let read: (t: number) => IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined = provisional;
+  let read: (
+    t: number,
+  ) => IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined = provisional;
 
-  function provisional(t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined {
+  function provisional(
+    t: number,
+  ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined {
     for (let i: number = after(t) - 1; i >= 0; --i) {
       const { source, span }: IWriter = writers[i]!;
       const end: number = Math.min(span.end, source.end);
@@ -34,7 +38,9 @@ export function prepareHumanDrivenProp(
     return undefined;
   }
 
-  function admitted(errors: IAutoMovieMotionError[]): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] {
+  function admitted(
+    errors: IAutoMovieMotionError[],
+  ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] {
     const spans: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] = [];
     for (const { source, span } of writers) {
       const end: number = Math.min(span.end, source.end);
@@ -55,14 +61,19 @@ export function prepareHumanDrivenProp(
   }
 
   return {
-    replace(source: Source, spans: readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[]): void {
+    replace(
+      source: Source,
+      spans: readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[],
+    ): void {
       const kept: IWriter[] = writers.filter(
         (writer: IWriter): boolean => writer.source !== source,
       );
       if (spans.length === 0 && kept.length === writers.length) return;
       writers = [
         ...kept,
-        ...spans.map((span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan): IWriter => ({ source, span })),
+        ...spans.map((
+          span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan,
+        ): IWriter => ({ source, span })),
       ].sort((a: IWriter, b: IWriter): number => a.span.start - b.span.start);
       after = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         writers.length,
@@ -78,13 +89,17 @@ export function prepareHumanDrivenProp(
       const find: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         spans.length, (i: number): number => spans[i]!.start,
       );
-      read = (t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined => spans[find(t) - 1];
+      read = (
+        t: number,
+      ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined => spans[find(t) - 1];
       return { success: false, value: null, errors };
     },
     settle(): IAutoMovieResult<null, IAutoMovieMotionError> {
       const errors: IAutoMovieMotionError[] = [];
       const spans: readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] = admitted(errors).map(
-        (span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan => {
+        (
+          span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan,
+        ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan => {
           const end: number = span.end;
           const last: IAutoMovieRigidTransform = span.frame(end);
           return {
@@ -106,13 +121,17 @@ export function prepareHumanDrivenProp(
           (i: number): number => spans[i]!.start,
         );
       settled = spans;
-      read = (t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined => spans[find(t) - 1];
+      read = (
+        t: number,
+      ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined => spans[find(t) - 1];
       return errors.length === 0 ? { success: true, value: null } : { success: false, value: null, errors };
     },
     spans(): readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[] {
       return settled;
     },
-    at(t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined {
+    at(
+      t: number,
+    ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined {
       return read(t);
     },
   };

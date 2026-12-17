@@ -153,7 +153,9 @@ export function humanHeadCaliperClose(
   let hi: number = 2 * plan.reach;
   for (let i: number = 0; maximum(hi) < plan.length && i < 64; i++) hi *= 2;
   if (
-    Math.abs(hi) === Infinity || maximum(lo) > plan.length || maximum(hi) < plan.length
+    Math.abs(hi) === Infinity ||
+      maximum(lo) > plan.length ||
+      maximum(hi) < plan.length
   )
     throw new Error(
       "Public cranial caliper has no nonnegative reach bracket in the retained family",
@@ -171,7 +173,8 @@ export function humanHeadCaliperClose(
     );
   const actual: number = maximum(reach);
   if (
-    Math.abs(actual) === Infinity || Math.abs(actual - plan.length) > 128 * Number.EPSILON * Math.max(actual, plan.length)
+    Math.abs(actual) === Infinity ||
+      Math.abs(actual - plan.length) > 128 * Number.EPSILON * Math.max(actual, plan.length)
   )
     throw new Error(
       "Cranial caliper maximum-distance residual failed admission",

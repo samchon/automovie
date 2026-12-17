@@ -36,7 +36,11 @@ export namespace AutoMovieCoreMotionWing {
     /** How it flies. */
     mode: "flap" | "glide" | "hover" | "flapBound" | "flapGlide" | "soar";
 
-    /** Active beats per second, positive. Defaults to Pennycuick's cruising-bird estimate. */
+    /**
+     * Active beats per second, positive. Defaults to Pennycuick's cruising-bird estimate.
+     *
+     * @exclusiveMinimum 0
+     */
     frequency?: number;
 
     /**

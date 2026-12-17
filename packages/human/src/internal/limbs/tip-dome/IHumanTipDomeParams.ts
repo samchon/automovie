@@ -27,7 +27,12 @@ export interface IHumanTipDomeParams {
   readonly lengthOverReach: number;
   /** Polar cap ring count (`integer >= 2`). */
   readonly capRings: number;
-  /** Optional minimum conic shoulder bound `rho_min in (0, 1)` applied to the section layout. */
+  /**
+   * Optional minimum conic shoulder bound `rho_min` applied to the section layout.
+   *
+   * @exclusiveMinimum 0
+   * @exclusiveMaximum 1
+   */
   readonly leastShoulder?: number;
   /** Optional maximum phase-to-phase tangent turn (rad > 0) enabled when any stored shoulder lies below `leastShoulder`. */
   readonly corneredPhaseTurnRad?: number;

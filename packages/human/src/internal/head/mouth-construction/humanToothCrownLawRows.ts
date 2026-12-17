@@ -33,7 +33,10 @@ export function humanToothCrownLawRows(
     );
   const rows: [number, number, number, number][] = [
     [0, 1, 0.5, 0.5],
-    ...law.shares.map((share: number, i: number): [number, number, number, number] => [
+    ...law.shares.map((
+      share: number,
+      i: number,
+    ): [number, number, number, number] => [
       1 - law.visible * (1 - share),
       law.width[i]!,
       law.labial[i]!,
@@ -43,11 +46,13 @@ export function humanToothCrownLawRows(
   const after: number = rows.findIndex(
     (row: [number, number, number, number]): boolean => row[0] >= law.contact,
   );
-  if (after < 1) throw new Error(`crown law's contact ${law.contact} lies outside its sections`);
+  if (after < 1)
+    throw new Error(`crown law's contact ${law.contact} lies outside its sections`);
   const [s0, , l0, g0]: [number, number, number, number] = rows[after - 1]!;
   const [s1, , l1, g1]: [number, number, number, number] = rows[after]!;
   const t: number = (law.contact - s0) / (s1 - s0);
-  if (s1 > law.contact) rows.splice(after, 0, [law.contact, 1, l0 + t * (l1 - l0), g0 + t * (g1 - g0)]);
+  if (s1 > law.contact)
+    rows.splice(after, 0, [law.contact, 1, l0 + t * (l1 - l0), g0 + t * (g1 - g0)]);
   // Below the contacts the crown narrows on a straight line to its neck
   // (`humanToothCrownSections`). The loft's shape-preserving cubic takes a
   // zero slope at the contacts' widest section and so bows past a line held
@@ -59,7 +64,9 @@ export function humanToothCrownLawRows(
   )!;
   const taper: [number, number, number, number][] = law.shares
     .map((share: number): number => share * law.contact)
-    .filter((at: number): boolean => !rows.some((row: [number, number, number, number]): boolean => row[0] === at))
+    .filter((at: number): boolean => !rows.some((
+      row: [number, number, number, number],
+    ): boolean => row[0] === at))
     .map((at: number): [number, number, number, number] => {
       const u: number = at / law.contact;
       return [
@@ -71,7 +78,10 @@ export function humanToothCrownLawRows(
     });
   rows.push(...taper);
   rows.sort(
-    (a: [number, number, number, number], b: [number, number, number, number]): number => a[0] - b[0],
+    (
+      a: [number, number, number, number],
+      b: [number, number, number, number],
+    ): number => a[0] - b[0],
   );
   LAW_ROWS_CACHE.set(
     law,

@@ -79,7 +79,11 @@ export function prepareHumanMaterialSock<Instant extends string>(
   );
   if (!garment.success) return garment;
   const domain: IAutoMovieMotionHumanProp.ISoftDomain | undefined = garment.value.prop.soft;
-  if (domain === undefined || "lattice" in domain || domain.rims?.[props.opening] === undefined)
+  if (
+    domain === undefined ||
+    "lattice" in domain ||
+    domain.rims?.[props.opening] === undefined
+  )
     return refuse("opening", props.opening, "name a cuff boundary on the indexed sock cloth");
   const marker: number = domain.rims[props.opening]!;
   if (!domain.anchors.some(({ particle, binding }): boolean =>
@@ -96,7 +100,8 @@ export function prepareHumanMaterialSock<Instant extends string>(
       AutoMovieCoreSoftBody.measureDomainPieces(domain),
       marker,
     );
-  if (cuff === undefined) return refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
+  if (cuff === undefined)
+    return refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
   const samples: ISockSample[] = prepareSamples(
     domain,
     material.sock.particles,
@@ -162,7 +167,9 @@ export function prepareHumanMaterialSock<Instant extends string>(
   ];
   const toeSlot: number = slotOf(bones, toeSite.bone);
   const heelSlot: number = slotOf(bones, heelSite.bone);
-  const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform[] =
     preparePlacePreparedBones(body, bones);
   const entryFrames: IAutoMovieRigidTransform[] = place(entry.posture);
   const home: IAutoMovieRigidTransform = entryFrames[1]!;
@@ -183,7 +190,11 @@ export function prepareHumanMaterialSock<Instant extends string>(
   const foot: ISockProbe[] = probes.filter(
     ({ part }): boolean => part !== "shin",
   );
-  if (!["shin", "foot", "toe"].every((part): boolean => probes.some((probe): boolean => probe.part === part)))
+  if (
+    !["shin", "foot", "toe"].every((part): boolean => probes.some((
+    probe,
+  ): boolean => probe.part === part))
+  )
     return refuse("limb", limb, "supply physical geometry for the foot, articulated toes and shin");
   const legSlots: number[] = slotsOf(probes);
   const initialFoot: IAutoMoviePropBox[] = placeSolids(relative, entryFrames, foot, slotsOf(foot)).map(
@@ -191,15 +202,21 @@ export function prepareHumanMaterialSock<Instant extends string>(
   );
   const toeOffset: IAutoMovieVector3 = vector.subtract(worldToe, ankle);
   const initialToe: IAutoMovieVector3 = project(worldToe);
-  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * AutoMovieCoreFilmTolerance.SITE;
-  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * AutoMovieCoreFilmTolerance.SITE;
+  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z -
+    2 * AutoMovieCoreFilmTolerance.SITE;
+  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) +
+    initialToe.z +
+    2 * AutoMovieCoreFilmTolerance.SITE;
   const approach: number = initialToe.z > rear ? ready / 2 : 0;
   const bend: IAutoMovieVector3 = entryFrames[0]!.position;
   const targets: ISockTarget[] = [{ cue: "entry", time: 0, point: ankle }];
   if (approach > 0) targets.push({
     cue: "retreat", time: approach, point: vector.addScaled(ankle, axis, rear - initialToe.z),
   });
-  for (const [cue, time, depth] of [["ready", ready, rear], ["opening", opening, 0], ["clear", clear, inside]] as const)
+  for (
+    const [cue, time, depth] of
+    [["ready", ready, rear], ["opening", opening, 0], ["clear", clear, inside]] as const
+  )
     targets.push({ cue, time, point: vector.subtract(vector.addScaled(measured.centre, axis, depth), toeOffset) });
   const fitted: ReturnType<typeof prepareHumanLimbTrackResult> = prepareHumanLimbTrackResult(
     {

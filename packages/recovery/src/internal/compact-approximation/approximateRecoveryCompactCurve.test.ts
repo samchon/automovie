@@ -36,6 +36,19 @@ describe("approximateRecoveryCompactCurve", (): void => {
     },
   };
 
+  test("admits only finite observation knots and integral callback budgets", (): void => {
+    for (const settings of [
+      { curve: { ...cubic, knots: [NaN] }, limits: options },
+      { curve: cubic, limits: { ...options, maximumQueries: Infinity } },
+      { curve: cubic, limits: { ...options, maximumQueries: 1.5 } },
+    ]) {
+      const result: IAutoMovieCompactCurveApproximation.IResult =
+        approximateRecoveryCompactCurve(settings.curve, settings.limits);
+      assert.equal(result.queries, 0);
+      assert.equal(result.status, "refused");
+    }
+  });
+
   /** The quintic y = x^5 over x in [0, 1]. */
   const quintic: IAutoMoviePiecewisePlanarCurveSource = {
     domain: { start: 0, end: 1 },

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
+import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoMovieRenderPlantingObject";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IPlantingFoliage } from "./IPlantingFoliage";

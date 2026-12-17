@@ -22,6 +22,9 @@ export interface IHumanSkinMemoryStore {
    */
   write(key: string, bytes: Uint8Array): void;
 
+  /** Start before opening the file so replacement can invalidate a pending read. */
+  beginFill(key: string): (bytes: Uint8Array) => void;
+
   /** Remove one retained archive when its disk entry is replaced. */
   delete(key: string): void;
 

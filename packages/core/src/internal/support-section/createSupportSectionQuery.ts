@@ -87,7 +87,9 @@ export function createSupportSectionQuery(
     const scale: number = Math.max(...offsets.map(Math.abs));
     const coordinates: Float64Array = new Float64Array(2 * pairs.length);
     const computed: Uint8Array = new Uint8Array(pairs.length);
-    function coordinate(index: number): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined {
+    function coordinate(
+      index: number,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | undefined {
       if (computed[index]) return undefined;
       const pair: (typeof pairs)[number] = pairs[index];
       const a: readonly [number, number] = normals[pair.i],
@@ -255,7 +257,8 @@ export function createSupportSectionQuery(
       });
     // With distinct feasible corners, the same bounded cyclic edge system still
     // owns the polygon. Only a collapse or full search requires a new seed.
-    if (seedFeasible && result.length === previous!.length) return { success: true, value: result };
+    if (seedFeasible && result.length === previous!.length)
+      return { success: true, value: result };
     const faces: (number | undefined)[] = result.map(
       (vertex: (typeof result)[number], index: number): number | undefined =>
         vertex.tight.find((plane: number): boolean =>

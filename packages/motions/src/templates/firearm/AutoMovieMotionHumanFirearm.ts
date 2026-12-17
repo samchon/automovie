@@ -14,18 +14,19 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { baseStand } from "../../internal/base/baseStand";
 import { FIREARM_POSES } from "../../internal/firearm/FIREARM_POSES";
 import { firearmEyeFrame } from "../../internal/firearm/firearmEyeFrame";
 import { admitHumanNumericRange } from "../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../internal/human-refusal-diagnostics/humanValidationFailure";
+import { prepareBuiltinMotion } from "../../internal/motion-compiler/prepareBuiltinMotion";
 import { withContactWarnings } from "../../internal/partner-contact/withContactWarnings";
 import { humanWeaponFirearmDraw } from "../../internal/staged-motion/prop-poses/humanWeaponFirearmDraw";
 import { humanWeaponFirearmHolster } from "../../internal/staged-motion/prop-poses/humanWeaponFirearmHolster";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 
 /**
  * A handgun drawn from its holster, presented and fired, holstered again, and
@@ -162,15 +163,12 @@ export namespace AutoMovieMotionHumanFirearm {
       IAutoMovieMotionHumanPhases<"raise" | "presented" | "start" | "end">,
       IAutoMovieMotionError,
       null
-    > = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
-      {
-        phases: [
-          { name: "raise", length: 0.7, event: false },
-          { name: "presented", length: hold.value, fixed: true },
-        ],
-      },
-    );
+    > = AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "raise", length: 0.7, event: false },
+        { name: "presented", length: hold.value, fixed: true },
+      ],
+    });
     if (!clock.success) return clock;
     return wield(
       context,
@@ -213,16 +211,13 @@ export namespace AutoMovieMotionHumanFirearm {
       IAutoMovieMotionHumanPhases<"press" | "break" | "risen" | "start" | "end">,
       IAutoMovieMotionError,
       null
-    > = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
-      {
-        phases: [
-          { name: "press", length: 0.1, event: false },
-          { name: "break", length: 0.07 },
-          { name: "risen", length: 0.25 },
-        ],
-      },
-    );
+    > = AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "press", length: 0.1, event: false },
+        { name: "break", length: 0.07 },
+        { name: "risen", length: 0.25 },
+      ],
+    });
     if (!clock.success) return clock;
     return wield(
       context,
@@ -283,15 +278,12 @@ export namespace AutoMovieMotionHumanFirearm {
       IAutoMovieMotionHumanPhases<"raise" | "surrendered" | "start" | "end">,
       IAutoMovieMotionError,
       null
-    > = AutoMovieMotionHumanPhases.sequenceResult(
-      context,
-      {
-        phases: [
-          { name: "raise", length: 0.8, event: false },
-          { name: "surrendered", length: hold.value, fixed: true },
-        ],
-      },
-    );
+    > = AutoMovieMotionHumanPhases.sequenceResult(context, {
+      phases: [
+        { name: "raise", length: 0.8, event: false },
+        { name: "surrendered", length: hold.value, fixed: true },
+      ],
+    });
     if (!clock.success) return clock;
     const phases: IAutoMovieMotionHumanPhases<
       "raise" | "surrendered" | "start" | "end"
@@ -309,10 +301,11 @@ export namespace AutoMovieMotionHumanFirearm {
       ? stood
       : { ...stood, warnings: [...clock.warnings, ...(stood.warnings ?? [])] };
     if (!base.success) return base;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: (["left", "right"] as const).map((side: AutoMovieHumanSide) =>
+    return prepareSurrender(context, {
+      clocks: [phases],
+      parts: [base, ...(["left", "right"] as const).map((
+        side: AutoMovieHumanSide,
+      ) =>
         AutoMovieMotionHumanReach.arm(context, {
           phases,
           side,
@@ -330,10 +323,52 @@ export namespace AutoMovieMotionHumanFirearm {
             },
           ],
         }),
-      ),
-      decisive: "surrendered",
-      yields: ["head"],
+      )],
     });
+  }
+
+  /** Stood base, then both hands behind the head. */
+  const prepareSurrender: ReturnType<typeof AutoMovieMotionCompiler.human<"raise" | "surrendered">> =
+    prepareBuiltinMotion<"raise" | "surrendered">(() =>
+      AutoMovieMotionCompiler.human<"raise" | "surrendered">({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "prepared", index: 0 },
+        parts: [
+          { type: "prepared", index: 1 },
+          { type: "prepared", index: 2 },
+        ],
+        policy: { decisive: "surrendered", yields: ["head"] },
+      }),
+    );
+
+  /** Stood base, the aiming arm and the carried prop; the other side's arm and the head yield. */
+  const prepareWield: Record<AutoMovieHumanSide, ReturnType<typeof AutoMovieMotionCompiler.human<string>>> = {
+    left: compileWield("left"),
+    right: compileWield("right"),
+  };
+
+  function compileWield(
+    hand: AutoMovieHumanSide,
+  ): ReturnType<typeof AutoMovieMotionCompiler.human<string>> {
+    return prepareBuiltinMotion<string>(() =>
+      AutoMovieMotionCompiler.human<string>({
+        type: "human",
+        timing: { type: "prepared", index: 0 },
+        base: { type: "prepared", index: 0 },
+        parts: [
+          { type: "prepared", index: 1 },
+          { type: "prepared", index: 2 },
+        ],
+        policy: {
+          yields: [
+            "head",
+            hand === "right" ? "leftArm" : "rightArm",
+            hand === "right" ? "leftHand" : "rightHand",
+          ],
+        },
+      }),
+    );
   }
 
   /** Lay the gun's sights through the keyed poses in the eye's aimed frame. */
@@ -366,11 +401,7 @@ export namespace AutoMovieMotionHumanFirearm {
       IAutoMovieMotionFrameTarget,
       IAutoMovieMotionError,
       null
-    > = firearmEyeFrame(
-      context,
-      hand,
-      context.params.target,
-    );
+    > = firearmEyeFrame(context, hand, context.params.target);
     if (!aimed.success) return withContactWarnings(aimed, base);
     const frame: IAutoMovieMotionFrameTarget = aimed.value;
     const effector: IAutoMovieMotionHumanEffectorHeld = {
@@ -379,14 +410,17 @@ export namespace AutoMovieMotionHumanFirearm {
       site: "frontSight",
       axis: { from: "sight", to: "frontSight" },
     };
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: aimed.warnings === undefined ? base : { ...base, warnings: [...(base.warnings ?? []), ...aimed.warnings] },
+    return prepareWield[hand](context, {
+      clocks: [phases],
+      decisive,
       parts: [
+        aimed.warnings === undefined ? base : { ...base, warnings: [...(base.warnings ?? []), ...aimed.warnings] },
         AutoMovieMotionHumanReach.arm(context, {
           phases,
           side: hand,
-          stages: keys.map(({ time, pose }): IAutoMovieMotionHumanReach.IStage<Instant | "start" | "end"> => ({
+          stages: keys.map((
+            { time, pose },
+          ): IAutoMovieMotionHumanReach.IStage<Instant | "start" | "end"> => ({
             type: "goal",
             goal: {
               effector,
@@ -407,12 +441,6 @@ export namespace AutoMovieMotionHumanFirearm {
           start: "start",
           end: "end",
         }),
-      ],
-      decisive,
-      yields: [
-        "head",
-        hand === "right" ? "leftArm" : "rightArm",
-        hand === "right" ? "leftHand" : "rightHand",
       ],
     });
   }

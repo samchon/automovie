@@ -150,7 +150,8 @@ export function prepareWalkFootStance(
       }
       if (leaves && t >= heelStart) {
         const degrees: number =
-          WALK_FOOT_STANCE_STRIKE * share((t - heelStart) / (toeOff - heelStart));
+          WALK_FOOT_STANCE_STRIKE *
+            share((t - heelStart) / (toeOff - heelStart));
         return { placement: aboutHeel(degrees), toes: 0 };
       }
       return flatFoot();

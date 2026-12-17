@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionHumanSustainedForce } from "../templates/interaction/IAutoMovieMotionHumanSustainedForce";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 
 /** A sustained force as authored, its site and value in any accepted form. */
 export interface IAutoMovieMotionHumanForceSustainedInput extends Omit<

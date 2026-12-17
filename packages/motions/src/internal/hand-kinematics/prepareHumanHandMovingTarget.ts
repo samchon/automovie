@@ -14,13 +14,13 @@ import {
 } from "../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePlaceHumanHandSurface } from "../hand-placement/preparePlaceHumanHandSurface";
-import { fitHumanHandleAxis } from "./fitHumanHandleAxis";
 import type {
   IHumanHandTargetEmitter as ITargetEmitter,
 } from "./IHumanHandTargetEmitter";
 import type {
   IHumanHandTargetPosture as IPosture,
 } from "./IHumanHandTargetPosture";
+import { fitHumanHandleAxis } from "./fitHumanHandleAxis";
 import {
   prepareAssembleHumanHandTarget,
 } from "./prepareAssembleHumanHandTarget";

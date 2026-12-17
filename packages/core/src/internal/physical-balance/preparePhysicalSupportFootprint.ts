@@ -35,7 +35,9 @@ export function preparePhysicalSupportFootprint(
       carriers.includes(segment.bone),
     )
     .map(
-      (segment: IAutoMoviePhysicalSegment): IPhysicalSupportFootprintSegmentOutline => ({
+      (
+        segment: IAutoMoviePhysicalSegment,
+      ): IPhysicalSupportFootprintSegmentOutline => ({
         bone: segment.bone,
         shapes: collectPhysicalSupportColliders(segment)
           .map(prepareShapePoints),

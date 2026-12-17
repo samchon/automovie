@@ -40,13 +40,19 @@ export namespace IAutoMovieProjectileContinue {
    * bottom comes to rest on the surface (Cross 2002, Am J Phys 70:1093).
    */
   export interface IBall {
-    /** From the centre to the contact point, metres, finite and positive. */
+    /**
+     * From the centre to the contact point, metres, finite and positive.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /**
      * The moment of inertia about a diameter over the mass times the radius
      * squared, finite and positive: 2/5 for a uniform solid ball, 2/3 for a
      * thin hollow shell.
+     *
+     * @exclusiveMinimum 0
      */
     gyration: number;
 

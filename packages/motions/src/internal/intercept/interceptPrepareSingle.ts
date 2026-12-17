@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanIntercept } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
@@ -138,7 +138,8 @@ export function interceptPrepareSingle(
       time: closure,
     },
   );
-  if (!meeting.success) return withContactWarnings({ ...meeting, value: prefix }, anchor, clock);
+  if (!meeting.success)
+    return withContactWarnings({ ...meeting, value: prefix }, anchor, clock);
   const caught: ReturnType<typeof AutoMovieMotionHumanIntercept.take> = AutoMovieMotionHumanIntercept.take(
     supported,
     {

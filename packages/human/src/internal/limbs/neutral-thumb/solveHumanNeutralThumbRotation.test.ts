@@ -11,6 +11,7 @@ import { describe, test } from "vitest";
 import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanSegmentFrameMultiplyVector } from "../../kinematics/segment-frame/humanSegmentFrameMultiplyVector";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import { createHumanSkinNeutralTarget } from "../../native-body/placement/createHumanSkinNeutralTarget";
 import type { IHumanNeutralThumbParams } from "./IHumanNeutralThumbParams";
 import { humanMinimalArcRotation } from "./humanMinimalArcRotation";
 import { solveHumanNeutralThumbRotation } from "./solveHumanNeutralThumbRotation";
@@ -241,6 +242,52 @@ describe("solveHumanNeutralThumbRotation", () => {
     ];
     assert.ok(vclose(toVec3(solvedClearAxis), toVec3([0, 1, 0]), 1e-4));
 
+    // The index ray (3, 4, 0) stays clear over its entire sweep because
+    // the thumb moves away from the hand. No shoulder frames are provided.
+    const target: (name: string) => AutoMovieMatrix3Tuple =
+      createHumanSkinNeutralTarget(
+        {
+          frames: new Map([
+            ["palm", handFrame],
+            ["cmc", thumbFrame],
+          ]),
+          body: {
+            hand: handFamily,
+            arm: handFamily,
+            leg: handFamily,
+            trunk: handFamily,
+          },
+          digits: [{ family: clearThumb, limb: "arm" }],
+        },
+        {
+          chain: [],
+          paths: {},
+          directions: {},
+          points: {
+            thumb1: { frame: "palm", local: [30, 10, 0] },
+            thumb2: {
+              frame: "palm",
+              local: [30 + 20 * refDir[0], 10 + 20 * refDir[1], 0],
+            },
+            hand: { frame: "palm", local: [0, 0, 0] },
+            index1: { frame: "palm", local: [30, 40, 0] },
+          },
+        },
+        ["cmc", "humerus"],
+        5,
+        { ...DEFAULT_TEST_PARAMS, handFrameName: "palm", thumbFrameName: "cmc" },
+        { ringPhases: 8, depthBinMm: 1, forwardBinMm: 1, clearanceGapMm: 0 },
+      );
+    const rotation: AutoMovieMatrix3Tuple = target("cmc");
+    assert.strictEqual(target("cmc"), rotation);
+    // At full clearance the first candidate is exact in direction. The
+    // unit-vector budget covers normalizations, arc and frame products.
+    assert.ok(vclose(
+      toVec3([rotation[0][1], rotation[1][1], rotation[2][1]]),
+      toVec3([0.6, 0.8, 0]),
+      64 * Number.EPSILON,
+    ));
+
     // Case 2: CMC at x = 16 < 21 => must hold positive abduction away from +Y to clear the hand.
     const closeThumb: IAutoMovieHumanConicLoft.IFamily = buildThumbAt(16);
     function solveClose(clearanceMm: number): AutoMovieVector3Tuple {
@@ -297,6 +344,20 @@ describe("solveHumanNeutralThumbRotation", () => {
       layerPitchMm: 4,
       params: DEFAULT_TEST_PARAMS,
     };
+    for (const invalid of [NaN, Infinity]) {
+      assert.throws(
+        () => solveHumanNeutralThumbRotation({ ...baseInput, layerPitchMm: invalid }),
+        /layerPitchMm/u,
+      );
+      for (const key of ["footToleranceMm", "clearanceMm"] as const)
+        assert.throws(
+          () => solveHumanNeutralThumbRotation({
+            ...baseInput,
+            params: { ...DEFAULT_TEST_PARAMS, [key]: invalid },
+          }),
+          new RegExp(key),
+        );
+    }
     assert.ok(
       throwsError(
         () => solveHumanNeutralThumbRotation({ ...baseInput, layerPitchMm: 0 }),

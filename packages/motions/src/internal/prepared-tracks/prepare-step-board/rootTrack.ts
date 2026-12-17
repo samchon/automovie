@@ -7,7 +7,12 @@ import { prepareHumanRootTrack } from "../prepareHumanRootTrack";
 import type { IBoardFrame } from "./IBoardFrame";
 
 /** Keep root attitude relative to the frame that carries it. */
-export function rootTrack(frame: IBoardFrame, start: number, end: number, pose: IAutoMovieRigidTransform): IAutoMovieMotionHumanPreparedRoot {
+export function rootTrack(
+  frame: IBoardFrame,
+  start: number,
+  end: number,
+  pose: IAutoMovieRigidTransform,
+): IAutoMovieMotionHumanPreparedRoot {
   return prepareHumanRootTrack({
     start,
     end,

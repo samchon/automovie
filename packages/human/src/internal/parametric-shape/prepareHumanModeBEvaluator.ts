@@ -101,6 +101,8 @@ export function prepareHumanModeBEvaluator(
         const slot: number | undefined = nameToSlot.get(name);
         if (slot === undefined)
           throw new Error(`mode-b update references unknown component "${name}"`);
+        if (!Number.isFinite(weight))
+          throw new Error("mode-b weight must be finite for " + name);
         activeWeights[slot] = weight;
         if (weight !== 0) anyActive = true;
       }
@@ -113,6 +115,8 @@ export function prepareHumanModeBEvaluator(
         if (slot === undefined)
           throw new Error(`mode-b update references unknown component "${name}"`);
         const weight: number = record[name]!;
+        if (!Number.isFinite(weight))
+          throw new Error("mode-b weight must be finite for " + name);
         activeWeights[slot] = weight;
         if (weight !== 0) anyActive = true;
       }
@@ -136,8 +140,10 @@ export function prepareHumanModeBEvaluator(
       throw new Error("mode-b output buffer smaller than 3 * vertexCount");
     const anyActive: boolean = readWeights(weights);
     if (positions !== basePositions) {
-      if (basePositions instanceof Float64Array) positions.set(basePositions, 0);
-      else for (let i: number = 0; i < length; ++i) positions[i] = basePositions[i]!;
+      if (basePositions instanceof Float64Array)
+        positions.set(basePositions, 0);
+      else for (let i: number = 0; i < length; ++i)
+        positions[i] = basePositions[i]!;
     }
     const jointOffsets: Map<string, AutoMovieVector3Tuple> = new Map();
     if (!anyActive) return { positions, jointOffsets, identity: true };

@@ -17,21 +17,37 @@ export function invertHumanTrunkLengthMap(
   referenceSpanMm: number,
   toleranceMm: number = 1e-9,
 ): number {
-  if (referenceSpanMm <= 0)
+  if (!Number.isFinite(targetStationMm))
+    throw new RangeError("trunk length preimage target must be finite");
+  if (!(referenceSpanMm > 0 && Number.isFinite(referenceSpanMm)))
     throw new Error("trunk length preimage referenceSpanMm must be positive");
-  if (toleranceMm <= 0)
+  if (!(toleranceMm > 0 && Number.isFinite(toleranceMm)))
     throw new Error("trunk length preimage toleranceMm must be positive");
   if (map === humanPathRunsIdentity) return targetStationMm;
 
+  function read(station: number): number {
+    if (!Number.isFinite(station))
+      throw new RangeError("Cannot bracket trunk length preimage.");
+    const value: number = map(station);
+    if (!Number.isFinite(value))
+      throw new RangeError("Non-finite trunk length map.");
+    return value;
+  }
   let lo: number = Math.min(0, targetStationMm) - referenceSpanMm;
   let hi: number = Math.max(referenceSpanMm, targetStationMm) + referenceSpanMm;
-  while (map(lo) > targetStationMm) lo -= referenceSpanMm;
-  while (map(hi) < targetStationMm) hi += referenceSpanMm;
+  // Expand geometrically. No fixed step can pass a floating-point plateau
+  // once its magnitude is smaller than the local spacing of stations.
+  while (read(lo) > targetStationMm) lo *= 2;
+  while (read(hi) < targetStationMm) hi *= 2;
 
   while (hi - lo > toleranceMm) {
-    const mid: number = (lo + hi) / 2;
-    if (map(mid) < targetStationMm) lo = mid;
+    const mid: number = lo / 2 + hi / 2;
+    if (mid === hi || mid === lo)
+      throw new RangeError("Trunk station precision cannot meet tolerance.");
+    const value: number = read(mid);
+    if (value === targetStationMm) return mid;
+    if (value < targetStationMm) lo = mid;
     else hi = mid;
   }
-  return (lo + hi) / 2;
+  return lo / 2 + hi / 2;
 }

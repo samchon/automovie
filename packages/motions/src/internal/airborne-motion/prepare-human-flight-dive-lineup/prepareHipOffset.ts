@@ -28,7 +28,8 @@ export function prepareHipOffset(
       point: (posture): IAutoMovieVector3 =>
         AutoMovieCoreVector3.add(posture.root, AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), hip.rest.translation)),
     };
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = assembly ?? prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = assembly ??
+    prepareAssembleHumanPosture(body);
   const hipsAt: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
     "hips",
   ]);

@@ -32,7 +32,10 @@ export function planarRegionFailure(
     region.outer,
     ...holes,
   ];
-  function reject(index: number, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+  function reject(
+    index: number,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
     return refuseGeometry("mesh", reason, {
       path: index === 0 ? "$input.outer" : `$input.holes[${index - 1}]`,
       value: loops[index],

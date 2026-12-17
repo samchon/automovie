@@ -44,14 +44,14 @@ Product packages and the scaffold provide only general capability. Keep finished
 
 Record each decided exclusion, with its reopening condition, in the JSDoc of the closest type.
 
-Procedural Human covers numerically authored face, body, brow, surface hair, skin regions and basic underwear. Its exclusions include automatic likeness from photographs, strand physics, other wardrobe and photographed skin texture. A production can commission such detail through supported external or crafted assets.
+Procedural Human covers numerically authored face, body, brow, surface hair and skin regions. Archetypes drafts, fits and dresses patterned garments on it. Recovery turns photo measurements the user confirms into editable Human parameters and reports its automatic estimates separately. Human excludes automatic likeness from photographs, strand physics and photographed skin texture. A production can commission such detail through supported external or crafted assets.
 
 Elsewhere the product covers only:
 
 - ornate decoration's geometry, such as profiles, sweeps and booleans;
 - a section plane only as an inspection control;
 - numerical face and body editing, not general 3D editing;
-- static face GLTF/GLB export, not scene export;
+- [glTF and GLB export](../../../packages/exchange/docs/export.md) of generated models, selections and scenes at rest, as snapshots or with bound clips, fitted garment layers as one static snapshot, plus shot files and a timeline for hard-cut production ranges;
 - generated output as fixed bytes with provenance.
 
 ## Packages
@@ -63,11 +63,12 @@ Elsewhere the product covers only:
 | `motions` | Action laws for every entity, and what runs them |
 | `human` | The human figure generated from typed parameters by code |
 | `archetypes` | Entity production: geometry, affordances and data tables |
-| `recovery` | Reference-mesh reconstruction |
-| `ingest` | Deterministic decoding and inspection of external media bytes |
+| `recovery` | Reference-mesh reconstruction and editable Human parameters from photos |
+| `exchange` | Deterministic media decoding, inspection, glTF and GLB conversion, loss reports and output bytes |
 | `render` | Scene building, drawing, passes, inspection and capture plans |
 | `viewer` | The interactive display, a React library |
 | `cli` | The `automovie` creator, production scaffold and launcher |
+| `host` | Node APIs and production commands, including browser and encoder processes, checks and file publication |
 | `evidence` | Optional integration for projects with existing review data |
 
 Motion splits three ways:
@@ -83,10 +84,10 @@ Dependency and import boundaries:
 - No product package depends on `archetypes`.
 - Only `render` and `viewer` expose `three.js` in their public surface.
   - A subject module outside the barrel may import it to build what is drawn.
-- Only `cli` and `evidence` import `node:` in `src/`.
+- Only `cli`, `host` and `evidence` import `node:` in shipped source.
   - Unpublished scripts, such as `motions/src/executable/`, may import it too.
-  - The rest must run in a browser page; a caller or host does their I/O.
-- `render` plans and draws but launches nothing; `viewer` and `cli` host it.
+  - Keep the remaining SDK code browser-compatible. Its caller supplies I/O.
+- The launcher resolves `@automovie/host/executable` from the production.
 
 ### Productions
 
@@ -94,7 +95,7 @@ Productions live in [automovie-examples](https://github.com/samchon/automovie-ex
 
 ### What a production owns
 
-A production owns every file the scaffold writes, except AutoMovie's shipped agent instructions, `AGENTS.md` and `.agents/**`. The scaffold writes each production file once, and no AutoMovie command overwrites, regenerates or merges into it. An AutoMovie update bumps package versions, refreshes the shipped instructions and adds missing catalog entries.
+A production owns every scaffold file except `AGENTS.md` and `.agents/**`. A forced reinstall at a standalone or workspace root replaces those instructions, removes retired ones and adds missing starters and catalog entries. Preserve existing production files and dependency versions.
 
 The packages own every behavior a production needs, such as bundling setup, checks, the test runner and the capture and render hosts. Each ships as an exported function, plugin, preset or CLI command. A production's `vite.config.ts` is a plain Vite config that imports nothing from AutoMovie. An AutoMovie command that starts Vite applies what its own pages need through Vite's API. Fix any other Vite requirement at its packaging or owner package.
 
@@ -104,5 +105,5 @@ The scaffold ships no machinery, tests of AutoMovie's own code or unused fixture
 
 Keep Node 22.23.2 as the floor for Human and generated projects. Older Node 22 loaders can expose an unevaluated ES module in a mixed CommonJS and ES-module graph.
 
-- `pnpm run build` compiles with correctness lint and native declaration guards.
-- `website.yml` deploys the website on matching pushes to `master`.
+- `pnpm run build` compiles packages with correctness lint. [CI](../development/testing/running.md#ci) checks emitted declarations separately.
+- Follow the [CI dispatch rules](../development/testing/running.md#ci) for site verification and deployment.

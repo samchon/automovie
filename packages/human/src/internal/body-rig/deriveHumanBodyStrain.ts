@@ -1,12 +1,11 @@
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
-import { HUMAN_BODY_HELPERS_METAHUMAN } from "./HUMAN_BODY_HELPERS_METAHUMAN";
-import { HUMAN_BODY_WEIGHTS_METAHUMAN } from "./HUMAN_BODY_WEIGHTS_METAHUMAN";
 import type { IHumanBodyRig } from "./IHumanBodyRig";
 import type { IHumanBodySegment } from "./IHumanBodySegment";
 
@@ -46,7 +45,7 @@ export function deriveHumanBodyStrain(
   for (const side of ["left", "right"] as const) {
     const armFamily: number = ensureSegmentFamily(body.segments[side].upperArm);
     families.set(`${side}Shoulder` as AutoMovieSkinJoint, armFamily);
-    for (const helper of HUMAN_BODY_HELPERS_METAHUMAN) {
+    for (const helper of body.helperLaws) {
       const segment: IHumanBodySegment =
         body.segments[side][
           helper.segment === "shoulder" ? "upperArm" : helper.segment
@@ -58,7 +57,7 @@ export function deriveHumanBodyStrain(
     }
   }
   for (const side of ["left", "right"] as const)
-    for (const law of HUMAN_BODY_WEIGHTS_METAHUMAN) {
+    for (const law of body.weightLaws) {
       const segment: IHumanBodySegment = body.segments[side][law.segment];
       const family: number = ensureSegmentFamily(segment);
       for (const source of [law.family, ...(law.companions ?? [])]) {
@@ -82,15 +81,26 @@ export function deriveHumanBodyStrain(
           if (!families.has(joint)) families.set(joint, family);
         }
     }
-  for (const { joint, head, tail } of rig.segments) {
+  // A measured longitudinal axis needs two joint centres. Use the next
+  // pivot of a single-child chain and the incoming link at a terminal
+  // phalanx or toe. Radial distance is invariant under reversal and
+  // translation along that line. No virtual fingertip or radius is needed.
+  const children: Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null> = new Map();
+  for (const { bone, parent } of rig.skeleton.bones)
+    if (parent !== null)
+      children.set(parent, children.has(parent) ? null : bone);
+  for (const { bone: joint, parent } of rig.skeleton.bones) {
     if (
       families.has(joint) ||
       joint === "head" ||
       joint === "jaw" ||
-      joint === "leftEye" ||
-      joint === "rightEye"
+      parent === "head"
     )
       continue;
+    const other: AutoMovieHumanoidBone | null = children.get(joint) ?? parent;
+    if (other === null) continue;
+    const head: AutoMovieVector3Tuple = rig.jointPositions.get(joint)!;
+    const tail: AutoMovieVector3Tuple = rig.jointPositions.get(other)!;
     const x: number = tail[0] - head[0];
     const y: number = tail[1] - head[1];
     const z: number = tail[2] - head[2];
@@ -123,7 +133,8 @@ export function deriveHumanBodyStrain(
   const mass: Float64Array = new Float64Array(origins.length);
   const moment: Float64Array = new Float64Array(origins.length);
   const stride: number =
-    skin.influences ?? (area.length > 0 ? skin.boneIndices.length / area.length : 4);
+    skin.influences ??
+      (area.length > 0 ? skin.boneIndices.length / area.length : 4);
   const touched: Int32Array = new Int32Array(stride);
   const share: Float64Array = new Float64Array(origins.length);
   for (let point: number = 0; point < area.length; ++point) {

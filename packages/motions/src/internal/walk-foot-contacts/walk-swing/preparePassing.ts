@@ -22,7 +22,10 @@ import type { Passing } from "./Passing";
  * swing's raised-cosine profile, horizontal world metres, or undefined when the
  * chord keeps its width or never passes the stance foot.
  */
-export function preparePassing(side: AutoMovieHumanSide, width: number): Passing {
+export function preparePassing(
+  side: AutoMovieHumanSide,
+  width: number,
+): Passing {
   // The swinging foot's own side of the stance foot.
   const sign: number = side === "left" ? 1 : -1;
   return (

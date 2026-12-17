@@ -7,8 +7,8 @@ import type {
 import { preparePhysicalSupportSoleFoot } from "../../internal/physical-support/preparePhysicalSupportSoleFoot";
 import { preparePhysicalSupportSoleFrame } from "../../internal/physical-support/preparePhysicalSupportSoleFrame";
 import { preparePhysicalSupportSoleSide } from "../../internal/physical-support/preparePhysicalSupportSoleSide";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../dynamics/AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../dynamics/AutoMovieCorePhysicalBalanceTypes";
 
 /**
  * A planted limb as the capture-point planner reads it.

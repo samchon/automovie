@@ -30,7 +30,9 @@ export function prepare(
   first: IAutoMovieVector3 | undefined,
   opening: number,
 ): IAutoMovieResult<
-  (plan: IAutoMovieMotionHumanActionPlan) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>,
+  (
+    plan: IAutoMovieMotionHumanActionPlan,
+  ) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
 > {
@@ -65,7 +67,9 @@ export function prepare(
   const anchors: IPrepareStepLocomotionTurnAnchor[] = [];
   for (const side of plants) {
     const part: IPrepareStepLocomotionTurnAnchor["part"] = `${side}Foot`;
-    const support: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find((one): boolean =>
+    const support: IAutoMovieMotionHumanEntryState.ISupport | undefined = entry.supports.find((
+      one,
+    ): boolean =>
       one.part === part && one.support.kind === "ground" && (one.kind === "plant" || one.kind === "pivot"),
     );
     if (support === undefined)
@@ -86,7 +90,9 @@ export function prepare(
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   return { success: true, value: certify };
 
-  function certify(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  function certify(
+    plan: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const errors: IAutoMovieMotionError[] = [];
     const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       display(plan.posture(0)),
@@ -105,7 +111,9 @@ export function prepare(
         ).errors);
     }
     for (const { part, sockets, contact } of anchors) {
-      const window: IAutoMovieMotionHumanContactWindow | undefined = plan.contacts.find((one): boolean =>
+      const window: IAutoMovieMotionHumanContactWindow | undefined = plan.contacts.find((
+        one,
+      ): boolean =>
         one.part === part && one.start === 0 && one.end > 0 &&
         (one.kind === "plant" || one.kind === "pivot") && one.support.kind === "ground",
       );
@@ -118,7 +126,10 @@ export function prepare(
       const opening: IAutoMovieVector3 = sockets(shown).find(
         ({ socket }): boolean => socket === contact.socket,
       )!.point;
-      if (AutoMovieCoreVector3.distance(opening, contact.point) > AutoMovieCoreFilmTolerance.SLIP)
+      if (
+        AutoMovieCoreVector3.distance(opening, contact.point) >
+        AutoMovieCoreFilmTolerance.SLIP
+      )
         errors.push(...prepareStepLocomotionTurnFail(context, "support", part, "the fitted gait moves the displayed floor contact at the cut").errors);
     }
     return errors.length === 0

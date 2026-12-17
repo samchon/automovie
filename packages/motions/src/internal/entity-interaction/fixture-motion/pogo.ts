@@ -88,7 +88,9 @@ export function pogo<Link extends string>(
     time: start + time,
     name: label,
   }));
-  if (cues.some(({ time }, index) => index > 0 && time <= cues[index - 1]!.time))
+  if (
+    cues.some(({ time }, index) => index > 0 && time <= cues[index - 1]!.time)
+  )
     return refuseFixture({ entity, placement: sample(0).frame.transform }, "pogo", start, {
       axis: "start",
       value: start,

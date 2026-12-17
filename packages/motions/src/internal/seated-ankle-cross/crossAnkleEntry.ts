@@ -36,7 +36,8 @@ export function crossAnkleEntry(
     entry.base.seat.astride === true ||
     seat === undefined ||
     seat.support.kind === "person" ||
-    (seat.support.kind === "prop" && context.prop(seat.support.subject).prop.motion !== undefined) ||
+    (seat.support.kind === "prop" &&
+      context.prop(seat.support.subject).prop.motion !== undefined) ||
     !feet.some((item: IAutoMovieMotionHumanEntryState.ISupport): boolean => item.part === "leftFoot") ||
     !feet.some((item: IAutoMovieMotionHumanEntryState.ISupport): boolean => item.part === "rightFoot") ||
     !humanMountGrounded(body, entry.feet[side]) ||

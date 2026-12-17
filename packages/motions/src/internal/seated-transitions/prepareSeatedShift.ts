@@ -7,7 +7,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
@@ -15,6 +14,7 @@ import { admitStationarySeat } from "../assisted-transitions/seat/admitStationar
 import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
 import { plan as shiftPlan } from "../foot-support/shift/plan";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileSeatedPlanShift } from "./compileSeatedPlanShift";
 import { SHIFT_INTERRUPTS } from "./prepare-seated-shift/SHIFT_INTERRUPTS";
 
 /** Register a signed seat shift on the planner's own slide and hold clock. */
@@ -47,11 +47,9 @@ export function prepareSeatedShift(
   if (!placed.success && placed.value === null)
     return withContactWarnings({ ...placed, value: null }, entry, planned, supports, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: { ...placed, value: prepareHumanPlan(placed.value!) },
-      parts: [],
-      family: "shift",
+    compileSeatedPlanShift(context, {
+      clocks: [phases],
+      parts: [{ ...placed, value: prepareHumanPlan(placed.value!) }],
       ...(placed.success ? { decisive: "seatContact" } : {}),
       interrupts: SHIFT_INTERRUPTS,
     }),

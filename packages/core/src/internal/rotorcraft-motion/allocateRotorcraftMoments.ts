@@ -5,7 +5,9 @@ import type { AutoMovieCoreMotionRotorcraft as Rotorcraft } from "../../motion/e
 import type { IRotorcraftAllocationRow } from "./IRotorcraftAllocationRow";
 
 /** Invert Drake's force and moment allocation for two centred arms. */
-export function allocateRotorcraftMoments(rotors: readonly Rotorcraft.IRotor[]): IRotorcraftAllocationRow[] {
+export function allocateRotorcraftMoments(
+  rotors: readonly Rotorcraft.IRotor[],
+): IRotorcraftAllocationRow[] {
   const cw: Rotorcraft.IRotor = rotors.find(
     (rotor: Rotorcraft.IRotor): boolean => rotor.spin === "clockwise",
   )!;

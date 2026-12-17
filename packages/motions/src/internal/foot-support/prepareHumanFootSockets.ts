@@ -38,7 +38,9 @@ export function prepareHumanFootSockets(
       };
     },
   );
-  return (bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanFoot.ISocket[] =>
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): IAutoMovieMotionHumanFoot.ISocket[] =>
     sockets.map(
       ({ socket, place, index }): IAutoMovieMotionHumanFoot.ISocket => ({
         socket,

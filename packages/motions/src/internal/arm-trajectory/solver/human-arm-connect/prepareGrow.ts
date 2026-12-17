@@ -1,5 +1,4 @@
 import type { IGrowth as IHumanArmConnectGrowth } from "./IGrowth";
-import type { INode as IHumanArmConnectNode } from "./INode";
 import type { ISpace as IHumanArmConnectSpace } from "./ISpace";
 import type { ITree as IHumanArmConnectTree } from "./ITree";
 import { REFUSED } from "./REFUSED";
@@ -9,35 +8,36 @@ import { prepareLerp as humanArmConnectPrepareLerp } from "./prepareLerp";
  * EXOTica's `growTree`: the tree's nearest state that the time order admits,
  * the sample's time corrected (`correctTime`), a step of the tree's range
  * toward it, kept where its motion is valid.
- * Parameter space: The compound space.
- * Returns: The reader of what growing a tree gives, at the tree, the sample
- * and EXOTica's `reverse_check_`: while the other tree connects, a sample too
- * near in time is refused rather than moved.
+ * Prepare one fixed target on an append-only tree. With EXOTica's
+ * `reverse_check_`, a sample too near in time is refused rather than moved.
  */
 export function prepareGrow(
   space: IHumanArmConnectSpace,
-): (tree: IHumanArmConnectTree, sample: readonly number[], check: boolean) => IHumanArmConnectGrowth {
+  tree: IHumanArmConnectTree,
+  sample: readonly number[],
+  check: boolean,
+): () => IHumanArmConnectGrowth {
   const [start, end]: [number, number] = space.time;
-  return (
-    tree: IHumanArmConnectTree,
-    sample: readonly number[],
-    check: boolean,
-  ): IHumanArmConnectGrowth => {
-    const t: number = sample[space.dims]!;
+  const t: number = sample[space.dims]!;
+  let near: number = 0;
+  let least: number = Infinity;
+  let scored: number = 0;
+  return (): IHumanArmConnectGrowth => {
     // The nearest by the time-ordered distance: a state the time order
     // refuses is 1e10 away (`reverseTimeDistance`, `forwardTimeDistance`).
-    let near: number = 0;
-    let least: number = Infinity;
-    tree.nodes.forEach(({ q }: IHumanArmConnectNode, i: number): void => {
+    // Earlier distances are invariant. Strict comparison retains the
+    // earliest minimum, including when the new node ties its parent.
+    for (; scored < tree.nodes.length; ++scored) {
+      const q = tree.nodes[scored]!.q;
       const late: boolean = tree.forward
         ? q[space.dims]! > t
         : q[space.dims]! < t;
       const d: number = late ? REFUSED : space.distance(sample, q);
       if (d < least) {
         least = d;
-        near = i;
+        near = scored;
       }
-    });
+    }
     const from: readonly number[] = tree.nodes[near]!.q;
     const time: number = from[space.dims]!;
 

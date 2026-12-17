@@ -84,7 +84,8 @@ export function prepareHumanMaterialContactRegions(
             candidate !== undefined &&
             (best === undefined || candidate.clearance < best.clearance)
           )
-            best = { ...candidate, bone, normal: HUMAN_MATERIAL_CONTACT_NORMAL };
+            best =
+              { ...candidate, bone, normal: HUMAN_MATERIAL_CONTACT_NORMAL };
         }
       }
       return best;

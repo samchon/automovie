@@ -1,8 +1,7 @@
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanNativeFields,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
@@ -19,25 +18,25 @@ import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHuma
  */
 export interface IHumanNativeSkeletonReference {
   /** Neutral reference native fields matching the reference assembly. */
-  readonly zero: IAutoMovieHumanF1NativeLaw.IFields;
+  readonly zero: IAutoMovieHumanNativeFields;
 
   /** Neutral reference assembly supplying reference frames and trunk path. */
-  readonly original: Pick<IAutoMovieHumanF1.IAssembly, "frames"> & {
-    readonly body: Pick<IAutoMovieHumanF1.IAssembly["body"], "trunk">;
+  readonly original: {
+    readonly frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    readonly body: { readonly trunk: IAutoMovieHumanConicLoft.IFamily };
   };
 
   /**
    * Optional eye-construction parameters for corneal-apex and anterior-chamber
-   * landmarks. Defaults to `HUMAN_F1_EYE_PARAMS` when omitted.
+   * landmarks.
    */
-  readonly eyeParams?: IHumanEyeConstructionParams;
+  readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
-   * Optional trunk caliper site stations in millimetres (defaults to
-   * `HUMAN_F1_NATIVE_CALIBRATION_WALL`).
+   * Override the provider's trunk caliper stations in millimetres.
    */
   readonly wallSites?: readonly (readonly [
-    keyof IAutoMovieHumanF1NativeLaw.IFields["wall"],
+    keyof IAutoMovieHumanNativeFields["wall"],
     number,
   ])[];
 
@@ -47,8 +46,8 @@ export interface IHumanNativeSkeletonReference {
    */
   readonly reposeTrunk?: (
     prior: IAutoMovieHumanConicLoft.IFamily,
-    frames: IAutoMovieHumanF1Placement.IFrames,
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    fields: IAutoMovieHumanNativeFields,
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ) => IAutoMovieHumanConicLoft.IFamily;
 }

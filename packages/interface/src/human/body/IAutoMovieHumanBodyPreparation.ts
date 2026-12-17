@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovieHumanBodyCalibration";
 import type { IAutoMovieHumanBodySources } from "../construction/IAutoMovieHumanBodySources";
-import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
-import type { IAutoMovieHumanSkeletonLaw } from "../skeleton/IAutoMovieHumanSkeletonLaw";
 import type { IAutoMovieHumanTrunkConnection } from "../construction/IAutoMovieHumanTrunkConnection";
 import type { IAutoMovieHumanTrunkConstruction } from "../construction/IAutoMovieHumanTrunkConstruction";
+import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
+import type { IAutoMovieHumanSkeletonLaw } from "../skeleton/IAutoMovieHumanSkeletonLaw";
 
 /**
  * Complete production preparation over the original body context, including

@@ -94,9 +94,14 @@ export function prepareHumanTongueWeights(
     const { section, angular } = ring;
     // atan2 of vertical and lateral shares with both denominators cleared.
     const rise: number =
-      (2 * (1000 * point[1]! - section.centre) + section.down - section.up) * section.half;
+      (2 * (1000 * point[1]! -
+        section.centre) + section.down -
+        section.up) *
+        section.half;
     const across: number = 1000 * point[2]! * ring.height;
-    const angle: number = (Math.atan2(rise, across) * radiansToBins + phases) % phases;
+    const angle: number = (Math.atan2(rise, across) * radiansToBins +
+      phases) %
+      phases;
     const a: number = Math.floor(angle);
     const b: number = (a + 1) % phases;
     const u: number = smoothstep5(angle - a);
@@ -108,11 +113,18 @@ export function prepareHumanTongueWeights(
       if (along === 0) continue;
       const row: IRow = rows[k]!;
       const offset: number[] = row.deviation;
-      const score: number = along * (1 + first * offset[a]! + second * offset[b]!);
-      if (score > 0) weights.set(row.joint, (weights.get(row.joint) ?? 0) + score);
+      const score: number = along *
+        (1 +
+        first * offset[a]! +
+        second * offset[b]!);
+      if (score > 0)
+        weights.set(row.joint, (weights.get(row.joint) ?? 0) + score);
       if (row.mirror === null) continue;
       const reflected: number =
-        along * (1 + first * offset[opposite[a]!]! + second * offset[opposite[b]!]!);
+        along *
+          (1 +
+          first * offset[opposite[a]!]! +
+          second * offset[opposite[b]!]!);
       if (reflected > 0)
         weights.set(row.mirror, (weights.get(row.mirror) ?? 0) + reflected);
     }

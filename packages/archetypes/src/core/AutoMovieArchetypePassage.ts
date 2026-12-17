@@ -30,6 +30,8 @@ export namespace AutoMovieArchetypePassage {
      * The outline's points, metres; their convex hull on the floor is the
      * outline. A participant's are in its root's frame, `+X` to its left and
      * `+Z` ahead; an obstacle's are in the world. At least one.
+     *
+     * @minItems 1
      */
     outline: readonly IAutoMovieVector3[];
 
@@ -142,7 +144,9 @@ export namespace AutoMovieArchetypePassage {
    * The failure reports these input findings. When the model has no portable geometry
    *   to measure.
    */
-  export function footprint(model: IAutoMovieModel): AutoMovieArchetype.IAdmission<IFootprint> {
+  export function footprint(
+    model: IAutoMovieModel,
+  ): AutoMovieArchetype.IAdmission<IFootprint> {
     return footprintPassageArchetype(model);
   }
 
@@ -186,7 +190,10 @@ export namespace AutoMovieArchetypePassage {
    *   footprint is empty or has a negative radius, a margin is negative, the
    *   window does not run forward, or the step is not positive.
    */
-  export function conflicts(archetype: string, props: IProps): AutoMovieArchetype.IAdmission<IConflict[]> {
+  export function conflicts(
+    archetype: string,
+    props: IProps,
+  ): AutoMovieArchetype.IAdmission<IConflict[]> {
     return conflictsPassageArchetype(archetype, props);
   }
 
@@ -218,7 +225,10 @@ export namespace AutoMovieArchetypePassage {
    *   required clearance as its feasible range and both names and the interval
    *   in its reason.
    */
-  export function admit(archetype: string, props: IProps): AutoMovieArchetype.IAdmission<null> {
+  export function admit(
+    archetype: string,
+    props: IProps,
+  ): AutoMovieArchetype.IAdmission<null> {
     return admitPassageArchetype(archetype, props);
   }
 }

@@ -3,6 +3,19 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { motionClockSequence } from "./motionClockSequence";
 
+test("distinguishes a nonfinite duration from overflow of finite lengths", (): void => {
+  for (const duration of [NaN, Infinity, -Infinity, Number.MAX_VALUE]) {
+    const result: ReturnType<typeof motionClockSequence> = motionClockSequence([
+      { name: "hold", duration: Number.MAX_VALUE },
+      { name: "release", duration },
+    ], 7);
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]!.axis, duration === Number.MAX_VALUE ? "end" : "phases[1].duration");
+    assert.equal(result.errors[0]!.location?.filmTime, 7);
+  }
+});
+
 test("accumulates phase openings in order, including coincident openings", () => {
   const built: ReturnType<typeof motionClockSequence> = motionClockSequence([
     { name: "open", duration: 0.25 },

@@ -5,9 +5,9 @@ import type {
   IAutoMovieSolidBlendChain,
 } from "@automovie/interface";
 
+import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import { AutoMovieCoreLoftJet } from "../../geometry/loft/AutoMovieCoreLoftJet";
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
-import { AutoMovieCoreSplineCurve } from "../../geometry/curve/AutoMovieCoreSplineCurve";
 import { SOLID_BLEND_CHAIN_LEVEL } from "./SOLID_BLEND_CHAIN_LEVEL";
 import { SOLID_BLEND_CHAIN_STILL } from "./SOLID_BLEND_CHAIN_STILL";
 

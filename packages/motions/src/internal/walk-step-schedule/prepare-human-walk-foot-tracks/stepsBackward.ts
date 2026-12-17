@@ -7,7 +7,10 @@ import type { IHumanWalkPrint } from "../../walk-footprints/IHumanWalkPrint";
 import type { IHumanWalkStep } from "../../walk-footprints/IHumanWalkStep";
 
 /** Read backwards travel from the prints and the pelvis's midswing heading. */
-export function stepsBackward(from: IHumanWalkPrint, to: IHumanWalkStep): boolean {
+export function stepsBackward(
+  from: IHumanWalkPrint,
+  to: IHumanWalkStep,
+): boolean {
   const x: number = to.ankle.x - from.ankle.x;
   const z: number = to.ankle.z - from.ankle.z;
   const travel: number = Math.hypot(x, z);

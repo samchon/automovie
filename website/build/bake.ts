@@ -1,11 +1,11 @@
 // Precompute the gallery's takes and posters before the website export.
 //
-//   pnpm run bake [--jobs <n>] [--only <pattern>] [--review]
+//   pnpm run bake [--only <pattern>] [--review]
 //                 [--take-timeout <seconds>] [--budget <seconds>]
 //
 // Use --review for 30 fps contact strips. The default is the gallery playback rate.
-// The parent reuses verified results and assigns one take at a time to each
-// resident process. It retains completed results if a take fails and updates the
+// The parent reuses verified results and assigns one take at a time to one
+// monitored process. It retains completed results if a take fails and updates the
 // gallery only after every selected scene plays and passes its checks. The
 // report omits a copied trial's `base` refusal when the act starts in its scene
 // from the required base. Other standalone refusals are reported. A full bake
@@ -13,16 +13,15 @@
 // outside the selection.
 //
 // The first take of a scene `pnpm run scenes` plays is also judged by the
-// named scene checks while its worker still holds the performance. The verdict
+// named scene checks while its process still holds the performance. The verdict
 // is kept beside the take under a key of the take's inputs and the checks'
 // sources, so the scene checks read it instead of playing the take again.
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 
-import { initialBakeInputs, workerModules } from "./bakeInputs";
+import { initialBakeInputs, bakeModules } from "./bakeInputs";
 import { BakeJobs } from "../src/baked/BakeJobs";
 import { BakedManifest } from "../src/baked/BakedManifest";
 import { BakedTake, SCENE_FPS, SCENES } from "@automovie/gallery";
@@ -34,7 +33,7 @@ import type { IBakeJob } from "../src/baked/IBakeJob";
 import type { IBakedManifest } from "../src/baked/IBakedManifest";
 import { PropShapes } from "../src/baked/PropShapes";
 import { bakeCache } from "./bakeCache";
-import { bakeTakeProfile } from "./bakeTakeProfile";
+import { serveBake } from "./bakeTakeProfile";
 import {
   readBakeCheck,
   readBakeResult,
@@ -42,11 +41,10 @@ import {
   writeBakeResult,
 } from "./bakeResults";
 import {
-  type BakeWorkerMessage,
-  type IBakeWorkerJob,
-  type IBakeWorkerRun,
-  runBakeWorkers,
-} from "./bakeWorkerPool";
+  type IBakeTask,
+  type IBakeRun,
+  runBake,
+} from "./bakeSerial";
 
 const SITE: string = path.resolve(__dirname, "..");
 const CACHE: string = bakeCache.DIRECTORY;
@@ -62,7 +60,7 @@ const OUT: string = path.resolve(
  * One job of a child process: the composition and the cache key it is stored
  * under.
  */
-interface IChildJob extends IBakeWorkerJob {
+interface IChildJob extends IBakeTask {
   /** Samples per second, part of the result key. */
   fps: number;
 
@@ -95,37 +93,10 @@ interface IKeyed {
   check: IChildJob.ICheck | null;
 }
 
-/*
- * A worker acknowledges each phase before performing its synchronous work. A
- * take that overruns the take budget prints its profile before the pool kills
- * the worker.
- */
 function child(staged: string, takeTimeout: number): void {
-  const watch: (id: string, budget: number) => () => void =
-    bakeTakeProfile.open();
-  function send(message: BakeWorkerMessage): Promise<void> {
-    return new Promise((resolve, reject) => {
-      process.send!(message, (error: Error | null) => {
-        if (error === null) resolve();
-        else reject(error);
-      });
-    });
-  }
-  process.on("message", (job: IChildJob) => {
-    void compute(job).catch((error: unknown) => {
-      // An IPC failure leaves the parent to observe the process closure.
-      console.error(error);
-      process.exitCode = 1;
-      process.disconnect?.();
-    });
-  });
-
-  async function compute(job: IChildJob): Promise<void> {
-    let cancel: (() => void) | undefined;
+  serveBake<IChildJob>(takeTimeout, (job, encoding) => {
     let operation: string = "preparing the gallery take";
     try {
-      await send({ type: "stage", key: job.key, stage: "computing" });
-      cancel = watch(job.id, takeTimeout);
       let performance: AutoMovieMotionHumanPerformance | undefined;
       const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
         job.composition,
@@ -136,13 +107,11 @@ function child(staged: string, takeTimeout: number): void {
               performance = built;
             },
       );
-      if (!("track" in made) && made.kind === "error") {
-        await send({ type: "failed", key: job.key, message: made.stack ?? made.message });
-        return;
-      }
+      if (!("track" in made) && made.kind === "error")
+        throw new Error(made.stack ?? made.message);
       // Encoded once: the scene checks judge the decoded bytes the result
       // stores.
-      await send({ type: "stage", key: job.key, stage: "encoding" });
+      encoding();
       operation = "encoding the gallery take";
       const encoded: Uint8Array | undefined =
         "track" in made ? BakedTake.encode(made) : undefined;
@@ -177,26 +146,12 @@ function child(staged: string, takeTimeout: number): void {
           "refusal",
           Buffer.from(JSON.stringify(made)),
         );
-      await send({
-        type: "complete",
-        key: job.key,
-        heap: process.memoryUsage().heapUsed,
-      });
+      return undefined;
     } catch (error) {
-      await send({
-        type: "failed",
-        key: job.key,
-        // The stack names where a failure outside the take's own computation,
-        // such as its encoding or its verdict, was thrown.
-        message:
-          error instanceof Error
-            ? (error.stack ?? error.message)
-            : TakeCompute.describeThrown(error, operation),
-      });
-    } finally {
-      cancel?.();
+      if (error instanceof Error) throw error;
+      throw new Error(TakeCompute.describeThrown(error, operation));
     }
-  }
+  });
 }
 
 function wholeOption(
@@ -222,15 +177,6 @@ async function main(): Promise<void> {
     throw new Error("--only requires a take pattern");
   const only: RegExp | null =
     selection === -1 ? null : new RegExp(argv[selection + 1]!);
-  const parallel: number = wholeOption(
-    argv,
-    "--jobs",
-    Math.max(1, os.availableParallelism() - 1),
-    Number.MAX_SAFE_INTEGER,
-  );
-  // Two minutes per take leave room for slow valid scenes. The 30-minute
-  // queue budget exceeds the historical complete 735-take runner workload
-  // and leaves the workflow time to save retained results.
   const durationLimit: number = Math.floor(2_147_483_647 / 1_000);
   const takeTimeout: number =
     1_000 * wholeOption(argv, "--take-timeout", 120, durationLimit);
@@ -305,9 +251,9 @@ async function main(): Promise<void> {
       ),
   );
   const reused: number = grouped.size - missing.length;
-  const modules: Buffer | undefined = workerModules!(missing.length);
+  const modules: Buffer | undefined = bakeModules!(missing.length);
   console.log(
-    `${jobs.length} takes from ${grouped.size} compositions: ${reused} cached results, ${missing.length} to compute on ${Math.min(parallel, missing.length)} workers`,
+    `${jobs.length} takes from ${grouped.size} compositions: ${reused} cached results, ${missing.length} to compute in order`,
   );
 
   const staged: string | null = missing.length === 0
@@ -316,13 +262,12 @@ async function main(): Promise<void> {
   const accepted: IChildJob[] = [];
   let baked: number = 0;
   try {
-    const run: IBakeWorkerRun | null = staged === null
+    const run: IBakeRun | null = staged === null
       ? null
-      : await runBakeWorkers({
+      : await runBake({
           args: [__filename, "--child", staged, String(takeTimeout)],
           modules,
           jobs: missing,
-          parallel,
           startupTimeout: 5 * 60_000,
           takeTimeout,
           totalTimeout,
@@ -331,7 +276,7 @@ async function main(): Promise<void> {
             const { key, checks } = job;
             const result = readBakeResult(bakeCache.resultPath(staged, key), key);
             if (result === null)
-              throw new Error("missing or corrupt worker result");
+              throw new Error("missing or corrupt process result");
             for (const check of checks)
               if (
                 readBakeCheck(
@@ -339,7 +284,7 @@ async function main(): Promise<void> {
                   check.key,
                 ) === null
               )
-                throw new Error(`missing or corrupt worker verdict for ${check.take.id}`);
+                throw new Error(`missing or corrupt process verdict for ${check.take.id}`);
             accepted.push(job);
             if (result.type === "take") ++baked;
             return result.type === "take" ? "baked" : "refused";

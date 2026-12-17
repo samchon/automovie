@@ -8,7 +8,11 @@
  * conductance sum that itself passed binary64 is already an infinity and is not
  * recovered here.
  */
-export function bridgeShare(fabric: number, bridge: number, delta: number): number {
+export function bridgeShare(
+  fabric: number,
+  bridge: number,
+  delta: number,
+): number {
   const heatLoss: number = (fabric + bridge) * delta;
   const bridgeLoss: number = bridge * delta;
   if (Math.abs(heatLoss) !== Infinity && Math.abs(bridgeLoss) !== Infinity)

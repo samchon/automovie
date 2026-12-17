@@ -12,7 +12,9 @@ import { createInspectionDotsImplementation } from "./createInspectionDotsImplem
  *
  * @throws {Error} When buffer lengths differ or are not xyz triples.
  */
-export function createInspectionDots(props: AutoMovieRenderInspectionOverlay.ICreateDotsProps): THREE.Points {
+export function createInspectionDots(
+  props: AutoMovieRenderInspectionOverlay.ICreateDotsProps,
+): THREE.Points {
   return createInspectionDotsImplementation(
     props.positions,
     props.colors,

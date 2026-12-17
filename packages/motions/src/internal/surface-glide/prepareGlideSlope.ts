@@ -41,7 +41,8 @@ export function prepareGlideSlope(
     context,
     subject,
   );
-  if (read === undefined) return refuse(`the scene has no slope named ${subject}`);
+  if (read === undefined)
+    return refuse(`the scene has no slope named ${subject}`);
   const faces: IAutoMovieAffordance[] = (read.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
       site.kind === "surface" &&
@@ -191,7 +192,9 @@ export function prepareGlideSlope(
   };
   return { ...opening, value };
 
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion(
       {
         kind: "affordance",

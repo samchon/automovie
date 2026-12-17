@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
+import type { IHumanTrunkCrouchCandidate } from "../trunk-crouch/IHumanTrunkCrouchCandidate";
+import type { IReachMiss } from "./IReachMiss";
 import type { IRecruit } from "./IRecruit";
 import type { IRisen } from "./IRisen";
 import type { IStepped } from "./IStepped";
@@ -19,7 +21,14 @@ export interface IClimb {
   traces: number;
   climbed: boolean;
   leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[];
-  lower?: IRecruit | undefined;
+  /** A single lowering shared by the contacts in its window. */
+  lower?: {
+    from: string;
+    rise: number;
+    fall: number;
+    candidate: IHumanTrunkCrouchCandidate;
+    served: readonly IReachMiss[];
+  };
   fixedLower?: IAutoMovieMotionHumanPreparedPart;
   turn?: IRecruit;
   risen?: IRisen;

@@ -1,13 +1,13 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieSolidCycle } from "../solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
 import type { IAutoMovieConstructionDiagnostic } from "./IAutoMovieConstructionDiagnostic";
 import type { IAutoMovieConstructionProfileBody } from "./IAutoMovieConstructionProfileBody";
 import type { IAutoMovieConstructionRealization } from "./IAutoMovieConstructionRealization";
 import type { IAutoMovieLoftChain } from "./IAutoMovieLoftChain";
 import type { IAutoMoviePreparedConstructionProfile } from "./IAutoMoviePreparedConstructionProfile";
-import type { IAutoMovieSolidCycle } from "../solid/IAutoMovieSolidCycle";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
-import type { IAutoMovieSolidTrim } from "../solid/IAutoMovieSolidTrim";
 
 /**
  * Mutable state and append-only checkpoints of one construction realization
@@ -78,7 +78,9 @@ export namespace IAutoMovieConstructionState {
      * Return the chain with the pending endpoint replacement, or the premise
      * it broke.
      */
-    apply(chain: IAutoMovieLoftChain): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
+    apply(
+      chain: IAutoMovieLoftChain,
+    ): IAutoMovieResult<IAutoMovieLoftChain, IAutoMovieGeometryError, null>;
 
     /** Whether the part face took it. */
     applied: boolean;

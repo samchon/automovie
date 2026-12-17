@@ -30,6 +30,7 @@ import { prepareHumanMountRiderGrip } from "./prepareHumanMountRiderGrip";
  * Parameter posture: The rider's posture holding.
  * Parameter grip: The held point, its normal and its axis, world.
  * Parameter shapes: The support's colliders in its own frame.
+ * Parameter obstructed: Whether the other parts also constrain finger closure.
  * Parameter frame: The support's world frame.
  * Returns: The closed finger joints, clinical degrees.
  */
@@ -37,6 +38,7 @@ export function prepareHumanMountRiderClosed(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   shapes: readonly IAutoMoviePhysicalShape[],
+  obstructed: boolean = false,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
@@ -80,6 +82,12 @@ export function prepareHumanMountRiderClosed(
       { point: arm.point, rotation: arm.rotation! },
       [{ shape: handle, frame }],
       material.palmDepth === undefined ? relaxed : flat,
+      obstructed
+        ? shapes.filter((shape) => shape !== handle).map((shape) => ({
+            shape,
+            frame,
+          }))
+        : undefined,
     ).joints;
   };
 }

@@ -19,8 +19,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -69,7 +69,11 @@ export function prepareBaseHangingSwingPlan(
     });
   if (!range.success) return range;
   const warnings: IAutoMovieMotionError[] = [];
-  if (holds.length < 1 || holds.length > 2 || entry.supports.length !== holds.length)
+  if (
+    holds.length < 1 ||
+    holds.length > 2 ||
+    entry.supports.length !== holds.length
+  )
     return refuseHolds("one or two handholds must match the entered support count");
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const supports: IAutoMovieMotionHumanEntryState.ISupport[] = [];
@@ -86,21 +90,29 @@ export function prepareBaseHangingSwingPlan(
     const entity: string = anchor.entity;
     const point: string = stagedHangHoldName(anchor.site, target);
     const part: "leftHand" | "rightHand" = `${effector.side}Hand`;
-    if (supports.some((contact: IAutoMovieMotionHumanEntryState.ISupport): boolean => contact.part === part))
+    if (
+      supports.some((
+      contact: IAutoMovieMotionHumanEntryState.ISupport,
+    ): boolean => contact.part === part)
+    )
       return refuseHolds(`the ${part} cannot occupy two positions on the hinge`);
     const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
-      entry.supports.find((contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+      entry.supports.find((
+        contact: IAutoMovieMotionHumanEntryState.ISupport,
+      ): boolean =>
       contact.part === part && contact.kind === "grip" &&
       contact.support.kind === "prop" && contact.support.subject === entity &&
       contact.support.point === point,
     );
-    if (support === undefined) return refuseHolds(`the ${part} does not enter gripping ${entity}.${point}`);
+    if (support === undefined)
+      return refuseHolds(`the ${part} does not enter gripping ${entity}.${point}`);
     if (!readers.has(entity)) {
       const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
         context,
         entity,
       );
-      if (reader === undefined) return refuseHolds(`the grip names the absent prop ${entity}`);
+      if (reader === undefined)
+        return refuseHolds(`the grip names the absent prop ${entity}`);
       const stationary: ReturnType<IBaseHangingSwingPlan["admitEnd"]> = admitReader(
         reader,
         end,
@@ -149,7 +161,8 @@ export function prepareBaseHangingSwingPlan(
     );
   const radial: IAutoMovieVector3 = perpendicular(centre);
   const arm: number = AutoMovieCoreVector3.length(radial);
-  if (arm <= 0) return refuseHolds("the centre of mass lies on the hinge", centre);
+  if (arm <= 0)
+    return refuseHolds("the centre of mass lies on the hinge", centre);
   let mass: number = 0;
   let moment: number = 0;
   for (const { centerOfMass, inertia, inertiaRotation, mass: weight } of parts) {
@@ -197,7 +210,9 @@ export function prepareBaseHangingSwingPlan(
   };
   return { success: true, value, ...notices };
 
-  function locate(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
+  function locate(
+    source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: source.cause === "libration" ? "parameter" : "affordance",
@@ -227,7 +242,10 @@ export function prepareBaseHangingSwingPlan(
     return { success: true, value: undefined };
   }
 
-  function admitReader(reader: IAutoMovieMotionHumanPropReader, to: number): ReturnType<IBaseHangingSwingPlan["admitEnd"]> {
+  function admitReader(
+    reader: IAutoMovieMotionHumanPropReader,
+    to: number,
+  ): ReturnType<IBaseHangingSwingPlan["admitEnd"]> {
     const { motion, point, poseAt, mounted, worn, held } = reader.prop;
     if (!(reader.restsThrough?.(context.offset + to) ??
       (motion === undefined && point === undefined && poseAt === undefined &&

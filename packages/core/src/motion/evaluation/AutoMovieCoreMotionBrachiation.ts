@@ -13,7 +13,11 @@ import type { IAutoMovieCoreMotionPlan } from "./IAutoMovieCoreMotionPlan";
 export namespace AutoMovieCoreMotionBrachiation {
   /** Overhead course and arm length. */
   export interface IProps {
-    /** At least two level points in world metres, ordered by a repeated displacement. */
+    /**
+     * At least two level points in world metres, ordered by a repeated displacement.
+     *
+     * @minItems 2
+     */
     holds: readonly IAutoMovieVector3[];
 
     /**
@@ -26,7 +30,12 @@ export namespace AutoMovieCoreMotionBrachiation {
     /** Fly between holds or transfer at rest while bearing continuously. */
     mode: "ricochetal" | "continuous";
 
-    /** Swing endpoint angle from hanging, in degrees, strictly between 0 and 90. */
+    /**
+     * Swing endpoint angle from hanging, in degrees, strictly between 0 and 90.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 90
+     */
     angle: number;
   }
 

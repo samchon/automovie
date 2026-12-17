@@ -62,7 +62,9 @@ export function buildPolygonShotActor(
   const shotId: string = shot.id;
   const value: IBuildPolygonShotActorResult = {
     drawing,
-    drawLayer: (layer: IAutoMovieProductionRenderLayer): IAutoMovieResult<null, IAutoMovieMotionError> => {
+    drawLayer: (
+      layer: IAutoMovieProductionRenderLayer,
+    ): IAutoMovieResult<null, IAutoMovieMotionError> => {
       if (layer.shot !== shotId)
         return refuseLayer("shot", layer.shot, shotId,
           `Polygon actor ${subject} belongs to shot ${shotId}`,

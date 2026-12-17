@@ -37,7 +37,8 @@ export function prepareHumanOverHeadClearance(
   return {
     gap(frame: IAutoMovieRigidTransform): number {
       let gap: number = Infinity;
-      for (const { pose, distance } of witnesses) gap = Math.min(gap, distance(frame, pose));
+      for (const { pose, distance } of witnesses)
+        gap = Math.min(gap, distance(frame, pose));
       return gap;
     },
     radius: (): number => radius,

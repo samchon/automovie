@@ -30,6 +30,7 @@ export function humanHandDigitChainFingerOf(
   f: IAutoMovieHumanHandFinger,
   side: "left" | "right",
   sign: 1 | -1,
+  across?: AutoMovieVector3Tuple,
 ): IAutoMovieLoftChain {
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
@@ -56,9 +57,15 @@ export function humanHandDigitChainFingerOf(
 
   // The in-plane axis carried from the root toward the tip.
   const root: number = kept[0]!;
-  const grid: IFingerOfGridItem[] = [
-    { s: root, n: normalAt(root), u: [...prior.through] },
-  ];
+  const rootNormal: Vec3 = normalAt(root);
+  // Stations run proximally. The normal crossed with the transverse
+  // direction therefore points toward the palm at the root.
+  const rootAxis: Vec3 = across === undefined
+    ? [...prior.through]
+    : AutoMovieCoreVector3.normalizeTuple(
+        AutoMovieCoreSolidVector.cross(rootNormal, across),
+      );
+  const grid: IFingerOfGridItem[] = [{ s: root, n: rootNormal, u: rootAxis }];
   for (
     let s: number = root + DIGIT_CARRY;
     s < f.cap + DIGIT_CARRY;

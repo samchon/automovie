@@ -15,10 +15,15 @@ import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "./HUMAN_BODY_ANATOMY_MEAN_AGE";
  * @param measures The person's resolved measures.
  * @returns Adiposity coordinate, -1 to 1.
  */
-export function humanBodyAnatomyAdiposity(measures: IAutoMovieHumanBodyMeasures): number {
+export function humanBodyAnatomyAdiposity(
+  measures: IAutoMovieHumanBodyMeasures,
+): number {
   const k: 0 | 1 = measures.sex === "female" ? 0 : 1;
   const bmi: number =
-    (measures.bodyFatPercentage - 0.23 * HUMAN_BODY_ANATOMY_MEAN_AGE[k] + 10.8 * k + 5.4) / 1.2;
+    (measures.bodyFatPercentage - 0.23 * HUMAN_BODY_ANATOMY_MEAN_AGE[k] +
+      10.8 * k +
+      5.4) /
+      1.2;
   return Math.max(
     -1,
     Math.min(

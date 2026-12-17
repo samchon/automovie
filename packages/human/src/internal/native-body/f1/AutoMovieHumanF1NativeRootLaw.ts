@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieHumanF1NativeRoot,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieViewPart } from "@automovie/interface";
 
 import { humanF1NativeRootLawCalibrate } from "../../root-attachment/f1-native-root-law/humanF1NativeRootLawCalibrate";
 import { humanF1NativeRootLawPrepare } from "../../root-attachment/f1-native-root-law/humanF1NativeRootLawPrepare";
+import type { IAutoMovieHumanF1NativeRoot } from "../f1-contracts/IAutoMovieHumanF1NativeRoot";
 
 /** Qualified shared-original root construction; every native entry consumes this same coordinated law. */
 export namespace AutoMovieHumanF1NativeRootLaw {

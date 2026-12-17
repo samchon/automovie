@@ -105,7 +105,9 @@ export function prepareHumanShuffle<Instant extends string>(
       };
   const feetWindows: readonly IHumanShuffleFootWindows[] = shuffle === requested
     ? requestedWindows
-    : requestedWindows.map(({ side, windows }: IHumanShuffleFootWindows): IHumanShuffleFootWindows =>
+    : requestedWindows.map((
+      { side, windows }: IHumanShuffleFootWindows,
+    ): IHumanShuffleFootWindows =>
         ({ side, windows: windows.slice(0, completed) }));
   const legs: IAutoMovieMotionHumanPreparedLimb[] = [];
   for (const { side, windows } of feetWindows) {
@@ -145,7 +147,12 @@ export function prepareHumanShuffle<Instant extends string>(
     const windows: readonly IHumanShuffleSpan[] = feetWindows.find(
       (foot: IHumanShuffleFootWindows): boolean => foot.side === side,
     )!.windows;
-    if (side === shuffle.pivot || (side !== shuffle.first && shuffle.drag) || windows.length === 0) {
+    if (
+      side === shuffle.pivot ||
+      (side !== shuffle.first &&
+      shuffle.drag) ||
+      windows.length === 0
+    ) {
       ranged.push(leg);
       continue;
     }
@@ -199,7 +206,9 @@ export function prepareHumanShuffle<Instant extends string>(
         : [prepareRangedShuffleToes(context, (): number => flat, pivoted)]),
     ],
     contacts: feetWindows.flatMap(
-      ({ side, windows }: IHumanShuffleFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
+      (
+        { side, windows }: IHumanShuffleFootWindows,
+      ): IAutoMovieMotionHumanPreparedContact[] =>
         plantHumanShuffleFoot(shuffle, side, windows, requested.end),
     ),
     events: Array.from(
@@ -216,7 +225,9 @@ export function prepareHumanShuffle<Instant extends string>(
     ? { success: true, value, ...notes }
     : { success: false, value, errors: pathErrors, ...notes };
 
-  function failure(findings: readonly IAutoMovieMotionError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function failure(
+    findings: readonly IAutoMovieMotionError[],
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,
       value: null,

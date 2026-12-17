@@ -1,8 +1,6 @@
 /**
- * Gallery take computation, motion inventory, scene status, and playground
- * performance runtime for the take worker, server-side build pages, and
- * benchmarks. Imports `@automovie/motions` and `@automovie/human`, and uses
- * no `node:*` built-ins so it bundles cleanly into Web Workers.
+ * Gallery computation for browser pages, builds and benchmarks.
+ * Load on demand in the browser to keep motion and Human code out of the player.
  */
 export * from "./motions/package/MotionInventory";
 export * from "./playground/data/PLAYGROUND_BODIES";

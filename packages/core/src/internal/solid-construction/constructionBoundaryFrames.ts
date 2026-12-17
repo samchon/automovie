@@ -13,7 +13,9 @@ import { constructionBoundaryClose } from "./constructionBoundaryClose";
  * Read complete numeric frame2 and verify any retained callable against its
  * snapshot.
  */
-export function constructionBoundaryFrames(layer: IAutoMovieLoftChain.ILayer): IAutoMovieResult<ConstructionBoundaryFrameJets, IAutoMovieGeometryError, null> {
+export function constructionBoundaryFrames(
+  layer: IAutoMovieLoftChain.ILayer,
+): IAutoMovieResult<ConstructionBoundaryFrameJets, IAutoMovieGeometryError, null> {
   validate(layer);
   if (
     layer.frame === undefined ||

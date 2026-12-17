@@ -47,9 +47,7 @@ export namespace AutoMovieCoreTypography {
       IAutoMovieTessellation,
       IAutoMovieConstraintError | IAutoMovieGeometryError,
       IAutoMovieTessellation | null
-    > = buildTextGeometryInternal(
-      props,
-    );
+    > = buildTextGeometryInternal(props);
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);
   }
@@ -83,9 +81,7 @@ export namespace AutoMovieCoreTypography {
       IAutoMovieLayoutText.IResult,
       IAutoMovieConstraintError,
       null
-    > = layoutTextInternal(
-      props,
-    );
+    > = layoutTextInternal(props);
     if (prepared.success) return prepared.value;
     throw new Error(prepared.errors[0]!.reason);
   }

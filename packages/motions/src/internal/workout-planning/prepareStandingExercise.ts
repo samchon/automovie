@@ -4,18 +4,16 @@ import type {
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareStandingExerciseSupport } from "./prepareStandingExerciseSupport";
 import { prepareStepUp } from "./prepareStepUp";
 import type { IStandingExerciseRow } from "./standing-exercise/IStandingExerciseRow";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
@@ -27,7 +25,6 @@ import { standingExerciseLunge } from "./standing-exercise/standingExerciseLunge
 import { standingExerciseLungeTwist } from "./standing-exercise/standingExerciseLungeTwist";
 import { standingExerciseSplitSquat } from "./standing-exercise/standingExerciseSplitSquat";
 import { standingExerciseSquat } from "./standing-exercise/standingExerciseSquat";
-import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkoutSteps";
 
 /**
@@ -52,7 +49,7 @@ import { varyStandingWorkoutSteps } from "./standing-workout/varyStandingWorkout
  */
 export function prepareStandingExercise(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanExercise.IParams>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["standing"],
@@ -77,7 +74,8 @@ export function prepareStandingExercise(
   if (!repetitions.success) return repetitions;
   const count: number = repetitions.value;
   const pace: IStandingExerciseTempo = STANDING_EXERCISE_TEMPI[params.kind];
-  const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ?? pace.tempo;
+  const tempo: IAutoMovieMotionHumanExercise.ITempo = params.tempo ??
+    pace.tempo;
   for (const [axis, value] of Object.entries(tempo)) {
     const span: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       `tempo.${axis}`,
@@ -118,16 +116,23 @@ export function prepareStandingExercise(
   const alternate: IStandingExerciseRow["alternate"] = row.alternate;
   // The cues of the even repetitions, where an alternating row mirrors.
   const even: ReadonlySet<string> = new Set(
-    Array.from({ length: Math.floor(count / 2) }, (_: unknown, i: number): number => 2 * (i + 1))
+    Array.from({ length: Math.floor(count / 2) }, (
+      _: unknown,
+      i: number,
+    ): number => 2 * (i + 1))
       .flatMap((n: number): string[] =>
-        row.steps.flatMap(({ leave, arrive }: IStandingExerciseRow.Step): string[] => [`${leave}${n}`, `${arrive}${n}`]),
+        row.steps.flatMap((
+          { leave, arrive }: IStandingExerciseRow.Step,
+        ): string[] => [`${leave}${n}`, `${arrive}${n}`]),
       ),
   );
   // The body moves through a take-off and a landing, and stops at every
   // other key.
   const moving: ReadonlySet<string> = new Set(
     (row.flights ?? []).flatMap(
-      ({ start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>): string[] => [
+      (
+        { start, end }: IAutoMovieMotionHumanBase.ISupportFlight<string>,
+      ): string[] => [
         start,
         end,
       ],
@@ -140,36 +145,30 @@ export function prepareStandingExercise(
       const timed: ReturnType<typeof value> = value(phases, time);
       if (!timed.success) return withContactWarnings(timed, repeated);
       posture = timed.value;
-    } else posture = alternate !== undefined && even.has(time) ? alternate(value) : value;
+    } else posture =
+      alternate !== undefined && even.has(time) ? alternate(value) : value;
     postures.push({ time, posture, stop: !moving.has(time) });
   }
-  return withContactWarnings(prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
-      // A foot that leaves its place as the act opens, or regains it as the
-      // next repetition leaves, bears there for no time.
-      contacts: row.contacts.filter(
-        ({ start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean =>
-          phases.time(end) > phases.time(start),
-      ),
-      keys: postures,
-      ...(row.flights === undefined ? {} : { flights: row.flights }),
-      balance: row.balance,
-      ends: "standing",
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      family: "exercise",
-      parts: [],
-      interrupts: {
-        ...STANDING_WORKOUT_CUTS,
-        exercise: STANDING_WORKOUT_CUTS.stand!,
+  return withContactWarnings(prepareStandingExerciseSupport(context, {
+    clocks: [phases],
+    operands: [{
+      type: "support",
+      props: {
+        // A foot that leaves its place as the act opens, or regains it as the
+        // next repetition leaves, bears there for no time.
+        contacts: row.contacts.filter(
+          (
+            { start = "start", end = "end" }: IAutoMovieMotionHumanBase.ISupportContact<string>,
+          ): boolean =>
+            phases.time(end) > phases.time(start),
+        ),
+        keys: postures,
+        ...(row.flights === undefined ? {} : { flights: row.flights }),
+        balance: row.balance,
+        ends: "standing",
       },
-    }),
-  ), repeated);
+    }],
+  }), repeated);
 }
 
 /**

@@ -59,7 +59,11 @@ export function prepareHumanKeptReach(
     subject === undefined
       ? undefined
       : humanClearanceSubjectsPerformerOf(context, subject);
-  if (subject !== undefined && (performer === undefined || performer.body.colliders.segments.length === 0))
+  if (
+    subject !== undefined &&
+    (performer === undefined ||
+    performer.body.colliders.segments.length === 0)
+  )
     return prepareHumanClearanceSubjectsEntityMissing(subject, context.subject, context.offset + span.start);
   const partner: ReturnType<typeof prepareHumanReachPartnerClearance> | undefined =
     performer === undefined
@@ -74,7 +78,8 @@ export function prepareHumanKeptReach(
     const measured: Goal = observeStrokeGoal(props.goal, posture, t);
     if (!measured.success) return measured;
     const goal: IAutoMovieHumanLimbGoal = measured.value;
-    if (partner === undefined) return withContactWarnings(keep(goal, t), measured);
+    if (partner === undefined)
+      return withContactWarnings(keep(goal, t), measured);
     const { clear, rests }: ReturnType<typeof partner.at> = partner.at(t);
     if (clear.length === 0 && rests.length === 0)
       return withContactWarnings(
@@ -123,14 +128,37 @@ export function prepareHumanKeptReach(
     !context.beneath?.length && partner === undefined && props.keep.subjects.length === 0 &&
     target.value.family === undefined && warnings.length === 0;
   let constraints: Map<number, IPartnerOverlap[]> | undefined;
-  function constrained(goal: IAutoMovieHumanLimbGoal, t: number): IAutoMovieHumanLimbGoal {
+  const repeated: IPartnerOverlap[] = [];
+  function samePair(a: IPartnerOverlap, b: IPartnerOverlap): boolean {
+    return a.partnerPart === b.partnerPart &&
+      (a.from === "performer" ? a.pair.a : a.pair.b) ===
+      (b.from === "performer" ? b.pair.a : b.pair.b);
+  }
+  function constrained(
+    goal: IAutoMovieHumanLimbGoal,
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
     const pairs: IPartnerOverlap[] | undefined = constraints?.get(t);
-    return pairs === undefined || partner === undefined ? goal : partner.refine(goal, pairs);
+    if (partner === undefined) return goal;
+    if (repeated.length !== 0 && t >= span.ready && t <= span.relax) {
+      const extra = pairs?.filter(
+        (hit) => !repeated.some((prior) => samePair(prior, hit)),
+      );
+      return partner.refine(
+        goal,
+        extra?.length ? [...repeated, ...extra] : repeated,
+        t,
+      );
+    }
+    return pairs === undefined ? goal : partner.refine(goal, pairs);
   }
   const arm: IAutoMovieMotionHumanArmPlanned.IPlanned = {
     side,
     rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
-    goal: (posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal => {
+    goal: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
       if (steady || refusal !== undefined) return target.value;
       if (t === span.ready) return constrained(target.value, t);
       const measured: Goal = checked(posture, t);
@@ -140,7 +168,8 @@ export function prepareHumanKeptReach(
       return target.value;
     },
     weight: (t: number): number => {
-      if (t < span.ready) return rise((t - span.start) / (span.ready - span.start));
+      if (t < span.ready)
+        return rise((t - span.start) / (span.ready - span.start));
       if (t <= span.relax) return 1;
       return 1 - share((t - span.relax) / (span.end - span.relax));
     },
@@ -159,12 +188,14 @@ export function prepareHumanKeptReach(
     const result: ReturnType<typeof humanArmPlannedPlanned> =
       humanArmPlannedPlanned(context.body, span, [arm], before, {
         ...group,
+        ...(partner?.retry === undefined ? {} : { retry: partner.retry }),
         ...(steady ? { steady: true } : {}),
         // An empty lower part always reads its entry. The goal may still
         // follow a live frame, even on this stationary base.
         ...(context.beneath?.length ? {} : { prefix }),
       });
-    if (refusal === undefined && result.warnings !== undefined) warnings.push(...result.warnings);
+    if (refusal === undefined && result.warnings !== undefined)
+      warnings.push(...result.warnings);
     const outcome: typeof result = refusal ?? result;
     return warnings.length === 0 ? outcome : { ...outcome, warnings };
   }
@@ -176,7 +207,7 @@ export function prepareHumanKeptReach(
   let played: IAutoMovieMotionHumanArmTrajectory.Played = planned.value[0]!;
   if (partner !== undefined) {
     const admit: ReturnType<typeof partner.admission> = partner.admission(side);
-    for (let attempt = 0; ; ++attempt) {
+    for (let attempt = 0;; ++attempt) {
       const admitted: ReturnType<typeof admit> = admit(
         refined,
         (t: number): Observation => {
@@ -185,6 +216,7 @@ export function prepareHumanKeptReach(
           const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
           return { ...measured, value: write(measured.value, arm, arm.digits) };
         },
+        passing === undefined ? undefined : props.keep.clearance,
       );
       if (!admitted.success) return withContactWarnings(admitted, { warnings });
       if (admitted.warnings !== undefined) warnings.push(...admitted.warnings);
@@ -199,14 +231,25 @@ export function prepareHumanKeptReach(
       // repeated 4x grid subdivision from exploding the waypoint count.
       const knots: Set<number> = new Set(refined.knots);
       let changed: boolean = false;
+      const seen: IPartnerOverlap[] = [];
       function constrain(hit: IPartnerOverlap): void {
+        // If the same two parts sink into each other on separate runs,
+        // one cut at the crest of either run can just move the penetration.
+        // Keep that pair clear over the contact, on each station's own body.
+        if (
+          onPartner !== undefined &&
+          hit.time >= span.ready &&
+          hit.time <= span.relax
+        ) {
+          if (!seen.some((prior) => samePair(prior, hit))) seen.push(hit);
+          else if (!repeated.some((prior) => samePair(prior, hit))) {
+            repeated.push(hit);
+            changed = true;
+          }
+        }
         const pairs: IPartnerOverlap[] = constraints?.get(hit.time) ?? [];
         // A reverse probe of the same two parts asks for the same cut.
-        if (pairs.some((known: IPartnerOverlap): boolean =>
-          known.partnerPart === hit.partnerPart &&
-          (known.from === "performer" ? known.pair.a : known.pair.b) ===
-          (hit.from === "performer" ? hit.pair.a : hit.pair.b),
-        )) return;
+        if (pairs.some((known) => samePair(known, hit))) return;
         pairs.push(hit);
         (constraints ??= new Map()).set(hit.time, pairs);
         knots.add(hit.time);
@@ -228,6 +271,11 @@ export function prepareHumanKeptReach(
       constrain(peak);
       // Even an existing waypoint can acquire a new displayed pair.
       if (attempt === 2 || !changed) {
+        // A measured collision rules out the displayed candidate only.
+        // Neither stopping condition proves the requested reach impossible.
+        const stopped = !changed
+          ? "the overlap supplied no new clearance constraint"
+          : "the clearance refinement budget ran out";
         const failed: ReturnType<typeof refuseHumanMotion> = refuseHumanMotion({
           kind: "reach",
           axis: "region",
@@ -238,7 +286,7 @@ export function prepareHumanKeptReach(
             maximum: AutoMovieCoreFilmTolerance.SELF,
             unit: "m",
           },
-          reason: `the displayed arm overlaps the partner by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b})`,
+          reason: `the displayed arm ${passing !== undefined && (props.keep.clearance ?? 0) > 0 ? "falls short of the kept gap" : "overlaps the partner"} by ${(worst.depth * 1000).toFixed(1)} mm at ${worst.time.toFixed(3)} s (${worst.from} ${worst.pair.a} into ${worst.from === "partner" ? "performer" : "partner"} ${worst.pair.b}). No clear path was certified because ${stopped}`,
           fix: "stage the body nearer the touched side or allow more room for the arm",
         }, context.offset + worst.time);
         return warnings.length === 0 ? failed : { ...failed, warnings };

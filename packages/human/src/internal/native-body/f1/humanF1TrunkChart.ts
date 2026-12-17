@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import { humanF1PlacementFrame } from "../f1-placement/humanF1PlacementFrame";
 import { createHumanStraightTrunkChart } from "../port-loop/createHumanStraightTrunkChart";
 import type { IHumanF1Chart } from "./IHumanF1Chart";

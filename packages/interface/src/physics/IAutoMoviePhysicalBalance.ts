@@ -140,6 +140,8 @@ export namespace IAutoMoviePhysicalBalance {
     /**
      * Finite nonnegative outside-hull distance still accepted as supported, in
      * metres.
+     *
+     * @minimum 0
      */
     margin: number;
 

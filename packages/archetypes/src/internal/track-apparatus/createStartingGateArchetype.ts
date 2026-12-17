@@ -24,7 +24,11 @@ export function createStartingGateArchetype(
   const errors: IAutoMovieArchetypeError[] = [];
   const stalls: number =
     params.stalls ?? AutoMovieArchetypeStartingGate.STALLS;
-  if (!Number.isInteger(stalls) || stalls < 1 || stalls > AutoMovieArchetypeStartingGate.MOST_STALLS)
+  if (
+    !Number.isInteger(stalls) ||
+    stalls < 1 ||
+    stalls > AutoMovieArchetypeStartingGate.MOST_STALLS
+  )
     errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "startingGate",

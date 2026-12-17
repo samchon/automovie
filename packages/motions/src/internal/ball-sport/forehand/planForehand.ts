@@ -4,9 +4,10 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanForehand,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartCustodyStrike,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
@@ -18,7 +19,6 @@ import type {
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanWeapon,
 } from "../../../primitives/human/authoring/index";
@@ -29,6 +29,9 @@ import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readBallStrikeDirection } from "../readBallStrikeDirection";
 import { FOREHAND_PEAK } from "./FOREHAND_PEAK";
 import { FOREHAND_TIMING } from "./FOREHAND_TIMING";
+import type { ForehandPhase } from "./ForehandPhase";
+import { prepareForehand } from "./prepareForehand";
+import { prepareForehandLaunch } from "./prepareForehandLaunch";
 
 /**
  * Plan a one-handed forehand return of a live ball: the held racket's face is
@@ -151,7 +154,9 @@ export function planForehand(
   );
   if (!direction.success) return withContactWarnings(direction, held, read);
   const line: IAutoMovieVector3 = direction.value;
-  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (distance: number): IAutoMovieMotionFrameTarget => ({
+  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (
+    distance: number,
+  ): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
     transform: {
@@ -238,43 +243,40 @@ export function planForehand(
     });
   // The stroke directs the face. Keep the pickup's grip throughout the
   // swing and return the racket to the same hand at the finish.
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    motion,
-    AutoMovieMotionHumanCustody.prepareCarry(context, {
-      phases,
-      prop: p.tool,
-      sides: [side],
-      start: "start",
-      end: "end",
-    }),
-  ];
-  if (motion.success && p.speed !== undefined)
-    parts.push(
-      AutoMovieMotionHumanCustody.strike(context, {
-        phases,
-        prop: p.ball,
-        effector,
-        time: "stroke",
-        aim: {
-          type: "velocity",
-          velocity: {
-            x: line.x * p.speed,
-            y: p.lift ?? 0,
-            z: line.z * p.speed,
+  const { speed }: IAutoMovieMotionHumanForehand.IParams = p;
+  type ForehandInstant = ForehandPhase | "ready" | "relax" | "start" | "end";
+  const carry: IAutoMovieMotionHumanPartCustodyCarry<ForehandInstant> = {
+    type: "custodyCarry",
+    props: { prop: p.tool, sides: [side], start: "start", end: "end" },
+  };
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = speed === undefined
+    ? prepareForehand(context, {
+        clocks: [phases],
+        parts: [base, motion],
+        operands: [carry],
+      })
+    : prepareForehandLaunch(context, {
+        clocks: [phases],
+        parts: [base, motion],
+        operands: [carry, {
+          type: "custodyStrike",
+          // The ball leaves the face only after an admitted stroke.
+          get props(): IAutoMovieMotionHumanPartCustodyStrike<ForehandInstant>["props"] {
+            return {
+              prop: p.ball,
+              effector,
+              time: "stroke",
+              aim: {
+                type: "velocity",
+                velocity: {
+                  x: line.x * speed,
+                  y: p.lift ?? 0,
+                  z: line.z * speed,
+                },
+              },
+            };
           },
-        },
-      }),
-    );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base,
-      parts,
-      family: "forehand",
-      decisive: "stroke",
-      interrupts: {},
-    },
-  );
+        } satisfies IAutoMovieMotionHumanPartCustodyStrike<ForehandInstant>],
+      });
   return withContactWarnings(prepared, held, read, direction, clock);
 }

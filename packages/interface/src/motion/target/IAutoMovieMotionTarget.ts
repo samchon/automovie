@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionTargetProp } from "../entity/prop/IAutoMovieMotionTargetProp";
 import type { IAutoMovieMotionTargetPerson } from "./IAutoMovieMotionTargetPerson";
 import type { IAutoMovieMotionTargetPoint } from "./IAutoMovieMotionTargetPoint";
-import type { IAutoMovieMotionTargetProp } from "../entity/prop/IAutoMovieMotionTargetProp";
 import type { IAutoMovieMotionTargetSelf } from "./IAutoMovieMotionTargetSelf";
 import type { IAutoMovieMotionTargetShadow } from "./IAutoMovieMotionTargetShadow";
 

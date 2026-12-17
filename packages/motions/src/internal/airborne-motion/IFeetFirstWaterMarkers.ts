@@ -10,5 +10,8 @@ export interface IFeetFirstWaterMarkers {
   bones: readonly AutoMovieHumanoidBone[];
   lever: number;
   height(shown: IAutoMovieResolvedBones): number;
-  socket(shown: IAutoMovieResolvedBones, name: FeetFirstFootSocket): IAutoMovieVector3;
+  socket(
+    shown: IAutoMovieResolvedBones,
+    name: FeetFirstFootSocket,
+  ): IAutoMovieVector3;
 }

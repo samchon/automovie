@@ -20,7 +20,10 @@ import { humanPathRunsIdentity } from "../path-runs/humanPathRunsIdentity";
  * @param axis The person's path in its own stations, mm of arclength for a jointed path.
  * @param map The material map from the reference's stations to the person's, with its first two derivatives.
  */
-export function humanMaterialPathCreate(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
+export function humanMaterialPathCreate(
+  axis: IAutoMovieViewAxis.IAxis,
+  map: AutoMovieHumanPathRuns.IMap,
+): IAutoMovieViewAxis.IAxis {
   if (map === humanPathRunsIdentity) return axis;
   const base: NonNullable<IAutoMovieViewAxis.IAxis["jet"]> | undefined = axis.jet;
   return {
@@ -28,14 +31,22 @@ export function humanMaterialPathCreate(axis: IAutoMovieViewAxis.IAxis, map: Aut
     ...(base === undefined
       ? {}
       : {
-          jet: (station: number, parameter?: IAutoMovieConstructionOutlineParameter): IAutoMovieViewAxisJet.IJet | null => {
+          jet: (
+            station: number,
+            parameter?: IAutoMovieConstructionOutlineParameter,
+          ): IAutoMovieViewAxisJet.IJet | null => {
             const [to, first, second]: [number, number, number] = map.jet(station);
-            if (Math.abs(first) === Infinity || first <= 0 || Math.abs(second) === Infinity)
+            if (
+              Math.abs(first) === Infinity || first <= 0 || Math.abs(second) === Infinity
+            )
               throw new Error("material path: the map does not rise at station " + station);
             const reading: IAutoMovieViewAxisJet.IJet | null = base(to);
             if (reading === null) return null;
             const jet: IAutoMovieViewAxisJet.IJet = reading;
-            function moved(key: "origin" | "u" | "v", order: 1 | 2): [number, number, number] {
+            function moved(
+              key: "origin" | "u" | "v",
+              order: 1 | 2,
+            ): [number, number, number] {
               return [0, 1, 2].map((k: number): number =>
                 order === 1 ? jet.first[key][k]! * first : jet.second[key][k]! * first * first + jet.first[key][k]! * second,
               ) as [number, number, number];

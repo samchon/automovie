@@ -8,13 +8,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
@@ -22,6 +20,7 @@ import type { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareScoop } from "../motion-compiler/composition/prepareScoop";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
 /** Fit the spoon's course in the authored frame while holding the entry base. */
@@ -82,13 +81,21 @@ export function prepareHumanScoop(
   if (entered?.success === false) return entered;
   let approach: number = 0;
   if (entered !== undefined) {
-    const gap: number = AutoMovieCoreVector3.distance(entered.value.position, ready.position);
-    const turn: number = AutoMovieCoreQuaternion.angle(entered.value.rotation, ready.rotation);
+    const gap: number = AutoMovieCoreVector3.distance(
+      entered.value.position,
+      ready.position,
+    );
+    const turn: number = AutoMovieCoreQuaternion.angle(
+      entered.value.rotation,
+      ready.rotation,
+    );
     if (gap > AutoMovieCoreFilmTolerance.REFINEMENT ||
         turn * 180 / Math.PI > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) {
       const aimed: (distance: number) => number = prepareHumanTimingAimed(0);
       const before: number = aimed(gap);
-      const after: number = aimed(AutoMovieCoreVector3.distance(ready.position, loaded.position));
+      const after: number = aimed(
+        AutoMovieCoreVector3.distance(ready.position, loaded.position),
+      );
       approach = scoop.value * before / (before + after);
     }
   }
@@ -115,12 +122,13 @@ export function prepareHumanScoop(
         { name: "lifted", length: 0, fixed: true },
       ],
     });
-  if (!clock.success) return withContactWarnings(clock, { warnings: entered?.warnings ?? [] });
+  if (!clock.success)
+    return withContactWarnings(clock, { warnings: entered?.warnings ?? [] });
   const phases: IAutoMovieMotionHumanPhases<"start" | Cue | "end"> = clock.value;
-  const move: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
+  return prepareScoop(
     context,
+    phases,
     {
-      phases,
       prop: spoon,
       lead: side,
       frame,
@@ -130,54 +138,19 @@ export function prepareHumanScoop(
         { time: "lifted", pose: lifted },
       ],
     },
-  );
-  const mount: ReturnType<typeof AutoMovieMotionHumanCustody.mount> | undefined = food === undefined || !move.success
-    ? undefined
-    : AutoMovieMotionHumanCustody.mount(context, {
-        phases,
-        time: "scooped",
-        prop: food.prop,
-        onto: spoon,
-        point: food.point,
-      });
-  const loadedFood: boolean = mount?.success !== false;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
+    food,
+    entered,
     {
-      phases: loadedFood
-        ? phases
-        : {
-            ...phases,
-            events: () =>
-              phases.events().filter(({ name }) => name !== "scooped"),
-          },
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: mount?.success === true ? [move, mount] : [move],
-      ...(loadedFood ? { decisive: "scooped" } : {}),
-      family: "scoop",
-      interrupts: defineHumanCuts({
-        rows: [
-          { target: "handToFace", window: { start: 1, end: 1 }, keep: ["grip"] },
-          { target: "scoop", window: { start: 1, end: 1 }, keep: ["grip"] },
-          { target: "putDown", window: { start: 1, end: 1 }, keep: ["grip"] },
-        ],
-      }),
+      // The repeat table is read only by an admitted spoon course.
+      get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+        return defineHumanCuts({
+          rows: [
+            { target: "handToFace", window: { start: 1, end: 1 }, keep: ["grip"] },
+            { target: "scoop", window: { start: 1, end: 1 }, keep: ["grip"] },
+            { target: "putDown", window: { start: 1, end: 1 }, keep: ["grip"] },
+          ],
+        });
+      },
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(entered?.warnings ?? []),
-    ...(mount !== undefined && !mount.success ? (mount.warnings ?? []) : []),
-    ...(prepared.warnings ?? []),
-  ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0
-    ? {}
-    : { warnings };
-  return mount?.success === false
-    ? {
-        success: false,
-        value: prepared.value,
-        errors: [...mount.errors, ...(prepared.success ? [] : prepared.errors)],
-        ...findings,
-      }
-    : { ...prepared, ...findings };
 }

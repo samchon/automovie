@@ -90,7 +90,9 @@ export function prepareBodyBounds(
       ),
     );
 
-  function padPoint(point: IAutoMovieVector3): IAutoMovieResolveContactEvents.IBounds {
+  function padPoint(
+    point: IAutoMovieVector3,
+  ): IAutoMovieResolveContactEvents.IBounds {
     return {
       min: {
         x: point.x - bodyReach,

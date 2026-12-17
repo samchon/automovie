@@ -1,7 +1,7 @@
-import { HUMAN_F1_CONSTRUCTION_PARAMS } from "../internal/native-body/f1/HUMAN_F1_CONSTRUCTION_PARAMS";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { humanCaptureSkinOptions } from "./capture/humanCaptureSkinOptions";
-import { f1SpecimenDigest } from "./f1SpecimenDigest";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
+import { serializeHumanMasterLodProfile } from "./serializeHumanMasterLodProfile";
 
 /**
  * Keep posed captures and archive lookups at the reference resolution.
@@ -12,13 +12,15 @@ import { f1SpecimenDigest } from "./f1SpecimenDigest";
 export function humanCaptureSkinSpec(
   revision: string,
   pose: string,
+  detail: "reference" | "master" = "reference",
 ): IHumanSkinPreparationSpec {
+  const person = readHumanCapturePerson(revision);
   return {
     revision,
-    construction: HUMAN_F1_CONSTRUCTION_PARAMS,
-    chord: 0.001,
-    piecesChord: 0.001,
+    ...(detail === "master"
+      ? serializeHumanMasterLodProfile(person.masterLod())
+      : { construction: person.assembly.params, chord: 0.001, piecesChord: 0.001 }),
     ...humanCaptureSkinOptions(pose),
-    specimenDigest: f1SpecimenDigest(),
+    specimenDigest: person.assembly.sourceDigest(),
   };
 }

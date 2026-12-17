@@ -5,6 +5,7 @@ import {
   type IAutoMovieCreateEllipticLoftAtlas,
   type IAutoMovieCreateMeshDepthSampler,
   type IAutoMovieCreateSupportSectionQuery,
+  type IAutoMovieDetailedMeshRayCaster,
   type IAutoMovieDisplaceSurface,
   type IAutoMovieEvaluateSupportSection,
   type IAutoMovieExtrudeProfile,
@@ -34,7 +35,6 @@ import {
   type IAutoMovieMeshPart,
   type IAutoMovieMeshPiece,
   type IAutoMovieMeshQueryHierarchy,
-  type IAutoMovieDetailedMeshRayCaster,
   type IAutoMovieMeshSeparationQuery,
   type IAutoMovieMeshTarget,
   type IAutoMovieMeshTopology,
@@ -115,8 +115,8 @@ import { collectSpatialQueryCandidates as collectSpatialQueryCandidatesImplement
 import { refitMeshQueryHierarchy as refitMeshQueryHierarchyImplementation } from "../../internal/mesh-query-hierarchy/refitMeshQueryHierarchy";
 import { createMeshDepthSampler as createMeshDepthSamplerImplementation } from "../../internal/mesh-ray-query/createMeshDepthSampler";
 import { createMeshRayCaster as createMeshRayCasterImplementation } from "../../internal/mesh-ray-query/createMeshRayCaster";
-import { prepareBoxRay } from "../../internal/mesh-ray-query/prepareBoxRay";
 import { createMeshRayRefitter as createMeshRayRefitterImplementation } from "../../internal/mesh-ray-query/createMeshRayRefitter";
+import { prepareBoxRay } from "../../internal/mesh-ray-query/prepareBoxRay";
 import { boundConvexSeparation as proveConvexSeparation } from "../../internal/mesh-separation/boundConvexSeparation";
 import { boundProjectionSeparation as proveProjectionSeparation } from "../../internal/mesh-separation/boundProjectionSeparation";
 import { boundTriangleAttachmentContact as proveTriangleAttachmentContact } from "../../internal/mesh-separation/boundTriangleAttachmentContact";
@@ -607,7 +607,9 @@ export namespace AutoMovieCoreGeometry {
     indices: readonly number[],
     representation: "source" | "float32" = "source",
   ): IAutoMovieResult<
-    (positions: readonly number[]) => IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null>,
+    (
+      positions: readonly number[],
+    ) => IAutoMovieResult<IAutoMovieMeshSeparationQuery, IAutoMovieGeometryError, null>,
     IAutoMovieGeometryError,
     null
   > {
@@ -1476,13 +1478,18 @@ export namespace AutoMovieCoreGeometry {
    *   indices for each rim of a consistently wound manifold piece. Read a
    *   deforming mesh's authored topology once, then use these indices to read
    *   its posed rim positions.
+     * @param policy Omit to use authored correspondence and the weld grid.
+     *   Use "exact-position" to inspect a consumer that discards correspondence
+     *   and joins equal coordinate triples. Round coordinates to the consumer's
+     *   numerical precision before measuring its topology.
    * @returns One record per piece, in first-triangle order.
    */
   export function measureMeshPieces(
     mesh: IAutoMovieMesh,
     includeBoundaryCycles: boolean = false,
+    policy?: "exact-position",
   ): IAutoMovieMeshPiece[] {
-    return measureMeshPiecesImplementation(mesh, includeBoundaryCycles);
+    return measureMeshPiecesImplementation(mesh, includeBoundaryCycles, policy);
   }
 
   /**
@@ -1550,7 +1557,9 @@ export namespace AutoMovieCoreGeometry {
    * @param meshes Rigid members in merge order, only read.
    * @returns One mesh with every member's triangles.
    */
-  export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
+  export function mergeMeshes(
+    meshes: readonly IAutoMovieMesh[],
+  ): IAutoMovieMesh {
     return mergeMeshesImplementation(meshes);
   }
 

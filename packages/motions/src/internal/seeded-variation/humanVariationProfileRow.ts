@@ -19,7 +19,11 @@ import type { IHumanVariationProfileRow } from "./IHumanVariationProfileRow";
 export function humanVariationProfileRow(
   props: IAutoMovieMotionHumanVariationProfile,
 ): IAutoMovieResult<IHumanVariationProfileRow, IAutoMovieMotionError, null> {
-  function admitAge(age: number, minimum: number, maximum: number): ReturnType<typeof admitHumanNumericRange> {
+  function admitAge(
+    age: number,
+    minimum: number,
+    maximum: number,
+  ): ReturnType<typeof admitHumanNumericRange> {
     return admitHumanNumericRange("age", age, {
       kind: "range",
       minimum,
@@ -66,7 +70,8 @@ export function humanVariationProfileRow(
       };
     case "pregnant": {
       const week: number = props.week ?? 36;
-      if (week === 12) return { success: true, value: HUMAN_VARIATION_PREGNANCY[0]! };
+      if (week === 12)
+        return { success: true, value: HUMAN_VARIATION_PREGNANCY[0]! };
       if (week >= 25 && week <= 29.1)
         return { success: true, value: HUMAN_VARIATION_PREGNANCY[1]! };
       if (week >= 34.6 && week <= 38.4)

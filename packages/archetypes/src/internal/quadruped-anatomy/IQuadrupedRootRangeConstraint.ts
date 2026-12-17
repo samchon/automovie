@@ -42,6 +42,9 @@ export interface IQuadrupedRootRangeConstraint {
    * swing's ends, falling to none mid-swing (`QuadrupedSwingGoal`). An
    * unloaded hoof caps the root's height less, by its share of the leg's
    * reach, and falls short of its goal instead; one when absent.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   load?: number;
 }

@@ -31,7 +31,8 @@ export function movingReachSite(
     return undefined;
   let site: IAutoMovieMotionFrameTargetSite | undefined;
   for (const stage of props.stages) {
-    if (stage.type !== "goal" || stage.goal.track === "frozen") return undefined;
+    if (stage.type !== "goal" || stage.goal.track === "frozen")
+      return undefined;
     let target: IAutoMovieMotionFrameTarget = stage.goal.target;
     while (target.type === "offset") target = target.of;
     if (

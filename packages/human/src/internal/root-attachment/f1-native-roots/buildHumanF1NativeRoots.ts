@@ -5,45 +5,44 @@ import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieHumanNativeProjectionPath,
   IAutoMovieLoftRelief,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1BreastProjection } from "../../native-body/f1/AutoMovieHumanF1BreastProjection";
 import type { AutoMovieHumanNativeControlLaw } from "../../../generation/body/surface/AutoMovieHumanNativeControlLaw";
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
-import { HUMAN_F1_ARM_END_MM } from "../../arm/f1-arm-end/HUMAN_F1_ARM_END_MM";
-import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
-import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
-import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_LEG";
-import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "../../calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_RAIL";
-import { humanF1NativeCalibrationRatio } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
-import { humanF1NativeCalibrationTranslated } from "../../calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
 import { humanNativeControlLawRoot } from "../../calibration/native-control-law/humanNativeControlLawRoot";
 import { humanNativeControlLawSkinPath } from "../../calibration/native-control-law/humanNativeControlLawSkinPath";
 import { humanNativeFeatureLawResolve } from "../../calibration/native-feature-law/humanNativeFeatureLawResolve";
-import { humanF1BreastProjectionShift } from "../../chest/f1-breast-projection/humanF1BreastProjectionShift";
 import { humanConicLoftAxis } from "../../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftSource } from "../../conic/conic-loft/humanConicLoftSource";
 import { humanNativeFamilyCreate } from "../../conic/native-family/humanNativeFamilyCreate";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
 import { humanPathRunsJoints } from "../../kinematics/path-runs/humanPathRunsJoints";
+import type { IAutoMovieHumanF1 } from "../../native-body/f1-contracts/IAutoMovieHumanF1";
+import type {
+  IAutoMovieHumanF1NativeLaw,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { HumanF1NativeBuildRequest } from "../../native-body/f1-native-build/HumanF1NativeBuildRequest";
-import { humanF1NativePathCreate } from "../../native-body/f1-native-path/humanF1NativePathCreate";
-import { HUMAN_F1_ROOT_RAILS_ARM } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_ARM";
-import { HUMAN_F1_ROOT_RAILS_NOSE } from "../../shape-curves/f1-root-rails/HUMAN_F1_ROOT_RAILS_NOSE";
+import type { IHumanNativeBuildParams } from "../../native-body/native-scaling/IHumanNativeBuildParams";
+import { humanCaliperRatios } from "../../native-body/native-scaling/humanCaliperRatios";
+import { mapHumanMaterialAxis } from "../../native-body/native-scaling/mapHumanMaterialAxis";
+import { translateHumanViewAxis } from "../../native-body/native-scaling/translateHumanViewAxis";
 import { humanNativeScaleProfileConstant } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
 import { humanNativeScaleProfileCreate } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
 import { humanNativeScaleProfileHandoff } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
 import { humanPeriodicRailRangeOf } from "../../shape-curves/periodic-rail-range/humanPeriodicRailRangeOf";
-import { humanF1TrunkLengthMap } from "../../trunk/f1-trunk-length/humanF1TrunkLengthMap";
+import type { IHumanBreastProjectionPrepared } from "../../trunk-connections/breast-projection/IHumanBreastProjectionPrepared";
+import { computeHumanBreastProjectionShift } from "../../trunk-connections/breast-projection/computeHumanBreastProjectionShift";
+import { buildHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/buildHumanTrunkLengthMap";
+import { humanF1TrunkLengthReading } from "../../trunk/f1-trunk-length/humanF1TrunkLengthReading";
 import type { IHumanF1RootContact } from "../f1-native-root-contact/IHumanF1RootContact";
 import { prepareHumanF1RootContact } from "../f1-native-root-contact/prepareHumanF1RootContact";
 import { humanF1NativeRootLawCalibrate } from "../f1-native-root-law/humanF1NativeRootLawCalibrate";
@@ -56,7 +55,10 @@ import { humanF1NativeRootLawPrepare } from "../f1-native-root-law/humanF1Native
  * Generate all requested native root sources from the shared original
  * definitions before dependent assembly.
  */
-export function buildHumanF1NativeRoots(context: IContext): IResult {
+export function buildHumanF1NativeRoots(
+  context: IContext,
+  preset: IHumanNativeBuildParams,
+): IResult {
   const {
     request,
     original,
@@ -89,13 +91,13 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
   }
   function arm(): AutoMovieHumanNativeScaleProfile.IScale {
     return humanNativeScaleProfileCreate(
-      HUMAN_F1_NATIVE_CALIBRATION_ARM.map(
+      preset.arm.map(
         ([name, station]: readonly [keyof IFields["arm"], number]): readonly [
           number,
           AutoMovieVector2Tuple,
         ] => [
-          name === "wrist" ? HUMAN_F1_ARM_END_MM : station,
-          humanF1NativeCalibrationRatio(complete().arm[name], zero.arm[name]),
+          name === "wrist" ? preset.armEndMm : station,
+          humanCaliperRatios(complete().arm[name], zero.arm[name]),
         ],
       ),
     );
@@ -105,18 +107,18 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
   // then the endpoint-flat quintic reaches the foot's, as the former ankle switch read it.
   function leg(): AutoMovieHumanNativeScaleProfile.IScale {
     return humanNativeScaleProfileCreate([
-      ...HUMAN_F1_NATIVE_CALIBRATION_LEG.map(
+      ...preset.leg.map(
         ([name, station]: readonly [keyof IFields["leg"], number]): readonly [
           number,
           AutoMovieVector2Tuple,
         ] => [
           station,
-          humanF1NativeCalibrationRatio(complete().leg[name], zero.leg[name]),
+          humanCaliperRatios(complete().leg[name], zero.leg[name]),
         ],
       ),
       [
-        HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.foot,
-        humanF1NativeCalibrationRatio(complete().extremities.foot, zero.extremities.foot),
+        preset.extremities.foot,
+        humanCaliperRatios(complete().extremities.foot, zero.extremities.foot),
       ],
     ]);
   }
@@ -128,9 +130,14 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
   const parentSource: IAutoMovieViewPart = humanConicLoftSource(
     family("trunk"),
   );
-  const trunkMap: AutoMovieHumanPathRuns.IMap = humanF1TrunkLengthMap(
-    bone.frames,
-    bone.point("axisCrown"),
+  const trunkMap: AutoMovieHumanPathRuns.IMap = buildHumanTrunkLengthMap(
+    humanF1TrunkLengthReading(
+      bone.frames,
+      bone.point("axisCrown"),
+      preset.trunk,
+      preset.placing,
+    ),
+    preset.trunk,
   );
   /*
    * Reuse original calibration and resolve a current candidate from the same
@@ -162,9 +169,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
           "original root needs its explicit column controls: " + key,
         );
       const distances: readonly number[] =
-        name === "nose"
-          ? HUMAN_F1_ROOT_RAILS_NOSE
-          : [HUMAN_F1_NATIVE_CALIBRATION_RAIL.breast];
+        name === "nose" ? preset.noseRails : [preset.rail.breast];
       calibration = humanF1NativeRootLawCalibrate({
         name: key,
         parent: originals.get(original.body.trunk.name)!,
@@ -176,11 +181,11 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
         count,
         correspondence: name === "nose" ? "length" : "angle",
         metric: {
-          station: prior.knots[0]! + HUMAN_F1_NATIVE_CALIBRATION_RAIL[name],
+          station: prior.knots[0]! + preset.rail[name],
           depth: zero.roots[name].depth,
           breadth: zero.roots[name].breadth,
         },
-        basis: part.axis.at(prior.knots[0]! + HUMAN_F1_NATIVE_CALIBRATION_RAIL[name]),
+        basis: part.axis.at(prior.knots[0]! + preset.rail[name]),
       });
       rootCalibrations.set(key, calibration);
     }
@@ -208,7 +213,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
    * The root's caliper ratio, with the wall's stretch along the trunk.
    */
   function rootScale(name: keyof IFields["roots"]): AutoMovieVector2Tuple {
-    const r: AutoMovieVector2Tuple = humanF1NativeCalibrationRatio(
+    const r: AutoMovieVector2Tuple = humanCaliperRatios(
       rootField(name),
       zero.roots[name],
     );
@@ -256,18 +261,13 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
       const rootRatio: AutoMovieVector2Tuple = rootScale(name);
       // The limb's first own section: the arm's is its second knot, past the section that carries it into the trunk.
       const first: number = prior.knots[name === "arm" ? 1 : 0]!;
-      const rail: number = first + HUMAN_F1_NATIVE_CALIBRATION_RAIL[name];
+      const rail: number = first + preset.rail[name];
       const originalRange: readonly [number, number] =
         name === "arm" || name === "nose"
           ? humanPeriodicRailRangeOf(
-              name === "arm"
-                ? HUMAN_F1_ROOT_RAILS_ARM
-                : HUMAN_F1_ROOT_RAILS_NOSE,
+              name === "arm" ? preset.armRails : preset.noseRails,
             )
-          : [
-              HUMAN_F1_NATIVE_CALIBRATION_RAIL[name],
-              HUMAN_F1_NATIVE_CALIBRATION_RAIL[name],
-            ];
+          : [preset.rail[name], preset.rail[name]];
       const originalMinimum: number = first + originalRange[0],
         originalMaximum: number = first + originalRange[1];
       const prepared: IAutoMovieHumanF1NativeRoot.IPrepared | undefined =
@@ -286,7 +286,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
       const legRelease: number =
         originalMaximum +
         Math.sqrt(rootField(name).depth * rootField(name).breadth) / 2;
-      const boneAxis: IAutoMovieViewAxis.IAxis = humanF1NativePathCreate(
+      const boneAxis: IAutoMovieViewAxis.IAxis = mapHumanMaterialAxis(
         prior,
         placed,
         name === "leg"
@@ -301,7 +301,7 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
       const skin: IAutoMovieViewAxis.IAxis =
         name === "arm" || name === "breast"
           ? boneAxis
-          : (prepared?.axis ?? humanF1NativeCalibrationTranslated(priorAxis, rootMove));
+          : (prepared?.axis ?? translateHumanViewAxis(priorAxis, rootMove));
 
       // The part's own scale past its root, as a station function with its jet (the native source applies it
       // to the source function, not at knots): the limb's site profile, or the root ratio for a rigid part.
@@ -318,9 +318,9 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
               originals.get(prior.name)!,
               skin,
               fields.breastProjection,
-              // The mound scales about the chest wall's foot, as the trunk round its loop does (`AutoMovieHumanF1BreastProjection`).
+              // The mound scales about the chest wall's foot, as the trunk round its loop does.
               breastProjection.origin,
-              humanF1BreastProjectionShift(
+              computeHumanBreastProjectionShift(
                 breastProjection,
                 fields.breastProjection / zero.breastProjection,
                 AutoMovieCoreSolidVector.sub(
@@ -409,23 +409,23 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
         AutoMovieVector2Tuple,
       ])[] =
         name === "arm"
-          ? HUMAN_F1_NATIVE_CALIBRATION_ARM.filter(([key]): boolean => key !== "wrist").map(
+          ? preset.arm.filter(([key]): boolean => key !== "wrist").map(
               ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
                 s,
-                humanF1NativeCalibrationRatio(complete().arm[key], zero.arm[key]),
+                humanCaliperRatios(complete().arm[key], zero.arm[key]),
               ],
             )
           : name === "leg"
             ? [
-                ...HUMAN_F1_NATIVE_CALIBRATION_LEG.map(
+                ...preset.leg.map(
                   ([key, s]): readonly [number, AutoMovieVector2Tuple] => [
                     s,
-                    humanF1NativeCalibrationRatio(complete().leg[key], zero.leg[key]),
+                    humanCaliperRatios(complete().leg[key], zero.leg[key]),
                   ],
                 ),
                 [
-                  HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES.foot,
-                  humanF1NativeCalibrationRatio(
+                  preset.extremities.foot,
+                  humanCaliperRatios(
                     complete().extremities.foot,
                     zero.extremities.foot,
                   ),
@@ -471,7 +471,9 @@ export function buildHumanF1NativeRoots(context: IContext): IResult {
               }),
           protection: [
             ...requirements.map(
-              (requirement): AutoMovieHumanNativeFamily.ISpec["protection"][number] => ({
+              (
+                requirement,
+              ): AutoMovieHumanNativeFamily.ISpec["protection"][number] => ({
                 sources: rootTargets,
                 requirement,
               }),
@@ -577,7 +579,7 @@ interface IContext {
    * Same immutable original endpoint datum for complete and tape construction.
    */
   projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner;
-  breastProjection: AutoMovieHumanF1BreastProjection.IPrepared;
+  breastProjection: IHumanBreastProjectionPrepared;
   /**
    * Already defined original trunk source, not a completed loft.
    */

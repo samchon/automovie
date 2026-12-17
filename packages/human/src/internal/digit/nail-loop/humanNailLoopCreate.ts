@@ -18,7 +18,13 @@ import { humanCalibratedValue } from "../../result/humanCalibratedValue";
  * @param tip The station of the digit's tip, mm.
  * @param count The join's columns.
  */
-export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chain, host: Chain, tip: number, count: number): IAutoMovieHumanNailLoop.ILoop {
+export function humanNailLoopCreate(
+  nail: IAutoMovieHumanNail.INail,
+  plate: Chain,
+  host: Chain,
+  tip: number,
+  count: number,
+): IAutoMovieHumanNailLoop.ILoop {
   const axis: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(nail.plate);
   const knots: [number, number] = [
     nail.plate.knots[0]!,
@@ -84,7 +90,12 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
     // farthest point from the median line.
     const sign: number = v < 0 ? -1 : 1;
     let side: number = 0;
-    for (let k: number = 1; k <= SCAN; ++k) if (sign * ring(station, (sign * Math.PI * k) / SCAN)[1] > sign * ring(station, (sign * Math.PI * side) / SCAN)[1]) side = k;
+    for (let k: number = 1; k <= SCAN; ++k)
+      if (
+      sign * ring(station, (sign * Math.PI * k) / SCAN)[1] >
+      sign * ring(station, (sign * Math.PI * side) / SCAN)[1]
+    )
+      side = k;
     let [a, b]: [number, number] = [0, (sign * Math.PI * side) / SCAN];
     if (Math.abs(v) >= Math.abs(ring(station, b)[1])) return null;
     for (let i: number = 0; i < 40; ++i) {
@@ -116,10 +127,12 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   const shape: number[] = [];
   for (let k: number = 0; k < count; ++k) {
     const clock: number = (2 * Math.PI * k) / count;
-    if (outside(clock, 0.25)) throw new Error("nail loop: " + nail.plate.name + "'s skin is not under its plate a quarter of the way out at clock " + clock.toFixed(3));
+    if (outside(clock, 0.25))
+      throw new Error("nail loop: " + nail.plate.name + "'s skin is not under its plate a quarter of the way out at clock " + clock.toFixed(3));
     let far: number = 0.5;
     while (!outside(clock, far) && far < 4) far += 0.125;
-    if (!outside(clock, far)) throw new Error("nail loop: " + nail.plate.name + "'s plate does not end by four times its outline at clock " + clock.toFixed(3));
+    if (!outside(clock, far))
+      throw new Error("nail loop: " + nail.plate.name + "'s plate does not end by four times its outline at clock " + clock.toFixed(3));
     let [a, b]: [number, number] = [far - 0.125, far];
     for (let i: number = 0; i < 44; ++i) {
       const middle: number = (a + b) / 2;
@@ -132,7 +145,8 @@ export function humanNailLoopCreate(nail: IAutoMovieHumanNail.INail, plate: Chai
   const seed: ICreateSeed | null = over(
     humanCalibratedValue(AutoMovieCoreLoftPoint.point(host, s, t)),
   );
-  if (seed === null) throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");
+  if (seed === null)
+    throw new Error("nail loop: " + nail.plate.name + "'s curve has no point on the plate at clock 0");
   return {
     centre: [centre[0] / 1000, centre[1]],
     semi: [semi[0] / 1000, semi[1]],

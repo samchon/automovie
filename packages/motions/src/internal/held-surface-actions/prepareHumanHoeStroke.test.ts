@@ -116,4 +116,26 @@ describe("prepareHumanHoeStroke", () => {
     ));
     assert.ok(fixture.grips(plan, "tool", "right"), "the right hand grips the hoe over the act");
   });
+
+  test("keeps only the entered base when no hand holds the hoe", async () => {
+    const fixture: heldToolContext.IFixture = await heldToolContext();
+    const prepared: ReturnType<typeof prepareHumanHoeStroke> = prepareHumanHoeStroke(
+      fixture.context<AutoMovieMotionHumanTasks.IHoeBed>({
+        hoe: "absent",
+        blade: "tip",
+        bed: fixture.surface,
+        raised: { x: 0, y: 0, z: 0 },
+        bite: { x: 0, y: -0.01, z: 0.01 },
+        pullEnd: { x: 0, y: -0.01, z: -0.01 },
+        lifted: { x: 0, y: 0.01, z: -0.01 },
+        lowerSeconds: 0.25,
+        pullSeconds: 0.5,
+        liftSeconds: 0.25,
+      }),
+    );
+    assert.equal(readMotionFinding(prepared).axis, "effector.prop");
+    assert.ok(prepared.value !== null, "the entered base remains as the refused prefix");
+    assert.equal(prepared.value.decisive, undefined);
+    assert.ok(!prepared.value.inputs.some(({ name }) => name.startsWith("trace.")));
+  });
 });

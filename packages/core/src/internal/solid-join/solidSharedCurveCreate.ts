@@ -81,9 +81,15 @@ export function solidSharedCurveCreate(
     // The part's foot of the point: Newton on the two orthogonality equations with their own second-order terms.
     let s: number = guess[0];
     let phi: number = guess[1];
-    const reach: number = SOLID_SHARED_CURVE_ROUNDING * (1 + AutoMovieCoreSolidVector.norm(b.p));
+    const reach: number = SOLID_SHARED_CURVE_ROUNDING *
+      (1 +
+      AutoMovieCoreSolidVector.norm(b.p));
     let settled: boolean = false;
-    for (let step: number = 0; step < SOLID_SHARED_CURVE_STEPS && !settled; ++step) {
+    for (
+      let step: number = 0;
+      step < SOLID_SHARED_CURVE_STEPS && !settled;
+      ++step
+    ) {
       const partSample = solidDomainJet(part, s, phi);
       if (!partSample.success) return partSample;
       const a = partSample.value;
@@ -234,7 +240,10 @@ export function solidSharedCurveCreate(
       for (let j: number = 0; j < SOLID_SHARED_CURVE_GRID[1]; ++j) {
         const s: number =
           part.domain[0] +
-          ((part.domain[1] - part.domain[0]) * i) / (SOLID_SHARED_CURVE_GRID[0] - 1);
+          ((part.domain[1] -
+            part.domain[0]) *
+            i) / (SOLID_SHARED_CURVE_GRID[0] -
+            1);
         const phi: number = (period * j) / SOLID_SHARED_CURVE_GRID[1];
         const point = solidSurfacePoint(part, s, phi);
         if (!point.success)

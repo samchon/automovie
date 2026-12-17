@@ -1,5 +1,5 @@
-import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
+import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";

@@ -50,7 +50,10 @@ export function prepareHumanTrunkPoseHingeRanges(
   ): ReturnType<ReturnType<typeof prepareHumanTrunkPoseHingeRanges>> => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
-    return (wrists: readonly (IHumanTrunkPoseWrist | undefined)[], filmTime?: number): IAutoMovieResult<readonly IInterval[], IAutoMovieMotionError, null> => {
+    return (
+      wrists: readonly (IHumanTrunkPoseWrist | undefined)[],
+      filmTime?: number,
+    ): IAutoMovieResult<readonly IInterval[], IAutoMovieMotionError, null> => {
       let admitted: readonly IInterval[] = [
         [(-extension * Math.PI) / 180, range],
       ];

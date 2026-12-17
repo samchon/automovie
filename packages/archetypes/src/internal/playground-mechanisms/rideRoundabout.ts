@@ -35,7 +35,9 @@ export function rideRoundabout(
       fix: "give a positive release second",
     });
   const released: number = ride.driven(ride.release);
-  const speed: number = (released - ride.driven(ride.release - ROUNDABOUT_RATE)) / ROUNDABOUT_RATE;
+  const speed: number = (released -
+    ride.driven(ride.release - ROUNDABOUT_RATE)) /
+    ROUNDABOUT_RATE;
   const spin: (angleDeg: number) => IAutoMovieTransform["rotation"] =
     AutoMovieCoreQuaternion.prepareAxisAngle(UP);
   function angle(t: number): number {

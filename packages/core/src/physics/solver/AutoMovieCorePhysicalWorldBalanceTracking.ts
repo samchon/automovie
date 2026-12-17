@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { preparePhysicalWorldBalanceTracking } from "../../internal/physical-world-balance-tracking/preparePhysicalWorldBalanceTracking";
+import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalBalance } from "../dynamics/AutoMovieCorePhysicalBalance";
 import type { AutoMovieCoreXpbdWorld } from "./AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
 
 /** The balance phase's inputs. */
 export namespace AutoMovieCorePhysicalWorldBalanceTracking {

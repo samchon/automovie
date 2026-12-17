@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** The level gait starts its floor path at the standing ankle midpoint. */
-export function walkOrigin(entry: IAutoMovieMotionHumanEntryState): IAutoMovieVector3 {
+export function walkOrigin(
+  entry: IAutoMovieMotionHumanEntryState,
+): IAutoMovieVector3 {
   const { left, right }: IAutoMovieMotionHumanEntryState["feet"] = entry.feet;
   return {
     x: (left.ankle.x + right.ankle.x) / 2,

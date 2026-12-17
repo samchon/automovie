@@ -87,7 +87,9 @@ export function prepareFitPhysicalWholeBodyTarget(
       channel: `${pivot}.turn`,
     },
   ];
-  return ({ targets: authored, goal, support }: IAutoMovieFitPhysicalWholeBodyTarget.IMoment) => {
+  return (
+    { targets: authored, goal, support }: IAutoMovieFitPhysicalWholeBodyTarget.IMoment,
+  ) => {
     const held: IAutoMovieRigidTransform | undefined = authored[input.support.bone];
     if (held === undefined || authored[goal.bone] === undefined)
       return invalid(held === undefined ? input.support.bone : goal.bone,
@@ -167,7 +169,9 @@ export function prepareFitPhysicalWholeBodyTarget(
       });
     return mapAvailableResult(
       solved,
-      (solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult): IAutoMovieFitPhysicalWholeBodyTarget.IResult => {
+      (
+        solvedValue: IAutoMovieSolvePhysicalArticulationTargets.IResult,
+      ): IAutoMovieFitPhysicalWholeBodyTarget.IResult => {
         const rows: number[] = measure(solvedValue.targets);
         const { [pivot]: _pivot, ...targets } = solvedValue.targets;
         return {
@@ -180,7 +184,10 @@ export function prepareFitPhysicalWholeBodyTarget(
     );
   };
 
-  function invalid(value: string, expected: string): ReturnType<typeof refusePhysicalSimulation> {
+  function invalid(
+    value: string,
+    expected: string,
+  ): ReturnType<typeof refusePhysicalSimulation> {
     return refusePhysicalSimulation({
       kind: "relationship",
       path: "$input.support",

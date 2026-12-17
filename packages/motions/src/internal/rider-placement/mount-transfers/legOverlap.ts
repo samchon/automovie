@@ -13,7 +13,9 @@ export function legOverlap(
 ): IAutoMovieResult<boolean, IAutoMovieMotionError> {
   const right: IAutoMovieMotionHumanColliders.IExternal[] = parts
     .filter((part: IAutoMovieMotionHumanColliders.IPlaced): boolean => part.bone.startsWith("right"))
-    .map((part: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieMotionHumanColliders.IExternal =>
+    .map((
+      part: IAutoMovieMotionHumanColliders.IPlaced,
+    ): IAutoMovieMotionHumanColliders.IExternal =>
       ({ ...part, subject: "rider", part: part.bone }));
   const left: IAutoMovieMotionHumanColliders.IPlaced[] = parts.filter(
     (part: IAutoMovieMotionHumanColliders.IPlaced): boolean =>

@@ -8,7 +8,9 @@ import { AutoMovieCoreUvBytes } from "../../render/AutoMovieCoreUvBytes";
 /**
  * Device bytes one instanced prototype's own buffers occupy.
  */
-export function measurePrototypeBytes(cost: IAutoMovieRenderPrototypeCost): number {
+export function measurePrototypeBytes(
+  cost: IAutoMovieRenderPrototypeCost,
+): number {
   return (
     cost.vertices *
       (AutoMovieCorePositionBytes +

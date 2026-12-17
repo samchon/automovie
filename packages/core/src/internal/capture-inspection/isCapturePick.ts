@@ -4,7 +4,9 @@ import { hasCaptureRecordFields as isObject } from "../capture-journal/hasCaptur
 import { isCapturePickHit } from "./isCapturePickHit";
 
 /** Admit the result of one stored pick request. */
-export function isCapturePick(value: unknown): value is IAutoMovieInspectionPick {
+export function isCapturePick(
+  value: unknown,
+): value is IAutoMovieInspectionPick {
   if (!isObject(value)) return false;
   const { point, hits, skipped }: Readonly<Record<string, unknown>> = value;
   return (

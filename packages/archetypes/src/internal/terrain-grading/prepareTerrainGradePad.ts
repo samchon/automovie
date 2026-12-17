@@ -50,7 +50,8 @@ export function prepareTerrainGradePad(
     warnings.push(...(result.warnings ?? []));
     if (!result.success) errors.push(...result.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const frame: IAutoMovieTransform = placed?.value ?? context.frame;
   if (frame.rotation.x !== 0 || frame.rotation.z !== 0)
     return {

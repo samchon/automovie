@@ -25,7 +25,11 @@ export function admitContourDocument64(
     });
   const sections: Map<number, IAutoMovieContourLoft64.ISection> = new Map();
   for (const [index, section] of input.sections.entries()) {
-    if (index > 0 && section.coordinateMm <= input.sections[index - 1]!.coordinateMm)
+    if (
+      index > 0 &&
+      section.coordinateMm <= input.sections[index -
+      1]!.coordinateMm
+    )
       return refuseGeometry("surface", "Increasing section coordinates required", {
         path: `$input.sections[${index}].coordinateMm`,
         value: section.coordinateMm,

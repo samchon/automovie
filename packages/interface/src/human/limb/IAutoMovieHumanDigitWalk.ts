@@ -1,8 +1,8 @@
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanHandAttachment } from "../construction/IAutoMovieHumanHandAttachment";
-import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 import type { IAutoMovieHumanSectionSource } from "../construction/IAutoMovieHumanSectionSource";
+import type { IAutoMovieHumanSectionSite } from "../lofting/IAutoMovieHumanSectionSite";
 
 /**
  * Digit joint-path inputs, named site laws and original parent material
@@ -19,6 +19,8 @@ export namespace IAutoMovieHumanDigitWalk {
      * The joint centres from the base (the knuckle, inside the host) to the
      * distal phalanx's end: base, then each interphalangeal joint, then the
      * end, at least three.
+     *
+     * @minItems 3
      */
     centres: AutoMovieVector3Tuple[];
 
@@ -36,7 +38,11 @@ export namespace IAutoMovieHumanDigitWalk {
      */
     law(site: string): ISiteLaw;
 
-    /** Control points and ring phases of each section, a multiple of 4. */
+    /**
+     * Control points and ring phases of each section, a multiple of 4.
+     *
+     * @multipleOf 4
+     */
     order: number;
 
     /** Widest spacing between layers, mm. */
@@ -53,7 +59,12 @@ export namespace IAutoMovieHumanDigitWalk {
     /** Whole depth from the dorsal to the palmar or plantar skin, mm. */
     depth: number;
 
-    /** The dorsal share of the depth above the bone's axis, in `(0, 1)`. */
+    /**
+     * The dorsal share of the depth above the bone's axis.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
     dorsal: number;
 
     /** The sourced conic shoulder of the section there. */

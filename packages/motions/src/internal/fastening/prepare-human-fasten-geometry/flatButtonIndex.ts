@@ -48,7 +48,8 @@ export function flatButtonIndex(
     box.transform.rotation,
     UP,
   );
-  const plus: boolean = AutoMovieCoreVector3.dot(prepareHumanFastenGeometryOutward(thumb), normal) >= 0;
+  const plus: boolean = AutoMovieCoreVector3.dot(prepareHumanFastenGeometryOutward(thumb), normal) >=
+    0;
   const anchor = AutoMovieCorePhysics.preparePhysicalShapeSurfaceAnchor(box);
   for (const [face, sign] of [
     [thumb, plus ? 1 : -1],

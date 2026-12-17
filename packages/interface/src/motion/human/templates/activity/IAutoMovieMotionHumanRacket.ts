@@ -1,12 +1,12 @@
 import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieMotionHumanRacketPosition } from "./AutoMovieMotionHumanRacketPosition";
-import type { AutoMovieMotionHumanRacketStroke } from "./AutoMovieMotionHumanRacketStroke";
 import type { IAutoMovieMotionContactFreedom } from "../../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
-import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanRacketPosition } from "./AutoMovieMotionHumanRacketPosition";
+import type { AutoMovieMotionHumanRacketStroke } from "./AutoMovieMotionHumanRacketStroke";
+import type { IAutoMovieMotionHumanGymnastics } from "./IAutoMovieMotionHumanGymnastics";
 
 /**
  * Racket-sport strokes and the solo ready position, split step and golf

@@ -157,6 +157,8 @@ export function planVaultTransfers(
     context.entry.posture,
     {
       fixedStation: (): boolean => true,
+      // Between keys the body keeps the clearance the keys were fitted to.
+      stationClearance: fit.clearance,
     },
   );
 
@@ -169,7 +171,10 @@ export function planVaultTransfers(
         : step;
   }
 
-  function foot(stance: ISupportContactStance, side: AutoMovieHumanSide): ISupportContactPlaced {
+  function foot(
+    stance: ISupportContactStance,
+    side: AutoMovieHumanSide,
+  ): ISupportContactPlaced {
     return stance.contacts.find(
       (contact: ISupportContactPlaced): boolean => contact.part === `${side}Foot`,
     )!;
@@ -188,6 +193,7 @@ export function planVaultTransfers(
       feet,
       phase,
       moving,
+      previous.posture,
       transfer ? previous.posture : undefined,
     );
     if (result.transfer !== undefined) {

@@ -474,8 +474,11 @@ import {
   prepareTrackPhysicalRootSupportTargets as prepareTrackPhysicalRootSupportTargetsInternal,
 } from "../../internal/physical-target-tracking/prepareTrackPhysicalRootSupportTargets";
 import type {
-  AutoMovieCorePhysicalBalanceTypes,
-} from "./AutoMovieCorePhysicalBalanceTypes";
+  AutoMovieCorePhysicsGjkTypes,
+} from "../collision/AutoMovieCorePhysicsGjkTypes";
+import type {
+  AutoMovieCorePhysicsPairDistanceTypes,
+} from "../collision/AutoMovieCorePhysicsPairDistanceTypes";
 import type {
   AutoMovieCorePhysicalJointChart,
 } from "../constraint/AutoMovieCorePhysicalJointChart";
@@ -483,17 +486,14 @@ import type {
   AutoMovieCorePhysicalTargetInterval,
 } from "../constraint/AutoMovieCorePhysicalTargetInterval";
 import type {
+  IAutoMovieCorePhysicalBinding,
+} from "../constraint/IAutoMovieCorePhysicalBinding";
+import type {
   AutoMovieCorePhysicsContactTypes,
 } from "../contact/AutoMovieCorePhysicsContactTypes";
 import type {
   AutoMovieCorePhysicsFaceContactTypes,
 } from "../contact/AutoMovieCorePhysicsFaceContactTypes";
-import type {
-  AutoMovieCorePhysicsGjkTypes,
-} from "../collision/AutoMovieCorePhysicsGjkTypes";
-import type {
-  AutoMovieCorePhysicsPairDistanceTypes,
-} from "../collision/AutoMovieCorePhysicsPairDistanceTypes";
 import type {
   AutoMovieCorePhysicsTrackingTypes,
 } from "../solver/AutoMovieCorePhysicsTrackingTypes";
@@ -501,8 +501,8 @@ import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdJoint } from "../solver/AutoMovieCoreXpbdJoint";
 import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
 import type {
-  IAutoMovieCorePhysicalBinding,
-} from "../constraint/IAutoMovieCorePhysicalBinding";
+  AutoMovieCorePhysicalBalanceTypes,
+} from "./AutoMovieCorePhysicalBalanceTypes";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieCorePhysics {
@@ -546,6 +546,8 @@ export namespace AutoMovieCorePhysics {
     inequalities: ISolveXpbdDualActiveSetRow[];
     /** Violated inequalities to try first, usually the previous active set. */
     prefer: readonly number[];
+    /** Include the dual multiplier of every active inequality in the result. */
+    multipliers?: boolean;
   }
 
   /** The minimizer and inequalities active at it. */
@@ -554,6 +556,8 @@ export namespace AutoMovieCorePhysics {
     primal: number[];
     /** Active inequality indexes. */
     active: number[];
+    /** Nonnegative coefficients of the active row normals, in active order. */
+    multipliers?: number[];
   }
 
   /** A frozen contact side used by a separation linearization. */
@@ -2875,7 +2879,11 @@ export namespace AutoMovieCorePhysics {
 
   /** The result of `physicalShapeGjkWitness`. */
   export interface IPhysicalShapeGjkWitnessResult {
-    /** Estimated nonnegative distance, metres. */
+    /**
+     * Estimated nonnegative distance, metres.
+     *
+     * @minimum 0
+     */
     distance: number;
     /** The witness point on the second solid. */
     point: IAutoMovieVector3;

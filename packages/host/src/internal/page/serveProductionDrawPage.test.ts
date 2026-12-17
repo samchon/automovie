@@ -221,6 +221,21 @@ describe("serveProductionDrawPage", () => {
     });
   });
 
+  test("a failed serving acknowledgement closes the listening server", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const { vite, calls } = recording();
+      const failure: Error = new Error("stage observer rejected");
+      await assert.rejects(
+        serveProductionDrawPage({
+          root, module: path.join("src", "index.ts"), vite,
+          begin: () => (): never => { throw failure; },
+        }),
+        failure,
+      );
+      assert.equal(calls.at(-1), "close");
+    });
+  });
+
   test("explains the Vite peer requirement and closes a server without a client environment", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const { vite, calls, configs } = recording(null, false);

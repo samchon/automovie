@@ -41,6 +41,7 @@ export function gripFreedom(
   if (!held.success) return held;
   const sampled: ReturnType<typeof held.value> = held.value(context.offset);
   if (!sampled.success) return withContactWarnings(sampled, held);
-  const value: IAutoMovieMotionContactFreedom = sampled.value.goal.freedom ?? { type: "fixed" };
+  const value: IAutoMovieMotionContactFreedom = sampled.value.goal.freedom ??
+    { type: "fixed" };
   return withContactWarnings({ ...sampled, value }, held);
 }

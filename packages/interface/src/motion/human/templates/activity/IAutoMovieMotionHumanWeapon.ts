@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
+import type { AutoMovieHumanLimb } from "../../body/AutoMovieHumanLimb";
+import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanDefenceOutcome } from "../interaction/IAutoMovieMotionHumanDefenceOutcome";
 import type { IAutoMovieMotionHumanEffector } from "../interaction/IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
-import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanWeaponExtend } from "./IAutoMovieMotionHumanWeaponExtend";
 import type { IAutoMovieMotionHumanWeaponFeintOutcome } from "./IAutoMovieMotionHumanWeaponFeintOutcome";
 import type { IAutoMovieMotionHumanWeaponGraze } from "./IAutoMovieMotionHumanWeaponGraze";

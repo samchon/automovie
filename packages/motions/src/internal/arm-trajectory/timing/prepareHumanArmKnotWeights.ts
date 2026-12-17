@@ -19,7 +19,9 @@ import { prepareHumanArmKnotSpan } from "./prepareHumanArmKnotSpan";
  */
 export function prepareHumanArmKnotWeights(
   knots: readonly number[],
-  scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(knots),
+  scale: ReturnType<typeof prepareHumanArmKnotSpan> = prepareHumanArmKnotSpan(
+    knots,
+  ),
 ): (t: number) => IHumanArmTrajectoryKnotWeight[] {
   const segmentAt: (t: number) => number =
     AutoMovieCoreKeyframeSearch.prepareSegment(

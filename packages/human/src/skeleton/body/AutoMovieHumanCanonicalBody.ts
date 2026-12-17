@@ -5,8 +5,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "../../internal/canonical-body/canonical-body/HUMAN_CANONICAL_BODY_DIGIT_SHARES";
 import { HUMAN_CANONICAL_BODY_REFLECTION } from "../../internal/canonical-body/canonical-body/HUMAN_CANONICAL_BODY_REFLECTION";
+import { humanCanonicalBodyDigitRadii } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyDisplay } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyDisplay";
 import { humanCanonicalBodyPlace } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyPlace";
 import { humanCanonicalBodyPrepare } from "../../internal/canonical-body/canonical-body/humanCanonicalBodyPrepare";
@@ -20,22 +20,10 @@ import { humanCanonicalBodyPrepareDisplay } from "../../internal/canonical-body/
  */
 export namespace AutoMovieHumanCanonicalBody {
   /**
-   * Each finger's and the thumb's phalanx radius as a share of the hand's
-   * girth radius (hand circumference over the metacarpal heads / 2 pi), by
-   * bone. Read on the f1 reference's skin: each phalanx's girth on the plane
-   * square to its bone at its middle (the proximal phalanx at 0.65 of its
-   * length, past the webs), over f1's hand circumference of 184 mm (29.29 mm
-   * radius). Ratios to the index finger at the same joint are 1.01 to 1.03
-   * (middle), 0.94 to 0.96 (ring) and 0.84 to 0.87 (little), as the Greiner
-   * 1991 database's joint breadths run (about 1.00, 0.93 and 0.82 to 0.85).
-   * The thumb's metacarpal takes its proximal phalanx's share: its own
-   * section runs through the thenar. One person's values, provisional
-   * (#3205). Every finger at the stature girth (0.03 of stature, 8.38 mm on
-   * f1) made the little finger as thick as the thumb, and a die held by the
-   * ring and little fingers met the little finger's proximal phalanx before
-   * its pad.
+   * Read one hand's contact radii by unsided bone name, in metres.
+   * The digit shaft tapes use the same survey as the native digit walk.
    */
-  export const DIGIT_SHARES = HUMAN_CANONICAL_BODY_DIGIT_SHARES;
+  export const digitRadii = humanCanonicalBodyDigitRadii;
 
   /**
    * Prepare the stock skeleton, joint map and contact profile once for a
@@ -49,9 +37,8 @@ export namespace AutoMovieHumanCanonicalBody {
    * profile reads the same joint centres, girth radii and heel planes as the
    * drawing. The ear ray starts at the measured upper ear station relative to
    * the head. Girth radii use the resolved circumferences divided by 2π, with
-   * the stock jaw and eye radii supplied by their model conventions and each
-   * finger's and the thumb's phalanx its own share of the hand's girth radius
-   * (`DIGIT_SHARES`). The anthropometry carries the hand breadth across the
+   * the jaw and eyes using model conventions. Each hand scales its digit
+   * tapes independently. The anthropometry carries the hand breadth across the
    * knuckles, the mean of both hands' given breadths, a hand without one taking
    * the breadth its body predicts from stature and hand circumference
    * (`AutoMovieHumanArmConstruction.expected`).

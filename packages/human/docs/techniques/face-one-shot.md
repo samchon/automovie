@@ -380,7 +380,7 @@ Premises are those of the joints note's operator table, taken there from the int
 | Frames `eye`, `mouth`, `mandible` and the Frankfort axes; points for the globe's centre, canthi, modioli, cervical point | `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Landmarks` |
 | Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `AutoMovieHumanF1Nose` rewritten |
 | The trunk ends at the neck's base | Joints batch |
-| The tree: four shared-loop joins a side or median, three cuts, the continuation | `AutoMovieHumanF1.constructionFrom`, edited by the joints worker's hand or after its batch, by agreement in the logs |
+| The tree: four shared-loop joins a side or median, three cuts, the continuation | `AutoMovieHumanF1.constructionFrom`, edited by the joints subagent's hand or after its batch, by agreement in the logs |
 | Priors, each with its source in its comment: lid thickness, margin radius, rest gap of the lips, nostril rim radius, orbit semi-axes, modiolus offsets | A new `AutoMovieHumanF1FacePriors` |
 
 ### Fit runs
@@ -397,7 +397,7 @@ One at a time, after the joints queue; costs scaled from the joints note's one t
 | Auricle's lateral nets | One net family | 20 min |
 | Brow and zygoma reliefs on the new wall | Two windows | 10 min |
 
-The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints worker; the head's declarations are `FamilyConicHeadParts.build` (paths, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints worker exports it.
+The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints subagent; the head's declarations are `FamilyConicHeadParts.build` (paths, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints subagent exports it.
 
 The queue, in order, to start when the joints queue is idle (`joints-batch-20261117/queue.log`), each run named in the progress log before it starts. From `test/`, after `pnpm conic:build`; the part names are those of `FamilyConicHeadParts`, and the exact flags of a head part stand on the exported `IPart` and are completed then:
 
@@ -586,11 +586,11 @@ Published sizes for the auricle as a whole: length 59.4 (3.9), breadth 33.2 (2.8
 4. Families stored; the tree declared; the deletions.
 5. The whole-figure round, shared with the joints, body and nails work: the head lands in that one round and has none of its own.
 
-Steps 1 and 2 are written in new files. `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing` and `AutoMovieHumanF1Landmarks` are shared: an edit is announced in the progress log after the joints worker's log shows the file free. Nothing is built on the neck's upper ring until the joints worker's log confirms its place.
+Steps 1 and 2 are written in new files. `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing` and `AutoMovieHumanF1Landmarks` are shared: an edit is announced in the progress log after the joints subagent's log shows the file free. Nothing is built on the neck's upper ring until the joints subagent's log confirms its place.
 
 ### Wiring
 
-What exists in new files, and the edits to shared files this note asks for in the joints worker's window. *Made 2026-11-29*: the landmarks, the `eye` and `mouth` frames and their rigidity, read by `FamilyConicFace.ts --landmarks --outer` (on the default skin the lips' rule finds no rim between the lips; on the outer skin it does). The mandible's frame, the auricle's root surface and the paths wait for their own rows.
+What exists in new files, and the edits to shared files this note asks for in the joints subagent's window. *Made 2026-11-29*: the landmarks, the `eye` and `mouth` frames and their rigidity, read by `FamilyConicFace.ts --landmarks --outer` (on the default skin the lips' rule finds no rim between the lips; on the outer skin it does). The mandible's frame, the auricle's root surface and the paths wait for their own rows.
 
 | New file | Holds | Read by |
 | --- | --- | --- |
@@ -760,7 +760,7 @@ Next:
 | Frankfort is not measured; priors stated against it (canthal tilt, submental line) have no frame yet | Orbitale is read on the skin by one stated rule and tragion at the notch; until then no prior stated against Frankfort enters |
 | Four parts' loops crowd between the eye, the nose and the lips: the medial canthal hollow lies between the orbit's loop and the nose's | Loops are cut by surfaces fixed in one frame, so their least distance is a function of the person's measures and is checked before the joins; the fold widths there are bounded by it |
 | The wall beneath the parts has no skin to fit | A declared construction surface, the wall's own fields carried across, as the trunk's under the arm (joints) |
-| The joints worker holds the fit tool and `AutoMovieHumanF1.ts` | New files only, until its log hands each over |
+| The joints subagent holds the fit tool and `AutoMovieHumanF1.ts` | New files only, until its log hands each over |
 
 ## Sources
 

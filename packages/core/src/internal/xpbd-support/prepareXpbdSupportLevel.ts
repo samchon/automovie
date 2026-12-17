@@ -3,8 +3,8 @@ import type {
   IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
 import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram/solveQuadraticProgram";
 import { XPBD_SUPPORT_LEVEL_ACCEPTANCE } from "./XPBD_SUPPORT_LEVEL_ACCEPTANCE";

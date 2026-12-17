@@ -1,17 +1,17 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanArmCurveSpecConstraintBreadth } from "../anthropometry/IAutoMovieHumanArmCurveSpecConstraintBreadth";
-import type { IAutoMovieHumanArmCurveSpecConstraintContinuity } from "./IAutoMovieHumanArmCurveSpecConstraintContinuity";
-import type { IAutoMovieHumanArmCurveSpecConstraintCurvatureSign } from "./IAutoMovieHumanArmCurveSpecConstraintCurvatureSign";
-import type { IAutoMovieHumanArmCurveSpecConstraintExtremum } from "./IAutoMovieHumanArmCurveSpecConstraintExtremum";
-import type { IAutoMovieHumanArmCurveSpecConstraintMonotone } from "../lofting/IAutoMovieHumanArmCurveSpecConstraintMonotone";
-import type { IAutoMovieHumanArmCurveSpecConstraintPass } from "./IAutoMovieHumanArmCurveSpecConstraintPass";
-import type { IAutoMovieHumanArmCurveSpecConstraintPerimeter } from "./IAutoMovieHumanArmCurveSpecConstraintPerimeter";
-import type { IAutoMovieHumanArmCurveSpecConstraintPlanar } from "./IAutoMovieHumanArmCurveSpecConstraintPlanar";
-import type { IAutoMovieHumanArmCurveSpecConstraintTangent } from "./IAutoMovieHumanArmCurveSpecConstraintTangent";
 import type { IAutoMovieHumanArmCurveSpecSourceDebt } from "../construction/IAutoMovieHumanArmCurveSpecSourceDebt";
 import type { IAutoMovieHumanArmCurveSpecSourceDerived } from "../construction/IAutoMovieHumanArmCurveSpecSourceDerived";
 import type { IAutoMovieHumanArmCurveSpecSourceInput } from "../construction/IAutoMovieHumanArmCurveSpecSourceInput";
 import type { IAutoMovieHumanArmCurveSpecSourcePublished } from "../construction/IAutoMovieHumanArmCurveSpecSourcePublished";
+import type { IAutoMovieHumanArmCurveSpecConstraintMonotone } from "../lofting/IAutoMovieHumanArmCurveSpecConstraintMonotone";
+import type { IAutoMovieHumanArmCurveSpecConstraintContinuity } from "./IAutoMovieHumanArmCurveSpecConstraintContinuity";
+import type { IAutoMovieHumanArmCurveSpecConstraintCurvatureSign } from "./IAutoMovieHumanArmCurveSpecConstraintCurvatureSign";
+import type { IAutoMovieHumanArmCurveSpecConstraintExtremum } from "./IAutoMovieHumanArmCurveSpecConstraintExtremum";
+import type { IAutoMovieHumanArmCurveSpecConstraintPass } from "./IAutoMovieHumanArmCurveSpecConstraintPass";
+import type { IAutoMovieHumanArmCurveSpecConstraintPerimeter } from "./IAutoMovieHumanArmCurveSpecConstraintPerimeter";
+import type { IAutoMovieHumanArmCurveSpecConstraintPlanar } from "./IAutoMovieHumanArmCurveSpecConstraintPlanar";
+import type { IAutoMovieHumanArmCurveSpecConstraintTangent } from "./IAutoMovieHumanArmCurveSpecConstraintTangent";
 
 /**
  * Segment transforms, sourced datums, curve constraints and source-parameter

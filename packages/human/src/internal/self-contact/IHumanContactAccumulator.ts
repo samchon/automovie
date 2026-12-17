@@ -1,3 +1,5 @@
+import type { IHumanContactWitness } from "./IHumanContactWitness";
+
 /** One region pair's crossings and contacts, gathered over a measurement. */
 export interface IHumanContactAccumulator {
   /** The lower region number. */
@@ -14,4 +16,7 @@ export interface IHumanContactAccumulator {
 
   /** The distinct crossing or facing triangles. */
   touching: Set<number>;
+
+  /** First strict crossing, otherwise the lowest facing pair by ordinal. */
+  witness?: IHumanContactWitness;
 }

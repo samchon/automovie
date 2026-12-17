@@ -40,6 +40,8 @@ export namespace IAutoMovieMotionHumanOperateInsert {
      * How far the working point goes in, metres; positive. The socket's own
      * declared depth (IAutoMovieAffordance.depth, a bore's length) when
      * absent.
+     *
+     * @exclusiveMinimum 0
      */
     depth?: number;
 

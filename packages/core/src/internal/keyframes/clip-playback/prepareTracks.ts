@@ -21,7 +21,10 @@ import { validateTrackShape } from "./validateTrackShape";
  * `timepoints` array that every track's keys index
  * (`src/animation/runtime/sampling_job.cc`, `KeyRatio`).
  */
-export function prepareTracks(clip: IAutoMovieClip, path: string = "$clip"): IPreparedTracks {
+export function prepareTracks(
+  clip: IAutoMovieClip,
+  path: string = "$clip",
+): IPreparedTracks {
   validateClipDuration(clip.duration, path);
   const keys: string[] = [];
   const seen: Set<string> = new Set();

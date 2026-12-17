@@ -59,7 +59,8 @@ export function createGolfTeeArchetype(
   const collapsed = new Set(
     AutoMovieCoreGeometry.weldedDegenerateTriangles(body),
   );
-  body.indices = body.indices!.filter((_, index) => !collapsed.has(Math.floor(index / 3)));
+  body.indices =
+    body.indices!.filter((_, index) => !collapsed.has(Math.floor(index / 3)));
   builder.visualMesh("tee", body, ORIGIN, { color: "#dca96c" });
   // The two internal cylinders give the fixed prop physical bearings at the
   // turf and the centre of the cup, clear of the lip and the incoming club.
@@ -80,7 +81,10 @@ export function createGolfTeeArchetype(
     width: 2 * SEAT,
     depth: 2 * SEAT,
   });
-  const coreVolume: number = Math.PI * (STEM ** 2 * shoulder + SEAT ** 2 * (height - shoulder));
+  const coreVolume: number = Math.PI *
+    (STEM ** 2 * shoulder +
+    SEAT ** 2 * (height -
+    shoulder));
   return {
     success: true,
     value: builder.build(draw.derive("mass", WOOD_DENSITY * coreVolume)),

@@ -54,15 +54,22 @@ export function prepareHumanFootPedalTiming(
   for (const [index, press] of presses.entries()) {
     const start: number = press.attack ?? boundaries[index - 1] ?? 0;
     const release: number = press.released ?? boundaries[index] ?? end;
-    if (start < previous || press.start <= start || release <= press.end || end < release)
+    if (
+      start < previous ||
+      press.start <= start ||
+      release <= press.end ||
+      end < release
+    )
       return refuseHumanFootPedalPress(index, [start, press.start, press.end, release], film(start), context?.subject);
     previous = release;
-    if (press.attack !== undefined) events.push({ name: `attack${index + 1}`, time: start });
+    if (press.attack !== undefined)
+      events.push({ name: `attack${index + 1}`, time: start });
     events.push(
       { name: `down${index + 1}`, time: press.start },
       { name: `up${index + 1}`, time: press.end },
     );
-    if (press.released !== undefined) events.push({ name: `released${index + 1}`, time: release });
+    if (press.released !== undefined)
+      events.push({ name: `released${index + 1}`, time: release });
     strokes.push({
       start,
       peak: press.start,

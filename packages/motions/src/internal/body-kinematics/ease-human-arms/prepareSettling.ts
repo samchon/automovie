@@ -40,7 +40,10 @@ import type { ISettling as IEaseHumanArmsSettling } from "./ISettling";
  */
 export function prepareSettling(
   body: IAutoMovieMotionHumanBody,
-): (laid: IAutoMovieMotionHumanPosture, shown: IAutoMoviePose) => IEaseHumanArmsSettling {
+): (
+  laid: IAutoMovieMotionHumanPosture,
+  shown: IAutoMoviePose,
+) => IEaseHumanArmsSettling {
   const hands: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];
   // Each hand with its wrist's index and its three arm bones, once.
   const arms: {

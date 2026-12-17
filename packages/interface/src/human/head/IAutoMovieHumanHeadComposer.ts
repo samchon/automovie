@@ -1,6 +1,6 @@
 import type { IAutoMovieConstructionSource } from "../../construction/assembly/IAutoMovieConstructionSource";
-import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
+import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
 import type { IAutoMovieViewLoft } from "../../construction/chart/IAutoMovieViewLoft";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
 import type { IAutoMovieHumanHeadCanonical } from "./IAutoMovieHumanHeadCanonical";

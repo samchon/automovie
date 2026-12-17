@@ -24,7 +24,10 @@ export function prepareHumanBalanceForces(
   context: IAutoMovieMotionHumanActionContext,
   force: IAutoMovieMotionHumanBalance.IForce,
   opening: number = 0,
-): IAutoMovieResult<(t: number, posture: IAutoMovieMotionHumanPosture) => ForceRead, IAutoMovieMotionError, null> {
+): IAutoMovieResult<(
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => ForceRead, IAutoMovieMotionError, null> {
   function prepareFrame(
     target: IAutoMovieMotionFrameTarget,
   ): IAutoMovieResult<IHumanLiveFrameReader, IAutoMovieMotionError, null> {
@@ -98,7 +101,8 @@ export function prepareHumanBalanceForces(
   const person: ReturnType<typeof readHumanPerformerBinding> =
     readHumanPerformerBinding(context, force.subject, opening);
   if (!person.success) return person;
-  const load: number = person.value.body.massModel.mass * AutoMovieCoreGravity.STANDARD;
+  const load: number = person.value.body.massModel.mass *
+    AutoMovieCoreGravity.STANDARD;
   return {
     success: true,
     value: (t: number, posture: IAutoMovieMotionHumanPosture): ForceRead => {

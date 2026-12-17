@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { selectiveSetDownStage } from "../../../internal/selective-set-down/selectiveSetDownStage";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 
 /** Retain a small object in the palm while setting another down with the pinch. */
 export namespace AutoMovieMotionHumanSelectiveSetDown {

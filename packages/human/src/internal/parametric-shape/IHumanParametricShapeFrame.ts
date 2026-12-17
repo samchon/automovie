@@ -4,6 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import type { IHumanNativeEditCoverage } from "./IHumanNativeEditCoverage";
 import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDelta";
 
 /**
@@ -14,6 +15,9 @@ import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDe
  * continuous 60 fps slider drags allocate zero large buffers.
  */
 export interface IHumanParametricShapeFrame {
+  /** Changed controls when a native adapter supplied this frame. */
+  readonly nativeEdits?: ReadonlyMap<string, IHumanNativeEditCoverage>;
+
   /** Reshaped rest vertex positions in metres, packed xyz. */
   readonly positions: Float64Array;
 

@@ -13,7 +13,10 @@ import { subtract } from "../vectors/vector3/subtract";
 /*
  * The element-local displacement one moving member carries at one value.
  */
-export function travelDelta(motion: IAutoMovieTravelMotion, value: number): number[] {
+export function travelDelta(
+  motion: IAutoMovieTravelMotion,
+  value: number,
+): number[] {
   const axis: IAutoMovieVector3 = normalize(motion.axis);
   const unit: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
   if (motion.kind === "prismatic")

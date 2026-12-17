@@ -17,17 +17,6 @@ import { solveCompiledArcRay } from "./solveCompiledArcRay";
 
 const TWO_PI: number = 2 * Math.PI;
 
-function isFiniteStationOnlyJet(jet: IAutoMovieConicFieldJet.IJet): boolean {
-  return (
-    jet[2] === 0 &&
-    jet[4] === 0 &&
-    jet[5] === 0 &&
-    Number.isFinite(jet[0]) &&
-    Number.isFinite(jet[1]) &&
-    Number.isFinite(jet[3])
-  );
-}
-
 /**
  * Prepare the native jets of a chain at one station.
  *
@@ -83,7 +72,9 @@ export function jets(
         return null;
       const arc: number = CHAIN_RAY_HIT.index * 8;
       const base: number = derivativeOffset + CHAIN_RAY_HIT.index * 5;
-      const next: number = CHAIN_RAY_HIT.index + 1 === K ? derivativeOffset : base + 5;
+      const next: number = CHAIN_RAY_HIT.index + 1 === K
+        ? derivativeOffset
+        : base + 5;
       const t: number = CHAIN_RAY_HIT.t;
       const u: number = 1 - t;
 
@@ -349,4 +340,15 @@ export function jets(
     };
   };
   return { success: true, value };
+}
+
+function isFiniteStationOnlyJet(jet: IAutoMovieConicFieldJet.IJet): boolean {
+  return (
+    jet[2] === 0 &&
+    jet[4] === 0 &&
+    jet[5] === 0 &&
+    Number.isFinite(jet[0]) &&
+    Number.isFinite(jet[1]) &&
+    Number.isFinite(jet[3])
+  );
 }

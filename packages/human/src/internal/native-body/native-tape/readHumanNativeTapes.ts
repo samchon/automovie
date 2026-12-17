@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieConstructionProfileSource,
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1Engineering,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
   IAutoMovieResult,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
 import type { AutoMovieHumanF1NativeTape } from "../f1/AutoMovieHumanF1NativeTape";
 import type { IHumanNativeTapeParams } from "./IHumanNativeTapeParams";
 
@@ -56,9 +56,13 @@ export function readHumanNativeTapes(
   let pointCalls: number = 0;
   let stationPreparations: number = 0;
   try {
-    function requireValue<T>(result: IAutoMovieResult<T, IAutoMovieGeometryError, null>): T {
+    function requireValue<T>(
+      result: IAutoMovieResult<T, IAutoMovieGeometryError, null>,
+    ): T {
       if (!result.success)
-        throw new Error(result.errors.map((error: IAutoMovieGeometryError): string => error.reason).join("\n"));
+        throw new Error(result.errors.map((
+          error: IAutoMovieGeometryError,
+        ): string => error.reason).join("\n"));
       return result.value;
     }
     function prepare(

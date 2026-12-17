@@ -1,7 +1,7 @@
 import type { IMotionArchive } from "./IMotionArchive";
 
 /**
- * A slow worker can return after a newer inspector edit has been published.
+ * An older request can resolve its path after a newer inspector edit.
  * Reuse the newer URL in that case. Keep a shared result until its last entry changes.
  */
 export function publishMotionArchive(

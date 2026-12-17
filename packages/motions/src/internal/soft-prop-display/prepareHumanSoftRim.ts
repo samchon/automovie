@@ -16,7 +16,9 @@ export function prepareHumanSoftRim(
   state: IHumanPerformanceState,
   subject: string,
   name: string,
-): IAutoMovieResult<(t: number) => IAutoMovieVector3[], IAutoMovieMotionError, ((t: number) => IAutoMovieVector3[]) | null> {
+): IAutoMovieResult<(t: number) => IAutoMovieVector3[], IAutoMovieMotionError, ((
+  t: number,
+) => IAutoMovieVector3[]) | null> {
   const solved = readSolvedHumanSoftProp(state, subject);
   if (solved.value === null) return noHumanMotionValue(solved);
   const rim: readonly number[] | undefined = solved.value.rims?.get(name);

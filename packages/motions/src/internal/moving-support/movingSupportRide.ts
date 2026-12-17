@@ -4,27 +4,24 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
-import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { prepareStandPart } from "../foot-support/prepareStandPart";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { HUMAN_SURFACE_YIELDS } from "../ground-contact/surface-motion/HUMAN_SURFACE_YIELDS";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { INTERRUPTS } from "./INTERRUPTS";
+import { prepareRide } from "./prepareRide";
 
 /**
  * Ride a moving deck while standing on both feet.
@@ -76,7 +73,9 @@ export function movingSupportRide(
   if (!(duration > 0))
     return createHumanRangeRefusal("duration", duration, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       humanValidationFailure(context, [finding]));
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"riding", "rideEnd">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
@@ -93,32 +92,11 @@ export function movingSupportRide(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "riding" | "rideEnd" | "end"> = clock.value;
-  const support: ReturnType<typeof prepareStandPart> = prepareStandPart(
-    context,
-    {
-      end: phases.end,
-      on: carrier,
-      ...(sway === undefined ? {} : { sway }),
-    },
-  );
-  return prepareHumanSupportedAction(
+  return prepareRide(
     context,
     phases,
-    clock.warnings === undefined
-      ? support
-      : {
-          ...support,
-          warnings: [...clock.warnings, ...(support.warnings ?? [])],
-        },
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        decisive: "riding",
-        family: "rideMovingSupport",
-        interrupts: INTERRUPTS,
-        yields: HUMAN_SURFACE_YIELDS,
-      }),
+    { on: carrier, ...(sway === undefined ? {} : { sway }) },
+    clock.warnings,
+    { interrupts: INTERRUPTS, yields: HUMAN_SURFACE_YIELDS },
   );
 }

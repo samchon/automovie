@@ -1,7 +1,6 @@
 import type {
   AutoMovieMatrix3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
 } from "@automovie/interface";
 
 import { HUMAN_F1_BIND_ANKLE } from "../f1-bind/HUMAN_F1_BIND_ANKLE";
@@ -10,6 +9,7 @@ import { HUMAN_F1_BIND_NEUTRAL } from "../f1-bind/HUMAN_F1_BIND_NEUTRAL";
 import { HUMAN_F1_BIND_SHOULDER } from "../f1-bind/HUMAN_F1_BIND_SHOULDER";
 import { HUMAN_F1_BIND_THUMB } from "../f1-bind/HUMAN_F1_BIND_THUMB";
 import { humanF1BindApply } from "../f1-bind/humanF1BindApply";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 
 /**
  * F1's neutral reached from its built skin by weighted binds.

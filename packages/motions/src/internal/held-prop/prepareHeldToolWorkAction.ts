@@ -1,21 +1,21 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartHandDriveHeld,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanHeldTool } from "../../templates/interaction/handling/AutoMovieMotionHumanHeldTool";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { HELD_TOOL_CARRIED_WORK } from "./HELD_TOOL_CARRIED_WORK";
+import { HELD_TOOL_MOVED_WORK } from "./HELD_TOOL_MOVED_WORK";
+import type { HeldToolWorkPhase } from "./HeldToolWorkPhase";
 
 /** Prepare actuation and return while preserving the displayed tool grip. */
 export function prepareHeldToolWorkAction(
@@ -34,7 +34,7 @@ export function prepareHeldToolWorkAction(
       });
   if (approach?.success === false) return approach;
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "squeeze" | "actuated" | "release" | "end"
+    "start" | HeldToolWorkPhase | "end"
   >, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -50,53 +50,45 @@ export function prepareHeldToolWorkAction(
       ],
     });
   if (!clock.success) return withContactWarnings(clock, approach);
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "approach" | "squeeze" | "actuated" | "release" | "end"
-  > = clock.value;
-  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.move> =
-    position === undefined
-      ? AutoMovieMotionHumanCustody.prepareCarry(context, {
-          phases,
-          prop: tool,
-          sides: [side],
-          start: "start",
-          end: "end",
-        })
-      : AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: tool,
-          lead: side,
-          frame: position.frame,
-          path: [{ time: "squeeze", pose: position.pose }],
-          ...(position.recourse === undefined ? {} : { recourse: position.recourse }),
-          ...(position.upright === undefined ? {} : { upright: position.upright }),
-        });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      custody,
-      ...(custody.success ? [AutoMovieMotionHumanHand.driveHeld(context, {
-        phases,
-        prop: tool,
-        side,
-        by,
-        start: "squeeze",
-        time: "actuated",
-        holdEnd: "release",
-        end: "end",
-      })] : []),
-    ],
-    family: "workHeld",
-    decisive: "actuated",
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "workHeld",
-          window: { start: 1, end: 1 },
-          keep: ["grip"],
-        },
-      ],
-    }),
-  }), approach, clock);
+  const phases: IAutoMovieMotionHumanPhases<"start" | HeldToolWorkPhase | "end"> = clock.value;
+  const drive: IAutoMovieMotionHumanPartHandDriveHeld<"start" | HeldToolWorkPhase | "end"> = {
+    type: "handDriveHeld",
+    props: {
+      prop: tool,
+      side,
+      by,
+      start: "squeeze",
+      time: "actuated",
+      holdEnd: "release",
+      end: "end",
+    },
+  };
+  return withContactWarnings(position === undefined
+    ? HELD_TOOL_CARRIED_WORK(context, {
+        clocks: [phases],
+        operands: [
+          {
+            type: "custodyCarry",
+            props: { prop: tool, sides: [side], start: "start", end: "end" },
+          },
+          drive,
+        ],
+      })
+    : HELD_TOOL_MOVED_WORK(context, {
+        clocks: [phases],
+        operands: [
+          {
+            type: "custodyMove",
+            props: {
+              prop: tool,
+              lead: side,
+              frame: position.frame,
+              path: [{ time: "squeeze", pose: position.pose }],
+              ...(position.recourse === undefined ? {} : { recourse: position.recourse }),
+              ...(position.upright === undefined ? {} : { upright: position.upright }),
+            },
+          },
+          drive,
+        ],
+      }), approach, clock);
 }

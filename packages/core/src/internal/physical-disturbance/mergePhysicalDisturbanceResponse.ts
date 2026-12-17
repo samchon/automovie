@@ -1,6 +1,6 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { toPhysicalSupportSpanContactsWorld } from "../physical-support/toPhysicalSupportSpanContactsWorld";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
@@ -36,7 +36,9 @@ export function mergePhysicalDisturbanceResponse(
     frame,
     polygon: planarPolygonHull(
       hull.map(
-        (p: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
+        (
+          p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+        ): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
           local(toPhysicalSupportSpanContactsWorld(p)),
       ),
     ),

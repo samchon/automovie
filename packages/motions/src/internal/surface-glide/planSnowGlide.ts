@@ -173,7 +173,10 @@ export function planSnowGlide(
       reason: "the scene has no prop for the pole stroke",
       fix: "name the pole in the scene",
     }, context.offset, context.entry.posture.root));
-  if (!Object.hasOwn(pole.prop.points, stroke.grip) && pole.prop.point === undefined)
+  if (
+    !Object.hasOwn(pole.prop.points, stroke.grip) &&
+    pole.prop.point === undefined
+  )
     return withoutPole(refuseHumanMotion({
       kind: "affordance",
       performer: context.subject,

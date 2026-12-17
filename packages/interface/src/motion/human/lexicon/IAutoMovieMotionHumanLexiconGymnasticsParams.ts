@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionHumanFieldThrow } from "../templates/activity/IAutoMovieMotionHumanFieldThrow";
-import type { IAutoMovieMotionHumanHandspring } from "../templates/interaction/IAutoMovieMotionHumanHandspring";
-import type { IAutoMovieMotionHumanHighJump } from "../templates/locomotion/IAutoMovieMotionHumanHighJump";
-import type { IAutoMovieMotionHumanHorizontalJump } from "../templates/locomotion/IAutoMovieMotionHumanHorizontalJump";
 import type { IAutoMovieMotionHumanHurdleClear } from "../templates/activity/IAutoMovieMotionHumanHurdleClear";
 import type { IAutoMovieMotionHumanJuggle } from "../templates/activity/IAutoMovieMotionHumanJuggle";
-import type { IAutoMovieMotionHumanLineWalk } from "../templates/locomotion/IAutoMovieMotionHumanLineWalk";
 import type { IAutoMovieMotionHumanPoleVault } from "../templates/activity/IAutoMovieMotionHumanPoleVault";
-import type { IAutoMovieMotionHumanRoundOff } from "../templates/interaction/IAutoMovieMotionHumanRoundOff";
 import type { IAutoMovieMotionHumanSquatVault } from "../templates/activity/IAutoMovieMotionHumanSquatVault";
-import type { IAutoMovieMotionHumanStiltWalk } from "../templates/locomotion/IAutoMovieMotionHumanStiltWalk";
 import type { IAutoMovieMotionHumanTrampoline } from "../templates/activity/IAutoMovieMotionHumanTrampoline";
 import type { IAutoMovieMotionHumanVault } from "../templates/activity/IAutoMovieMotionHumanVault";
+import type { IAutoMovieMotionHumanHandspring } from "../templates/interaction/IAutoMovieMotionHumanHandspring";
+import type { IAutoMovieMotionHumanRoundOff } from "../templates/interaction/IAutoMovieMotionHumanRoundOff";
+import type { IAutoMovieMotionHumanHighJump } from "../templates/locomotion/IAutoMovieMotionHumanHighJump";
+import type { IAutoMovieMotionHumanHorizontalJump } from "../templates/locomotion/IAutoMovieMotionHumanHorizontalJump";
+import type { IAutoMovieMotionHumanLineWalk } from "../templates/locomotion/IAutoMovieMotionHumanLineWalk";
+import type { IAutoMovieMotionHumanStiltWalk } from "../templates/locomotion/IAutoMovieMotionHumanStiltWalk";
 
 /**
  * Open parameters of the gymnastics lexicon family, keyed by each runtime

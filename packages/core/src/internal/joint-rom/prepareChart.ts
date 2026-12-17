@@ -100,7 +100,8 @@ export function prepareChart(
     function refine(low: number, high: number): IAutoMovieSwivelArcs.IArc[] {
       if (covered(low, high)) return [];
       const ceiling: -1 | 0 | 1 = ceilings(low, high);
-      if (ceiling === 1 || exceeded(low, high)) return [{ from: low, to: high }];
+      if (ceiling === 1 || exceeded(low, high))
+        return [{ from: low, to: high }];
       if (high - low <= PIECE || (ceiling === -1 && within(low, high)))
         return [];
       const middle: number =

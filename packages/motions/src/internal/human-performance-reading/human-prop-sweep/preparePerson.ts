@@ -74,7 +74,9 @@ export function preparePerson(
     return (t: number): IAutoMovieRigidTransform =>
       AutoMovieCoreRigidTransform.bone(read(t)[index]!);
   }
-  return ({ zero, horizon, clear }: IHumanPropSweepSpan): readonly IHumanPropSweepMet[] => {
+  return (
+    { zero, horizon, clear }: IHumanPropSweepSpan,
+  ): readonly IHumanPropSweepMet[] => {
     const fixed: IAutoMovieVector3 | undefined =
       clear === undefined
         ? undefined

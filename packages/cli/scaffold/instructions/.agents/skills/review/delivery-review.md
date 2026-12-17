@@ -20,7 +20,7 @@ For a narrative, record in viewing order what the opening promises, what the aud
 
 Review [decoded frames](#decoded-frame-review) separately. Sparse sheets and downsampled video miss changes in cadence and brief freezes. If continuous 1× playback is unavailable, request it from the user or their delegate. Follow [listening](../audio/listening.md#listening-and-acceptance) for sound. Keep the cut pending until both visual reviews, commissioned listening and repairs are complete.
 
-Check the commissioned [hint channels](../motion/control-channels.md), [direct render](../video/rendering/preview.md#beauty-checks) or generated takes. On routes with narrative passes, check their records after the independent viewing.
+Check the commissioned [hint channels](../motion/shot.md#preserve-the-cue), [direct render](../video/rendering/preview.md#beauty-checks) or generated takes. On routes with narrative passes, check their records after the independent viewing.
 
 #### Decoded frame review
 
@@ -32,7 +32,7 @@ Record frame indices, times, observations and every defect in each window, inclu
 
 Compare source and delivery across scenes and joins. For an AutoMovie render, use the check command's diagnostics and captures. Label sheets in film time.
 
-After recording the first viewing, open cited studies. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/cameras-and-lights.md). For pace findings, time cue to outcome in source and delivery.
+After recording the first viewing, open cited studies. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/shot.md#frame-the-action). For pace findings, time cue to outcome in source and delivery.
 
 Compare a suspected pace or attention defect with the [acting rhythm findings](../production/checks.md#acting-rhythm-checks). Use a [slow-motion draft](../video/rendering/preview.md#preview-the-cut) to locate the movement causing the defect and record its time in the delivered cut.
 

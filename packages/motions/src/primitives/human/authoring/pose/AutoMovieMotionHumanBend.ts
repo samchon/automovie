@@ -102,10 +102,13 @@ export namespace AutoMovieMotionHumanBend {
    * palm lower toward the left elbow and the left palm as far up the right
    * upper arm, so the right forearm lies over the left, in front of it, as
    * folded arms stack them. Each upper arm hangs forward by the least hang of
-   * at least 20° whose forearms clear the trunk by the forearm's radius and
-   * the skin's give, the right one farther by the least more that keeps the
-   * forearms a diameter apart less that give, neither more than 0.9 of the
-   * upper arm ahead (a design: no study measures folded arms; provisional).
+   * at least 20° whose forearms clear the trunk by their colliders' farthest
+   * reach from the forearm's axis and the skin's give, the right one farther
+   * by the least more that keeps the forearms' axes their two reaches apart
+   * less that give, neither more than 0.9 of the upper arm ahead (a design:
+   * no study measures folded arms; provisional). The reach holds at any
+   * twist, so bending each arm toward its `elbow` keeps the clearance and
+   * the other palm's place.
    * Each elbow is placed in closed form on its two-bone circle, by the law of
    * cosines and the turn toward a pole, as ozz-animation's two-bone job
    * places a limb (`ik_two_bone_job.cc`, 744eb9d99f60, MIT), the two arms
@@ -268,10 +271,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareSolve(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareSolve(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendSolve(props, prepareArm);
   }
 
@@ -332,10 +339,18 @@ export namespace AutoMovieMotionHumanBend {
   ): (placed: IPlaced) => PlacedPresetReader;
   export function prepareSolveAt(
     props: IFixed,
-  ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    placed: IPlaced,
+  ) => (
+    goal: IGoal,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareSolveAt(
     props: IFixed,
-  ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    placed: IPlaced,
+  ) => (
+    goal: IGoal,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendSolveAt(props, prepareArm);
   }
 
@@ -357,10 +372,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendLevel(props, prepareArm);
   }
 
@@ -385,10 +404,14 @@ export namespace AutoMovieMotionHumanBend {
   ): PresetReader;
   export function prepareForearmLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   export function prepareForearmLevel(
     props: IFixed,
-  ): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+  ): (
+    moment: IMoment,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return prepareHumanBendForearmLevel(props, prepareArm);
   }
 

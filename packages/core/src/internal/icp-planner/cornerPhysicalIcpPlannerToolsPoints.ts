@@ -1,7 +1,9 @@
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlannerTools";
 
-export function cornerPhysicalIcpPlannerToolsPoints(input: AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsInput): AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsResult {
+export function cornerPhysicalIcpPlannerToolsPoints(
+  input: AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsInput,
+): AutoMovieCorePhysicalIcpPlannerTools.ICornerPointsResult {
   const entries: (AutoMovieCorePhysicalIcpPlannerTools.IFloor | undefined)[] = new Array<AutoMovieCorePhysicalIcpPlannerTools.IFloor | undefined>(
     input.count,
   );

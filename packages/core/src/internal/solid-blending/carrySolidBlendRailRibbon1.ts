@@ -14,14 +14,6 @@ import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";
 
-const CLOCK_CACHE_LIMIT: number = 256;
-
-interface ICachedClockEntry {
-  readonly edge: ICarrySolidBlendRailCurve;
-  readonly into: ICarrySolidBlendRailCurve;
-  readonly zeroJet1: ISolidSurfaceJet1;
-}
-
 /**
  * First-order (`D1`) kept-side sweep matching `carrySolidBlendRailRibbon`
  * bitwise on `(p, s, v)`, caching per-clock `(edge(c), into(c))` and the
@@ -104,4 +96,12 @@ export function carrySolidBlendRailRibbon1(
       warnings: [...zeroRead.warnings, ...(result.warnings ?? [])],
     };
   };
+}
+
+const CLOCK_CACHE_LIMIT: number = 256;
+
+interface ICachedClockEntry {
+  readonly edge: ICarrySolidBlendRailCurve;
+  readonly into: ICarrySolidBlendRailCurve;
+  readonly zeroJet1: ISolidSurfaceJet1;
 }

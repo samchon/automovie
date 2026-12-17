@@ -90,7 +90,6 @@ export function planImplementHit(
     );
     turns = finish.success ? { ...finish, value: [
       {
-        phases,
         start: "start",
         end: "impact",
         rise: ready,
@@ -98,7 +97,6 @@ export function planImplementHit(
         by: { type: "yaw", degrees: p.turn.backswing },
       },
       {
-        phases,
         start: "impact",
         end: "end",
         rise: finish.value,
@@ -117,10 +115,14 @@ export function planImplementHit(
     lead,
     turns,
     reach: {
-      phases,
       side: lead,
       limb: `${lead}Arm`,
-      goal: { effector, target: p.target, align: "frame", freedom: { type: "fixed" } },
+      goal: {
+        effector,
+        target: p.target,
+        align: "frame",
+        freedom: { type: "fixed" },
+      },
       through: UP,
       drive: { type: "speed", speed: p.speed },
       follow: p.follow,
@@ -130,7 +132,6 @@ export function planImplementHit(
       end: "end",
     },
     grip: {
-      phases,
       side: lead === "left" ? "right" : "left",
       target: { type: "site", entity: p.tool, site: p.support.site },
       freedom: p.support.freedom,
@@ -138,7 +139,6 @@ export function planImplementHit(
       take: false,
     },
     ball: {
-      phases,
       prop: p.ball,
       effector,
       hand: lead,

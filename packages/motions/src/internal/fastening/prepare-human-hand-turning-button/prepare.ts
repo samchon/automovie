@@ -44,7 +44,12 @@ export function prepare(
   const film: number = context.offset + time;
   const { button, opposite }: IAutoMovieMotionHumanHandFastenButton = fastener;
   const subject: string | undefined = button.entity;
-  if (subject === undefined || opposite === undefined || opposite.entity !== subject || opposite.site === button.site)
+  if (
+    subject === undefined ||
+    opposite === undefined ||
+    opposite.entity !== subject ||
+    opposite.site === button.site
+  )
     return buttonAffordance(fastener, "the turning button needs two different faces on one prop", film);
   const bound: ReturnType<typeof fixedFastenProp> = fixedFastenProp(
     context,
@@ -147,7 +152,12 @@ export function prepare(
   );
   const low: number = minimum ?? -Infinity;
   const high: number = maximum ?? Infinity;
-  if (turn.open < low || turn.open > high || turn.closed < low || turn.closed > high)
+  if (
+    turn.open < low ||
+    turn.open > high ||
+    turn.closed < low ||
+    turn.closed > high
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "fastener.turn",
@@ -218,7 +228,9 @@ export function prepare(
   const localShift: IAutoMovieVector3 = AutoMovieCoreRigidTransform.prepareLocalDirection(wardrobeAffordanceFrame(opening))(
     AutoMovieCoreVector3.scale(shift, to - from),
   );
-  const angularTravel: number = (Math.abs(angleTo - angleFrom) * Math.PI / 180) * radius;
+  const angularTravel: number = (Math.abs(angleTo - angleFrom) * Math.PI /
+    180) *
+    radius;
   const inOpening: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
     AutoMovieCoreRigidTransform.prepareRelative(
       wardrobeAffordanceFrame(opening),

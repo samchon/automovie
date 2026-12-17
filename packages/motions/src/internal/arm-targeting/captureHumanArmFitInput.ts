@@ -28,7 +28,10 @@ export function captureHumanArmFitInput(
  * occupies an empty place in lists. The hold comparison treats nonfinite
  * components as empty data.
  */
-function capture(value: unknown, previous?: ArmFitInput): ArmFitInput | undefined {
+function capture(
+  value: unknown,
+  previous?: ArmFitInput,
+): ArmFitInput | undefined {
   if (value === null) return null;
   switch (typeof value) {
     case "boolean":
@@ -38,7 +41,9 @@ function capture(value: unknown, previous?: ArmFitInput): ArmFitInput | undefine
       return Number.isFinite(value) ? value : null;
     case "object": {
       const prior: Extract<ArmFitInput, object> | undefined =
-        previous !== null && typeof previous === "object" ? previous : undefined;
+        previous !== null && typeof previous === "object"
+          ? previous
+          : undefined;
       if (Array.isArray(value)) {
         const length: number = value.length;
         const list: readonly ArmFitInput[] | undefined =
@@ -52,7 +57,10 @@ function capture(value: unknown, previous?: ArmFitInput): ArmFitInput | undefine
           entries.push(sample);
         }
         if (entries === undefined && list?.length === length) return prior;
-        return { type: "list", entries: entries ?? list?.slice(0, length) ?? [] };
+        return {
+          type: "list",
+          entries: entries ?? list?.slice(0, length) ?? [],
+        };
       }
       const record: Readonly<Record<string, unknown>> = value as Readonly<
         Record<string, unknown>
@@ -64,9 +72,13 @@ function capture(value: unknown, previous?: ArmFitInput): ArmFitInput | undefine
       for (const name of Object.keys(record)) {
         const before: IArmFitField | undefined = fields?.[index];
         const sample: ArmFitInput | undefined =
-          capture(record[name], before?.name === name ? before.value : undefined);
+          capture(
+            record[name],
+            before?.name === name ? before.value : undefined,
+          );
         if (sample === undefined) continue;
-        if (before?.name === name && sample === before.value) entries?.push(before);
+        if (before?.name === name && sample === before.value)
+          entries?.push(before);
         else {
           entries ??= fields?.slice(0, index) ?? [];
           entries.push({ name, value: sample });
@@ -74,7 +86,10 @@ function capture(value: unknown, previous?: ArmFitInput): ArmFitInput | undefine
         ++index;
       }
       if (entries === undefined && fields?.length === index) return prior;
-      return { type: "record", entries: entries ?? fields?.slice(0, index) ?? [] };
+      return {
+        type: "record",
+        entries: entries ?? fields?.slice(0, index) ?? [],
+      };
     }
     case "bigint":
     case "function":

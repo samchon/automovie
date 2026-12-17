@@ -101,7 +101,12 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
   const rightFore = limb("rightFore");
   const leftHind = limb("leftHind");
   const rightHind = limb("rightHind");
-  if (!leftFore.success || !rightFore.success || !leftHind.success || !rightHind.success)
+  if (
+    !leftFore.success ||
+    !rightFore.success ||
+    !leftHind.success ||
+    !rightHind.success
+  )
     return {
       success: false, value: null,
       errors: [leftFore, rightFore, leftHind, rightHind].flatMap((result) => result.success ? [] : result.errors),
@@ -120,7 +125,9 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     animal,
   );
 
-  function limb(id: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetype.IAdmission<IQuadrupedLimbPrepared> {
+  function limb(
+    id: AutoMovieArchetypeQuadrupedBody.Limb,
+  ): AutoMovieArchetype.IAdmission<IQuadrupedLimbPrepared> {
     return quadrupedLimbPrepare(chains[id], id.endsWith("Fore"), undefined, {
       archetype: animal.archetype,
       path: `$input.animal.limbs.${id}`,
@@ -200,7 +207,9 @@ export function prepareEquineBodyPose<Id extends string, D extends string>(
     ): AutoMovieArchetype.IAdmission<AutoMovieArchetype<Id, D>> => {
       // Every bar rides the trunk; a face bar the equid does not lay has no frame.
       const posed: (IAutoMovieTransform | undefined)[] = rest.map(
-        (frame: IAutoMovieTransform | undefined): IAutoMovieTransform | undefined =>
+        (
+          frame: IAutoMovieTransform | undefined,
+        ): IAutoMovieTransform | undefined =>
           frame === undefined
             ? undefined
             : AutoMovieArchetypeFrame.move(goal.trunk, frame),

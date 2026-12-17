@@ -20,7 +20,6 @@ import type {
 } from "@automovie/interface";
 
 import { ballistic } from "../../../../internal/custody/ballistic";
-import { prepareCustodyCarry } from "../../../../internal/custody/prepareCustodyCarry";
 import { custodyCede } from "../../../../internal/custody/custodyCede";
 import { custodyDemands } from "../../../../internal/custody/custodyDemands";
 import { custodyDepth } from "../../../../internal/custody/custodyDepth";
@@ -50,6 +49,7 @@ import { custodyTool } from "../../../../internal/custody/custodyTool";
 import { custodyToss } from "../../../../internal/custody/custodyToss";
 import { custodyWristLaunchDirection } from "../../../../internal/custody/custodyWristLaunchDirection";
 import { custodyWristRelease } from "../../../../internal/custody/custodyWristRelease";
+import { prepareCustodyCarry } from "../../../../internal/custody/prepareCustodyCarry";
 import { prepareCustodyJuggle } from "../../../../internal/prepared-tracks/prepareCustodyJuggle";
 import { prepareCustodyPush } from "../../../../internal/prepared-tracks/prepareCustodyPush";
 import { prepareCustodyShareResult } from "../../../../internal/prepared-tracks/prepareCustodyShareResult";
@@ -146,7 +146,10 @@ export namespace AutoMovieMotionHumanCustody {
    */
   export function prepareElevationAim(
     elevation: number,
-  ): (origin: IAutoMovieVector3, target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
+  ): (
+    origin: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+  ) => IAutoMovieVector3 | undefined {
     return prepareBallisticElevation(elevation);
   }
 

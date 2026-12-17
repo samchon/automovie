@@ -425,6 +425,75 @@ describe("AutoMovieCorePhysicalPlayback.admitMetadata", (): void => {
 });
 
 describe("AutoMovieCorePhysicalPlayback.decode", (): void => {
+  test("a fan blade turns 270 degrees before an impulse reverses it, in any seek order", async (): Promise<void> => {
+    const rate: number = 10;
+    const cache: AutoMovieCorePhysicsCache = new AutoMovieCorePhysicsCache(
+      `sha256:${"f".repeat(64)}`,
+      rate,
+      2 / rate,
+    );
+    const turn: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+    const speed: number = (Math.PI / 2) * rate;
+    for (const [frame, degrees] of [0, 270, 180].entries())
+      cache.frames.push({
+        time: frame / rate,
+        bodies: {
+          fan: {
+            rotor: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: turn(degrees),
+              velocity: { x: 0, y: 0, z: 0 },
+              angularVelocity: { x: 0, y: 0, z: frame < 2 ? 3 * speed : -speed },
+            },
+          },
+        },
+      });
+    cache.ownership.push({ body: "fan", bone: "rotor", time: 0, kind: "dynamic" });
+    cache.impulses.push({ body: "fan", time: 1 / rate });
+    const budget: Playback.IDecodeBudget = {
+      maximumBytes: 1 << 16,
+      maximumFrames: 3,
+      maximumSegments: 1,
+    };
+    const bytes: Uint8Array = archiveValue(
+      await Playback.encode(cache, budget.maximumBytes),
+    );
+    const playback: IAutoMoviePhysicalPlayback = archiveValue(
+      await Playback.decode(bytes, cache.identity, budget),
+    );
+    const bodyAt: (t: number) => Record<string, IAutoMoviePhysicalSegmentState> =
+      cache.prepareCompletedBodyAt("fan");
+    // The free midpoint is +135 degrees. The shortest arc would put the
+    // tip diametrically opposite at -45 degrees. After the impulse the
+    // rotor travels clockwise through 225 degrees to 180 degrees.
+    const radius: number = 0.15;
+    for (const step of [0.5, 2, 1.25, 0.25, 1, 1.5, 0, 1.75, 0.5]) {
+      const t: number = step / rate;
+      const angle: number = (Math.PI / 2) * (step <= 1 ? 3 * step : 4 - step);
+      const expected: IAutoMovieVector3 = {
+        x: radius * Math.cos(angle),
+        y: radius * Math.sin(angle),
+        z: 0,
+      };
+      for (const state of [
+        cache.at(t).bodies.fan!.rotor!,
+        bodyAt(t).rotor!,
+        playback.at(t).bodies.fan!.rotor!,
+      ]) {
+        const tip: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+          state.position,
+          AutoMovieCoreQuaternion.rotateVector(state.rotation, {
+            x: radius,
+            y: 0,
+            z: 0,
+          }),
+        );
+        assert.ok(vclose(tip, expected, 1e-12), `blade tip at ${t} s`);
+      }
+    }
+  });
+
   /**
    * Between cached frames a segment follows the cubic its stored velocities give
    * (`AutoMovieCorePhysicsCache.at`, `AutoMovieCorePhysicalPlayback.at`): its

@@ -136,7 +136,10 @@ export function preparePhysicalBalanceStepCandidate(
         aim.z - support.position.z,
       );
       const aimed: IAutoMovieVector3 = { ...aim, y: support.position.y };
-      if (gap <= input.maximumStep && preparePhysicalBalanceExcess(after(aimed))(xi) <= 0)
+      if (
+        gap <= input.maximumStep &&
+        preparePhysicalBalanceExcess(after(aimed))(xi) <= 0
+      )
         return aimed;
       const toward: IAutoMovieVector3 =
         gap > 0
@@ -182,7 +185,10 @@ export function preparePhysicalBalanceStepCandidate(
         y: landing.y,
         z: support.position.z + travel.z * scale,
       };
-      if (Math.hypot(target.x - before.x, target.z - before.z) <= PHYSICAL_BALANCE_SETTLED_DISTANCE)
+      if (
+        Math.hypot(target.x - before.x, target.z - before.z) <=
+        PHYSICAL_BALANCE_SETTLED_DISTANCE
+      )
         break;
     }
     // One-step capture with finite feet (Koolen et al., Eq. 25): this

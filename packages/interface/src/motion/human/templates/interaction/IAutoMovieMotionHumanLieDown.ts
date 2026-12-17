@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanJoints } from "../../body/IAutoMovieMotionHumanJoints";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanJoints } from "../../body/IAutoMovieMotionHumanJoints";
 
 /**
  * Lying down on the floor from standing into a position: supine, prone, or on

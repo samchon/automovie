@@ -104,8 +104,7 @@ export function carrySolidBlendRailRepair(
     };
     const wA: readonly IAutoMovieGeometryError[] | undefined = first.warnings;
     const wB: readonly IAutoMovieGeometryError[] | undefined = last.warnings;
-    if (wA === undefined && wB === undefined)
-      return { success: true, value };
+    if (wA === undefined && wB === undefined) return { success: true, value };
     return {
       success: true,
       value,

@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanActionPlan } from "../../action/IAutoMovieMotionHumanActionPlan";
-import type { IAutoMovieMotionHumanToolWork } from "./IAutoMovieMotionHumanToolWork";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanActionPlan } from "../../action/IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanToolWork } from "./IAutoMovieMotionHumanToolWork";
 
 /**
  * Working with a one-handed tool held in the hand, in cycles over a work point

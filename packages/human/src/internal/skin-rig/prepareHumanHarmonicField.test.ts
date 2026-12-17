@@ -3,9 +3,136 @@ import { describe, test } from "vitest";
 
 import type { IHumanHarmonicField } from "./IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "./IHumanHarmonicProfile";
+import { createHumanHarmonicProfile } from "./createHumanHarmonicProfile";
 import { prepareHumanHarmonicField } from "./prepareHumanHarmonicField";
 
 describe("prepareHumanHarmonicField", (): void => {
+  test("bounds corner telemetry without losing tracked repeats or changing the field", (): void => {
+    const seen: Map<string, symbol> = new Map<string, symbol>();
+    const points: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const indices: number[] = [0, 1, 2, 0, 1, 2];
+    const weld: Int32Array = Int32Array.of(0, 1, 2);
+    const free: Uint8Array = Uint8Array.of(1, 0, 0);
+    const reference: IHumanHarmonicField = prepareHumanHarmonicField(points, indices, weld, free)!;
+    for (let pass: number = 0; pass < 2; ++pass) {
+      const profile: IHumanHarmonicProfile = createHumanHarmonicProfile(seen, 1);
+      const field: IHumanHarmonicField = prepareHumanHarmonicField(points, indices, weld, free, undefined, profile)!;
+      assert.equal(seen.size, 1);
+      assert.equal(profile.counts!.harmonicCorners, 4);
+      assert.equal(profile.counts!.harmonicUntrackedCorners, 2);
+      assert.equal(profile.counts!.harmonicCornersTruncated, 1);
+      assert.equal(profile.counts!.harmonicDuplicateCorners, 1);
+      assert.equal(profile.counts!.harmonicSharedCorners, pass);
+      const rhs: Float64Array = Float64Array.of(2);
+      const observed: Float64Array = field.solve(rhs);
+      const unobserved: Float64Array = reference.solve(rhs);
+      // Each copy contributes two half-cotangents of 45 degrees. The
+      // diagonal is two and a load of two gives one in a single division.
+      assert.equal(observed.length, 1);
+      assert.equal(unobserved.length, observed.length);
+      assert.ok(Math.abs(observed[0]! - 1) <= Number.EPSILON);
+      // Recording counters must preserve the result bit for bit.
+      assert.ok(Object.is(observed[0], unobserved[0]));
+    }
+  });
+
+  test("rebuilds the same triangle fan for changed rest shape and weld groups", (): void => {
+    const indices: number[] = [5, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4];
+    const free: Uint8Array = Uint8Array.of(0, 0, 0, 0, 1, 0);
+    for (const x of [0.5, 0.25]) {
+      const points: number[] = [
+        0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, x, 0.5, 0, 0, 0, 0,
+      ];
+      for (const last of [0, 5]) {
+        const weld: Int32Array = Int32Array.of(0, 1, 2, 3, 4, last);
+        const field: IHumanHarmonicField | null = prepareHumanHarmonicField(points, indices, weld, free);
+        assert.ok(field);
+        assert.deepEqual(field.nodes, [4]);
+        let sum: number = 0;
+        let load: number = 0;
+        field.boundary((_i: number, vertex: number, weight: number): void => {
+          sum += weight;
+          load += weight * (vertex === 5 ? 1 : points[vertex * 3]!);
+        });
+        // Linear precision gives x on the welded fan. Separating vertex 5
+        // adds the bottom triangle's left basis share, 1/8 or 9/56.
+        const expected: number = x + (last === 0 ? 0 : x === 0.5 ? 1 / 8 : 9 / 56);
+        const value: number = field.solve(Float64Array.of(load))[0]!;
+        // The dyadic fan has exact planar dot and cross products. Its
+        // nonnegative sums have at most eight terms. Allow ten eps per
+        // unit for division, summation and the scalar solve. Both the
+        // solution and the applied load are below four in chart units.
+        const error: number = 40 * Number.EPSILON;
+        assert.ok(Math.abs(value - expected) < error);
+        assert.ok(Math.abs(sum * value - load) < error);
+      }
+    }
+  });
+
+  test("distinguishes an isolated point from an unanchored free triangle", (): void => {
+    const points: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 2, 2];
+    const weld: Int32Array = Int32Array.of(0, 1, 2, 3);
+    const indices: number[] = [0, 1, 2];
+    assert.equal(
+      prepareHumanHarmonicField(points, indices, weld, Uint8Array.of(0, 0, 0, 1)),
+      null,
+    );
+    const field: IHumanHarmonicField | null = prepareHumanHarmonicField(points, indices, weld, Uint8Array.of(1, 1, 1, 1));
+    assert.ok(field);
+    assert.equal(field.unknown[3], -1);
+    field.boundary((): never => assert.fail("No boundary vertex is fixed."));
+    const zero: Float64Array = field.solve(new Float64Array(3));
+    assert.equal(zero.length, 3);
+    // Without anchors or forcing, the nullspace convention returns +0.
+    for (const value of zero) assert.ok(Object.is(value, 0));
+  });
+
+  test("counts repeated corners separately within and across welded patches", (): void => {
+    const points: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0];
+    const weld: Int32Array = Int32Array.of(0, 1, 2, 0);
+    const seen: Map<string, symbol> = new Map();
+    const first: IHumanHarmonicProfile = createHumanHarmonicProfile(seen);
+    // The repeated face contributes twice. The final face collapses on weld.
+    const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
+      points,
+      [0, 1, 2, 0, 1, 2, 0, 3, 1],
+      weld,
+      Uint8Array.of(1, 0, 0, 0),
+      undefined,
+      first,
+    );
+    assert.ok(field !== null);
+    assert.equal(first.counts!.harmonicTriangles, 3);
+    assert.equal(first.counts!.harmonicCorners, 4);
+    assert.equal(first.counts!.harmonicDuplicateCorners, 2);
+    assert.equal(first.counts!.harmonicSharedCorners, 0);
+    const second: IHumanHarmonicProfile = createHumanHarmonicProfile(seen);
+    // Only edge 0–1 of the original triangle is incident to both free sets.
+    // Its seam copy has different source indices despite the common weld.
+    prepareHumanHarmonicField(
+      points,
+      [0, 1, 2, 3, 1, 2],
+      weld,
+      Uint8Array.of(0, 1, 0, 0),
+      undefined,
+      second,
+    );
+    assert.equal(second.counts!.harmonicCorners, 4);
+    assert.equal(second.counts!.harmonicSharedCorners, 1);
+    assert.equal(second.counts!.harmonicDuplicateCorners, 0);
+    // A constant boundary remains constant after repeated solves without
+    // revisiting the triangles.
+    for (const value of [2, -3]) {
+      const rhs: Float64Array = new Float64Array(1);
+      field.boundary((i: number, _vertex: number, w: number): void => {
+        rhs[i]! += w * value;
+      });
+      assert.ok(Math.abs(field.solve(rhs)[0]! - value) <= Number.EPSILON);
+    }
+    assert.equal(first.counts!.harmonicScans, 1);
+    assert.equal(first.counts!.harmonicCorners, 4);
+  });
+
   test("reproduces analytic linear harmonic functions on a grid with welded seam and fixed remap", (): void => {
     // 5x5 planar grid over [0, 1] x [0, 1], plus a duplicate seam vertex at (0.5, 0.5).
     const n: number = 4;

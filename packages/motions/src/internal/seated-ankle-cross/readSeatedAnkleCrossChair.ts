@@ -19,7 +19,9 @@ export function readSeatedAnkleCrossChair(
   const reader = context.prop(seat.subject);
   const { prop } = reader;
   if (!(reader.restsThrough?.(context.offset + end) ?? (
-      prop.motion === undefined && prop.poseAt === undefined && prop.hasArticulations !== true
+      prop.motion === undefined &&
+        prop.poseAt === undefined &&
+        prop.hasArticulations !== true
     )))
     return refuseHumanMotion({
       kind: "affordance", axis: "seat", value: seat.subject,

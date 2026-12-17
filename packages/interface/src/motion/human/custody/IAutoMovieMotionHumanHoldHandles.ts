@@ -32,6 +32,8 @@ export interface IAutoMovieMotionHumanHoldHandles {
   /**
    * Seconds the hands take to reach the handles, and again to let them go,
    * positive.
+   *
+   * @exclusiveMinimum 0
    */
   transition: number;
 }

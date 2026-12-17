@@ -6,6 +6,7 @@ import {
   type IAutoMoviePreserveRetargetContacts,
   type IAutoMovieRetargetContactProps,
   type IAutoMovieRetargetHandContact,
+  type IAutoMovieRetargetPlant,
   type IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
@@ -28,11 +29,13 @@ import { prepareCorrectFrame } from "./prepareCorrectFrame";
 import { prepareEffectors } from "./prepareEffectors";
 import { resolvableWindow } from "./resolvableWindow";
 import { roundContact } from "./roundContact";
+import { withinPlantSpeed } from "./withinPlantSpeed";
 
 /**
  * Correct a root-scaled retarget clip at its existing authored key times
  * using each source frame's foot/declared hand contact mapped by rootScale.
- * Source slides persist; ROM-limited residuals above tolerance*rootScale are
+ * Explicit plants and slow grounded intervals hold their opening key.
+ * ROM-limited residuals above tolerance*rootScale are
  * collector warnings, while ground callback exceptions propagate. Inputs have
  * passed retarget admission and parallel source/target key times agree.
  */
@@ -49,9 +52,15 @@ export function retargetingPreparePreserveRetargetContacts(
   >,
 ) => IAutoMovieMotion {
   const contacts: IAutoMovieRetargetContactProps = props.contacts ?? {};
-  const groundAt: (x: number, z: number) => number =
-    AutoMovieCoreSpace.groundFunction(contacts.groundY ?? props.sourceFloor);
+  const groundAt: ((x: number, z: number) => number) | undefined =
+    contacts.plants === undefined
+      ? AutoMovieCoreSpace.groundFunction(contacts.groundY ?? props.sourceFloor)
+      : undefined;
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
+  // UE 5.8.1 CL 56057345, SpeedPlantingOp.h, SpeedThreshold in cm/s.
+  const speed: number = contacts.plants === undefined
+    ? (contacts.plantSpeed ?? 0.15)
+    : 0;
 
   const sourceTopology: IAutoMovieSkeletonTopology =
     indexSkeletonTopology(props.source);
@@ -62,12 +71,22 @@ export function retargetingPreparePreserveRetargetContacts(
   // an arm (or a hand contact declared against bones it does not have) is
   // skipped rather than half-solved.
   const windows: IAutoMovieContactWindow[] = [
-    ...AutoMovieCoreHumanoidLegChains.map(
+    ...(contacts.plants === undefined ? AutoMovieCoreHumanoidLegChains.map(
       (chain: IAutoMoviePlantChain): IAutoMovieContactWindow => ({
         chain,
         window: null,
       }),
-    ),
+    ) : contacts.plants.map(
+      (
+        { foot, start, release }: IAutoMovieRetargetPlant,
+      ): IAutoMovieContactWindow => ({
+        chain: AutoMovieCoreHumanoidLegChains.find(
+          (chain: IAutoMoviePlantChain): boolean => chain.effector === foot,
+        )!,
+        window: { start, end: release ?? Infinity },
+        plant: true,
+      }),
+    )),
     ...(contacts.hands ?? []).map(
       (hand: IAutoMovieRetargetHandContact): IAutoMovieContactWindow => ({
         chain: {
@@ -111,7 +130,9 @@ export function retargetingPreparePreserveRetargetContacts(
   const resolveSource: ReturnType<typeof prepareContactSources> =
     prepareContactSources(
       windows,
-      (requested: AutoMovieHumanoidBone[]): ReturnType<typeof prepareEffectors> =>
+      (
+        requested: AutoMovieHumanoidBone[],
+      ): ReturnType<typeof prepareEffectors> =>
         prepareEffectors(
           props.source,
           sourceTopology,
@@ -145,31 +166,67 @@ export function retargetingPreparePreserveRetargetContacts(
     const pinAt: (number | undefined)[][] = frames.map(
       (): (number | undefined)[] => [],
     );
-    for (const [index, { chain }] of windows.entries()) {
+    for (const [index, { chain, window, plant }] of windows.entries()) {
       const place: number = places[index]!;
       const range: IContactSources["ranges"][number] = ranges[index] ?? null;
       if (range !== null) {
+        if (plant) {
+          const opening: number = range[0];
+          if (opening === range[1])
+            throw new RangeError("A foot plant must start at an authored key.");
+          const held: IFramePin = mapped(opening, place);
+          for (
+            let i: number = opening;
+            i < frames.length && frames[i]!.time < window!.end;
+            ++i
+          )
+            pins[i]!.push(held);
+          continue;
+        }
         for (let i: number = range[0]; i < range[1]; ++i) pin(i, place);
         continue;
       }
       const mask: boolean[] = AutoMovieCoreMotionPlanting.prepareContactMask({
         effector: chain.effector,
-        groundAt,
+        groundAt: groundAt!,
         tolerance,
       })(points);
-      for (let i: number = 0; i < mask.length; ++i)
-        if (mask[i]) pin(i, place);
-    }
-    function pin(index: number, place: number): void {
-      const pinned: IFramePin[] = pins[index]!;
+      // The end of a slide can be the first point of the following hold.
       const bone: number = effectors[place]!.bone;
-      const entry: IFramePin = {
+      let held: IFramePin | undefined;
+      for (let i: number = 1; i < mask.length; ++i) {
+        if (!mask[i - 1] || !mask[i] || !withinPlantSpeed(
+          points[i - 1]![bone]!.worldPosition,
+          points[i]![bone]!.worldPosition,
+          frames[i]!.time - frames[i - 1]!.time,
+          speed,
+        )) {
+          held = undefined;
+          continue;
+        }
+        if (held === undefined) {
+          held = mapped(i - 1, place);
+          pin(i - 1, place, held);
+        }
+        pin(i, place, held);
+      }
+    }
+    function mapped(index: number, place: number): IFramePin {
+      const bone: number = effectors[place]!.bone;
+      return {
         place,
         target: AutoMovieCoreVector3.scale(
           points[index]![bone]!.worldPosition,
           props.rootScale,
         ),
       };
+    }
+    function pin(
+      index: number,
+      place: number,
+      entry: IFramePin = mapped(index, place),
+    ): void {
+      const pinned: IFramePin[] = pins[index]!;
       const at: number | undefined = pinAt[index]![place];
       if (at === undefined) {
         pinAt[index]![place] = pinned.length;

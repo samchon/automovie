@@ -4,17 +4,19 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHand,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRitual,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { CrossInstant } from "./CrossInstant";
+import type { CrossPhase } from "./CrossPhase";
+import { compileTouchSignOfCross } from "./compileTouchSignOfCross";
 
 /**
  * The sign of the cross: the hand's middle fingertip reaches the forehead,
@@ -24,7 +26,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  */
 export function touchSignOfCross(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRitual.ISignOfCross>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof compileTouchSignOfCross> {
   const hand: AutoMovieHumanSide = context.params.hand ?? "right";
   const regions: readonly IAutoMovieMotionHumanRitual.ICrossRegion[] =
     (context.params.rite ?? "latin") === "latin"
@@ -35,7 +37,9 @@ export function touchSignOfCross(
     side: hand,
     surface: "middlePad",
   };
-  function travel(region: IAutoMovieMotionHumanRitual.ICrossRegion): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
+  function travel(
+    region: IAutoMovieMotionHumanRitual.ICrossRegion,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
     return AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: hand === "left" ? "leftArm" : "rightArm",
       side: hand,
@@ -43,7 +47,8 @@ export function touchSignOfCross(
       effector,
     })(0);
   }
-  const last: IAutoMovieMotionHumanRitual.ICrossRegion = regions[regions.length - 1]!;
+  const last: IAutoMovieMotionHumanRitual.ICrossRegion = regions[regions.length -
+    1]!;
   const points: IAutoMovieVector3[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
@@ -66,7 +71,7 @@ export function touchSignOfCross(
       errors: [...errors, ...(approach.success ? [] : approach.errors), ...(recovery.success ? [] : recovery.errors)],
       ...(warnings.length === 0 ? {} : { warnings }),
     };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | IAutoMovieMotionHumanRitual.ICrossRegion>> =
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<CrossPhase>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         {
@@ -89,36 +94,30 @@ export function touchSignOfCross(
     });
   if (!clock.success) return withContactWarnings(clock, { warnings });
   const phases: IAutoMovieMotionHumanPhases<CrossInstant> = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      interrupts: {},
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side: hand,
-          stages: regions.map(
-            (region: IAutoMovieMotionHumanRitual.ICrossRegion) => ({
-              type: "goal" as const,
-              goal: {
-                effector,
-                target: { type: "site" as const, site: region },
-              },
-              start: region,
-            }),
-          ),
-          back: "end",
-          shape: "flat",
-          recourse: [],
-        }),
-      ],
-      decisive: "forehead",
+  const arm: IAutoMovieMotionHumanPartReachArm<CrossInstant> = {
+    type: "reachArm",
+    get props(): IAutoMovieMotionHumanPartReachArm<CrossInstant>["props"] {
+      return {
+        side: hand,
+        stages: regions.map(
+          (region: IAutoMovieMotionHumanRitual.ICrossRegion) => ({
+            type: "goal" as const,
+            goal: {
+              effector,
+              target: { type: "site" as const, site: region },
+            },
+            start: region,
+          }),
+        ),
+        back: "end",
+        shape: "flat",
+        recourse: [],
+      };
     },
+  };
+  return withContactWarnings(
+    compileTouchSignOfCross(context, { clocks: [phases], operands: [arm] }),
+    { warnings },
+    clock,
   );
-  return withContactWarnings(prepared, { warnings }, clock);
 }
-
-/** The sign of the cross's instants: one per touched region. */
-type CrossInstant = "start" | "approach" | IAutoMovieMotionHumanRitual.ICrossRegion | "end";

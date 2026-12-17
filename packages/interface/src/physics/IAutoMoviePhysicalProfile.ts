@@ -36,6 +36,8 @@ export interface IAutoMoviePhysicalProfile {
   /**
    * One or more segments with unique nonblank bone names and at least one
    * collision shape each, in any order.
+   *
+   * @minItems 1
    */
   segments: IAutoMoviePhysicalSegment[];
 

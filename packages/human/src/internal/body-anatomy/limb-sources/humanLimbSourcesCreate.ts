@@ -19,7 +19,9 @@ export function humanLimbSourcesCreate(
   const legs: Map<AutoMovieHumanSide, IAutoMovieHumanLegSources.IOutput> =
     new Map();
   return {
-    arm(side: AutoMovieHumanSide): IAutoMovieResult<IAutoMovieHumanArmSources.IOutput, IAutoMovieGeometryError, null> {
+    arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieResult<IAutoMovieHumanArmSources.IOutput, IAutoMovieGeometryError, null> {
       const previous: IAutoMovieHumanArmSources.IOutput | undefined =
         arms.get(side);
       if (previous !== undefined) return { success: true, value: previous };

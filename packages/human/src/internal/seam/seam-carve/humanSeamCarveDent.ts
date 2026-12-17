@@ -7,6 +7,7 @@
  * @returns Carved radial distance, mm, never over `base`.
  */
 export function humanSeamCarveDent(base: number, depth: number): number {
-  if (depth > 0) throw new Error(`A subtractive piece has a depth of ${depth} mm`);
+  if (depth > 0)
+    throw new Error(`A subtractive piece has a depth of ${depth} mm`);
   return base + depth;
 }

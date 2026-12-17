@@ -61,7 +61,10 @@ export function prepareHumanBearingTranslation(
       return undefined;
     root = track;
   }
-  if (root === undefined || pose?.joints.some(({ bone }): boolean => !joints.has(bone)))
+  if (
+    root === undefined ||
+    pose?.joints.some(({ bone }): boolean => !joints.has(bone))
+  )
     return undefined;
   return bearingCells(root.position, window, offset);
 }

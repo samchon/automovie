@@ -7,7 +7,10 @@ import { humanResultReason } from "../../result/humanResultReason";
 /**
  * The exact run ends of a jointed path: 0, the middle of every interior centre's turn, and the path's arclength.
  */
-export function humanPathRunsJoints(centres: readonly AutoMovieHumanPathRuns.V3[], halves: readonly number[]): number[] {
+export function humanPathRunsJoints(
+  centres: readonly AutoMovieHumanPathRuns.V3[],
+  halves: readonly number[],
+): number[] {
   const pathResult = AutoMovieCoreViewJointedPath.prepare(
     centres.map((c: AutoMovieHumanPathRuns.V3): [number, number, number] => [
       c[0]!,
@@ -16,7 +19,8 @@ export function humanPathRunsJoints(centres: readonly AutoMovieHumanPathRuns.V3[
     ]),
     halves,
   );
-  if (!pathResult.success) throw new Error("path runs: " + humanResultReason(pathResult));
+  if (!pathResult.success)
+    throw new Error("path runs: " + humanResultReason(pathResult));
   const path = pathResult.value;
   const turns: IAutoMovieViewJointedPath.ITurn[] = path.turns;
   const last: IAutoMovieViewJointedPath.ITurn | undefined = turns.at(-1);

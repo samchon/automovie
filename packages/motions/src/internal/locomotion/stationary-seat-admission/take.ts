@@ -10,6 +10,7 @@ import type { IInputs as IStationarySeatAdmissionInputs } from "./IInputs";
 import type { IPath as IStationarySeatAdmissionPath } from "./IPath";
 import type { IStage as IStationarySeatAdmissionStage } from "./IStage";
 import { sameInputs } from "./sameInputs";
+import { sameInputsList } from "./sameInputsList";
 
 /**
  * A command gets one slot, including when it cannot share a preparation.
@@ -23,7 +24,10 @@ import { sameInputs } from "./sameInputs";
 export function take(
   handover: IAutoMovieMotionHumanActionContext.IHandover | undefined,
 ):
-  | ((body: IAutoMovieMotionHumanBody, inputs: IStationarySeatAdmissionInputs) => IStationarySeatAdmissionStage | undefined)
+  | ((
+    body: IAutoMovieMotionHumanBody,
+    inputs: IStationarySeatAdmissionInputs,
+  ) => IStationarySeatAdmissionStage | undefined)
   | undefined {
   if (handover === undefined) return undefined;
   const own: IStationarySeatAdmissionHandover = handover as IStationarySeatAdmissionHandover &
@@ -34,21 +38,39 @@ export function take(
     ordinal: 0,
   });
   const ordinal: number = exchange.ordinal++;
-  return (body: IAutoMovieMotionHumanBody, inputs: IStationarySeatAdmissionInputs): IStationarySeatAdmissionStage | undefined => {
-    // The group's planned routes have no warm dependency or writes to replay.
-    if (handover.warm.length !== 0 || handover.last.length !== 0)
-      return undefined;
+  return (
+    body: IAutoMovieMotionHumanBody,
+    inputs: IStationarySeatAdmissionInputs,
+  ): IStationarySeatAdmissionStage | undefined => {
     const previous: IStationarySeatAdmissionAdmission | undefined = exchange.previous?.[ordinal];
+    // Settlement borrows the preceding solve and starts last with the same
+    // entries. Accept only that solve's own output, never another warm seed.
+    const empty: boolean = handover.warm.length === 0 &&
+      handover.last.length === 0;
+    const retained: boolean =
+      previous !== undefined &&
+      sameInputsList(previous.writes, handover.warm, Object.is) &&
+      sameInputsList(previous.writes, handover.last, Object.is);
+    if (!empty && !retained) return undefined;
     // A prepared body's rig data are fixed for its lifetime.
     const earlier: IStationarySeatAdmissionPath | undefined =
-      previous?.body === body && sameInputs(previous.inputs, inputs)
+      retained && previous !== undefined && previous.body === body && sameInputs(previous.inputs, inputs)
         ? previous.path
         : undefined;
     return {
       earlier,
       remember(path: IStationarySeatAdmissionPath): void {
-        if (handover.last.length === 0)
-          exchange.last[ordinal] = { body, inputs, path };
+        // A failed optional attempt can also publish a seed. Do not
+        // suppress its effects or a new solve from a different warm start.
+        if (
+          (!empty && earlier?.arms !== path.arms) ||
+          (handover.last.length !== 0 && (
+            path.hanging || handover.last.length !== 1 ||
+            handover.last[0]!.group !== `${path.ordinal}:left+right`
+          ))
+        )
+          return;
+        exchange.last[ordinal] = { body, inputs, path, writes: [...handover.last] };
       },
     };
   };

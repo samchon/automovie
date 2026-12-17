@@ -69,7 +69,9 @@ export function trajectoryArmGoalBase(
     ).filter(([, arm]): boolean => selected.includes(arm.limb));
     const full: IAutoMovieMotionHumanActionPlan.Read =
       source.posture.bind(source);
-    function prepare(selected: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read {
+    function prepare(
+      selected: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanActionPlan.Read {
       return source.preparePosture?.(selected) ?? full;
     }
     const all: IAutoMovieMotionHumanActionPlan.Read =
@@ -173,7 +175,8 @@ export function trajectoryArmGoalBase(
             if (preceding?.success === false) return preceding;
             const prepared: ReturnType<typeof readPreparedHumanPlan> | undefined =
               preceding?.value.goals === undefined ? prepare?.call(plan) : undefined;
-            if (prepared?.success === false) return withContactWarnings(prepared, preceding);
+            if (prepared?.success === false)
+              return withContactWarnings(prepared, preceding);
             const goals: IAutoMovieMotionHumanActionPlan =
               preceding?.value.goals ?? prepared?.value ?? plan;
             const source: IAutoMovieMotionHumanActionPlan =

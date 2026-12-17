@@ -53,7 +53,10 @@ export function leadPrepare(
   const along: readonly ((ratio: number) => IAutoMovieVector3)[] = points
     .slice(1)
     .map(
-      (to: IAutoMovieVector3, i: number): ((ratio: number) => IAutoMovieVector3) =>
+      (
+        to: IAutoMovieVector3,
+        i: number,
+      ): ((ratio: number) => IAutoMovieVector3) =>
         AutoMovieCoreVector3.prepareLerp(points[i]!, to),
     );
   const walkedAt: (t: number) => number = prepareInterpolation(times, lengths);
@@ -63,7 +66,8 @@ export function leadPrepare(
     root: (t: number): IAutoMovieRigidTransform => {
       const wanted: number =
         walkedAt(Math.min(end, Math.max(start, t))) - distance;
-      if (wanted <= 0) return { position: points[0]!, rotation: { ...waiting } };
+      if (wanted <= 0)
+        return { position: points[0]!, rotation: { ...waiting } };
       const k: number = segmentAt(wanted);
       const span: number = lengths[k + 1]! - lengths[k]!;
       const u: number = span === 0 ? 0 : (wanted - lengths[k]!) / span;

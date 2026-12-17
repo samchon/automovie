@@ -51,7 +51,9 @@ export function prepareHumanArmTrajectoryLay(
       ratios: along([]), pace: 0, effector: false, poses: undefined,
     });
   const ends: [readonly number[], readonly number[]][] = x.map(
-    (arm: readonly (readonly number[])[]): [readonly number[], readonly number[]] =>
+    (
+      arm: readonly (readonly number[])[],
+    ): [readonly number[], readonly number[]] =>
       [arm[from]!, arm[to]!],
   );
   const arms: readonly IArm[] = context.setups.map(
@@ -122,11 +124,15 @@ export function prepareHumanArmTrajectoryLay(
   }
   // Only this transport can reuse the straight arc. A changed detour needs
   // its own distances even though it keeps the original speed bound.
-  let straight: readonly number[] | undefined = needPace ? measure(blend) : undefined;
+  let straight: readonly number[] | undefined = needPace
+    ? measure(blend)
+    : undefined;
   const pace: number = straight === undefined
     ? 0
     : (HUMAN_ARM_TRAJECTORY_MODEL_UNIT * straight[ARC]!) / length;
-  return (detours?: readonly IHumanArmTrajectoryDetour[]): IHumanArmTrajectoryLayTransport => {
+  return (
+    detours?: readonly IHumanArmTrajectoryDetour[],
+  ): IHumanArmTrajectoryLayTransport => {
     // A single interval has a pace but no interior waypoint to lay.
     if (single)
       return { ratios: along([]), pace, effector: false, poses: undefined };
@@ -150,9 +156,11 @@ export function prepareHumanArmTrajectoryLay(
             const leaves: IHumanArmTrajectoryModelSite | undefined = sites[from];
             const meets: IHumanArmTrajectoryModelSite | undefined = sites[to];
             const contact: IAutoMovieVector3 | undefined =
-              leaves?.rotation !== undefined && (leaves.touch === true || leaves.skinDistance !== undefined)
+              leaves?.rotation !== undefined &&
+                (leaves.transportContact || leaves.touch === true || leaves.skinDistance !== undefined)
                 ? leaves.contact
-                : meets?.rotation !== undefined && (meets.touch === true || meets.skinDistance !== undefined)
+                : meets?.rotation !== undefined &&
+                    (meets.transportContact || meets.touch === true || meets.skinDistance !== undefined)
                   ? meets.contact
                   : undefined;
             return prepareHumanArmTrajectoryEffector(arm.setup, arms.length === 2)(
@@ -196,7 +204,9 @@ export function prepareHumanArmTrajectoryLay(
       }
       return out;
     }
-    const arcs: readonly number[] = bumps.length === 0 ? (straight ??= measure(blend)) : measure(path);
+    const arcs: readonly number[] = bumps.length === 0
+      ? (straight ??= measure(blend))
+      : measure(path);
     const arc: number = arcs[ARC]!;
     const ratios: number[] = [];
     let s: number = 1;

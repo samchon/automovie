@@ -11,7 +11,9 @@ export interface IHumanGroupShapeQuery {
   shape: IAutoMoviePhysicalShape;
 
   /** Read the shape's world bounds at a pose. */
-  bounds: (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult;
+  bounds: (
+    pose: IAutoMovieRigidTransform,
+  ) => IAutoMoviePhysicalShapeBounds.IResult;
 
   /** The shape's contact query, prepared on the first narrow read. */
   prepared?: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;

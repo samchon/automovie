@@ -10,8 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
@@ -52,7 +52,8 @@ export function prepareStageGrappleContact(
         open: "minimum",
       },
     );
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   const met: ReturnType<typeof AutoMovieMotionHumanMeeting.share> =
     AutoMovieMotionHumanMeeting.share(context, {

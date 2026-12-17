@@ -29,9 +29,9 @@ import type { IAutoMovieRenderDrawScene } from "../draw/IAutoMovieRenderDrawScen
 import type { IAutoMovieRenderDrawView } from "../draw/IAutoMovieRenderDrawView";
 import type { AutoMovieRenderInspection } from "../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../scene/inspection/AutoMovieRenderInspectionCamera";
-import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "../scene/inspection/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
+import type { IAutoMovieRenderMaterialLibrary } from "../scene/material/IAutoMovieRenderMaterialLibrary";
 
 /**
  * A mounted film's scene, camera and exact-time performance.

@@ -392,7 +392,10 @@ function footing(
   }
 
   /** Keep the chain's findings in the order of the difference probes. */
-  function sample(s: number, t: number): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
+  function sample(
+    s: number,
+    t: number,
+  ): ReturnType<typeof AutoMovieCoreLoftPoint.point> {
     const result: ReturnType<typeof AutoMovieCoreLoftPoint.point> =
       AutoMovieCoreLoftPoint.point(chain, s, t);
     if (result.warnings !== undefined) warnings.push(...result.warnings);

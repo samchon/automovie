@@ -265,7 +265,9 @@ export function createBird(
 const SIDES = ["left", "right"] as const;
 
 /** The middle of the length band, where Johnston's mean bird is placed. */
-const LENGTH_MIDDLE: number = (BIRD_BANDS.length.minimum + BIRD_BANDS.length.maximum) / 2;
+const LENGTH_MIDDLE: number = (BIRD_BANDS.length.minimum +
+  BIRD_BANDS.length.maximum) /
+  2;
 
 /**
  * Mean adult male rock pigeon bone lengths, metres: Johnston (1990), Variation

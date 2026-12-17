@@ -10,8 +10,16 @@ import type { IFixedSeatHarmonicHarmonic } from "./IFixedSeatHarmonicHarmonic";
  */
 export function prepareFixedSeatHarmonicBest(
   half: number,
-): (left: IFixedSeatHarmonicHarmonic, right: IFixedSeatHarmonicHarmonic, incoming: number) => number {
-  return (left: IFixedSeatHarmonicHarmonic, right: IFixedSeatHarmonicHarmonic, incoming: number): number => {
+): (
+  left: IFixedSeatHarmonicHarmonic,
+  right: IFixedSeatHarmonicHarmonic,
+  incoming: number,
+) => number {
+  return (
+    left: IFixedSeatHarmonicHarmonic,
+    right: IFixedSeatHarmonicHarmonic,
+    incoming: number,
+  ): number => {
     const candidates: number[] = [incoming, -half, half];
     for (const f of [left, right])
       candidates.push(Math.atan2(-f.sine, -f.cosine));

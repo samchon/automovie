@@ -8,7 +8,9 @@ import { humanChannelBit } from "./humanChannelBit";
  * @param channels The channels, in any order, repeats allowed.
  * @returns Their mask.
  */
-export function humanChannelMask(channels: readonly AutoMovieMotionHumanChannel[]): number {
+export function humanChannelMask(
+  channels: readonly AutoMovieMotionHumanChannel[],
+): number {
   let result: number = 0;
   for (const channel of channels) result |= humanChannelBit(channel);
   return result;

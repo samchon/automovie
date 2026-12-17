@@ -16,6 +16,8 @@ import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { PREPARED_SKIN_VERSION } from "./PREPARED_SKIN_VERSION";
 import { digestHumanSkinArchive } from "./digestHumanSkinArchive";
 import { encodeOctahedralNormalsInto } from "./encodeOctahedralNormalsInto";
+import { packHumanSkinChart } from "./packHumanSkinChart";
+import { packHumanSkinPositions } from "./packHumanSkinPositions";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
 import { skinTensorElementSize } from "./skinTensorElementSize";
 import { skinTensorType } from "./skinTensorType";
@@ -68,7 +70,9 @@ export function encodeHumanSkin(
   const collectMeshes: readonly IAutoMovieMesh[] = [
     bodyMesh,
     ...eyeMeshes.map((eye: IAutoMovieHumanPreparedSkinEye): IAutoMovieMesh => eye.mesh),
-    ...mouthMeshes.map((part: IAutoMovieHumanPreparedSkinMouthPart): IAutoMovieMesh => part.mesh),
+    ...mouthMeshes.map((
+      part: IAutoMovieHumanPreparedSkinMouthPart,
+    ): IAutoMovieMesh => part.mesh),
   ];
   for (const mesh of collectMeshes) {
     if (mesh.normals !== null) meshNormals.add(mesh.normals);
@@ -95,14 +99,19 @@ export function encodeHumanSkin(
     model: {
       ...properties,
       parts: parts.map(
-        ({ geometry: _geometry, ...part }: IAutoMovieModelPart): Omit<IAutoMovieModelPart, "geometry"> => part,
+        (
+          { geometry: _geometry, ...part }: IAutoMovieModelPart,
+        ): Omit<IAutoMovieModelPart, "geometry"> => part,
       ),
     },
   };
   const tensors: Record<string, IHumanSkinTensor> = {};
   const entries: IPlannedTensor[] = [];
   let size: number = 0;
-  const skin: string = JSON.stringify(stored, (key: string, value: unknown): unknown => {
+  const skin: string = JSON.stringify(stored, (
+    key: string,
+    value: unknown,
+  ): unknown => {
     if (Object.is(value, -0)) return { negativeZero: true };
     if (!Array.isArray(value) && !ArrayBuffer.isView(value)) return value;
     const baseType: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
@@ -270,7 +279,11 @@ export function encodeHumanSkin(
     // element through aligned little-endian typed views (or DataView fallback).
     if (copiesMatching(planned.dtype, field)) {
       const byteLength: number = count * skinTensorElementSize(planned.dtype);
-      const target: Uint8Array = new Uint8Array(bytes.buffer, offset, byteLength);
+      const target: Uint8Array = new Uint8Array(
+        bytes.buffer,
+        offset,
+        byteLength,
+      );
       target.set(
         new Uint8Array(
           (field as unknown as ArrayBufferView).buffer,
@@ -423,6 +436,20 @@ function planTensor(
   isMorphNormals: boolean,
 ): IPlannedTensor {
   const length: number = field.length;
+  if (
+    key === "coordinates" &&
+    baseType === "F64" &&
+    field instanceof Float64Array
+  ) {
+    const packed = packHumanSkinChart(field);
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "f64-chart", count: length };
+  }
+  if (key === "positions" && baseType === "F32") {
+    const packed = packHumanSkinPositions(field);
+    if (packed !== null)
+      return { field: packed, dtype: "U8", length: packed.length, encoding: "f32-planes", count: length };
+  }
   if (key === "boneIndices" && fitsUnsignedRange(field, 255))
     return { field, dtype: "U8", length };
   if (key === "indices" && fitsUnsignedRange(field, 65535))

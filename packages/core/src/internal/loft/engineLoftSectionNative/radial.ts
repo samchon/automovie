@@ -31,7 +31,9 @@ export function radial(
     if (!read.success) return read;
     return {
       ...read,
-      value(phi: number): IAutoMovieResult<IAutoMoviePolarSector.Jet, IAutoMovieGeometryError, null> {
+      value(
+        phi: number,
+      ): IAutoMovieResult<IAutoMoviePolarSector.Jet, IAutoMovieGeometryError, null> {
         const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(
           read.value,
           phi,
@@ -48,7 +50,9 @@ export function radial(
   if (!geometry.success) return geometry;
   return {
     ...geometry,
-    value(phi: number): IAutoMovieResult<IAutoMoviePolarSector.Jet, IAutoMovieGeometryError, null> {
+    value(
+      phi: number,
+    ): IAutoMovieResult<IAutoMoviePolarSector.Jet, IAutoMovieGeometryError, null> {
       const at: IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> = locate(
         geometry.value,
         phi,

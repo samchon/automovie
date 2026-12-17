@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileAuthoredTrampolineBounce } from "./compileAuthoredTrampolineBounce";
 import { BOUNCE_CUTS } from "./prepare-authored-trampoline-bounce/BOUNCE_CUTS";
 
 /** Bind the bounce primitive to its authored spring-bed window. */
@@ -21,17 +21,18 @@ export function prepareAuthoredTrampolineBounce(
     });
   if (!clock.success) return clock;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value,
-      base: AutoMovieMotionHumanFlight.bounce(context, {
-        ...bed,
-        phases: clock.value,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "trampolineBounce",
-      decisive: "relax",
+    compileAuthoredTrampolineBounce(context, {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "flightBounce",
+          props: {
+            ...bed,
+            start: "start",
+            end: "end",
+          },
+        },
+      ],
       interrupts: BOUNCE_CUTS,
     }),
     clock,

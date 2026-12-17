@@ -38,7 +38,9 @@ export function measureHandEnvelope(
   offset: number,
 ): IAutoMovieResult<readonly (readonly IBodyEnvelope[])[], IAutoMovieMotionError, null> {
   const plane: number = firstCuff - AutoMovieCoreFilmTolerance.SITE;
-  function read(time: number): IAutoMovieResult<IBodyEnvelope[], IAutoMovieMotionError, null> {
+  function read(
+    time: number,
+  ): IAutoMovieResult<IBodyEnvelope[], IAutoMovieMotionError, null> {
     const posture: IAutoMovieMotionHumanPosture = readPosture(time);
     if (time === opening) {
       const point = AutoMovieCoreRigidTransform.preparePoint(wrist(posture))(

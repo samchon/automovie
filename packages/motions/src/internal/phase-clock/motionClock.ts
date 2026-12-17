@@ -14,6 +14,7 @@ export function motionClock(
     end,
     instants,
   );
-  if (!result.success) throw new Error(result.errors[0]!.reason, { cause: result });
+  if (!result.success)
+    throw new Error(result.errors[0]!.reason, { cause: result });
   return result.value;
 }

@@ -31,9 +31,10 @@ export function advanceContact(
   if (!window.success) return unresolved(interval, "coverage");
   let t: number = start;
   let state: IRoundState = initial;
-  for (let evaluations: number = 1; ; ++evaluations) {
+  for (let evaluations: number = 1;; ++evaluations) {
     if (state.sign === 0) return hit(t, state, "touch", { start: t, end: t });
-    if (window.value.speed === 0) return { success: true, value: { type: "clear" } };
+    if (window.value.speed === 0)
+      return { success: true, value: { type: "clear" } };
     const lower: number = gap(state, radius, radiusSquare)[0];
     if (lower <= 0) return unresolved({ start: t, end }, "resolution");
     const step: number | undefined = window.value.advance(t, lower);

@@ -15,20 +15,27 @@ export function prepareHumanAdaptiveKnotsResult(
 ): IAutoMovieResult.ISuccess<IPrepareHumanAdaptiveKnotsKnots, IAutoMovieMotionError>;
 export function prepareHumanAdaptiveKnotsResult(
   props: Omit<IPrepareHumanAdaptiveKnotsProps, "evaluate"> & {
-    evaluate(t: number): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+    evaluate(
+      t: number,
+    ): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
   },
 ): IAutoMovieResult<IPrepareHumanAdaptiveKnotsKnots, IAutoMovieMotionError, null>;
 export function prepareHumanAdaptiveKnotsResult(
   props: Omit<IPrepareHumanAdaptiveKnotsProps, "evaluate"> & {
-    evaluate(t: number): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
+    evaluate(
+      t: number,
+    ): readonly number[] | IAutoMovieResult<readonly number[], IAutoMovieMotionError, null>;
   },
 ): IAutoMovieResult<IPrepareHumanAdaptiveKnotsKnots, IAutoMovieMotionError, null> {
   const knots: ReturnType<typeof prepareHumanSeededKnotsResult<undefined>> =
     prepareHumanSeededKnotsResult<undefined>({
       ...props,
-      evaluate: (t: number): IPrepareHumanAdaptiveKnotsPoint<undefined> | IAutoMovieResult<IPrepareHumanAdaptiveKnotsPoint<undefined>, IAutoMovieMotionError, null> => {
+      evaluate: (
+        t: number,
+      ): IPrepareHumanAdaptiveKnotsPoint<undefined> | IAutoMovieResult<IPrepareHumanAdaptiveKnotsPoint<undefined>, IAutoMovieMotionError, null> => {
         const sampled: ReturnType<typeof props.evaluate> = props.evaluate(t);
-        if (!("success" in sampled)) return { values: [...sampled], payload: undefined };
+        if (!("success" in sampled))
+          return { values: [...sampled], payload: undefined };
         return sampled.success
           ? {
               ...sampled,

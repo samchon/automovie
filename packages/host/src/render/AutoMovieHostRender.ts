@@ -1,8 +1,7 @@
-import type { AutoMovieHostCaptureBackend } from "../capture/AutoMovieHostCaptureBackend";
-
 import type {
   AutoMovieInspectionShade,
   IAutoMovieAssertProductionVideoProfileProps,
+  IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieDeliveryDecodeError,
@@ -12,7 +11,6 @@ import type {
   IAutoMovieDrawnVideoResult,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionViewError,
-  IAutoMovieCapturePlanRequest,
   IAutoMovieLoudnessMeter,
   IAutoMovieProductionAudioProbe,
   IAutoMovieProductionVideoProfile,
@@ -25,10 +23,11 @@ import type {
   IAutoMovieRenderDrawnVideoProps,
 } from "@automovie/render";
 
+import type { AutoMovieHostCaptureBackend } from "../capture/AutoMovieHostCaptureBackend";
 import type { IAutoMovieHostCaptureSessionInput } from "../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostFfmpeg } from "../ffmpeg/AutoMovieHostFfmpeg";
-import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 import { renderProduction } from "../internal/render/renderProduction";
+import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieHostRender {
@@ -75,7 +74,12 @@ export namespace AutoMovieHostRender {
     /** Even output height in pixels. */
     height: number;
 
-    /** Playback speed above zero and at most one. */
+    /**
+     * Playback speed above zero and at most one.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
     slowMotion: number;
 
     /** Whether to draw diagnostic witness cubes. */

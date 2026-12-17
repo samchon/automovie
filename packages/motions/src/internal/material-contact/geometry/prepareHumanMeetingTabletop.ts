@@ -63,7 +63,13 @@ export function prepareHumanMeetingTabletop(
 ): IAutoMovieResult<IAutoMovieMotionMeetingKind, IAutoMovieMotionError, null> {
   const first = "first";
   const second = "second";
-  if (props.roles.length !== 2 || !props.roles.some((role) => role.name === first) || !props.roles.some((role) => role.name === second))
+  if (
+    props.roles.length !== 2 ||
+    !props.roles.some((role) => role.name === first) ||
+    !props.roles.some((
+    role,
+  ) => role.name === second)
+  )
     return refuseTabletopCast(props.roles, context.offset);
   const selections: Readonly<Record<"first" | "second", ITabletopRole>> = {
     first: select(first),
@@ -212,7 +218,9 @@ export function prepareHumanMeetingTabletop(
     if (!bound.success)
       return {
         ...bound,
-        errors: bound.errors.flatMap((error: IAutoMovieMotionError): readonly IAutoMovieMotionError[] =>
+        errors: bound.errors.flatMap((
+          error: IAutoMovieMotionError,
+        ): readonly IAutoMovieMotionError[] =>
           refuseSupport("the declared elbow support prop is unavailable", error).errors,
         ),
       };

@@ -43,7 +43,8 @@ const ORDINARY_MAX: number = 2 ** 1000;
  * Returns: The reader on the body's posed bones, their placement in the
  * profile's order, made there when absent, and a monotone predicate for an
  * optional lower-bound decision, every part scored for the maximum when
- * absent: degrees; 0 when no probe of the arm lies deeper than at rest or in
+ * absent. Optional contacts retain each overlapping pair's maximum for
+ * simultaneous approach fitting. The scalar result is in degrees; 0 when no probe of the arm lies deeper than at rest or in
  * the quiet stance, by more than `among`'s allowance.
  *
  * The reading's broad phase: a pair whose parts' bounding spheres
@@ -63,7 +64,13 @@ export function prepareArm(
   bones: IAutoMovieResolvedBones,
   placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
   exceeded?: (degrees: number) => boolean,
-  report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+  report?: (
+    probe: AutoMovieHumanoidBone,
+    solid: AutoMovieHumanoidBone,
+    baseline: number,
+    excess: number,
+  ) => void,
+  contacts?: Map<number, number>,
 ) => number {
   const allowance: number = among?.allowance ?? unfilteredAllowance;
   const m: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
@@ -101,7 +108,13 @@ export function prepareArm(
     bones: IAutoMovieResolvedBones,
     placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     exceeded?: (degrees: number) => boolean,
-    report?: (probe: AutoMovieHumanoidBone, solid: AutoMovieHumanoidBone, baseline: number, excess: number) => void,
+    report?: (
+      probe: AutoMovieHumanoidBone,
+      solid: AutoMovieHumanoidBone,
+      baseline: number,
+      excess: number,
+    ) => void,
+    contacts?: Map<number, number>,
   ): number => {
     if (pairs.length === 0) return 0;
     const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
@@ -181,6 +194,7 @@ export function prepareArm(
         const poseJ: IAutoMovieRigidTransform = placed[j]!.pose;
 
         // Arm probes inside the body segment.
+        const previous: number = worst;
         let invJ: IAutoMovieQuaternion | undefined = inverses[j];
         if (invJ === undefined) {
           invJ = AutoMovieCoreQuaternion.inverse(poseJ.rotation);
@@ -203,12 +217,17 @@ export function prepareArm(
           sy,
           sz,
           shoulder,
-          worst,
+          contacts === undefined ? worst : 0,
           exceeded,
           work,
         );
         if (work.stopped) {
-          report?.(m.parts[i]!.bone, m.parts[j]!.bone, work.baseline, work.excess);
+          report?.(
+            m.parts[i]!.bone,
+            m.parts[j]!.bone,
+            work.baseline,
+            work.excess,
+          );
           return worst;
         }
 
@@ -242,8 +261,17 @@ export function prepareArm(
           work,
         );
         if (work.stopped) {
-          report?.(m.parts[j]!.bone, m.parts[i]!.bone, work.baseline, work.excess);
+          report?.(
+            m.parts[j]!.bone,
+            m.parts[i]!.bone,
+            work.baseline,
+            work.excess,
+          );
           return worst;
+        }
+        if (contacts !== undefined) {
+          if (worst > 0) contacts.set(p, worst);
+          worst = Math.max(previous, worst);
         }
       }
       return worst;
@@ -422,7 +450,11 @@ function scoreDirection(
     const ady: number = fcy < minY ? minY - fcy : fcy > maxY ? fcy - maxY : 0;
     const adz: number = fcz < minZ ? minZ - fcz : fcz > maxZ ? fcz - maxZ : 0;
     const asq: number = adx * adx + ady * ady + adz * adz;
-    if (asq >= ORDINARY_MIN && asq <= ORDINARY_MAX && Math.sqrt(asq) >= fromRadius)
+    if (
+      asq >= ORDINARY_MIN &&
+      asq <= ORDINARY_MAX &&
+      Math.sqrt(asq) >= fromRadius
+    )
       continue;
     if (minX < uMinX) uMinX = minX;
     if (minY < uMinY) uMinY = minY;

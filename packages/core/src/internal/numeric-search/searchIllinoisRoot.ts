@@ -29,7 +29,8 @@ export function searchIllinoisRoot(
   if (f0 === 0) return { success: true, value: x0 };
   if (f1 === 0) return { success: true, value: x1 };
   // A product that underflows to zero brackets no sign change either.
-  if (f0 * f1 >= 0) return refuseRootSearch({ type: "bracket" }, { a, b, fa: f0, fb: f1 });
+  if (f0 * f1 >= 0)
+    return refuseRootSearch({ type: "bracket" }, { a, b, fa: f0, fb: f1 });
   let side: number = 0;
   let x: number = x0;
   for (let i: number = 0; i < iterations; i++) {

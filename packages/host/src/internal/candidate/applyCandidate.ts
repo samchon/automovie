@@ -1,9 +1,9 @@
-import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IAutoMovieHostCandidateChange } from "../../candidate/IAutoMovieHostCandidateChange";
+import type { IAutoMovieHostCandidateRate } from "../../candidate/IAutoMovieHostCandidateRate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
 import { parseJsonFile } from "../file/parseJsonFile";
 import { readErrorCode } from "../file/readErrorCode";

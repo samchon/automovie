@@ -25,8 +25,8 @@ import { prepareStageNodeClaim } from "../../internal/scene-staging/prepareStage
 import { resolveStagedFog } from "../../internal/scene-staging/resolveStagedFog";
 import { resolveStagedMedium } from "../../internal/scene-staging/resolveStagedMedium";
 import { validateStageCamera } from "../../internal/scene-staging/validateStageCamera";
-import { appendNested } from "../../internal/validation-shared/appendNested";
 import type { IConstraintFindings } from "../../internal/validation-shared/IConstraintFindings";
+import { appendNested } from "../../internal/validation-shared/appendNested";
 import { foldConstraintFindings } from "../../internal/validation-shared/foldConstraintFindings";
 import { UP } from "../../internal/vectors/vector3/UP";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
@@ -108,7 +108,8 @@ export namespace AutoMovieCoreStage {
         position: IAutoMovieVector3;
       }[])[])
         for (let index: number = placements.length - 1; index >= 0; --index)
-          if (placements[index]!.node === node) return placements[index]!.position;
+          if (placements[index]!.node === node)
+            return placements[index]!.position;
       return undefined;
     };
 
@@ -224,7 +225,8 @@ export namespace AutoMovieCoreStage {
 
     const { errors, ...advice }: IConstraintFindings =
       foldConstraintFindings(out.items);
-    if (errors.length > 0) return { success: false, value: null, errors, ...advice };
+    if (errors.length > 0)
+      return { success: false, value: null, errors, ...advice };
 
     const facingBy: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieCoreQuaternion.prepareAxisAngle(UP);

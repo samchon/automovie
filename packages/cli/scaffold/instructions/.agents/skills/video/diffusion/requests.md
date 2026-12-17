@@ -39,7 +39,7 @@ Prepare [hints](hints.md) in roles the endpoint accepts together.
 
 ### Request render
 
-Render the hint and [control channels](../../motion/control-channels.md) in the format the receiver accepts. Derive `durationSeconds` from the whole frame count and rate. Match the crop, camera, temporal boundaries and frame anchors across inputs.
+Render the hint and [control channels](../../motion/shot.md#preserve-the-cue) in the format the receiver accepts. Derive `durationSeconds` from the whole frame count and rate. Match the crop, camera, temporal boundaries and frame anchors across inputs.
 
 ## Record
 

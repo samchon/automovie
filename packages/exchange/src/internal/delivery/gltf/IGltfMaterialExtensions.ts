@@ -1,0 +1,21 @@
+import type { IGltfAnisotropy } from "./IGltfAnisotropy";
+import type { IGltfSheen } from "./IGltfSheen";
+import type { IGltfVolume } from "./IGltfVolume";
+
+/** Non-neutral surface properties requiring recipient support. */
+export interface IGltfMaterialExtensions {
+  /** Fraction transmitted through the surface. */
+  KHR_materials_transmission?: Record<"transmissionFactor", number>;
+  /** Dielectric index of refraction. */
+  KHR_materials_ior?: Record<"ior", number>;
+  /** Coat strength with the default smooth interface. */
+  KHR_materials_clearcoat?: Record<"clearcoatFactor", number>;
+  /** Specular intensity with neutral white color. */
+  KHR_materials_specular?: Record<"specularFactor", number>;
+  /** Microfiber lobe. */
+  KHR_materials_sheen?: IGltfSheen;
+  /** Direction in the UV tangent frame. */
+  KHR_materials_anisotropy?: IGltfAnisotropy;
+  /** Homogeneous absorption in a closed medium. */
+  KHR_materials_volume?: IGltfVolume;
+}

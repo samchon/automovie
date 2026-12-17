@@ -22,7 +22,10 @@ import { TAP_SPOUT } from "./TAP_SPOUT";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
+export function washbasinSanitaryConstruction(
+  builder: SanitaryConstructionBuilder,
+  d: SanitaryConstructionDrawn,
+): void {
   const rim: number = d.rim!;
   const width: number = d.width!;
   const depth: number = d.depth!;

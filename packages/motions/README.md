@@ -2,18 +2,19 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/motions.svg)](https://www.npmjs.com/package/@automovie/motions) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-Plans a person's actions on their body and reads the pose at any second of the film. An action is a template the package ships, such as `walk` or `gesture`, played with parameters; the package fits it to the performer's body, skill and seed.
+Plans actions for people, animals, vehicles and props. For a person, the package fits actions such as `walk` and `gesture` to the performer's body, skill and seed. Read the resulting pose at any second of the film.
 
 A production made by `npx automovie create` already depends on this package. Install it yourself to perform actions in your own program.
 
 ## Example
 
-Walk a person two metres, then wave.
+Walk two metres, pause for one second, then wave. Compile the pause once. Each time the chain plays it, the action uses the posture the performer entered with.
 
 ```ts
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import {
+  AutoMovieMotionCompiler,
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
@@ -23,8 +24,19 @@ import {
 
 declare const params: IAutoMovieHumanParameters; // the person's measurements
 
+const hold = AutoMovieMotionCompiler.human<"hold">({
+  type: "human",
+  timing: {
+    type: "sequence",
+    props: { phases: [{ name: "hold", length: 1, still: true }] },
+  },
+  base: { type: "entered", props: {} },
+  parts: [],
+  policy: {},
+});
+
 const body = AutoMovieHumanCanonicalBody.prepare(params, { id: "a", mass: 78 });
-const take = new AutoMovieMotionHumanPerformance({
+const result = AutoMovieMotionHumanPerformance.prepare({
   seed: "lobby",
   performers: [
     {
@@ -45,16 +57,50 @@ const take = new AutoMovieMotionHumanPerformance({
       template: AutoMovieMotionHumanGait.walk,
       params: { to: { x: 0, y: 0, z: 2 } },
     })
+    .play({ name: "hold", template: hold, params: {} })
     .play({
       name: "wave",
       template: AutoMovieMotionHumanEveryday.gesture,
       params: { kind: "wave", count: 3 },
     }).node,
 });
-const pose = take.pose("a")(1.5);
+for (const warning of result.warnings ?? []) console.warn(warning.reason);
+if (result.success) {
+  const pose = result.value.pose("a")(1.5);
+  console.log(pose.root);
+} else {
+  for (const error of result.errors) console.error(error.path, error.fix);
+}
 ```
 
-A composition the body cannot perform throws an `AutoMovieMotionHumanRefusal` that names the value to change.
+When an action cannot be performed, `result.value` still provides playback for inspection. It can omit actions or events. Fix the reported errors before using the take. Structural mistakes such as duplicate subject IDs throw during preparation.
+
+## Compile a ball's flight
+
+You can write a plain motion definition or use `AutoMovieMotionFactory` to refer to earlier calculations by their returned handles. Both forms have the same semantics. This example asks for the first contact with a plane and the flight after the bounce.
+
+```ts
+import { AutoMovieMotionCompiler, AutoMovieMotionFactory } from "@automovie/motions";
+
+const practice = AutoMovieMotionFactory.scope("practice", {
+  ball: "flightLaunch",
+  platform: "flightPlane",
+  material: "flightBounce",
+});
+const drop = practice.solve("drop", { type: "flightLaunch", launch: "ball" });
+const hit = practice.solve("meet", {
+  type: "flightImpact", flight: drop, plane: "platform",
+});
+const rebound = practice.solve("rebound", {
+  type: "flightContinuation", impact: hit, bounce: "material",
+});
+const program = { roots: [practice.define(hit, rebound)] };
+const plan = AutoMovieMotionCompiler.compile(program);
+if (!plan.success)
+  for (const error of plan.errors) console.error(error.path, error.reason);
+```
+
+Compilation checks the declaration. Supply the ball, platform and material to `plan.value.bind` after a successful compile. The results follow the order passed to `define`. A valid declaration can still describe a flight that misses the plane.
 
 ## Learn more
 

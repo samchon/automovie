@@ -8,7 +8,9 @@ import { route } from "./route";
 /**
  * Reads a planned trajectory's route as a path with the plan's own distances.
  */
-export function pathFromPlan(plan: IAutoMovieMotionTrajectory.IPlan): AutoMovieCoreMotionPath.IPrepared {
+export function pathFromPlan(
+  plan: IAutoMovieMotionTrajectory.IPlan,
+): AutoMovieCoreMotionPath.IPrepared {
   const sampleAt: (distance: number) => AutoMovieCoreMotionPath.ISample =
     prepareRouteSample(plan);
   return {

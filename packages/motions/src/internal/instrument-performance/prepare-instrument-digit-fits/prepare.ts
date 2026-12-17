@@ -80,11 +80,15 @@ export function prepare(
   }
   return {
     defaults: [point.use, ...(unique.length > 1 ? [touch.use] : [])],
-    offsets(pose: IAutoMoviePose): ReadonlyMap<IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3> {
+    offsets(
+      pose: IAutoMoviePose,
+    ): ReadonlyMap<IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3> {
       const placed: IAutoMovieResolvedBones = bones(pose);
       const hand = AutoMovieCoreRigidTransform.bone(placed[AutoMovieCoreBoneIndex[`${side}Hand`]]!);
       const local = AutoMovieCoreRigidTransform.prepareLocalPoint(hand);
-      return new Map(sensors.map(({ surface, read }): [IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3] =>
+      return new Map(sensors.map((
+        { surface, read },
+      ): [IAutoMovieMotionHumanHand.DigitSurface, IAutoMovieVector3] =>
         [surface, local(read(placed).point)],
       ));
     },
@@ -107,7 +111,11 @@ export function prepare(
       }));
       // Keep the anatomical surface and projected joint ranges. At a playing
       // point the digit can roll or uncouple if facing and curl would miss it.
-      return (pose: IAutoMoviePose, goals: Goals, missed: readonly IDigitMiss[]): IAutoMoviePose => {
+      return (
+        pose: IAutoMoviePose,
+        goals: Goals,
+        missed: readonly IDigitMiss[],
+      ): IAutoMoviePose => {
         const edits = new Map<AutoMovieHumanoidBone, IAutoMovieJointPose>();
         for (const { digit } of missed) {
           const goal: IAutoMovieHumanDigitGoal = goals[digit]!;
@@ -129,7 +137,9 @@ export function prepare(
       measured: readonly IDigitMiss[] = misses(pose, goals),
     ): ReturnType<IInstrumentDigitFits["verify"]> {
       if (measured.length === 0) return { success: true, value: undefined };
-      return humanValidationFailure(context, measured.map((miss: IDigitMiss): IHumanMotionAbortProps => ({
+      return humanValidationFailure(context, measured.map((
+        miss: IDigitMiss,
+      ): IHumanMotionAbortProps => ({
         kind: "reach",
         axis: axis(miss.digit),
         value: miss.distance,

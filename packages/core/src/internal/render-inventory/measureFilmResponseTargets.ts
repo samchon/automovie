@@ -35,7 +35,8 @@ export function measureFilmResponseTargets(
   );
   const deepest: number = Math.max(...levels);
   let pyramid: number = 0;
-  for (let at: number = 1; at <= deepest; ++at) pyramid += levelSize(at) * renderHalfFloatTexelBytes;
+  for (let at: number = 1; at <= deepest; ++at)
+    pyramid += levelSize(at) * renderHalfFloatTexelBytes;
   const kernels: number = levels.reduce(
     (sum: number, at: number): number => sum + 2 * levelSize(at) * renderHalfFloatTexelBytes,
     0,

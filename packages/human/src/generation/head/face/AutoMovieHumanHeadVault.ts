@@ -119,10 +119,10 @@ export namespace AutoMovieHumanHeadVault {
   }
 
   /**
-   * The vault's exponent for a layout: the super-ellipse through the glabella
-   * and the cranium's back at the glabella's height, as wide as the head's
-   * breadth. This retained horizontal Lame proxy precedes conic-quarter
-   * conversion and is not the public oblique maximum-tape closure.
+   * Estimate the vault exponent from both full cranial calipers. A
+   * horizontal slice at the glabella can miss the posterior extremum
+   * of the oblique tape. The shorter chord then overfills the fixed
+   * lower wall before the upper vault can close the actual tape.
    *
    * @param plan The layout, its `vault` not yet solved.
    * @returns The bounded exponent of that retained proxy.

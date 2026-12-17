@@ -61,14 +61,18 @@ export function standingExerciseLungeTwist(
     }),
     alternate: exerciseKeyMirror,
     contacts: [first, other].flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
         const led: IStandingExerciseStride =
           side === first ? stride : standingExerciseStride(context, side);
         return [
           ...standingExerciseFeet(
             context,
             side,
-            leads(side).map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
+            leads(side).map((
+              n: number,
+            ): IAutoMovieMotionHumanFoot.IPatternWindow<string> => ({
               leave: `eccentricStart${n}`,
               time: `top${n}`,
             })),

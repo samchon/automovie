@@ -1,6 +1,5 @@
 import {
   AutoMovieCoreKinematics,
-  AutoMovieCoreMotionSampling,
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
 import type {
@@ -20,6 +19,7 @@ import type {
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { prepareMotionClock } from "../motion-compiler/prepareMotionClock";
 import type { Links } from "./Links";
 import type { SiteRead } from "./SiteRead";
 import type { StationRead } from "./StationRead";
@@ -72,19 +72,12 @@ export function aquaticCrewPrepareScull<Link extends string>(
     });
 
   const { offset, scale }: typeof placement = placement;
-  const from: number = offset + scale * catchAt;
-  const release: number = offset + scale * extraction;
-  const to: number = offset + scale * nextCatch;
-  const clock: ReturnType<
-    typeof AutoMovieCoreMotionSampling.preparePlaybackTime
-  > = AutoMovieCoreMotionSampling.preparePlaybackTime({
-    source: { start: catchAt, end: nextCatch },
-    placement: { offset, scale },
-    parent: { start: from, end: to },
-    loop: "none",
-  });
-  if (!clock.success) return clock;
-  if (from >= release || release >= to)
+  const clock: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
+    [catchAt, extraction, nextCatch],
+    { offset, scale },
+  );
+  if (!clock.success) {
+    if (clock.errors[0]?.cause !== "collapsed-cut") return clock;
     return { ...refuseHumanMotion({
       kind: "parameter",
       axis: "placement",
@@ -92,7 +85,12 @@ export function aquaticCrewPrepareScull<Link extends string>(
       reason: "the placed catch and extraction seconds are no longer ordered",
       fix: "place the stroke at a positive scale with distinct film seconds",
     }), ...(clock.warnings === undefined ? {} : { warnings: clock.warnings }) };
-  const second: ReturnType<typeof clock.value> = clock.value("after");
+  }
+  const from: number = clock.value.projected[0]!;
+  const release: number = clock.value.projected[1]!;
+  const to: number = clock.value.projected[2]!;
+  // The two stations share one live pose. The hull consumes only seconds.
+  const second: (film: number) => number = clock.value.time;
 
   const rig: IAutoMovieArticulatedRigReader<Link> =
     AutoMovieCoreKinematics.prepareArticulatedRig(hull.entity.rig);
@@ -190,7 +188,9 @@ export function aquaticCrewPrepareScull<Link extends string>(
       values,
       order,
     );
-    function locate(error: IAutoMovieConstraintError): IAutoMovieConstraintError {
+    function locate(
+      error: IAutoMovieConstraintError,
+    ): IAutoMovieConstraintError {
       return {
         ...error,
         location: { ...error.location, subject: hull.entity.id, filmTime },
@@ -242,7 +242,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
           ? structuredClone(first)
           : seconds === release
             ? structuredClone(finish)
-            : place(pose(second(seconds).time), seconds),
+            : place(pose(second(seconds)), seconds),
     },
   };
 }

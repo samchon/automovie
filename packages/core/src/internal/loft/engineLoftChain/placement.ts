@@ -7,6 +7,8 @@ import type {
 
 import { normal } from "../../surface-frame/engineLoftFrame/normal";
 import { place } from "../../surface-frame/engineLoftFrame/place";
+import { admitLayerStation } from "../loftChainSampling/admitLayerStation";
+import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
@@ -20,23 +22,33 @@ import { center } from "./center";
  */
 export function placement(
   chain: IAutoMovieLoftChain,
-  s: number,
+  station: number,
 ): IAutoMovieResult<IAutoMovieLoftChain.IPlacement, IAutoMovieGeometryError, null> {
+  // A retained cap has a frame but no principal coefficient span. Admit
+  // that shared domain before any frame, coefficient or lift evaluation.
+  const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
+    chain,
+    station,
+  );
+  if (!admitted.success) return admitted;
+  const s: number = admitted.value;
+  const bracket: [number, number] = locateLayerBracket(chain.layers, s);
   const frame: ReturnType<typeof readLoftChainFrame> = readLoftChainFrame(
     chain,
     s,
+    bracket,
   );
   if (!frame.success) return frame;
   const [x, z]: [number, number] = center(
     chain,
-    readLoftChainCoefficients(chain, s),
+    readLoftChainCoefficients(chain, s, bracket),
   );
   const f: IAutoMovieLoftSectionFrame = frame.value;
   const p: [number, number, number] = place(f, x, z);
 
   // The mean lift over uniform phase is the control-value mean, as for
   // the in-plane centroid.
-  const l: number[] | null = readLoftChainLift(chain, s);
+  const l: number[] | null = readLoftChainLift(chain, s, bracket);
   if (l === null) return { ...frame, value: { frame: f, axis: p } };
   const h: number =
     l.reduce((sum: number, v: number): number => sum + v, 0) / l.length;

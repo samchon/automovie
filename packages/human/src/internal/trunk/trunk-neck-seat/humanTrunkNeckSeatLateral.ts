@@ -21,7 +21,9 @@ export function humanTrunkNeckSeatLateral(
 ): IAutoMovieHumanTrunkNeckSeat.ILateral {
   function extreme(h: number): number {
     return Math.max(
-      ...humanTrunkNeckSeatRingAt(neck, h).map((p: [number, number, number]): number => p[2]),
+      ...humanTrunkNeckSeatRingAt(neck, h).map((
+        p: [number, number, number],
+      ): number => p[2]),
     );
   }
   const z0: number = extreme(y);

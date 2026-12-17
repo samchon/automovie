@@ -1,36 +1,18 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
 
 import { HumanSupportStep } from "../../carrier-support/HumanSupportStep";
 import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/humanSurfaceSupportStep";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareWinterPlan } from "./prepareWinterPlan";
+import { placeSupportStep } from "./placeSupportStep";
 
 /** Keep a supported walking prefix without the completed transfer cut. */
 export function supportStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISupportStepParams>,
-): ReturnType<typeof prepareWinterPlan> {
-  const step: ReturnType<typeof HumanSupportStep> = HumanSupportStep(context);
-  if (step.value === null) return noHumanMotionValue(step);
-  const prepared: ReturnType<typeof prepareWinterPlan> = prepareWinterPlan(
-    context,
-    step.success
-      ? humanSurfaceSupportStep
-      : { ...humanSurfaceSupportStep, interrupts: {} },
-    step.value,
-  );
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(step.warnings ?? []),
-    ...(prepared.warnings ?? []),
-  ];
-  if (step.success) return { ...prepared, warnings };
-  return {
-    success: false,
-    value: prepared.value,
-    warnings,
-    errors: [...step.errors, ...(prepared.success ? [] : prepared.errors)],
-  };
+): ReturnType<typeof placeSupportStep> {
+  return placeSupportStep(context, HumanSupportStep(context), {
+    interrupts: humanSurfaceSupportStep.interrupts,
+    ...(humanSurfaceSupportStep.yields === undefined ? {} : { yields: humanSurfaceSupportStep.yields }),
+  });
 }

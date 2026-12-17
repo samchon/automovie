@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -5,6 +6,7 @@ import type {
   IAutoMovieViewAxis,
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 
 import { buildHumanWallScaleProfile } from "./buildHumanWallScaleProfile";
@@ -42,6 +44,36 @@ describe("buildHumanWallScaleProfile", () => {
 });
 
 describe("computeHumanEyeChamberShift", () => {
+  it("a turned head uses its own forward axis and keeps the full displacement", (): void => {
+    const shift: AutoMovieVector3Tuple = computeHumanEyeChamberShift(
+      [0, 0, 7],
+      [0, 0, 5],
+      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+        p[2] === 7 ? [-4, 5, 9] : [6, -3, 6],
+      [0, 0, 1],
+    );
+    // All coordinates and translations here are exactly representable.
+    assert.ok(nclose(shift[0], 6, 0));
+    assert.ok(nclose(shift[1], -3, 0));
+    assert.ok(nclose(shift[2], 1, 0));
+  });
+
+  it("nonfinite projections cannot silently select the other chamber landmark", (): void => {
+    for (const invalid of [Number.NaN, Infinity, -Infinity])
+      for (const position of [0, 1, 2])
+        assert.throws(
+          (): AutoMovieVector3Tuple =>
+            computeHumanEyeChamberShift(
+              [10, 0, 0],
+              [7, 0, 0],
+              (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+                p[0] === [10, 7][position] ? [p[0], invalid, 0] : p,
+              [position === 2 ? invalid : 1, 0, 0],
+            ),
+          /finite/,
+        );
+  });
+
   it("selects the posterior-most shift along headForward under expansion and contraction", () => {
     const apex: AutoMovieVector3Tuple = [100, 500, 30];
     const lens: AutoMovieVector3Tuple = [92, 500, 30];

@@ -5,25 +5,25 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "../../frame/IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanVariationProfile } from "../authoring/IAutoMovieMotionHumanVariationProfile";
+import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSupportTransfer } from "../support/IAutoMovieMotionHumanSupportTransfer";
+import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanGuard } from "../templates/interaction/IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanClimbStairs } from "../templates/locomotion/IAutoMovieMotionHumanClimbStairs";
 import type { IAutoMovieMotionHumanCrossing } from "../templates/locomotion/IAutoMovieMotionHumanCrossing";
-import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanGuard } from "../templates/interaction/IAutoMovieMotionHumanGuard";
+import type { IAutoMovieMotionHumanWalkFacingYaw } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
+import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
+import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanStepLocomoted } from "./IAutoMovieMotionHumanStepLocomoted";
 import type { IAutoMovieMotionHumanStepMediumGround } from "./IAutoMovieMotionHumanStepMediumGround";
 import type { IAutoMovieMotionHumanStepMediumWater } from "./IAutoMovieMotionHumanStepMediumWater";
 import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHumanStepMediumWind";
-import type { IAutoMovieMotionHumanSupportTransfer } from "../support/IAutoMovieMotionHumanSupportTransfer";
-import type { IAutoMovieMotionHumanVariationProfile } from "../authoring/IAutoMovieMotionHumanVariationProfile";
-import type { IAutoMovieMotionHumanWalkFacingYaw } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
-import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
-import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
 
 /**
  * Contracts of stepping (`AutoMovieMotionHumanStep`): gaits, steps toward a
@@ -549,12 +549,16 @@ export namespace IAutoMovieMotionHumanStep {
     /**
      * Cycles performed in place, at least 1; read only without a path. One
      * when absent.
+     *
+     * @minimum 1
      */
     cycles?: number;
 
     /**
      * Metres per second, positive, or a walk's pace; the mode's comfortable
      * speed when absent.
+     *
+     * @exclusiveMinimum 0
      */
     speed?: number | IAutoMovieMotionHumanGait.WalkPace;
 

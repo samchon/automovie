@@ -17,7 +17,11 @@ import type { IAutoMovieConstructionOutlineRange } from "./IAutoMovieConstructio
  * knots.
  */
 export interface IAutoMovieConstructionOutline {
-  /** Knots by strictly increasing station, at least two. */
+  /**
+   * Knots by strictly increasing station, at least two.
+   *
+   * @minItems 2
+   */
   knots: IAutoMovieConstructionKnot[];
 
   /**

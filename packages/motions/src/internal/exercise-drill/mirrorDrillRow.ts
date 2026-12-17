@@ -24,7 +24,10 @@ const AXIAL: ReadonlySet<string> = new Set([
  * @param side The working side.
  * @returns The row on that side.
  */
-export function mirrorDrillRow(row: IDrillRow, side: AutoMovieHumanSide): IDrillRow {
+export function mirrorDrillRow(
+  row: IDrillRow,
+  side: AutoMovieHumanSide,
+): IDrillRow {
   if (side === "right") return row;
   return {
     ...row,
@@ -51,11 +54,14 @@ function across(bone: string): string {
 }
 
 /** A key reflected through the body's midplane. */
-function mirrorKey(key: IAutoMovieMotionHumanExerciseKey.IKey): IAutoMovieMotionHumanExerciseKey.IKey {
+function mirrorKey(
+  key: IAutoMovieMotionHumanExerciseKey.IKey,
+): IAutoMovieMotionHumanExerciseKey.IKey {
   const joints: Record<string, readonly [number, number, number]> = {};
   for (const [bone, angle] of Object.entries(key.joints))
     if (angle !== undefined)
-      joints[across(bone)] = AXIAL.has(bone) ? [angle[0], -angle[1], -angle[2]] : angle;
+      joints[across(bone)] =
+        AXIAL.has(bone) ? [angle[0], -angle[1], -angle[2]] : angle;
   return {
     ...key,
     roll: -key.roll,

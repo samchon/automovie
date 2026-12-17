@@ -20,11 +20,15 @@ export function prepareStandClock(
 ): (duration: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const admit: ReturnType<typeof prepareRequireStandFloor> =
     prepareRequireStandFloor(context, stand);
-  return (duration: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+  return (
+    duration: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
     if (!(duration > 0))
       return createHumanRangeRefusal("hold", duration, {
         kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s",
-      }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+      }, (
+        finding: IHumanMotionAbortProps,
+      ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
         humanValidationFailure(context, [finding]));
     const settle: number = Math.min(STAND_SETTLE, duration);
     const floor: ReturnType<typeof admit> = admit(settle);

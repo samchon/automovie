@@ -56,7 +56,9 @@ export function admitEquineJump(
   const rails: readonly IEquineObstacleObstacle[] = obstacles.filter(
     (o: IEquineObstacleObstacle): boolean => o.top > 0,
   );
-  if (rails.some((o: IEquineObstacleObstacle): boolean => o.top > EQUINE_JUMP_HEIGHT))
+  if (
+    rails.some((o: IEquineObstacleObstacle): boolean => o.top > EQUINE_JUMP_HEIGHT)
+  )
     return refuse(`An obstacle may not exceed ${EQUINE_JUMP_HEIGHT} m`);
   if (
     rails.length > 0 &&

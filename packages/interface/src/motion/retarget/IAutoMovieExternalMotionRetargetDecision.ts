@@ -35,6 +35,8 @@ export interface IAutoMovieExternalMotionRetargetDecision {
   /**
    * Dimensionless multiplier for source root translation in metres; finite and
    * positive, with no inferred default.
+   *
+   * @exclusiveMinimum 0
    */
   translationScale: number;
 

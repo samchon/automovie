@@ -13,7 +13,10 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
  * Parameter tangent: The curve's tangent there.
  * Returns: The curvature, 1 per mm, 0 where the chart degenerates.
  */
-export function createConstructionWidthsAcross(j: IAutoMovieSolidSurface.IJet, tangent: AutoMovieVector3Tuple): number {
+export function createConstructionWidthsAcross(
+  j: IAutoMovieSolidSurface.IJet,
+  tangent: AutoMovieVector3Tuple,
+): number {
   const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(j.u, j.v);
   const ln: number = AutoMovieCoreSolidVector.norm(n);
   if (ln <= 0) return 0;

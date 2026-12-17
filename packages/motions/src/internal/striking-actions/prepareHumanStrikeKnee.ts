@@ -11,38 +11,38 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import {
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import {
-  AutoMovieMotionHumanDefaults,
-} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import {
-  AutoMovieMotionHumanFrame,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+  AutoMovieMotionHumanStep,
+} from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import {
   AutoMovieMotionHumanGuard,
 } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
 import {
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+  AutoMovieMotionHumanWeapon,
+} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import {
-  AutoMovieMotionHumanReach,
-} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+  AutoMovieMotionHumanBase,
+} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import {
-  AutoMovieMotionHumanStep,
-} from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+  AutoMovieMotionHumanAuthoring,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanTrunk,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import {
+  AutoMovieMotionHumanReach,
+} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanDefaults,
+} from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import {
   AutoMovieMotionHumanVariation,
 } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
-import {
-  AutoMovieMotionHumanWeapon,
-} from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -117,7 +117,8 @@ export function prepareHumanStrikeKnee(
       target,
     },
   );
-  if (advance?.success === false) return withContactWarnings(advance, resolved, clock);
+  if (advance?.success === false)
+    return withContactWarnings(advance, resolved, clock);
   const travel: IAutoMovieVector3 = advance?.value ?? { x: 0, y: 0, z: 0 };
   const steps: boolean = travel.x !== 0 || travel.z !== 0;
   const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
@@ -170,7 +171,8 @@ export function prepareHumanStrikeKnee(
       fall: AutoMovieMotionHumanPhases.span(phases, "impact", "end"),
     },
   );
-  if (!lean.success) return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [...(step === undefined ? [] : [step]), lean] }), resolved, clock, advance, measured);
+  if (!lean.success)
+    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [...(step === undefined ? [] : [step]), lean] }), resolved, clock, advance, measured);
   const over: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, ...body, lean.value]);
   return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {

@@ -5,7 +5,9 @@ import type { IRoleSpan } from "./IRoleSpan";
 /*
  * Fold one build-up's layers into one span per role, in first-seen order.
  */
-export function rolesOf(assembly: IAutoMovieResolvedAssembly): Map<string, IRoleSpan> {
+export function rolesOf(
+  assembly: IAutoMovieResolvedAssembly,
+): Map<string, IRoleSpan> {
   const roles: Map<string, IRoleSpan> = new Map();
   for (const layer of assembly.layers) {
     const min: number = Math.min(layer.start, layer.end);

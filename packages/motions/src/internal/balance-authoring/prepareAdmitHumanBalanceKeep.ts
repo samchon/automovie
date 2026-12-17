@@ -19,11 +19,17 @@ import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCent
 export function prepareAdmitHumanBalanceKeep(
   context: IAutoMovieMotionHumanActionContext,
   window: IAutoMovieMotionHumanBalanceWindow,
-): (t: number, posture: IAutoMovieMotionHumanPosture) => IAutoMovieResult<null, IAutoMovieMotionError> {
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieResult<null, IAutoMovieMotionError> {
   const placedCentre: ReturnType<typeof preparePlacedHumanBalanceCentre> = preparePlacedHumanBalanceCentre(
     context,
   );
-  return (t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieResult<null, IAutoMovieMotionError> => {
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieResult<null, IAutoMovieMotionError> => {
     const measured: ReturnType<typeof placedCentre> = placedCentre(posture);
     if (!measured.success) return measured;
     const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] = measured.value;

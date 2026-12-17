@@ -21,7 +21,11 @@ export function prepareCarriedQuadrupedSwingChord(
   released: IAutoMovieTransform,
   landing: IAutoMovieVector3,
   touched: IAutoMovieTransform,
-): (current: IAutoMovieTransform, amount: number, share?: number) => IAutoMovieVector3 {
+): (
+  current: IAutoMovieTransform,
+  amount: number,
+  share?: number,
+) => IAutoMovieVector3 {
   const localAt: (amount: number) => IAutoMovieVector3 =
     AutoMovieCoreVector3.prepareLerp(
       localQuadrupedSwingChord(lifting, released),
@@ -32,7 +36,7 @@ export function prepareCarriedQuadrupedSwingChord(
   return (
     current: IAutoMovieTransform,
     amount: number,
-    share: number = weightQuadrupedSwingChord(amount),
+    share: number = weightQuadrupedSwingChord(amount, "eased"),
   ): IAutoMovieVector3 => {
     const body: IAutoMovieVector3 = AutoMovieCoreVector3.add(
       current.translation,

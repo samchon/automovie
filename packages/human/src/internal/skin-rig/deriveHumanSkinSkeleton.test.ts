@@ -44,6 +44,33 @@ test("both ends of each jaw range use one measurement per channel", (): void => 
   assert.equal(reads, 2 * jaw.channels.length);
 });
 
+test("an oblique right wrist keeps its side and reflects its axial rotation", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  frames.set("hand", {
+    origin: [123, 956, 413],
+    axes: [[0.8, 0, 0.6], [0, 1, 0], [-0.6, 0, 0.8]],
+  });
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames,
+    deriveHumanJawRig(frames.get("eye")!.origin, createHumanSkinTubeFace().mouth),
+  );
+  const resolve: ReturnType<typeof AutoMovieCoreKinematics.prepareResolvePose> = AutoMovieCoreKinematics.prepareResolvePose(
+    rig.skeleton, rig.jointAxes, rig.restFrames,
+  );
+  const bones: IAutoMovieResolvedBone[] = resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  for (const side of ["left", "right"] as const) {
+    const sign: number = side === "right" ? 1 : -1;
+    const hand: IAutoMovieResolvedBone = bones.find((bone: IAutoMovieResolvedBone): boolean => bone.bone === `${side}Hand`)!;
+    assert.ok(Math.abs(hand.worldPosition.x - 0.123) < 1e-12);
+    assert.ok(Math.abs(hand.worldPosition.y - 0.956) < 1e-12);
+    assert.ok(Math.abs(hand.worldPosition.z - sign * 0.413) < 1e-12);
+    // Rotate the local X axis into the observed sagittal and lateral axes.
+    const { x, y, z, w } = hand.worldRotation;
+    assert.ok(Math.abs(1 - 2 * (y * y + z * z) - 0.8) < 1e-12);
+    assert.ok(Math.abs(2 * (x * z - y * w) - sign * 0.6) < 1e-12);
+  }
+});
+
 test("hip abduction carries the knee outward through seated flexion", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> =
     createHumanSkinTubeFrames();

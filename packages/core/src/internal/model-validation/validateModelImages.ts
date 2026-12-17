@@ -4,7 +4,7 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { BASE64 } from "../texture-admission/BASE64";
+import { isPaddedBase64 } from "../picture-encoding/isPaddedBase64";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
 import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
@@ -33,7 +33,7 @@ export function validateModelImages(
   images.forEach((image: IAutoMovieImage, index: number): void => {
     const at: string = `${path}[${index}]`;
     ids.push([image.id, `${at}.id`]);
-    if (image.data.length === 0 || !BASE64.test(image.data)) {
+    if (!isPaddedBase64(image.data)) {
       collector.push(
         "type",
         `${at}.data`,

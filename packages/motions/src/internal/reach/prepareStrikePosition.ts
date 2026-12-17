@@ -1,4 +1,7 @@
-import { AutoMovieCoreMotionSampling, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreMotionSampling,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieVector3,
@@ -72,21 +75,31 @@ export function prepareStrikePosition(
     // acceleration are unchanged on both sides of the contact.
     const tangent: readonly number[] | undefined = extra === undefined
       ? undefined
-      : first.time === time ? [0, 1, 0, -6, 8, -3]
-        : last.time === time ? [0, 0, 0, -4, 7, -3] : undefined;
+      : first.time === time
+        ? [0, 1, 0, -6, 8, -3]
+        : last.time === time
+          ? [0, 0, 0, -4, 7, -3]
+          : undefined;
     const start: number = first.time - time;
     // Every span from the wind-up to the follow-through runs the drive, so
     // keys refined between them keep its rate and line at each join.
     const shaped: readonly IAutoMovieVector3[] | undefined =
       chamber !== undefined && first.time >= windup && last.time <= time
-        ? Array.from({ length: degree + 1 }, (_: unknown, j: number): IAutoMovieVector3 =>
-            j === 0 && chamberEnd !== undefined ? chamberEnd :
-              chamber(j === degree ? last.time : first.time + (span * j) / degree),
+        ? Array.from(
+            { length: degree + 1 },
+            (_: unknown, j: number): IAutoMovieVector3 =>
+              j === 0 && chamberEnd !== undefined
+                ? chamberEnd
+                : chamber(
+                    j === degree ? last.time : first.time + (span * j) / degree,
+                  ),
           )
         : undefined;
-    const runs: boolean = shaped === undefined && first.time >= windup && last.time <= through;
+    const runs: boolean = shaped === undefined &&
+      first.time >= windup &&
+      last.time <= through;
     chamberEnd = shaped?.[degree];
-    const initial: number = runs ? driveEnd ?? profile.along(start) : 0;
+    const initial: number = runs ? (driveEnd ?? profile.along(start)) : 0;
     driveEnd = runs ? profile.along(last.time - time) : undefined;
     const travel: number = driveEnd === undefined ? 0 : driveEnd - initial;
     const drive: readonly number[] = runs

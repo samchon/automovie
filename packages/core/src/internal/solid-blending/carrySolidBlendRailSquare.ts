@@ -48,7 +48,9 @@ export function carrySolidBlendRailSquare(
       ISolidSurfaceJet1,
       IAutoMovieGeometryError,
       null
-    > = readOwner1 !== undefined ? readOwner1(p[0], p[1]) : owner.jet(p[0], p[1]);
+    > = readOwner1 !== undefined
+      ? readOwner1(p[0], p[1])
+      : owner.jet(p[0], p[1]);
     if (!sample.success) return sample;
     const jet: ISolidSurfaceJet1 = sample.value;
     const area = Vector.cross(jet.u, jet.v);
@@ -72,7 +74,9 @@ export function carrySolidBlendRailSquare(
   );
   if (tangent === null) return { success: true, value: null };
   const bound: number =
-    CARRY_SOLID_BLEND_RAIL_REPAIR_REACH * Math.exp(chord.bounds[1]) * Math.sqrt(maximum);
+    CARRY_SOLID_BLEND_RAIL_REPAIR_REACH *
+      Math.exp(chord.bounds[1]) *
+      Math.sqrt(maximum);
   const { add, constant, divide, exp, multiply, sqrt } =
     AutoMovieCoreConicFieldJet.AD;
   return { success: true, value: {

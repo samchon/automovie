@@ -3,8 +3,8 @@ import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionEntityPlan } from "../../../entity/prop/IAutoMovieMotionEntityPlan";
-import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionTimePlacement } from "../../../target/IAutoMovieMotionTimePlacement";
+import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 
 /** Two rowers' contacts and blade tips on a placed double-scull stroke. */
 export namespace IAutoMovieMotionHumanAquaticCrew {
@@ -75,7 +75,9 @@ export namespace IAutoMovieMotionHumanAquaticCrew {
      * @returns Both stations' independently owned world frames, or the hull
      *   constraint that prevented placement at this second.
      */
-    at(seconds: number): IAutoMovieResult<IStations<IStationFrame>, IAutoMovieConstraintError, null>;
+    at(
+      seconds: number,
+    ): IAutoMovieResult<IStations<IStationFrame>, IAutoMovieConstraintError, null>;
   }
 
   /** The world frames of one rower's sites. */

@@ -8,10 +8,13 @@ import type { ITopologyInput } from "./ITopologyInput";
  * read in place without building the record.
  *
  * A `null` record matches a geometry without positions.
+ * A source group stays valid when a draw only clips its original interval.
+ * Use `buffers` for that membership check and read the live draw range separately.
  */
 export function matchesTopologyInput(
   before: ITopologyInput | null,
   geometry: THREE.BufferGeometry,
+  compare: "draw" | "buffers" = "draw",
 ): boolean {
   const positions:
     | THREE.BufferAttribute
@@ -39,7 +42,7 @@ export function matchesTopologyInput(
     before.indexCount === index?.count &&
     before.indexItemSize === index?.itemSize &&
     before.indexNormalized === index?.normalized &&
-    before.start === geometry.drawRange.start &&
-    before.count === geometry.drawRange.count
+    (compare === "buffers" || (before.start === geometry.drawRange.start &&
+      before.count === geometry.drawRange.count))
   );
 }

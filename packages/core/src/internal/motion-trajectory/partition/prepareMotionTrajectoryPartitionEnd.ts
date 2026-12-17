@@ -10,7 +10,10 @@ export function prepareMotionTrajectoryPartitionEnd({
   start: t0,
   end: t1,
   leaves,
-}: IAutoMovieMotionTrajectoryPartition.IPartition): (start: number, proposed: number) => number {
+}: IAutoMovieMotionTrajectoryPartition.IPartition): (
+  start: number,
+  proposed: number,
+) => number {
   return (start: number, proposed: number): number => {
     if (start < t0 || start >= proposed || proposed > t1)
       throw new Error(

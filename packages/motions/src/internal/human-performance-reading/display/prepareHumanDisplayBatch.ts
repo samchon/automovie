@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
+import { prepareBoneDemands } from "../../body-kinematics/prepareBoneDemands";
 import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { preparePlaybackOrdinals } from "../../performance-playback/preparePlaybackOrdinals";
@@ -315,12 +316,14 @@ export function prepareHumanDisplayBatch(
       });
     }
   }
+  const bindBones: ReturnType<typeof prepareBoneDemands> = prepareBoneDemands();
   const readPeople: (IDisplayPersonReader | undefined)[] = people.map(
     (person: IPersonDemand | undefined): IDisplayPersonReader | undefined => {
       if (person === undefined) return undefined;
       const prepared: ReturnType<typeof prepareDisplayPerson> = prepareDisplayPerson(
         person,
         show,
+        bindBones,
       );
       if (!prepared.success) errors.push(...prepared.errors);
       return prepared.value;
@@ -461,7 +464,10 @@ export function prepareHumanDisplayBatch(
       props: shownPropSlots.map((index) => displayedProps[index]!),
     };
   }
-  if (errors.length !== 0 && shownPersonSlots.length + shownPropSlots.length === 0)
+  if (
+    errors.length !== 0 &&
+    shownPersonSlots.length + shownPropSlots.length === 0
+  )
     return { success: false, value: null, errors };
   const value: IAutoMovieMotionHumanPerformance.IDisplayReader = Object.assign(
     read,

@@ -23,7 +23,8 @@ export function resolveStagedFog(
   reference: IAutoMovieStage["fogVisibility"],
   out: IAutoMovieViolationCollector,
 ): IAutoMovieFog | undefined {
-  if (fog !== undefined) AutoMovieCoreStaging.validateFogPlacement(fog, "$input.fog", out);
+  if (fog !== undefined)
+    AutoMovieCoreStaging.validateFogPlacement(fog, "$input.fog", out);
   if (reference === undefined) return fog;
 
   const path: string = "$input.fogVisibility";

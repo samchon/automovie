@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -37,15 +37,24 @@ import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReac
 import { prepareFixedHumanReachLower } from "../reach-placement/prepareFixedHumanReachLower";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { INeed } from "../step/INeed";
+import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
+import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
+import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
 import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
 import type { IClimb } from "./IClimb";
 import type { IGap } from "./IGap";
+import type { IReachMiss } from "./IReachMiss";
 import type { IRecruit } from "./IRecruit";
 import type { ITraced } from "./ITraced";
 import type { ITrajectory } from "./ITrajectory";
 import { mm } from "./mm";
 import { pointsOf } from "./pointsOf";
+import { prepareReachComposed } from "./prepareReachComposed";
+import { prepareReachPitchedLower } from "./prepareReachPitchedLower";
+import { prepareReachRetreatedLower } from "./prepareReachRetreatedLower";
 import { prepareRising } from "./prepareRising";
 import { prepareTurning } from "./prepareTurning";
 import { withParts } from "./withParts";
@@ -53,12 +62,25 @@ import { withParts } from "./withParts";
 /**
  * The recourse of every goal, trace and between-stroke stage beyond the arm's
  * reach within its margin at its arrival on the displayed body beneath,
- * climbing the ladder in order:
- * a lean is listed for the
+ * climbing the ladder in order. A goal whose wrist the arm's trajectory
+ * emits where the composed posture shows the hand, turned as it is there
+ * (`prepareReachComposed`), climbs none. Of the rungs, a lean is listed for the
  * trunk's one lean of the arm's goals (`AutoMovieMotionHumanTrunk.within`), from the stage's reach to the upright instant (the arm's return,
  * or the action's end), held to the action's end at the need read at the
  * arrival for a last stage the arm stays on; a lowering is the least upright crouch
- * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach;
+ * (`AutoMovieMotionHumanTrunk.crouch`) that sinks the shoulder within reach,
+ * if the planted flat feet let the hips sink that far
+ * (`prepareHumanTrunkCrouchRoom`); otherwise the least upright crouch that
+ * reaches it with the hips retreated as the crouch retreats them past the
+ * ankles' range (`prepareReachRetreatedLower`), and failing that, for a
+ * ladder that also names a lean, that crouch with the least trunk inclination
+ * that lets it fit there (`prepareReachPitchedLower`), recruited once for the
+ * act in place of the lean, which serves the goal when no inclination fits;
+ * a goal or between-stroke a recruited lowering must also serve joins it only
+ * where one upright or inclined crouch, held from the first goal through the
+ * latest, keeps every goal it serves within reach on its displayed posture,
+ * the targets read again there; a lowering serves no goal read at or after
+ * the upright instant, where the body has risen;
  * a turn the least turn of the trunk about the vertical
  * (`AutoMovieMotionHumanTrunk.turn`) that swings it within reach; a rise the
  * least heel rise onto both balls (`AutoMovieMotionHumanFoot.rock`) that
@@ -68,9 +90,10 @@ import { withParts } from "./withParts";
  * (`AutoMovieMotionHumanStep.stance`, walked by
  * `AutoMovieMotionHumanStep.toward`) within the approach, taken once. A rung that
  * cannot close the gap where the target lies (a lowering for a target above
- * the shoulder or too far out, a turn beyond the trunk's twist, a rise for a
- * target below the shoulder) is passed; a ladder with no rung left refuses
- * the goal.
+ * the shoulder, too far out or deeper than the legs allow, a turn beyond the
+ * trunk's twist, a rise for a target below the shoulder) is passed; a ladder
+ * with no rung left refuses the goal, naming the crouch a passed lowering
+ * would have needed.
  */
 export function recourse(
   context: IAutoMovieMotionHumanActionContext,
@@ -87,19 +110,28 @@ export function recourse(
     goal: IAutoMovieMotionHumanEffectorGoal;
   }
 
-  /** A between-stroke endpoint that lies beyond the arm's standing reach. */
-  interface IStrokeMiss {
+  /**
+   * A between-stroke endpoint that lies beyond the arm's standing reach at the
+   * stroke's arrival, with the reach gap there.
+   */
+  interface IStrokeMiss extends IReachMiss {
     /** Which endpoint of the stroke missed reach. */
     axis: "from" | "to";
-
-    /** The reach gap at the stroke's arrival. */
-    gap: IGap;
 
     /** The endpoint's distance from the shoulder, metres. */
     distance: number;
 
     /** Whether the endpoint targets the performer's own body. */
     own: boolean;
+  }
+
+  /** A lowering passed because the planted feet do not let the hips sink as far. */
+  interface IShallow {
+    /** The drop the lowering needed, metres. */
+    needed: number;
+
+    /** How far the planted feet let the hips sink, and which joint stops them. */
+    room: IHumanTrunkCrouchRoom;
   }
   const arm: IAutoMovieMotionHumanReach.Limb =
     props.side === "left" ? "leftArm" : "rightArm";
@@ -132,7 +164,11 @@ export function recourse(
   const uprightName: string = props.upright ?? props.back ?? "end";
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
-  function frameAt(target: IAutoMovieMotionFrameTarget, posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function frameAt(
+    target: IAutoMovieMotionFrameTarget,
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     const read: ReturnType<typeof frameAt> =
       prepareHumanFrame(context, target)((): IAutoMovieMotionHumanPosture => posture).at(
         time,
@@ -156,8 +192,52 @@ export function recourse(
     fixedFit !== undefined && ladder.includes("lower")
       ? prepareFixedHumanReachLower(context, props.side, fixedFit)
       : undefined;
+  // The lowering with an inclined trunk, offered only where the ladder
+  // authorizes both a lowering and a lean.
+  const pitchedOf: ReturnType<typeof prepareReachPitchedLower> | undefined =
+    leanable && ladder.includes("lower")
+      ? prepareReachPitchedLower(context, props.side)
+      : undefined;
+  // The upright lowering with the hips retreated as its crouch retreats them,
+  // prepared once for a ladder that names a lowering.
+  const retreatedOf: ReturnType<typeof prepareReachRetreatedLower> | undefined =
+    ladder.includes("lower")
+      ? prepareReachRetreatedLower(context, props.side)
+      : undefined;
+  // Whether the arm's emitted wrist at a goal beyond its margin is the hand a
+  // composed posture shows, prepared when a goal first lies beyond the margin.
+  let composedOf: ReturnType<typeof prepareReachComposed> | undefined;
+  function composed(): ReturnType<typeof prepareReachComposed> {
+    return (composedOf ??= prepareReachComposed(context, props.side));
+  }
   const rising: (gap: IGap) => number | null = prepareRising(context);
   const turning: (gap: IGap) => number | null = prepareTurning(context);
+  // How far the upright crouch of a lowering may sink the hips over a
+  // posture's planted feet, prepared when a lower rung first needs it.
+  let crouchRoom:
+    | ((
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IHumanTrunkCrouchRoom | undefined)
+    | undefined;
+  function roomBelow(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanTrunkCrouchRoom | undefined {
+    if (crouchRoom === undefined) {
+      const footing: ReturnType<typeof prepareHumanTrunkPoseFooting> =
+        prepareHumanTrunkPoseFooting(context.body);
+      const room: ReturnType<typeof prepareHumanTrunkCrouchRoom> =
+        prepareHumanTrunkCrouchRoom(context.body, ["left", "right"]);
+      crouchRoom = (
+        at: IAutoMovieMotionHumanPosture,
+      ): IHumanTrunkCrouchRoom | undefined => room(at, footing(at));
+    }
+    return crouchRoom(posture);
+  }
+  function shallowly(shallow: IShallow | undefined): string {
+    return shallow === undefined
+      ? ""
+      : `; a crouch would sink the hips ${mm(shallow.needed)} mm, past the ${mm(Math.max(0, shallow.room.drop))} mm the planted ${shallow.room.side} ${shallow.room.joint} allows over the flat feet`;
+  }
   function climbed(so: IClimb): IClimb {
     return { ...so, climbed: true };
   }
@@ -183,6 +263,101 @@ export function recourse(
       ? { ...known, amount }
       : known;
   }
+  // A goal's target read on a posture at a second, its offset included; a
+  // lowering's check reads it again on the posture the lowering displays.
+  function locate(
+    goal: IAutoMovieMotionHumanEffectorGoal,
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    const read: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
+      prepareHumanFrame(context, goal.target)((): IAutoMovieMotionHumanPosture => posture).at(
+        time,
+      );
+    if (!read.success) return read;
+    return {
+      success: true,
+      value:
+        goal.offset === undefined
+          ? read.value.position
+          : AutoMovieCoreRigidTransform.preparePoint(read.value)(goal.offset.position),
+    };
+  }
+  // A later, deeper crouch must also keep the keys that already fit on
+  // the recovering body. Read their undisturbed stances only on a refit.
+  const held: IReachMiss[] = [];
+  // Refit all contacts from the undisturbed stance. The previous candidate
+  // is only the observation used to decide whether another fit is necessary.
+  function lowering(
+    on: IClimb,
+    so: IClimb,
+    misses: readonly IReachMiss[],
+    drop: number | null,
+    shallow: IShallow | undefined,
+    reachTime: number,
+    leaveTime: number,
+  ): IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+    if (
+      on.fixedLower !== undefined ||
+      misses.some((miss) => miss.baseTime >= upright)
+    )
+      return undefined;
+    const known = on.lower;
+    if (drop === null && shallow === undefined && !known) return undefined;
+    const late: number = Math.max(0, upright - Math.max(leaveTime, reachTime));
+    const from: string = known?.from ?? so.openedName;
+    const rise: number = known?.rise ?? reachTime - so.opened;
+    const fall: number = Math.min(known?.fall ?? late, late);
+    const span = {
+      phases: props.phases,
+      start: from,
+      end: uprightName,
+      rise,
+      fall,
+    };
+    const served: IReachMiss[] = [...(known?.served ?? [])];
+    for (const miss of [...held, ...misses]) {
+      if (!known) served.push(miss);
+      else {
+        const initial = beneath(miss.baseTime);
+        if (!initial.success) return initial;
+        served.push({ ...miss, posture: initial.value });
+      }
+    }
+    let fitted = retreatedOf!(span, served);
+    if (!fitted.success) return fitted;
+    if (fitted.value === undefined && pitchedOf && (shallow || known)) {
+      fitted = pitchedOf(span, served);
+      if (!fitted.success) return fitted;
+    }
+    if (fitted.value === undefined) return undefined;
+    held.length = 0;
+    warnings.push(...(fitted.warnings ?? []));
+    return {
+      ...on,
+      lower: { from, rise, fall, candidate: fitted.value, served },
+    };
+  }
+  function supporting(climb: IClimb): typeof beneath {
+    const part = climb.fixedLower ?? climb.lower?.candidate.trunk;
+    return part === undefined
+      ? beneath
+      : prepareHumanBeneathObservation(withParts(context, [part]));
+  }
+  // A later stage can be within the original reach yet fall outside it
+  // after stepping. Keep the original approach clock and intersect all
+  // constraints again before the shared walk is prepared.
+  function extendStep(
+    climb: IClimb,
+    added: readonly INeed[],
+  ): IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    const step = climb.stepped;
+    if (step === undefined) return climb;
+    const needs: INeed[] = [...step.needs, ...added];
+    const placed = measureStepStance(context, needs, ["step"]);
+    if (!placed.success) return placed;
+    return { ...climb, stepped: { ...step, root: placed.value.root, needs } };
+  }
   const warnings: IAutoMovieMotionError[] = [];
   const climb = props.stages.reduce<IClimb | IAutoMovieResult.IFailure<null, IAutoMovieMotionError>>(
     (
@@ -191,6 +366,7 @@ export function recourse(
       i: number,
     ) => {
       if ("success" in so) return so;
+      if (!so.lower) held.length = 0;
       // A traced path's farthest point is offered to the act's lean over the
       // trace, as a goal's target is, so the whole path stays within reach.
       if (stage.type === "trace") {
@@ -291,7 +467,9 @@ export function recourse(
                 ),
             )
             .map(
-              ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanTrunk.IWithinLean => ({
+              (
+                { goal }: IStrokeEndpoint,
+              ): IAutoMovieMotionHumanTrunk.IWithinLean => ({
                 goal,
                 side: props.side,
                 start: so.opened,
@@ -306,14 +484,11 @@ export function recourse(
             ? passed
             : { ...passed, leans: [...passed.leans, ...offered] };
         }
-        const observed: ReturnType<typeof beneath> = (
-          so.fixedLower === undefined
-            ? beneath
-            : prepareHumanBeneathObservation(withParts(context, [so.fixedLower]))
-        )(reachTime);
+        const observed: ReturnType<typeof beneath> = supporting(so)(reachTime);
         if (!observed.success) return observed;
         warnings.push(...(observed.warnings ?? []));
         const posture: IAutoMovieMotionHumanPosture = observed.value;
+        const stepNeeds: INeed[] = [];
         const misses: IStrokeMiss[] = [];
         for (const { axis, goal } of endpoints) {
           const located: ReturnType<typeof frameAt> = frameAt(goal.target, posture, reachTime);
@@ -340,17 +515,31 @@ export function recourse(
           if (!admitted.success) return admitted;
           warnings.push(...(admitted.warnings ?? []));
           const reach: number = admitted.value;
-          if (distance > reach)
-            misses.push({
+          stepNeeds.push({
+            root: shoulder, target, reach,
+            carried: humanReachTrajectoryLive(context, goal.target) &&
+              humanReachTrajectoryPartner(context, goal.target) === undefined,
+          });
+          if (distance > reach || so.lower || retreatedOf) {
+            const endpoint: IStrokeMiss = {
               axis,
+              baseTime: reachTime,
+              posture,
               gap: { shoulder, target, reach, pivot: posture.root },
+              locate: (
+                lowered: IAutoMovieMotionHumanPosture,
+              ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =>
+                locate(goal, lowered, reachTime),
               distance,
               own:
                 humanReachTrajectoryLive(context, goal.target) &&
                 humanReachTrajectoryPartner(context, goal.target) === undefined,
-            });
+            };
+            if (distance > reach) misses.push(endpoint);
+            else if (reachTime < upright) held.push(endpoint);
+          }
         }
-        if (misses.length === 0) return passed;
+        if (misses.length === 0) return extendStep(passed, stepNeeds);
         const worst: IStrokeMiss = misses.reduce(
           (best: IStrokeMiss, next: IStrokeMiss): IStrokeMiss =>
             next.distance - next.gap.reach > best.distance - best.gap.reach
@@ -361,6 +550,7 @@ export function recourse(
           (miss: IStrokeMiss): boolean => miss.own,
         );
         const on: IClimb = own ? passed : climbed(passed);
+        let shallow: IShallow | undefined;
         for (const rung of own ? [] : ladder) {
           if (rung === "lean")
             return {
@@ -368,7 +558,6 @@ export function recourse(
               leans: [...on.leans, ...leansOf()],
             };
           if (rung === "lower") {
-            if (on.fixedLower !== undefined) continue;
             let drop: number | null = 0;
             for (const { gap } of misses) {
               const needed: number | null =
@@ -382,17 +571,22 @@ export function recourse(
               drop = Math.max(drop, needed);
             }
             if (drop === null) continue;
-            return {
-              ...on,
-              lower: recruit(
-                on.lower,
-                drop,
-                so.openedName,
-                so.opened,
-                reachTime,
-                leaveTime,
-              ),
-            };
+            const room: IHumanTrunkCrouchRoom | undefined = roomBelow(posture);
+            if (room !== undefined && drop > room.drop) {
+              shallow = { needed: drop, room };
+              drop = null;
+            }
+            const lowered: ReturnType<typeof lowering> = lowering(
+              on,
+              so,
+              misses,
+              drop,
+              shallow,
+              reachTime,
+              leaveTime,
+            );
+            if (lowered === undefined) continue;
+            return lowered;
           }
           if (rung === "turn") {
             let yaw: number | null = null;
@@ -422,14 +616,8 @@ export function recourse(
             };
           }
           if (rung === "step") {
-            if (on.stepped !== undefined) return on;
-            const placed = AutoMovieMotionHumanStep.stance(context, {
-                goals: endpoints.map(
-                  ({ goal }: IStrokeEndpoint): IAutoMovieMotionHumanEffectorGoal =>
-                    goal,
-                ),
-                candidates: ["stay", "step"],
-              });
+            if (on.stepped !== undefined) return extendStep(on, stepNeeds);
+            const placed = measureStepStance(context, stepNeeds, ["stay", "step"]);
             if (!placed.success) return placed;
             warnings.push(...(placed.warnings ?? []));
             const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
@@ -440,6 +628,7 @@ export function recourse(
                 root: stance.root,
                 from: so.openedName,
                 to: stage.start,
+                needs: stepNeeds,
               },
             };
           }
@@ -484,7 +673,7 @@ export function recourse(
             maximum: worst.gap.reach,
             unit: "m",
           },
-          reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
+          reason: `at ${reachTime} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap${shallowly(shallow)}`,
           fix: "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
         });
       }
@@ -541,22 +730,18 @@ export function recourse(
           : fixedWrist && goal.effector.type === "held" && leaveTime > reachTime
             ? [reachTime, leaveTime]
             : [reachTime];
-      const goalMisses: {
+      const stepNeeds: INeed[] = [];
+      const goalMisses: (IReachMiss & {
         time: number;
-        baseTime: number;
-        gap: IGap;
         distance: number;
         fixed: IAutoMovieHumanLimbGoal | undefined;
-      }[] = [];
+      })[] = [];
+      const observe = supporting(so);
       for (const sampleTime of sampleTimes) {
         const baseTime: number = fixedWrist
           ? humanOutgoingTrackSecond(sampleTime, props.phases.end)
           : sampleTime;
-        const observed: ReturnType<typeof beneath> = (
-          so.fixedLower === undefined
-            ? beneath
-            : prepareHumanBeneathObservation(withParts(context, [so.fixedLower]))
-        )(baseTime);
+        const observed: ReturnType<typeof beneath> = observe(baseTime);
         if (!observed.success) return observed;
         warnings.push(...(observed.warnings ?? []));
         const posture: IAutoMovieMotionHumanPosture = observed.value;
@@ -607,10 +792,22 @@ export function recourse(
         if (!admitted.success) return admitted;
         warnings.push(...(admitted.warnings ?? []));
         const reach: number = admitted.value;
+        stepNeeds.push({ root: shoulder, target, reach, carried: own });
+        if (
+          distance <= reach && baseTime < upright && (so.lower || (retreatedOf && sampleTimes.length > 1))
+        )
+          held.push({
+            baseTime,
+            posture,
+            gap: { shoulder, target, reach, pivot: posture.root },
+            ...(measuredWrist === undefined
+              ? { locate: (lowered: IAutoMovieMotionHumanPosture) => locate(goal, lowered, sampleTime) }
+              : {}),
+          });
         if (distance <= reach) {
           if (fixed === undefined) continue;
           const tested: ReturnType<NonNullable<typeof fixedFit>> = fixedFit!(
-            so.fixedLower === undefined && !context.beneath?.length
+            so.fixedLower === undefined && !so.lower && !context.beneath?.length
               ? context.entry.pose
               : assemble!(posture).pose,
             fixed,
@@ -620,22 +817,39 @@ export function recourse(
           if (!tested.success) return tested;
           warnings.push(...(tested.warnings ?? []));
           if (tested.value.held) continue;
+        } else if (measuredWrist === undefined) {
+          // The trajectory's own wrist there, read to judge, not to place.
+          const emitted: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
+            observeHumanReach(trajectory.read, posture, sampleTime);
+          if (!emitted.success) return emitted;
+          if (composed()(goal, posture, emitted.value)) continue;
         }
         goalMisses.push({
           time: sampleTime,
           baseTime,
+          posture,
           gap: { shoulder, target, reach, pivot: posture.root },
+          // A measured wrist stays where the trajectory measured it.
+          ...(measuredWrist === undefined
+            ? {
+                locate: (
+                  lowered: IAutoMovieMotionHumanPosture,
+                ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> =>
+                  locate(goal, lowered, sampleTime),
+              }
+            : {}),
           distance,
           fixed,
         });
       }
-      if (goalMisses.length === 0) return passed;
+      if (goalMisses.length === 0) return extendStep(passed, stepNeeds);
       const worst = goalMisses.reduce((best, next) =>
         next.distance - next.gap.reach > best.distance - best.gap.reach
           ? next
           : best,
       );
       const on: IClimb = own ? passed : climbed(passed);
+      let shallow: IShallow | undefined;
       for (const rung of own ? [] : ladder) {
         if (rung === "lean")
           return {
@@ -645,6 +859,7 @@ export function recourse(
         if (rung === "lower") {
           if (on.fixedLower !== undefined) continue;
           if (worst.fixed !== undefined) {
+            if (on.lower) continue;
             const part: ReturnType<ReturnType<typeof prepareFixedHumanReachLower>> = lowerFixed!(
               {
                 phases: props.phases,
@@ -663,7 +878,7 @@ export function recourse(
             if (!part.success) return part;
             warnings.push(...(part.warnings ?? []));
             if (part.value !== undefined)
-              return { ...on, lower: undefined, fixedLower: part.value };
+              return { ...on, fixedLower: part.value };
             continue;
           }
           let drop: number | null = 0;
@@ -676,20 +891,25 @@ export function recourse(
               drop = null;
               break;
             }
+            const room: IHumanTrunkCrouchRoom | undefined = roomBelow(miss.posture);
+            if (room !== undefined && needed > room.drop) {
+              shallow = { needed, room };
+              drop = null;
+              break;
+            }
             drop = Math.max(drop, needed);
           }
-          if (drop === null) continue;
-          return {
-            ...on,
-            lower: recruit(
-              on.lower,
-              drop,
-              so.openedName,
-              so.opened,
-              reachTime,
-              leaveTime,
-            ),
-          };
+          const lowered: ReturnType<typeof lowering> = lowering(
+            on,
+            so,
+            goalMisses,
+            drop,
+            shallow,
+            reachTime,
+            leaveTime,
+          );
+          if (lowered === undefined) continue;
+          return lowered;
         }
         if (rung === "turn") {
           let yaw: number | null = null;
@@ -718,18 +938,15 @@ export function recourse(
           };
         }
         if (rung === "step") {
-          if (on.stepped !== undefined) return on;
-          const placed = AutoMovieMotionHumanStep.stance(context, {
-              goals: [stage.goal],
-              candidates: ["stay", "step"],
-            });
+          if (on.stepped !== undefined) return extendStep(on, stepNeeds);
+          const placed = measureStepStance(context, stepNeeds, ["stay", "step"]);
           if (!placed.success) return placed;
           warnings.push(...(placed.warnings ?? []));
           const stance: IAutoMovieMotionHumanStep.IStance = placed.value;
           if (stance.candidate === "stay") continue;
           return {
             ...on,
-            stepped: { root: stance.root, from: so.openedName, to: stage.start },
+            stepped: { root: stance.root, from: so.openedName, to: stage.start, needs: stepNeeds },
           };
         }
         // A rise onto the toes only lifts the shoulder.
@@ -769,7 +986,7 @@ export function recourse(
           : { kind: "range", minimum: 0, maximum: worst.gap.reach, unit: "m" },
         reason: attitude
           ? `at ${worst.time} s no available recourse places the ${props.side} wrist at the fixed contact's attitude`
-          : `at ${worst.time} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap`,
+          : `at ${worst.time} s the ${props.side} arm reaches ${mm(worst.gap.reach)} mm from the displayed shoulder within its margin, and the target lies ${mm(worst.distance)} mm away with no recourse left to close the gap${shallowly(shallow)}`,
         fix: attitude
           ? "allow a supporting body adjustment or choose another contact"
           : "bring the target nearer, widen the margin, or add a rung such as lean to the recourse",
@@ -785,28 +1002,18 @@ export function recourse(
   );
   if ("success" in climb) return withContactWarnings(climb, { warnings });
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
-  function place(result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+  function place(
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     warnings.push(...(result.warnings ?? []));
-    if (!result.success) return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!result.success)
+      return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
     parts.push(result.value);
     return undefined;
   }
   const { lower, fixedLower, turn, risen, stepped } = climb;
   if (fixedLower !== undefined) parts.push(fixedLower);
-  else if (lower !== undefined) {
-    const refusal: ReturnType<typeof place> = place(
-      AutoMovieMotionHumanTrunk.crouch(context, {
-        phases: props.phases,
-        start: lower.from,
-        end: uprightName,
-        rise: lower.rise,
-        fall: lower.fall,
-        depth: lower.amount,
-        pitch: 0,
-      }),
-    );
-    if (refusal !== undefined) return refusal;
-  }
+  else if (lower !== undefined) parts.push(lower.candidate.complete());
   if (turn !== undefined) {
     const refusal: ReturnType<typeof place> = place(
       AutoMovieMotionHumanTrunk.turn(context, {

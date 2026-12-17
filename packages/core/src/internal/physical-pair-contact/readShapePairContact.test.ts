@@ -15,6 +15,37 @@ const ORIGIN: IAutoMovieRigidTransform = {
 };
 
 describe("readShapePairContact", () => {
+  it("keeps the overlap and its witnesses in metres across extreme coordinate scales", () => {
+    for (const unit of [1e-120, 1e-80, 1, 1e80, 1e120]) {
+      const box = prepareShapeContact({
+        kind: "box", id: "box", material: "solid", transform: ORIGIN, halfExtents: point(unit, unit, unit),
+      });
+      const contact = readShapePairContact(box, box, ORIGIN, { ...ORIGIN, position: point(unit, 0, 0) });
+      close(contact.distance / unit, -1);
+      close(contact.pointA.x / unit, 1);
+      close(contact.pointB.x / unit, 0);
+      vector(scale(subtract(contact.pointB, contact.pointA), 1 / unit), point(-1, 0, 0));
+    }
+  });
+
+  it("reaches the separating plane on a hull larger than the initial expansion workspace", () => {
+    // A centrally symmetric prism's difference with itself is its double.
+    // The nearest faces of that double are two apothems from the origin.
+    for (const sides of [8, 128, 256]) {
+      const points: IAutoMovieVector3[] = [];
+      for (let i = 0; i < sides; ++i) {
+        const angle = 2 * Math.PI * i / sides;
+        for (const z of [2, -2]) points.push(point(Math.cos(angle), Math.sin(angle), z));
+      }
+      const prism = prepareShapeContact({
+        kind: "hull", id: "prism", material: "solid", transform: ORIGIN, points,
+      });
+      const contact = readShapePairContact(prism, prism, ORIGIN, ORIGIN);
+      close(contact.distance, -2 * Math.cos(Math.PI / sides));
+      vector(subtract(contact.pointB, contact.pointA), scale(contact.normal, contact.distance));
+    }
+  });
+
   it("keeps the capsule and slab witnesses on the actual surfaces", () => {
     const slab = prepareShapeContact({
       kind: "box",

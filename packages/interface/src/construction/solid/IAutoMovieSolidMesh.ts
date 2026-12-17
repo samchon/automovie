@@ -52,7 +52,10 @@ export namespace IAutoMovieSolidMesh {
     name: string;
 
     /** Read a point in the owner's native chart, returning world millimetres. */
-    point(a: number, b: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null>;
+    point(
+      a: number,
+      b: number,
+    ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null>;
   }
 
   /** Parallel indexed geometry buffers and their evaluating owners. */

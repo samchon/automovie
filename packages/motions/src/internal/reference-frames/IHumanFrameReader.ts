@@ -13,8 +13,12 @@ export interface IHumanFrameReader {
   pose: (t: number) => IAutoMovieRigidTransform;
 
   /** The frame or its located findings. */
-  at: (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  at: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
 
   /** The frame and its motion, or the findings from their observations. */
-  sample: (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
+  sample: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
 }

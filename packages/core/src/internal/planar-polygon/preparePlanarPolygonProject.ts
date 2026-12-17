@@ -17,13 +17,19 @@ export function preparePlanarPolygonProject(
   inside: (point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => boolean = preparePlanarPolygonInside(
     polygon,
   ),
-): (point: AutoMovieCorePhysicalPlanarPolygon.IPoint) => AutoMovieCorePhysicalPlanarPolygon.IPoint {
+): (
+  point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+) => AutoMovieCorePhysicalPlanarPolygon.IPoint {
   const boundary: (
     point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
   ) => AutoMovieCorePhysicalPlanarPolygonEdges.IBoundaryResult =
     prepareBoundary(polygon);
   if (polygon.length < 3)
-    return (point: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint => boundary(point).nearest;
-  return (point: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
+    return (
+      point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ): AutoMovieCorePhysicalPlanarPolygon.IPoint => boundary(point).nearest;
+  return (
+    point: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+  ): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
     inside(point) ? { ...point } : boundary(point).nearest;
 }

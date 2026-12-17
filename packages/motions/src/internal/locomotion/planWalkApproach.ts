@@ -40,7 +40,8 @@ export function planWalkApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, IAutoMovieMotionHumanActionPlan | null> {
   const target: IAutoMovieMotionTarget = context.params.target;
-  const tracking: NonNullable<IAutoMovieMotionHumanApproach.IParams["track"]> = context.params.track ?? false;
+  const tracking: NonNullable<IAutoMovieMotionHumanApproach.IParams["track"]> = context.params.track ??
+    false;
   if (tracking && target.kind !== "person")
     return humanValidationFailure(context, [{
       kind: "parameter",
@@ -78,7 +79,11 @@ export function planWalkApproach(
   const scanned: Map<number, IAutoMovieMotionHumanActionContext.IRoot> =
     new Map([[context.offset, began]]);
   let last: IAutoMovieMotionHumanActionContext.IRoot = began;
-  for (let ahead: number = WALK_APPROACH_REST_STEP; ahead <= WALK_APPROACH_HORIZON; ahead += WALK_APPROACH_REST_STEP) {
+  for (
+    let ahead: number = WALK_APPROACH_REST_STEP;
+    ahead <= WALK_APPROACH_HORIZON;
+    ahead += WALK_APPROACH_REST_STEP
+  ) {
     const t: number = context.offset + ahead;
     const next: IAutoMovieMotionHumanActionContext.IRoot = leader.root(t);
     if (

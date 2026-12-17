@@ -121,7 +121,9 @@ export function prepareWithin(
             place: number,
           ): IWithinContact[] =>
             e.pairs.some(
-              ([one, other]: IAutoMovieMotionHumanAuditExemptionPair): boolean =>
+              (
+                [one, other]: IAutoMovieMotionHumanAuditExemptionPair,
+              ): boolean =>
                 (one === a.bone && other === b.bone) ||
                 (one === b.bone && other === a.bone),
             )
@@ -185,9 +187,11 @@ export function prepareWithin(
       // Only a pair that survives both screens needs the neutral
       // contact depths and probe references. Bind each once.
       pair.forward ??= autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, i, j);
-      pair.backward ??= autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, j, i);
+      pair.backward ??=
+        autoMovieMotionHumanAuditTangleMarginPrepareOwn(m, j, i);
       solids ??= prepareHumanPartContacts(m);
-      pair.exact ??= autoMovieMotionHumanAuditTangleMarginPrepareExact(m, i, j, solids);
+      pair.exact ??=
+        autoMovieMotionHumanAuditTangleMarginPrepareExact(m, i, j, solids);
       const forward: IOwnResult = pair.forward(
         placed[i]!,
         targeted[j]!(placed[j]!),

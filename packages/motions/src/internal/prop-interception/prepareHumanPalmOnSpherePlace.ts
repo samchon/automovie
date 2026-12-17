@@ -37,7 +37,8 @@ export function prepareHumanPalmOnSpherePlace(
       AutoMovieCoreVector3.scale(facing, radius),
     );
     const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(facing, -1);
-    const turns: IHumanPalmOnSphereAxes = named ?? defaults(outward, at.forward);
+    const turns: IHumanPalmOnSphereAxes = named ??
+      defaults(outward, at.forward);
     const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       AutoMovieCoreQuaternion.prepareAxisAngle(turns.second)(second),
       AutoMovieCoreQuaternion.prepareAxisAngle(turns.first)(first),

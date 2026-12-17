@@ -5,5 +5,7 @@ import type {
 
 export interface IStrikeCorrection {
   at(t: number): IAutoMovieVector3;
-  add(curve: IAutoMovieMotionHumanPreparedCurve): IAutoMovieMotionHumanPreparedCurve;
+  add(
+    curve: IAutoMovieMotionHumanPreparedCurve,
+  ): IAutoMovieMotionHumanPreparedCurve;
 }

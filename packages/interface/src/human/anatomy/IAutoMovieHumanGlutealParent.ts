@@ -20,7 +20,10 @@ export namespace IAutoMovieHumanGlutealParent {
      */
     sources: readonly IParentSource[];
     /** Admitted source-native AP intervals, or the explicit unavailable premise. */
-    chord(y: number, z: number): IAutoMovieResult<IChord[], IAutoMovieGeometryError, null>;
+    chord(
+      y: number,
+      z: number,
+    ): IAutoMovieResult<IChord[], IAutoMovieGeometryError, null>;
   }
 
   /** One occupied AP interval at the queried world height/across position. */

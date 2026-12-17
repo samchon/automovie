@@ -161,7 +161,11 @@ export function humanLegCrotchFilletOf(
     ),
   );
   for (let k: number = 0; k <= HUMAN_LEG_CROTCH_FILLET_SLIT; k++) {
-    const f: number = (size + ((slit - 2 * size) * k) / HUMAN_LEG_CROTCH_FILLET_SLIT) / slit;
+    const f: number = (size +
+      ((slit -
+      2 * size) *
+      k) / HUMAN_LEG_CROTCH_FILLET_SLIT) /
+      slit;
     add(
       AutoMovieCoreCurveMath64.mix(rear, front, f),
       slitRate(f),

@@ -17,11 +17,17 @@ import type { IHumanMountRiderTaking } from "./prepareHumanMountRiderTaking-oper
 export function prepareHumanMountRiderTaking(
   body: IAutoMovieMotionHumanBody,
   elbowClearance: Partial<Record<AutoMovieHumanSide, number>> = {},
-): (posture: IAutoMovieMotionHumanPosture, ratio: number) => IHumanMountRiderTaking {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  ratio: number,
+) => IHumanMountRiderTaking {
   const left = prepareHumanMountRiderHeld(body, "left", elbowClearance.left);
   const right = prepareHumanMountRiderHeld(body, "right", elbowClearance.right);
   const free = prepareHumanMountRiderFreeHands(body, BOTH_HANDS);
-  return (posture: IAutoMovieMotionHumanPosture, ratio: number): IHumanMountRiderTaking => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    ratio: number,
+  ): IHumanMountRiderTaking => {
     // An acquiring hand starts from its free wrist, read once for this query.
     const wrists: readonly (IHumanMountRiderFree | undefined)[] | undefined =
       ratio < 1 ? free(posture) : undefined;

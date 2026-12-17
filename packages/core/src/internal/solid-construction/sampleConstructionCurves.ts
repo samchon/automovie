@@ -27,7 +27,9 @@ export function sampleConstructionCurves(
    */
   const steps: number = options?.steps ?? 8;
   const curves: IAutoMovieConstructionCurve[] = [];
-  function refuse(reason: string): IAutoMovieResult.IFailure<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<IAutoMovieConstructionCurve[], IAutoMovieGeometryError> {
     return { ...refuseGeometry("construction", reason), value: curves };
   }
 

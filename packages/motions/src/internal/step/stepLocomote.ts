@@ -22,7 +22,8 @@ export function stepLocomote<Instant extends string>(
   );
   if (!opening.success) return opening;
   const prepared = prepareLocomotion(context, props, opening.value);
-  if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+  if (!prepared.success && prepared.value === null)
+    return { ...prepared, value: null };
   const placed = prepared.value!.place(props);
   const warnings = [...(prepared.warnings ?? []), ...(placed.warnings ?? [])];
   const notes = warnings.length === 0 ? {} : { warnings };

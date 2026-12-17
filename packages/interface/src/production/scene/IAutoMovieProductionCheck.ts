@@ -1,9 +1,9 @@
 import type { IAutoMovieProductionCheckCapture } from "../capture/IAutoMovieProductionCheckCapture";
 import type { IAutoMovieProductionCheckCaptureFrames } from "../capture/IAutoMovieProductionCheckCaptureFrames";
 import type { IAutoMovieProductionCheckCaptureSecond } from "../capture/IAutoMovieProductionCheckCaptureSecond";
+import type { IAutoMovieProductionCheckReview } from "../capture/IAutoMovieProductionCheckReview";
 import type { IAutoMovieProductionCheckDelivery } from "../delivery/IAutoMovieProductionCheckDelivery";
 import type { IAutoMovieProductionCheckMeasurement } from "./IAutoMovieProductionCheckMeasurement";
-import type { IAutoMovieProductionCheckReview } from "../capture/IAutoMovieProductionCheckReview";
 import type { IAutoMovieProductionCheckValidation } from "./IAutoMovieProductionCheckValidation";
 
 /**

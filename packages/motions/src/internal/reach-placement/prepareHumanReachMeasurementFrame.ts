@@ -13,6 +13,8 @@ import {
 export function prepareHumanReachMeasurementFrame(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IAutoMovieMotionHumanReach.IMeasure, "time">,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasuredFrame, IAutoMovieMotionError, null> {
   return prepareMeasured(context, props)(props.target);
 }

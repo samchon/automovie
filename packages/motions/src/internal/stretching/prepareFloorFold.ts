@@ -8,27 +8,24 @@ import type {
   IAutoMovieMotionHumanFloorStretch,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
+import { prepareFold } from "./prepareFold";
 
 /** Fold a seated body over the named extended limb supports. */
 export function prepareFloorFold(
   context: IAutoMovieMotionHumanActionContext<
     IAutoMovieMotionHumanFloorStretch.IFold | IAutoMovieMotionHumanFloorStretch.IHurdler
   >,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const seatedEntry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["seated"],
@@ -163,43 +160,31 @@ export function prepareFloorFold(
     foldedJoints[`${side}LowerLeg`] = [0, 0, 0];
   }
   return withContactWarnings(
-    prepareHumanSupportedAction(
-      context,
-      phases,
-      AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts,
-        ends: "seated",
-        ...(bendLeg === undefined ? {} : { selfContacts: [bendLeg] }),
-        keys: [
-          { time: "start", posture: seated },
-          { time: "reached", posture: fold },
-          { time: "release", posture: fold },
-          { time: "end", posture: seated },
-        ],
-      }),
-      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base: base,
-          parts: [],
-          decisive: "reached",
-          interrupts: {
-            any: [
-              {
-                window: { start: "release", end: 1 },
-                kind: "inertialize",
-                entry: 0,
-                blend: AutoMovieMotionHumanCut.blend("smooth"),
-              },
+    prepareFold(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts,
+            ends: "seated",
+            ...(bendLeg === undefined ? {} : { selfContacts: [bendLeg] }),
+            keys: [
+              { time: "start", posture: seated },
+              { time: "reached", posture: fold },
+              { time: "release", posture: fold },
+              { time: "end", posture: seated },
             ],
           },
-        }),
-    ),
+        },
+      ],
+    }),
     { warnings },
   );
 
-  function floor(site: string): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+  function floor(
+    site: string,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "site", site } })(
         0,

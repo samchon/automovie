@@ -66,7 +66,8 @@ export function syncPersistentCollisionWorld(
     )
       return false;
     if (snap.visible) {
-      const excluded: boolean = readCollisionIntangible(obj) || opaque?.has(obj) === true;
+      const excluded: boolean = readCollisionIntangible(obj) ||
+        opaque?.has(obj) === true;
       if (excluded !== snap.excluded) return false;
       if (excluded) continue;
       const children: readonly THREE.Object3D[] = obj.children;
@@ -83,7 +84,8 @@ export function syncPersistentCollisionWorld(
     return (
       isMesh(blocker) &&
       !isMorphRegionMesh(blocker) &&
-      (isInstancedMesh(blocker) || readBoundCollisionCord(blocker) !== undefined)
+      (isInstancedMesh(blocker) ||
+        readBoundCollisionCord(blocker) !== undefined)
     );
   }
 

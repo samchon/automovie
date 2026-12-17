@@ -14,15 +14,23 @@ export interface IAutoMovieSoftCompliance {
   /**
    * Row and column neighbours: a cord's or a sheet's stretch, metres per
    * newton; not negative.
+   *
+   * @minimum 0
    */
   structural: number;
 
-  /** Diagonal neighbours: a sheet's shear, metres per newton; not negative. */
+  /**
+   * Diagonal neighbours: a sheet's shear, metres per newton; not negative.
+   *
+   * @minimum 0
+   */
   shear: number;
 
   /**
    * Second neighbours along a row or column: bending in distance form, metres
    * per newton; not negative. A sheet with `dihedral` does not project it.
+   *
+   * @minimum 0
    */
   bend: number;
 
@@ -38,6 +46,8 @@ export interface IAutoMovieSoftCompliance {
    * Bridson, Marino and Fedkiw 2003 ("Simulation of clothing with folds and
    * wrinkles", SCA 2003, section 4), projected with its own multiplier like
    * every compliant family. Absent or null keeps the distance bend.
+   *
+   * @minimum 0
    */
   dihedral?: number | null;
 }

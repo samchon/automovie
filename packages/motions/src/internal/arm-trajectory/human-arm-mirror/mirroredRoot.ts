@@ -7,7 +7,9 @@ import { turn as humanArmMirrorTurn } from "./turn";
  * A pose root's mirror image: its translation reflected and its rotation
  * turned, or no root for none.
  */
-export function mirroredRoot(root: IAutoMoviePose["root"]): IAutoMoviePose["root"] {
+export function mirroredRoot(
+  root: IAutoMoviePose["root"],
+): IAutoMoviePose["root"] {
   return root === null
     ? null
     : {

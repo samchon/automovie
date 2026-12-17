@@ -11,9 +11,9 @@ import { XpbdWorldRuntime } from "../../internal/xpbd-world/XpbdWorldRuntime";
 import { readXpbdWorldArm } from "../../internal/xpbd-world/readXpbdWorldArm";
 import { restoreXpbdWorldSnapshotBytes } from "../../internal/xpbd-world/restoreXpbdWorldSnapshotBytes";
 import { writeXpbdWorldSnapshotBytes } from "../../internal/xpbd-world/writeXpbdWorldSnapshotBytes";
+import type { AutoMovieCoreXpbdCollider } from "../collision/AutoMovieCoreXpbdCollider";
 import type { AutoMovieCoreXpbdArticulation } from "./AutoMovieCoreXpbdArticulation";
 import type { AutoMovieCoreXpbdBody } from "./AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdCollider } from "../collision/AutoMovieCoreXpbdCollider";
 import type { AutoMovieCoreXpbdJoint } from "./AutoMovieCoreXpbdJoint";
 
 /**
@@ -167,7 +167,9 @@ export class AutoMovieCoreXpbdWorld {
     filter?: AutoMovieCoreXpbdWorld.Filter,
     substeps?: number,
   ): (
-    predicted?: (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void,
+    predicted?: (
+      boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[],
+    ) => void,
   ) => void {
     return this.#runtime.prepareStep(filter, substeps);
   }

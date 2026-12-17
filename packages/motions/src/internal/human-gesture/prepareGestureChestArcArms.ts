@@ -71,7 +71,9 @@ export function prepareGestureChestArcArms(
   if (
     sides.length !== 2 ||
     moving.length !== 2 ||
-    (p.kind !== "clap" && p.kind !== "palmsTogether" && p.kind !== "rubHands") ||
+    (p.kind !== "clap" &&
+      p.kind !== "palmsTogether" &&
+      p.kind !== "rubHands") ||
     context.carrier !== undefined ||
     base.observe !== undefined ||
     layered ||
@@ -207,8 +209,10 @@ export function prepareGestureChestArcArms(
       fingerLeft(basePose, goals.leftDigits),
       goals.rightDigits,
     );
-    if (prevLeftArm !== undefined) seedPose = poseLeftArm(seedPose, prevLeftArm);
-    if (prevRightArm !== undefined) seedPose = poseRightArm(seedPose, prevRightArm);
+    if (prevLeftArm !== undefined)
+      seedPose = poseLeftArm(seedPose, prevLeftArm);
+    if (prevRightArm !== undefined)
+      seedPose = poseRightArm(seedPose, prevRightArm);
     const lFit = fitLeft(
       seedPose,
       goals.left,
@@ -490,7 +494,8 @@ export function prepareGestureChestArcArms(
       }
     }
     if (plainClear) return { left: plainLeft, right: plainRight };
-    carryArms ??= prepareHumanArmCarryTrajectoryArms(body, ["left", "right"], true);
+    carryArms ??=
+      prepareHumanArmCarryTrajectoryArms(body, ["left", "right"], true);
     const cleared = carryArms(
       { left: fromLeft, right: fromRight },
       anchor.pose,

@@ -25,6 +25,7 @@ import { listHumanCaptureCombinedActions } from "./listHumanCaptureCombinedActio
 import { listHumanCaptureExpressionActions } from "./listHumanCaptureExpressionActions";
 import { listHumanCaptureMouthActions } from "./listHumanCaptureMouthActions";
 import { listHumanCaptureTongueActions } from "./listHumanCaptureTongueActions";
+import { listHumanReportFrames } from "./listHumanReportFrames";
 import { prepareHumanCaptureCamera } from "./prepareHumanCaptureCamera";
 import { prepareHumanCaptureLimit } from "./prepareHumanCaptureLimit";
 import { prepareHumanCaptureRegion } from "./prepareHumanCaptureRegion";
@@ -42,16 +43,22 @@ import { prepareHumanCapturePhrase } from "./viseme/prepareHumanCapturePhrase";
  */
 export function buildHumanCaptureActionMatrix(
   input: IHumanVisemeScene,
-  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix",
+  kind: "tongue-matrix" | "mouth-matrix" | "combined-matrix" | "expression-matrix" | "report",
   centre: THREE.Vector3,
   size: number,
+  onPlaced?: () => void,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: IHumanVisemeScene = input;
   let fps: number = 1;
   let actions: IHumanCaptureAction[];
   let mouth: IHumanCaptureFraming | undefined;
   const shapes: Map<string, Array<(weight: number) => void>> = new Map();
-  if (kind === "combined-matrix") {
+  let plan: IHumanCaptureActionPlan | undefined;
+  if (kind === "report") {
+    plan = listHumanReportFrames(prepared.skeleton);
+    actions =
+      plan.frames.map((frame: IHumanCaptureActionFrame) => frame.action);
+  } else if (kind === "combined-matrix") {
     const phrase: IHumanCapturePhrase = prepareHumanCapturePhrase(input.person);
     fps = phrase.fps;
     actions = listHumanCaptureCombinedActions(prepared, phrase);
@@ -73,7 +80,8 @@ export function buildHumanCaptureActionMatrix(
           if ((target.driver ?? null) === null &&
               !AutoMovieCoreArkitChannels.has(target.name as AutoMovieArkitChannel))
             extra.add(target.name);
-    actions = listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);
+    actions =
+      listHumanCaptureExpressionActions(prepared.skeleton.id, [...extra]);
     for (const action of actions)
       if (action.target !== undefined) shapes.set(action.target, []);
     if (shapes.size !== 0)
@@ -81,7 +89,8 @@ export function buildHumanCaptureActionMatrix(
         if (!(object instanceof THREE.Mesh)) return;
         const mesh: THREE.Mesh = object;
         const weights: number[] | undefined = mesh.morphTargetInfluences;
-        if (mesh.morphTargetDictionary === undefined || weights === undefined) return;
+        if (mesh.morphTargetDictionary === undefined || weights === undefined)
+          return;
         for (const [name, write] of shapes) {
           const index: number | undefined = mesh.morphTargetDictionary[name];
           if (index !== undefined)
@@ -91,10 +100,9 @@ export function buildHumanCaptureActionMatrix(
         }
       });
   }
-  const { frames, sweep }: IHumanCaptureActionPlan = listHumanCaptureActionFrames(
-    actions,
-    kind,
-  );
+  const { frames, sweep }: IHumanCaptureActionPlan = kind === "report"
+    ? plan!
+    : listHumanCaptureActionFrames(actions, kind);
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = prepareHumanCaptureSamples(
     prepared,
     actions,
@@ -125,7 +133,10 @@ export function buildHumanCaptureActionMatrix(
     height: input.raster,
     durationSeconds: frames.length / fps,
     instants: frames.map(
-      ({ action, focus, view }: IHumanCaptureActionFrame, index: number): IAutoMovieCaptureInstant => ({
+      (
+        { action, focus, view }: IHumanCaptureActionFrame,
+        index: number,
+      ): IAutoMovieCaptureInstant => ({
         seconds: index / fps,
         label: `${action.name} | ${typeof focus === "string" ? focus : focus.name} | ${view.name}`,
       }),
@@ -140,11 +151,13 @@ export function buildHumanCaptureActionMatrix(
         // the previous override before the player writes this expression.
         if (placed?.target !== undefined)
           for (const write of shapes.get(placed.target)!) write(0);
+        placed = undefined;
         AutoMovieRenderSceneMotion.applyExpression(instance.model, sample.expression, action.visemes);
         if (action.target !== undefined)
           for (const write of shapes.get(action.target)!) write(1);
         instance.applyPose(sample.pose);
         root.updateMatrixWorld(true);
+        onPlaced?.();
         placed = action;
       }
       let range: number;

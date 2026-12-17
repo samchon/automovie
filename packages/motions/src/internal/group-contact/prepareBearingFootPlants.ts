@@ -33,7 +33,9 @@ export function prepareBearingFootPlants(
     : (side, t, pose, posture): IAutoMovieHumanLimbGoal | undefined =>
         (side === "left" ? left : right)?.(t, pose, posture);
 
-  function prepareFoot(side: AutoMovieHumanSide): ReadBearingFootPlant | undefined {
+  function prepareFoot(
+    side: AutoMovieHumanSide,
+  ): ReadBearingFootPlant | undefined {
     const foot = `${side}Foot` as const;
     const lower = `${side}LowerLeg` as const;
     const toes = `${side}Toes` as const;
@@ -43,7 +45,9 @@ export function prepareBearingFootPlants(
           contact.part === foot &&
           (contact.kind === "plant" || contact.kind === "pivot"),
       )
-      .map((contact: IAutoMovieMotionHumanPreparedContact): IBearingFootPlantWindow => {
+      .map((
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): IBearingFootPlantWindow => {
         const { socket }: IAutoMovieMotionHumanPreparedContact = contact;
         const name: IAutoMovieMotionHumanFoot.Socket | undefined =
           typeof socket === "string"

@@ -20,7 +20,10 @@ import type { ILieOnSurfaceFitsBody } from "./ILieOnSurfaceFitsBody";
 export function prepareLieOnSurfaceFits(
   body: ILieOnSurfaceFitsBody,
   margin: number,
-): (surface: Pick<IAutoMovieAffordance, "depth" | "width">, filmTime?: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  surface: Pick<IAutoMovieAffordance, "depth" | "width">,
+  filmTime?: number,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const tall: number = body.measure.stature + margin;
   const broad: number =
     AutoMovieCoreVector3.distance(
@@ -29,7 +32,10 @@ export function prepareLieOnSurfaceFits(
     ) +
     2 * body.measure.upperArmRadius +
     2 * margin;
-  return (surface, filmTime): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    surface,
+    filmTime,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const length: number = surface.depth ?? 0;
     const width: number = surface.width ?? 0;
     if (length < tall)

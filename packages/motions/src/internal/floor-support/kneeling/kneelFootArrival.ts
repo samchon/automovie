@@ -9,7 +9,10 @@ import { isKneelFootStill } from "./isKneelFootStill";
  * Parameter to: The foot's exit key.
  * Returns: The share.
  */
-export function kneelFootArrival(from: IKneelFootKey, to: IKneelFootKey): number {
+export function kneelFootArrival(
+  from: IKneelFootKey,
+  to: IKneelFootKey,
+): number {
   return !isKneelFootStill(from, to) && to.pitch < 0
     ? KNEEL_TOE_STRIKE_SHARE
     : 1;

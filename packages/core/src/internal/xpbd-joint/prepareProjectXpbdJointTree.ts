@@ -59,23 +59,34 @@ export function prepareProjectXpbdJointTree(
 ): (acceleration: number) => void {
   const order: IProjectXpbdJointTreeVisit[] = visitProjectXpbdJointTree(top);
   const prepareRows = order.map(prepareRowsOf);
-  const prepareStep: () => (rows: readonly IProjectXpbdJointTreeJointRows[]) => IProjectXpbdJointTreeStep | null =
+  const prepareStep: () => (
+    rows: readonly IProjectXpbdJointTreeJointRows[],
+  ) => IProjectXpbdJointTreeStep | null =
     prepareProjectXpbdJointTreeSolve(top, order);
   return (acceleration): void => {
     const rowsOf: (() => IProjectXpbdJointTreeJointRows)[] = prepareRows.map(
       (prepare) => prepare(),
     );
-    const solve: (rows: readonly IProjectXpbdJointTreeJointRows[]) => IProjectXpbdJointTreeStep | null =
+    const solve: (
+      rows: readonly IProjectXpbdJointTreeJointRows[],
+    ) => IProjectXpbdJointTreeStep | null =
       prepareStep();
-    for (let iteration: number = 0; iteration < PROJECT_XPBD_JOINT_TREE_ITERATIONS; ++iteration) {
+    for (
+      let iteration: number = 0;
+      iteration < PROJECT_XPBD_JOINT_TREE_ITERATIONS;
+      ++iteration
+    ) {
       const step: IProjectXpbdJointTreeStep | null = solve(
         rowsOf.map(
-          (read: () => IProjectXpbdJointTreeJointRows): IProjectXpbdJointTreeJointRows =>
+          (
+            read: () => IProjectXpbdJointTreeJointRows,
+          ): IProjectXpbdJointTreeJointRows =>
             read(),
         ),
       );
       if (step === null) return;
-      if (step.decrement / acceleration < PROJECT_XPBD_JOINT_TREE_TOLERANCE) return;
+      if (step.decrement / acceleration < PROJECT_XPBD_JOINT_TREE_TOLERANCE)
+        return;
       step.apply();
     }
   };

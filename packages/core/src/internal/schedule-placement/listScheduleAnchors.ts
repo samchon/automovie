@@ -9,7 +9,9 @@ import type {
  * @param walk The walk.
  * @returns The anchors and the tracks.
  */
-export function listScheduleAnchors(walk: IAutoMovieScheduleWalk.IWalk): string[] {
+export function listScheduleAnchors(
+  walk: IAutoMovieScheduleWalk.IWalk,
+): string[] {
   return [
     ...walk.anchored.map(
       (entry: IAutoMovieScheduleEntry): string => entry.intent.anchor!,

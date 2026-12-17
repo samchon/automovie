@@ -39,7 +39,8 @@ export function prepareHumanBeneathLimbTrack(
       if (sample.success) fitted.push(sample.value);
       else errors.push(...sample.errors);
     }
-    if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+    if (errors.length !== 0)
+      return { success: false, value: null, errors, warnings };
     return withContactWarnings(
       prepareHumanLimbTrackResult({
         start: props.start,

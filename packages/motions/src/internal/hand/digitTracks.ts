@@ -85,6 +85,6 @@ export function digitTracks(
             };
           },
         ),
-      }),
+      }, "generatedStops"),
   );
 }

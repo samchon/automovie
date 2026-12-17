@@ -79,7 +79,9 @@ export function humanConicLoftPartReflect(
   function flip(v: readonly number[]): AutoMovieVector3Tuple {
     return [v[0]!, v[1]!, -v[2]!];
   }
-  function frame(source: IAutoMovieLoftSectionFrame): IAutoMovieLoftSectionFrame {
+  function frame(
+    source: IAutoMovieLoftSectionFrame,
+  ): IAutoMovieLoftSectionFrame {
     return {
       origin: flip(source.origin),
       u: flip(source.u),

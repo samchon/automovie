@@ -55,7 +55,8 @@ export function stationsQuadrupedSkin(
       previous ??
       (before === undefined ? undefined : { ...next!, joint: before });
     const right: IQuadrupedSkinBar | undefined =
-      next ?? (after === undefined ? undefined : { ...previous!, joint: after });
+      next ??
+        (after === undefined ? undefined : { ...previous!, joint: after });
     if (left === undefined || right === undefined) {
       const own: IQuadrupedSkinBar = (left ?? right)!;
       result.push({

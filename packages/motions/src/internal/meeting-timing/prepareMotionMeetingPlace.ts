@@ -37,7 +37,9 @@ export function prepareMotionMeetingPlace(
   meeting: IAutoMovieMotionMeeting,
   contact: string,
 ): IAutoMovieResult<
-  (posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">) => IAutoMovieMotionHumanTarget.IPlace,
+  (
+    posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
+  ) => IAutoMovieMotionHumanTarget.IPlace,
   IAutoMovieMotionError,
   null
 > {

@@ -3,14 +3,15 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type {
   IAutoMovieMotionHumanFootPivotOffset,
 } from "./IAutoMovieMotionHumanFootPivotOffset";
 import type {
   IAutoMovieMotionHumanFootPivotSocket,
 } from "./IAutoMovieMotionHumanFootPivotSocket";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 
 /**
  * A foot on the floor as a rigid rocker: where its ankle and its sole points are
@@ -69,11 +70,15 @@ export namespace IAutoMovieMotionHumanFoot {
   /**
    * A foot planted on a surface frame over a window, bearing on a point.
    *
+   * Use `fall: 0` to keep contact through the last sample. A foot already
+   * bearing on the live site at entry turns about that point during the
+   * opening ramp. A displaced foot approaches the site over the same ramp.
+   *
    * @template Instant The instants the phases name.
    */
   export interface IPlant<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > extends Pick<IAutoMovieMotionPhases.IInfluence<Instant>, "fall"> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The foot. */
@@ -270,7 +275,11 @@ export namespace IAutoMovieMotionHumanFoot {
      */
     count: number;
 
-    /** Peak heel rocker in positive degrees about the ball of the foot. */
+    /**
+     * Peak heel rocker in positive degrees about the ball of the foot.
+     *
+     * @exclusiveMinimum 0
+     */
     angle: number;
   }
 

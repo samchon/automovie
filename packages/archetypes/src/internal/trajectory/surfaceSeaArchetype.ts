@@ -8,7 +8,10 @@ import type { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
  * position is the elevation above still water, the still water at world height
  * 0.
  */
-export function surfaceSeaArchetype(sea: AutoMovieArchetypeSea.ISea, t: number): IAutoMovieMotionGround {
+export function surfaceSeaArchetype(
+  sea: AutoMovieArchetypeSea.ISea,
+  t: number,
+): IAutoMovieMotionGround {
   return {
     height: (x: number, z: number): number => sea.elevation(x, z, t),
   };

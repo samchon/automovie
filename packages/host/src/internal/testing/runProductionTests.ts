@@ -3,8 +3,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
-import { importProductionModule } from "../production/imports/importProductionModule";
 import type { AutoMovieHostTest } from "../../testing/AutoMovieHostTest";
+import { importProductionModule } from "../production/imports/importProductionModule";
 
 export async function runProductionTests(
   root: string,

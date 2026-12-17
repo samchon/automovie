@@ -36,9 +36,14 @@ import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap
 export function prepareQuadrupedFootingClearance(
   scene: AutoMovieArchetypeQuadrupedFooting.IScene,
   source: IQuadrupedFootingSource,
-): (model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">, placement: IAutoMovieTransform) => number {
+): (
+  model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">,
+  placement: IAutoMovieTransform,
+) => number {
   const planes: readonly IQuadrupedFootingFramedPlane[] = scene.planes.map(
-    (plane: AutoMovieArchetypeQuadrupedFooting.IPlane): IQuadrupedFootingFramedPlane => ({
+    (
+      plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
+    ): IQuadrupedFootingFramedPlane => ({
       plane,
       ...frameQuadrupedFootingPlane(plane),
     }),
@@ -51,7 +56,10 @@ export function prepareQuadrupedFootingClearance(
     source.parts,
     display,
   );
-  return (model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">, placement: IAutoMovieTransform): number => {
+  return (
+    model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">,
+    placement: IAutoMovieTransform,
+  ): number => {
     let lift: number = 0;
     for (const [index, part] of model.parts.entries()) {
       if (part.transform === null)
@@ -60,7 +68,8 @@ export function prepareQuadrupedFootingClearance(
         );
       if (
         displayQuadrupedFootingPart(part, model.convexCells, display?.ribcage) ||
-        (part.geometry.type === "primitive" && part.geometry.shape.type === "plane")
+        (part.geometry.type === "primitive" &&
+          part.geometry.shape.type === "plane")
       )
         continue;
       const floor: QuadrupedRestFloorPartFloor = floors[index]!;

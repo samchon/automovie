@@ -1,0 +1,59 @@
+import type { IAutoMovieDeliveryCrop } from "@automovie/interface";
+
+import type { IGltfAnimation } from "./IGltfAnimation";
+import type { IGltfBuffer } from "./IGltfBuffer";
+import type { IGltfCamera } from "./IGltfCamera";
+import type { IGltfImage } from "./IGltfImage";
+import type { IGltfLight } from "./IGltfLight";
+import type { IGltfMaterial } from "./IGltfMaterial";
+import type { IGltfNode } from "./IGltfNode";
+import type { IGltfPrimitive } from "./IGltfPrimitive";
+import type { IGltfSampler } from "./IGltfSampler";
+import type { IGltfSkin } from "./IGltfSkin";
+
+/** Prepared glTF data in destination order with private, pinned source arrays. */
+export interface IGltfAsset {
+  /** Attribute, index and image ranges. */
+  readonly buffer: IGltfBuffer;
+
+  /** Ordered scene roots. */
+  readonly roots: number[];
+
+  /** Local transforms and mesh references. */
+  readonly nodes: IGltfNode[];
+
+  /** Primitives grouped by mesh. */
+  readonly meshes: IGltfPrimitive[][];
+
+  /** One skin per bound mesh instance, each referencing its own joint nodes. */
+  readonly skins: IGltfSkin[];
+  /** Named animations targeting the shared node and mesh hierarchy. */
+  readonly animations: IGltfAnimation[];
+
+  /** Materials indexed by primitive. */
+  readonly materials: IGltfMaterial[];
+
+  /** Image payloads indexed by texture. */
+  readonly images: IGltfImage[];
+
+  /** Image and sampler pairs independent of UV mapping. */
+  readonly textures: Record<"source" | "sampler", number>[];
+
+  /** Unique wrap and filtering combinations. */
+  readonly samplers: IGltfSampler[];
+
+  /** Extensions needed to consume the exported appearance. */
+  readonly required: Set<string>;
+
+  /** Selected staged camera in source identity space. */
+  activeCamera?: string;
+
+  /** Validated nontrivial display crop shared by the active camera and shot. */
+  crop?: IAutoMovieDeliveryCrop;
+
+  /** Cameras in source order. */
+  readonly cameras: IGltfCamera[];
+
+  /** Punctual lights in source order. */
+  readonly lights: IGltfLight[];
+}

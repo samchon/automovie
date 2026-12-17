@@ -3,13 +3,12 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanBearing,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileCprChestResponse } from "./compileCprChestResponse";
 
 /**
  * Read the live pressing frame over the casualty's chest response window.
@@ -25,28 +24,21 @@ export function prepareHumanCprChestResponse(
       phases: [{ name: "compressionWindow", length: seconds, fixed: true }],
     });
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const base: ReturnType<typeof AutoMovieMotionHumanBase.lie> = AutoMovieMotionHumanBase.lie(
-    context,
-    { phases },
-  );
-  if (!base.success) return withContactWarnings(base, clock);
-  const response: ReturnType<typeof AutoMovieMotionHumanBearing.compress> = AutoMovieMotionHumanBearing.compress(
-    context,
-    {
-      phases,
-      site: { type: "site", site: "sternum" },
-      by,
-      depth,
-      start: "compressionWindow",
-      end: "end",
-    },
-  );
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [response],
+    compileCprChestResponse(context, {
+      clocks: [clock.value],
+      operands: [
+        {
+          type: "bearingCompress",
+          props: {
+            site: { type: "site", site: "sternum" },
+            by,
+            depth,
+            start: "compressionWindow",
+            end: "end",
+          },
+        },
+      ],
     }),
     clock,
   );

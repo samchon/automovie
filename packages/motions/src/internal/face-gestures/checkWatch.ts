@@ -2,56 +2,41 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { handToFace } from "../held-prop/handToFace";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { compileFaceGesture } from "./compileFaceGesture";
+import { projectFaceTask } from "./projectFaceTask";
 
-/** Read the left wrist at `atWatch` and bring it back after the hold. */
+/**
+ * Read the left wrist at `atWatch` and bring it back after the hold.
+ * The task admits the free left hand before it plans the glance.
+ */
 export function checkWatch(
   context: IAutoMovieMotionHumanActionContext,
-): ReturnType<typeof prepareHumanAuthoringResult> {
-  const hand = admitHumanEntryFreeHand(context, { side: "left", axis: "hand" });
-  if (!hand.success) return hand;
+): ReturnType<typeof compileFaceGesture> {
   const task = handToFace.plan({
-      ...context,
-      params: {
-        hand: "left",
-        kind: {
-          type: "row",
-          row: {
-            region: null,
-            effector: {
-              surface: "wrist",
-              shape: "relaxed",
-              // The watch face lies on the back of the wrist.
-              facing: "-palm",
-              along: "fingers",
-            },
-            kind: "hold",
-            count: 1,
-            hold: 1.5,
-            tangent: "across",
-            head: 20,
-            at: "atWatch",
+    ...context,
+    params: {
+      hand: "left",
+      kind: {
+        type: "row",
+        row: {
+          region: null,
+          effector: {
+            surface: "wrist",
+            shape: "relaxed",
+            // The watch face lies on the back of the wrist.
+            facing: "-palm",
+            along: "fingers",
           },
+          kind: "hold",
+          count: 1,
+          hold: 1.5,
+          tangent: "across",
+          head: 20,
+          at: "atWatch",
         },
       },
-    });
-  const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-    task,
-    context,
-  );
-  if (placed.value === null) return noHumanMotionValue(placed);
-  const motion: typeof placed.value = placed.value;
-  return prepareHumanAuthoringResult(context, {
-    phases: { end: motion.end, events: () => [] },
-    base: { ...placed, value: prepareHumanPlan(motion) },
-    parts: [],
-    decisive: "atWatch",
-    interrupts: handToFace.interrupts,
-    overlay: handToFace.overlay,
+    },
   });
+  return compileFaceGesture(context, task, { project: projectFaceTask });
 }

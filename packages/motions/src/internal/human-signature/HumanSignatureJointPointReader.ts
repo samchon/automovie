@@ -6,4 +6,6 @@ import type {
 /**
  * A joint centre on the bones of a moment, world metres.
  */
-export type HumanSignatureJointPointReader = (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
+export type HumanSignatureJointPointReader = (
+  bones: IAutoMovieResolvedBones,
+) => IAutoMovieVector3;

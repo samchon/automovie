@@ -7,12 +7,10 @@ import type { IImplicitInBetweenWaveRequest } from "./IImplicitInBetweenWaveRequ
  * in lockstep waves, producing results bit-identical to baking each spec
  * independently.
  *
- * Wave 0 requests every spec's endpoints plus (when `limit > 2`) its midpoint
- * and first two quarter angles in one batch (`5 * specs.length` items). Each
- * subsequent wave pops the worst interval of every unconverged spec and
- * submits all four child quarter angles across all active specs together,
- * keeping worker pools saturated while reducing each spec's state in exact
- * spec and interval order.
+ * The first wave requests each spec's endpoints and, when `limit > 2`, its
+ * midpoint and two quarter angles. Later waves split the worst interval of
+ * each unconverged spec and request its four child quarter angles. Return
+ * samples in request order to preserve the spec and interval order.
  */
 export function bakeImplicitInBetweensBatch(
   specs: readonly IImplicitInBetweenSpec[],

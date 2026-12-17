@@ -30,7 +30,10 @@ import { turnsQuadrupedForeFlexion } from "./turnsQuadrupedForeFlexion";
  */
 export function solveQuadrupedForeAttachment(
   input: IQuadrupedForeAttachment,
-  solve: (shoulder: IAutoMovieVector3) => readonly IAutoMovieVector3[] | undefined,
+  solve: (
+    shoulder: IAutoMovieVector3,
+    turn: number,
+  ) => readonly IAutoMovieVector3[] | undefined,
 ): IQuadrupedForeSolution | undefined {
   const { joint, target, height, reach, margin, upper, flexion } = input;
   const lateral: number = target.x - joint.glenoid.x;
@@ -57,7 +60,10 @@ export function solveQuadrupedForeAttachment(
   const toY: number = target.y - joint.pivot.y - height;
   const toZ: number = target.z - joint.pivot.z;
   const candidates: number[] = [0, -bound, bound];
-  for (const distance of [reach.minimum, reach.minimum + margin, reach.maximum - margin, reach.maximum])
+  for (
+    const distance of
+    [reach.minimum, reach.minimum + margin, reach.maximum - margin, reach.maximum]
+  )
     if (Math.abs(lateral) <= distance)
       crossings(fromY, fromZ, legQuadrupedScapula(distance, lateral));
   const limits: readonly number[] = inset === 0
@@ -75,12 +81,15 @@ export function solveQuadrupedForeAttachment(
         lower,
       );
     }
-  const sides: readonly number[][] = [-1, 1].map((direction: number): number[] =>
+  const sides: readonly number[][] = [-1, 1].map((
+    direction: number,
+  ): number[] =>
     candidates
       .filter((turn: number): boolean => turn * direction >= 0)
       .sort((a: number, b: number): number => direction * (a - b)),
   );
-  return search(inset) ?? (inset > 0 ? (at(nominal, 0) ?? search(0)) : undefined);
+  return search(inset) ??
+    (inset > 0 ? (at(nominal, 0) ?? search(0)) : undefined);
 
   /** Read both turn directions within one permitted angular interval. */
   function search(padding: number): IQuadrupedForeSolution | undefined {
@@ -134,12 +143,18 @@ export function solveQuadrupedForeAttachment(
   }
 
   /** Validate the actual branch's humerus relative to its rotated parent. */
-  function at(turn: number, padding: number): IQuadrupedForeSolution | undefined {
+  function at(
+    turn: number,
+    padding: number,
+  ): IQuadrupedForeSolution | undefined {
     const shoulder: IAutoMovieVector3 = glenoidQuadrupedScapula(joint, turn);
-    const points: readonly IAutoMovieVector3[] | undefined = solve({
-      ...shoulder,
-      y: shoulder.y + height,
-    });
+    const points: readonly IAutoMovieVector3[] | undefined = solve(
+      {
+        ...shoulder,
+        y: shoulder.y + height,
+      },
+      turn,
+    );
     if (points === undefined) return undefined;
     const y: number = points[1]!.y - points[0]!.y;
     const z: number = points[1]!.z - points[0]!.z;

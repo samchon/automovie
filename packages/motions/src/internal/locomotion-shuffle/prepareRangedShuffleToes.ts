@@ -30,7 +30,8 @@ export function prepareRangedShuffleToes(
   const bone: "leftToes" | "rightToes" = risen.limb === "leftLeg"
     ? "leftToes"
     : "rightToes";
-  const [flexion, abduction, twist] = context.entry.posture.joints[bone] ?? ZERO_TUPLE;
+  const [flexion, abduction, twist] = context.entry.posture.joints[bone] ??
+    ZERO_TUPLE;
   const angled: ReturnType<typeof prepareReadPreparedRotation> = prepareReadPreparedRotation(
     risen.rotation,
   );

@@ -62,7 +62,8 @@ export function solveHumanPerformanceSoft(
     : Math.min(state.end, count * dt);
   const boundary: ReturnType<typeof prepareHumanPerformanceSoftRims> =
     prepareHumanPerformanceSoftRims(seed);
-  const rims: ReadonlyMap<string, readonly number[]> | undefined = boundary.value ?? undefined;
+  const rims: ReadonlyMap<string, readonly number[]> | undefined = boundary.value ??
+    undefined;
 
   // Sort grip closures in ascending film time (preserving authored order on
   // ties) so each closure binds against the already-integrated prefix without

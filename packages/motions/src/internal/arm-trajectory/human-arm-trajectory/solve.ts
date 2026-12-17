@@ -24,7 +24,7 @@ import type { ISolved as IHumanArmTrajectorySolved } from "./ISolved";
  *   stations between them when a lay is absent.
  * @param trajectory A laid route with its prepared geometry, pace and
  *   evaluation. When absent, fit the constrained stations and lay the route.
- * @param warm An earlier solution of this action on this span's seconds
+ * @param warm Read an earlier solution on this span's seconds when needed
  *   (`ISolved.state`, retimed by the caller where the span changed): tried
  *   as a proposal for missing constrained poses and as a route where the
  *   current model admits it.
@@ -42,7 +42,7 @@ export function solve(
   read: (times: readonly number[]) => IHumanArmTrajectoryProblem,
   times: readonly number[],
   trajectory?: IAdmittedHumanArmTrajectory,
-  warm?: IAutoMovieMotionHumanArmTrajectory.IState,
+  warm?: () => IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean = false,
   told: IHumanArmTrajectoryMirrorTold = { flip: false },
 ): IAutoMovieResult<IHumanArmTrajectorySolved, IAutoMovieMotionError, null> {

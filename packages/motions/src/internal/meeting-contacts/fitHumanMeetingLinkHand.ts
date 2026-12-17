@@ -26,6 +26,7 @@ import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimb
 import { HUMAN_MEETING_LINK_COMMAND } from "./HUMAN_MEETING_LINK_COMMAND";
 import type { IHumanMeetingLinkHand } from "./IHumanMeetingLinkHand";
 import type { IHumanMeetingLinkKey } from "./IHumanMeetingLinkKey";
+import { refineMeetingLinkHand } from "./refineMeetingLinkHand";
 
 /** Fit and verify the wrist at the boundaries and authored interior keys. */
 export function fitHumanMeetingLinkHand(
@@ -37,6 +38,9 @@ export function fitHumanMeetingLinkHand(
   reach: number,
   touch: number,
   end: number,
+  sample?: (
+    time: number,
+  ) => Pick<IHumanMeetingLinkKey, "time" | "posture" | "frames"> | undefined,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const { side }: IHumanMeetingLinkHand["effector"] = hand.effector;
   const upper: number = AutoMovieCoreBoneIndex[`${side}UpperArm`];
@@ -96,7 +100,7 @@ export function fitHumanMeetingLinkHand(
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const maxRecenter: number = 16;
   const priorGaps: number[] = [];
-  for (let attempt: number = 0; ; ++attempt) {
+  for (let attempt: number = 0;; ++attempt) {
     const prepared: IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> =
       prepareHumanLimbTrackResult({
         start: first.time,
@@ -105,12 +109,15 @@ export function fitHumanMeetingLinkHand(
         limb: `${side}Arm`,
         input: hand.input,
         keys: fitted,
+        ...(sample === undefined ? {} : { pivot: hand.local }),
         command: HUMAN_MEETING_LINK_COMMAND,
         ...(context.work === undefined ? {} : { work: context.work }),
       });
     if (!prepared.success) return {
       ...prepared,
-      errors: prepared.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+      errors: prepared.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError =>
         error.kind === "reach" ? { ...error, axis: hand.axis, source: error } : error),
     };
     const track: IAutoMovieMotionHumanPreparedLimb = prepared.value;
@@ -156,7 +163,10 @@ export function fitHumanMeetingLinkHand(
         );
         const target: IAutoMovieVector3 =
           AutoMovieCoreRigidTransform.preparePoint(frame)(admittedPoint);
-        if (AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <= reach) {
+        if (
+          AutoMovieCoreVector3.distance(baseBones[upper]!.worldPosition, target) <=
+          reach
+        ) {
           priorGaps[index] = gap;
           const priorKey: IHumanLimbKey = fitted[index]!;
           fitted[index] = {
@@ -171,7 +181,24 @@ export function fitHumanMeetingLinkHand(
         }
       }
     }
-    if (worst === undefined) return prepared;
+    if (worst === undefined) {
+      if (sample === undefined) return prepared;
+      return withContactWarnings(
+        refineMeetingLinkHand(
+          context,
+          hand,
+          site,
+          assemble,
+          track,
+          keys,
+          sample,
+          reach,
+          touch,
+          maxRecenter,
+        ),
+        prepared,
+      );
+    }
     if (!recentered)
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",

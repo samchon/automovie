@@ -1,22 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1Divide } from "../f1/AutoMovieHumanF1Divide";
+import type { IHumanDivide } from "./IHumanDivide";
 import type { IHumanDivideReachParams } from "./IHumanDivideReachParams";
 import { createHumanDivideSurfaces } from "./createHumanDivideSurfaces";
+import { humanDivideOutside } from "./humanDivideOutside";
 
-function createSyntheticDivideInput(): AutoMovieHumanF1Divide.IInput {
+function createSyntheticDivideInput(): IHumanDivide.IInput {
   function stubPort(
     part: string,
-    centre: AutoMovieHumanF1Divide.V,
-    end: AutoMovieHumanF1Divide.V,
-  ): AutoMovieHumanF1Divide.ILandmarked {
+    centre: IHumanDivide.V,
+    end: IHumanDivide.V,
+  ): IHumanDivide.ILandmarked {
     return {
       part,
       centre,
       reach: 25,
       path: [centre, end],
       tube: 12,
-      side: (p: AutoMovieHumanF1Divide.V): number => p[0] - centre[0],
+      side: (p: IHumanDivide.V): number => p[0] - centre[0],
     };
   }
   return {
@@ -60,13 +61,13 @@ describe("createHumanDivideSurfaces", () => {
       hipMm: 185,
       crotchMm: 115,
     };
-    const surfaces: AutoMovieHumanF1Divide.ISurface[] =
+    const surfaces: IHumanDivide.ISurface[] =
       createHumanDivideSurfaces(createSyntheticDivideInput(), reaches);
-    const byName: Map<string, AutoMovieHumanF1Divide.ISurface> = new Map(
+    const byName: Map<string, IHumanDivide.ISurface> = new Map(
       surfaces.map(
         (
-          s: AutoMovieHumanF1Divide.ISurface,
-        ): [string, AutoMovieHumanF1Divide.ISurface] => [s.name, s],
+          s: IHumanDivide.ISurface,
+        ): [string, IHumanDivide.ISurface] => [s.name, s],
       ),
     );
 
@@ -79,33 +80,50 @@ describe("createHumanDivideSurfaces", () => {
     expect(byName.get("crotch")?.reach).toBe(115);
 
     // Hip plane is horizontal at y = (900 + 800) / 2 = 850 with downward normal [0, -1, 0].
-    const hip: AutoMovieHumanF1Divide.ISurface = byName.get("hip")!;
+    const hip: IHumanDivide.ISurface = byName.get("hip")!;
     expect(hip.side([0, 850, 100])).toBeCloseTo(0, 12);
     expect(hip.side([0, 800, 100])).toBeCloseTo(50, 12);
     expect(hip.side([0, 900, 100])).toBeCloseTo(-50, 12);
 
     // Crotch plane is the midsagittal plane z = 0 pointing toward +z.
-    const crotch: AutoMovieHumanF1Divide.ISurface = byName.get("crotch")!;
+    const crotch: IHumanDivide.ISurface = byName.get("crotch")!;
     expect(crotch.side([0, 800, 0])).toBeCloseTo(0, 12);
     expect(crotch.side([0, 800, 15])).toBeCloseTo(15, 12);
     expect(crotch.side([0, 800, -15])).toBeCloseTo(-15, 12);
 
     // Web plane between adjacent fingers points strictly from finger.a toward finger.b.
-    const web: AutoMovieHumanF1Divide.ISurface = byName.get(
+    const web: IHumanDivide.ISurface = byName.get(
       "web.finger.a.finger.b",
     )!;
     expect(web.side([10, 780, 190])).toBeLessThan(0);
     expect(web.side([10, 780, 205])).toBeGreaterThan(0);
 
     // Landmarked armscye accepts points inside its ray-extended tube past the path end.
-    const armscye: AutoMovieHumanF1Divide.ISurface = byName.get("armscye")!;
+    const armscye: IHumanDivide.ISurface = byName.get("armscye")!;
     expect(armscye.within?.([0, 950, 180])).toBe(true);
     expect(armscye.within?.([0, 950, 230])).toBe(false);
   });
 
+  it("assigns opposite signs inside a cut and gives the near side sole ownership beyond it", () => {
+    const [cut]: IHumanDivide.ISurface[] = createHumanDivideSurfaces(
+      createSyntheticDivideInput(),
+      { rowMm: 50, webMm: 25, hipMm: 150, crotchMm: 100 },
+    );
+    const near = humanDivideOutside([cut!], "trunk");
+    const far = humanDivideOutside([cut!], "arm");
+    const other = humanDivideOutside([cut!], "hand");
+    const inside: IHumanDivide.V = [10, 1400, 180];
+    const outside: IHumanDivide.V = [80, 1400, 180];
+    expect(near(inside)).toBeGreaterThan(0);
+    expect(far(inside)).toBeLessThan(0);
+    expect(near(outside)).toBe(-Infinity);
+    expect(far(outside)).toBe(Infinity);
+    expect(other(inside)).toBe(-Infinity);
+  });
+
   it("refuses non-positive reach radii and zero-length plane normals", () => {
-    const input: AutoMovieHumanF1Divide.IInput = createSyntheticDivideInput();
-    expect((): AutoMovieHumanF1Divide.ISurface[] =>
+    const input: IHumanDivide.IInput = createSyntheticDivideInput();
+    expect((): IHumanDivide.ISurface[] =>
       createHumanDivideSurfaces(input, {
         rowMm: 0,
         webMm: 20,
@@ -113,7 +131,7 @@ describe("createHumanDivideSurfaces", () => {
         crotchMm: 100,
       }),
     ).toThrow();
-    expect((): AutoMovieHumanF1Divide.ISurface[] =>
+    expect((): IHumanDivide.ISurface[] =>
       createHumanDivideSurfaces(
         {
           ...input,

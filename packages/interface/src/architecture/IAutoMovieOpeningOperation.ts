@@ -23,10 +23,18 @@ import type { IAutoMovieOperationState } from "./IAutoMovieOperationState";
  * a leaf nobody can point at.
  */
 export interface IAutoMovieOpeningOperation {
-  /** Travelling leaves, sashes, or slats; at least one. */
+  /**
+   * Travelling leaves, sashes, or slats; at least one.
+   *
+   * @minItems 1
+   */
   panels: IAutoMovieMovablePanel[];
 
-  /** Named states; at least one, and each gives every panel a value. */
+  /**
+   * Named states; at least one, and each gives every panel a value.
+   *
+   * @minItems 1
+   */
   states: IAutoMovieOperationState[];
 
   /**

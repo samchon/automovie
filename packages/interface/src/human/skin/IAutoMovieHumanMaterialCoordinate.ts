@@ -10,8 +10,10 @@ export interface IAutoMovieHumanMaterialCoordinate {
   owner: string;
 
   /**
-   * Normalized station along the owner chain's rest length, dimensionless in
-   * `[0, 1]`.
+   * Normalized station along the owner chain's rest length, dimensionless.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   station: number;
 

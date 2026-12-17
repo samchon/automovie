@@ -30,6 +30,8 @@ export namespace IAutoMovieMotionHumanSheath {
     /**
      * How far the tip clears the mouth when the blade is drawn, metres;
      * positive.
+     *
+     * @exclusiveMinimum 0
      */
     clearance: number;
   }

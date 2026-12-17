@@ -1,4 +1,7 @@
-import { AutoMovieCoreRigidTransform } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreRigidTransform,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanBody,
@@ -8,32 +11,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../../body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
-import { prepareHumanColliderPlacement } from "../../../collider-placement/prepareHumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../../../collider-placement/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacementPlace } from "../../../collider-placement/prepareHumanColliderPlacementPlace";
+import type { IOverheadHandDemand } from "./IOverheadHandDemand";
 
-/**
- * The tangle model's own hand and digit probes in the wrist's frame.
- */
+/** Keep each probe on its original part even when a posed digit is absent. */
 export function probes(
   body: IAutoMovieMotionHumanBody,
   bones: IAutoMovieResolvedBones,
-  name: "leftHand" | "rightHand",
-  hand: number,
+  hand: IOverheadHandDemand,
 ): IAutoMovieVector3[] {
   const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
-    bones[hand]!,
+    bones[AutoMovieCoreBoneIndex[hand.wrist]]!,
   );
-  const relative = AutoMovieCoreRigidTransform.prepareRelative(wrist);
-  return prepareHumanColliderPlacement(body)(bones).flatMap(
-    (
-      part: IAutoMovieMotionHumanColliders.IPlaced,
-      i: number,
-    ): IAutoMovieVector3[] => {
-      if (autoMovieMotionHumanAuditTangleModelGroup(part.bone) !== name)
-        return [];
+  const relative: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
+    AutoMovieCoreRigidTransform.prepareRelative(wrist);
+  const placed: IHumanColliderPlacementPlaced<number>[] =
+    prepareHumanColliderPlacementPlace(
+      hand.segments,
+      (_: IAutoMovieMotionHumanColliders.ISegment, index: number): number =>
+        hand.indices[index]!,
+    )(bones);
+  return placed.flatMap(
+    (part: IHumanColliderPlacementPlaced<number>): IAutoMovieVector3[] => {
       const local: IAutoMovieRigidTransform = relative(part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =
-        body.tangle.parts[i]!;
+        body.tangle.parts[part.prepared]!;
       return model.probes.map(AutoMovieCoreRigidTransform.preparePoint(local));
     },
   );

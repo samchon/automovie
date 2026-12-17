@@ -16,6 +16,12 @@ export function humanHandWindowMass(
   s: number,
   t: number,
 ): number {
+  if (
+    !Number.isFinite(mass.height) || mass.height < 0 ||
+    !Number.isFinite(mass.width) || mass.width <= 0 ||
+    !Number.isFinite(mass.length) || mass.length <= 0
+  )
+    throw new Error("Mass requires a finite non-negative height and positive extents");
   return (
     mass.height *
     size.depth *

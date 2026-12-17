@@ -13,7 +13,9 @@ import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP
  * @param solution The old trunk's solve.
  * @returns The radius, calibration mm.
  */
-export function humanTrunkInterimFoldRadius(solution: IAutoMovieHumanTrunkSolution): number {
+export function humanTrunkInterimFoldRadius(
+  solution: IAutoMovieHumanTrunkSolution,
+): number {
   return humanTrunkInguinalFoldSoftness(
     solution.pitch,
     HUMAN_TRUNK_ROWS_MAX_GAP,

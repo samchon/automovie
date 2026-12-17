@@ -126,7 +126,8 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
         ...(props.elbow === undefined ? {} : { bend: props.elbow }),
       },
     );
-    if (!trajectory.success) return withContactWarnings(trajectory, { warnings });
+    if (!trajectory.success)
+      return withContactWarnings(trajectory, { warnings });
     warnings.push(...(trajectory.warnings ?? []));
     const aimed: ReturnType<typeof observeHumanReach<IAutoMovieHumanLimbGoal>> =
       observeHumanReach(trajectory.value, posture, time);
@@ -142,7 +143,9 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
       context.offset + time,
     );
     if (!tested.success) {
-      if (tested.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
+      if (
+        tested.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach")
+      )
         return withContactWarnings(tested, { warnings });
       first ??= tested.errors[0];
       continue;

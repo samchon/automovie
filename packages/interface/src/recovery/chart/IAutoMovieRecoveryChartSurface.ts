@@ -81,6 +81,8 @@ export namespace IAutoMovieRecoveryChartSurface {
     /**
      * Explicit positive numerical iteration ceiling; exhaustion remains a
      * reported termination, not convergence.
+     *
+     * @exclusiveMinimum 0
      */
     maxIterations: number;
 
@@ -99,6 +101,8 @@ export namespace IAutoMovieRecoveryChartSurface {
     /**
      * Optional nonnegative millimetre exchange length multiplying physical
      * derivatives; zero or omission disables that objective term.
+     *
+     * @minimum 0
      */
     physicalGradientLengthMm?: number;
 

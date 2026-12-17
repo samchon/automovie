@@ -55,7 +55,9 @@ export function handlingGraspClearance(
       if (ARM.has(a) || ARM.has(b)) skin = Math.max(skin, depth);
     // The closing digits have their own contact verdict with the glass.
     for (const { pose, prepared: distances } of arm(bones))
-      for (const distance of distances) rigid = Math.max(rigid, -distance(pose, prop));
+      for (const distance of distances)
+        rigid =
+        Math.max(rigid, -distance(pose, prop));
   }
   return [
     everydayVerdicts.within(

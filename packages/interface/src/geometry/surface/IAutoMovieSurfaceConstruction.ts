@@ -34,16 +34,36 @@ export namespace IAutoMovieSurfaceConstruction {
    * and unknown keys refused.
    */
   export interface ISamples {
-    /** Segments around a closed station, at least three. */
+    /**
+     * Segments around a closed station, at least three.
+     *
+     * @minimum 3
+     * @multipleOf 1
+     */
     station: number;
 
-    /** Segments along a spine or guide, at least one. */
+    /**
+     * Segments along a spine or guide, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     line: number;
 
-    /** Segments per declared feature segment, at least one. */
+    /**
+     * Segments per declared feature segment, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     feature: number;
 
-    /** Segments along a network curve, at least one. */
+    /**
+     * Segments along a network curve, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     curve: number;
   }
 }

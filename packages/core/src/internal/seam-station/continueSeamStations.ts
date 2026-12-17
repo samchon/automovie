@@ -34,7 +34,11 @@ export function continueSeamStations(
   );
   const kept: Set<number> = new Set(keep);
   for (const [index, layer] of rows.entries())
-    if (kept.has(index) && layer.curvatures === undefined && layer.sectionSource === undefined)
+    if (
+      kept.has(index) &&
+      layer.curvatures === undefined &&
+      layer.sectionSource === undefined
+    )
       return refuseGeometry("surface", `Kept layer ${index} of ${chain.name} carries no curvatures`, {
         path: `$input.chain.layers[${index}].curvatures`,
         value: layer.y,
@@ -67,11 +71,10 @@ export function continueSeamStations(
     (l: IAutoMovieLoftChain.ILayer): boolean => l.lift !== undefined,
   );
   const lifts: number[][] = lifted
-    ? rows.map(
-        (l: IAutoMovieLoftChain.ILayer): number[] =>
-          l.lift !== undefined
-            ? [...l.lift]
-            : new Array<number>(l.coefficients.length / 2).fill(0),
+    ? rows.map((l: IAutoMovieLoftChain.ILayer): number[] =>
+        l.lift !== undefined
+          ? [...l.lift]
+          : new Array<number>(l.coefficients.length / 2).fill(0),
       )
     : [];
   const lS: number[][] = lifted

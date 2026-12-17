@@ -5,9 +5,9 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
+import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
-import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMovieRenderViewerViewpoint";
 import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
 import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";

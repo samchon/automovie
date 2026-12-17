@@ -1,0 +1,311 @@
+import { AutoMovieCoreFrameClock } from "@automovie/core";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportOutcome,
+  IAutoMovieExportReport,
+  IAutoMovieExportRequest,
+  IAutoMovieExportScene,
+  IAutoMovieExportSource,
+  IAutoMovieScene,
+} from "@automovie/interface";
+
+import type { IExportCatalog } from "../admission/IExportCatalog";
+import type { IExportPolicy } from "../admission/IExportPolicy";
+import { checkExportGrant } from "../admission/checkExportGrant";
+import { compareExportOutcomes } from "../admission/compareExportOutcomes";
+import { exportError } from "../admission/exportError";
+import { indexExportRecords } from "../admission/indexExportRecords";
+import type { IGltfAsset } from "./IGltfAsset";
+import type { IGltfBatch } from "./IGltfBatch";
+import type { IGltfEvaluation } from "./IGltfEvaluation";
+import type { IGltfSampleBudget } from "./IGltfSampleBudget";
+import type { IGltfShot } from "./IGltfShot";
+import { prepareGltfAsset } from "./prepareGltfAsset";
+
+/**
+ * Stop each animation at the last displayed frame and hold it to the cut.
+ * A one-frame shot has one evaluated pose and no zero-duration animation.
+ * Frame offsets retain exact editorial identity even when FLOAT times round.
+ */
+export function prepareGltfBatch(
+  report: IAutoMovieExportReport,
+  generation: IAutoMovieExportSource.IGeneration,
+  pending: Map<string, ((bytes: Uint8Array<ArrayBuffer>) => void)[]>,
+  outcomes: IAutoMovieExportOutcome[],
+  errors: IAutoMovieExportError[],
+  catalog: IExportCatalog,
+  policy: IExportPolicy,
+  interruption: () => IAutoMovieExportError | null,
+): IGltfBatch<IGltfAsset> {
+  const request: IAutoMovieExportRequest = report.request;
+  const samples: IGltfSampleBudget = { calls: 0 };
+  const documents: IGltfBatch<IGltfAsset>["documents"] = [];
+  const resources: Map<string, (bytes: Uint8Array<ArrayBuffer>) => void> = new Map();
+  const shared: boolean = request.type === "production" &&
+    report.capture!.production!.segments.length > 1;
+  const evaluation: IGltfEvaluation = {
+    editorial: request.type === "production",
+    interruption,
+    bakes: [],
+    defaults: [],
+    clips: [],
+    geometry: shared ? new Map() : undefined,
+    images: shared ? new Map() : undefined,
+  };
+  if (request.type !== "production") {
+    const value: IGltfAsset = prepareGltfAsset(
+      request,
+      generation,
+      resources,
+      outcomes,
+      errors,
+      catalog,
+      samples,
+      evaluation,
+    );
+    evaluate();
+    for (const [id, bind] of resources) pending.set(id, [bind]);
+    return { documents: [{ prefix: "", value }] };
+  }
+  const { frameRate, segments } = report.capture!.production!;
+  const clock: AutoMovieCoreFrameClock.IPlayback = AutoMovieCoreFrameClock.preparePlayback(
+    frameRate,
+  );
+  const collect: (() => void)[] = [];
+  const { clips, scenes } = catalog;
+  if (
+    segments.some((segment: IAutoMovieExportSource.ISegment): boolean => typeof segment.binding?.clip === "string")
+  )
+    indexExportRecords(generation.clips,
+      (clip: IAutoMovieExportSource.IClip): string => clip.id, "source.clips", errors, clips);
+  const first: number = segments[0]!.start;
+  const shots: IGltfShot[] = [];
+  let remaining: number = request.limits.outputBytes;
+  for (const segment of segments) {
+    const { binding, start, end } = segment;
+    const scene: IAutoMovieScene = scenes.get(segment.scene)!;
+    if (!binding || !binding.shot.length || !Number.isSafeInteger(binding.origin)
+      || binding.origin < 0 || binding.origin > start || (start !== first &&
+        binding.origin !== start)
+      || (binding.camera === null) !== (scene.cameras.length === 0)
+      || !(binding.aspectRatio > 0 &&
+        binding.aspectRatio <= Number.MAX_VALUE)) {
+      errors.push(
+        exportError(
+          "binding",
+          "production.segments",
+          start,
+          "A complete hard-cut occurrence",
+          "The opening, clock or camera is ambiguous.",
+          "Resolve the original stage before trimming.",
+        ),
+      );
+      continue;
+    }
+    if (binding.topology !== "constant") {
+      errors.push(
+        exportError(
+          "binding",
+          "topology",
+          start,
+          "Stable vertex correspondence within a shot",
+          "A changing surface cannot be represented by one editable rig.",
+          "Select a constant-topology interval.",
+        ),
+      );
+      continue;
+    }
+    const opening: number | undefined = binding.outputStartSeconds;
+    if (opening !== undefined && !(binding.origin === 0 ? opening === 0 :
+      clock.seconds(binding.origin - 1) < opening && opening < clock.seconds(binding.origin + 1))) {
+      errors.push(
+        exportError(
+          "interval",
+          "production.outputStartSeconds",
+          start,
+          "An opening within adjacent frames",
+          "The opening and frame ownership disagree.",
+          "Bind the original untrimmed opening.",
+        ),
+      );
+      continue;
+    }
+    const begin: number = clock.seconds(start, binding.origin, opening);
+    const last: number = clock.seconds(end - 1, binding.origin, opening);
+    const rate: number = binding.rate ?? 1;
+    const sourceStartSeconds: number = binding.sourceStartSeconds ?? 0;
+    const clip: IAutoMovieExportSource.IClip | undefined = binding.clip === null
+      ? undefined
+      : clips.get(binding.clip);
+    if (!(rate > 0 && rate <= Number.MAX_VALUE && sourceStartSeconds >= 0
+      && sourceStartSeconds + last * rate <= Number.MAX_VALUE)
+      || (end - start > 1 && last <= begin)
+      || (binding.clip !== null &&
+        !(clip &&
+        last <= clip.duration &&
+        clip.duration <= Number.MAX_VALUE))) {
+      errors.push(
+        exportError(
+          "interval",
+          "production.segments",
+          start,
+          "A covered finite shot clock",
+          "The binding cannot resolve the displayed frames.",
+          "Bind a composed clip covering the complete interval.",
+        ),
+      );
+      continue;
+    }
+    const prefix: string = `shot-${binding.origin}/`;
+    const local: IAutoMovieExportScene = {
+      ...request,
+      type: "scene",
+      scene: segment.scene,
+      camera: binding.camera ?? undefined,
+      aspectRatio: binding.aspectRatio,
+      crop: binding.crop,
+      limits: { ...request.limits, outputBytes: remaining },
+      evaluation: !clip
+        ? { type: "rest" }
+        : begin === last
+          ? { type: "snapshot", clip: clip.id, seconds: begin }
+          : {
+              type: "clips",
+              clips: [{ id: clip.id, name: "take", start: begin, end: last }],
+            },
+    };
+    const findings: IAutoMovieExportOutcome[] = [];
+    resources.clear();
+    const firstClip: number = evaluation.clips.length;
+    const firstBake: number = evaluation.bakes.length;
+    const value: IGltfAsset = prepareGltfAsset(
+      local,
+      generation,
+      resources,
+      findings,
+      errors,
+      catalog,
+      samples,
+      evaluation,
+    );
+    for (let i: number = firstBake; i < evaluation.bakes.length; ++i)
+      evaluation.bakes[i]!.unshift("shot", String(binding.origin));
+    remaining -= value.buffer.length;
+    if (firstClip < evaluation.clips.length) {
+      const run: () => IAutoMovieExportError | null = evaluation.clips[firstClip]!;
+      evaluation.clips[firstClip] = (): IAutoMovieExportError | null => {
+        const base: number = value.buffer.length;
+        value.buffer.limit = base + remaining;
+        const error: IAutoMovieExportError | null = run();
+        remaining -= value.buffer.length - base;
+        return error;
+      };
+    }
+    for (const [id, bind] of resources) {
+      const group: ((bytes: Uint8Array<ArrayBuffer>) => void)[] | undefined = pending.get(
+        id,
+      );
+      if (group) group.push(bind);
+      else pending.set(id, [bind]);
+    }
+    const camera: string | null = findings.find((
+      item: IAutoMovieExportOutcome,
+    ): boolean =>
+      item.feature === "camera" && item.source[3] === binding.camera)?.destination?.pointer ?? null;
+    collect.push((): void => {
+      for (const item of findings) {
+        const destination: IAutoMovieExportOutcome.IDestination | null = item.destination;
+        outcomes.push({
+          ...item,
+          source: ["shot", String(binding.origin), ...item.source],
+          destination: destination && { ...destination, file: prefix + destination.file },
+        });
+      }
+    });
+    documents.push({ prefix, value });
+    shots.push({
+      asset: prefix + "scene." + request.target.format,
+      camera,
+      origin: binding.origin,
+      crop: value.crop,
+      start,
+      end,
+      offset: start - first,
+      sourceStartSeconds,
+      outputStartSeconds: opening,
+      rate,
+      begin,
+      last,
+    });
+    outcomes.push({
+      source: ["shot", String(binding.origin)],
+      feature: "timing",
+      status: "preserved",
+      destination: {
+        file: "timeline.json",
+        pointer: "/shots/" + (shots.length - 1),
+      },
+      evidence: [
+        {
+          type: "measured",
+          metric: "time-s",
+          maximum: 0,
+          bound: 0,
+          witness: ["frame", String(start)],
+        },
+      ],
+    });
+  }
+  evaluation.geometry?.clear();
+  evaluation.images?.clear();
+  evaluate();
+  for (const append of collect) append();
+  if (errors.length) return { documents };
+  const bytes: Uint8Array<ArrayBuffer> = new TextEncoder().encode(
+    JSON.stringify({
+      version: 1,
+      frameRate,
+      interval: "half-open",
+      terminal: "hold-last-frame",
+      shots,
+    }),
+  );
+  return {
+    documents,
+    manifest: { name: "timeline.json", mimeType: "application/json", bytes },
+  };
+
+  function evaluate(): void {
+    // Report unpermitted bakes with the other static findings, in the
+    // order the delivered outcomes would have had, before any provider read.
+    const bakes: IAutoMovieExportOutcome[] = evaluation.bakes.map((
+      source: string[],
+    ): IAutoMovieExportOutcome => ({
+      source, feature: "animation", status: "baked", destination: null, evidence: [],
+    })).sort(compareExportOutcomes);
+    for (const { source, feature, status } of bakes)
+      checkExportGrant(policy, source, feature, status, errors);
+    if (errors.length) return;
+    for (const read of evaluation.defaults) {
+      const error: IAutoMovieExportError | null = interruption();
+      if (error) {
+        errors.push(error);
+        return;
+      }
+      read();
+      const stopped: IAutoMovieExportError | null = interruption();
+      if (stopped) {
+        errors.push(stopped);
+        return;
+      }
+    }
+    if (errors.length) return;
+    for (const run of evaluation.clips) {
+      const error: IAutoMovieExportError | null = run();
+      if (error) {
+        errors.push(error);
+        return;
+      }
+    }
+  }
+}

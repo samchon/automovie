@@ -24,7 +24,10 @@ export function humanTonguePosePrepare(
   prepared: Pick<IAutoMovieHumanPreparedSkin, "skeleton" | "tongueMotions">,
 ): (tongue: IAutoMovieHumanTonguePose) => IAutoMovieHelperPose[] {
   const motions: readonly IAutoMovieHumanTongueMotion[] = prepared.tongueMotions;
-  const add: (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose =
+  const add: (
+    pose: IAutoMoviePose,
+    weights: readonly number[],
+  ) => IAutoMoviePose =
     AutoMovieCoreKinematics.prepareAddJointMotions(prepared.skeleton, motions);
   const weights: number[] = new Array<number>(motions.length).fill(0);
   const rest: IAutoMoviePose = {

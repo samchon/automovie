@@ -41,6 +41,7 @@ export interface IAutoMoviePhysicalPointBound {
    * Positive bounded geometric updates, at most 32.
    *
    * @exclusiveMinimum 0
+   * @maximum 32
    */
   iterations: number;
   /**

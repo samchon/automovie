@@ -4,8 +4,8 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import type { AutoMovieRenderTextureLoader } from "./AutoMovieRenderTextureLoader";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
+import type { AutoMovieRenderTextureLoader } from "./AutoMovieRenderTextureLoader";
 
 /** Inputs for mounting and playing one shot's surface graphics. */
 export interface IAutoMovieRenderPrepareSurfaceGraphicsProps {

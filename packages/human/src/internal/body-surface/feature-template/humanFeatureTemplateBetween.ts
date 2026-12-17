@@ -12,10 +12,15 @@ import { humanFeatureTemplateAdmit } from "./humanFeatureTemplateAdmit";
  * @param to The landmark it ends at.
  * @param span Its name, class, segment, the outward direction there, its half width and its height.
  */
-export function humanFeatureTemplateBetween(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: AutoMovieHumanFeatureTemplate.ISpan): AutoMovieHumanFeatureTemplate.ITemplate {
+export function humanFeatureTemplateBetween(
+  from: AutoMovieVector3Tuple,
+  to: AutoMovieVector3Tuple,
+  span: AutoMovieHumanFeatureTemplate.ISpan,
+): AutoMovieHumanFeatureTemplate.ITemplate {
   const line: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(to, from);
   const length: number = Math.hypot(line[0], line[1], line[2]);
-  if (length <= 0) throw new Error("feature template: the landmarks of " + span.name + " coincide");
+  if (length <= 0)
+    throw new Error("feature template: the landmarks of " + span.name + " coincide");
   const along: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
     line,
     1 / length,
@@ -25,7 +30,11 @@ export function humanFeatureTemplateBetween(from: AutoMovieVector3Tuple, to: Aut
     along,
   );
   const breadth: number = Math.hypot(side[0], side[1], side[2]);
-  if (breadth <= 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])) throw new Error("feature template: the outward direction of " + span.name + " runs along its span");
+  if (
+    breadth <=
+    1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])
+  )
+    throw new Error("feature template: the outward direction of " + span.name + " runs along its span");
   const template: AutoMovieHumanFeatureTemplate.ITemplate = {
     name: span.name,
     class: span.class,

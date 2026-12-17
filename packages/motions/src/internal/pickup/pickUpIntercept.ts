@@ -38,7 +38,10 @@ export function pickUpIntercept(
   /**
    * Report what the authored closure could not intercept.
    */
-  function refuse(reason: string, filmTime: number = context.offset): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    reason: string,
+    filmTime: number = context.offset,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({
       kind: "parameter",
       axis: "closeAt",
@@ -216,7 +219,8 @@ export function pickUpIntercept(
     ...(grasp.warnings ?? []),
     ...(target.warnings ?? []),
   ];
-  if (!target.success) return warnings.length === 0 ? target : { ...target, warnings };
+  if (!target.success)
+    return warnings.length === 0 ? target : { ...target, warnings };
   const value: IPickUpInterceptResult = {
     target: target.value,
     frame: to,

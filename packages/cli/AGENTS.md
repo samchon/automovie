@@ -1,16 +1,19 @@
 # CLI
 
-`automovie` is the executable: scaffold installation and the Node hosts for FFmpeg, browser capture, file publication and production page serving. Plans and drawing belong to `render`, inspector components to `viewer`, and shipped files to `scaffold`. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+`automovie` installs the scaffold, prints help and version information and launches production commands. The production's `@automovie/host` runs those commands. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
 
-## Hosts
-
-Change plans and drawing in `render` before adapting a host. Keep `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers; a command that needs one requires it in the production.
-
-Keep edits to an existing production confined to `AGENTS.md` and `.agents/**`, and read each tool's configuration the way that tool reads it. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
+| Task | Skill |
+| --- | --- |
+| Generate, install or reinstall a production or workspace | [Scaffold](.agents/skills/scaffold/SKILL.md) |
+| Decide where a rule for productions lives and keep installed guidance resolvable | [Installed guidance](.agents/skills/guidance/SKILL.md) |
+| Route a command to the launcher or the production's host | [Launcher](.agents/skills/launcher/SKILL.md) |
+| Check installed trees, reinstalls and the installed launcher | [Verification](.agents/skills/verification/SKILL.md) |
 
 ## Commands
 
-Give each command a topic folder under `src/` with command types in `src/command/` and private helpers under `src/internal/`. Keep `AutoMovieCliCommand.readArguments`, its JSDoc and the help text in `src/internal/command/CLI_USAGE.ts` in sync. `AutoMovieCliCommand.run` returns 0 or 1; `src/bin.ts` runs unconditionally without a `require.main === module` guard so `ttsx` executes it, and sets `process.exitCode`.
+Keep `IAutoMovieCommand`, `AutoMovieCliCommand.readArguments`, its JSDoc and [help](src/internal/command/CLI_USAGE.ts) in sync with [host dispatch](../host/src/internal/command/runHostCommand.ts).
+
+Test aliases such as `check --preflight` in both the [argument parser](src/internal/command/readCliArguments.test.ts) and the [host executable](../host/src/executable/run.test.ts).
 
 ## Shipped files
 
@@ -18,10 +21,10 @@ Edit the shipped `AGENTS.md` and skills, written for production agents, in `scaf
 
 Follow [scaffold prompting](../../.agents/skills/scaffold-prompting/SKILL.md) for `$` placeholders. Name a shipped root ignore file `_gitignore`; the installer writes it as `.gitignore`. Declare SDK dependencies with `catalog:automovie` and third-party dependencies with default `catalog:` so `build/prepare.ts` maps their ranges from `pnpm-workspace.yaml` without leaking internal catalog names.
 
-Ship `vite.config.ts` as a plain Vite config that imports nothing from AutoMovie, and ship no machinery or repository internals. [What a production owns](../../.agents/skills/project/SKILL.md#what-a-production-owns)
+Follow [production ownership](../../.agents/skills/project/SKILL.md#what-a-production-owns) for updates, configuration and starter files.
 
 ## Verify
 
-Run `pnpm --filter automovie prepare` after a scaffold or shared-skill change.
+Run `pnpm --filter automovie prepare` after changing the scaffold, a shared skill or `pnpm-workspace.yaml`.
 
-Run `pnpm automovie <command>` from the root. Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter automovie test <path>` from the root. Select host scenarios under `test/src/e2e/` with `pnpm test --include <terms>` from `test/`. For installer changes, verify the installed entry point and run `lint` and `test` in a generated project. [Testing](../../.agents/skills/development/testing/running.md)
+Use `pnpm automovie <command>` at the root to invoke the source launcher. Run `pnpm --filter automovie test <path>` for affected units. Check both scaffold layouts with `pnpm --filter automovie test AutoMovieCliScaffold.test.ts`. Verify the installed launcher and production in the [CI host job](../../.agents/skills/development/testing/running.md#ci).

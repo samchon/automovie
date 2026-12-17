@@ -9,6 +9,9 @@ import { planDot } from "./planDot";
  * A turn `phi` about +Y takes world `(x, z)` to `(x cos phi + z sin phi,
  * z cos phi - x sin phi)`, so its sine is `from.z to.x - from.x to.z`.
  */
-export function planTurn(from: IAutoMoviePlanarPoint, to: IAutoMoviePlanarPoint): number {
+export function planTurn(
+  from: IAutoMoviePlanarPoint,
+  to: IAutoMoviePlanarPoint,
+): number {
   return Math.atan2(from.y * to.x - from.x * to.y, planDot(from, to));
 }

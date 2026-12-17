@@ -3,14 +3,21 @@ import { describe, test } from "vitest";
 import { AutoMovieCorePopulationRuntime } from "@automovie/core";
 import type {
   IAutoMovieCompiledInstanceSet,
+  IAutoMovieExplicitInstanceTransform,
+  IAutoMovieVector3,
   IAutoMovieInstanceSlot,
   IAutoMovieModel,
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/formation/IAutoMovieRenderInstanceSetViewerObject";
 import { AutoMovieRenderInstanceSet } from "../../index";
+import type { IFramePicks } from "../draw-session/IFramePicks";
+import { readFramePicks } from "../draw-session/readFramePicks";
 import { createModel } from "../test/engine/createModel";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { buildInstancedInstanceSet } from "./buildInstancedInstanceSet";
+import { flattenInstancedModel } from "./flattenInstancedModel";
 
 describe("buildInstancedInstanceSet", (): void => {
   /** Three red boxes two metres apart in one row, 10 m in front of the origin. */
@@ -44,10 +51,79 @@ describe("buildInstancedInstanceSet", (): void => {
     return result;
   }
 
+  test("follows an explicit member across slot permutation and refuses ambiguous paths", (): void => {
+    const transforms: IAutoMovieExplicitInstanceTransform[] = ["door/front", "elsewhere"].map(
+      (id: string, index: number): IAutoMovieExplicitInstanceTransform => ({
+        id,
+        translation: { x: 2 * index, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      }),
+    );
+    const path: string = "instance-set:crates/member/door/front/part/part-1";
+    const scene: THREE.Scene = new THREE.Scene();
+    const view: THREE.PerspectiveCamera = camera(0);
+    const sets: IAutoMovieRenderInstanceSetViewerObject[] = [];
+    function add(order: IAutoMovieExplicitInstanceTransform[]): void {
+      const instanceSet: IAutoMovieCompiledInstanceSet =
+        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+          instanceSet: {
+            id: "crates", model: "box", count: 2,
+            anchor: { x: 0, y: 0, z: -10 }, facingDeg: 0, seed: 7,
+            variation: compiled.variation,
+            layout: { kind: "explicit", transforms: order },
+          },
+          world: { routes: [] },
+        });
+      const set: IAutoMovieRenderInstanceSetViewerObject =
+        AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+      sets.push(set);
+      scene.add(set.object);
+      set.update(view, 720);
+    }
+    function pick(scope?: string): IFramePicks {
+      return readFramePicks(scene, view, [{ u: 0.5, v: 0.5 }, { u: 0.5, v: 0.5 }], scope);
+    }
+    try {
+      add(transforms);
+      assert.equal(pick().instanceInspection, undefined);
+      const initial: IFramePicks = pick("crates");
+      assert.deepEqual(initial.picks.map(({ hits }) => hits.map((hit) => hit.path)), [[path], [path]]);
+      assert.deepEqual(initial.instanceInspection?.model?.parts.map((part) => part.path), [path]);
+      assert.equal(initial.instanceInspection?.model?.parts[0]?.inputs.instanceColor, "[1,0,0]");
+      // An ordinary path can spell the same address. Neither traversal order
+      // can assign the observed input to a unique source.
+      const ordinary: THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial> =
+        new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      ordinary.name = path;
+      ordinary.position.z = -5;
+      scene.add(ordinary);
+      try {
+        assert.equal(pick("crates").instanceInspection, undefined);
+        scene.remove(sets[0]!.object);
+        scene.add(sets[0]!.object);
+        assert.equal(pick("crates").instanceInspection, undefined);
+      } finally {
+        scene.remove(ordinary);
+        ordinary.geometry.dispose();
+        ordinary.material.dispose();
+      }
+      scene.remove(sets[0]!.object);
+      add([...transforms].reverse());
+      assert.deepEqual(pick("crates"), initial);
+      scene.add(sets[0]!.object);
+      const ambiguous: IFramePicks = pick("crates");
+      assert.equal(ambiguous.picks[0]!.hits.length, 2);
+      assert.equal(ambiguous.instanceInspection, undefined);
+    } finally {
+      for (const set of sets) set.dispose();
+    }
+  });
+
   test("draws every slot as one batch per chunk, prototype and tier at the slot's own placement, colour and traits", (): void => {
-    const built = buildInstancedInstanceSet({ instanceSet: compiled, models });
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: compiled, models });
     if (!built.success) throw new Error(built.errors[0]!.reason);
-    const set = built.value;
+    const set: IAutoMovieRenderInstanceSetViewerObject = built.value;
     try {
       assert.equal(set.object.name, "instance-set:crates");
       const meshes: THREE.InstancedMesh[] = set.object.children.filter(
@@ -82,7 +158,7 @@ describe("buildInstancedInstanceSet", (): void => {
   });
 
   test("shows the selected tier of a chunk in view and hides and counts a chunk behind the camera", (): void => {
-    const set = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models });
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models });
     try {
       const mesh: THREE.Object3D = set.object.children[0]!;
       set.update(camera(0), 720);
@@ -94,8 +170,150 @@ describe("buildInstancedInstanceSet", (): void => {
     }
   });
 
+  test("camera edits reuse bounds, geometry and placements while following a moved parent", (): void => {
+    let reads: number = 0;
+    const source: IAutoMovieModel = models.get(runtimeModel)!;
+    const model: IAutoMovieModel = {
+      ...source,
+      get parts(): IAutoMovieModel["parts"] {
+        ++reads;
+        return source.parts;
+      },
+    };
+    const instanceSet: IAutoMovieCompiledInstanceSet = {
+      ...compiled,
+      get anchor(): IAutoMovieVector3 {
+        ++reads;
+        return compiled.anchor;
+      },
+      get projectionRadius(): number {
+        ++reads;
+        return compiled.projectionRadius;
+      },
+    };
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
+      instanceSet, models: new Map([[runtimeModel, model]]),
+    });
+    try {
+      const parent: THREE.Group = new THREE.Group();
+      parent.add(set.object);
+      const mesh: THREE.Object3D = set.object.children[0]!;
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      const geometry: THREE.BufferGeometry = mesh.geometry;
+      const version: number = mesh.instanceMatrix.version;
+      const prepared: number = reads;
+      assert.ok(prepared > 0);
+      for (const [z, yaw, visible] of [[0, 0, true], [0, Math.PI, false], [20, Math.PI, true], [0, 0, true]] as const) {
+        parent.position.z = z;
+        set.update(camera(yaw), 720);
+        assert.equal(mesh.visible, visible);
+        assert.equal(set.stats.culled, visible ? 0 : 3);
+        assert.equal(mesh.geometry, geometry);
+        assert.equal(mesh.instanceMatrix.version, version);
+      }
+      assert.equal(reads, prepared);
+    } finally {
+      set.dispose();
+    }
+  });
+
+  test("filters reflected and singular slots from a direct Core materialization before batching", (): void => {
+    // The public compact compiler can be called without built-environment admission.
+    const scales: IAutoMovieVector3[] = [
+      { x: -1, y: 1, z: 1 },
+      { x: -4, y: -2, z: 1 },
+      { x: 1, y: 0, z: 1 },
+      { x: -1, y: -1, z: -1 },
+      { x: 1, y: 1, z: 1 },
+    ];
+    const instanceSet: IAutoMovieCompiledInstanceSet =
+      AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+        instanceSet: {
+          id: "crates", model: "box", count: scales.length,
+          anchor: compiled.anchor, facingDeg: 0, seed: 7,
+          variation: compiled.variation,
+          layout: {
+            kind: "explicit",
+            transforms: scales.map(
+              (scale: IAutoMovieVector3, index: number): IAutoMovieExplicitInstanceTransform => ({
+                id: "box-" + index,
+                translation: { x: 0, y: 0, z: 0 },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+                scale,
+              }),
+            ),
+          },
+        },
+        world: { routes: [] },
+      });
+    const slot: (index: number) => IAutoMovieInstanceSlot =
+      AutoMovieCorePopulationRuntime.prepareInstanceSlot(instanceSet);
+    assert.equal(slot(0).scale3.x, -1);
+    const result: ReturnType<typeof AutoMovieRenderInstanceSet.prepareInstancedInstanceSet> =
+      AutoMovieRenderInstanceSet.prepareInstancedInstanceSet({ instanceSet, models });
+    try {
+      assert.ok(!result.success);
+      assert.deepEqual(result.errors.map(({ path }) => path), [
+        "$input.instanceSet.layout.transforms[0].scale",
+        "$input.instanceSet.layout.transforms[2].scale",
+        "$input.instanceSet.layout.transforms[3].scale",
+      ]);
+      assert.ok(result.value);
+      const mesh: THREE.Object3D | undefined = result.value.object.children[0];
+      assert.ok(mesh instanceof THREE.InstancedMesh);
+      assert.deepEqual(mesh.userData.automovieSlots, [1, 4]);
+      assert.equal(mesh.count, 2);
+      const matrix: THREE.Matrix4 = new THREE.Matrix4();
+      mesh.getMatrixAt(0, matrix);
+      assert.equal(matrix.determinant(), 8);
+      assert.equal(matrix.elements[0], -4);
+      assert.equal(matrix.elements[5], -2);
+      result.value.update(camera(0), 720);
+      assert.equal(result.value.stats.visible.near, 2);
+      assert.equal(result.value.stats.hidden, 3);
+    } finally {
+      result.value?.dispose();
+    }
+    assert.throws(
+      (): unknown => AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models }),
+      /slot 0.*reflected/u,
+    );
+  });
+
+  test("checks the regenerated scale, including uniform and axis ranges", (): void => {
+    for (const axis of [true, false]) {
+      const scale: IAutoMovieVector3 = { x: 1, y: 1, z: -1 };
+      const instanceSet: IAutoMovieCompiledInstanceSet =
+        AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+          instanceSet: {
+            id: "crates", model: "box", count: 1,
+            anchor: compiled.anchor, facingDeg: 0, seed: 7,
+            layout: { kind: "grid", rows: 1, columns: 1, spacing: { x: 1, z: 1 } },
+            variation: {
+              ...compiled.variation,
+              ...(axis
+                ? { scale3: { min: scale, max: scale } }
+                : { scale: { min: -1, max: -1 } }),
+            },
+          },
+          world: { routes: [] },
+        });
+      const result: ReturnType<typeof buildInstancedInstanceSet> =
+        buildInstancedInstanceSet({ instanceSet, models });
+      try {
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.map(({ path }) => path), [
+          "$input.instanceSet.variation." + (axis ? "scale3" : "scale"),
+        ]);
+        assert.equal(result.value?.object.children.length ?? 0, 0);
+      } finally {
+        result.value?.dispose();
+      }
+    }
+  });
+
   test("refuses a set whose prototype names a model the caller did not supply", (): void => {
-    const built = buildInstancedInstanceSet({ instanceSet: compiled, models: new Map() });
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: compiled, models: new Map() });
     assert.equal(built.success, false);
     assert.equal(built.value, null);
     assert.throws(
@@ -104,11 +322,227 @@ describe("buildInstancedInstanceSet", (): void => {
     );
   });
 
+  test("uploads one vertex set per source across chunks and prototypes, matching direct flattening", (): void => {
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: {
+        id: "crates",
+        model: "box",
+        count: 8,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 2, z: 2 } },
+        anchor: { x: 1, y: 0, z: -10 },
+        facingDeg: 0,
+        seed: 7,
+        variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000", "#00ff00"], traits: [{ name: "sway", min: 0, max: 1 }] },
+        prototypes: [{ id: "twin", model: "box", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+    const [whole] = twin.chunks;
+    const split: IAutoMovieCompiledInstanceSet = {
+      ...twin,
+      chunks: [
+        { ...whole!, index: 0, start: 0, count: 4 },
+        { ...whole!, index: 1, start: 4, count: 4 },
+      ],
+    };
+    const model: IAutoMovieModel = models.get(runtimeModel)!;
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: split, models });
+    if (!built.success) throw new Error(built.errors[0]!.reason);
+    const set: IAutoMovieRenderInstanceSetViewerObject = built.value;
+    const reference: ReturnType<typeof flattenInstancedModel> = flattenInstancedModel(model);
+    if (!reference.success) throw new Error(reference.errors[0]!.reason);
+    const disposals: Map<object, number> = new Map();
+    try {
+      const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+      const names: string[] = meshes.map((mesh: THREE.InstancedMesh): string => mesh.name).sort();
+      assert.deepEqual(names, ["crates:0:default:near", "crates:0:twin:near", "crates:1:default:near", "crates:1:twin:near"]);
+      const expected: THREE.BufferGeometry = reference.value.geometry;
+      const vertexNames: string[] = Object.keys(expected.attributes).sort();
+      // The renderer uploads each attribute object once: the direct path
+      // uploaded one copy per batch, the shared path one per source.
+      const vertexBytes: (geometry: THREE.BufferGeometry) => number = (geometry: THREE.BufferGeometry): number =>
+        vertexNames.reduce((sum: number, name: string): number =>
+          sum + (geometry.getAttribute(name) as THREE.BufferAttribute).array.byteLength,
+        geometry.index?.array.byteLength ?? 0);
+      const uploaded: Set<unknown> = new Set();
+      for (const mesh of meshes) {
+        const geometry: THREE.BufferGeometry = mesh.geometry;
+        assert.deepEqual(Object.keys(geometry.attributes).sort(), [...vertexNames, "automovieTrait0"].sort());
+        for (const name of vertexNames) {
+          const attribute: THREE.BufferAttribute = geometry.getAttribute(name) as THREE.BufferAttribute;
+          const direct: THREE.BufferAttribute = expected.getAttribute(name) as THREE.BufferAttribute;
+          assert.deepEqual([attribute.itemSize, attribute.normalized, [...attribute.array]], [direct.itemSize, direct.normalized, [...direct.array]]);
+          uploaded.add(attribute);
+        }
+        if (geometry.index !== null) uploaded.add(geometry.index);
+        assert.deepEqual(geometry.index?.array ?? null, expected.index?.array ?? null);
+        assert.deepEqual(geometry.groups, expected.groups);
+        assert.deepEqual(geometry.drawRange, expected.drawRange);
+        expected.computeBoundingBox();
+        assert.deepEqual(geometry.boundingBox, expected.boundingBox);
+        assert.notEqual(geometry.boundingBox, expected.boundingBox);
+        const traits: THREE.InstancedBufferAttribute = geometry.getAttribute("automovieTrait0") as THREE.InstancedBufferAttribute;
+        assert.equal(traits.count, mesh.count);
+        geometry.addEventListener("dispose", (): void => {
+          disposals.set(geometry, (disposals.get(geometry) ?? 0) + 1);
+        });
+      }
+      assert.equal(uploaded.size, vertexNames.length + (expected.index === null ? 0 : 1));
+      assert.equal(vertexBytes(meshes[0]!.geometry) * meshes.length, meshes.reduce(
+        (sum: number, mesh: THREE.InstancedMesh): number => sum + vertexBytes(mesh.geometry), 0));
+      // Instance data stays per batch: matrices, colours and traits are never shared.
+      const [first, second] = meshes;
+      assert.notEqual(first!.geometry, second!.geometry);
+      assert.notEqual(first!.instanceMatrix, second!.instanceMatrix);
+      assert.notEqual(first!.instanceColor, second!.instanceColor);
+      assert.notEqual(first!.geometry.getAttribute("automovieTrait0"), second!.geometry.getAttribute("automovieTrait0"));
+      const before: number[] = second!.getColorAt(0, new THREE.Color()).toArray();
+      first!.setColorAt(0, new THREE.Color(0, 0, 1));
+      assert.deepEqual(second!.getColorAt(0, new THREE.Color()).toArray(), before);
+      assert.equal(first!.material, second!.material);
+      // Picking resolves each batch's own instance and slot.
+      set.object.updateMatrixWorld(true);
+      const slotOf: (slot: number) => IAutoMovieInstanceSlot = AutoMovieCorePopulationRuntime.prepareInstanceSlot(split);
+      for (const mesh of meshes)
+        for (const [instance, slot] of (mesh.userData.automovieSlots as number[]).entries()) {
+          const target: IAutoMovieInstanceSlot = slotOf(slot);
+          const raycaster: THREE.Raycaster = new THREE.Raycaster(
+            new THREE.Vector3(target.position.x, target.position.y + 5, target.position.z),
+            new THREE.Vector3(0, -1, 0),
+          );
+          const hits: THREE.Intersection[] = raycaster.intersectObjects(meshes, false);
+          assert.equal(hits[0]?.object, mesh);
+          assert.equal(hits[0]?.instanceId, instance);
+        }
+    } finally {
+      set.dispose();
+      reference.value.geometry.dispose();
+      for (const material of reference.value.materials) material.dispose();
+    }
+    assert.deepEqual([...disposals.values()], [1, 1, 1, 1]);
+  });
+
+  test("keeps a changed mesh under the same part ID out of another source's buffers", (): void => {
+    const twin: IAutoMovieCompiledInstanceSet = AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: {
+        id: "crates",
+        model: "box",
+        count: 8,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 2, z: 2 } },
+        anchor: { x: 1, y: 0, z: -10 },
+        facingDeg: 0,
+        seed: 7,
+        variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000"], traits: [] },
+        prototypes: [{ id: "wide", model: "wide-box", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+    const wide: IAutoMovieModel = { ...createModel(null), id: twin.prototypes[1]!.lod[0]!.runtimeModel };
+    wide.parts = [{ ...wide.parts[0]!, geometry: { type: "primitive", shape: { type: "box", width: 0.8, height: 0.6, depth: 0.2 } } }];
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({
+      instanceSet: twin,
+      models: new Map([
+        [twin.prototypes[0]!.lod[0]!.runtimeModel, { ...createModel(null), id: twin.prototypes[0]!.lod[0]!.runtimeModel }],
+        [wide.id, wide],
+      ]),
+    });
+    try {
+      const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:near", "crates:0:wide:near"]);
+      const [box, broad] = meshes.map((mesh: THREE.InstancedMesh): THREE.BufferAttribute => mesh.geometry.getAttribute("position") as THREE.BufferAttribute);
+      assert.notEqual(box, broad);
+      assert.notDeepEqual([...box!.array], [...broad!.array]);
+      assert.notEqual(meshes[0]!.material, meshes[1]!.material);
+    } finally {
+      set.dispose();
+    }
+  });
+
+  test("prepares each slot once for every tier and gives each tier its own instance data", (): void => {
+    const [base] = compiled.prototypes;
+    const tiered: IAutoMovieCompiledInstanceSet = {
+      ...compiled,
+      prototypes: [{
+        ...base!,
+        lod: [
+          { ...base!.lod[0]!, tier: "near", maxDistance: 10 },
+          { ...base!.lod[0]!, tier: "far", maxDistance: null },
+        ],
+      }],
+    };
+    // Each slot's placement reads the anchor, so an added tier that adds no
+    // anchor reads re-placed no slot.
+    function anchorReads(instanceSet: IAutoMovieCompiledInstanceSet): number {
+      let reads: number = 0;
+      const anchor: IAutoMovieVector3 = {
+        get x(): number {
+          ++reads;
+          return instanceSet.anchor.x;
+        },
+        y: instanceSet.anchor.y,
+        z: instanceSet.anchor.z,
+      };
+      const built: ReturnType<typeof buildInstancedInstanceSet> =
+        buildInstancedInstanceSet({ instanceSet: { ...instanceSet, anchor }, models });
+      const before: number = reads;
+      built.value?.dispose();
+      return before;
+    }
+    assert.equal(anchorReads(tiered), anchorReads(compiled));
+    const built: ReturnType<typeof buildInstancedInstanceSet> = buildInstancedInstanceSet({ instanceSet: tiered, models });
+    if (!built.success) throw new Error(built.errors[0]!.reason);
+    const set: IAutoMovieRenderInstanceSetViewerObject = built.value;
+    const meshes: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+    const disposals: Map<object, number> = new Map();
+    try {
+      assert.deepEqual(meshes.map((mesh: THREE.InstancedMesh): string => mesh.name), ["crates:0:default:near", "crates:0:default:far"]);
+      const [near, far] = meshes as [THREE.InstancedMesh, THREE.InstancedMesh];
+      // Both tiers name one source, so they draw one vertex set.
+      assert.equal(near.geometry.getAttribute("position"), far.geometry.getAttribute("position"));
+      const nearTraits: THREE.BufferAttribute = near.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
+      const farTraits: THREE.BufferAttribute = far.geometry.getAttribute("automovieTrait0") as THREE.BufferAttribute;
+      const pairs: [ArrayLike<number>, ArrayLike<number>][] = [
+        [near.instanceMatrix.array, far.instanceMatrix.array],
+        [near.instanceColor!.array, far.instanceColor!.array],
+        [nearTraits.array, farTraits.array],
+        [near.userData.automovieSlots as number[], far.userData.automovieSlots as number[]],
+      ];
+      for (const [mine, theirs] of pairs) {
+        assert.notEqual(mine, theirs);
+        assert.deepEqual(Array.from(mine), Array.from(theirs));
+      }
+      const farColor: number[] = far.getColorAt(1, new THREE.Color()).toArray();
+      const farTrait: number = farTraits.getX(1);
+      const farMatrix: THREE.Matrix4 = new THREE.Matrix4();
+      far.getMatrixAt(1, farMatrix);
+      near.setColorAt(1, new THREE.Color(0, 0, 1));
+      // Traits lie in [0, 1], so one more is a different value.
+      nearTraits.setX(1, farTrait + 1);
+      near.setMatrixAt(1, new THREE.Matrix4().makeTranslation(0, 3, 0));
+      assert.deepEqual(far.getColorAt(1, new THREE.Color()).toArray(), farColor);
+      assert.equal(farTraits.getX(1), farTrait);
+      const farAfter: THREE.Matrix4 = new THREE.Matrix4();
+      far.getMatrixAt(1, farAfter);
+      assert.deepEqual(farAfter.elements, farMatrix.elements);
+      for (const mesh of meshes)
+        mesh.geometry.addEventListener("dispose", (): void => {
+          disposals.set(mesh.geometry, (disposals.get(mesh.geometry) ?? 0) + 1);
+        });
+    } finally {
+      set.dispose();
+    }
+    assert.deepEqual([...disposals.values()], [1, 1]);
+  });
+
   test("empties the group on release, tolerates a second release and refuses a later update", (): void => {
-    const set = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models });
+    const set: IAutoMovieRenderInstanceSetViewerObject = AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet: compiled, models });
     const parent: THREE.Group = new THREE.Group();
     parent.add(set.object);
+    const [mesh] = set.object.children as THREE.InstancedMesh[];
+    assert.ok(INSTANCE_PICK_SOURCES.has(mesh!));
     set.dispose();
+    // A batch a host still holds no longer certifies an instance identity.
+    assert.equal(INSTANCE_PICK_SOURCES.has(mesh!), false);
     assert.equal(set.object.parent, null);
     assert.equal(set.object.children.length, 0);
     set.dispose();

@@ -57,7 +57,12 @@ export function bindContacts(
       }));
       continue;
     }
-    if (posed !== undefined && !names.some((bone: AutoMovieHumanoidBone): boolean => posed.has(bone))) {
+    if (
+      posed !== undefined &&
+      !names.some((
+      bone: AutoMovieHumanoidBone,
+    ): boolean => posed.has(bone))
+    ) {
       errors.push(toHumanMotionError({
         kind: "affordance",
         axis: "exterior.contacts[" + index + "].bone",

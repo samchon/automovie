@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { requireRecoveryValue } from "../internal/test/requireRecoveryValue";
+import { AutoMovieRecoveryHumanPhoto as Photo } from "./AutoMovieRecoveryHumanPhoto";
+
+const view: Photo.IProjectionView = {
+  width: 10, height: 8,
+  pose: { rotation: [1, 0, 0, 0, -1, 0, 0, 0, -1], translation: [0, 0, 4] },
+  camera: {
+    type: "pinhole", calibration: "supplied-intrinsics", distortion: "caller-corrected",
+    focalPx: [8, 4], principalPointPx: [5, 4], skewPx: 2, uncertaintyPx: null,
+  },
+  visible: new Map([
+    ["a", { pixel: [5, 4], confidence: null }],
+    ["b", { pixel: [6, 3], confidence: 0 }],
+  ]),
+};
+
+test("keeps the same observed sites at unequal depths and never treats confidence as a weight", () => {
+  const candidate: Photo.IProjectionCandidate = { visible: new Map([["a", [0, 0, 0]], ["b", [1, 1, 2]]]) };
+  const result = requireRecoveryValue(Photo.project(view, candidate));
+  // The second site has ray (1/2,-1/2), where skew removes one pixel from x.
+  assert.deepEqual(result.sites.get("b")?.pixel, [8, 2]);
+  assert.equal(result.sites.get("b")?.confidence, 0);
+  assert.equal(result.sites.get("a")?.confidence, null);
+  assert.ok(result.rmsPx !== null && Math.abs(result.rmsPx - Math.sqrt(2.5)) < 1e-14);
+  assert.equal(result.iou, null);
+  for (const point of [undefined, [1, 1, 4], [0, 0, 5], [2, 0, 3], [NaN, 0, 1]] as const) {
+    const visible = new Map(candidate.visible);
+    if (point) visible.set("b", point);
+    else visible.delete("b");
+    assert.ok(!Photo.project(view, { visible }).success);
+  }
+  assert.ok(!Photo.project({ ...view, camera: { ...view.camera, skewPx: NaN } }, candidate).success);
+  assert.ok(!Photo.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
+});
+
+test("only an observed occlusion can exclude a pixel and empty support supplies no score", () => {
+  const visible = new Map<string, never>();
+  const mask = new Uint8Array(80).fill(255);
+  const rendered = new Uint8Array(80);
+  const empty = requireRecoveryValue(Photo.project({ ...view, visible, mask }, { visible, mask: rendered }));
+  assert.equal(empty.iou, null);
+  assert.equal(empty.rmsPx, null);
+  mask.set([0, 1, 1, 0]);
+  rendered.set([0, 0, 1, 1, 1]);
+  const support = { ...view, visible, mask };
+  const score = requireRecoveryValue(Photo.project(support, { visible, mask: rendered }));
+  assert.equal(score.validPixels, 4);
+  assert.equal(score.intersection, 1);
+  assert.equal(score.union, 3);
+  assert.equal(score.iou, 1 / 3);
+  assert.ok(!Photo.project(support, { visible }).success);
+  rendered[1] = 255;
+  assert.ok(!Photo.project(support, { visible, mask: rendered }).success);
+});

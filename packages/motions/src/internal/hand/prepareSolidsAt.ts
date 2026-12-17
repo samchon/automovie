@@ -17,14 +17,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { readProp } from "../grip/readProp";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 import type { ISolids } from "./ISolids";
 import { digitBones } from "./digitBones";
 import { placed } from "./placed";
@@ -37,33 +38,42 @@ export function prepareSolidsAt(
 ): IAutoMovieResult<ISolids, IAutoMovieMotionError, null> {
   const entity: string = target.entity ?? context.subject;
   if (entity === context.subject) {
-    const own: readonly AutoMovieHumanoidBone[] = [
-      `${side}Hand`,
-      `${side}LowerArm`,
-      ...digitBones(side),
-    ];
     const beneath: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
       context.beneath?.length
         ? prepareHumanBeneathObservation(context)(t)
         : { success: true, value: context.entry.posture };
     if (!beneath.success) return beneath;
-    const pose: ReturnType<typeof prepareHumanPostureBones> =
-      prepareHumanPostureBones(context.body);
-    const place: ReturnType<typeof prepareHumanColliderPlacement> =
-      prepareHumanColliderPlacement(context.body);
-    const index: number = AutoMovieCoreBoneIndex[`${side}Hand`];
-    const bones: IAutoMovieResolvedBones = pose(beneath.value);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
+    // The wrist still drives the closing chain, but none of this hand's
+    // digits or forearm can be a contact obstacle for its own closure.
+    const hand: AutoMovieHumanoidBone = `${side}Hand`;
+    const own: ReadonlySet<string> = new Set([
+      hand,
+      `${side}LowerArm`,
+      ...digitBones(side),
+    ]);
+    const names: Set<AutoMovieHumanoidBone> = new Set([hand]);
+    const place: ReturnType<typeof prepareHumanColliderPlacementPlace<undefined>> =
+      prepareHumanColliderPlacementPlace(
+        context.body.colliders.segments,
+        undefined,
+        (bone: AutoMovieHumanoidBone): boolean => {
+          if (own.has(bone)) return false;
+          names.add(bone);
+          return true;
+        },
+      );
+    const pose: ReturnType<typeof preparePoseBones> =
+      preparePoseBones(context.body, [...names]);
+    const index: number = AutoMovieCoreBoneIndex[hand];
+    const bones: IAutoMovieResolvedBones = pose(resolve(beneath.value).pose);
     const wrist: IAutoMovieResolvedBone = bones[index]!;
     return {
       ...beneath,
       value: {
         grip: "power",
-        colliders: placed(
-          place(bones).filter(
-            (part: IHumanColliderPlacementPlaced): boolean =>
-              !own.includes(part.bone),
-          ),
-        ),
+        colliders: placed(place(bones)),
         wrist: { point: wrist.worldPosition, rotation: wrist.worldRotation },
       },
     };

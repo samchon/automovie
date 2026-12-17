@@ -36,4 +36,10 @@ export interface IArm {
    * The upper arm's measured radius, where the other palm lies.
    */
   radius: number;
+
+  /**
+   * The forearm colliders' farthest reach from the forearm's axis
+   * (`limbRadius`), which another forearm must clear at any twist.
+   */
+  forearm: number;
 }

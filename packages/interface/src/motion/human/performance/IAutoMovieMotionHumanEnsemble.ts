@@ -1,13 +1,13 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieMotionHumanEnsembleRoleRank } from "./AutoMovieMotionHumanEnsembleRoleRank";
-import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
+import type { AutoMovieMotionHumanEnsembleRoleRank } from "./AutoMovieMotionHumanEnsembleRoleRank";
 import type { IAutoMovieMotionHumanEnsemblePlaceRule } from "./IAutoMovieMotionHumanEnsemblePlaceRule";
 import type { IAutoMovieMotionHumanEnsemblePlaces } from "./IAutoMovieMotionHumanEnsemblePlaces";
 import type { IAutoMovieMotionHumanEnsemblePreset } from "./IAutoMovieMotionHumanEnsemblePreset";
 import type { IAutoMovieMotionHumanEnsembleRolePick } from "./IAutoMovieMotionHumanEnsembleRolePick";
-import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
-import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency";
 
 /** Staging data for arranging performers as an ensemble. */
 /**
@@ -55,6 +55,8 @@ export namespace IAutoMovieMotionHumanEnsemble {
     /**
      * The body pool, at least one; each member's body is drawn from it by the
      * seed.
+     *
+     * @minItems 1
      */
     bodies: readonly IAutoMovieMotionHumanBody[];
 

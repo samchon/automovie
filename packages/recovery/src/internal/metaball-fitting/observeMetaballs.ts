@@ -23,13 +23,24 @@ export function observeMetaballs(
   options: Pick<IAutoMovieRecoveryOptions, "cancelled">,
 ): IAutoMovieRecoveryResult<Artifact> {
   const operator: IAutoMovieRecoveryResult<never>["operator"] = "metaball-fit-v1";
-  const stop: IRecoveryCancellation = { probe: options.cancelled, requested: false, callback: false };
+  const stop: IRecoveryCancellation = {
+    probe: options.cancelled,
+    requested: false,
+    callback: false,
+  };
   try {
     const policy: Artifact.IPolicy = admitMetaballPolicy(limits);
     const artifact: Artifact = {
-      version: 1, units: "m", source: source.source, policy, parts: [],
-      registration: admitMetaballRegistration(source.source, source.registration,
-        source.components.map(c => c.id)),
+      version: 1,
+      units: "m",
+      source: source.source,
+      policy,
+      parts: [],
+      registration: admitMetaballRegistration(
+        source.source,
+        source.registration,
+        source.components.map((c) => c.id),
+      ),
     };
     const diagnostics: string[] = [];
     for (const component of source.components) {
@@ -41,11 +52,16 @@ export function observeMetaballs(
       } else {
         try {
           const surface: IMetaballSurface = prepareMetaballSurface(
-            component.verticesMm, component.triangles, policy.exactCoordinateAliases,
-            policy.sourceOrientationSign, 0.001,
+            component.verticesMm,
+            component.triangles,
+            policy.exactCoordinateAliases,
+            policy.sourceOrientationSign,
+            0.001,
           );
-          if (surface.diagnostics.length) throw new RangeError(surface.diagnostics.join(", "));
-          part = fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
+          if (surface.diagnostics.length)
+            throw new RangeError(surface.diagnostics.join(", "));
+          part =
+            fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
         } catch (error) {
           if (stop.callback || !(error instanceof RangeError)) throw error;
           part = { id, field: null, termination: "invalid", iterations: 0,
@@ -53,16 +69,24 @@ export function observeMetaballs(
         }
       }
       artifact.parts.push(part);
-      for (const reason of part.diagnostics) diagnostics.push(id + ": " + reason);
+      for (const reason of part.diagnostics)
+        diagnostics.push(id + ": " + reason);
     }
     if (stop.requested)
       return interruptedRecovery<Artifact>(operator, {
         ...recoveryCancellation(operator), value: artifact,
       });
-    if (!artifact.parts.some(p => p.field)) return terminateRecovery(operator, "refused", diagnostics);
-    return completeRecovery(operator, diagnostics.length ? "partial" : "complete",
-      artifact, [...source.registration.uncertainty, ...diagnostics]);
+    if (!artifact.parts.some((p) => p.field))
+      return terminateRecovery(operator, "refused", diagnostics);
+    return completeRecovery(
+      operator,
+      diagnostics.length ? "partial" : "complete",
+      artifact,
+      [...source.registration.uncertainty, ...diagnostics],
+    );
   } catch (error) {
-    return terminateRecovery(operator, stop.callback ? "failed" : "refused", [String(error)]);
+    return terminateRecovery(operator, stop.callback ? "failed" : "refused", [
+      String(error),
+    ]);
   }
 }

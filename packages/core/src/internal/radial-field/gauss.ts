@@ -2,7 +2,11 @@
  * Four-node rule integrates the supported edge polynomials of degree at most
  * six.
  */
-export function gauss(read: (t: number) => number, lo: number, hi: number): number {
+export function gauss(
+  read: (t: number) => number,
+  lo: number,
+  hi: number,
+): number {
   const middle: number = (lo + hi) / 2;
   const half: number = (hi - lo) / 2;
   return (

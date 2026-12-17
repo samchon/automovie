@@ -71,10 +71,16 @@ export namespace AutoMovieHumanConicReliefRecentre {
     samples?: number;
 
     /** Applied to a net's new window and directions before it is fitted: the place to round them to the precision they are stored at. */
-    lay?: (net: IAutoMovieLoftRelief, stored: IAutoMovieLoftRelief) => IAutoMovieLoftRelief;
+    lay?: (
+      net: IAutoMovieLoftRelief,
+      stored: IAutoMovieLoftRelief,
+    ) => IAutoMovieLoftRelief;
 
     /** Applied to a fitted net before the next net reads it: the place to round its heights to the precision they are stored at. */
-    store?: (net: IAutoMovieLoftRelief, stored: IAutoMovieLoftRelief) => IAutoMovieLoftRelief;
+    store?: (
+      net: IAutoMovieLoftRelief,
+      stored: IAutoMovieLoftRelief,
+    ) => IAutoMovieLoftRelief;
   }
 
   /**

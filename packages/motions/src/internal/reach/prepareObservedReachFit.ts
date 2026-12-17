@@ -36,7 +36,10 @@ export function prepareObservedReachFit(
     AutoMovieCoreRigidTransform.inverse(reference);
   return {
     last,
-    delta(posture: IAutoMovieMotionHumanPosture, time: number): ReturnType<IObservedReachFit["delta"]> {
+    delta(
+      posture: IAutoMovieMotionHumanPosture,
+      time: number,
+    ): ReturnType<IObservedReachFit["delta"]> {
       const observed: ReturnType<typeof live.at> = live.at(
         (): IAutoMovieMotionHumanPosture => posture,
         time,

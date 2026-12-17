@@ -38,11 +38,13 @@ export function basis(
   return [
     i,
     weights,
-    derivatives ? [
-      -((1 - f) ** 2) / 2,
-      (3 * f ** 2 - 4 * f) / 2,
-      (-3 * f ** 2 + 2 * f + 1) / 2,
-      f ** 2 / 2,
-    ] : null,
+    derivatives
+      ? [
+          -((1 - f) ** 2) / 2,
+          (3 * f ** 2 - 4 * f) / 2,
+          (-3 * f ** 2 + 2 * f + 1) / 2,
+          f ** 2 / 2,
+        ]
+      : null,
   ];
 }

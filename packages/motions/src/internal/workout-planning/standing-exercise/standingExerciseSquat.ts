@@ -47,7 +47,9 @@ export function standingExerciseSquat(
   // The legs keep the stance's turn-out, so the knees track over the toes,
   // and the key bends them in their sagittal planes only.
   const stance: IAutoMovieMotionHumanJoints.Angles = context.entry.posture.joints;
-  const bend = (angles: IAutoMovieMotionHumanJoints.Angles): IAutoMovieMotionHumanJoints.Angles =>
+  const bend = (
+    angles: IAutoMovieMotionHumanJoints.Angles,
+  ): IAutoMovieMotionHumanJoints.Angles =>
     Object.fromEntries(
       Object.entries(angles).map(([bone, [flexion]]) => {
         const [, abduction, twist] = stance[bone as keyof typeof stance] ?? [0, 0, 0];
@@ -86,7 +88,9 @@ export function standingExerciseSquat(
       },
     ],
     contacts: STANDING_WORKOUT_BOTH_FEET.map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+      (
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanBase.ISupportContact<string> =>
         AutoMovieMotionHumanFoot.entryContact<string>(context, side),
     ),
     balance: "free",

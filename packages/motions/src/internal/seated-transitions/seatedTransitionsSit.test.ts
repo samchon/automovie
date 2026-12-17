@@ -7,7 +7,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { seatedTransitionsSit } from "./seatedTransitionsSit";
+import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
 describe("seatedTransitionsSit", async () => {
@@ -35,6 +37,7 @@ describe("seatedTransitionsSit", async () => {
     assert.deepEqual(plan.interrupts.shift?.[0]?.window, { start: "seated", end: 1 });
     assert.ok(plan.events.some(({ name }) => name === "seatContact"));
     assert.ok(plan.contacts.some(({ part, end }) => part === "seat" && end === 1));
+    assert.equal(plan.yields, UPPER_BODY_YIELDS);
   });
 
   test("refuses a seat placed out of reach behind the standing feet", () => {
@@ -51,4 +54,17 @@ describe("seatedTransitionsSit", async () => {
       assert.ok(finding.domain === "motion");
     }
   });
+
+  test("declares the same cut rows as the everyday seat and keeps the seat-contact event", () => {
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(seatedTransitionsSit(
+      motionActionContext(body, { seat: { at: { x: 0, y: seatHeight, z: seatZ }, yaw: 0, depth: 0.45 } }),
+    ));
+    for (const target of ["stand", "rise", "shift", "any"] as const) {
+      assert.deepEqual(plan.interrupts[target]?.map(({ window }) => window), sitInterrupts[target]?.map(({ window }) => window));
+      assert.deepEqual(plan.interrupts[target]?.map(({ blend }) => blend), sitInterrupts[target]?.map(({ blend }) => blend));
+    }
+    const contact: number | undefined = plan.events.find(({ name }) => name === "seatContact")?.time;
+    assert.ok(contact !== undefined && contact > 0 && contact < plan.end);
+  });
+
 });

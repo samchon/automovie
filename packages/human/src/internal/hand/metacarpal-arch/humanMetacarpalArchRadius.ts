@@ -8,6 +8,9 @@ import { HUMAN_METACARPAL_ARCH_TISSUE } from "./HUMAN_METACARPAL_ARCH_TISSUE";
  *
  * @param input The arch's inputs.
  */
-export function humanMetacarpalArchRadius(input: IAutoMovieHumanMetacarpalArch.IInput): number {
-  return HUMAN_METACARPAL_ARCH_BONE_SHARE * input.root + HUMAN_METACARPAL_ARCH_TISSUE;
+export function humanMetacarpalArchRadius(
+  input: IAutoMovieHumanMetacarpalArch.IInput,
+): number {
+  return HUMAN_METACARPAL_ARCH_BONE_SHARE * input.root +
+    HUMAN_METACARPAL_ARCH_TISSUE;
 }

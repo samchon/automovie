@@ -266,7 +266,8 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
       ks,
       oriented,
     });
-  if (failure !== undefined) return { ...failure, value: trajectory, ...advisories };
+  if (failure !== undefined)
+    return { ...failure, value: trajectory, ...advisories };
   return {
     success: true,
     value: stopped === undefined ? trajectory : { ...trajectory, stopped },

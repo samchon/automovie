@@ -38,6 +38,7 @@ export function preshape(
   window: { start: number; end: number },
   peak: number,
   reach: IAutoMovieMotionHumanPreparedPart,
+  receiving: boolean = false,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedJoint[], IAutoMovieMotionError, null> {
   const { start, end } = window;
   const top: number = start + peak * Math.max(0, end - start);
@@ -68,6 +69,7 @@ export function preshape(
     prop,
     { start: top, end },
     reach,
+    receiving,
   );
   if (!cleared.success) return cleared;
   return {

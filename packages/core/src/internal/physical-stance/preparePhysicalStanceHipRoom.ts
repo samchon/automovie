@@ -13,21 +13,33 @@ import { preparePhysicalStanceLimbHip } from "./preparePhysicalStanceLimbHip";
 
 export function preparePhysicalStanceHipRoom(
   prepared: AutoMovieCorePhysicalStanceHip.IPrepareHipRoomInput,
-): (input: AutoMovieCorePhysicalStanceHip.IHipRoomInput) => (axis: IAutoMovieVector3) => number {
+): (
+  input: AutoMovieCorePhysicalStanceHip.IHipRoomInput,
+) => (
+  axis: IAutoMovieVector3,
+) => number {
   const hips: readonly PhysicalStanceLimbHip[] = prepared.stance.map(
     (limb: IAutoMovieFootfallPattern.ILimb): PhysicalStanceLimbHip =>
       preparePhysicalStanceLimbHip(prepared.profile, limb),
   );
-  return (input: AutoMovieCorePhysicalStanceHip.IHipRoomInput): ((axis: IAutoMovieVector3) => number) => {
+  return (
+    input: AutoMovieCorePhysicalStanceHip.IHipRoomInput,
+  ): ((
+    axis: IAutoMovieVector3,
+  ) => number) => {
     const feet: readonly (readonly IPhysicalStanceLimbHipRoom[])[] = input.stance.map(
-      (foot: AutoMovieCorePhysicalStanceHip.IHipRoomInputStanceItem): IPhysicalStanceLimbHipRoom[] => {
+      (
+        foot: AutoMovieCorePhysicalStanceHip.IHipRoomInputStanceItem,
+      ): IPhysicalStanceLimbHipRoom[] => {
         const hip: IPhysicalStanceLimbHip | undefined = hips[foot.limb]!(input.segments);
         if (!hip) return [];
         const moment: IAutoMovieVector3 = cross(
           subtract(foot.point, hip.pivot),
           { x: 0, y: 1, z: 0 },
         );
-        return hip.axes.map((entry: IPhysicalStanceLimbHipAxis): IPhysicalStanceLimbHipRoom => {
+        return hip.axes.map((
+          entry: IPhysicalStanceLimbHipAxis,
+        ): IPhysicalStanceLimbHipRoom => {
           const taken: number =
             -foot.force * dot(entry.axis, moment);
           return {

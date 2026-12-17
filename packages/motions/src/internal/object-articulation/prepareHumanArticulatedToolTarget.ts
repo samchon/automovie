@@ -35,7 +35,8 @@ export function prepareHumanArticulatedToolTarget(
     readHumanPropBinding(context, target.entity, start);
   if (!binding.success) return binding;
   const receiver: IAutoMovieMotionHumanPropReader = binding.value;
-  const sites: readonly IAutoMovieAffordance[] = receiver.prop.affordances ?? [];
+  const sites: readonly IAutoMovieAffordance[] = receiver.prop.affordances ??
+    [];
   const { rest, articulated }: ReturnType<typeof prepareHumanObjectAffordance> =
     prepareHumanObjectAffordance(receiver.prop, target.site);
   const joint: IAutoMovieAffordance | undefined = sites.find(
@@ -54,7 +55,8 @@ export function prepareHumanArticulatedToolTarget(
       reason: `${target.entity}.${target.site} needs to ride an independent angular joint`,
       fix: "name the material contact on the joint the tool turns",
     }, context.offset + start);
-  const state: Readonly<Record<string, number>> = receiver.state?.(context.offset + start) ?? {};
+  const state: Readonly<Record<string, number>> = receiver.state?.(context.offset + start) ??
+    {};
   const base: number | null = AutoMovieCoreAffordanceArticulation.travel(
     sites,
     state,
@@ -109,7 +111,8 @@ export function prepareHumanArticulatedToolTarget(
       else errors.push(located);
     });
     if (at === undefined) {
-      if (errors.length > 0) return { success: false, value: null, errors, warnings };
+      if (errors.length > 0)
+        return { success: false, value: null, errors, warnings };
       return { ...refuseHumanMotion({
         kind: "affordance",
         axis: "target.site",

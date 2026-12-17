@@ -9,24 +9,21 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareStand } from "../locomotion/prepareStand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanTravelLeafOpenDoorInstant as Instant } from "./HumanTravelLeafOpenDoorInstant";
 import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
+import { prepareDoorGrip } from "./prepareDoorGrip";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -182,60 +179,46 @@ export function humanTravelLeafOpenDoor(
     });
   if (!walked.success && (walked.value === null || walked.value.end <= 0))
     return withContactWarnings({ ...walked, value: null }, { warnings });
-  let preparedBase: IAutoMovieMotionHumanPreparedPart;
-  if (walked.success && walked.value === null && !fromAirborne) {
-    warnings.push(...(walked.warnings ?? []));
-    preparedBase = AutoMovieMotionHumanBase.entered(context, { phases });
-  } else {
-    const placed: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-      walked.success ? { ...walked, value: walked.value ?? standing } : walked,
-      context,
-    );
-    warnings.push(...(placed.warnings ?? []));
-    if (!placed.success) {
-      if (placed.value === null) return { ...placed, value: null, ...notices() };
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { end: placed.value.end, events: (): [] => [] },
-        base: { ...placed, ...notices(), value: prepareHumanPlan(placed.value) },
-        parts: [],
-      });
-    }
-    preparedBase = prepareHumanPlan(placed.value);
-  }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
+  // A standing entry the leaf never moves keeps its posture. Otherwise the
+  // walk, or the landing, is placed as the support; its refusal with a
+  // playable prefix publishes that prefix alone.
+  const stays: boolean = walked.success &&
+    walked.value === null &&
+    !fromAirborne;
+  if (stays) warnings.push(...(walked.warnings ?? []));
+  return withContactWarnings(prepareDoorGrip[stays ? "entered" : "plan"](context, {
     interrupts: defineHumanCuts({
       rows: [
         { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
       ],
     }),
     yields: ["head"],
-    phases,
-    base: { success: true, value: preparedBase, ...notices() },
-    parts: [
-      AutoMovieMotionHumanGrip.on(
-        context,
-        {
-          phases,
+    clocks: [phases],
+    operands: [
+      {
+        type: "gripOn",
+        // Judge the lean against the support without layering it beneath
+        // the reach.
+        beneath: "only",
+        props: {
           target: handle,
           side,
           start: "start",
           time: "held",
           take: false,
-          // A handle below or beyond the standing reach, such as a
-          // car door's, is taken leaning toward it, the shoulder carried
-          // forward over the handle, as master's door law took it; the
-          // act's lean leans none where the handle is within reach.
+          // Allow a lean only when the arm cannot reach from this base.
           recourse: ["lean"],
-          // The reach's recourse judges the handle on this base, as
-          // the reach check at prepare does.
-          beneath: preparedBase,
           // The closure opens the hand on the way, fitted to the
           // leaning reach.
           digits: { open: "closure" },
         },
-      ),
+      },
+      ...(stays ? [] : [{
+        type: "actionPlan" as const,
+        props: { source: walked.success ? { ...walked, value: walked.value ?? standing } : walked },
+      }]),
     ],
-  });
+  }), { warnings });
 
   function notices(): Pick<ReturnType<typeof humanTravelLeafOpenDoor>, "warnings"> {
     return warnings.length === 0 ? {} : { warnings };

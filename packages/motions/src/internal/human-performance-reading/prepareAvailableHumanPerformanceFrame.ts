@@ -19,7 +19,9 @@ export function prepareAvailableHumanPerformanceFrame(
   person: IAutoMovieMotionHumanSegment.IPerson,
   axis: HumanReadRefusalAxis,
   met?: number,
-): (...args: Parameters<HumanPerformanceFrameReader>) => IAutoMovieResult<IHumanFrame, IAutoMovieMotionError> {
+): (
+  ...args: Parameters<HumanPerformanceFrameReader>
+) => IAutoMovieResult<IHumanFrame, IAutoMovieMotionError> {
   const frame: HumanPerformanceFrameReader = prepareReadHumanFrame(person);
   const cleared: ReturnType<typeof prepareAvailableHumanReadTime> = prepareAvailableHumanReadTime(
     self,
@@ -32,7 +34,8 @@ export function prepareAvailableHumanPerformanceFrame(
     channels?: Parameters<HumanPerformanceFrameReader>[1],
   ): IAutoMovieResult<IHumanFrame, IAutoMovieMotionError> => {
     const placed: ReturnType<typeof cleared> = cleared(t);
-    if (placed.success) return { ...placed, value: frame(placed.value, channels) };
+    if (placed.success)
+      return { ...placed, value: frame(placed.value, channels) };
     // An unresolved future has no action to sample. Keep the last placed
     // posture for the preview, without extending it through an idle interval.
     return {

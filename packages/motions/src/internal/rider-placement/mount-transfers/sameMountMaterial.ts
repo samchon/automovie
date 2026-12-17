@@ -30,19 +30,24 @@ export function sameMountMaterial(
   // The deck is one of these shapes. A hull's faces derive from its points.
   return sameInputsList(previous.shapes, support.shapes, sameSolid);
 
-  function sameSolid(a: IAutoMoviePhysicalShape, b: IAutoMoviePhysicalShape): boolean {
+  function sameSolid(
+    a: IAutoMoviePhysicalShape,
+    b: IAutoMoviePhysicalShape,
+  ): boolean {
     if (a.id !== b.id || a.material !== b.material ||
       !sameInputsRigid(a.transform, b.transform)) return false;
     switch (a.kind) {
       case "box":
-        return b.kind === "box" && sameInputsVector(a.halfExtents, b.halfExtents);
+        return b.kind === "box" &&
+          sameInputsVector(a.halfExtents, b.halfExtents);
       case "capsule":
         return b.kind === "capsule" && Object.is(a.radius, b.radius) &&
           Object.is(a.halfLength, b.halfLength);
       case "sphere":
         return b.kind === "sphere" && Object.is(a.radius, b.radius);
       case "hull":
-        return b.kind === "hull" && sameInputsList(a.points, b.points, sameInputsVector);
+        return b.kind === "hull" &&
+          sameInputsList(a.points, b.points, sameInputsVector);
     }
   }
 }

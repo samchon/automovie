@@ -21,7 +21,9 @@ export function orient(
   if (!valid(inputs))
     throw new Error("A native endpoint reflection needs actual scalar2.");
   if (sign === 1) return copy(inputs);
-  function change(jet: IAutoMovieViewSectionField.IStationJet): IAutoMovieViewSectionField.IStationJet {
+  function change(
+    jet: IAutoMovieViewSectionField.IStationJet,
+  ): IAutoMovieViewSectionField.IStationJet {
     return [jet[0], -jet[1], jet[2]];
   }
   return {

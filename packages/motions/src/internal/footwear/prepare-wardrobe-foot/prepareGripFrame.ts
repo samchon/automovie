@@ -17,8 +17,8 @@ import type {
 
 import type { IWardrobePropParams } from "../../apparel/hands/IWardrobePropParams";
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
-import { prepareHumanGraspTargetModel } from "../../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspTargetModel } from "../../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGripPalmClear } from "../../grasp/prepareHumanGripPalmClear";
 import { isHumanMotionAbort } from "../../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
@@ -44,7 +44,9 @@ export function prepareGripFrame(
   prop: IAutoMovieMotionHumanPropReader["prop"],
   hand: AutoMovieHumanSide,
   site: IAutoMovieVector3,
-): (shoe: IAutoMovieRigidTransform) => IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> {
+): (
+  shoe: IAutoMovieRigidTransform,
+) => IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> {
   const { body, entry }: typeof context = context;
   // Choose the heel counter side that faces the working shoulder.
   const toward: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
@@ -58,7 +60,9 @@ export function prepareGripFrame(
     body,
     hand,
   );
-  function bindSide(id: "heelLeft" | "heelRight"): () => IAutoMovieResult<IPreparedHeelGrip, IAutoMovieMotionError, null> {
+  function bindSide(
+    id: "heelLeft" | "heelRight",
+  ): () => IAutoMovieResult<IPreparedHeelGrip, IAutoMovieMotionError, null> {
     const hold = readWardrobeAffordance(prop, id, "handle");
     if (!hold.success) return () => hold;
     const authored: ReturnType<typeof prepareHumanGraspTargetModel> = prepareHumanGraspTargetModel(
@@ -97,7 +101,9 @@ export function prepareGripFrame(
       if (!isHumanMotionAbort(error) || error.structural) return () => {
         throw error;
       };
-      const errors: readonly IAutoMovieMotionError[] = error.findings?.map(({ refusal, time, point }) =>
+      const errors: readonly IAutoMovieMotionError[] = error.findings?.map((
+        { refusal, time, point },
+      ) =>
         toHumanMotionError(refusal, time, point),
       ) ?? [toHumanMotionError(error)];
       return () => ({ success: false, value: null, errors, warnings });
@@ -105,7 +111,9 @@ export function prepareGripFrame(
   }
   const heelLeft = bindSide("heelLeft");
   const heelRight = bindSide("heelRight");
-  return (shoe: IAutoMovieRigidTransform): IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> => {
+  return (
+    shoe: IAutoMovieRigidTransform,
+  ): IAutoMovieResult<IWardrobeFootGripFrame, IAutoMovieMotionError, null> => {
     const left: number = AutoMovieCoreVector3.dot(
       AutoMovieCoreQuaternion.rotateVector(shoe.rotation, {
         x: 1,

@@ -41,7 +41,8 @@ export function passageLanding(
     left.value.translation,
   );
   const widthAtOpening: number = Math.hypot(span.x, span.z);
-  const heightAtOpening: number = head.value.translation.y - left.value.translation.y;
+  const heightAtOpening: number = head.value.translation.y -
+    left.value.translation.y;
   const wide: boolean = width > widthAtOpening + 1e-9;
   if (wide || (height !== undefined && height > heightAtOpening + 1e-9))
     return {

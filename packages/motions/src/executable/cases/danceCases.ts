@@ -89,7 +89,8 @@ export function* danceCases(
 
       // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
       try {
-        performance = perform({ kind, bpm: 120, count: TURN_BEATS, side: "right" });
+        performance =
+          perform({ kind, bpm: 120, count: TURN_BEATS, side: "right" });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
         continue;
@@ -340,7 +341,9 @@ function footfalls(
 ): number[] {
   const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
   const falls: number[] = [];
-  const readers: ((bones: IAutoMovieResolvedBones, t: number) => void)[] = feet.map((foot: "leftFoot" | "rightFoot") => {
+  const readers: ((bones: IAutoMovieResolvedBones, t: number) => void)[] = feet.map((
+    foot: "leftFoot" | "rightFoot",
+  ) => {
     const index: number = AutoMovieCoreBoneIndex[foot];
     const ball: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
       AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
@@ -352,9 +355,13 @@ function footfalls(
     return (bones: IAutoMovieResolvedBones, t: number): void => {
       const point: IAutoMovieVector3 = ball(bones[index]!);
       const joint: IAutoMovieVector3 = bones[index]!.worldPosition;
-      if (prior !== undefined && AutoMovieCoreVector3.distance(prior, point) > 0.001)
+      if (
+        prior !== undefined && AutoMovieCoreVector3.distance(prior, point) > 0.001
+      )
         moving = true;
-      else if (moving && ankle !== undefined && AutoMovieCoreVector3.distance(ankle, joint) <= 0.001) {
+      else if (
+        moving && ankle !== undefined && AutoMovieCoreVector3.distance(ankle, joint) <= 0.001
+      ) {
         falls.push(t);
         moving = false;
       }

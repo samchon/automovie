@@ -23,7 +23,8 @@ export function affineMotionKeyFractions(
       b[i] ?? MOTION_KEY_ZERO,
       left,
     );
-    values[i] = addMotionKeyFractions(values[i]!, addMotionKeyFractions(left, multiplyMotionKeyFractions(start, difference)));
+    values[i] =
+      addMotionKeyFractions(values[i]!, addMotionKeyFractions(left, multiplyMotionKeyFractions(start, difference)));
     values[i + 1] = multiplyMotionKeyFractions(slope, difference);
   }
   return values;

@@ -1,5 +1,5 @@
-import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSubdivisionCage } from "../mesh/IAutoMovieSubdivisionCage";
+import type { AutoMovieSurfaceTier } from "./AutoMovieSurfaceTier";
 import type { IAutoMovieSurfaceCoordinate } from "./IAutoMovieSurfaceCoordinate";
 
 /**

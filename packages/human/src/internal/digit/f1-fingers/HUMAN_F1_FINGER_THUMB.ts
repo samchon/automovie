@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsThumb1 } from "../../kinematics/f1-joints/humanF1JointsThumb1";
 import { humanF1JointsThumb2 } from "../../kinematics/f1-joints/humanF1JointsThumb2";
 import { humanF1JointsThumb3 } from "../../kinematics/f1-joints/humanF1JointsThumb3";
 import { humanF1JointsThumbEnd } from "../../kinematics/f1-joints/humanF1JointsThumbEnd";
+import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
@@ -28,43 +28,106 @@ export const HUMAN_F1_FINGER_THUMB: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
   halves: [5,5],
   up: humanF1PlacementDirection("finger.thumb.up"),
-  layout: humanConicSectionLimb(0),
   // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. ESTIMATE: the four sections to 38 mm follow the hand's
   // own skin along this path, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
   // joint, and inside it toward the palm and the first web; `HUMAN_F1_DIGIT_ROOTS` registers them on the person's hand. The section
   // fitted at 43 mm crossed the web and is left out.
-  knots: [4, 14, 26, 38, 51, 62.5, 67.5, 85, 92],
-  values: [
-    // front (+u) extreme: u, mm
-    [12.8, 12.9, 12, 11.2, 7.76, 7.88, 7.54, 2.8, 2.97],
-    // front (+u) extreme: v, mm
-    [-1, -1, -1.2, -1.4, -0.88, -0.43, 0.11, 0.01, 0.17],
-    // side (+v) extreme: u, mm
-    [-3, -4.5, -5, -5, -1.97, -0.69, -1.55, -3.55, -3.01],
-    // side (+v) extreme: v, mm
-    [14.6, 16.7, 15.4, 13.7, 9.33, 8.68, 8.98, 7.77, 6.11],
-    // back (-u) extreme: u, mm
-    [-14.5, -15.5, -16, -15.4, -11.55, -9.77, -10.04, -9.75, -6.86],
-    // back (-u) extreme: v, mm
-    [-2, -3, -3, -3.5, -1.69, -2.22, -0.66, -0.32, 0.52],
-    // side (-v) extreme: u, mm
-    [-2, -2, -3, -4, -3.41, -2.23, -2.04, -2.18, -1.83],
-    // side (-v) extreme: v, mm
-    [-12, -12.5, -12.8, -12.4, -8.69, -8.96, -9.36, -8.59, -6.73],
-    // shoulder rho of the arc after anchor 0, share
-    [0.44, 0.44, 0.44, 0.44, 0.4192, 0.4131, 0.4185, 0.3427, 0.3321],
-    // shoulder rho of the arc after anchor 1, share
-    [0.44, 0.44, 0.44, 0.44, 0.3892, 0.4841, 0.4096, 0.395, 0.332],
-    // shoulder rho of the arc after anchor 2, share
-    [0.44, 0.44, 0.44, 0.44, 0.3862, 0.3453, 0.4468, 0.4817, 0.4928],
-    // shoulder rho of the arc after anchor 3, share
-    [0.44, 0.44, 0.44, 0.44, 0.4014, 0.4262, 0.4372, 0.3428, 0.3615],
-  ],
-
-  // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
-  // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
-  // meet): with one taper for the whole section the cap left the wall on the nail's side falling 0.12 mm a millimetre toward the tip where
-  // the wall rises 0.02, and on the pad 0.27 against the wall's 0.41 (secants over the last span), a turn of 8 degrees on each. The tip's
-  // flat end in `hand.front` is not this: it stayed with `own`, where the path runs 2.97 mm under the nail's side and 6.86 mm over the pad.
-  tips: [null, { from: 92, tip: 95.63, own: true }],
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDigitWall(
+    [
+      {
+        stationMm: 4,
+        depth: 2730,
+        breadth: 2660,
+        centre: [-85, 130],
+        contour: {
+          contacts: [-230, -215, -330, -115],
+          shoulders: [0.44, 0.44, 0.44, 0.44],
+        },
+      },
+      {
+        stationMm: 14,
+        depth: 2840,
+        breadth: 2920,
+        centre: [-130, 210],
+        contour: {
+          contacts: [-310, -320, -510, -70],
+          shoulders: [0.44, 0.44, 0.44, 0.44],
+        },
+      },
+      {
+        stationMm: 26,
+        depth: 2800,
+        breadth: 2820,
+        centre: [-200, 130],
+        contour: {
+          contacts: [-250, -300, -430, -100],
+          shoulders: [0.44, 0.44, 0.44, 0.44],
+        },
+      },
+      {
+        stationMm: 38,
+        depth: 2660,
+        breadth: 2610,
+        centre: [-210, 65],
+        contour: {
+          contacts: [-205, -290, -415, -190],
+          shoulders: [0.44, 0.44, 0.44, 0.44],
+        },
+      },
+      {
+        stationMm: 51,
+        depth: 1931,
+        breadth: 1802,
+        centre: [-189.5, 32],
+        contour: {
+          contacts: [-120, -7.5, -201, -151.5],
+          shoulders: [0.4192, 0.3892, 0.3862, 0.4014],
+        },
+      },
+      {
+        stationMm: 62.5,
+        depth: 1765,
+        breadth: 1764,
+        centre: [-94.5, -14],
+        contour: {
+          contacts: [-29, 25.5, -208, -128.5],
+          shoulders: [0.4131, 0.4841, 0.3453, 0.4262],
+        },
+      },
+      {
+        stationMm: 67.5,
+        depth: 1758,
+        breadth: 1834,
+        centre: [-125, -19],
+        contour: {
+          contacts: [30, -30, -47, -79],
+          shoulders: [0.4185, 0.4096, 0.4468, 0.4372],
+        },
+      },
+      {
+        stationMm: 85,
+        depth: 1255,
+        breadth: 1636,
+        centre: [-347.5, -41],
+        contour: {
+          contacts: [42, -7.5, 9, 129.5],
+          shoulders: [0.3427, 0.395, 0.4817, 0.3428],
+        },
+      },
+      {
+        stationMm: 92,
+        depth: 983,
+        breadth: 1284,
+        centre: [-194.5, -31],
+        contour: {
+          contacts: [48, -106.5, 83, 11.5],
+          shoulders: [0.3321, 0.332, 0.4928, 0.3615],
+        },
+      },
+    ],
+    95.63,
+    100,
+  ),
 };

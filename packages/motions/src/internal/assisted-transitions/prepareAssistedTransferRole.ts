@@ -7,29 +7,27 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPartContact,
+  IAutoMovieMotionHumanPartGripOn,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { SIDES } from "../reference-frames/SIDES";
+import { compileAssistedHelper } from "./compileAssistedHelper";
+import { compileAssistedTransferClasp } from "./compileAssistedTransferClasp";
 import { EVENTS } from "./prepare-assisted-transfer-role/EVENTS";
 import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
 import { PHASE } from "./prepare-assisted-transfer-role/PHASE";
@@ -113,22 +111,26 @@ export function prepareAssistedTransferRole(
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<TransferInstant> = clock.value;
   if (params.role === "helper")
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanGrip.on(context, {
-          phases,
-          target: { type: "site", entity: params.partner, site: palm },
-          side,
-          freedom: {
-            type: "slab",
-            normal: context.body.surfaces.sockets[palm].normal,
+    return withContactWarnings(compileAssistedHelper(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "gripOn",
+          // Read the partner's palm only once the helper's support is entered.
+          get props(): IAutoMovieMotionHumanPartGripOn<TransferInstant>["props"] {
+            return {
+              target: { type: "site", entity: params.partner, site: palm },
+              side,
+              freedom: {
+                type: "slab",
+                normal: context.body.surfaces.sockets[palm].normal,
+              },
+              time: "stand",
+              release: "release",
+              back: "end",
+            };
           },
-          time: "stand",
-          release: "release",
-          back: "end",
-        }),
+        },
       ],
     }), clock);
 
@@ -251,86 +253,89 @@ export function prepareAssistedTransferRole(
       rotation: AutoMovieCoreQuaternion.multiply(inverse, IDENTITY),
     },
   };
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.hang> = AutoMovieMotionHumanBase.hang(
-    context,
-    {
-      phases,
-      stances: [
-        { time: "clasp", holds: [source, ...feet] },
-        { time: "stand", holds: [source, ...feet] },
-        { time: "lead", holds: [...feet], prefer: stood },
-        { time: "follow", holds: [landed[0]!, feet[1]!], turn, prefer: stood },
-        { time: "sit", holds: [...landed], turn, prefer: stood },
-        { time: "release", holds: [destination, ...landed], turn, prefer: sit },
-        { time: "end", holds: [destination, ...landed], turn, prefer: sit },
-      ],
-    },
-  );
   return withContactWarnings(
-    prepareHumanSupportedAction(
-      context,
-      phases,
-      support.success
-        ? {
-            ...support,
-            value: { ...support.value, ends: { kind: "seated", seat: to.seat } },
-          }
-        : support,
-      placeClasp,
-    ),
-    { warnings },
-  );
-
-  function placeClasp(base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const arm: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
-      context,
-      {
-        phases,
-        side,
-        stages: [
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "hand", side },
-              target: clasp,
-              track: "live",
-            },
-            start: "stand",
-            end: "release",
-          },
-        ],
-        back: "end",
+    compileAssistedTransferClasp(context, {
+      clocks: [phases],
+      get ends(): IAutoMovieMotionHumanBase {
+        return { kind: "seated", seat: to.seat };
       },
-    );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: arm.success
-        ? [
-            arm,
-            prepareHumanPart({
-              contacts: [
+      operands: [
+        {
+          type: "hang",
+          props: {
+            stances: [
+              { time: "clasp", holds: [source, ...feet] },
+              { time: "stand", holds: [source, ...feet] },
+              { time: "lead", holds: [...feet], prefer: stood },
+              {
+                time: "follow",
+                holds: [landed[0]!, feet[1]!],
+                turn,
+                prefer: stood,
+              },
+              { time: "sit", holds: [...landed], turn, prefer: stood },
+              {
+                time: "release",
+                holds: [destination, ...landed],
+                turn,
+                prefer: sit,
+              },
+              {
+                time: "end",
+                holds: [destination, ...landed],
+                turn,
+                prefer: sit,
+              },
+            ],
+          },
+        },
+        {
+          type: "reachArm",
+          get props(): IAutoMovieMotionHumanPartReachArm<TransferInstant>["props"] {
+            return {
+              side,
+              stages: [
                 {
-                  part: `${side}Hand`,
-                  kind: "grip",
-                  start: phases.time("stand") / phases.end,
-                  end: phases.time("release") / phases.end,
-                  support: {
-                    kind: "person",
-                    subject: params.partner,
-                    type: "region",
-                    region: palm,
+                  type: "goal",
+                  goal: {
+                    effector: { type: "hand", side },
+                    target: clasp,
+                    track: "live",
                   },
+                  start: "stand",
+                  end: "release",
                 },
               ],
-            }),
-          ]
-        : [arm],
-      yields: ["head"],
-    });
-  }
-
-  function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+              back: "end",
+            };
+          },
+        },
+        {
+          type: "contact",
+          get props(): IAutoMovieMotionHumanPartContact<TransferInstant>["props"] {
+            return {
+              part: `${side}Hand`,
+              kind: "grip",
+              start: "stand",
+              end: "release",
+              support: {
+                kind: "person",
+                subject: params.partner,
+                type: "region",
+                region: palm,
+              },
+            };
+          },
+        },
+      ],
+    }),
+    { warnings },
+  );
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       success: false,
       value: null,

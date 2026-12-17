@@ -26,7 +26,8 @@ export function authoredRotationCriticalTimes(
   for (const clip of clips) {
     const phases: number[] = [];
     for (const track of clip.tracks) {
-      for (const time of track.times) if (!phases.includes(time)) phases.push(time);
+      for (const time of track.times)
+        if (!phases.includes(time)) phases.push(time);
       if (
         track.interpolation !== "linear" ||
         track.channel.kind !== "node" ||
@@ -49,7 +50,8 @@ export function authoredRotationCriticalTimes(
       if (time < 0 || time > shotDuration) continue;
       keep(time);
       if (time > 0) keep(AutoMovieCoreMath.adjacentFloat64(time, false));
-      if (time < shotDuration) keep(AutoMovieCoreMath.adjacentFloat64(time, true));
+      if (time < shotDuration)
+        keep(AutoMovieCoreMath.adjacentFloat64(time, true));
     }
   }
   return times;

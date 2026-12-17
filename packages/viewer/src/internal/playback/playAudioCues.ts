@@ -30,7 +30,9 @@ export function playAudioCues(
   return { ...plan, value: starts === null ? null : startSources(starts) };
 
   /** Schedule admitted sources and return their once-only cleanup. */
-  function startSources(starts: readonly AutoMovieViewerAudio.IStart[]): AutoMovieViewerAudio.Stop {
+  function startSources(
+    starts: readonly AutoMovieViewerAudio.IStart[],
+  ): AutoMovieViewerAudio.Stop {
     const now: number = context.currentTime;
     const sources: AudioBufferSourceNode[] = [];
     for (const start of starts) {

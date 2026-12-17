@@ -65,7 +65,11 @@ export function findRecoverySourceOrientation(
       const triangle: number | undefined = (
         edges.get(key(a.a, a.b)) ?? []
       ).find((t: number): boolean => other.includes(t));
-      if (triangle === undefined || AutoMovieCoreSolidVector.distance(a.p, b.p) < 1e-12) continue;
+      if (
+        triangle === undefined ||
+        AutoMovieCoreSolidVector.distance(a.p, b.p) < 1e-12
+      )
+        continue;
       const t: [number, number, number] = skin.triangles[triangle];
       const normal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.scale(
         AutoMovieCoreSolidVector.cross(

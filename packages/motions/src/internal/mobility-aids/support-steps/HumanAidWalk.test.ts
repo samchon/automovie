@@ -8,17 +8,78 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanLocomotion } from "../../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
 import { HumanAidWalk } from "./HumanAidWalk";
+import { trajectory } from "./HumanAidWalk-operations/trajectory";
+import { createHumanObjectProp } from "../../object-articulation/createHumanObjectProp";
+import { prepareHumanAidWalkLean } from "./prepareHumanAidWalkLean";
 
 describe("HumanAidWalk", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
   const rodAlongZ = AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+
+  test("the fitted opening survives prop staging without stretching the authored brace", () => {
+    const start = { position: { x: 0, y: 0, z: 0 }, rotation: identity };
+    const station = {
+      x: 0, z: 0.22, duration: 1.1, pause: 0.3,
+      brace: { advance: 0.2, settle: 0.06, lead: 0.42, load: 0.2 },
+    };
+    const params: IAutoMovieMotionHumanAidWalk = {
+      prop: "crutch", kind: "crutch", hand: "left", stations: [station],
+    };
+    const opening: number = 2.6;
+    const motion = Object.assign(() => start, { aidReady: opening });
+    const staged = createHumanObjectProp(params.prop, {}, start, motion);
+    assert.equal(staged.motion?.aidReady, opening);
+    const course = requireMotionValue(trajectory(start, params, staged.motion?.aidReady));
+    const move = course.moves[0]!;
+    assert.equal(move.start, opening);
+    assert.equal(move.end, opening + station.brace.advance);
+    assert.equal(move.brace?.start, move.end + station.brace.settle);
+    assert.equal(move.brace?.lead, station.brace.lead);
+    assert.equal(move.brace?.end, opening + station.duration);
+    assert.equal(move.pause?.end, opening + station.duration + station.pause);
+    for (const invalid of [0, -1, Infinity, NaN])
+      assert.equal(trajectory(start, params, invalid).success, false);
+  });
+
+  test("keeps the later reach arc when the cane moves forward", async () => {
+    const body = await humanFixtureBody("m-average");
+    const base = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+    // The nearer wrist admits 0–4.32 and 25.07–107.38 degrees. The
+    // farther wrist requires at least 28.74 degrees on that second arc.
+    const stations = [0.116, 0.6].map((z) => ({
+      body: base,
+      frame: { position: { x: -0.175, y: 0, z }, rotation: identity },
+    }));
+    const proposal = (path: typeof stations) => prepareHumanAidWalkLean(
+      body, "right", "cane", {
+        id: "grip",
+        kind: "handle",
+        aperture: 0.03,
+        frame: {
+          translation: { x: 0, y: 0.794, z: 0 },
+          rotation: identity,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        extent: null,
+      }, path,
+    );
+    const far = proposal(stations.slice(1));
+    assert.ok(far);
+    for (const order of [stations, stations.slice().reverse()]) {
+      const both = proposal(order);
+      assert.ok(both);
+      assert.deepEqual(both(base, 1), far(base, 1));
+    }
+  });
 
   /**
    * Stage the ordinary and braced cane with the same physical grip.
@@ -83,9 +144,24 @@ describe("HumanAidWalk", () => {
       ],
     };
 
-    const plan = requireMotionValue(HumanAidWalk.plan(
-      motionActionContext(body, params, { props: [cane] }),
-    ));
+    const handover: IFixedHumanHandover = {
+      warm: [], last: [], next: () => 0,
+      fixed: { walk: {}, support: {}, mount: {} },
+    };
+    const context = motionActionContext(body, params, { props: [cane] });
+    const plan = requireMotionValue(HumanAidWalk.plan({ ...context, handover }));
+    assert.ok(handover.fixed?.aidGrip?.placed);
+    const settled = requireMotionValue(HumanAidWalk.plan({ ...context, handover, settled: true }));
+    for (const time of [plan.end, 0, plan.end / 2])
+      assert.deepEqual(settled.posture(time), plan.posture(time));
+    // Settlement can supply a different aid even with the same actor,
+    // entry, clock and prop track. A vanished rod invalidates the fit.
+    const changed = motionActionContext(body, params, { props: [{ ...cane, shapes: [] }] });
+    const missing = HumanAidWalk.plan({
+      ...context, prop: changed.prop, handover, settled: true,
+    });
+    assert.ok(!missing.success);
+    assert.equal(missing.errors[0]?.path, "grip");
     assert.deepEqual(plan.yields, ["head"]);
     assert.ok(plan.events.some((e) => e.name === "aidPlant1"));
     assert.ok(plan.events.some((e) => e.name === "aidPause1"));

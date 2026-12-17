@@ -57,6 +57,7 @@ export function prepareHumanSignatureBearing(
     const a: IAutoMovieVector3 = sockets(start)[low]!;
     const b: IAutoMovieVector3 = sockets(end)[low]!;
     const span: number = end - start;
-    return span <= 0 || Math.hypot(b.x - a.x, b.z - a.z) / span <= HUMAN_SIGNATURE_SLIDE;
+    return span <= 0 ||
+      Math.hypot(b.x - a.x, b.z - a.z) / span <= HUMAN_SIGNATURE_SLIDE;
   };
 }

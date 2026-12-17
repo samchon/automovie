@@ -25,7 +25,9 @@ export function prepareHumanReferenceLevel(
   const least: number = Math.cos(
     (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
   );
-  return (t: number): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
     const read: ReturnType<typeof frame> = frame(t);
     if (!read.success) return read;
     return { ...read, value: AutoMovieCoreQuaternion.rotateVector(read.value.rotation, {

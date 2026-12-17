@@ -34,6 +34,7 @@ import { toThreeVector } from "../scene-assembly/toThreeVector";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import type { ISlotException } from "./ISlotException";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
 import { boundsRadius } from "./boundsRadius";
@@ -43,6 +44,7 @@ import { disposeFormationRepresentations } from "./disposeFormationRepresentatio
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
+import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
 /** Build one compact formation as chunked instance batches. */
 export function buildInstancedFormation(
@@ -102,8 +104,9 @@ export function buildInstancedFormation(
           (hero: IAutoMovieCompiledFormationHero): number => hero.slot,
         ),
       );
+      // Tiers sharing one source share its cycle, written once per frame.
       const cycles: IAutoMovieRenderFormationCycle[] = [
-        ...representations.values(),
+        ...new Set(representations.values()),
       ].flatMap(
         (
           representation: IFormationTierRepresentation,
@@ -167,7 +170,7 @@ export function buildInstancedFormation(
               const geometry: THREE.BufferGeometry<
                 THREE.NormalBufferAttributes,
                 THREE.BufferGeometryEventMap
-              > = own(representation.geometry.clone());
+              > = own(shareInstancedGeometry(representation.geometry));
               geometry.setAttribute(
                 "automoviePhase",
                 new THREE.InstancedBufferAttribute(
@@ -198,6 +201,16 @@ export function buildInstancedFormation(
                 region: String(chunk.index),
                 slots: li === 0 ? slotIndices : slotIndices.slice(),
               });
+              if (
+                representation.cycle === null && representation.parts !== undefined
+              )
+                INSTANCE_PICK_SOURCES.set(mesh, {
+                  root,
+                  geometry,
+                  parts: representation.parts,
+                  tier: lod.tier,
+                  runtimeModel: lod.runtimeModel,
+                });
               bindFormationTierCycle(mesh, representation);
               if (firstMesh === undefined) {
                 for (let index: number = 0; index < slotCount; ++index) {

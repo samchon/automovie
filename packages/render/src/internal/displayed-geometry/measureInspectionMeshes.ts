@@ -25,7 +25,9 @@ export function measureInspectionMeshes(
 
   const measured: IAutoMovieRenderInspectionMeasured[] = [];
   const kept: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] = meshes.filter(
-    ({ path, mesh }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
+    (
+      { path, mesh }: AutoMovieRenderInspectionGeometry.IMeasuredMesh,
+    ): boolean =>
       !props.hidden(path, mesh),
   );
   if (props.asks("edge"))

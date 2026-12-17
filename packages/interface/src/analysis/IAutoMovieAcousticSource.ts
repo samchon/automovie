@@ -20,6 +20,8 @@ export interface IAutoMovieAcousticSource {
   /**
    * Directivity factor; finite and strictly positive, `1` being
    * omnidirectional.
+   *
+   * @exclusiveMinimum 0
    */
   directivity: number;
 }

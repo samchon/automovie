@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieCompiledFormationLod } from "../formation/IAutoMovieCompiledFormationLod";
-import type { IAutoMovieCompiledInstancePrototype } from "./IAutoMovieCompiledInstancePrototype";
 import type { IAutoMovieFormationBounds } from "../formation/IAutoMovieFormationBounds";
+import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieCompiledInstancePrototype } from "./IAutoMovieCompiledInstancePrototype";
 import type { IAutoMovieInstanceChunk } from "./IAutoMovieInstanceChunk";
 import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
-import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 
 /**
  * Compact generated runtime for a non-formation instance set. Bounds summarize

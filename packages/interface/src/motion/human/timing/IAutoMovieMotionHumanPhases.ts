@@ -1,12 +1,12 @@
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionHumanPhasesAimed } from "./IAutoMovieMotionHumanPhasesAimed";
 import type { IAutoMovieMotionHumanPhasesCueTrack } from "./IAutoMovieMotionHumanPhasesCueTrack";
 import type { IAutoMovieMotionHumanPhasesRanged } from "./IAutoMovieMotionHumanPhasesRanged";
 import type { IAutoMovieMotionHumanPhasesScaled } from "./IAutoMovieMotionHumanPhasesScaled";
 import type { IAutoMovieMotionHumanPhasesTempo } from "./IAutoMovieMotionHumanPhasesTempo";
 import type { IAutoMovieMotionHumanPhasesTransport } from "./IAutoMovieMotionHumanPhasesTransport";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 
 /**
  * The phases of a person's action laid out on one action clock, at the
@@ -157,8 +157,8 @@ export namespace IAutoMovieMotionHumanPhases {
     Name extends string = string,
   > extends IAutoMovieMotionPhases.IPhase<Name, Length> {
     /**
-     * Whether the phase is still (a wait or a hold), which keeps its length
-     * under the manner's variation; moving when absent.
+     * Use the manner's hold factor for a wait or hold. Moving phases use
+     * its tempo by default. An intrinsically fixed length stays fixed.
      */
     still?: boolean;
 
@@ -227,7 +227,12 @@ export namespace IAutoMovieMotionHumanPhases {
     /** The tempo in beats per minute and the fallback for a lone beat's tail. */
     bpm: number;
 
-    /** How many beats to place, at least one. */
+    /**
+     * How many beats to place, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /** The last share of the preceding interval that each lead-in occupies. */
@@ -277,7 +282,12 @@ export namespace IAutoMovieMotionHumanPhases {
     /** The ordered legs, including any zero-travel hold. */
     steps: readonly [IRepeatedStep<Value>, ...IRepeatedStep<Value>[]];
 
-    /** Whole repetitions of the legs, at least one. */
+    /**
+     * Whole repetitions of the legs, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     count: number;
 
     /** An override in seconds for holds on legs with zero travel time. */

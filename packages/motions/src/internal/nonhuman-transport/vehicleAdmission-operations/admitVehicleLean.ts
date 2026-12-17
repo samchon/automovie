@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { RADIANS } from "../../angle-units/RADIANS";
-import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import { ideal } from "./admitVehicleLean-operations/ideal";
 
 /**

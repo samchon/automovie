@@ -79,8 +79,10 @@ export function prepareMotionTravel(
     interval: IAutoMovieMotionInterval,
   ): IAutoMovieResult<AutoMovieCoreMotionBound.IWindow, IAutoMovieCoreKernelError<"coverage">, null> {
     const { start: from, end: to }: IAutoMovieMotionInterval = interval;
-    if (from < start || from > end) return admitKernelResult(refuse("interval.start", from));
-    if (to < from || to > end) return admitKernelResult(refuse("interval.end", to));
+    if (from < start || from > end)
+      return admitKernelResult(refuse("interval.start", from));
+    if (to < from || to > end)
+      return admitKernelResult(refuse("interval.end", to));
     const first: number = Math.min(after(from), spans.length - 1);
     const last: number = from === to ? first : firstEnd(to);
     const origin: IMotionKeyFraction = integral(from);

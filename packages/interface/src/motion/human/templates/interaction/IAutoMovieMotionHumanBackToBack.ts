@@ -13,6 +13,8 @@ export interface IAutoMovieMotionHumanBackToBack {
    * How long the two lean on each other, seconds; positive. Required: no
    * natural value is defined, so the author sets it (provisional: no timing
    * study was read).
+   *
+   * @exclusiveMinimum 0
    */
   hold: number;
 

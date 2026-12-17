@@ -91,7 +91,8 @@ function prepareSleeve(
     holder === undefined
       ? undefined
       : readMotionHumanHeld(context, holder, props.garment);
-  if (custody?.success === false) return withContactWarnings(custody, worn, collarAt);
+  if (custody?.success === false)
+    return withContactWarnings(custody, worn, collarAt);
   const held: IAutoMovieMotionHumanHeld.IHeld | undefined = custody?.value;
   if (props.held !== undefined) {
     const handle = readWardrobeAffordance(
@@ -99,7 +100,8 @@ function prepareSleeve(
       props.held.site,
       "handle",
     );
-    if (!handle.success) return withContactWarnings(handle, worn, collarAt, custody);
+    if (!handle.success)
+      return withContactWarnings(handle, worn, collarAt, custody);
     const gripInProp: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareParent(held!.frame)({
         position: { x: 0, y: 0, z: 0 },
@@ -120,7 +122,8 @@ function prepareSleeve(
         collar.position,
       ),
     );
-    if (!mounted.success) return withContactWarnings(mounted, worn, collarAt, custody);
+    if (!mounted.success)
+      return withContactWarnings(mounted, worn, collarAt, custody);
   }
   const row: IAutoMovieMotionHumanWardrobeSide = {
     kind: reverse ? "sleeveOut" : "sleeveIn",
@@ -134,7 +137,8 @@ function prepareSleeve(
     side,
     prepareHumanThreadRoll(context, side),
   );
-  if (!fitted.success) return withContactWarnings(fitted, worn, collarAt, custody);
+  if (!fitted.success)
+    return withContactWarnings(fitted, worn, collarAt, custody);
   const sleeve = fitted.value;
   const first: IAutoMovieRigidTransform = reverse
     ? sleeve.after
@@ -165,7 +169,9 @@ function prepareSleeve(
   };
   const value: IThreadPlan = {
     measure,
-    plan: ({ opening, clear, end }: IAutoMovieMotionHumanReach.IThreadMeasure) => {
+    plan: (
+      { opening, clear, end }: IAutoMovieMotionHumanReach.IThreadMeasure,
+    ) => {
       const duration: number = (clear - opening) / (1 - crossing);
       const ready: number = clear - duration;
       if (ready <= 0) return threadTimes(opening);

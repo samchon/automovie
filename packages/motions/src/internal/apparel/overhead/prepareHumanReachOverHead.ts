@@ -30,7 +30,12 @@ export function prepareHumanReachOverHead<Instant extends string>(
   const lifted: number = props.phases.time(props.times.lifted);
   const placed: number = props.phases.time(props.times.placed);
   const release: number = props.phases.time(props.times.release);
-  if (lifted <= 0 || placed <= lifted || release < placed || release > props.phases.end)
+  if (
+    lifted <= 0 ||
+    placed <= lifted ||
+    release < placed ||
+    release > props.phases.end
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "times",

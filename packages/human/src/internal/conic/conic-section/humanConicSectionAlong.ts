@@ -5,6 +5,9 @@ import { humanConicSectionClamp } from "./humanConicSectionClamp";
  *
  * Use zero for `previous` at the first feature of a run.
  */
-export function humanConicSectionAlong(previous: number, share: number): number {
+export function humanConicSectionAlong(
+  previous: number,
+  share: number,
+): number {
   return previous + (1 - previous) * humanConicSectionClamp(share);
 }

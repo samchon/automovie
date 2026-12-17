@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieHumanHeadLandmarks,
-  IAutoMovieHumanHeadLayout,
-} from "@automovie/interface";
+import type { IAutoMovieHumanHeadLandmarks } from "@automovie/interface";
 
 import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import type { IHumanHeadLayout } from "../head-layout/IHumanHeadLayout";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialWidth";
 
@@ -15,15 +13,15 @@ import { humanHeadVaultCranialWidth } from "../head-vault/humanHeadVaultCranialW
  * @param y Height, mm.
  */
 export function humanHeadMassPartHalfWidth(
-  plan: IAutoMovieHumanHeadLayout,
+  plan: IHumanHeadLayout,
   y: number,
 ): number {
-  const base: number = HUMAN_HEAD_PRIOR_PRIOR.frame.base;
   const m: IAutoMovieHumanHeadLandmarks = plan.landmarks;
   const tragion: number = m.tragion[1];
   if (y >= tragion)
     return (plan.breadth / 2) * humanHeadVaultCranialWidth(plan, y);
-  const t: number = (plan.breadth / 2) * base;
+  const t: number = plan.tragionFrame?.halfBreadth ??
+    (plan.breadth / 2) * HUMAN_HEAD_PRIOR_PRIOR.frame.base;
   const go: number = m.gonion[1];
   if (y >= go)
     return (

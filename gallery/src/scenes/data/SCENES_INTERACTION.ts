@@ -53,8 +53,7 @@ const PUSHES = { initial: 0.5, second: 6.5, third: 10.6 };
 
 /**
  * Contact and force examples: bearing on the floor, pressing a fixed load,
- * releasing a held prop and absorbing an authored impulse. Every record goes
- * through the same public chain and take worker as the gallery's other scenes.
+ * releasing a held prop and absorbing an authored impulse.
  */
 export const SCENES_INTERACTION: readonly IScene[] = [
   scene(

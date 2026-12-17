@@ -19,7 +19,10 @@ import { triggerHandgunActions } from "./triggerHandgunActions";
  * @param builder The handgun under construction.
  * @param d The handgun's dimensions.
  */
-export function revolverHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn): void {
+export function revolverHandgunActions(
+  builder: HandgunActionsBuilder,
+  d: HandgunActionsDrawn,
+): void {
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const top: number = d.height!;
   const bore: number = top - HANDGUN_ACTIONS_ESTIMATES.bore;

@@ -93,7 +93,8 @@ export function prepareHumanMeetingBearing<Instant extends string>(
       context.offset + end > placed.end || last > placed.motion.end ||
       placed.motion.overlay === true || placed.motion.physical === true)
     return withContactWarnings(meetingBearingRefusal("base", "anchor", anchor, "the partner's placed action needs to cover the contact on the film clock", context.offset + start), anchorRead);
-  const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
+  const beneath: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ??
+    [];
   const partnerStill: boolean = stationaryMeetingBearing(
     placed.motion,
     first,
@@ -129,7 +130,10 @@ export function prepareHumanMeetingBearing<Instant extends string>(
   if (context.carrier !== undefined || (context.entry.from?.share ?? 1) < 1 ||
       context.entry.base.kind !== "standing")
     return withContactWarnings(meetingBearingRefusal("base", "holds[0].effector", effector, "the bearing performer needs an uncut, held standing base throughout the contact", context.offset + start), anchorRead);
-  if (type === "chest" && !holdsMeetingCompleteBase(beneath, context.entry.pose, start, end))
+  if (
+    type === "chest" &&
+    !holdsMeetingCompleteBase(beneath, context.entry.pose, start, end)
+  )
     return withContactWarnings(meetingBearingRefusal("base", "holds[0].effector", effector, "the sternum hold needs the root and entered joints held by the prepared base", context.offset + start), anchorRead);
 
   const observed: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
@@ -159,7 +163,8 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     "holds[0].effector",
     film,
   );
-  if (actorGround !== undefined) return withContactWarnings(actorGround, anchorRead, observed);
+  if (actorGround !== undefined)
+    return withContactWarnings(actorGround, anchorRead, observed);
   const partnerGround = verifyMeetingBearingGround(
     other.body,
     partnerBones,
@@ -167,7 +172,8 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     "anchor",
     film,
   );
-  if (partnerGround !== undefined) return withContactWarnings(partnerGround, anchorRead, observed);
+  if (partnerGround !== undefined)
+    return withContactWarnings(partnerGround, anchorRead, observed);
   const material = verifyMeetingBearingContact(
     context.body,
     other.body,
@@ -176,7 +182,8 @@ export function prepareHumanMeetingBearing<Instant extends string>(
     sites,
     film,
   );
-  if (material !== undefined) return withContactWarnings(material, anchorRead, observed);
+  if (material !== undefined)
+    return withContactWarnings(material, anchorRead, observed);
 
   // The chest follows the already verified stationary base without taking
   // ownership of any of its joint channels.

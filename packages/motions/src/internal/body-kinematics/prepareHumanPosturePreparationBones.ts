@@ -18,6 +18,8 @@ export function prepareHumanPosturePreparationBones(
   requested?: readonly AutoMovieHumanoidBone[],
 ): (prepared: IHumanPosturePreparationPrepared) => IAutoMovieResolvedBones {
   const bones = preparePoseBones(body, requested);
-  return (prepared: IHumanPosturePreparationPrepared): IAutoMovieResolvedBones =>
+  return (
+    prepared: IHumanPosturePreparationPrepared,
+  ): IAutoMovieResolvedBones =>
     bones(prepared.source.solved.pose);
 }

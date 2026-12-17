@@ -1,5 +1,5 @@
-import type { IAutoMovieDrawResult } from "./IAutoMovieDrawResult";
 import type { IAutoMovieRasterImage } from "../scene/IAutoMovieRasterImage";
+import type { IAutoMovieDrawResult } from "./IAutoMovieDrawResult";
 
 /**
  * Decoded host raster beside the serialized draw receipt it came from.

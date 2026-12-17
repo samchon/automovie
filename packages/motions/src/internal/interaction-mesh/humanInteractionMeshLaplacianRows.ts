@@ -20,7 +20,10 @@ export function humanInteractionMeshLaplacianRows(
   neighbours: readonly (readonly number[])[],
   bones: readonly IAutoMovieMotionHumanInteractionMesh.IBone[],
 ): HumanInteractionMeshLaplacianRow[] {
-  return neighbours.map((around: readonly number[], i: number): HumanInteractionMeshLaplacianRow => {
+  return neighbours.map((
+    around: readonly number[],
+    i: number,
+  ): HumanInteractionMeshLaplacianRow => {
     const kept: number[] = around.filter((j: number): boolean =>
       bones.every(
         ({ from, to }: IAutoMovieMotionHumanInteractionMesh.IBone): boolean =>

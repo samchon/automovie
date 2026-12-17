@@ -1,9 +1,14 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
+  IAutoMovieIntentTiming,
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
@@ -29,20 +34,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { span as paceSpan } from "../../action-placement/span";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { compileMotionFoundation } from "../../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanOperand } from "../../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { canRepaceHumanReach } from "../../reach-placement/canRepaceHumanReach";
 import { prepareHumanReachPartnerTrials } from "../../reach-placement/prepareHumanReachPartnerTrials";
@@ -59,6 +64,7 @@ import type { IForm } from "./IForm";
 import type { TouchInstant } from "./TouchInstant";
 import { drawn } from "./drawn";
 import { gripped } from "./gripped";
+import { leadingFingertip } from "./leadingFingertip";
 import { palmRecess } from "./palmRecess";
 import { prepareSitedFrame } from "./prepareSitedFrame";
 import { presented } from "./presented";
@@ -76,7 +82,17 @@ import { touchLegAlternatives } from "./touchLegAlternatives";
 export function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   duration: number | undefined,
-): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
+  demand: "clock",
+): IAutoMovieIntentTiming | IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null>;
+export function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+  duration: number | undefined,
+): IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null>;
+export function act(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+  duration: number | undefined,
+  demand?: "clock",
+): IAutoMovieIntentTiming | IAutoMovieResult<IAutoMovieMotionHumanAuthoring.IPrepareResult, IAutoMovieMotionError, null> {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (
     p.tracking !== undefined &&
@@ -191,9 +207,20 @@ export function act(
       : undefined;
   const partnerPath: IAutoMovieMotionTargetPerson | undefined =
     p.prop === undefined && p.other === undefined ? partner : undefined;
-  const partnerContact: boolean = partnerPath !== undefined && p.clear === undefined;
+  const partnerContact: boolean = partnerPath !== undefined &&
+    p.clear === undefined;
+  const tips: Partial<Record<AutoMovieHumanSide, typeof used.surface>> = {};
+  function surface(side: AutoMovieHumanSide): typeof used.surface {
+    if (!partnerContact || p.effector !== "fingertips" || kind !== "squeeze")
+      return used.surface;
+    return (tips[side] ??= leadingFingertip(context.body, side));
+  }
   const probe: IAutoMovieMotionHumanEffectorGoal = {
-    effector: { type: "hand", side: "right", surface: used.surface },
+    effector: {
+      type: "hand",
+      side: "right",
+      surface: surface(named ?? "right"),
+    },
     target: probeTarget,
     ...(partnerContact ? { align: "contact" } : {}),
   };
@@ -201,7 +228,8 @@ export function act(
     named === undefined && placement?.type === "reach"
       ? prepareTarget("left")
       : undefined;
-  if (alternate?.success === false) return withContactWarnings(alternate, targetReader, primary);
+  if (alternate?.success === false)
+    return withContactWarnings(alternate, targetReader, primary);
   const leftTarget: IAutoMovieMotionFrameTarget | undefined = alternate?.value;
   // A close partner is an obstacle along the approach and withdrawal.
   // Start from the shoulder with more room to the contact site.
@@ -211,7 +239,7 @@ export function act(
       limb: "leftArm",
       side: "left",
       target: leftTarget ?? probeTarget,
-      effector: { type: "hand", side: "left", surface: used.surface },
+      effector: { type: "hand", side: "left", surface: surface("left") },
     })(0) : undefined;
   const right: typeof left = compare ? AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: "rightArm",
@@ -246,7 +274,8 @@ export function act(
           ...(leftTarget === undefined ? {} : { leftTarget }),
         })
       : undefined;
-  if (picked?.success === false) return withContactWarnings({ ...picked, value: null }, ...sites);
+  if (picked?.success === false)
+    return withContactWarnings({ ...picked, value: null }, ...sites);
   const first: AutoMovieHumanSide = (namedSide ?? picked?.value)!;
   const target: IAutoMovieMotionFrameTarget =
     first === "left" ? (leftTarget ?? probeTarget) : probeTarget;
@@ -276,7 +305,9 @@ export function act(
   }
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
-  const partnerPalm: boolean = partnerContact && (p.effector ?? "palm") === "palm";
+  const partnerPalm: boolean = partnerContact &&
+    (p.effector ??
+    "palm") === "palm";
   const shoulderPalm: boolean =
     partnerPalm &&
     (partner?.region === "shoulderLeft" || partner?.region === "shoulderRight");
@@ -294,7 +325,10 @@ export function act(
     p.other === undefined && p.effector === "handBack" &&
     (p.tangent === "across" || p.clear !== undefined);
   const armSqueeze: boolean = armPalm && kind === "squeeze";
-  const normalApproach: boolean = restingPalm || chestPress || crownGrip || armSqueeze;
+  const normalApproach: boolean = restingPalm ||
+    chestPress ||
+    crownGrip ||
+    armSqueeze;
   const liftedPalm: boolean = shoulderPalm && form.lift > 0;
   const clearance: number = AutoMovieMotionHumanFrame.distance(
     context,
@@ -312,7 +346,7 @@ export function act(
             prop: p.prop,
             ...(p.point === undefined ? {} : { site: p.point }),
           }
-        : { type: "hand", side, surface: used.surface };
+        : { type: "hand", side, surface: surface(side) };
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector,
       target: on,
@@ -483,7 +517,9 @@ export function act(
     const { offset: _offset, ...base }: IAutoMovieMotionHumanEffectorGoal = goal;
     // On a pointing retry the offset turns only the wrist. Apply it after
     // the stroke and its raised waypoint, both in the receiving frame.
-    const at: IAutoMovieMotionFrameTarget = pointing ? goal.target : siteOf(goal);
+    const at: IAutoMovieMotionFrameTarget = pointing
+      ? goal.target
+      : siteOf(goal);
     const moving: IAutoMovieMotionHumanEffectorGoal = pointing ? goal : base;
     const position: IAutoMovieVector3 = {
       x: p.tangent === "across" ? slide : 0,
@@ -515,8 +551,10 @@ export function act(
       target: siteOf(firstGoal),
       effector: firstGoal.effector,
     })(0) : undefined;
-  if (measuredTravel?.success === false) return withContactWarnings(measuredTravel, ...sites, picked);
-  const travel: number = (measuredTravel?.value.measured ?? partnerReach![first]).travel;
+  if (measuredTravel?.success === false)
+    return withContactWarnings(measuredTravel, ...sites, picked);
+  const travel: number = (measuredTravel?.value.measured ??
+    partnerReach![first]).travel;
   const initialFrame: IAutoMovieRigidTransform | undefined = measuredTravel?.value.frame;
   const measured: IAutoMovieResult<number, IAutoMovieMotionError, null> =
     stroke === null
@@ -526,7 +564,8 @@ export function act(
           count,
           ...(duration === undefined ? {} : { cycleSeconds: duration }),
         });
-  if (!measured.success) return withContactWarnings(measured, ...sites, picked, measuredTravel);
+  if (!measured.success)
+    return withContactWarnings(measured, ...sites, picked, measuredTravel);
   // Enter and leave a stationary bearing along the receiving normal.
   // A lateral stroke uses the same half-hand clearance on its outer leg.
   const lateralPartner: boolean =
@@ -557,7 +596,10 @@ export function act(
       },
     };
   }
-  const raised: IAutoMovieMotionHumanEffectorGoal | undefined = raisedAt(approachHeight, stroke);
+  const raised: IAutoMovieMotionHumanEffectorGoal | undefined = raisedAt(
+    approachHeight,
+    stroke,
+  );
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "lower" | "strokeStart" | "strokeEnd" | "relax", "ready">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -588,8 +630,12 @@ export function act(
       names: { strokeStart: "ready" },
       ...(p.manner === undefined ? {} : { manner: p.manner }),
     });
-  if (!clock.success) return withContactWarnings(clock, ...sites, picked, measuredTravel, measured);
+  if (!clock.success)
+    return withContactWarnings(clock, ...sites, picked, measuredTravel, measured);
   const phases: IAutoMovieMotionHumanPhases<TouchInstant> = clock.value;
+
+  if (demand === "clock")
+    return { duration: phases.end, events: phases.events() };
 
   // A grounded body reaches a region off itself by rising, leaning, turning
   // and stepping; a seated or carried body by leaning alone.
@@ -616,7 +662,9 @@ export function act(
     const own: IAutoMovieMotionHumanRepeat.IStroke | null =
       goal === firstGoal ? stroke : strokeOf(goal, liftedGoal);
     const waypoint: IAutoMovieMotionHumanEffectorGoal | undefined =
-      approach === approachHeight && own === stroke ? raised : raisedAt(approach, own);
+      approach === approachHeight && own === stroke
+        ? raised
+        : raisedAt(approach, own);
     const site: IAutoMovieMotionTarget | undefined = side === first
       ? p.target
       : p.other;
@@ -625,10 +673,14 @@ export function act(
     const ownPalm: boolean =
       p.clear === undefined && goal.effector.type === "hand" &&
       goal.effector.surface === "palm" &&
-      (site?.kind === "self" || (site?.kind === "person" && site.subject === context.subject));
+      (site?.kind === "self" ||
+        (site?.kind === "person" &&
+        site.subject === context.subject));
     const folded: boolean =
       goal.effector.type === "hand" && p.effector === "fingertips" && still &&
-      (site?.kind === "self" || (site?.kind === "person" && site.subject === context.subject)) &&
+      (site?.kind === "self" ||
+        (site?.kind === "person" &&
+        site.subject === context.subject)) &&
       (site.region === "shoulderLeft" || site.region === "shoulderRight");
     const arm: IAutoMovieMotionHumanReach.IArm<TouchInstant> = {
       phases,
@@ -711,40 +763,58 @@ export function act(
   // A region of one's own lower arm or the back of its hand is presented to
   // the touching hand palm down, which turns those regions up, unless that
   // arm reaches a goal of its own.
-  const presenting: ReturnType<typeof AutoMovieMotionHumanReach.arm> | undefined =
+  const presenting: IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined =
     ownArm === undefined ||
     otherGoal !== undefined ||
     (ownBone !== `${ownArm}LowerArm` &&
       ownRegion !== `handBack${ownArm === "left" ? "Left" : "Right"}`)
       ? undefined
-      : AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side: ownArm,
-          stages: [
-            {
-              type: "goal",
-              goal: presented(context, ownArm),
-              start: "strokeStart",
-              end: "relax",
-            },
-          ],
-          back: "end",
-          recourse: [],
-        });
+      : prepareHumanOperand(context, phases, "reachArm", {
+          type: "reachArm",
+          props: {
+            side: ownArm,
+            stages: [
+              {
+                type: "goal",
+                goal: presented(context, ownArm),
+                start: "strokeStart",
+                end: "relax",
+              },
+            ],
+            back: "end",
+            recourse: [],
+          },
+        }, 0);
+  // A refused presentation leaves no arm to reach over it.
+  const presentation: IAutoMovieMotionHumanPreparedPart | null | undefined =
+    presenting === undefined || !("success" in presenting)
+      ? presenting
+      : presenting.success
+        ? presenting.value
+        : null;
   const selfHold: boolean =
     exact && still && p.effector === "fingertips" &&
-    (p.target.kind === "self" || (p.target.kind === "person" && p.target.subject === context.subject));
+    (p.target.kind === "self" ||
+      (p.target.kind === "person" &&
+      p.target.subject === context.subject));
   const traceArm: boolean =
     selfHold && otherGoal === undefined && firstGoal.effector.type === "hand";
-  const reach: ReturnType<typeof AutoMovieMotionHumanReach.both> | undefined =
-    presenting?.success === false
+  const reach: IAutoMovieMotionHumanAuthoring.IPartOutcome | undefined =
+    presentation === null
       ? undefined
       : otherGoal === undefined
-        ? oneArm(presenting?.value)
-        : AutoMovieMotionHumanReach.both(context, {
-            left: armOf("left", first === "left" ? firstGoal : otherGoal),
-            right: armOf("right", first === "right" ? firstGoal : otherGoal),
-          });
+        ? oneArm(presentation)
+        : prepareHumanOperand(context, phases, "reachBoth", {
+            type: "reachBoth",
+            props: {
+              left: armOf("left", first === "left" ? firstGoal : otherGoal),
+              right: armOf("right", first === "right" ? firstGoal : otherGoal),
+            },
+          }, 0);
+  const reached: boolean = reach !== undefined &&
+    (!("success" in
+    reach) ||
+    reach.success);
   function oneArm(
     presentation: IAutoMovieMotionHumanPreparedPart | undefined,
   ): ReturnType<typeof AutoMovieMotionHumanReach.both> {
@@ -756,12 +826,23 @@ export function act(
       partnerContact && partnerPath !== undefined && (pointing || backhand || normalApproach)
         ? prepareHumanReachPartnerTrials(base, partnerPath)
         : undefined;
-    function plan(request: IAutoMovieMotionHumanReach.IArm<TouchInstant>): Plan {
+    function plan(
+      request: IAutoMovieMotionHumanReach.IArm<TouchInstant>,
+    ): Plan {
       return reachArm(base, request, bindPartner);
     }
-    const nominal: IAutoMovieMotionHumanReach.IArm<TouchInstant> = armOf(first, firstGoal);
+    const nominal: IAutoMovieMotionHumanReach.IArm<TouchInstant> = armOf(
+      first,
+      firstGoal,
+    );
     const arm: Plan = plan(nominal);
-    if (!arm.success && partnerContact && (pointing || backhand || normalApproach)) {
+    if (
+      !arm.success &&
+      partnerContact &&
+      (pointing ||
+      backhand ||
+      normalApproach)
+    ) {
       const failures: IAutoMovieMotionError[] = [];
       // A pace refusal belongs to one arm group. Return it before another
       // solve overwrites the group's handover or diagnostics copy the error.
@@ -790,21 +871,29 @@ export function act(
       // A free palm can swivel the fingers into the neck before the stroke.
       // Constrain the spin to zero while keeping the opposing normal.
       if (still && firstGoal.freedom?.type === "slab") {
-        const aligned: Plan | undefined = retry("fixed palm", armOf(first, {
-          ...firstGoal,
-          freedom: { type: "fixed" },
-        }));
+        const aligned: Plan | undefined = retry(
+          "fixed palm",
+          armOf(first, {
+            ...firstGoal,
+            freedom: { type: "fixed" },
+          }),
+        );
         if (aligned !== undefined) return aligned;
       }
       // Keep both motion clocks and the contact fixed. A tap can withdraw
       // through its own lift when the half-hand path crosses the torso.
       const elbow: IAutoMovieMotionHumanReach.IElbow | undefined =
-        p.elbow !== undefined ? undefined :
-          backhand ? { type: "preset", preset: "raised" } : { type: "level" };
+        p.elbow !== undefined
+          ? undefined
+          : backhand
+            ? { type: "preset", preset: "raised" }
+            : { type: "level" };
       const legs: ReturnType<typeof touchLegAlternatives> = touchLegAlternatives(
         approachHeight,
         lift,
-        stroke === null ? normalApproach : raised !== undefined && lateralPartner,
+        stroke === null
+          ? normalApproach
+          : raised !== undefined && lateralPartner,
         stroke === null ? normalApproach : hold > 0 && lateralPartner,
       );
       // Reuse the existing aimed-frame observation. A separate measurement
@@ -814,7 +903,9 @@ export function act(
           ? AutoMovieCoreQuaternion.rotateVector(
               AutoMovieCoreQuaternion.inverse(initialFrame.rotation),
               AutoMovieCoreVector3.subtract(
-                AutoMovieMotionHumanBend.prepareArm(context.body, first, nominal.elbow.preset)(context.entry.posture),
+                AutoMovieMotionHumanBend.prepareArm(context.body, first, nominal.elbow.preset)(
+                  context.entry.posture,
+                ),
                 initialFrame.position,
               ),
             )
@@ -826,11 +917,20 @@ export function act(
         ? context.body.rest[AutoMovieCoreBoneIndex[`${first}IndexDistal`]]
         : undefined;
       const alternative: Plan | undefined = retryTouchArm(
-        nominal, firstGoal, pointing, legs, elbow, armOf, retry, pole,
-        knuckle && distal ? {
-          lead: AutoMovieCoreVector3.distance(knuckle, distal),
-          breadth: context.body.measure.handBreadth,
-        } : undefined,
+        nominal,
+        firstGoal,
+        pointing,
+        legs,
+        elbow,
+        armOf,
+        retry,
+        pole,
+        knuckle && distal
+          ? {
+              lead: AutoMovieCoreVector3.distance(knuckle, distal),
+              breadth: context.body.measure.handBreadth,
+            }
+          : undefined,
       );
       if (alternative !== undefined) return alternative;
       if (timingFailure !== undefined) return timingFailure;
@@ -869,18 +969,21 @@ export function act(
     reportHumanVariations(
       [dwell, lifted, slid]
         .filter((q): q is IAutoMovieMotionHumanVariation.IQuantified => q !== null && "use" in q)
-        .map((q: IAutoMovieMotionHumanVariation.IQuantified): IAutoMovieMotionHumanVariation.IUse => q.use),
+        .map((
+          q: IAutoMovieMotionHumanVariation.IQuantified,
+        ): IAutoMovieMotionHumanVariation.IUse => q.use),
     ),
   ];
   // A held tip is the moving effector. The entered grip follows its
   // authoring hand throughout the stroke and survives the return.
-  if (p.prop !== undefined && reach?.success === true)
-    parts.push(AutoMovieMotionHumanCustody.prepareCarry(context, {
-      phases, prop: p.prop, sides: [first], start: "start", end: "end",
-    }));
+  if (p.prop !== undefined && reached)
+    parts.push(prepareHumanOperand(context, phases, "custodyCarry", {
+      type: "custodyCarry",
+      props: { prop: p.prop, sides: [first], start: "start", end: "end" },
+    }, 0));
   const balance: typeof p.balance = p.balance;
   const kept: ReturnType<typeof AutoMovieMotionHumanBalance.keep> | undefined =
-    reach?.success === true && balance !== undefined
+    reached && balance !== undefined
       ? AutoMovieMotionHumanBalance.keep(context, {
           phases,
           ...(balance.by === undefined ? {} : { by: balance.by }),
@@ -889,11 +992,16 @@ export function act(
         })
       : undefined;
   if (kept !== undefined) parts.push(kept);
-  if (reach?.success === true && kept?.success !== false && p.tracking === "observed" && context.settled === true)
+  if (
+    reached &&
+    kept?.success !== false &&
+    p.tracking === "observed" &&
+    context.settled === true
+  )
     parts.push(
       AutoMovieMotionHumanFrame.verifyHandContact(context, {
         side: first,
-        surface: used.surface,
+        surface: surface(first),
         goal: firstGoal,
         time: phases.time("strokeEnd"),
         instant: "strokeEnd",
@@ -909,7 +1017,7 @@ export function act(
     value: {
       phases,
       // A hand holding a prop stays with its hold unless the touch moves it.
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      base: compileMotionFoundation("entered")(context, phases),
       decisive: "strokeStart",
       parts,
     },

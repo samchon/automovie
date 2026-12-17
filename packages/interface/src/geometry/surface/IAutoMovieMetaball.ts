@@ -23,10 +23,18 @@ export namespace IAutoMovieMetaball {
     /** Finite XYZ coordinates in metres. */
     center: AutoMovieVector3Tuple;
 
-    /** Positive finite support radius in metres, where the contribution ends. */
+    /**
+     * Positive finite support radius in metres, where the contribution ends.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
-    /** Positive finite peak density. At eight the isolated surface radius is radius / sqrt(2). */
+    /**
+     * Positive finite peak density. At eight the isolated surface radius is radius / sqrt(2).
+     *
+     * @exclusiveMinimum 0
+     */
     strength: number;
   }
 }

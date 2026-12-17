@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IConstructionPortBandJet1 } from "../construction-port/IConstructionPortBandJet1";
 

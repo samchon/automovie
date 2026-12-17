@@ -1,5 +1,7 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
+import type { IHumanMasterLodGrid } from "./IHumanMasterLodGrid";
+
 /**
  * Regional display-grid budgets for a bilateral human body construction.
  *
@@ -10,7 +12,7 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
  */
 export interface IHumanMasterLodFaceSpec {
   /** Trunk + neck + head + face wall (typically refined via localized face windows). */
-  readonly trunk: IAutoMovieConstructionRealization.IFaceGrid;
+  readonly trunk: IHumanMasterLodGrid;
 
   /** Upper and lower arm wall (`arm` and `arm.mirror`). */
   readonly arm: IAutoMovieConstructionRealization.IFaceGrid;

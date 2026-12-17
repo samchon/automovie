@@ -18,7 +18,8 @@ export function prepareRadiusAround(
     const end: number = azimuth + extent;
     let kept: number = Math.min(radius(start), radius(end));
     for (let i: number = Math.ceil(start / step); i * step <= end; ++i)
-      kept = Math.min(kept, table[AutoMovieCoreMath.positiveModulo(i, table.length)]!);
+      kept =
+        Math.min(kept, table[AutoMovieCoreMath.positiveModulo(i, table.length)]!);
     return kept;
   };
 }

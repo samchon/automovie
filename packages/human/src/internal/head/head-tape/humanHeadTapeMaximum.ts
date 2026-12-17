@@ -18,7 +18,10 @@ export function humanHeadTapeMaximum(
 ): IAutoMovieHumanHeadTape.IPath {
   const [first, brow, crown]: readonly [number, number, number] = region;
   if (
-    reader.source.domain[0] > first || first >= brow || brow >= crown || crown !== reader.source.domain[1]
+    reader.source.domain[0] > first ||
+      first >= brow ||
+      brow >= crown ||
+      crown !== reader.source.domain[1]
   )
     throw new Error(
       "Head tape source has no ordered original cranial region",

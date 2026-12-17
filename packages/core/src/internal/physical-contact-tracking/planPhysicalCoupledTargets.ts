@@ -40,7 +40,10 @@ export function planPhysicalCoupledTargets(
   bodies: readonly IPlanPhysicalCoupledTargetsPreparedBody[],
 ): IPlanPhysicalCoupledTargetsResult {
   const members: PlanPhysicalCoupledTargetsMember[] = [...input.members].sort(
-    (a: PlanPhysicalCoupledTargetsMember, b: PlanPhysicalCoupledTargetsMember): number =>
+    (
+      a: PlanPhysicalCoupledTargetsMember,
+      b: PlanPhysicalCoupledTargetsMember,
+    ): number =>
       compareCodeUnits(a.body, b.body),
   );
   const participating: string[] = members.map(
@@ -66,7 +69,8 @@ export function planPhysicalCoupledTargets(
     const preparedBody = bodies.find(({ body }) => body.id === member.body);
     if (
       preparedBody === undefined ||
-      (preparedBody.body.mode.kind !== "kinematic" && member.target.strength === 0)
+      (preparedBody.body.mode.kind !== "kinematic" &&
+        member.target.strength === 0)
     )
       return {
         kind: "refused",
@@ -172,7 +176,9 @@ export function planPhysicalCoupledTargets(
       ),
   );
   const joints: IAutoMoviePhysicalJoint[] = plans.flatMap(
-    (member: PlanPhysicalCoupledTargetsPreparedMember): IAutoMoviePhysicalJoint[] =>
+    (
+      member: PlanPhysicalCoupledTargetsPreparedMember,
+    ): IAutoMoviePhysicalJoint[] =>
       member.profile.joints.map(
         (joint: IAutoMoviePhysicalJoint): IAutoMoviePhysicalJoint => ({
           ...joint,
@@ -287,15 +293,22 @@ export function planPhysicalCoupledTargets(
     targets[member.body] = localReaders[index]!(solved.targets);
   return { ...report, kind: "converged", targets };
 
-  function measured(solved: IPhysicalTargetForestResult): PlanPhysicalCoupledTargetsReport {
+  function measured(
+    solved: IPhysicalTargetForestResult,
+  ): PlanPhysicalCoupledTargetsReport {
     return {
     tolerance,
     iterations: solved.iterations,
     residual: solved.residual,
     witnesses: prepared.flatMap(
-      (member: (typeof prepared)[number], index: number): PlanPhysicalCoupledTargetsWitness[] => [
+      (
+        member: (typeof prepared)[number],
+        index: number,
+      ): PlanPhysicalCoupledTargetsWitness[] => [
         ...member.bindings.map(
-          (binding: (typeof member.bindings)[number]): PlanPhysicalCoupledTargetsWitness => ({
+          (
+            binding: (typeof member.bindings)[number],
+          ): PlanPhysicalCoupledTargetsWitness => ({
             body: plans[index]!.body,
             id: binding.id,
             kind: "binding",
@@ -303,7 +316,9 @@ export function planPhysicalCoupledTargets(
           }),
         ),
         ...member.points.map(
-          (point: (typeof member.points)[number]): PlanPhysicalCoupledTargetsWitness => ({
+          (
+            point: (typeof member.points)[number],
+          ): PlanPhysicalCoupledTargetsWitness => ({
             body: plans[index]!.body,
             id: point.id,
             kind: "point",

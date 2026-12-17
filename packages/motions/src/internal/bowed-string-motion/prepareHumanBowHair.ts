@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
@@ -70,7 +70,8 @@ export function prepareHumanBowHair(
     bar.value.length ?? 0,
     metres,
   );
-  if (!length.success) return withContactWarnings(humanValidationFailure(context, length.errors), checked, bar);
+  if (!length.success)
+    return withContactWarnings(humanValidationFailure(context, length.errors), checked, bar);
   type Placement = ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>;
   const frog: Placement = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "site", entity: bow, site: "hairFrog" },
@@ -120,7 +121,14 @@ export function prepareHumanBowHair(
     clearance,
     metres,
   );
-  if (!hair.success || !at.success || !from.success || !to.success || moved?.success === false || !raisedBy.success)
+  if (
+    !hair.success ||
+    !at.success ||
+    !from.success ||
+    !to.success ||
+    moved?.success === false ||
+    !raisedBy.success
+  )
     return withContactWarnings(humanValidationFailure(context, [
       ...(hair.success ? [] : hair.errors),
       ...(at.success ? [] : at.errors),
@@ -164,7 +172,8 @@ export function prepareHumanBowHair(
   const raised: Placement = AutoMovieMotionHumanFrame.prepareAt(context, { target: ready })(
     0,
   );
-  if (!raised.success) return withContactWarnings(raised, checked, bar, frog, tip);
+  if (!raised.success)
+    return withContactWarnings(raised, checked, bar, frog, tip);
   return withContactWarnings(
     {
       ...raised,

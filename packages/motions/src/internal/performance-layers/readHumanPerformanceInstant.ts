@@ -17,6 +17,7 @@ import {
 } from "../performance-cues/describeUnplayedHumanActionEvent";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
 import { readPlayedHumanActionEvents } from "../performance-cues/readPlayedHumanActionEvents";
+import { droppedHumanAnchor } from "../performance-schedule/droppedHumanAnchor";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import { findHumanLayer } from "./findHumanLayer";
 import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
@@ -44,8 +45,13 @@ export function readHumanPerformanceInstant(
   const track: readonly IAutoMovieScheduleCue[] | undefined =
     self.cues[at.of] ??
     (waiting === undefined || waiting.length === 0 ? undefined : waiting);
-  if (placed === undefined && track === undefined)
-    return { success: false, value: null, errors: [toHumanMotionError({
+  if (placed === undefined && track === undefined) {
+    const cause = waiting === undefined
+      ? self.droppedAnchors?.get(at.of)
+      : undefined;
+    if (cause !== undefined)
+      return { success: false, value: null, errors: [droppedHumanAnchor(at.of, cause)] };
+    const finding = toHumanMotionError({
         kind: "participant",
         axis: "of",
         value: at.of,
@@ -65,7 +71,13 @@ export function readHumanPerformanceInstant(
           waiting === undefined
             ? "name an action's anchor, a cue track or an anchored layer"
             : "name a layer given earlier in the list, or give that layer a window of film seconds and cue instants",
-    })] };
+    });
+    return {
+      success: false,
+      value: null,
+      errors: [finding],
+    };
+  }
   const entry: IAutoMovieScheduleEntry | undefined =
     placed === undefined
       ? undefined

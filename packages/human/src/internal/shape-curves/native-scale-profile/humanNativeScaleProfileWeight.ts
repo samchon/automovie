@@ -3,7 +3,10 @@ import { humanNativeScaleProfileSmooth } from "./humanNativeScaleProfileSmooth";
 /**
  * The quintic share and its first and second station derivatives over a span of `length` mm; both derivatives vanish outside (0, 1).
  */
-export function humanNativeScaleProfileWeight(t: number, length: number): [number, number, number] {
+export function humanNativeScaleProfileWeight(
+  t: number,
+  length: number,
+): [number, number, number] {
   if (t <= 0) return [0, 0, 0];
   if (t >= 1) return [1, 0, 0];
   return [

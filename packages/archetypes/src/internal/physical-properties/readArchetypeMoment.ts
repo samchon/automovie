@@ -14,7 +14,8 @@ export function readArchetypeMoment(
   through: IAutoMovieVector3,
   direction: IAutoMovieVector3,
 ): AutoMovieArchetype.IAdmission<number> {
-  if (properties === null) return refusedArchetypeConstruction([visualOnlyMassArchetype(model.archetype)]);
+  if (properties === null)
+    return refusedArchetypeConstruction([visualOnlyMassArchetype(model.archetype)]);
   if (![through.x, through.y, through.z].every(Number.isFinite))
     return refuseArchetypeOperation({
       kind: "parameter",

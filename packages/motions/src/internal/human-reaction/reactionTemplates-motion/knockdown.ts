@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { KNOCKDOWN_DESCENT } from "./KNOCKDOWN_DESCENT";
 
 /**
  * Go down backward when the legs give way: sit onto the floor, fall back to
@@ -81,25 +81,23 @@ export function knockdown(
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "falling" | "seated" | "stroke" | "down" | "relax" | "end"
   > = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    physical: true,
+  // The window's end is read before the base, as each occurrence binds it.
+  return withContactWarnings(KNOCKDOWN_DESCENT(context, {
+    clocks: [phases],
+    operands: [{
+      type: "lieDown",
+      props: {
+        start: "start",
+        route: [
+          { posture: "sit", time: "seated" },
+          { posture: "supine", time: "down" },
+        ],
+      },
+    }],
     physicalWindow: { start: 0, end: phases.time("down") },
-    // A knocked-down performer stays down for the count.
-    interrupts: {},
     // A reaction interrupts whatever the body was doing, at any instant.
     accepts: defineHumanCuts({
       rows: [{ target: "any", window: "anytime", blend: "reflex" }],
     }),
-    phases,
-    base: AutoMovieMotionHumanBase.lieDown(context, {
-      phases,
-      start: "start",
-      route: [
-        { posture: "sit", time: "seated" },
-        { posture: "supine", time: "down" },
-      ],
-    }),
-    parts: [],
-    decisive: "seated",
   }), clock);
 }

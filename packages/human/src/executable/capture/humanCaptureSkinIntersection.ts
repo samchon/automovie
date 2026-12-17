@@ -9,7 +9,8 @@ export function humanCaptureSkinIntersection(
   region: "palm" | "cheek" | "chest" | "knee",
 ): THREE.Vector3 {
   const { indices, positions } = prepared.bodyMesh;
-  if (indices === null) throw new Error("Skin contact landmarks need indexed skin.");
+  if (indices === null)
+    throw new Error("Skin contact landmarks need indexed skin.");
   const nearest: boolean = region === "palm" || region === "knee";
   const ray: THREE.Ray = new THREE.Ray(point, direction);
   const a: THREE.Vector3 = new THREE.Vector3();
@@ -26,6 +27,7 @@ export function humanCaptureSkinIntersection(
     if (distance === undefined || (nearest ? span < distance : span > distance))
       distance = span;
   }
-  if (distance === undefined) throw new Error(`No skin at the ${region} landmark.`);
+  if (distance === undefined)
+    throw new Error(`No skin at the ${region} landmark.`);
   return ray.at(distance, hit);
 }

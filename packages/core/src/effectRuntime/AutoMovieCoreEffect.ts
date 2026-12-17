@@ -22,8 +22,7 @@ export namespace AutoMovieCoreEffect {
    * `cameraDistance` is finite, measured in metres, and defaults to zero. Far
    * level of detail retains spawn indices divisible by four. The recipe caps
    * the number of live particles. Spawn identity depends only on the compiled
-   * cue and particle index, so sampling order and worker count cannot change
-   * it.
+   * cue and particle index, regardless of sampling order.
    */
   export function sample(
     effect: IAutoMovieCompiledEffect,

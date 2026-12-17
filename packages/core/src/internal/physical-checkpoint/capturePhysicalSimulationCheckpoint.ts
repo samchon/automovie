@@ -3,8 +3,8 @@ import type {
   IAutoMoviePhysicalHandoff,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { IAutoMovieCorePhysicalSimulationCheckpointCapture } from "../../physics/dynamics/IAutoMovieCorePhysicalSimulationCheckpointCapture";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { physicalContactKey } from "../physical-contact-targets/physicalContactKey";
 import { byPhysicalSimulationCheckpointName } from "./byPhysicalSimulationCheckpointName";
 
@@ -75,9 +75,15 @@ export function capturePhysicalSimulationCheckpoint(
     contactReleased: bound.contactReleaseOrder.map(
       (body): string => typeof body === "number" ? bound.ids[body]! : body,
     ),
-    balanceTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.planned.map((entry) => entry?.plan))),
-    supportTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.supportPlanned.map((entry) => entry?.plan))),
-    contactTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.contactTargets.map((entry) => entry?.plan))),
+    balanceTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.planned.map((
+      entry,
+    ) => entry?.plan))),
+    supportTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.supportPlanned.map((
+      entry,
+    ) => entry?.plan))),
+    contactTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.contactTargets.map((
+      entry,
+    ) => entry?.plan))),
     handoffs: structuredClone(
       byPhysicalSimulationCheckpointName(
         bound.ids,

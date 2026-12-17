@@ -73,7 +73,9 @@ export function prepareOpened(
     trunk,
   );
   const limbs: readonly IOpened[] = prepareClosed(segment.motion, posture);
-  function readSample(t: number): Pick<IPreparedPostureLaid, "read" | "assembled"> {
+  function readSample(
+    t: number,
+  ): Pick<IPreparedPostureLaid, "read" | "assembled"> {
     const read: IAutoMovieMotionHumanPosture = readOpen(t);
     return { read, assembled: assemble(read) };
   }

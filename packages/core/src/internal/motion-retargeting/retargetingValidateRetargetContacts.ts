@@ -23,9 +23,40 @@ export function retargetingValidateRetargetContacts(
       Infinity,
       "contact tolerance",
     );
+  if (contacts.plants === undefined && contacts.plantSpeed !== undefined &&
+      !(Number.isFinite(contacts.plantSpeed) && contacts.plantSpeed >= 0))
+    collector.push("range", "$input.contacts.plantSpeed", "plant speed must be finite and nonnegative", contacts.plantSpeed);
+  if (contacts.plants !== undefined) {
+    const released: Map<string, number> = new Map();
+    for (const [index, plant] of contacts.plants.entries()) {
+      const base: string = `$input.contacts.plants[${index}]`;
+      const { foot, start, release } = plant;
+      collector.range(`${base}.start`, start, 0, duration, "foot plant start");
+      if (release !== undefined) {
+        collector.range(
+          `${base}.release`,
+          release,
+          0,
+          duration,
+          "foot release",
+        );
+        if (release <= start)
+          collector.push("temporal", `${base}.release`, "release must follow the plant", release);
+      }
+      const previous: number = released.get(foot) ?? 0;
+      if (start >= 0 && start < previous)
+        collector.push("temporal", `${base}.start`, "start must follow the previous hold or coincide with its release", start);
+      if (release === undefined || release > previous)
+        released.set(foot, release ?? Infinity);
+    }
+  }
   (contacts.hands ?? []).forEach(
     (hand: IAutoMovieRetargetHandContact, index: number): void => {
       const base: string = `$input.contacts.hands[${index}]`;
+      if (
+        contacts.plants !== undefined && (hand.hand === "leftFoot" || hand.hand === "rightFoot")
+      )
+        collector.push("type", `${base}.hand`, "choose a hand distinct from the feet under the explicit plant policy", hand.hand);
       collector.range(
         `${base}.start`,
         hand.start,

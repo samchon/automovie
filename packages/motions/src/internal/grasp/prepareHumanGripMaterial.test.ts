@@ -71,6 +71,25 @@ describe("prepareHumanGripMaterial", () => {
   it("refuses open fingers that touch the wall with neither pad", () => {
     assert.equal(read(wrist, {}), false);
   });
+
+  it("checks the posed palm before curling and still requires opposition on the part", () => {
+    let calls = 0;
+    const curl = () => {
+      ++calls;
+      return closed;
+    };
+    const blocked = {
+      ...wrist,
+      point: AutoMovieCoreVector3.addScaled(wrist.point, target.approach, 0.01),
+    };
+    assert.equal(read(blocked, curl), false);
+    assert.equal(calls, 0);
+    assert.equal(read(wrist, curl), true);
+    assert.equal(calls, 1);
+    assert.equal(read(wrist, () => ({})), false);
+    assert.equal(read(blocked, curl), false);
+    assert.equal(calls, 1);
+  });
 });
 
 function box(

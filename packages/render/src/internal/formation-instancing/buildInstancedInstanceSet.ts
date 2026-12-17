@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieConstraintError,
   IAutoMovieDeliveryCrop,
+  IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceChunk,
   IAutoMovieInstanceSlot,
   IAutoMovieResult,
@@ -27,11 +28,13 @@ import { toThreeVector } from "../scene-assembly/toThreeVector";
 import type { IInstanceChunkObject } from "./IInstanceChunkObject";
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { boundsRadius } from "./boundsRadius";
 import { instanceMatrix } from "./instanceMatrix";
 import { maximumInstanceScale } from "./maximumInstanceScale";
 import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+import { shareInstancedGeometry } from "./shareInstancedGeometry";
 
 /**
  * Build one non-formation crowd, vegetation, prop, facade or ornament set.
@@ -74,10 +77,16 @@ export function buildInstancedInstanceSet(
       root.position.copy(toThreeVector(input.instanceSet.anchor));
       const prototypes: IAutoMovieCompiledInstancePrototype[] = [];
       const representations: Map<string, Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>> = new Map();
+      // Prototypes and tiers naming the same supplied source flatten it once.
+      const prepared: Parameters<typeof prepareInstanceSetPrototypeRepresentation>[3] = new Map();
+      const adjacent: Parameters<typeof prepareInstanceSetPrototypeRepresentation>[4] =
+        input.models.size > 1 && (input.instanceSet.prototypes.length > 1 ||
+          input.instanceSet.prototypes.some((prototype) => prototype.lod.length > 1))
+          ? {} : undefined;
       const errors: IAutoMovieConstraintError[] = [];
       for (const [index, prototype] of input.instanceSet.prototypes.entries()) {
         const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
-          prepareInstanceSetPrototypeRepresentation(input, prototype, index);
+          prepareInstanceSetPrototypeRepresentation(input, prototype, index, prepared, adjacent);
         if (!built.success) {
           errors.push(...built.errors);
           continue;
@@ -96,6 +105,9 @@ export function buildInstancedInstanceSet(
       // hundred thousand transforms, so measuring it per frame would both cost the
       // set's own size each frame and blow the argument limit of a spread.
       const maximumScale: number = maximumInstanceScale(input.instanceSet);
+      // Bounds cover slot origins. The estimate must cover the prototype's
+      // offsets and depth in every orientation to avoid premature culling.
+      const padding: number = input.instanceSet.projectionRadius * maximumScale;
       const traitNames: string[] = input.instanceSet.variation.traits.map(
         (trait: { name: string; min: number; max: number }): string =>
           trait.name,
@@ -104,25 +116,76 @@ export function buildInstancedInstanceSet(
         AutoMovieCorePopulationRuntime.prepareInstanceSlot(input.instanceSet);
       const chunks: IInstanceChunkObject[] = input.instanceSet.chunks.map(
         (chunk: IAutoMovieInstanceChunk): IInstanceChunkObject => {
-          const slots: IAutoMovieInstanceSlot[] = Array.from(
-            { length: chunk.count },
-            (_: unknown, index: number): IAutoMovieInstanceSlot =>
-              slotOf(chunk.start + index),
-          );
-          const visibleSlots: IAutoMovieInstanceSlot[] = slots.filter(
-            (slot: IAutoMovieInstanceSlot): boolean => slot.visible,
-          );
+          // One pass admits each visible slot and assigns it to its prototype,
+          // so a chunk's slots are generated once whatever the prototype count.
+          const assigned: Map<string, IAutoMovieInstanceSlot[]> = new Map();
+          for (let offset: number = 0; offset < chunk.count; ++offset) {
+            const slot: IAutoMovieInstanceSlot = slotOf(chunk.start + offset);
+            if (!slot.visible) continue;
+            // Core authoring requires positive scales. Direct compact inputs
+            // can bypass that admission. The batch has one front-face state,
+            // so an odd number of reversed axes cannot share its winding.
+            // Compare signs without overflowing a determinant product.
+            const { x, y, z } = slot.scale3;
+            const reflected: boolean = ((x < 0) !== (y < 0)) !== (z < 0);
+            if (
+              !reflected &&
+              x !== 0 && y !== 0 && z !== 0 &&
+              Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)
+            ) {
+              const members: IAutoMovieInstanceSlot[] | undefined = assigned.get(slot.prototype);
+              if (members === undefined) assigned.set(slot.prototype, [slot]);
+              else members.push(slot);
+              continue;
+            }
+            const field: string = input.instanceSet.layout.kind === "explicit"
+              ? `layout.transforms[${slot.slot}].scale`
+              : input.instanceSet.variation.scale3 === undefined
+                ? "variation.scale"
+                : "variation.scale3";
+            errors.push({
+              domain: "constraint",
+              kind: "range",
+              severity: "error",
+              path: `$input.instanceSet.${field}`,
+              value: slot.scale3,
+              expected: "A finite, nonsingular scale preserving instance winding",
+              reason: `Instance set "${input.instanceSet.id}" slot ${slot.slot} has a ${reflected ? "reflected" : "singular or nonfinite"} scale.`,
+              fix: "Use positive scale on each axis and bake any reflection into the rigid prototype.",
+            });
+          }
           const prototypeObjects: IInstancePrototypeChunkObject[] =
             prototypes.flatMap(
               (
                 prototype: IAutoMovieCompiledInstancePrototype,
               ): IInstancePrototypeChunkObject[] => {
-                const selectedSlots: IAutoMovieInstanceSlot[] =
-                  visibleSlots.filter(
-                    (slot: IAutoMovieInstanceSlot): boolean =>
-                      slot.prototype === prototype.id,
-                  );
-                if (selectedSlots.length === 0) return [];
+                const selectedSlots: IAutoMovieInstanceSlot[] | undefined =
+                  assigned.get(prototype.id);
+                if (selectedSlots === undefined) return [];
+                const count: number = selectedSlots.length;
+                const { layout } = input.instanceSet;
+                const transforms: readonly IAutoMovieExplicitInstanceTransform[] | undefined =
+                  layout.kind === "explicit" ? layout.transforms : undefined;
+                // Slot indices, explicit names and traits are read once per
+                // batch group. The first tier keeps these arrays and each later
+                // tier receives its own copy, so a host's edit to one tier's
+                // instance data never reaches another tier.
+                const slotIndices: number[] = new Array<number>(count);
+                const explicit: string[] | undefined =
+                  transforms === undefined ? undefined : new Array<string>(count);
+                const traitValues: Float32Array[] = traitNames.map(
+                  (): Float32Array => new Float32Array(count),
+                );
+                for (const [index, slot] of selectedSlots.entries()) {
+                  slotIndices[index] = slot.slot;
+                  if (explicit !== undefined)
+                    explicit[index] = transforms![slot.slot]!.id;
+                  // Every declared trait is regenerated for every slot, so a
+                  // declared name always names a value on the slot it came from.
+                  for (const [traitIndex, traitName] of traitNames.entries())
+                    traitValues[traitIndex]![index] = slot.traits[traitName]!;
+                }
+                let first: THREE.InstancedMesh | undefined;
                 const tiers: Map<
                   "hero" | "near" | "far",
                   THREE.InstancedMesh<
@@ -148,19 +211,12 @@ export function buildInstancedInstanceSet(
                   const geometry: THREE.BufferGeometry<
                     THREE.NormalBufferAttributes,
                     THREE.BufferGeometryEventMap
-                  > = own(representation.geometry.clone());
-                  for (const [traitIndex, traitName] of traitNames.entries())
+                  > = own(shareInstancedGeometry(representation.geometry));
+                  for (const [traitIndex, values] of traitValues.entries())
                     geometry.setAttribute(
                       `automovieTrait${traitIndex}`,
                       new THREE.InstancedBufferAttribute(
-                        // Every declared trait is regenerated for every slot, so a
-                        // declared name always names a value on the slot it came from.
-                        new Float32Array(
-                          selectedSlots.map(
-                            (slot: IAutoMovieInstanceSlot): number =>
-                              slot.traits[traitName]!,
-                          ),
-                        ),
+                        first === undefined ? values : values.slice(),
                         1,
                       ),
                     );
@@ -175,15 +231,42 @@ export function buildInstancedInstanceSet(
                     new THREE.InstancedMesh(
                       geometry,
                       representation.materials,
-                      selectedSlots.length,
+                      count,
                     ),
                   );
                   mesh.name = `${input.instanceSet.id}:${chunk.index}:${prototype.id}:${lod.tier}`;
+                  if (representation.parts !== undefined)
+                    INSTANCE_PICK_SOURCES.set(mesh, {
+                      root,
+                      geometry,
+                      parts: representation.parts,
+                      // Builder-private and read only, so every tier reads one array.
+                      ...(explicit === undefined ? {} : { explicit }),
+                      tier: lod.tier,
+                      runtimeModel: lod.runtimeModel,
+                      prototype: prototype.id,
+                    });
                   mesh.userData.automovieTraitNames = [...traitNames];
                   mesh.userData.automoviePrototype = prototype.id;
-                  mesh.userData.automovieSlots = selectedSlots.map(
-                    (slot: IAutoMovieInstanceSlot): number => slot.slot,
-                  );
+                  mesh.userData.automovieSlots =
+                    first === undefined ? slotIndices : slotIndices.slice();
+                  mesh.frustumCulled = false;
+                  mesh.visible = false;
+                  root.add(mesh);
+                  tiers.set(lod.tier, mesh);
+                  if (first !== undefined) {
+                    // The constructor allocated this tier's matrix array, and the
+                    // colour array is a copy, so the tiers share no instance data.
+                    mesh.instanceMatrix.array.set(first.instanceMatrix.array);
+                    mesh.instanceColor = new THREE.InstancedBufferAttribute(
+                      first.instanceColor!.array.slice(),
+                      3,
+                    );
+                    mesh.computeBoundingBox();
+                    mesh.computeBoundingSphere();
+                    continue;
+                  }
+                  first = mesh;
                   selectedSlots.forEach(
                     (slot: IAutoMovieInstanceSlot, index: number): void => {
                       mesh.setMatrixAt(
@@ -220,15 +303,11 @@ export function buildInstancedInstanceSet(
                   mesh.instanceColor!.needsUpdate = true;
                   mesh.computeBoundingBox();
                   mesh.computeBoundingSphere();
-                  mesh.frustumCulled = false;
-                  mesh.visible = false;
-                  root.add(mesh);
-                  tiers.set(lod.tier, mesh);
                 }
                 return [
                   {
-                    projectionRadius: prototype.projectionRadius,
-                    count: selectedSlots.length,
+                    projectionRadius: prototype.projectionRadius * maximumScale,
+                    count,
                     lod: prototype.lod,
                     tiers,
                     selected: null,
@@ -237,22 +316,19 @@ export function buildInstancedInstanceSet(
               },
             );
           return {
-            runtime: chunk,
-            radius: boundsRadius(chunk.bounds, chunk.centroid),
+            center: toThreeVector(chunk.centroid).sub(root.position),
+            radius: boundsRadius(chunk.bounds, chunk.centroid) + padding,
+            count: prototypeObjects.reduce(
+              (sum: number, prototype: IInstancePrototypeChunkObject): number => sum + prototype.count,
+              0,
+            ),
             prototypes: prototypeObjects,
           };
         },
       );
       const drawn: number = chunks.reduce(
         (count: number, chunk: IInstanceChunkObject): number =>
-          count +
-          chunk.prototypes.reduce(
-            (
-              prototypeCount: number,
-              prototype: IInstancePrototypeChunkObject,
-            ): number => prototypeCount + prototype.count,
-            0,
-          ),
+          count + chunk.count,
         0,
       );
       const stats: IAutoMovieRenderInstanceSetViewerStats = {
@@ -262,7 +338,12 @@ export function buildInstancedInstanceSet(
       };
       let disposed: boolean = false;
       let disposalFailure: IPrimaryFailure | undefined;
-      let retirements: (() => void)[] | undefined;
+      // Per-chunk scratch for `update`, which visits every chunk every frame.
+      const projection: THREE.Matrix4 = new THREE.Matrix4();
+      const frustum: THREE.Frustum = new THREE.Frustum();
+      const cameraPosition: THREE.Vector3 = new THREE.Vector3();
+      const chunkDepth: THREE.Vector3 = new THREE.Vector3();
+      const chunkSphere: THREE.Sphere = new THREE.Sphere();
       const value: IAutoMovieRenderInstanceSetViewerObject = {
         object: root,
         stats,
@@ -282,6 +363,8 @@ export function buildInstancedInstanceSet(
               for (const mesh of prototype.tiers.values()) {
                 geometries.add(mesh.geometry);
                 meshes.add(mesh);
+                // A released batch no longer certifies an instance identity.
+                INSTANCE_PICK_SOURCES.delete(mesh);
               }
           for (const tiers of representations.values())
             for (const representation of tiers.values()) {
@@ -289,7 +372,7 @@ export function buildInstancedInstanceSet(
               for (const material of representation.materials)
                 materials.add(material);
             }
-          retirements = [
+          const retirements: (() => void)[] = [
             (): void => {
               root.removeFromParent();
             },
@@ -317,7 +400,6 @@ export function buildInstancedInstanceSet(
             chunks.length = 0;
             representations.clear();
             paletteColors.clear();
-            retirements = undefined;
           } catch (error) {
             disposalFailure = { error };
             throw error;
@@ -330,18 +412,11 @@ export function buildInstancedInstanceSet(
             );
           stats.visible = { hero: 0, near: 0, far: 0 };
           stats.culled = 0;
-          root.updateMatrixWorld(true);
-          camera.updateMatrixWorld(true);
-          camera.updateProjectionMatrix();
-          const projection: THREE.Matrix4 =
-            new THREE.Matrix4().multiplyMatrices(
-              camera.projectionMatrix,
-              camera.matrixWorldInverse,
-            );
-          const frustum: THREE.Frustum =
-            new THREE.Frustum().setFromProjectionMatrix(projection);
-          const cameraPosition: THREE.Vector3 = new THREE.Vector3();
+          root.updateWorldMatrix(true, true);
           camera.getWorldPosition(cameraPosition);
+          camera.updateProjectionMatrix();
+          projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+          frustum.setFromProjectionMatrix(projection);
           const halfY: number = Math.tan(
             THREE.MathUtils.degToRad(camera.fov) / 2,
           );
@@ -353,33 +428,13 @@ export function buildInstancedInstanceSet(
               ? 1
               : deliveryCrop.bottom - deliveryCrop.top);
           for (const chunk of chunks) {
-            const center: THREE.Vector3 = root.localToWorld(
-              new THREE.Vector3(
-                chunk.runtime.centroid.x - input.instanceSet.anchor.x,
-                chunk.runtime.centroid.y - input.instanceSet.anchor.y,
-                chunk.runtime.centroid.z - input.instanceSet.anchor.z,
-              ),
-            );
-            // Chunk bounds describe slot origins. Expand their sphere by the
-            // supplied projection-radius estimate times the largest slot scale.
-            // Containment requires that estimate to cover the prototype's offsets
-            // and depth; a fallback estimate cannot independently guarantee that
-            // a rotated or scaled near-frustum instance remains visible.
-            const sphere: THREE.Sphere = new THREE.Sphere(
-              center,
-              chunk.radius + input.instanceSet.projectionRadius * maximumScale,
-            );
-            if (frustum.intersectsSphere(sphere) === false) {
+            const center: THREE.Vector3 = chunkSphere.center.copy(chunk.center).applyMatrix4(root.matrixWorld);
+            chunkSphere.radius = chunk.radius;
+            if (frustum.intersectsSphere(chunkSphere) === false) {
               for (const prototype of chunk.prototypes)
                 for (const mesh of prototype.tiers.values())
                   mesh.visible = false;
-              stats.culled += chunk.prototypes.reduce(
-                (
-                  count: number,
-                  prototype: IInstancePrototypeChunkObject,
-                ): number => count + prototype.count,
-                0,
-              );
+              stats.culled += chunk.count;
               continue;
             }
             const distance: number = Math.max(
@@ -388,11 +443,11 @@ export function buildInstancedInstanceSet(
             );
             const cameraDepth: number = Math.max(
               0.001,
-              -center.clone().applyMatrix4(camera.matrixWorldInverse).z,
+              -chunkDepth.copy(center).applyMatrix4(camera.matrixWorldInverse).z,
             );
             for (const prototype of chunk.prototypes) {
               const projectedPixels: number =
-                (prototype.projectionRadius * maximumScale * viewportHeight) /
+                (prototype.projectionRadius * viewportHeight) /
                 (effectiveHalfY * cameraDepth);
               const selected: IAutoMovieCompiledFormationLod =
                 AutoMovieCorePopulationFormation.selectFormationLod({

@@ -15,8 +15,14 @@ import { prepareHumanCleaningStroke } from "./prepareHumanCleaningStroke";
 export function prepareHumanMop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IMop>,
 ): ReturnType<typeof prepareHumanCleaningStroke> {
-  return prepareHumanCleaningStroke(context, "mop", "pushed", [
-    { side: "left", site: context.params.leftGrip },
-    { side: "right", site: context.params.rightGrip },
-  ], context.params.approachSeconds);
+  return prepareHumanCleaningStroke(
+    context,
+    "mop",
+    "pushed",
+    [
+      { side: "left", site: context.params.leftGrip },
+      { side: "right", site: context.params.rightGrip },
+    ],
+    context.params.approachSeconds,
+  );
 }

@@ -32,7 +32,11 @@ export function retryPointingTouch<T>(
   hand?: { lead: number; breadth: number },
 ): T | undefined {
   const cone: typeof goal.freedom = goal.freedom;
-  if (cone?.type !== "cone" || cone.from >= cone.to || goal.offset !== undefined)
+  if (
+    cone?.type !== "cone" ||
+    cone.from >= cone.to ||
+    goal.offset !== undefined
+  )
     return undefined;
   // The free axial turn can put a folded knuckle toward the surface.
   // At inclination a, the index's lead projects as lead*cos(a), while
@@ -52,7 +56,9 @@ export function retryPointingTouch<T>(
   const axis: IAutoMovieVector3 = pole !== undefined && sign * pole.x > 0
     ? AutoMovieCoreVector3.normalize({ x: pole.z, y: 0, z: -pole.x })
     : { x: 0, y: 0, z: -sign };
-  const swing: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(axis);
+  const swing: (degrees: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
+    axis,
+  );
   const freedom: typeof goal.freedom = { ...cone, from: 0, to: radius };
   function aim(maximum: number): IAutoMovieMotionHumanEffectorGoal {
     const rotation: IAutoMovieQuaternion = swing(maximum - radius);
@@ -74,11 +80,23 @@ export function retryPointingTouch<T>(
     hand && upper < cone.to
       ? prepareLift(Math.hypot(hand.lead, hand.breadth), cone.to)
       : undefined;
-  function prepareLift(span: number, ceiling: number): (height: number) => IAutoMovieMotionHumanEffectorGoal {
-    const goals: Map<number, IAutoMovieMotionHumanEffectorGoal> = new Map([[upper, directed]]);
+  function prepareLift(
+    span: number,
+    ceiling: number,
+  ): (
+    height: number,
+  ) => IAutoMovieMotionHumanEffectorGoal {
+    const goals: Map<number, IAutoMovieMotionHumanEffectorGoal> = new Map([
+      [upper, directed],
+    ]);
     return (height: number): IAutoMovieMotionHumanEffectorGoal => {
-      const angle: number = Math.min(ceiling, upper + Math.asin(Math.min(1, Math.max(0, height / span))) * 180 / Math.PI);
-      const prior: IAutoMovieMotionHumanEffectorGoal | undefined = goals.get(angle);
+      const angle: number = Math.min(
+        ceiling,
+        upper + Math.asin(Math.min(1, Math.max(0, height / span))) * 180 / Math.PI,
+      );
+      const prior: IAutoMovieMotionHumanEffectorGoal | undefined = goals.get(
+        angle,
+      );
       if (prior !== undefined) return prior;
       const raised: IAutoMovieMotionHumanEffectorGoal = aim(angle);
       goals.set(angle, raised);

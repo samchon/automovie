@@ -70,8 +70,13 @@ describe("scullDoubleScull", (): void => {
     assert.equal(dip.travel, 15);
     assert.equal(dip.reverse, 20);
     assert.equal(dip.rides, "bowLeftSweep");
-    assert.deepEqual(dip.parts, ["bowLeft-grip", "bowLeft-shaft", "bowLeft-blade"]);
+    assert.deepEqual(dip.parts, ["bowLeft-grip", "bowLeft-shaft"]);
+    const feather: IAutoMovieAffordance = scull.affordance("bowLeftFeather");
+    assert.equal(feather.rides, "bowLeftDip");
+    assert.equal(feather.travel, 90);
+    assert.deepEqual(feather.parts, ["bowLeft-blade"]);
+    nearVector(AutoMovieArchetypeFrame.axis(feather.frame, "y"), -1, 0, 0);
     assert.equal(scull.affordance("bowLeftHandle").rides, "bowLeftDip");
-    assert.equal(scull.affordance("bowLeftBladeTip").rides, "bowLeftDip");
+    assert.equal(scull.affordance("bowLeftBladeTip").rides, "bowLeftFeather");
   });
 });

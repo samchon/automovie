@@ -18,10 +18,10 @@ import { preparePhysicalTrackingForce } from "../../internal/physical-tracking/p
 import { preparePhysicalTrackingRelease } from "../../internal/physical-tracking/preparePhysicalTrackingRelease";
 import { preparePhysicalTrackingSample } from "../../internal/physical-tracking/preparePhysicalTrackingSample";
 import { preparePhysicalTrackingTorque } from "../../internal/physical-tracking/preparePhysicalTrackingTorque";
-import { type AutoMovieCoreXpbdWorld } from "./AutoMovieCoreXpbdWorld";
 import {
   type IAutoMovieCorePhysicalBinding,
 } from "../constraint/IAutoMovieCorePhysicalBinding";
+import { type AutoMovieCoreXpbdWorld } from "./AutoMovieCoreXpbdWorld";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,

@@ -11,12 +11,15 @@ export interface IHumanFitPairsGap {
   distance: number;
 
   /**
-   * The closest point on the first capsule's axis, world metres.
+   * Velocity witness on the first axis or at the limiting probe, world metres.
    */
   a: IAutoMovieVector3;
 
   /**
-   * The closest point on the second capsule's axis, world metres.
+   * Velocity witness on the second axis or at the limiting probe, world metres.
    */
   b: IAutoMovieVector3;
+
+  /** Outward direction for the first body when both velocities use one probe. */
+  normal?: IAutoMovieVector3;
 }

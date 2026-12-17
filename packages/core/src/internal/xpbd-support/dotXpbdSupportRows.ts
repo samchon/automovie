@@ -1,5 +1,8 @@
 /** The dot product of two support functionals of equal length. */
-export function dotXpbdSupportRows(a: readonly number[], b: readonly number[]): number {
+export function dotXpbdSupportRows(
+  a: readonly number[],
+  b: readonly number[],
+): number {
   /**
    * The dot product of two equal-length arrays.
    */

@@ -84,7 +84,8 @@ export function placeHumanDrivenProps(
   if (errors.length !== 0)
     return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
   for (const { state, spans } of writes) state.driven?.replace(action, spans);
-  if (previous !== undefined) clearHumanDrivenProps(self, action, previous, writes);
+  if (previous !== undefined)
+    clearHumanDrivenProps(self, action, previous, writes);
   return warnings.length === 0
     ? { success: true, value: null }
     : { success: true, value: null, warnings };

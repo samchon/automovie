@@ -11,5 +11,8 @@ export interface IPreparedVehicleRollGrid {
   readonly end: number;
   readonly pieces: readonly IPiece[];
   /** Reuse the trajectory state when the pose already read it. */
-  sample(t: number, state?: IAutoMovieMotionTrajectory.IState): IVehicleRollSample;
+  sample(
+    t: number,
+    state?: IAutoMovieMotionTrajectory.IState,
+  ): IVehicleRollSample;
 }

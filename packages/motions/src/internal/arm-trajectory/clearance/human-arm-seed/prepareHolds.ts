@@ -44,7 +44,9 @@ export function prepareHolds(
   context: IHumanArmTrajectoryModelContext,
   times: readonly number[] = [],
   fixed: IHumanArmSeedHolds = [],
-): (from?: readonly (readonly (readonly number[])[])[]) => IAutoMovieResult<IHumanArmSeedHolds, IAutoMovieMotionError, null> {
+): (
+  from?: readonly (readonly (readonly number[])[])[],
+) => IAutoMovieResult<IHumanArmSeedHolds, IAutoMovieMotionError, null> {
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(context);
   const still: ReturnType<typeof prepareStill> = prepareStill(problem);

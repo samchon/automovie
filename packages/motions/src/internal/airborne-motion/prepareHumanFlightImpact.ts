@@ -29,7 +29,8 @@ export function prepareHumanFlightImpact<Instant extends string>(
   const { phases, launch, land, target, keys }: IAutoMovieMotionHumanFlight.IImpact<Instant> = props;
   if (launch.type !== "velocity" || launch.spin !== undefined)
     return flightImpactRefusal("launch", launch.type, "the prepared launch needs a rotation-free velocity");
-  if (land !== "feet") return flightImpactRefusal("land", land, "the prepared impact needs a two-foot landing");
+  if (land !== "feet")
+    return flightImpactRefusal("land", land, "the prepared impact needs a two-foot landing");
   if (keys !== undefined && keys.length !== 0)
     return flightImpactRefusal("keys", keys.length, "the prepared impact holds the displayed shape in flight");
   const start: number = phases.time(props.start);
@@ -56,11 +57,17 @@ export function prepareHumanFlightImpact<Instant extends string>(
       target.transform.rotation,
       { x: 0, y: 1, z: 0 },
     );
-    if (up.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+    if (
+      up.y <
+      Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+    )
       return flightImpactRefusal("target", target, "the landing surface needs a level plane", context.offset + time, target.transform.position);
   }
-  const arrive: number = launch.velocity.y - AutoMovieCoreGravity.STANDARD * (time - start);
-  if (arrive >= 0) return flightImpactRefusal("time", time, "touchdown must follow the apex", context.offset + time);
+  const arrive: number = launch.velocity.y -
+    AutoMovieCoreGravity.STANDARD * (time -
+    start);
+  if (arrive >= 0)
+    return flightImpactRefusal("time", time, "touchdown must follow the apex", context.offset + time);
   const flown = prepareArc(context, {
     phases,
     start: props.start,

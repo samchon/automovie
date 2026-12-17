@@ -9,7 +9,10 @@ import type { IDormandPrinceSum } from "./IDormandPrinceSum";
  * zero.
  * Returns: A reader of the sum, undefined without orientation.
  */
-export function prepareDormandPrinceSum(weights: readonly number[], total: number): IDormandPrinceSum {
+export function prepareDormandPrinceSum(
+  weights: readonly number[],
+  total: number,
+): IDormandPrinceSum {
   return (
     us: readonly (IAutoMovieVector3 | undefined)[],
     h: number,

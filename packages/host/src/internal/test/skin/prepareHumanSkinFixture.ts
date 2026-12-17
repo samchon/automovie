@@ -1,21 +1,16 @@
 import { createHash } from "node:crypto";
 
+import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
+
 /**
- * The synthetic preparation entry every host-side test bundles and executes.
- *
- * Stands in for the human package's Node preparation entry until
- * `packages/human/src/executable/` ships one: same contract —
- * `prepareHumanSkinArchive(spec)` resolving to the archive's content identity
- * and complete bytes — with deterministic output and no dependencies, so two
- * independent preparations of one spec produce bit-identical archives. The
- * spec selects the behavior:
+ * Prepare deterministic bytes, fail, or stall to exercise the host's budget.
  *
  * - absent or `{ mode: "prepare" }`: prepare, printing one noise line on each
  *   stream so runner parsing and stderr forwarding are exercised;
  * - `{ mode: "fail" }`: fail the preparation;
  * - `{ mode: "stall" }`: never settle, exercising the child's budget.
  */
-export function prepareHumanSkinArchive(
+function prepare(
   spec: unknown,
   host: { readonly digest: (payload: Uint8Array) => Uint8Array },
 ):
@@ -33,14 +28,25 @@ export function prepareHumanSkinArchive(
       (): void => undefined,
     );
   }
+  // Exercise two codec versions with the same underlying skin identity.
+  const skin = (spec as { skinSpec?: unknown } | null)?.skinSpec ?? spec;
   const identity: string = `sha256:${createHash("sha256")
-    .update(JSON.stringify(spec ?? null))
+    .update(JSON.stringify(skin ?? null))
     .digest("hex")}`;
-  const archive: Uint8Array = Buffer.concat([
-    Buffer.from(identity, "utf8"),
-    host.digest(Buffer.from(identity, "utf8")),
-  ]);
+  const archive: Uint8Array = createSkinArchiveFixture(
+    identity,
+    7,
+    (spec as { version?: string } | null)?.version,
+    host.digest,
+  );
   console.log("fixture prepare stdout noise");
   console.error("human.skin.stage fixture prepare");
   return { identity, archive };
 }
+
+/** The host may call the entry without inspecting its private properties. */
+export const prepareHumanSkinArchive: typeof prepare = new Proxy(prepare, {
+  get(): never {
+    throw new Error("The host inspected the preparation entry.");
+  },
+});

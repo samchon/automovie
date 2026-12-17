@@ -10,7 +10,9 @@ export function parameterJetTerms(
   if (parameter === undefined) return [1, 0, 1];
   if (parameter.type === "root") {
     const bottom: boolean = parameter.end === "bottom";
-    const d: number = bottom ? station - parameter.pole : parameter.pole - station;
+    const d: number = bottom
+      ? station - parameter.pole
+      : parameter.pole - station;
     return d === 0
       ? null
       : [2 * Math.sqrt(d), bottom ? -1 : 1, 4 * powBinary64(d, 1.5)];

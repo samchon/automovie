@@ -23,7 +23,10 @@ export function fitRecoveryEpipolarMatrix(
   minimumRatio: number,
   maxSweeps: number,
 ): IAutoMovieResult<IAutoMovieRecoveryEpipolarMatrixFitting.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       "$input",
       value,

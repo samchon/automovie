@@ -1,7 +1,7 @@
 import type { IAutoMovieCommand } from "../command/IAutoMovieCommand";
+import { DEFAULT_PROJECT_NAME as DEFAULT_SCAFFOLD_PROJECT_NAME } from "../internal/scaffold/DEFAULT_PROJECT_NAME";
 import { assertScaffoldProjectName } from "../internal/scaffold/assertScaffoldProjectName";
 import { createScaffold } from "../internal/scaffold/createScaffold";
-import { DEFAULT_PROJECT_NAME as DEFAULT_SCAFFOLD_PROJECT_NAME } from "../internal/scaffold/DEFAULT_PROJECT_NAME";
 import { deriveScaffoldProjectName } from "../internal/scaffold/deriveScaffoldProjectName";
 import { isScaffoldInstruction } from "../internal/scaffold/isScaffoldInstruction";
 import { promptScaffoldProjectName } from "../internal/scaffold/promptScaffoldProjectName";

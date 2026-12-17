@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/lighting/IAutoMovieRenderFilmIndirectRenderer";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { prepareSceneModel } from "../scene-assembly/prepareSceneModel";
@@ -20,6 +21,7 @@ import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
+import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
 import { occludeFilmIndirectStage } from "./occludeFilmIndirectStage";
 
 const IDENTITY: IAutoMovieTransform = {
@@ -58,6 +60,351 @@ function createFakeRenderer(
 }
 
 describe("occludeFilmIndirectStage", (): void => {
+  test("preserves both destination failures and the interrupted draw while restoring clear policy", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const background: THREE.Color = new THREE.Color(0x224466);
+    scene.background = background;
+    const target: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget();
+    const primary: Error = new Error("interrupted prepass");
+    const first: Error = new Error("prepass destination unavailable");
+    const second: Error = new Error("beauty destination unavailable");
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer((): void => { throw primary; });
+    const set: IAutoMovieRenderFilmIndirectRenderer["setRenderTarget"] = renderer.setRenderTarget;
+    set(target);
+    renderer.autoClear = false;
+    let attempts: number = 0;
+    renderer.setRenderTarget = (next: THREE.WebGLRenderTarget | null): void => {
+      if (next === target) throw ++attempts === 1 ? first : second;
+      set(next);
+    };
+    try {
+      assert.throws((): void => drawFilmIndirectStage(stage, {
+        scene, renderer, camera: new THREE.PerspectiveCamera(), shading: { occlusion: OCCLUSION },
+        seconds: 1, optics: false, width: 16, height: 16, sample: 0,
+      }, (): never => assert.fail("beauty was submitted")), (error: unknown): boolean => {
+        assert.ok(error instanceof AggregateError);
+        const prepass: unknown = error.errors[0];
+        assert.ok(prepass instanceof AggregateError);
+        assert.equal(prepass.errors[0], primary);
+        assert.equal(prepass.errors[1], first);
+        assert.equal(error.errors[1], second);
+        return true;
+      });
+      assert.equal(attempts, 2);
+      assert.equal(renderer.autoClear, false);
+      assert.equal(scene.background, background);
+      assert.equal(stage.uniforms.uFilmOcclusionOn!.value, 0);
+      assert.equal(stage.uniforms.uFilmProbesOn!.value, 0);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      target.dispose();
+    }
+  });
+
+  test("reuses compatible masks between layers without sharing bindings within a draw", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.Camera = new THREE.PerspectiveCamera();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry();
+    const sources: THREE.MeshStandardMaterial[] = [0.25, 0.75].map(
+      (opacity: number): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({
+        alphaTest: 0.5, opacity, map: new THREE.Texture(),
+      }),
+    );
+    const cards: THREE.Mesh[] = sources.map(
+      (source: THREE.MeshStandardMaterial): THREE.Mesh => new THREE.Mesh(geometry, source),
+    );
+    const seen: Set<THREE.Material> = new Set();
+    let disposed: number = 0;
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer(
+      (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        for (const [index, card] of cards.entries()) {
+          if (card.parent !== scene) continue;
+          const variant: THREE.Material | THREE.Material[] = card.material;
+          assert.ok(variant instanceof THREE.MeshNormalMaterial);
+          if (sources[index]!.alphaTest > 0) {
+            assert.equal(variant.opacity, sources[index]!.opacity);
+            assert.equal(Reflect.get(variant, "map"), sources[index]!.map);
+          }
+          if (!seen.has(variant)) {
+            seen.add(variant);
+            variant.addEventListener("dispose", (): void => { ++disposed; });
+          }
+        }
+        if (scene.children.length === 2) assert.notEqual(cards[0]!.material, cards[1]!.material);
+      },
+    );
+    function draw(...indices: number[]): void {
+      drawSample(0, ...indices);
+    }
+    function drawSample(sample: number, ...indices: number[]): void {
+      scene.clear();
+      for (const index of indices) scene.add(cards[index]!);
+      occludeFilmIndirectStage(stage, renderer, scene, camera, OCCLUSION,
+        { width: 16, height: 16, sample });
+    }
+    try {
+      for (let frame: number = 0; frame < 3; ++frame) {
+        draw(0);
+        draw(1);
+      }
+      assert.equal(seen.size, 1);
+      assert.equal(disposed, 0);
+      draw(0, 1);
+      draw(1, 0);
+      assert.equal(seen.size, 2);
+      draw(1);
+      draw(0, 1);
+      draw(1);
+      assert.equal(seen.size, 2);
+      assert.equal(disposed, 0);
+      draw();
+      assert.equal(disposed, 1);
+      draw();
+      assert.equal(disposed, 2);
+      assert.equal(stage.normalVariants.size, 0);
+      const matrices: Float32Array = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0]);
+      const texture: THREE.DataTexture = new THREE.DataTexture(
+        matrices, 1, 3, THREE.RGBAFormat, THREE.FloatType,
+      );
+      const take: IAutoMovieRenderFormationCycle["active"] = {
+        gait: "walk", strideMeters: 1, periodSeconds: 1, matrices, texture,
+      };
+      const cycles: IAutoMovieRenderFormationCycle[] = cards.map(() => ({
+        samples: 1, names: ["card"], active: take, fallback: take, takes: new Map([["walk", take]]),
+        uniforms: {
+          automovieCycleTexture: { value: texture }, automovieCycleSamples: { value: 1 },
+          automovieCycleRows: { value: 3 }, automovieCycleAdvance: { value: 0 }, automovieCycleTurn: { value: 0 },
+        },
+      }));
+      try {
+        for (const [index, card] of cards.entries())
+          card.userData.automovieFormationCycle = cycles[index];
+        draw(0, 1);
+        draw(1, 0);
+        assert.equal(seen.size, 4);
+        assert.equal(disposed, 2);
+        draw();
+        draw();
+        assert.equal(disposed, 4);
+        // A fresh cycle enters the cache before the next mesh fails to bind.
+        const failure: Error = new Error("unreadable cutoff");
+        cards[1]!.material = new Proxy(sources[1]!, {
+          get(source: THREE.MeshStandardMaterial, key: string | symbol): unknown {
+            if (key === "alphaTest") throw failure;
+            return Reflect.get(source, key);
+          },
+        });
+        for (const cycle of cycles) {
+          cards[0]!.userData.automovieFormationCycle = cycle;
+          assert.throws((): void => draw(0, 1), (error: unknown): boolean => error === failure);
+          assert.equal(stage.normalVariants.size, 0);
+        }
+        cards[1]!.material = sources[1]!;
+        draw(0, 1);
+        assert.equal(seen.size, 6);
+        draw();
+        draw();
+        assert.equal(disposed, 6);
+        // Even unmasked geometry needs a separate program binding per cycle.
+        cards[0]!.userData.automovieFormationCycle = cycles[0];
+        for (const source of sources) source.alphaTest = 0;
+        for (let frame: number = 0; frame < 3; ++frame)
+          for (const index of [0, 1])
+            for (let sample: number = 0; sample < 3; ++sample) drawSample(sample, index);
+        assert.equal(seen.size, 8);
+        assert.equal(disposed, 6);
+        draw();
+        draw();
+        assert.equal(disposed, 8);
+      } finally {
+        texture.dispose();
+      }
+    } finally {
+      disposeFilmIndirectStage(stage);
+      geometry.dispose();
+      for (const source of sources) {
+        source.map?.dispose();
+        source.dispose();
+      }
+    }
+  });
+
+  test("bounds transition variants across shutter samples and interrupted preparations", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.Camera = new THREE.PerspectiveCamera();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry();
+    const a: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5 });
+    const b: THREE.MeshStandardMaterial = a.clone();
+    const map: THREE.Texture = new THREE.Texture();
+    const c: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5, map });
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry, a);
+    scene.add(mesh);
+    const seen: Set<THREE.Material> = new Set();
+    let disposed: number = 0;
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer(
+      (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        assert.ok(Array.isArray(mesh.material));
+        for (const variant of mesh.material) {
+          assert.ok(variant instanceof THREE.MeshNormalMaterial);
+          if (seen.has(variant)) continue;
+          seen.add(variant);
+          variant.addEventListener("dispose", (): void => { ++disposed; });
+        }
+      },
+    );
+    function draw(sample: number, ...materials: THREE.Material[]): void {
+      mesh.material = materials;
+      occludeFilmIndirectStage(stage, renderer, scene, camera, OCCLUSION,
+        { width: 16, height: 16, sample });
+      assert.equal(mesh.material, materials);
+    }
+    try {
+      for (let frame: number = 0; frame < 3; ++frame) {
+        for (let sample: number = 0; sample < 3; ++sample) draw(sample, a, b);
+        for (let sample: number = 0; sample < 3; ++sample) draw(sample, a);
+      }
+      assert.equal(seen.size, 2);
+      assert.equal(disposed, 0);
+      // Same width, different layout. Then shrink the set within the shutter.
+      draw(3, c);
+      assert.equal(seen.size, 3);
+      assert.equal(disposed, 1);
+      draw(4);
+      assert.equal(disposed, 2);
+      const error: Error = new Error("failed shutter sample");
+      const broken: THREE.Material = new Proxy(b, {
+        get(source: THREE.Material, key: string | symbol): unknown {
+          if (key === "alphaTest") throw error;
+          return Reflect.get(source, key);
+        },
+      });
+      assert.throws((): void => draw(5, c, broken), (caught: unknown): boolean => caught === error);
+      assert.equal(disposed, 3);
+      assert.equal(stage.normalVariants.size, 0);
+      assert.equal(stage.lastNormalVariants.size, 0);
+      draw(0, a, b);
+      draw(1, a);
+      draw(2, a);
+      assert.equal(seen.size, 5);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      for (const resource of [geometry, a, b, c, map]) resource.dispose();
+    }
+    assert.equal(disposed, 5);
+  });
+
+  test("keeps incompatible mask programs apart in separate draws of the same slot", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const camera: THREE.Camera = new THREE.PerspectiveCamera();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry();
+    const source: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5 });
+    const card: THREE.Mesh = new THREE.Mesh(geometry, source);
+    scene.add(card);
+    const map: THREE.Texture = new THREE.Texture();
+    const uv1: THREE.Texture = new THREE.Texture();
+    uv1.channel = 1;
+    // No video frame is sampled by the recording renderer.
+    const video: THREE.VideoTexture = new THREE.VideoTexture({} as HTMLVideoElement);
+    const submitted: THREE.MeshNormalMaterial[] = [];
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer(
+      (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        const variant: THREE.Material | THREE.Material[] = card.material;
+        assert.ok(variant instanceof THREE.MeshNormalMaterial);
+        assert.equal(Reflect.get(variant, "map"), source.map);
+        assert.equal(Reflect.get(variant, "alphaMap"), source.alphaMap);
+        assert.equal(variant.vertexColors, source.vertexColors);
+        submitted.push(variant);
+      },
+    );
+    function draw(): THREE.MeshNormalMaterial {
+      const count: number = submitted.length;
+      occludeFilmIndirectStage(stage, renderer, scene, camera, OCCLUSION,
+        { width: 16, height: 16, sample: 0 });
+      assert.equal(submitted.length, count + 1);
+      return submitted[count]!;
+    }
+    try {
+      const constant: THREE.MeshNormalMaterial = draw();
+      source.map = map;
+      const base: THREE.MeshNormalMaterial = draw();
+      assert.notEqual(base, constant);
+      source.map = uv1;
+      assert.notEqual(draw(), base);
+      source.map = map;
+      assert.equal(draw(), base);
+      source.alphaMap = map;
+      const alpha: THREE.MeshNormalMaterial = draw();
+      assert.notEqual(alpha, base);
+      source.alphaMap = uv1;
+      assert.notEqual(draw(), alpha);
+      source.alphaMap = null;
+      const plain: THREE.MeshNormalMaterial = draw();
+      source.vertexColors = true;
+      assert.notEqual(draw(), plain);
+      source.vertexColors = false;
+      assert.equal(draw(), plain);
+      source.map = video;
+      video.colorSpace = THREE.SRGBColorSpace;
+      const decoded: THREE.MeshNormalMaterial = draw();
+      assert.notEqual(decoded, plain);
+      video.colorSpace = THREE.LinearSRGBColorSpace;
+      assert.notEqual(draw(), decoded);
+      video.colorSpace = THREE.SRGBColorSpace;
+      assert.equal(draw(), decoded);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      for (const resource of [geometry, source, map, uv1, video]) resource.dispose();
+    }
+  });
+
+  test("shares a mask within a draw and separates channel and alpha map layouts", (): void => {
+    const stage: IFilmIndirectStage = createFilmIndirectStage();
+    const scene: THREE.Scene = new THREE.Scene();
+    const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry();
+    const map: THREE.Texture = new THREE.Texture();
+    const second: THREE.Texture = new THREE.Texture();
+    second.channel = 1;
+    const base: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5, map });
+    const uv: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5, map: second });
+    const alpha: THREE.MeshStandardMaterial = new THREE.MeshStandardMaterial({ alphaTest: 0.5, map, alphaMap: second });
+    const cards: THREE.Mesh[] = [base, base, uv, alpha].map(
+      (material: THREE.Material): THREE.Mesh => new THREE.Mesh(geometry, material),
+    );
+    const seen: Set<THREE.Material> = new Set();
+    const renderer: IAutoMovieRenderFilmIndirectRenderer = createFakeRenderer(
+      (root: THREE.Object3D): void => {
+        if (root !== scene) return;
+        assert.equal(cards[0]!.material, cards[1]!.material);
+        assert.equal(Reflect.get(cards[2]!.material, "map"), second);
+        assert.equal(Reflect.get(cards[3]!.material, "alphaMap"), second);
+        for (const card of cards) {
+          assert.ok(card.material instanceof THREE.MeshNormalMaterial);
+          seen.add(card.material);
+        }
+        assert.equal(seen.size, 3);
+      },
+    );
+    try {
+      for (const order of [cards, [...cards].reverse()]) {
+        scene.clear();
+        scene.add(...order);
+        occludeFilmIndirectStage(stage, renderer, scene, new THREE.PerspectiveCamera(),
+          OCCLUSION, { width: 16, height: 16, sample: 0 });
+      }
+      assert.equal(seen.size, 3);
+    } finally {
+      disposeFilmIndirectStage(stage);
+      for (const resource of [geometry, base, uv, alpha, map, second]) resource.dispose();
+    }
+  });
+
   test("retains group visibility and independently restores borrowed mask maps after a failed draw", (): void => {
     const stage = createFilmIndirectStage();
     const a = new THREE.MeshStandardMaterial({ alphaTest: 0.5, opacity: 0.75, map: new THREE.Texture() });

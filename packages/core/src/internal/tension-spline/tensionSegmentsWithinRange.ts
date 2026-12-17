@@ -29,7 +29,8 @@ export function tensionSegmentsWithinRange(
     const high: number = Math.max(ys[k]!, ys[l]!);
     let variation: number = 0;
     for (let j: number = k - 2; j <= k + 2; ++j)
-      variation = Math.max(variation, tensionSegmentRise(ys, n, segments, period, j));
+      variation =
+        Math.max(variation, tensionSegmentRise(ys, n, segments, period, j));
     const allowed: number = TENSION_SPLINE_BOUND * variation;
     const h: number = periodicWidth(xs, n, period, k);
     const scale: number =

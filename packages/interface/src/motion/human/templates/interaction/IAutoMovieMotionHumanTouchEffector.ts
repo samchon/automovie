@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieMotionHumanTouchEffectorAxis } from "./AutoMovieMotionHumanTouchEffectorAxis";
 import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanTouchEffectorAxis } from "./AutoMovieMotionHumanTouchEffectorAxis";
 import type { IAutoMovieMotionHumanTouchEffectorDirectionChoice } from "./IAutoMovieMotionHumanTouchEffectorDirectionChoice";
 import type { IAutoMovieMotionHumanTouchEffectorWeights } from "./IAutoMovieMotionHumanTouchEffectorWeights";
 

@@ -25,12 +25,19 @@ export function prepareHumanFlightIncoming(
   let boundary: boolean = false;
   const opened: number = time + Number.EPSILON * Math.max(1, Math.abs(time));
   const beneath: IAutoMovieMotionHumanPreparedPart[] = (context.beneath ?? []).map(
-    (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart => ({
+    (
+      part: IAutoMovieMotionHumanPreparedPart,
+    ): IAutoMovieMotionHumanPreparedPart => ({
       ...part,
       tracks: part.tracks.flatMap(
-        (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
+        (
+          track: IAutoMovieMotionHumanPreparedTrack,
+        ): IAutoMovieMotionHumanPreparedTrack[] => {
           if (track.start === time || track.end === time) boundary = true;
-          if (track.start >= time || track.end < time || track.start >= track.end) return [];
+          if (
+            track.start >= time || track.end < time || track.start >= track.end
+          )
+            return [];
           latest = Math.max(latest, track.start);
           active = true;
           return [track.end === time ? { ...track, end: opened } : track];

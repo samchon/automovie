@@ -17,13 +17,13 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  *   https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/Gimpact/btGImpactBvh.cpp#L195-L231
  */
 export function refitRayHierarchyBoxes(
-  tree: Pick<IRayHierarchy, "box" | "leftChild" | "rightChild" | "first" | "span" | "order">,
+  tree: Pick<IRayHierarchy, "leftChild" | "rightChild" | "first" | "span" | "order">,
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   triangles?: Float64Array,
 ): Float64Array {
   const { leftChild, rightChild, first, span, order } = tree;
-  const box: Float64Array = new Float64Array(tree.box.length);
+  const box: Float64Array = new Float64Array(6 * leftChild.length);
   for (let node: number = leftChild.length - 1; node >= 0; --node) {
     const at: number = 6 * node;
     if (leftChild[node]! >= 0) {

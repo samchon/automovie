@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { AutoMovieMotionHumanCourt } from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
@@ -91,7 +91,8 @@ export function prepareCourtLayup(
         : "both");
   const push: number = context.params.push ?? (feet === "both" ? 0.34 : 0.24);
   const depth: number = context.params.depth ?? (feet === "both" ? 55 : 48);
-  const recover: number = context.params.recover ?? (feet === "both" ? 0.32 : 0);
+  const recover: number = context.params.recover ??
+    (feet === "both" ? 0.32 : 0);
   const planted: ReturnType<typeof admitHumanEntryPlanted> =
     admitHumanEntryPlanted(context, feet === "both" ? undefined : [feet]);
   if (!planted.success) return planted;
@@ -160,7 +161,8 @@ export function prepareCourtLayup(
   for (const side of carrying) {
     const palmGrip: ReturnType<typeof AutoMovieMotionHumanCustody.preparePalmGrip> =
       AutoMovieMotionHumanCustody.preparePalmGrip(context, prop, "grip", side);
-    if (!palmGrip.success) return withContactWarnings(palmGrip, ...gripWarnings);
+    if (!palmGrip.success)
+      return withContactWarnings(palmGrip, ...gripWarnings);
     gripWarnings.push(palmGrip);
     grips[side] = { prop, side, rotation: palmGrip.value };
   }
@@ -202,7 +204,8 @@ export function prepareCourtLayup(
     ...(landed ? {} : { names: { end: "touchdown" as const } }),
     ...(manner === undefined ? {} : { manner }),
   });
-  if (!clock.success) return withContactWarnings(clock, ...gripWarnings, solved);
+  if (!clock.success)
+    return withContactWarnings(clock, ...gripWarnings, solved);
   const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
   let velocity: IAutoMovieVector3;
   if (feet === "both") {
@@ -253,7 +256,9 @@ export function prepareCourtLayup(
       clock,
     );
   const arcPart: IAutoMovieMotionHumanPreparedPart = landed
-    ? (({ ends: _airborne, ...rest }: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart => rest)(
+    ? ((
+      { ends: _airborne, ...rest }: IAutoMovieMotionHumanPreparedPart,
+    ): IAutoMovieMotionHumanPreparedPart => rest)(
         moved.value,
       )
     : moved.value;

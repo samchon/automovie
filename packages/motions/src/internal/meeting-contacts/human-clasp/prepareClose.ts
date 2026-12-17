@@ -51,13 +51,15 @@ export function prepareClose(
     two.body,
   );
   const closeOne: ReturnType<typeof prepareCloseHumanGrip> =
-    prepareCloseHumanGrip(one.body, side, "power");
+    prepareCloseHumanGrip(one.body, side, "power", "partner");
   const readTwo: ReturnType<typeof preparePoseBones> = preparePoseBones(
     two.body,
     requested,
   );
   if (!swapped)
-    return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] =>
+    return (
+      choice: IHumanClaspChoice,
+    ): IAutoMovieMotionHumanPosture["joints"] =>
       closeOne(
         choice.mine.shown,
         collidersTwo(readTwo(choice.theirs.pose)),
@@ -67,12 +69,14 @@ export function prepareClose(
     one.body,
   );
   const closeTwo: ReturnType<typeof prepareCloseHumanGrip> =
-    prepareCloseHumanGrip(two.body, side, "power");
+    prepareCloseHumanGrip(two.body, side, "power", "partner");
   const readOne: ReturnType<typeof preparePoseBones> = preparePoseBones(
     one.body,
     requested,
   );
-  return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] => {
+  return (
+    choice: IHumanClaspChoice,
+  ): IAutoMovieMotionHumanPosture["joints"] => {
     const a: IAutoMovieMotionHumanGrasp.IReach = choice.theirs;
     const b: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
     const first: IAutoMovieMotionHumanPosture["joints"] = closeOne(

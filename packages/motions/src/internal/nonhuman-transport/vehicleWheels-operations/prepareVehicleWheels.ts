@@ -33,7 +33,7 @@ import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
  * @param rear The root's distance ahead of the rear axle, metres.
  * @param trajectory The planned trajectory.
  * @param sliding Optional slip corrections for each contact.
- * @param demand Whether the caller also needs the axle centres for steering or support.
+ * @param demand Required rest frames, or the same rig's previously resolved axle frames.
  */
 export function prepareVehicleWheels<Link extends string>(
   entity: IAutoMovieEntity<Link>,
@@ -47,19 +47,25 @@ export function prepareVehicleWheels<Link extends string>(
       rolling: (state: IVehicleRollGridInput) => number,
     ) => (state: IVehicleRollGridInput) => number;
   },
-  demand: "spin" | "axles" = "spin",
+  demand: "spin" | "axles" | IPreparedVehicleWheels<Link>["frames"] = "spin",
 ): IPreparedVehicleWheels<Link> {
   const grid: IPreparedVehicleRollGrid = prepareVehicleRollGrid(
     trajectory,
     sliding?.knots,
     sliding === undefined ? "rolling" : "general",
   );
-  const frames = readVehicleWheelRestFrames(
-    entity,
-    grid.straight && demand === "spin" ? [] : wheels.map(({ spin }) => spin),
-  );
+  const frames: IPreparedVehicleWheels<Link>["frames"] =
+    demand === "spin" || demand === "axles"
+      ? readVehicleWheelRestFrames(
+          entity,
+          grid.straight && demand === "spin"
+            ? []
+            : wheels.map(({ spin }) => spin),
+        )
+      : demand;
   const places: Map<Link, number> = new Map();
-  for (const [index, { bone }] of entity.rig.bones.entries()) places.set(bone, index);
+  for (const [index, { bone }] of entity.rig.bones.entries())
+    places.set(bone, index);
   const shared: IPreparedVehicleWheelRolls | undefined = grid.straight && wheels.length > 0
     ? prepareVehicleWheelRoll(grid, (): number => 1)
     : undefined;
@@ -99,7 +105,10 @@ export function prepareVehicleWheels<Link extends string>(
       state: IAutoMovieMotionTrajectory.IState,
     ): IVehicleRollSample | undefined =>
       rolling.length === 0 ? undefined : grid.sample(t, state),
-    spins: (sample: IVehicleRollSample | undefined, driven?: Link): ISpin<Link>[] => {
+    spins: (
+      sample: IVehicleRollSample | undefined,
+      driven?: Link,
+    ): ISpin<Link>[] => {
       if (sample === undefined) return [];
       return rolling.map(
         (each: IRolling<Link>): ISpin<Link> => {

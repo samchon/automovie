@@ -8,7 +8,10 @@ import type {
 /** Read the external grip carried into a climb by the previous placed part. */
 export function prepareBaseEntryGrip(
   { entry }: IAutoMovieMotionHumanActionContext,
-): (side: AutoMovieHumanSide, accept: (hold: IAutoMovieMotionHumanContactWindowPropSupport) => boolean) => boolean {
+): (
+  side: AutoMovieHumanSide,
+  accept: (hold: IAutoMovieMotionHumanContactWindowPropSupport) => boolean,
+) => boolean {
   // Performance keeps grip custody separate from its bearing-support list.
   const windows = entry.from?.motion.contacts ?? [];
   const at = Math.max(0, Math.min(1, entry.from?.share ?? 0));
@@ -24,7 +27,9 @@ export function prepareBaseEntryGrip(
       (contact) => contact.part === part && matches(contact),
     );
 
-    function matches({ kind, support }: IAutoMovieMotionHumanEntryState.ISupport): boolean {
+    function matches(
+      { kind, support }: IAutoMovieMotionHumanEntryState.ISupport,
+    ): boolean {
       return kind === "grip" && support.kind === "prop" && accept(support);
     }
   };

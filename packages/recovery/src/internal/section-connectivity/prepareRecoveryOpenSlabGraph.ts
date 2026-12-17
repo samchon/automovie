@@ -20,7 +20,9 @@ import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
 export function prepareRecoveryOpenSlabGraph(
   source: IAutoMovieRecoveryOpenSlabGraph.ISource,
 ): IAutoMovieResult<
-  (input: IAutoMovieRecoveryOpenSlabGraph.IQuery) => IAutoMovieResult<IAutoMovieRecoveryOpenSlabGraph.IResult, IAutoMovieRecoveryError.IAdmission, null>,
+  (
+    input: IAutoMovieRecoveryOpenSlabGraph.IQuery,
+  ) => IAutoMovieResult<IAutoMovieRecoveryOpenSlabGraph.IResult, IAutoMovieRecoveryError.IAdmission, null>,
   IAutoMovieRecoveryError.IAdmission,
   null
 > {
@@ -162,7 +164,11 @@ export function prepareRecoveryOpenSlabGraph(
     let previous: number = -1,
       orientationWarnings: number = 0;
     for (const [index, face] of input.candidates.entries()) {
-      if (!Number.isInteger(face) || face <= previous || face >= source.triangles.length)
+      if (
+        !Number.isInteger(face) ||
+        face <= previous ||
+        face >= source.triangles.length
+      )
         return refuseRecoveryAdmission(`$input.candidates[${index}]`, face,
           `An original face address greater than ${previous} and below ${source.triangles.length}.`,
           "Open slab candidates must be increasing original face addresses",

@@ -16,7 +16,9 @@ import type { ReadSupportGap } from "./ReadSupportGap";
  * the deepest of the prepared contact probes, or null when no probe lies under
  * the face.
  */
-export function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
+export function prepareUndersideGap(
+  face: IAutoMoviePropSupportFace,
+): ReadSupportGap {
   const height: (x: number, z: number) => number = prepareSurfaceGround(
     face.height,
   );

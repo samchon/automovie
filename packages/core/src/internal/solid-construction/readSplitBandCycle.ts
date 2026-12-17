@@ -26,7 +26,8 @@ export function readSplitBandCycle(
         n: IAutoMovieSolidCycle.INeighbour = cycle.neighbours[p.segment]!,
       ): ReturnType<IAutoMovieSolidCycle.IExact["across"]> => {
         const phase: number = mapNeighbourPhase(n, p.share);
-        if (n.face !== host) return { success: true, value: { u: 0, v: phase } };
+        if (n.face !== host)
+          return { success: true, value: { u: 0, v: phase } };
         const station = cut.at(phase);
         return station.success ? { ...station, value: { u: station.value, v: phase } } : station;
       },

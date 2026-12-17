@@ -30,6 +30,25 @@ describe("sceneResponseStill", async () => {
     assert.ok(settled.time > 0 && settled.time < plan.end);
   });
 
+  test("reads the hold once and publishes independent policy per occurrence", () => {
+    let reads: number = 0;
+    const params: { readonly hold: number } = {
+      get hold(): number {
+        ++reads;
+        return 1.25;
+      },
+    };
+    const a: IAutoMovieMotionHumanPrepared = requireMotionValue(sceneResponseStill(motionActionContext(body, params)));
+    assert.equal(reads, 1);
+    const b: IAutoMovieMotionHumanPrepared = requireMotionValue(sceneResponseStill(motionActionContext(body, params)));
+    assert.equal(reads, 2);
+    assert.notEqual(a.yields, b.yields);
+    assert.notEqual(a.interrupts, b.interrupts);
+    assert.notEqual(a.interrupts.any, b.interrupts.any);
+    assert.deepEqual(a.yields, b.yields);
+    assert.deepEqual(a.interrupts, b.interrupts);
+  });
+
   test("refuses non-positive hold durations on the hold axis", () => {
     for (const bad of [0, -0.5]) {
       const result: ReturnType<typeof sceneResponseStill> = sceneResponseStill(motionActionContext(body, { hold: bad }));

@@ -22,7 +22,8 @@ export function createStageMatchlockArchetype(
     STAGE_MATCHLOCK_PROFILE,
     params.id ?? "stageMatchlock",
   );
-  const breech: number = STAGE_MATCHLOCK_PROFILE.overall - STAGE_MATCHLOCK_PROFILE.barrel;
+  const breech: number = STAGE_MATCHLOCK_PROFILE.overall -
+    STAGE_MATCHLOCK_PROFILE.barrel;
 
   // The pan sits on the right of the breech; the serpentine pivots behind it
   // and its upper jaw holds the match over the pan.

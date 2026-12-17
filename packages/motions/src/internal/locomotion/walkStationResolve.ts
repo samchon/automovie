@@ -44,7 +44,12 @@ export function walkStationResolve<
     (_subject: string, t: number): IAutoMovieMotionHumanActionContext.IRoot =>
       guide.root(t),
   );
-  if (!prepared.success && (prepared.value === null || prepared.value.end === null || prepared.value.end <= start))
+  if (
+    !prepared.success &&
+    (prepared.value === null ||
+    prepared.value.end === null ||
+    prepared.value.end <= start)
+  )
     return { ...prepared, value: null };
   const formation: IPrepared = prepared.value!;
   const errors: readonly IAutoMovieMotionError[] = prepared.success
@@ -72,7 +77,8 @@ export function walkStationResolve<
       ? readHumanPerformerBinding(context, frame.subject, 0)
       : undefined;
   if (bound !== undefined) {
-    if (!bound.success) return withContactWarnings(bound, prepared, rested, admitted);
+    if (!bound.success)
+      return withContactWarnings(bound, prepared, rested, admitted);
     guide = bound.value;
   }
   const route: IAutoMovieResult<IResolvedWalkStation<P>, IAutoMovieMotionError, null> =

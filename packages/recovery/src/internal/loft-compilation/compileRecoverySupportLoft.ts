@@ -93,7 +93,8 @@ export function compileRecoverySupportLoft(
         loft,
         topologyDomain: `support-loft:${recipe.objectId}`,
       });
-    const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
+    const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ??
+      [];
     if (!realized.success && realized.value === null)
       return interruptedRecovery(operator, { ...realized, value: null, errors: realized.errors.map(recoveryGeometryFinding), warnings });
     const generated: NonNullable<(typeof realized)["value"]> = realized.value!;

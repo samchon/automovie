@@ -1,21 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanOperand,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrunk,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { SEATED_HOLD_LAYERS } from "./SEATED_HOLD_LAYERS";
 
 /** Place each requested layer over the seated entry on the same authored clock. */
 export function prepareSeatedHold(
@@ -35,34 +31,27 @@ export function prepareSeatedHold(
       ],
     });
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases });
-  const window: Pick<IAutoMovieMotionHumanLook.IAt<"start" | "end" | "turn" | "settled" | "relax">, "phases" | "start" | "end" | "rise" | "fall"> =
-    { phases, start: "start", end: "end", rise, fall };
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [];
-  let looking: IAutoMovieMotionHumanActionContext = context;
-  if (yaw !== undefined) {
-    const turn: ReturnType<typeof AutoMovieMotionHumanTrunk.turn> = AutoMovieMotionHumanTrunk.turn(context, {
-      ...window, by: { type: "yaw", degrees: yaw },
-    });
-    if (!turn.success) return withContactWarnings(turn, clock);
-    parts.push(turn);
-    if (gaze !== undefined)
-      looking = AutoMovieMotionHumanAuthoring.over(context, [base, turn.value]);
-  }
+  const operands: IAutoMovieMotionHumanOperand<"start" | "end" | "turn" | "settled" | "relax">[] = [];
+  if (yaw !== undefined)
+    operands.push({ type: "trunkTurn", props: { start: "start", end: "end", rise, fall, by: { type: "yaw", degrees: yaw } } });
   if (gaze !== undefined)
-    parts.push(AutoMovieMotionHumanLook.at(looking, {
-      ...window, target: gaze, recruit: "head",
-    }));
+    operands.push({ type: "lookAt", props: { start: "start", end: "end", rise, fall, target: gaze, recruit: "head" } });
   if (tilt !== undefined)
-    parts.push(AutoMovieMotionHumanLook.tilt(context, { ...window, roll: tilt }));
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts,
-    decisive: "settled",
-    interrupts: defineHumanCuts({
-      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+    operands.push({ type: "lookTilt", props: { start: "start", end: "end", rise, fall, roll: tilt } });
+  const layers: number =
+    (yaw === undefined ? 0 : 1) |
+      (gaze === undefined ? 0 : 2) |
+      (tilt === undefined ? 0 : 4);
+  return withContactWarnings(
+    SEATED_HOLD_LAYERS[layers]!(context, {
+      clocks: [clock.value],
+      ...(operands.length === 0 ? {} : { operands }),
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
+          rows: [{ target: "any", window: "anytime", blend: "smooth" }],
+        });
+      },
     }),
-  }), clock);
+    clock,
+  );
 }

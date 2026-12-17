@@ -8,7 +8,9 @@ import type {
  * The point between the feet on the floor: the planted leg goals' mean
  * ankle, or the root over the lowest goal when a leg carries none.
  */
-export function readHumanBalanceFeetCentre(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+export function readHumanBalanceFeetCentre(
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 {
   const left: IAutoMovieVector3 | undefined = posture.limbs.leftLeg?.point;
   const right: IAutoMovieVector3 | undefined = posture.limbs.rightLeg?.point;
   if (left !== undefined && right !== undefined)

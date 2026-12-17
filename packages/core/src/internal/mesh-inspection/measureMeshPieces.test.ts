@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieCoreGeometry } from "../../geometry/primitive/AutoMovieCoreGeometry";
 import { measureMeshPieces } from "./measureMeshPieces";
 
 const CUBE_INDICES: number[] = [
@@ -29,6 +30,23 @@ function grid(columns: number, rows: number, holes: readonly number[] = []) {
 }
 
 describe("measureMeshPieces", () => {
+  test("measures exact seams independently of the weld grid and physical labels", () => {
+    const quad = mesh([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], null);
+    const vertices: number[] = [0, 1, 2, 3, 4, 5];
+    const labelled = {
+      ...quad,
+      physicalVertices: { sources: vertices.map((id) => ({ domain: "sheet", id })), vertices },
+    };
+    assert.equal(AutoMovieCoreGeometry.measureMeshPieces(labelled).length, 2);
+    const joined = AutoMovieCoreGeometry.measureMeshPieces(labelled, true, "exact-position");
+    assert.equal(joined.length, 1);
+    assert.deepEqual(joined[0]!.boundaryCycles, [[0, 1, 4, 5]]);
+    quad.positions[9] = 1e-11;
+    assert.equal(AutoMovieCoreGeometry.measureMeshPieces(quad).length, 1);
+    assert.equal(AutoMovieCoreGeometry.measureMeshPieces(quad, false, "exact-position").length, 2);
+    assert.equal(AutoMovieCoreGeometry.measureMeshPieces(labelled).length, 2);
+  });
+
   test("summarizes a closed cube as one orientable genus-zero piece with no boundary", () => {
     assert.deepEqual(measureMeshPieces(mesh(CUBE, CUBE_INDICES), true), [{
       firstTriangle: 0, vertices: 8, edges: 18, faces: 12, boundaryLoops: 0, euler: 2,

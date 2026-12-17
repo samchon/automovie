@@ -68,7 +68,9 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * `(1/3) integral r^3 sin t dt` (the triangle from the origin to an element of the boundary has area `r^2 dt / 2` and its centroid at
    * two thirds of `r`), integrated by the trapezoid rule over uniform phases, which converges fast on a periodic integrand.
    */
-  export function centroid(section: IAutoMovieViewChain.ISection): [number, number] {
+  export function centroid(
+    section: IAutoMovieViewChain.ISection,
+  ): [number, number] {
     return humanF1TrunkCentreCentroid(section);
   }
 
@@ -77,7 +79,10 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * a Gaussian of `share` of the family's mean guide reach over the knots (each weighted by the stretch of path it stands for), to a
    * hundredth of a millimetre, the precision the family's own knot values are stored at. A family on its median line keeps `v = 0`.
    */
-  export function line(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, share?: number): IAutoMovieHumanConicRecentre.ILine {
+  export function line(
+    family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined,
+    share?: number,
+  ): IAutoMovieHumanConicRecentre.ILine {
     return humanF1TrunkCentreLine(family, share);
   }
 
@@ -88,7 +93,10 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * linear in its knot values. A closed tip and the reliefs are not carried: a tip shrinks about the path point and a relief's window is
    * a rectangle of the chart, so both are laid again on this wall.
    */
-  export function recentre(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
+  export function recentre(
+    family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined,
+    origin?: IAutoMovieHumanConicRecentre.ILine,
+  ): IRecentred {
     return humanF1TrunkCentreRecentre(family, origin);
   }
 }

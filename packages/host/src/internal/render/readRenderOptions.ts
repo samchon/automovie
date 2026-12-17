@@ -1,11 +1,11 @@
-import type { IPageHostOptions } from "../page/IPageHostOptions";
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
-import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
+import type { IRenderCommandOptions } from "./IRenderCommandOptions";
 import { RENDER_DRAFT_OPTIONS } from "./RENDER_DRAFT_OPTIONS";
 import { RENDER_DRAFT_SWITCHES } from "./RENDER_DRAFT_SWITCHES";
 import { RENDER_OPTIONS } from "./RENDER_OPTIONS";

@@ -5,7 +5,7 @@ import type { IAutoMovieModel } from "@automovie/interface";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { claimFurnishingRect } from "./claimFurnishingRect";
 import { locateFurnishingRect } from "./locateFurnishingRect";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 
 const MODEL: IAutoMovieModel = { id: "chair", name: null, origin: "generated", parts: [], skeleton: null, body: null, materials: [], asset: null };
 const UNIT = { min: { x: -0.5, y: 0, z: -0.5 }, max: { x: 0.5, y: 1, z: 0.5 } };

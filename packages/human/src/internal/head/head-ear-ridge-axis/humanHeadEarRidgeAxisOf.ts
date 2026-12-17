@@ -1,18 +1,34 @@
 import {
   AutoMovieCoreViewAxis,
+  AutoMovieCoreViewAxisJet,
+  AutoMovieCoreViewHermite,
   AutoMovieCoreViewOutline,
   AutoMovieCoreViewOutlineRead,
 } from "@automovie/core";
 import type {
+  AutoMovieScalarJet2,
+  AutoMovieVector3Jet2,
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
   IAutoMovieHumanHeadEarRidge,
   IAutoMovieHumanHeadEarRidgeAxis,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
+  IAutoMovieViewAxisJet,
+  IAutoMovieViewHermite,
   IAutoMovieViewOutline,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { humanJetCross } from "../../jet/humanJetCross";
+import { humanJetDot } from "../../jet/humanJetDot";
+import { humanJetFirst } from "../../jet/humanJetFirst";
+import { humanJetSecond } from "../../jet/humanJetSecond";
+import { humanJetUnit } from "../../jet/humanJetUnit";
+import { humanJetValue } from "../../jet/humanJetValue";
+import { humanJetVc } from "../../jet/humanJetVc";
+import { humanJetVmul } from "../../jet/humanJetVmul";
+import { humanJetVsub } from "../../jet/humanJetVsub";
 import { humanResultReason } from "../../result/humanResultReason";
 
 /**
@@ -83,18 +99,31 @@ export function humanHeadEarRidgeAxisOf(
         1,
       ),
     };
+  function readPath(station: number): IAutoMovieViewOutline.IReading[] {
+    return coordinates.map(
+      (
+        outline: IAutoMovieViewOutline.IOutline,
+      ): IAutoMovieViewOutline.IReading => {
+        const read = AutoMovieCoreViewOutlineRead.at(outline, station);
+        if (!read.success || read.value.stationJet === null)
+          throw new Error(`Ear source ${name} has no regular path frame`);
+        return read.value;
+      },
+    );
+  }
+  const reference: AutoMovieVector3Jet2 = humanJetVc(parent.frame.u);
+  // A shared fork authors a derivative at its port on all three coordinates.
+  // Their interpolation parameter is the physical path station.
+  const curves: IAutoMovieViewHermite.ICurve[] = coordinates.map(
+    (outline: IAutoMovieViewOutline.IOutline): IAutoMovieViewHermite.ICurve => {
+      if (outline.hermite === undefined || outline.parameter !== undefined)
+        throw new Error(`Ear source ${name} lacks a station Hermite fork path`);
+      return outline.hermite;
+    },
+  );
   const axis: IAutoMovieViewAxis.IAxis = {
     at: (station: number): IAutoMovieLoftSectionFrame => {
-      const readings: IAutoMovieViewOutline.IReading[] = coordinates.map(
-        (
-          outline: IAutoMovieViewOutline.IOutline,
-        ): IAutoMovieViewOutline.IReading => {
-          const read = AutoMovieCoreViewOutlineRead.at(outline, station);
-          if (!read.success || read.value.stationJet === null)
-            throw new Error(`Ear source ${name} has no regular path frame`);
-          return read.value;
-        },
-      );
+      const readings: IAutoMovieViewOutline.IReading[] = readPath(station);
       const tangent: [number, number, number] = readings.map(
         (read: IAutoMovieViewOutline.IReading): number => read.stationJet![0],
       ) as [number, number, number];
@@ -130,6 +159,37 @@ export function humanHeadEarRidgeAxisOf(
         u,
         v,
       };
+    },
+    jet(
+      station: number,
+      parameter?: IAutoMovieConstructionOutlineParameter,
+    ): IAutoMovieViewAxisJet.IJet | null {
+      // The frame depends on the path tangent. Its second derivative
+      // therefore needs the third derivative of the active quintic span.
+      const rows: [number, number, number, number][] = curves.map(
+        (
+          curve: IAutoMovieViewHermite.ICurve,
+        ): [number, number, number, number] =>
+          AutoMovieCoreViewHermite.readThroughThird(curve, station),
+      );
+      const origin: AutoMovieVector3Jet2 = rows.map(
+        ([value, first, second]): AutoMovieScalarJet2 => [value, first, second],
+      ) as AutoMovieVector3Jet2;
+      const path: AutoMovieVector3Jet2 = rows.map(
+        ([, first, second, third]): AutoMovieScalarJet2 => [first, second, third],
+      ) as AutoMovieVector3Jet2;
+      const tangent: AutoMovieVector3Jet2 = humanJetUnit(path);
+      const u: AutoMovieVector3Jet2 = humanJetUnit(
+        humanJetVsub(reference, humanJetVmul(tangent, humanJetDot(reference, tangent))),
+      );
+      const v: AutoMovieVector3Jet2 = humanJetCross(u, tangent);
+      if (!u.every((row: AutoMovieScalarJet2): boolean => row.every(Number.isFinite)) ||
+          !v.every((row: AutoMovieScalarJet2): boolean => row.every(Number.isFinite))) return null;
+      return AutoMovieCoreViewAxisJet.parameter({
+        value: { origin: humanJetValue(origin), u: humanJetValue(u), v: humanJetValue(v) },
+        first: { origin: humanJetFirst(origin), u: humanJetFirst(u), v: humanJetFirst(v) },
+        second: { origin: humanJetSecond(origin), u: humanJetSecond(u), v: humanJetSecond(v) },
+      }, parameter, station);
     },
   };
   return { coordinates, axis };

@@ -4,16 +4,18 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAthletics,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBearing } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
+import { prepareActionSummary } from "../action-preparation/prepareActionSummary";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SIDES } from "../reference-frames/SIDES";
 import { handEffectorFrame } from "../striking-body/handEffectorFrame";
@@ -26,7 +28,7 @@ import { planSprintStart } from "./planSprintStart";
  * Prepare the sprint set and the optional drive away from the blocks.
  *
  * The legs, trunk and feet are the sprint plan's (`planSprintStart`). Each
- * hand is a bearing (`AutoMovieMotionHumanBearing.bear`): its arm leaves the
+ * hand is a bearing (`bearingBear`): its arm leaves the
  * hanging rest at the start, lays the bridge on the line where the set's fit
  * stands it by `set`, bears through the gun, and with a drive leaves the line
  * at `release` and is back at rest by block exit; its window is the hand's
@@ -52,14 +54,16 @@ export function prepareSprintStart(
     return {
       ...base,
       events: [],
-      contacts: base.contacts.filter(({ part }: IAutoMovieMotionHumanPreparedPart["contacts"][number]): boolean =>
+      contacts: base.contacts.filter((
+        { part }: IAutoMovieMotionHumanPreparedPart["contacts"][number],
+      ): boolean =>
         part !== "leftHand" && part !== "rightHand"),
     };
   }
-  if (!placed.success) return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { end: start.end, events: (): IAutoMovieMotionEvent[] => [] },
-    base: { ...placed, value: partial() },
-    parts: [],
+  if (!placed.success) return prepareActionSummary(context, {
+    summaries: [{ end: start.end, events: (): IAutoMovieMotionEvent[] => [] }],
+    parts: [{ ...placed, value: partial() }],
+    tails: [[]],
     family: ATHLETICS_ACTION_NAME,
   });
   const clock: IAutoMovieMotionClock = planned.clock;
@@ -83,53 +87,59 @@ export function prepareSprintStart(
     ],
   });
   if (!timing.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end: start.end, events: (): IAutoMovieMotionEvent[] => [] },
-      base: { ...placed, value: partial() },
-      parts: [timing],
+    return prepareActionSummary(context, {
+      summaries: [{ end: start.end, events: (): IAutoMovieMotionEvent[] => [] }],
+      parts: [{ ...placed, value: partial() }],
+      tails: [[timing]],
       family: ATHLETICS_ACTION_NAME,
     });
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = timing.value;
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base]);
-  // Each set hand bears on the line (`AutoMovieMotionHumanBearing.bear`): its
-  // own bridge (`sprintStartSetHands`) at the frame the set's fit stood it,
-  // from `set` through the gun, and with a drive until `release`; without
-  // one it bears past the act, so the next act enters on four supports.
-  type Arm = ReturnType<typeof AutoMovieMotionHumanBearing.bear<Phase | "start" | "end">>;
+  // Each set hand bears on the line (`bearingBear`): its own bridge
+  // (`sprintStartSetHands`) at the frame the set's fit stood it, from `set`
+  // through the gun, and with a drive until `release`; without one it bears
+  // past the act, so the next act enters on four supports.
+  type Arm = IAutoMovieMotionHumanAuthoring.IPartOutcome;
   const arms: Arm[] = SIDES.map(
-    (side: AutoMovieHumanSide): Arm => {
+    (side: AutoMovieHumanSide, index: number): Arm => {
       const palm: ISprintSetPalm = planned.palms[side];
-      return AutoMovieMotionHumanBearing.bear(crouched, {
-        phases,
-        effector: { type: "hand", side },
-        target: {
-          type: "world",
-          transform: handEffectorFrame(palm.point, palm.facing, palm.forward),
+      return prepareHumanOperand(crouched, phases, "bearingBear", {
+        type: "bearingBear",
+        props: {
+          effector: { type: "hand", side },
+          target: {
+            type: "world",
+            transform: handEffectorFrame(palm.point, palm.facing, palm.forward),
+          },
+          start: "set",
+          ...(planned.drives ? { end: "release" as const } : {}),
+          shape: "bridge",
+          align: "frame",
+          // A set arm bears the body near straight, past the elbow flexion of
+          // daily reaches (`reach.margin`): the fit leaves its extension free
+          // within the arm's length.
+          margin: { type: "share", share: 1 },
+          elbow: { type: "preset", preset: "front" },
+          // The set's fit already stands the shoulders within the arms' reach,
+          // so no lean or step is recruited over the legs the plan places.
+          recourse: [],
         },
-        start: "set",
-        ...(planned.drives ? { end: "release" as const } : {}),
-        shape: "bridge",
-        align: "frame",
-        // A set arm bears the body near straight, past the elbow flexion of
-        // daily reaches (`reach.margin`): the fit leaves its extension free
-        // within the arm's length.
-        margin: { type: "share", share: 1 },
-        elbow: { type: "preset", preset: "front" },
-        // The set's fit already stands the shoulders within the arms' reach,
-        // so no lean or step is recruited over the legs the plan places.
-        recourse: [],
-      });
+      }, index);
     },
   );
-  const complete: boolean = arms.every((arm: Arm): boolean => arm.success);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: { ...phases, events: (): IAutoMovieMotionEvent[] => [] },
-    base: withContactWarnings(
-      { ...timing, value: complete ? base : partial() },
-      placed,
-    ),
-    parts: arms,
+  const complete: boolean = arms.every(
+    (arm: Arm): boolean => !("success" in arm) || arm.success,
+  );
+  return prepareActionSummary(context, {
+    summaries: [{ ...phases, events: (): IAutoMovieMotionEvent[] => [] }],
+    parts: [
+      withContactWarnings(
+        { ...timing, value: complete ? base : partial() },
+        placed,
+      ),
+    ],
+    tails: [arms],
     family: ATHLETICS_ACTION_NAME,
     ...(complete ? { interrupts: SPRINT_START_INTERRUPTS } : {}),
     ...(complete && start.decisive !== undefined ? { decisive: start.decisive } : {}),

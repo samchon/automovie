@@ -76,7 +76,8 @@ export function preparePhysicalJointMotorTerms(
       z: delta.z * scale,
     };
 
-    const withPosture: boolean = includePosture && input.feedForward !== undefined;
+    const withPosture: boolean = includePosture &&
+      input.feedForward !== undefined;
     const terms: readonly IPhysicalJointMotorAxisTerms[] = axes.map(
     ({ axis, read, passive }): IPhysicalJointMotorAxisTerms => {
       const k: number =

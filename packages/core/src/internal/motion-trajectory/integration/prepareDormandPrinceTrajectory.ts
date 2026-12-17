@@ -255,7 +255,8 @@ export function prepareDormandPrinceTrajectory(
         }
         const scale: number =
           Math.sqrt(width) * absolute + relative * Math.max(from, to);
-        blockError = Math.max(blockError, Math.sqrt(dormandPrinceErrorRatio(error, scale)));
+        blockError =
+          Math.max(blockError, Math.sqrt(dormandPrinceErrorRatio(error, scale)));
       }
     }
     let rotationSquares: number = 0;
@@ -329,7 +330,8 @@ export function prepareDormandPrinceTrajectory(
           : undefined,
       };
       const reduced: number =
-        h / Math.min(1 / DORMAND_PRINCE_STEP_CONTROL.least, stretched / DORMAND_PRINCE_STEP_CONTROL.safety);
+        h /
+          Math.min(1 / DORMAND_PRINCE_STEP_CONTROL.least, stretched / DORMAND_PRINCE_STEP_CONTROL.safety);
       if (mesh !== undefined && !mesh.split(t, reduced))
         return refuse(
           "step-resolution",

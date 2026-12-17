@@ -1,8 +1,8 @@
+import type { IAutoMovieProductionTtsReceiptConditioningReferenceAudio } from "../delivery/IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
+import type { IAutoMovieProductionViseme } from "../timeline/IAutoMovieProductionViseme";
 import type { IAutoMovieProductionLipSyncJoin } from "./IAutoMovieProductionLipSyncJoin";
 import type { IAutoMovieProductionPhonemeChunk } from "./IAutoMovieProductionPhonemeChunk";
-import type { IAutoMovieProductionTtsReceiptConditioningReferenceAudio } from "../delivery/IAutoMovieProductionTtsReceiptConditioningReferenceAudio";
 import type { IAutoMovieProductionTtsReceiptConditioningVoice } from "./IAutoMovieProductionTtsReceiptConditioningVoice";
-import type { IAutoMovieProductionViseme } from "../timeline/IAutoMovieProductionViseme";
 
 /**
  * Receipt of one generated dialogue line, adopted as fixed bytes with

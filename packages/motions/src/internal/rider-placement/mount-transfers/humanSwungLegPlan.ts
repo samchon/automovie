@@ -58,7 +58,9 @@ export function humanSwungLegPlan(
       joints: prepareHumanSwungLegAt(body, right),
       omit: prepareHumanMountedPathsWithout(["rightLeg"]),
     });
-  const prepareSwing = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+  const prepareSwing = (
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read =>
     (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(plan.end, Math.max(0, t));
       let out: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);

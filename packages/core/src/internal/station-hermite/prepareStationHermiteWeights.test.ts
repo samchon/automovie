@@ -41,15 +41,38 @@ describe("prepareStationHermiteWeights", () => {
     near(apply(prepareStationHermiteWeights(2, 2, true)(0.5), ends), 20);
   });
 
-  test("selects the layer values at the interval ends", () => {
-    for (const quintic of [false, true]) {
-      const weights: (u: number) => number[] = prepareStationHermiteWeights(
-        3,
-        0,
-        quintic,
-      );
-      weights(0).forEach((x: number, i: number): void => near(x, i === 0 ? 1 : 0));
-      weights(1).forEach((x: number, i: number): void => near(x, i === 5 ? 1 : 0));
-    }
+  test("selects the end derivative of the same order at the interval ends", () => {
+    // Hermite interpolation: derivative k at u = 0 or 1 reads f^(k) of that
+    // end once H^k on the data cancels the chain rule's 1 / H^k. End a holds
+    // derivative k at slot k and end b at slot 5 - k.
+    const cases: [boolean, (0 | 1 | 2)[]][] = [
+      [false, [0, 1]],
+      [true, [0, 1, 2]],
+    ];
+    for (const [quintic, orders] of cases)
+      for (const order of orders) {
+        const weights: (u: number) => number[] = prepareStationHermiteWeights(
+          3,
+          order,
+          quintic,
+        );
+        weights(0).forEach((x: number, i: number): void => near(x, i === order ? 1 : 0));
+        weights(1).forEach((x: number, i: number): void =>
+          near(x, i === 5 - order ? 1 : 0),
+        );
+      }
+  });
+
+  test("gives the cubic end curvatures fixed by the end values and slopes", () => {
+    // f''(a) = (6 (f_b - f_a) - H (4 f'_a + 2 f'_b)) / H^2 and
+    // f''(b) = (6 (f_a - f_b) + H (2 f'_a + 4 f'_b)) / H^2.
+    const H: number = 3;
+    const curvatures: (u: number) => number[] = prepareStationHermiteWeights(H, 2, false);
+    const expected: number[][] = [
+      [-6 / H ** 2, -4 / H, 0, 0, -2 / H, 6 / H ** 2],
+      [6 / H ** 2, 2 / H, 0, 0, 4 / H, -6 / H ** 2],
+    ];
+    for (const u of [0, 1])
+      curvatures(u).forEach((x: number, i: number): void => near(x, expected[u]![i]!));
   });
 });

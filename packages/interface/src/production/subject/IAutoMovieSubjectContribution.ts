@@ -16,15 +16,15 @@ import type { IAutoMoviePlantingDomain } from "../../soft/IAutoMoviePlantingDoma
 import type { IAutoMoviePlantingInstallation } from "../../soft/IAutoMoviePlantingInstallation";
 import type { IAutoMovieSoftBodyDomain } from "../../soft/IAutoMovieSoftBodyDomain";
 import type { IAutoMovieSoftFurnishing } from "../../soft/IAutoMovieSoftFurnishing";
-import type { IAutoMovieEffectRecipe } from "../scene/IAutoMovieEffectRecipe";
 import type { IAutoMovieFormationMotion } from "../formation/IAutoMovieFormationMotion";
 import type { IAutoMovieFormationSlotMotion } from "../formation/IAutoMovieFormationSlotMotion";
-import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
-import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
+import type { IAutoMovieEffectRecipe } from "../scene/IAutoMovieEffectRecipe";
 import type { IAutoMovieWorldEffectZone } from "../scene/IAutoMovieWorldEffectZone";
 import type { IAutoMovieWorldLandmark } from "../scene/IAutoMovieWorldLandmark";
 import type { IAutoMovieWorldRoute } from "../scene/IAutoMovieWorldRoute";
 import type { IAutoMovieWorldSurface } from "../scene/IAutoMovieWorldSurface";
+import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
+import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
 
 /**
  * What one subject puts into the shot it appears in.

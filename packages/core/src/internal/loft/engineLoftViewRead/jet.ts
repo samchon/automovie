@@ -17,17 +17,30 @@ export function jet(
   station: number,
   label: (index: number) => string,
   index: number,
-  mapped: IOutlineStation | null = readOutlineStation(outline.parameter, station),
+  mapped: IOutlineStation | null = readOutlineStation(
+    outline.parameter,
+    station,
+  ),
 ): IAutoMovieResult<IAutoMovieViewSectionField.IStationJet, IAutoMovieGeometryError, null> {
   if (mapped === null)
     return refuseGeometry("measurement", `${label(index)}: station ${station} overflows inside the source parameter domain`);
-  const pole: boolean = station === outline.ends.bottom || station === outline.ends.top;
+  const pole: boolean = station === outline.ends.bottom ||
+    station === outline.ends.top;
   if (!pole && mapped.change !== null) {
-    const sample: [number, number, number] = readOutlinePolynomial(outline, mapped.x, mapped);
-    if (applyOutlineStation(sample, mapped)) return { success: true, value: sample };
+    const sample: [number, number, number] = readOutlinePolynomial(
+      outline,
+      mapped.x,
+      mapped,
+    );
+    if (applyOutlineStation(sample, mapped))
+      return { success: true, value: sample };
   }
   const status: IAutoMovieViewOutline.IReading["stationJetStatus"] =
-    pole ? "singular-pole" : mapped.change === null ? "singular-parameter" : "overflowed";
+    pole
+      ? "singular-pole"
+      : mapped.change === null
+        ? "singular-parameter"
+        : "overflowed";
   return refuseGeometry(
     "measurement",
     `${label(index)}: physical source2 is unavailable (${status}).`,

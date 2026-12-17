@@ -5,7 +5,9 @@ import type { ConstructionContactPortVec2 } from "./ConstructionContactPortVec2"
 import { constructionContactPortCross } from "./constructionContactPortCross";
 
 /** The largest common inward offset of the chart polygon's edge half-planes. */
-export function constructionContactPortChartPole(chart: readonly ConstructionContactPortVec2[]): ConstructionContactPortVec2 | null {
+export function constructionContactPortChartPole(
+  chart: readonly ConstructionContactPortVec2[],
+): ConstructionContactPortVec2 | null {
   const origin: ConstructionContactPortVec2 = chart.reduce(
     ([x, y], p): ConstructionContactPortVec2 => [
       x + p[0] / chart.length,
@@ -25,7 +27,9 @@ export function constructionContactPortChartPole(chart: readonly ConstructionCon
   const indices: number[] = [0, 1, 2];
   const rows: IAutoMovieQuadraticRow[] = [];
   for (const [i, [x, y]] of ring.entries()) {
-    const [nextX, nextY]: ConstructionContactPortVec2 = ring[(i + 1) % ring.length]!;
+    const [nextX, nextY]: ConstructionContactPortVec2 = ring[(i +
+      1) %
+      ring.length]!;
     const length: number = Math.hypot(nextX - x, nextY - y);
     if (length === 0) continue;
     const nx: number = (y - nextY) / length;

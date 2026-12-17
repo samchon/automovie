@@ -39,7 +39,10 @@ export function prepareLeggedImprint<
   let previous: number = -1;
   let posed: IAutoMovieEntity.IPosed<Link, string> | undefined;
   let time: number | undefined;
-  for (const [row, { stance: index, load, outline }] of props.contacts.entries()) {
+  for (
+    const [row, { stance: index, load, outline }] of
+    props.contacts.entries()
+  ) {
     const axis: string = `contacts[${row}]`;
     const before: number = errors.length;
     const stance: IAutoMovieMotionLegged.IStance<Effector> | undefined =

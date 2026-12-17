@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { ContactPoint } from "./ContactPoint";
 
@@ -6,4 +9,6 @@ import type { ContactPoint } from "./ContactPoint";
 export interface ISiteSample {
   readonly frame: IAutoMovieRigidTransform;
   readonly geometry: ContactPoint["geometry"];
+  /** Model-wide articulation findings shared by every site in this sample. */
+  readonly diagnostics?: readonly IAutoMovieArchetypeError[];
 }

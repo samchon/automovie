@@ -1,4 +1,3 @@
-import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import type {
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
@@ -7,6 +6,7 @@ import type {
 import * as path from "node:path";
 
 import { formatCount } from "../text/formatCount";
+import type { ICaptureFindingSummary } from "./ICaptureFindingSummary";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 import { describeCaptureFindings } from "./describeCaptureFindings";
 

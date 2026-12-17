@@ -23,7 +23,9 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 export function prepareHumanLegPlantTrack(
   body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLimb,
-  read: (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
+  read: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
   anchor: IAutoMovieVector3,
   socket: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
@@ -47,7 +49,9 @@ export function prepareHumanLegPlantTrack(
         kind: "absolute",
         absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
-      evaluate: (time: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+      evaluate: (
+        time: number,
+      ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
         const observed: ReturnType<typeof read> = read(
           humanOutgoingTrackSecond(time, track.end),
         );

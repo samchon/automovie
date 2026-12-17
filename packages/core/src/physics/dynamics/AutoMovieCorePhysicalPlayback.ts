@@ -192,11 +192,12 @@ export class AutoMovieCorePhysicalPlayback {
   /**
    * Sample stored world-space poses and velocities at local film seconds.
    *
-   * Rejects time outside [0,duration]. Reads what the producer's cache reads
-   * there, bit for bit: a stored instant or a held run exactly, and between
-   * records each segment's velocity-consistent cubic, or its chord over a
-   * contact episode or after an impulse (`IAutoMoviePhysicsCache.at`). Returns
-   * a fresh frame without advancing a solver.
+   * Matches `IAutoMoviePhysicsCache.at` bit for bit. Stored instants and held
+   * runs read exactly. Between records, each segment follows a cubic Hermite
+   * position and a cumulative cubic quaternion rotation. Contact and impulse
+   * intervals use linear position and velocities and shortest-arc quaternion
+   * SLERP. Returns a fresh frame without advancing a solver and rejects time
+   * outside [0,duration].
    */
   public at(t: number): IAutoMoviePhysicalFrame {
     if (t < 0 || t > this.end)

@@ -1,20 +1,20 @@
 import type { IAutoMovieRandom } from "../../../../core/IAutoMovieRandom";
 import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanChannel } from "../../performance/AutoMovieMotionHumanChannel";
-import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
-import type { IAutoMovieMotionHumanAttribute } from "../../law/IAutoMovieMotionHumanAttribute";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanAttribute } from "../../law/IAutoMovieMotionHumanAttribute";
+import type { AutoMovieMotionHumanChannel } from "../../performance/AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionHumanPerformanceAim } from "../../performance/IAutoMovieMotionHumanPerformanceAim";
+import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMotionHumanSkill";
+import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanLayerSavedScheduled } from "./IAutoMovieMotionHumanLayerSavedScheduled";
 import type { IAutoMovieMotionHumanLayerSavedWholeFilm } from "./IAutoMovieMotionHumanLayerSavedWholeFilm";
 import type { IAutoMovieMotionHumanLayerSource } from "./IAutoMovieMotionHumanLayerSource";
 import type { IAutoMovieMotionHumanLayerWindowSource } from "./IAutoMovieMotionHumanLayerWindowSource";
-import type { IAutoMovieMotionHumanPerformanceAim } from "../../performance/IAutoMovieMotionHumanPerformanceAim";
-import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanSkill } from "../../performance/IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
 /**
  * An additive layer over whatever action a person performs: gaze, breathing, an
@@ -92,7 +92,9 @@ export namespace IAutoMovieMotionHumanLayer {
      */
     prepareAim(
       target: IAutoMovieMotionTarget,
-    ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
+    ): (
+      t: number,
+    ) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
 
     /**
      * The actions the person performs, in film order, so a layer can follow

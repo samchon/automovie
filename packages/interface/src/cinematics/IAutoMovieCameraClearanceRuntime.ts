@@ -19,6 +19,10 @@ export interface IAutoMovieCameraClearanceRuntime {
    */
   currentRevision: string;
 
-  /** Fixed-clock inspection samples per second, finite and above zero. */
+  /**
+   * Fixed-clock inspection samples per second, finite and above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   sampleRate: number;
 }

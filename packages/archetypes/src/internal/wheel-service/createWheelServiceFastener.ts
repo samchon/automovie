@@ -7,7 +7,9 @@ import { newWheelServiceBuilder } from "./newWheelServiceBuilder";
 import { wheelServiceAxleFrame } from "./wheelServiceAxleFrame";
 
 /** Build the central rotating fastener with its carried drive frame. */
-export function createWheelServiceFastener(id: string | undefined): AutoMovieArchetype<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
+export function createWheelServiceFastener(
+  id: string | undefined,
+): AutoMovieArchetype<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> {
   const size: typeof WHEEL_SERVICE_SIZE = WHEEL_SERVICE_SIZE;
   const mass: number = 0.24;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeWheelService.FastenerAffordance, "mass"> =

@@ -57,7 +57,9 @@ export function prepareMotionHumanAuditProbes(
         AutoMovieCoreVector3.subtract(a.pose.position, pose.position),
       );
       const minimum: number = typeof output === "number" ? output : 0;
-      const values: Float64Array | undefined = typeof output === "number" ? undefined : output;
+      const values: Float64Array | undefined = typeof output === "number"
+        ? undefined
+        : output;
       let peak: number = 0;
       const rx: number = rotation.x;
       const ry: number = rotation.y;
@@ -88,7 +90,9 @@ export function prepareMotionHumanAuditProbes(
       // A single solid's inset box applies to every probe. Test each
       // coordinate as it becomes available, before rotating the next one.
       // Full readings must still write every depth and requested room.
-      const single: boolean = values === undefined && shapeCount === 1 && !wantRoom;
+      const single: boolean = values === undefined &&
+        shapeCount === 1 &&
+        !wantRoom;
       const perShape: boolean = !wantRoom && !single;
       const minX: number = single ? bounds[0]! + minimum : -Infinity;
       const minY: number = single ? bounds[1]! + minimum : -Infinity;
@@ -127,7 +131,8 @@ export function prepareMotionHumanAuditProbes(
           const by: number = ly - ball.centre.y;
           const bz: number = lz - ball.centre.z;
           const squared: number = bx * bx + by * by + bz * bz;
-          const ordinary: boolean = squared >= 2 ** -1000 && squared <= 2 ** 1000;
+          const ordinary: boolean = squared >= 2 ** -1000 &&
+            squared <= 2 ** 1000;
           if (!wantRoom && ordinary && squared >= ball.outsideSquared) continue;
           const apart: number = ordinary
             ? Math.sqrt(squared)
@@ -140,7 +145,8 @@ export function prepareMotionHumanAuditProbes(
           const distance: AutoMovieCorePhysics.SegmentDistance | undefined =
             distances[s];
           if (distance !== undefined) {
-            const point: IAutoMovieVector3 = (local ??= { x: lx, y: ly, z: lz });
+            const point: IAutoMovieVector3 = (local ??=
+              { x: lx, y: ly, z: lz });
             deepest = Math.max(deepest, -distance(point, point));
             continue;
           }

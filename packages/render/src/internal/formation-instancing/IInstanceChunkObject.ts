@@ -1,4 +1,4 @@
-import type { IAutoMovieCompiledInstanceSet } from "@automovie/interface";
+import type * as THREE from "three";
 
 import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
 
@@ -6,16 +6,14 @@ import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObj
  * One compiled chunk and its persistent prototype visibility state.
  */
 export interface IInstanceChunkObject {
-  /**
-   * Immutable compiled member span, bounds and centroid.
-   */
-  runtime: IAutoMovieCompiledInstanceSet["chunks"][number];
+  /** Slot centroid relative to the set anchor. */
+  center: THREE.Vector3;
 
-  /**
-   * Metre radius of the chunk's slot-origin bounds before prototype
-   * enlargement.
-   */
+  /** Slot bounds enlarged by the largest scaled prototype estimate, in metres. */
   radius: number;
+
+  /** Admitted slots across the chunk's drawn prototypes. */
+  count: number;
 
   /**
    * Chunk-owned tier meshes and selection state, updated in the existing order.

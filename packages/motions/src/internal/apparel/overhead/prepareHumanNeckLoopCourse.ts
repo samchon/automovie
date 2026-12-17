@@ -14,15 +14,13 @@ import type {
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
@@ -39,7 +37,8 @@ import type { IOverheadStops } from "./IOverheadStops";
 import type { IOverheadSweep } from "./IOverheadSweep";
 import { clearsOverheadOriginSpan } from "./clearsOverheadOriginSpan";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
-import { RECEIVING } from "./prepare-human-neck-loop-course/RECEIVING";
+import { readOverheadDresser } from "./prepare-human-neck-loop-course/readOverheadDresser";
+import { readOverheadRecipient } from "./prepare-human-neck-loop-course/readOverheadRecipient";
 import { target } from "./prepare-human-neck-loop-course/target";
 import { wrist } from "./prepare-human-neck-loop-course/wrist";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
@@ -74,7 +73,9 @@ function course<T>(
   const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
   const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
   if (
-    shapes.length === 0 || reader.prop.hasArticulations === true || reader.prop.soft !== undefined
+    shapes.length === 0 ||
+      reader.prop.hasArticulations === true ||
+      reader.prop.soft !== undefined
   )
     return refuseHumanMotion(wardrobeFinding("opening", props.prop, "the loop needs collision shapes and a fixed aperture"));
   if (context.beneath?.length)
@@ -134,7 +135,8 @@ function course<T>(
     entry,
   );
   const carried: ReturnType<typeof wrist> = wrist(context, side);
-  if (!carried.success) return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
+  if (!carried.success)
+    return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
   const carrying: IAutoMovieRigidTransform = relative(carried.value);
   const assisted: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> | undefined = bothHeld
     ? undefined
@@ -151,7 +153,8 @@ function course<T>(
           target: { type: "site", entity: props.prop, site: brace.id },
         },
       );
-  if (assisted?.success === false) return { ...assisted, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? []), ...(assisted.warnings ?? [])] };
+  if (assisted?.success === false)
+    return { ...assisted, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? []), ...(assisted.warnings ?? [])] };
   const sampled: IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> | undefined =
     assisted === undefined ? undefined : assisted.value(0);
   const bracing: ReturnType<typeof wrist> | undefined = bothHeld
@@ -170,24 +173,28 @@ function course<T>(
   const support: IAutoMovieRigidTransform = assisting === undefined
     ? relative(bracing!.value)
     : { position: assisting.goal.point, rotation: assisting.goal.rotation! };
-  const pose: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+  const dresser: ReturnType<typeof readOverheadDresser> = readOverheadDresser(
+    context.body,
     context.entry.pose,
+    side,
+    bothHeld,
   );
-  const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
+  const recipient: ReturnType<typeof readOverheadRecipient> =
+    readOverheadRecipient(partner, context.offset);
   const handGap: IOverheadHandGap = placeOverHeadHandGap({
     body: context.body,
     shapes,
     wear,
     posture: context.entry.posture,
-    pose,
+    dresser,
     side,
     other,
     holding: target(carrying),
     grasping: target(support),
     ...(assisting === undefined
-      ? { assistingFromEntry: true }
+      ? {}
       : { assistingFingers: assisting.closure.joints }),
-    partner: { body: partner.body, bones },
+    partner: recipient,
   });
   const clearance: number = AutoMovieCoreVector3.distance(
     humanHandPrepareOffset(context.body, side, "grip")().point,
@@ -195,7 +202,7 @@ function course<T>(
   ) + AutoMovieCoreFilmTolerance.SELF;
   const actor: IOverheadSweep = prepareHumanOverHeadClearance(
     shapes,
-    prepareHumanCollidersPlaced(context.body, RECEIVING)(pose),
+    prepareHumanColliderPlacementPlace(dresser.receiving)(dresser.pose),
   );
   const sweeps: IOverheadHandGapSweeps = handGap.sweeps!;
   const phases: Record<Parameters<AdmitOverheadSpan>[0], IOverheadSweep> = {
@@ -205,7 +212,11 @@ function course<T>(
     carriedSeat: sweeps.carried,
   };
   const admit: AdmitOverheadSpan = (phase, from, to, onRefusal): boolean => {
-    function clears(surface: string, sweep: IOverheadSweep, minimum: number): boolean {
+    function clears(
+      surface: string,
+      sweep: IOverheadSweep,
+      minimum: number,
+    ): boolean {
       return clearsOverheadOriginSpan(
         from,
         to,
@@ -224,12 +235,13 @@ function course<T>(
       front,
       centre,
       halfBreadth: inner,
-      body: partner.body,
-      bones,
+      body: recipient.body,
+      bones: recipient.bones,
       clearance,
     },
   );
-  if (!placement.success) return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
+  if (!placement.success)
+    return { ...placement, warnings: [...warnings, ...(placement.warnings ?? [])] };
   const stopped: IAutoMovieResult<T, IAutoMovieMotionError, null> =
     placement.value.stops(entry, handGap, admit, (path: IOverheadStops) =>
       fit({

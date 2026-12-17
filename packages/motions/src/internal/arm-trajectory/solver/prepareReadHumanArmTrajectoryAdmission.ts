@@ -1,5 +1,6 @@
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
@@ -28,6 +29,7 @@ export function prepareReadHumanArmTrajectoryAdmission(
   rates: IHumanArmTrajectoryKnotRates,
 ) => IHumanArmTrajectoryReading {
   const read = prepareReadHumanArmKnots(c.times, fineTimes);
+  let positions: ReturnType<typeof prepareHumanArmKnotPositions> | undefined;
   return (
     x: readonly (readonly (readonly number[])[])[],
     rates: IHumanArmTrajectoryKnotRates,
@@ -35,7 +37,12 @@ export function prepareReadHumanArmTrajectoryAdmission(
     const at: number[][][] = read(x, rates);
     return {
       x: at,
-      evaluation: evaluate(at),
+      // Reconstruct witnesses on the original clock. A second spline
+      // through the grid samples can move an otherwise stationary hand.
+      evaluation: evaluate(at, undefined, undefined, (arm) => {
+        positions ??= prepareHumanArmKnotPositions(c.times);
+        return positions(x[arm]!, rates.velocities[arm]!, rates.accelerations[arm]!);
+      }),
     };
   };
 }

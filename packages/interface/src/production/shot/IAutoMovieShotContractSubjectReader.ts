@@ -5,9 +5,9 @@ import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVecto
 import type { IAutoMovieSceneNode } from "../../scene/IAutoMovieSceneNode";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieCompiledFormation } from "../formation/IAutoMovieCompiledFormation";
+import type { IAutoMovieSubjectBox } from "../subject/IAutoMovieSubjectBox";
 import type { IAutoMovieShotPredicateJointAngle } from "./IAutoMovieShotPredicateJointAngle";
 import type { IAutoMovieShotSpatialSelector } from "./IAutoMovieShotSpatialSelector";
-import type { IAutoMovieSubjectBox } from "../subject/IAutoMovieSubjectBox";
 
 /**
  * Where the subjects a shot contract names stand in its compiled artifacts, at

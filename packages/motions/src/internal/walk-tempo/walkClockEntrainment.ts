@@ -27,7 +27,8 @@ export function walkClockEntrainment(
   planned: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
   drill?: IWalkDrill,
 ): IAutoMovieResult<IWalkTempoClock | null, IAutoMovieMotionError> {
-  if (context.params.cadence === undefined) return { success: true, value: null };
+  if (context.params.cadence === undefined)
+    return { success: true, value: null };
   const strikes: IWalkTempoStrike[] = walkTempoStrikes(planned);
   const entrained: ReturnType<typeof walkCadenceStrikes> = walkCadenceStrikes(
     context,

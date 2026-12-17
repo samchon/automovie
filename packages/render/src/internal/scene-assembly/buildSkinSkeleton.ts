@@ -32,7 +32,9 @@ export function buildSkinSkeleton(
           (stretches[j] as THREE.Bone | null) ?? bone,
       ),
     );
-  if (stretches.every((stretch: THREE.Object3D | null): boolean => stretch === null))
+  if (
+    stretches.every((stretch: THREE.Object3D | null): boolean => stretch === null)
+  )
     return new THREE.Skeleton([...bones]);
   return new HelperStretchSkeleton([...bones], stretches);
 }

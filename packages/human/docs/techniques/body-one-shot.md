@@ -11,7 +11,7 @@ The investigation that precedes one implementation batch for the form of every p
 | code | Read by the author in the named file |
 | tool | A number printed by `test/src/reference-conics/FamilyConicBodyParts.ts` into `packages/human/.shots/body-one-shot/run-3` (`parts.txt`, `sites.txt`, `summary.txt`, `<family>.stations.txt`, `<family>.map.png`) |
 | frame | A render of round `packages/human/.shots/family-conic-figure/2026-11-17T08-45-34.287Z/case-f1` opened by the author beside its `reference` pass, with the pixel region |
-| record | Taken from the supervision record of 2026-11-17 or another worker's note, not repeated by the author |
+| record | Taken from the supervision record of 2026-11-17 or another subagent's note, not repeated by the author |
 | source | A published source, with how much of it was read, under [Sources](#sources) |
 
 The instrument reads, at stations along each family's own path, the bare wall (the conic chain of the stored fields), the skin (the wall with its relief nets) and the reference cut by the same plane, each as reaches along `+u`, `+v`, `-u`, `-v`, girth, taut tape, area, box fill (area over depth times breadth: 0.785 for an ellipse) and centroid; and it draws each family unrolled, station against phase, as the skin less the wall and the reference less the skin.
@@ -236,7 +236,7 @@ The shares are priors of one person, marked so in the module; a published size r
 
 #### The landmarks as placing datums
 
-A law's landmarks must reach generation as points in their segments' frames. Nine are stored today (`AutoMovieHumanF1Landmarks`: both humeral and both femoral epicondyles, both styloids, pternion, suprasternale, the third metacarpal's base). The request, W13, is for the joints' worker's files `AutoMovieHumanF1Placing.POINTS`, `AutoMovieHumanF1Placement` and `AutoMovieHumanF1Landmarks`: the eight points this reading found, each by this instrument's rule as its definition and re-based into its segment's frame by `FamilyConicRebase.ts --tables` like the stored ones: `omphalion` (pelvis), `cervicale` and `acromion` (thorax), `midpatella`, `malleolusLateral`, `malleolusMedial` and `retromalleolarMedial` (tibia), and the two ends of the two lines, `sternoclavicular` (thorax) and `mastoid` (head), which the reading did not find as prominences and which therefore enter as the found ridges' ends (the clavicle's medial end and the sternocleidomastoid's upper end). The module's comment that the malleoli and the vertebra prominens are not stored is then revised: over a baseline both malleoli stand, and cervicale stands marginally. The face's work asks for its two tragus points by the same route.
+A law's landmarks must reach generation as points in their segments' frames. Nine are stored today (`AutoMovieHumanF1Landmarks`: both humeral and both femoral epicondyles, both styloids, pternion, suprasternale, the third metacarpal's base). The request, W13, is for the joints subagent's files `AutoMovieHumanF1Placing.POINTS`, `AutoMovieHumanF1Placement` and `AutoMovieHumanF1Landmarks`: the eight points this reading found, each by this instrument's rule as its definition and re-based into its segment's frame by `FamilyConicRebase.ts --tables` like the stored ones: `omphalion` (pelvis), `cervicale` and `acromion` (thorax), `midpatella`, `malleolusLateral`, `malleolusMedial` and `retromalleolarMedial` (tibia), and the two ends of the two lines, `sternoclavicular` (thorax) and `mastoid` (head), which the reading did not find as prominences and which therefore enter as the found ridges' ends (the clavicle's medial end and the sternocleidomastoid's upper end). The module's comment that the malleoli and the vertebra prominens are not stored is then revised: over a baseline both malleoli stand, and cervicale stands marginally. The face's work asks for its two tragus points by the same route.
 
 ### Knots
 
@@ -334,7 +334,7 @@ What this fixes for everything in this note:
 
 ## Interlock with the joints' batch
 
-A family is fitted by one worker at a time. The joints' note states its side under "Who fits what"; this is the other side.
+A family is fitted by one subagent at a time. The joints' note states its side under "Who fits what"; this is the other side.
 
 | Family | The joints' batch does | This batch does, after it |
 | --- | --- | --- |
@@ -433,7 +433,7 @@ State of these requests after the joints' work released `NativeBuild`, `NativeFi
 | W5 to W8 | Not applied, and held by one file. The arm's, the leg's, the breast's and the nose's families are created in `AutoMovieHumanF1NativeRoots` (its own call of `AutoMovieHumanNativeFamily.create`, and one `S.P` ratio a site at lines 113 to 138, 193 to 206 and 325 to 336), and every site's junction target is built from that one ratio. The change is one for all sites of all families or it is a branch for some: it lands when `NativeRoots` passes each site's four ratios, its fullness and its centre in the same batch as `NativeBuild` |
 | The consumer both will call | Built: `conic/AutoMovieHumanNativeSiteSection.solve(values, layout, site)` carries a section's extremes to the person's four reaches about the site's centre and closes its fullness on the girth, for every layout of extremes and medians (all the body's stored families). `test_human_native_site_section` pins it: a site at its own measures returns the given array itself; a girth 7 % larger leaves the eight extreme coordinates and raises every shoulder to a tape 1.07 times as long; tissue 1.2 over 20 mm of bone keeps the centre and takes the sides to 56; a trunk 7 % broader moves its side extreme alone |
 | W12 | Waits for the joints' declarations: on today's stored families the wrist's station lies on both the arm's and the hand's |
-| W13 | Requested, not applied: the eight found landmarks and the two lines' ends as placing datums in the joints' worker's `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Placement` and `AutoMovieHumanF1Landmarks`. Until then `AutoMovieHumanFeatureLaws.template` has no caller |
+| W13 | Requested, not applied: the eight found landmarks and the two lines' ends as placing datums in the joints subagent's `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Placement` and `AutoMovieHumanF1Landmarks`. Until then `AutoMovieHumanFeatureLaws.template` has no caller |
 | W1, W3 | The joints' work applies them in `AutoMovieHumanF1.ts` |
 | W9, W10 | After the breast's family and the templates exist |
 

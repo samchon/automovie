@@ -88,7 +88,11 @@ export namespace AutoMovieMotionProp {
     /** Points defining the closed convex source hull. */
     corners: readonly IAutoMovieVector3[];
 
-    /** At least two distinct sites inside or on the hull, in piece order. */
+    /**
+     * At least two distinct sites inside or on the hull, in piece order.
+     *
+     * @minItems 2
+     */
     sites: readonly IAutoMovieVector3[];
   }
 

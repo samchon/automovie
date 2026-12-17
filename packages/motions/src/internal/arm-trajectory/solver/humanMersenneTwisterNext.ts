@@ -38,10 +38,22 @@ function twisted(words: Uint32Array): Uint32Array {
   }
   for (; kk < HUMAN_MERSENNE_TWISTER_N - 1; ++kk) {
     const y: number = (mt[kk]! & UPPER_MASK) | (mt[kk + 1]! & LOWER_MASK);
-    mt[kk] = mt[kk + (M - HUMAN_MERSENNE_TWISTER_N)]! ^ (y >>> 1) ^ (y & 1 ? MATRIX_A : 0);
+    mt[kk] =
+      mt[kk +
+      (M -
+      HUMAN_MERSENNE_TWISTER_N)]! ^ (y >>>
+      1) ^ (y & 1 ? MATRIX_A : 0);
   }
-  const y: number = (mt[HUMAN_MERSENNE_TWISTER_N - 1]! & UPPER_MASK) | (mt[0]! & LOWER_MASK);
-  mt[HUMAN_MERSENNE_TWISTER_N - 1] = mt[M - 1]! ^ (y >>> 1) ^ (y & 1 ? MATRIX_A : 0);
+  const y: number = (mt[HUMAN_MERSENNE_TWISTER_N -
+    1]! &
+    UPPER_MASK) |
+    (mt[0]! &
+    LOWER_MASK);
+  mt[HUMAN_MERSENNE_TWISTER_N -
+    1] =
+    mt[M -
+    1]! ^ (y >>>
+    1) ^ (y & 1 ? MATRIX_A : 0);
   return mt;
 }
 

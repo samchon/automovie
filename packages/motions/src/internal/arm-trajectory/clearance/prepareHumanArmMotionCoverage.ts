@@ -20,7 +20,11 @@ import { prepareHumanArmMotionWithinBounds } from "./prepareHumanArmMotionWithin
  */
 export function prepareHumanArmMotionCoverage(
   c: IHumanArmTrajectoryModelContext,
-): (from: IHumanArmMotionBoundRead) => (to: IHumanArmMotionBoundComparison) => boolean {
+): (
+  from: IHumanArmMotionBoundRead,
+) => (
+  to: IHumanArmMotionBoundComparison,
+) => boolean {
   const withins: readonly (readonly ReturnType<typeof prepareHumanArmMotionWithinBounds>[])[] =
     c.frames.map(
       (
@@ -34,14 +38,19 @@ export function prepareHumanArmMotionCoverage(
           ): ReturnType<typeof prepareHumanArmMotionWithinBounds> => prepareHumanArmMotionWithinBounds(c, a, k),
         ),
     );
-  return (from: IHumanArmMotionBoundRead): ((to: IHumanArmMotionBoundComparison) => boolean) => {
+  return (
+    from: IHumanArmMotionBoundRead,
+  ): ((
+    to: IHumanArmMotionBoundComparison,
+  ) => boolean) => {
     const arms: readonly ReturnType<typeof prepareHumanArmMotionWithinBounds>[] = withins.map(
       (
         waypoints: readonly ReturnType<typeof prepareHumanArmMotionWithinBounds>[],
       ): ReturnType<typeof prepareHumanArmMotionWithinBounds> => waypoints[from.k]!,
     );
     const crossing: number =
-      from.margins[HUMAN_ARM_EXCESS_CROSSING]! - HUMAN_ARM_MOTION_BOUND_ROUNDING;
+      from.margins[HUMAN_ARM_EXCESS_CROSSING]! -
+        HUMAN_ARM_MOTION_BOUND_ROUNDING;
     return (to: IHumanArmMotionBoundComparison): boolean => {
       if (to.tasks || to.k !== from.k || !to.ranged) return false;
       let moved: number = 0;

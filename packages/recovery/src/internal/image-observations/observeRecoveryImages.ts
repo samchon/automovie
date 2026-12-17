@@ -45,7 +45,10 @@ export function observeRecoveryImages(
       views,
     };
   }
-  function stop(type: "cancelled" | "failed", reason: string): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
+  function stop(
+    type: "cancelled" | "failed",
+    reason: string,
+  ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageObservation> {
     return {
       success: false,
       operator,
@@ -62,7 +65,11 @@ export function observeRecoveryImages(
       "Correct the named capture property or supply a view that satisfies the observation policy.",
     ).errors);
   }
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieRecoveryResult<never> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieRecoveryResult<never> {
     record(path, value, reason);
     return { success: false, value: null, operator, type: "refused", errors };
   }
@@ -100,7 +107,8 @@ export function observeRecoveryImages(
     if (input.views.length === 0 || input.views.length > input.budget.maxViews)
       return refuse("$input.views", input.views.length, "invalid-capture: view count is outside the view budget");
     const names: Map<string, number> = new Map();
-    for (const view of input.views) names.set(view.id, (names.get(view.id) ?? 0) + 1);
+    for (const view of input.views)
+      names.set(view.id, (names.get(view.id) ?? 0) + 1);
     const charts: (IAutoMovieRecoveryImageChartPreparation.IResult | undefined)[] = [];
     let pixels: number = 0;
     for (const [index, view] of input.views.entries()) {
@@ -120,7 +128,11 @@ export function observeRecoveryImages(
           "$input.budget.maxPixels", { pixels, limit: input.budget.maxPixels },
           "budget-exhausted: total image pixels exceed maxPixels",
         );
-      if (!view.id.trim() || names.get(view.id)! > 1 || !view.pixelProvenance.trim()) {
+      if (
+        !view.id.trim() ||
+        names.get(view.id)! > 1 ||
+        !view.pixelProvenance.trim()
+      ) {
         record(
           path,
           { id: view.id, pixelProvenance: view.pixelProvenance },
@@ -259,7 +271,8 @@ export function observeRecoveryImages(
     }
     if (pollRecoveryCancellation(cancellation))
       return stop("cancelled", "Cancelled before observation transfer");
-    if (errors.length === 0) return completeRecovery(operator, "complete", observation(), []);
+    if (errors.length === 0)
+      return completeRecovery(operator, "complete", observation(), []);
     return views.length === 0
       ? { success: false, value: null, operator, type: "refused", errors }
       : {
@@ -270,7 +283,8 @@ export function observeRecoveryImages(
           errors,
         };
   } catch (failure: unknown) {
-    if (!cancellation.callback && !cancellation.requested && !callback) throw failure;
+    if (!cancellation.callback && !cancellation.requested && !callback)
+      throw failure;
     return stop(
       cancellation.requested ? "cancelled" : "failed",
       failure instanceof Error ? failure.message : String(failure),

@@ -15,7 +15,11 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 export function relateRecoveryChartControls(
   input: IAutoMovieRecoveryChartControlRelations.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartControlRelations.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,

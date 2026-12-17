@@ -11,11 +11,15 @@ import { checkDrivingScrew } from "./checkDrivingScrew";
 import { checkEverydayScenes } from "./checkEverydayScenes";
 import { checkFarewellScene } from "./checkFarewellScene";
 import { checkKickboxingRound } from "./checkKickboxingRound";
+import { checkKitchenStir } from "./checkKitchenStir";
 import { checkLowTableScramble } from "./checkLowTableScramble";
 import { checkMartialForms } from "./checkMartialForms";
 import { checkMeeting } from "./checkMeeting";
+import { checkParkourCourse } from "./checkParkourCourse";
+import { checkPartnerContacts } from "./checkPartnerContacts";
 import { checkPlaygroundCues } from "./checkPlaygroundCues";
 import { checkPlaygroundScheduleCuts } from "./checkPlaygroundScheduleCuts";
+import { checkPropGrips } from "./checkPropGrips";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { checkSledEffort } from "./checkSledEffort";
 import { checkSportImpacts } from "./checkSportImpacts";
@@ -24,6 +28,7 @@ import { checkTourists } from "./checkTourists";
 import { checkTugOfWar } from "./checkTugOfWar";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
+import { checkWardrobeFootwear } from "./checkWardrobeFootwear";
 import { checkWheelService } from "./checkWheelService";
 
 /**
@@ -92,6 +97,11 @@ export namespace sceneChecks {
       probe: checkVictoryLap.probe,
     },
     {
+      name: "Bare-hand landings on partners",
+      readers: checkPartnerContacts.READERS,
+      probe: null,
+    },
+    {
       name: "Low table scramble",
       readers: checkLowTableScramble.READERS,
       probe: null,
@@ -104,6 +114,10 @@ export namespace sceneChecks {
     { name: "Chariot team and standing driver", readers: [checkChariotDrive], probe: null },
     { name: "Cloth and rope material tracks", readers: [checkTextileScenes], probe: null },
     { name: "Rehearsed tug of war", readers: [checkTugOfWar], probe: null },
+    { name: "Parkour course clearance", readers: checkParkourCourse.READERS, probe: null },
+    { name: "Kitchen stir and spoon custody", readers: checkKitchenStir.READERS, probe: null },
+    { name: "Prop grips held without slip", readers: checkPropGrips.READERS, probe: null },
+    { name: "Wardrobe footwear worn on the foot", readers: checkWardrobeFootwear.READERS, probe: null },
     { name: "Balance responses and bus braking", readers: [checkBalanceScene], probe: null },
     {
       name: "vehicles",

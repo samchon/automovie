@@ -63,7 +63,10 @@ export function extractRecoveryFeatureChartSeams(
     }
     return false;
   }
-  function compareVertexPath(a: readonly number[], b: readonly number[]): number {
+  function compareVertexPath(
+    a: readonly number[],
+    b: readonly number[],
+  ): number {
     const limit: number = Math.min(a.length, b.length);
     for (let i: number = 0; i < limit; ++i) {
       const order: number = compareVertex(a[i]!, b[i]!);

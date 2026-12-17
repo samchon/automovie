@@ -193,7 +193,11 @@ export namespace AutoMovieMotionHumanMelee {
   > {
     const site: string | undefined =
       context.entry.holdSites?.[context.params.hand ?? "right"]?.site;
-    if (context.params.blade !== undefined && site !== undefined && site !== "reverseGrip")
+    if (
+      context.params.blade !== undefined &&
+      site !== undefined &&
+      site !== "reverseGrip"
+    )
       return { success: false, value: null, errors: [toHumanMotionError({
         kind: "parameter",
         axis: "blade",

@@ -161,7 +161,10 @@ export function blendHumanSkinMotions(
   const a6: number = m3 * m7 - m4 * m6;
   const a7: number = m1 * m6 - m0 * m7;
   const a8: number = m0 * m4 - m1 * m3;
-  const det: number = m0 * a0 - m1 * (m3 * m8 - m5 * m6) + m2 * (m3 * m7 - m4 * m6);
+  const det: number = m0 * a0 - m1 * (m3 * m8 -
+    m5 * m6) +
+    m2 * (m3 * m7 -
+    m4 * m6);
   const i0: number = a0 / det;
   const i1: number = a1 / det;
   const i2: number = a2 / det;

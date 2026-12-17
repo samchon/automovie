@@ -121,7 +121,10 @@ export function buildHumanCartoonFace(
   /**
    * Read an admitted sided action, with omitted units neutral.
    */
-  function au(unit: AutoMovieRenderHumanCartoon.ActionUnit, side: number): number {
+  function au(
+    unit: AutoMovieRenderHumanCartoon.ActionUnit,
+    side: number,
+  ): number {
     return actions.get(unit)?.[side] ?? 0;
   }
 
@@ -148,7 +151,9 @@ export function buildHumanCartoonFace(
   }
 
   // White eye marks contract with closure; a separate pupil expresses gaze.
-  const pupils: ((eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined) => void)[] = [];
+  const pupils: ((
+    eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined,
+  ) => void)[] = [];
   for (const side of [0, 1]) {
     const sign: number = side === 0 ? 1 : -1;
     const name: string = side === 0 ? "left" : "right";
@@ -183,7 +188,9 @@ export function buildHumanCartoonFace(
       CARTOON_PUPIL_SPHERE_TEMPLATE.clone(),
       ink,
     );
-    function placePupil(eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void {
+    function placePupil(
+      eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined,
+    ): void {
       const gaze: AutoMovieRenderHumanCartoon.IEyeGaze | undefined =
         side === 0 ? eyes?.left : eyes?.right;
       pupil.position.set(
@@ -207,7 +214,9 @@ export function buildHumanCartoonFace(
       "position",
     );
     pupils.push(
-      (eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void => {
+      (
+        eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined,
+      ): void => {
         vertices.copyArray(raw);
         placePupil(eyes);
         mountHumanCartoonMark(pupil, head);
@@ -217,9 +226,11 @@ export function buildHumanCartoonFace(
     // tapered forehead shorten the ends against its silhouette.
     const browRadius: number = 0.018;
     const inner: number =
-      2 * browRadius * au("innerBrowRaiser", side) - 0.12 * au("browLowerer", side);
+      2 * browRadius * au("innerBrowRaiser", side) -
+        0.12 * au("browLowerer", side);
     const outer: number =
-      2 * browRadius * au("outerBrowRaiser", side) + 0.025 * au("browLowerer", side);
+      2 * browRadius * au("outerBrowRaiser", side) +
+        0.025 * au("browLowerer", side);
     const browPoints: THREE.Vector3[] = Array.from(
       { length: 5 },
       (_: unknown, i: number): THREE.Vector3 => {
@@ -356,7 +367,9 @@ export function buildHumanCartoonFace(
     object,
     unsupported,
     dispose,
-    look: (eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined): void => {
+    look: (
+      eyes: AutoMovieRenderHumanCartoon.IHeadPose["eyes"] | undefined,
+    ): void => {
       for (const pupil of pupils) pupil(eyes);
     },
   };

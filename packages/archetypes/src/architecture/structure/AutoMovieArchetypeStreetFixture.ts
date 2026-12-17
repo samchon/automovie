@@ -183,6 +183,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     lampPost: AutoMovieArchetypeLampPost.create,
     signPost: AutoMovieArchetypeSignPost.create,
   } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
+    Record<Kind, (
+      ...args: never[]
+    ) => AutoMovieArchetype.IAdmission<AutoMovieArchetype>>
   >;
 }

@@ -4,7 +4,7 @@ import { test } from "vitest";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { buildingWalkable } from "./buildingWalkable";
 
 const ANCHOR: IAutoMovieProfilePoint = { x: 0.5, y: 0.5 };

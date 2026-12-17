@@ -32,7 +32,8 @@ export function readHumanActionPlan(
     isSettled
       ? readPreparedHumanPlan(action)
       : { success: true, value: action };
-  if (placed.success) return { ...placed, value: planHumanAction(placed.value, isSettled) };
+  if (placed.success)
+    return { ...placed, value: planHumanAction(placed.value, isSettled) };
   return {
     ...placed,
     value: placed.value === null

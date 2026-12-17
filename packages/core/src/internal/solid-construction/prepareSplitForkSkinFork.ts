@@ -27,17 +27,22 @@ export function prepareSplitForkSkinFork(
   if (!sampled.success) return sampled;
   const root = sampled.value;
   const transverse = V.unit(V.cross(root.u, root.v));
-  if (transverse === null) return prepareSplitForkSkinInvalid("is singular at the edge");
+  if (transverse === null)
+    return prepareSplitForkSkinInvalid("is singular at the edge");
   const normal: PrepareSplitForkSkinVec = transverse;
   const x = V.unit(root.v);
-  if (x === null) return prepareSplitForkSkinInvalid("has no tangent at the edge");
+  if (x === null)
+    return prepareSplitForkSkinInvalid("has no tangent at the edge");
   const y: PrepareSplitForkSkinVec = V.cross(normal, x);
   const plane = (p: PrepareSplitForkSkinVec): PrepareSplitForkSkinPair => [
     V.dot(x, p),
     V.dot(y, p),
   ];
 
-  function read(target: PrepareSplitForkSkinJet, exactPhase?: number): ReturnType<IPrepareSplitForkSkinFork["read"]> {
+  function read(
+    target: PrepareSplitForkSkinJet,
+    exactPhase?: number,
+  ): ReturnType<IPrepareSplitForkSkinFork["read"]> {
     let s: number = 0;
     let c: number = exactPhase ?? phase;
     const initial = exactPhase === undefined ? sampled : host.jet(station, c);
@@ -86,12 +91,18 @@ export function prepareSplitForkSkinFork(
     if (!firstAround.success) return firstAround;
     const U = firstAlong.value;
     const C = firstAround.value;
-    const advance = ([a, b]: PrepareSplitForkSkinPair): PrepareSplitForkSkinVec =>
+    const advance = (
+      [a, b]: PrepareSplitForkSkinPair,
+    ): PrepareSplitForkSkinVec =>
       V.combine([
         [a, base.u],
         [b, base.v],
       ]);
-    function second(direction: PrepareSplitForkSkinVec, a: PrepareSplitForkSkinPair, b: PrepareSplitForkSkinPair): ReturnType<typeof project> {
+    function second(
+      direction: PrepareSplitForkSkinVec,
+      a: PrepareSplitForkSkinPair,
+      b: PrepareSplitForkSkinPair,
+    ): ReturnType<typeof project> {
       const bend: PrepareSplitForkSkinVec = V.combine([
         [a[0] * b[0], base.uu],
         [a[0] * b[1] + a[1] * b[0], base.uv],
@@ -132,7 +143,10 @@ export function prepareSplitForkSkinFork(
     };
   }
 
-  function project(base: PrepareSplitForkSkinJet, value: PrepareSplitForkSkinVec): IAutoMovieResult<PrepareSplitForkSkinPair, IAutoMovieGeometryError, null> {
+  function project(
+    base: PrepareSplitForkSkinJet,
+    value: PrepareSplitForkSkinVec,
+  ): IAutoMovieResult<PrepareSplitForkSkinPair, IAutoMovieGeometryError, null> {
     const a: PrepareSplitForkSkinPair = plane(base.u);
     const b: PrepareSplitForkSkinPair = plane(base.v);
     const valueOnPlane = V.solve2(a[0], b[0], a[1], b[1], plane(value));
@@ -141,8 +155,11 @@ export function prepareSplitForkSkinFork(
       : { success: true, value: valueOnPlane };
   }
 
-  function seamDistance(s: number): ReturnType<IPrepareSplitForkSkinFork["seamDistance"]> {
-    if (inward * s >= -1e-10) return { success: true, value: { value: 0, first: 0, second: 0 } };
+  function seamDistance(
+    s: number,
+  ): ReturnType<IPrepareSplitForkSkinFork["seamDistance"]> {
+    if (inward * s >= -1e-10)
+      return { success: true, value: { value: 0, first: 0, second: 0 } };
     const direction: number = first ? 1 : -1;
     let lo: number = 0;
     let hi: number = (2 * radius) / seam.length;

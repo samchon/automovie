@@ -6,23 +6,25 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanGesture } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type { AutoMovieMotionHumanWorkout } from "../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { REST } from "./REST";
+import { STILL } from "./STILL";
+import type { SpinInstant } from "./SpinInstant";
+import type { UnderarmInstant } from "./UnderarmInstant";
+import { prepareSpin } from "./prepareSpin";
+import { prepareUnderarm } from "./prepareUnderarm";
 
 /**
  * A full turn on the spot in pivot steps, one a beat (`IDanceTurn`).
@@ -101,7 +103,9 @@ export function prepareDanceTurn(
   // toward the right pivot is negative.
   const turn: number = (pivot === "right" ? -360 : 360) / count;
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function read(key: IAutoMovieMotionHumanDefault.INumericValue["key"]): number {
+  function read(
+    key: IAutoMovieMotionHumanDefault.INumericValue["key"],
+  ): number {
     const numbered: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key });
     uses.push(numbered.use);
@@ -113,7 +117,9 @@ export function prepareDanceTurn(
   const abduction: number = read("dance.carriageAbduction");
   const elbow: number = read("dance.carriageElbow");
   const entry: IAutoMovieMotionHumanPosture["joints"] = context.entry.posture.joints;
-  function carried(sides: readonly AutoMovieHumanSide[]): IAutoMovieMotionHumanPose.Angles {
+  function carried(
+    sides: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanPose.Angles {
     const angles: IAutoMovieMotionHumanPose.Angles = {};
     for (const side of sides) {
       const upper: `${AutoMovieHumanSide}UpperArm` = `${side}UpperArm`;
@@ -128,14 +134,6 @@ export function prepareDanceTurn(
     neck: [0, 0, lead],
     head: [0, 0, lead],
   };
-  // The defaults read are reported once, on the first added part.
-  function reported(part: ReturnType<typeof AutoMovieMotionHumanPose.add>): ReturnType<typeof AutoMovieMotionHumanPose.add> {
-    if (!part.success) return part;
-    return {
-      ...part,
-      value: { ...part.value, defaults: [...part.value.defaults, ...uses] },
-    };
-  }
   if (kind === "spin") {
     const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<SpinInstant>> =
       AutoMovieMotionHumanPhases.sequenceResult<SpinInstant>(context, {
@@ -146,42 +144,43 @@ export function prepareDanceTurn(
         ],
       });
     if (!clock.success) return withContactWarnings(clock, standing, planted);
-    const phases: IAutoMovieMotionHumanPhases<SpinInstant> = clock.value;
-    const enteredBase: ReturnType<typeof AutoMovieMotionHumanBase.entered> =
-      AutoMovieMotionHumanBase.entered(context, { phases });
     return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: enteredBase,
-        parts: [
-          AutoMovieMotionHumanStep.shuffle<SpinInstant>(context, {
-            phases,
-            travel: STILL,
-            first,
-            start: "pivot",
-            end: "turning",
-            count,
-            turn,
-            pivot,
-          }),
-          reported(
-            AutoMovieMotionHumanPose.add<SpinInstant>(context, {
-              phases,
+      prepareSpin(context, {
+        clocks: [clock.value],
+        operands: [
+          {
+            type: "stepShuffle",
+            props: {
+              travel: STILL,
+              first,
+              start: "pivot",
+              end: "turning",
+              count,
+              turn,
+              pivot,
+            },
+          },
+          {
+            type: "add",
+            defaults: uses,
+            props: {
               start: "start",
               end: "end",
               rise: beat,
               fall: beat,
               angles: carried(["left", "right"]),
-            }),
-          ),
-          AutoMovieMotionHumanPose.add<SpinInstant>(context, {
-            phases,
-            start: "start",
-            end: "turned",
-            rise: beat,
-            fall: beat,
-            angles: ahead,
-          }),
+            },
+          },
+          {
+            type: "add",
+            props: {
+              start: "start",
+              end: "turned",
+              rise: beat,
+              fall: beat,
+              angles: ahead,
+            },
+          },
         ],
         interrupts: defineHumanCuts({
           rows: [
@@ -206,7 +205,8 @@ export function prepareDanceTurn(
       hand: pivot,
       hold: count * beat,
     });
-  if (!prepared.success) return withContactWarnings(prepared, standing, planted);
+  if (!prepared.success)
+    return withContactWarnings(prepared, standing, planted);
   const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke = prepared.value;
   const natural: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant> =
     stroke.phases;
@@ -230,55 +230,33 @@ export function prepareDanceTurn(
         { name: "retract", length: span("retract", "end"), fixed: true },
       ],
     });
-  if (!clock.success) return withContactWarnings(clock, standing, planted, prepared);
+  if (!clock.success)
+    return withContactWarnings(clock, standing, planted, prepared);
   const phases: IAutoMovieMotionHumanPhases<UnderarmInstant> = clock.value;
-  const enteredBase: ReturnType<typeof AutoMovieMotionHumanBase.entered> =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const step: ReturnType<typeof AutoMovieMotionHumanStep.shuffle<UnderarmInstant>> =
-    AutoMovieMotionHumanStep.shuffle<UnderarmInstant>(context, {
-      phases,
-      travel: STILL,
-      first,
-      start: "strokeEnd",
-      end: "turning",
-      count,
-      turn,
-      pivot,
-    });
-  if (!step.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base: enteredBase, parts: [step],
-    }), standing, planted, prepared, clock);
-  const bound: ReturnType<typeof stroke.bind> = stroke.bind(phases, [
-    enteredBase,
-    step.value,
-  ]);
-  const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    // The bound stroke publishes the phase events, which `prepare` would
-    // otherwise list a second time.
-    phases: { ...phases, events: (): [] => [] },
-    base: enteredBase,
-    parts: [
-      step,
-      bound.success ? { ...bound, value: bound.value.part } : bound,
-      reported(
-        AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {
-          phases,
+  const value: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareUnderarm(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "stepShuffle",
+        props: { travel: STILL, first, start: "strokeEnd", end: "turning", count, turn, pivot },
+      },
+      // The stroke binds over the entered support and the pivot steps.
+      { type: "gestureBind", stroke, phases },
+      {
+        type: "add",
+        defaults: uses,
+        props: {
           start: "strokeStart",
           end: "end",
           rise: span("strokeStart", "strokeEnd"),
           fall: span("retract", "end"),
           angles: carried([first]),
-        }),
-      ),
-      AutoMovieMotionHumanPose.add<UnderarmInstant>(context, {
-        phases,
-        start: "strokeEnd",
-        end: "retract",
-        rise: beat,
-        fall: beat,
-        angles: ahead,
-      }),
+        },
+      },
+      {
+        type: "add",
+        props: { start: "strokeEnd", end: "retract", rise: beat, fall: beat, angles: ahead },
+      },
     ],
     interrupts: defineHumanCuts({
       rows: [{ target: "any", window: { start: "retract", end: 1 }, blend: "smooth" }],
@@ -286,15 +264,3 @@ export function prepareDanceTurn(
   });
   return withContactWarnings(value, standing, planted, prepared, clock);
 }
-
-/** The spin's instants. */
-type SpinInstant = "start" | "pivot" | "turning" | "turned" | "end";
-
-/** The underarm turn's instants: the gesture's, with the turn's first landing. */
-type UnderarmInstant = IAutoMovieMotionHumanGesture.Instant | "turning";
-
-/** A turn on the spot carries the stance nowhere. */
-const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/** A joint the entry posture holds no angles for. */
-const REST: readonly [number, number, number] = [0, 0, 0];

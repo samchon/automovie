@@ -8,6 +8,7 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
+import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { everydayStand } from "./everydayStand";
 
 describe("everydayStand", (): void => {
@@ -20,6 +21,14 @@ describe("everydayStand", (): void => {
     ] as const) {
       const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayStand(motionActionContext<IAutoMovieMotionHumanStand.IParams>(body, params), "left"));
       assert.ok(nclose(motion.end, hold), `${motion.end} for ${hold}`);
+    }
+  });
+
+  test("publishes the shared upper-body yields by reference", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    for (const side of ["left", "right"] as const) {
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(everydayStand(motionActionContext<IAutoMovieMotionHumanStand.IParams>(body, {}), side));
+      assert.equal(motion.yields, UPPER_BODY_YIELDS);
     }
   });
 

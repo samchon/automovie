@@ -37,7 +37,7 @@ export function agreeMotionJointTiming(
     // The place in the merged order of this role's last phase.
     let last: number = -1;
     for (const need of role.needs) {
-      if (need.least < 0)
+      if (!Number.isFinite(need.least) || need.least < 0)
         errors.push(toHumanMotionError({
           performer: role.subject,
           kind: "parameter",

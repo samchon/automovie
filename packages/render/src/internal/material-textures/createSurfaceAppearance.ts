@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { AutoMovieRenderSurfaceAppearance } from "../../scene/material/AutoMovieRenderSurfaceAppearance";
+import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/material/IAutoMovieRenderMaterialShaderPatch";
 import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";

@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedCuts,
@@ -11,16 +12,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { BAR_HANG } from "../../../internal/exercise-bar/BAR_HANG";
 import { BAR_POSES } from "../../../internal/exercise-bar/BAR_POSES";
 import type { IBarRepetition } from "../../../internal/exercise-bar/IBarRepetition";
 import type { IBarStance } from "../../../internal/exercise-bar/IBarStance";
 import { barStances } from "../../../internal/exercise-bar/barStances";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
+import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
 import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
+import type { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 
 /**
  * Bar exercises over the hang planner ({@link AutoMovieMotionHumanBase.hang}):
@@ -311,18 +312,14 @@ export namespace AutoMovieMotionHumanBar {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
-      sole(context);
-    if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      feet.value,
-    );
+    const held: boolean = barStances.held(context.entry);
+    const feet: ReturnType<typeof soles> = soles(context, held, stay);
+    if (feet?.success === false) return feet;
+    const floor: IAutoMovieMotionHumanBase.IHold[] = feet?.value ?? [];
     return withContactWarnings(planned(context, [
-      ...(barStances.held(context.entry)
-        ? []
-        : barStances.mount(hands, soles, BAR_POSES.reach, BAR_POSES.hang, "hang")),
+      ...(held ? [] : barStances.mount(hands, floor, BAR_POSES.reach, BAR_POSES.hang, "hang")),
       ...barStances.repeat(hands, count, rep),
-      ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.reach)),
+      ...(stay === true ? [] : barStances.dismount(hands, floor, BAR_POSES.reach)),
     ], stay, true), feet);
   }
 
@@ -338,19 +335,32 @@ export namespace AutoMovieMotionHumanBar {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
+    const held: boolean = barStances.held(context.entry);
+    const feet: ReturnType<typeof soles> = soles(context, held, stay);
+    if (feet?.success === false) return feet;
+    const floor: IAutoMovieMotionHumanBase.IHold[] = feet?.value ?? [];
+    return withContactWarnings(planned(context, [
+      ...(held ? [] : barStances.mount(hands, floor, BAR_POSES.press, BAR_POSES.support, "support")),
+      ...barStances.repeat(hands, count, rep),
+      ...(stay === true ? [] : barStances.dismount(hands, floor, BAR_POSES.press)),
+    ], stay, false), feet);
+  }
+
+  /**
+   * The floor holds under both soles, read only when the set mounts from or
+   * drops to the floor; none for a set held at entry that stays on the bars.
+   */
+  function soles(
+    context: IAutoMovieMotionHumanActionContext,
+    held: boolean,
+    stay: boolean | undefined,
+  ): IAutoMovieResult<IAutoMovieMotionHumanBase.IHold[], IAutoMovieMotionError, null> | undefined {
+    if (held && stay === true) return undefined;
     const feet: IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieMotionError, null> =
       sole(context);
-    if (!feet.success) return feet;
-    const soles: IAutoMovieMotionHumanBase.IHold[] = barStances.feet(
-      feet.value,
-    );
-    return withContactWarnings(planned(context, [
-      ...(barStances.held(context.entry)
-        ? []
-        : barStances.mount(hands, soles, BAR_POSES.press, BAR_POSES.support, "support")),
-      ...barStances.repeat(hands, count, rep),
-      ...(stay === true ? [] : barStances.dismount(hands, soles, BAR_POSES.press)),
-    ], stay, false), feet);
+    return feet.success
+      ? { ...feet, value: barStances.feet(feet.value) }
+      : feet;
   }
 
   /** Both soles where the entry stands them, world metres. */
@@ -391,19 +401,6 @@ export namespace AutoMovieMotionHumanBar {
     IAutoMovieMotionHumanPrepared | null
   > {
     const last: string = stances.at(-1)!.event;
-    const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<string>, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
-      phases: [
-        { name: "approach", length: stances[0]!.seconds, event: false, fixed: true },
-        ...stances.map(({ event }: IBarStance, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
-          name: event,
-          length: stances[i + 1]?.seconds ?? 0,
-          fixed: true,
-        })),
-      ],
-    });
-    if (!clock.success) return clock;
-    const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
     const cuts: IAutoMovieMotionHumanPreparedCuts = {
       any: [
         {
@@ -418,24 +415,34 @@ export namespace AutoMovieMotionHumanBar {
       IAutoMovieMotionHumanPrepared,
       IAutoMovieMotionError,
       IAutoMovieMotionHumanPrepared | null
-    > =
-      withContactWarnings(
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base: AutoMovieMotionHumanBase.hang(context, {
-            phases,
-            stances: stances.map(
-              ({ event, stance }: IBarStance): IAutoMovieMotionHumanBase.IHangStance<string> => ({
-                ...stance,
-                time: event,
-              }),
-            ),
-          }),
-          parts: [],
-          interrupts: cuts,
-        }),
-        clock,
-      );
+    > = prepareBarHang(context, {
+      phases: [
+        { name: "approach", length: stances[0]!.seconds, event: false, fixed: true },
+        ...stances.map((
+          { event }: IBarStance,
+          i: number,
+        ): IAutoMovieMotionHumanPhases.IPhase => ({
+          name: event,
+          length: stances[i + 1]?.seconds ?? 0,
+          fixed: true,
+        })),
+      ],
+    }, (): Omit<IAutoMovieMotionHumanBinding<string>, "clocks" | "summaries" | "lengths"> => ({
+      operands: [{
+        type: "hang",
+        props: {
+          stances: stances.map(
+            (
+              { event, stance }: IBarStance,
+            ): IAutoMovieMotionHumanBase.IHangStance<string> => ({
+              ...stance,
+              time: event,
+            }),
+          ),
+        },
+      }],
+      interrupts: cuts,
+    }));
     if (!authored.success) return authored;
     if (stay !== true)
       return { ...authored, value: { ...authored.value, ends: { kind: "standing" } } };
@@ -443,4 +450,8 @@ export namespace AutoMovieMotionHumanBar {
       return { ...authored, value: { ...authored.value, ends: { kind: "hanging" } } };
     return authored;
   }
+
+  /** Admit the stance clock, whose phases follow the set's stances, before fitting the hang. */
+  const prepareBarHang: ReturnType<typeof compileMotionSequence<string>> =
+    compileMotionSequence<string>(BAR_HANG);
 }

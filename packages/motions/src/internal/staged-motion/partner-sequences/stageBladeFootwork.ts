@@ -14,9 +14,9 @@ import type {
 
 import { prepareHumanPostureRawTranslated } from "../../body-kinematics/prepareHumanPostureRawTranslated";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { prepareStrikingLegGoal } from "../../striking-legs/prepareStrikingLegGoal";
 import { readStrikingLegBend } from "../../striking-legs/readStrikingLegBend";
 import type { IStagedBladeLaw } from "../../weapon/IStagedBladeLaw";
@@ -175,7 +175,10 @@ function prepareLeg(
     rotation,
   });
   const contact: ReturnType<ReturnType<typeof prepareHumanFootOffset>> = prepareHumanFootOffset(body, side, "mtp")();
-  return (ankle: IAutoMovieVector3, planted: boolean): IAutoMovieHumanLimbGoal =>
+  return (
+    ankle: IAutoMovieVector3,
+    planted: boolean,
+  ): IAutoMovieHumanLimbGoal =>
     prepareStrikingLegGoal(
       { ...ankle },
       AutoMovieCoreVector3.add(ankle, bend),

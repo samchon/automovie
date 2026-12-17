@@ -1,4 +1,6 @@
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieAffordance,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
@@ -6,17 +8,22 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
+import { readGripSocket } from "../grip/readGripSocket";
+import { roundGripApproach } from "../grip/roundGripApproach";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHeldDigitTracks } from "../part-composition/prepareHeldDigitTracks";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { handoverContact } from "../partner-exchange/handoverContact";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
@@ -101,20 +108,67 @@ export function custodyGive<Instant extends string>(
       reason: "the offer needs time to retract after it ends",
       fix: "name release at or after contact and before the action ends",
     }, context.offset + opens);
+  let entryRotation: IAutoMovieQuaternion | undefined;
   const holding: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
     context,
     props.side,
     prop,
+    (rotation) => {
+      entryRotation = rotation;
+    },
   );
   if (!holding.success) return holding;
   const held: IAutoMovieMotionHumanHeld.IHeld = holding.value;
   const kept: boolean = outcome !== "transfer";
   const end: number = kept ? motionEnd : opens;
+  const handle: IAutoMovieAffordance | undefined = !kept && props.stages === undefined
+    ? held.affordances.find(
+        (item: IAutoMovieAffordance): boolean => item.id === held.site,
+      )
+    : undefined;
+  // The entered grip fixes the socket-to-prop transform. Leave a round
+  // handle radially until the entire opened hand has room to turn away.
+  let approach: IAutoMovieVector3 | undefined;
+  let offer: IAutoMovieRigidTransform = frame;
+  if (
+    handle?.symmetry === "round" &&
+    handle.grip === "power" &&
+    handle.length !== undefined
+  ) {
+    const socket: ReturnType<typeof readGripSocket> = readGripSocket(
+      context.body,
+      props.side,
+    );
+    const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(
+        held.frame.rotation,
+        handle.frame.rotation,
+      ),
+      { x: 1, y: 0, z: 0 },
+    );
+    const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+      AutoMovieCoreVector3.add(socket.point, held.frame.position),
+      AutoMovieCoreQuaternion.rotateVector(
+        held.frame.rotation,
+        handle.frame.translation,
+      ),
+    );
+    approach = roundGripApproach(point, axis, socket.aligned);
+    // A free turn about an upright handle need not spin the object from
+    // its carrying attitude to the meeting frame. Keep the meeting point
+    // and level the entered socket with the shortest swing.
+    if (entryRotation !== undefined && props.orientation === "upright")
+      offer = {
+        position: frame.position,
+        rotation: AutoMovieCoreQuaternion.multiply(entryRotation, socket.aligned),
+      };
+  }
   const upright: ReturnType<typeof prepareCustodyOffer> | undefined =
     props.orientation === "upright"
-      ? prepareCustodyOffer(context.body, held, frame, end)
+      ? prepareCustodyOffer(context.body, held, offer, end)
       : undefined;
   const goal: IAutoMovieMotionHumanEffectorGoal = {
+    ...(approach === undefined ? {} : { approach, retreat: context.body.measure.hand }),
     effector: { type: "hand", side: props.side, surface: "grip" },
     target: { type: "world", transform: upright?.frame ?? frame },
     align: "frame",
@@ -151,14 +205,22 @@ export function custodyGive<Instant extends string>(
     : AutoMovieMotionHumanHand.shape(context, {
         phases: props.phases,
         side: props.side,
-        shape: "relaxed",
+        shape: approach === undefined ? "relaxed" : "flat",
         start: release,
       });
-  if (opened?.success === false) return withContactWarnings(opened, located, timing, holding, reached);
+  if (opened?.success === false)
+    return withContactWarnings(opened, located, timing, holding, reached);
+  const entered: ReturnType<typeof humanHeldHold> = humanHeldHold(
+    context,
+    held,
+  );
   const value: ReturnType<typeof joinHumanParts> = joinHumanParts([
     ...reached.value.base,
     reached.value.part,
-    ...(opened === undefined ? [] : [opened.value]),
+    ...(opened === undefined ? [] : [
+      prepareHumanPart({ tracks: prepareHeldDigitTracks(entered.fingers, motionEnd) }),
+      opened.value,
+    ]),
     prepareHumanPart({
       tracks: upright === undefined ? [] : [upright.level],
       events:
@@ -167,7 +229,7 @@ export function custodyGive<Instant extends string>(
           : [{ name: "release", time: opens }],
       contacts: [humanCustodyGrip(props.side, prop, 0, end / motionEnd)],
       defaults: [overlap.use],
-      holds: kept ? [humanHeldHold(context, held)] : [],
+      holds: kept ? [entered] : [],
     }),
   ]);
   return withContactWarnings(

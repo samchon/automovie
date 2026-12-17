@@ -12,16 +12,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
-import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/solver/AutoMovieCorePhysicalStepPlanner";
-import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
-import { AutoMovieCorePhysicsCache } from "../../physics/dynamics/AutoMovieCorePhysicsCache";
-import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
-import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
-import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type {
   IAutoMovieCorePhysicalBinding,
 } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalSpanContacts } from "../../physics/contact/AutoMovieCorePhysicalSpanContacts";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import { AutoMovieCorePhysicsCache } from "../../physics/dynamics/AutoMovieCorePhysicsCache";
+import type { AutoMovieCorePhysicalStepPlanner } from "../../physics/solver/AutoMovieCorePhysicalStepPlanner";
+import type { AutoMovieCoreXpbdArticulation } from "../../physics/solver/AutoMovieCoreXpbdArticulation";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { prepareSolvePhysicalCompliantContacts } from "../compliant-contact/prepareSolvePhysicalCompliantContacts";
 import { preparePhysicalSupportReceiptIndex } from "../physical-balance/preparePhysicalSupportReceiptIndex";
 import { capturePhysicalSimulationCheckpoint } from "../physical-checkpoint/capturePhysicalSimulationCheckpoint";
@@ -321,7 +321,8 @@ export async function computePhysicalSimulation(
       for (const [at, body] of bound.ids.entries())
         for (const [segment, bone] of bound.bones[at]!.entries()) {
           const until = softened.get(`${body}/${bone}`);
-          if (until !== undefined) bound.segments[at]![segment]!.softened = until;
+          if (until !== undefined)
+            bound.segments[at]![segment]!.softened = until;
         }
     }
     const releaseIndex: ReturnType<typeof preparePhysicalReleaseReceiptIndex> =
@@ -490,7 +491,10 @@ export async function computePhysicalSimulation(
           t,
         );
         if (!tracked.success) return { ...tracked, value: completedPrefix() };
-        if (checkReturnPath === undefined && bound.handoffs.some(hasPhysicalHandoff))
+        if (
+          checkReturnPath === undefined &&
+          bound.handoffs.some(hasPhysicalHandoff)
+        )
           checkReturnPath = prepareCheckPhysicalReturnPath(owned, bound);
         const returning = checkReturnPath?.(tick, "before");
         if (returning?.success === false)
@@ -504,7 +508,9 @@ export async function computePhysicalSimulation(
               return {
                 ...struck,
                 value: completedPrefix(),
-                errors: struck.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+                errors: struck.errors.map((
+                  error,
+                ): IAutoMoviePhysicalSimulationError => ({
                   ...error,
                   location: { ...error.location, subject: blow.subject, filmTime: t },
                 })),

@@ -13,6 +13,8 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
  * @param part The part at rest.
  * @returns A new record over the same data.
  */
-export function copyApplyQuadrupedCarrierPose(part: IAutoMovieModelPart): IAutoMovieModelPart {
+export function copyApplyQuadrupedCarrierPose(
+  part: IAutoMovieModelPart,
+): IAutoMovieModelPart {
   return { ...part };
 }

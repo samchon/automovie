@@ -15,7 +15,7 @@ export function factorRecoveryMapDesign(
   design: readonly (readonly number[])[],
   right: readonly number[],
   minimumRatio: number,
-  budget: IAutoMovieRecoveryCameraMapBudget,
+  budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps" | "maxLinearEntries">,
 ): IAutoMovieRecoveryMapDesignFactor {
   const width: number = design[0]?.length ?? 0;
   if (

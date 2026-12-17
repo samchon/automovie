@@ -392,14 +392,14 @@ describe("prepareImplicitRegionIndex", (): void => {
           sample: (angle: number) => sampleOf(specIndex, angle),
         }),
     );
-    for (const workerCount of [1, 2, 4]) {
+    for (const maxRanges of [1, 2, 4]) {
       const actual: ISample[][] = bakeImplicitInBetweensBatch(
         specs,
         (requests) => {
-          const ranges = partitionImplicitRange(requests.length, workerCount);
+          const ranges = partitionImplicitRange(requests.length, maxRanges);
           const out: ({ vertices: Int32Array; shifts: Float64Array } | undefined)[] =
             new Array(requests.length).fill(undefined);
-          // Execute chunks in reverse order to simulate out-of-order workers.
+          // Reverse the ranges to check independence from evaluation order.
           for (let c: number = ranges.length - 1; c >= 0; --c) {
             const range = ranges[c]!;
             for (let i: number = range.start; i < range.end; ++i)

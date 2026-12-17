@@ -35,8 +35,12 @@ import { refusal as crossingSurfaceRefusal } from "./refusal";
 export function prepareRead(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-): (ref: IAutoMovieMotionHumanCrossing.ISurface) => IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> {
-  return (ref: IAutoMovieMotionHumanCrossing.ISurface): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> => {
+): (
+  ref: IAutoMovieMotionHumanCrossing.ISurface,
+) => IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> {
+  return (
+    ref: IAutoMovieMotionHumanCrossing.ISurface,
+  ): IAutoMovieResult<ICrossingSurfaceExtent, IAutoMovieMotionError, null> => {
     const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
       context,
       ref.prop,

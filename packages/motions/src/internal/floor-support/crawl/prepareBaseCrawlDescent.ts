@@ -128,13 +128,15 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     local,
     knee,
   });
-  const { frame, tucks } = resolvePlantedCrawlFoot(
+  const planted = resolvePlantedCrawlFoot(
     body,
     standing,
     measured,
     { left: nominal.leftKnee, right: nominal.rightKnee },
     0,
   );
+  if (!planted.success) return planted;
+  const { frame, tucks } = planted.value;
   const point = prepareHumanFramePoint(frame);
   const first: Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3> = {
     leftHand: point(nominal.leftHand),
@@ -165,7 +167,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     },
     laid: prepareCrawlLaidPalms(body, forward),
   });
-  const descent: ICrawlDescentInput = crawlDown({
+  const descent: ICrawlDescentInput | undefined = crawlDown({
     body,
     standing,
     entry: entry.pose,
@@ -177,6 +179,14 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     hover: false,
     balanced: false,
   });
+  if (descent === undefined)
+    return humanValidationFailure(context, [{
+      kind: "reach",
+      axis: "palms",
+      value: first,
+      reason: "no supported lean brings the shoulders within reach of the wrists",
+      fix: "choose an entry stance that brings the hips closer to the palms",
+    }], start, standing.root);
   const contacts: IAutoMovieMotionHumanContactWindow[] = crawlContacts({
     handsDown: descent.handsTime,
     kneesDown: descent.kneesTime,
@@ -207,7 +217,8 @@ export function prepareBaseCrawlDescent<Instant extends string>(
     plan,
     context,
   );
-  if (!placed.success) return withContactWarnings({ ...placed, value: null }, opening);
+  if (!placed.success)
+    return withContactWarnings({ ...placed, value: null }, opening);
   const retimed: ReturnType<typeof prepareBasePhasePlan> = prepareBasePhasePlan(
     placed.value,
     [

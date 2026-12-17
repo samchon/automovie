@@ -79,7 +79,9 @@ export function admitPhysicalTargets(
     if (!relationships.success)
       return {
         ...relationships,
-        errors: relationships.errors.map((error): IAutoMoviePhysicalSimulationError => ({
+        errors: relationships.errors.map((
+          error,
+        ): IAutoMoviePhysicalSimulationError => ({
           ...error,
           path: targetPath(step) + error.path.slice("$input".length),
           location: { subject: body.id, filmTime: step / input.rate },

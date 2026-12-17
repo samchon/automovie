@@ -46,7 +46,9 @@ export function prepareLeggedFittedArticulation(
   const placed = placeHumanFittedKeys<ILeggedFittedArticulationKey>({
     type: "checked",
     times: props.times,
-    fitResult(time: number): IAutoMovieResult<ILeggedFittedArticulationKey, IAutoMovieMotionError, null> {
+    fitResult(
+      time: number,
+    ): IAutoMovieResult<ILeggedFittedArticulationKey, IAutoMovieMotionError, null> {
       let rotations: readonly IAutoMovieQuaternion[];
       let frame: IAutoMovieRigidTransform;
       let goal: ILeggedFittedArticulationGoal;

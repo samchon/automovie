@@ -254,7 +254,9 @@ export function observeRecoverySections<
             options.onSourceLineage === undefined &&
             input.slabPairs === undefined
               ? undefined
-              : (record: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+              : (
+                record: IAutoMovieRecoverySourceLineage,
+              ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
                   if (pollRecoveryCancellation(cancellation))
                     return recoveryCancellation("source-lineage");
                   if (input.slabPairs !== undefined)
@@ -348,7 +350,9 @@ export function observeRecoverySections<
         publications,
         checkpoint: (): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           pollRecoveryCancellation(cancellation) ? recoveryCancellation("source-slabs") : undefined,
-        observe: (slab: IAutoMovieRecoverySlabObservation): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+        observe: (
+          slab: IAutoMovieRecoverySlabObservation,
+        ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           if (pollRecoveryCancellation(cancellation))
             return recoveryCancellation("source-slabs");
           slabPartial ||=

@@ -1,7 +1,7 @@
+import { AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
-import { SceneArchetype } from "../package/SceneArchetype";
 import type { IScene } from "../structures/IScene";
 import { SceneBuild } from "./SceneBuild";
 
@@ -19,8 +19,6 @@ const BUS: IPlaygroundComposition.IObject = {
   ...object("bus", "createTransitBus", undefined, 4, -4), trajectory: RUN,
 };
 
-/** The existing stock aisle's floor, on which the take opens. */
-const DECK: number = SceneArchetype.model(BUS).affordance("aisle").frame.translation.y;
 const TRANSFER = { approach: 0.42, transfer: 0.4, settle: 0.28 };
 // One straight that reaches cruise: accelerate, traverse the remaining cruise
 // distance and brake. The reaction still syncs to the actual trajectory cue.
@@ -46,7 +44,7 @@ function passenger(subject: string, body: string, along: number): SceneBuild.Per
       act("ride", { carrier: "bus", duration: RIDE, sway: 0 }),
       act("perturb", {}, { sync: { of: "bus:trajectory", event: "brake", offset: 0.01 } }),
     ]),
-    y: DECK,
+    y: AutoMovieArchetypeTransitBus.FLOOR,
   };
 }
 

@@ -58,7 +58,11 @@ export function solveUnitPolynomialRoots<T>(
       Math.min(1, guess + radius),
     );
     const previous: ICountedInterval | undefined = intervals.at(-1);
-    if (previous !== undefined && compareMotionKeyFractions(previous.high, low) >= 0) continue;
+    if (
+      previous !== undefined &&
+      compareMotionKeyFractions(previous.high, low) >= 0
+    )
+      continue;
     const inside: number = count(low, high);
     if (inside > 0) intervals.push({ low, high, count: inside });
   }

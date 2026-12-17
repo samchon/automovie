@@ -11,7 +11,9 @@ import type { HumanSignatureJointPointReader } from "./HumanSignatureJointPointR
 /**
  * A joint centre on the bones of a moment.
  */
-export function prepareHumanSignatureJointPoint(bone: AutoMovieHumanoidBone): HumanSignatureJointPointReader {
+export function prepareHumanSignatureJointPoint(
+  bone: AutoMovieHumanoidBone,
+): HumanSignatureJointPointReader {
   const index: number = AutoMovieCoreBoneIndex[bone];
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const found: IAutoMovieResolvedBone | undefined = bones[index];

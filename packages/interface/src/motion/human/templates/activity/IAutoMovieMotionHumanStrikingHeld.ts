@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../../../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanHeld } from "../interaction/IAutoMovieMotionHumanHeld";
 import type { IAutoMovieMotionWieldedTool } from "../../../entity/prop/IAutoMovieMotionWieldedTool";
+import type { IAutoMovieMotionHumanHeld } from "../interaction/IAutoMovieMotionHumanHeld";
 
 /**
  * A thing held in the hand as the effector of an action: a blade whose point

@@ -14,7 +14,10 @@ import { humanSkeletonChainStart } from "./humanSkeletonChainStart";
 import { humanSkeletonChainStop } from "./humanSkeletonChainStop";
 
 /** Girth radius, perimeter / 2pi, of the section at a station clamped into the chain. */
-export function humanSkeletonChainGirth(chain: IAutoMovieLoftChain, s: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+export function humanSkeletonChainGirth(
+  chain: IAutoMovieLoftChain,
+  s: number,
+): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const sampled: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
     chain,
     Math.min(

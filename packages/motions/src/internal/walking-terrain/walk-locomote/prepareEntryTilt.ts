@@ -13,7 +13,8 @@ export function prepareEntryTilt(
 ): (t: number, forward: number) => IAutoMovieMotionHumanLean.IAngles {
   if (pitch === 0 && roll === 0)
     return (_t, forward) => ({ pitch: forward, roll: 0 });
-  const through: (t: number) => number = progress ?? prepareEntryProgress(steps);
+  const through: (t: number) => number = progress ??
+    prepareEntryProgress(steps);
   return (t, forward) => {
     const rest: number = 1 - through(t);
     return { pitch: forward + pitch * rest, roll: roll * rest };

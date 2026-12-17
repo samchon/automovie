@@ -12,7 +12,9 @@ import { stagedRound } from "./stagedRound";
 /**
  * Bind a loose staged sphere and the fixed round props it may contact.
  */
-export function ballisticPrepareSceneFlight(input: AutoMovieCoreMotionBallistic.ISceneFlightInput): AutoMovieCoreMotionBallistic.ISceneFlight {
+export function ballisticPrepareSceneFlight(
+  input: AutoMovieCoreMotionBallistic.ISceneFlightInput,
+): AutoMovieCoreMotionBallistic.ISceneFlight {
   const { interval }: AutoMovieCoreMotionBallistic.ISceneFlightInput = input;
   const duration: number = interval.end - interval.start;
   // The flight integrates over a bounded forward interval.

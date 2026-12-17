@@ -29,7 +29,9 @@ export function humanFootSurfaceSide(
   own: AutoMovieHumanSide,
 ): IAutoMovieResult<IAutoMovieHumanFootSurface.ISide, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  function unit(vector: AutoMovieVector3Tuple): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+  function unit(
+    vector: AutoMovieVector3Tuple,
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     const length: number = Math.hypot(...vector);
     if (length <= 1e-12)
       return {
@@ -125,7 +127,8 @@ export function humanFootSurfaceSide(
       if (best === undefined || result.value.score < best.result.score)
         best = { path: index, result: result.value };
     }
-    if (best === undefined) throw new Error(`Canonical ${own} foot has no source paths`);
+    if (best === undefined)
+      throw new Error(`Canonical ${own} foot has no source paths`);
     return { success: true, value: best };
   }
   const heel: ReturnType<typeof lowest> = lowest(
@@ -154,7 +157,8 @@ export function humanFootSurfaceSide(
         return AutoMovieCoreSolidVector.dot(v, v);
       },
     );
-    if (!chosen.success || chosen.value.result.point[1] <= centre[1]) return chosen;
+    if (!chosen.success || chosen.value.result.point[1] <= centre[1])
+      return chosen;
     return {
       ...humanResultFailure(
         `Canonical ${own} foot lacks plantar metatarsal samples`,

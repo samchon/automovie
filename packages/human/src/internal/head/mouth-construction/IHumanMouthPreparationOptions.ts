@@ -8,10 +8,18 @@ import type { IAutoMovieConstructionRealization } from "@automovie/interface";
  * runtime LOD profile bound the display grid and cervical collar columns.
  */
 export interface IHumanMouthPreparationOptions {
-  /** Override for each tooth cervical merge collar's column count (multiple of 4). */
+  /**
+   * Override for each tooth cervical merge collar's column count (multiple of 4).
+   *
+   * @multipleOf 4
+   */
   readonly collarColumns?: number;
 
-  /** Override for each tooth cervical merge collar's row count (positive integer). */
+  /**
+   * Override for each tooth cervical merge collar's row count (positive integer).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly collarRows?: number;
 
   /** Optional per-face chord overrides forwarded to `AutoMovieCoreConstruction.realize`. */

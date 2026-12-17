@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanSkinInstance } from "@automovie/interface";
 
+import type { IHumanContactInspection } from "./IHumanContactInspection";
 import type { IHumanSelfContactSurfaceQuery } from "./IHumanSelfContactSurfaceQuery";
 
 /**
@@ -16,4 +17,9 @@ export interface IHumanSelfContact extends IHumanSelfContactSurfaceQuery {
 
   /** The instance's posed body skin and parts as one position array. */
   place(instance: IAutoMovieHumanSkinInstance): Float64Array;
+
+  /** A foreign preparation has no certified triangle correspondence. */
+  inspect(
+    instance: IAutoMovieHumanSkinInstance,
+  ): IHumanContactInspection | { readonly kind: "unknown" };
 }

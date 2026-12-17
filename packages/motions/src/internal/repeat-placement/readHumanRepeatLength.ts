@@ -22,7 +22,8 @@ export function readHumanRepeatLength(
     context,
   );
   if (!count.success) return count;
-  if (props.cycleSeconds !== undefined) return { success: true, value: props.count * props.cycleSeconds };
+  if (props.cycleSeconds !== undefined)
+    return { success: true, value: props.count * props.cycleSeconds };
   const speed: number =
     props.speed ??
     (AutoMovieMotionHumanDefaults.value(context, { key: "repeat.speed" })

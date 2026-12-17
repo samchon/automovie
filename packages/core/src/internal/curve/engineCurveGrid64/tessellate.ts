@@ -101,7 +101,10 @@ export function tessellate(
     if (!phases.success) return phases;
     partitions.push(phases.value);
   }
-  function budget(reason: string, required: number): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+  function budget(
+    reason: string,
+    required: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
     return refuseGeometry("mesh", reason, {
       path: "$input.maxVertices",
       value: { maximum: input.maxVertices, required },
@@ -234,7 +237,10 @@ export function tessellate(
     if (minimumVertices > input.maxVertices)
       return budget("Requested station sampling exceeds vertex budget", minimumVertices);
     const firstSample: number = nextSample;
-    while (nextSample < stationSamples.length && stationSamples[nextSample]! < upper)
+    while (
+      nextSample < stationSamples.length &&
+      stationSamples[nextSample]! < upper
+    )
       nextSample++;
     const sampleStations: number[] = [
       ...new Set([
@@ -246,7 +252,10 @@ export function tessellate(
         ),
       ]),
     ].sort((a: number, b: number): number => a - b);
-    const sampledVertices: number = (rows.length + sampleStations.length + (periodic ? 0 : 1)) * us.length;
+    const sampledVertices: number = (rows.length +
+      sampleStations.length +
+      (periodic ? 0 : 1)) *
+      us.length;
     if (sampledVertices > input.maxVertices)
       return budget("Additional station sampling exceeds vertex budget", sampledVertices);
     for (const x of sampleStations)

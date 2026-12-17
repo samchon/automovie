@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCoreXpbdJoint } from "../../physics/solver/AutoMovieCoreXpbdJoint";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { prepareConfigurePhysicalJointMotor } from "../physical-joint-actuation/prepareConfigurePhysicalJointMotor";
 
 /**

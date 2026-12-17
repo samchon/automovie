@@ -1,10 +1,79 @@
 import assert from "node:assert/strict";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import type { IAutoMovieCompiledInstanceSet, IAutoMovieModel } from "@automovie/interface";
+import { AutoMovieRenderInstanceSet } from "@automovie/render";
+import * as THREE from "three";
 import { test } from "vitest";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeCar as Car } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import { buildArchetypeModel } from "./buildArchetypeModel";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
+
+test("direct and planned sedans share rigid buffers only in the same pose", (): void => {
+  const instanceSet: IAutoMovieCompiledInstanceSet =
+    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: {
+        id: "traffic", model: "first", count: 8, seed: 7, facingDeg: 0,
+        layout: { kind: "grid", rows: 1, columns: 8, spacing: { x: 4, z: 4 } },
+        anchor: { x: 0, y: 0, z: -12 },
+        variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000", "#00ff00"], traits: [] },
+        prototypes: [{ id: "sibling", model: "second", weight: 1 }],
+      },
+      world: { routes: [] },
+    });
+  const params: Car.ISedanParams = { kind: "sedan", model: "corolla" };
+  const direct: Car.IOutputs["model"] = requireArchetypeFixture(Car.create(params, 42));
+  const planned: Car.IOutputs["model"] = requireArchetypeFixture(
+    Car.prepare().edit(params, 42).read({ type: "model" }),
+  );
+  for (const steered of [false, true]) {
+    const second: typeof planned = steered ? requireArchetypeFixture(planned.articulate({ wheel: 30 })) : planned;
+    const models: Map<string, IAutoMovieModel> = new Map([
+      [instanceSet.prototypes[0]!.lod[0]!.runtimeModel, direct],
+      [instanceSet.prototypes[1]!.lod[0]!.runtimeModel, second],
+    ]);
+    const set: ReturnType<typeof AutoMovieRenderInstanceSet.buildInstancedInstanceSet> =
+      AutoMovieRenderInstanceSet.buildInstancedInstanceSet({ instanceSet, models });
+    const retired: Map<THREE.Material, number> = new Map();
+    try {
+      const batches: THREE.InstancedMesh[] = set.object.children as THREE.InstancedMesh[];
+      assert.equal(batches.length, 2);
+      const [a, b] = batches;
+      const position = a!.geometry.getAttribute("position");
+      const other = b!.geometry.getAttribute("position");
+      if (steered) {
+        assert.notEqual(position, other);
+        assert.notDeepEqual(position.array, other.array);
+      } else {
+        for (const [name, attr] of Object.entries(a!.geometry.attributes))
+          assert.equal(attr, b!.geometry.getAttribute(name));
+        assert.equal(a!.geometry.index, b!.geometry.index);
+        assert.deepEqual(a!.geometry.groups, b!.geometry.groups);
+        assert.notEqual(a!.geometry.boundingBox, b!.geometry.boundingBox);
+      }
+      assert.notEqual(a!.instanceMatrix, b!.instanceMatrix);
+      assert.notEqual(a!.instanceColor, b!.instanceColor);
+      const first: THREE.Material[] = a!.material as THREE.Material[];
+      const sibling: THREE.Material[] = b!.material as THREE.Material[];
+      assert.notEqual(first[0], sibling[0]);
+      first[0]!.visible = false;
+      assert.ok(sibling[0]!.visible);
+      for (const material of new Set([...first, ...sibling])) {
+        retired.set(material, 0);
+        material.addEventListener("dispose", () => { retired.set(material, retired.get(material)! + 1); });
+      }
+    } finally {
+      set.dispose();
+      set.dispose();
+    }
+    assert.ok(retired.size > 0 && [...retired.values()].every((count) => count === 1));
+  }
+});
 
 /** A crate of two boxes, the lid twice as dense as the body. */
 function crate(): IArchetypeBuilderParts {
@@ -19,6 +88,78 @@ function draw(): AutoMovieArchetypeDrawSession<"width"> {
   session.derive("width", 1);
   return session;
 }
+
+const SIZE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
+const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const TOP: IAutoMovieAffordance<"top"> = {
+  id: "top",
+  kind: "surface",
+  extent: null,
+  frame: {
+    translation: { x: 0, y: 0.5, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: SIZE,
+  },
+};
+
+function builder(): AutoMovieArchetypeBuilder<"top", "width"> {
+  return new AutoMovieArchetypeBuilder({ name: "crate", material: "wood", draw: draw() });
+}
+
+test("extending a builder leaves the earlier model and its future poses intact", (): void => {
+  const assembly = builder().box("body", SIZE, ORIGIN);
+  const first = assembly.build(4);
+  const second = assembly
+    .box("lid", SIZE, { x: 0, y: 1, z: 0 }, { surface: "rubber" })
+    .affordance(TOP)
+    .build(8);
+  const retry = requireArchetypeFixture(first.articulate({}));
+  assert.deepEqual(retry.parts.map((part) => part.id), ["body"]);
+  assert.equal(retry.affordances.length, 0);
+  assert.equal(first.surface("lid"), null);
+  assert.deepEqual(second.parts.map((part) => part.id), ["body", "lid"]);
+  assert.equal(second.surface("lid"), "rubber");
+  assert.equal(second.affordances.length, 1);
+});
+
+test("a part and its contact can share a name, two contacts cannot", (): void => {
+  const assembly = builder().box("top", SIZE, ORIGIN).affordance(TOP);
+  const first = assembly.build(4);
+  assembly.affordance({ ...TOP });
+  assert.throws(() => assembly.build(4), /affordance.*top/);
+  assert.equal(first.affordances.length, 1);
+  assert.equal(requireArchetypeFixture(first.articulate({})).affordances.length, 1);
+});
+
+test("a published pose owns its placements and flat material colours", (): void => {
+  const base = builder().box("body", SIZE, ORIGIN).build(4);
+  const other = requireArchetypeFixture(base.articulate({}));
+  const initial = { ...other.materials[0]!.baseColor };
+  base.parts[0]!.transform!.translation.x = 2;
+  base.materials[0]!.baseColor.r = 1;
+  for (const pose of [other, requireArchetypeFixture(base.articulate({}))]) {
+    assert.equal(pose.parts[0]!.transform!.translation.x, 0);
+    assert.deepEqual(pose.materials[0]!.baseColor, initial);
+  }
+});
+
+test("absent prototype-named surfaces stay undeclared", (): void => {
+  const model = builder().box("body", SIZE, ORIGIN).build(4);
+  for (const id of ["toString", "constructor", "__proto__"])
+    assert.equal(model.surface(id), null);
+});
+
+test("prototype-named parts use their own shares, densities and surfaces", (): void => {
+  const model = builder()
+    .box("toString", SIZE, ORIGIN)
+    .box("constructor", SIZE, { x: 1, y: 0, z: 0 }, { density: 2 })
+    .box("__proto__", SIZE, { x: 2, y: 0, z: 0 }, { share: 3, surface: "rubber" })
+    .build(6);
+  assert.deepEqual(Object.keys(model.masses), ["toString", "constructor", "__proto__"]);
+  assert.deepEqual(Object.values(model.masses), [1, 2, 3]);
+  assert.equal(model.surface("__proto__"), "rubber");
+  assert.equal(model.surface("constructor"), null);
+});
 
 test("shares the stated mass among the parts by volume and density", (): void => {
   const model = buildArchetypeModel({ name: "crate", material: "wood", draw: draw() }, crate(), [], [], [], undefined, 12);

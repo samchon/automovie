@@ -18,6 +18,10 @@ export interface IAutoMovieClosestSegmentPoints {
   /** Point on the second segment `c→d`. */
   pointB: IAutoMovieVector3;
 
-  /** Euclidean distance between `pointA` and `pointB`; finite and non-negative. */
+  /**
+   * Euclidean distance between `pointA` and `pointB`; finite and non-negative.
+   *
+   * @minimum 0
+   */
   distance: number;
 }

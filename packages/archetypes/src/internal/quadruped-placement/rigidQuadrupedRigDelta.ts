@@ -3,7 +3,10 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 /**
  * Rigid maps cannot ignore scale or a non-unit rotation.
  */
-export function rigidQuadrupedRigDelta(frame: IAutoMovieTransform, id: string): void {
+export function rigidQuadrupedRigDelta(
+  frame: IAutoMovieTransform,
+  id: string,
+): void {
   const s: IAutoMovieTransform["scale"] = frame.scale;
   if (s.x !== 1 || s.y !== 1 || s.z !== 1)
     throw new RangeError(`Quadruped ${id} requires a unit-scale frame`);

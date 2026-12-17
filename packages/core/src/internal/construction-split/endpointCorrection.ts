@@ -44,6 +44,9 @@ export function endpointCorrection(
     u * u * AutoMovieCoreSolidVector.dot(normal, host.uu) +
     2 * u * v * AutoMovieCoreSolidVector.dot(normal, host.uv) +
     v * v * AutoMovieCoreSolidVector.dot(normal, host.vv);
-  const gain: number = (wanted - p * acceleration[0] - q * acceleration[1]) / square;
+  const gain: number = (wanted -
+    p * acceleration[0] -
+    q * acceleration[1]) /
+    square;
   return [p * gain, q * gain];
 }

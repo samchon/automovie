@@ -42,7 +42,12 @@ export function prepareGroundedBalance(
   const place: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
-  const value: IAutoMovieMotionHumanPrimitive["write"] = (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
+  const value: IAutoMovieMotionHumanPrimitive["write"] = (
+    posture,
+    t,
+    _before,
+    projection,
+  ): IAutoMovieMotionHumanPosture => {
     const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);

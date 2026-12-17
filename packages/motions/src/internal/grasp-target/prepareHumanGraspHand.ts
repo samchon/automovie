@@ -20,11 +20,9 @@ import type {
 
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
-import type { HumanHandAxis } from "../../internal/hand-kinematics/HumanHandAxis";
-import {
-  prepareHumanHandAlignment,
-} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareCatchSphereHandSupport } from "../prop-interception/prepareCatchSphereHandSupport";
+import { prepareHumanGraspRotation } from "./prepareHumanGraspRotation";
 
 /*
  * The wrist goal that lays a hand's grip socket on a grasp target: the grip
@@ -60,17 +58,39 @@ export function prepareHumanGraspHand(
 ) => IAutoMovieMotionHumanHand.IWrist {
   const { palm, align, phalanges }: IHumanGraspHandGeometry =
     humanGraspHandGeometry(body, side, form);
+  // A plane rests on the heel, but a ball can reach the hollow of the
+  // palm. The tangent depth in wrist space is invariant under every turn
+  // and tilt of this grip. Bind it once for each requested diameter.
+  const support = form === "flat"
+    ? prepareCatchSphereHandSupport(body, side)
+    : undefined;
+  const offsets = new Map<number, number>();
+  let heel: IAutoMovieVector3 | undefined;
+  function depth(width: number): number {
+    const radius: number = width / 2;
+    if (support === undefined || radius <= 0) return radius;
+    const cached: number | undefined = offsets.get(radius);
+    if (cached !== undefined) return cached;
+    const value: number = radius + (support(radius) ?? 0);
+    offsets.set(radius, value);
+    return value;
+  }
   return (
     target: IHumanGraspFrame,
     tilt: number = 0,
   ): IAutoMovieMotionHumanHand.IWrist => {
     // The alignment turned by the tilt about the approach.
-    const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.normalize(
-      AutoMovieCoreQuaternion.multiply(
-        AutoMovieCoreQuaternion.prepareAxisAngle(target.approach)(tilt),
-        align({ normal: target.approach, forward: target.axis }),
-      ),
-    );
+    const rotation: IAutoMovieQuaternion = align(target, tilt);
+    if (form === "relaxed" && target.palmFace) {
+      heel ??= humanHandPrepareOffset(body, side, "palm", "flat")().point;
+      return {
+        point: AutoMovieCoreVector3.subtract(
+          target.point,
+          AutoMovieCoreQuaternion.rotateVector(rotation, heel),
+        ),
+        rotation,
+      };
+    }
     // The grip socket already includes the offset from skin to axis. A palm
     // instead bears on the near surface. Both clear the straight phalanges.
     const wrist: IAutoMovieMotionHumanHand.IWrist = {
@@ -79,13 +99,18 @@ export function prepareHumanGraspHand(
           ? target.point
           : AutoMovieCoreVector3.subtract(
               target.point,
-              AutoMovieCoreVector3.scale(target.approach, target.width / 2),
+              AutoMovieCoreVector3.scale(target.approach, depth(target.width)),
             ),
         AutoMovieCoreQuaternion.rotateVector(rotation, palm),
       ),
       rotation,
     };
-    const back: number = humanGraspHandClearance(phalanges, target, wrist);
+    const back: number = humanGraspHandClearance(
+      phalanges,
+      target,
+      wrist,
+      form === "flat",
+    );
     return back === 0
       ? wrist
       : {
@@ -111,9 +136,7 @@ interface IHumanGraspHandGeometry {
   /**
    * The grip frame's alignment onto world directions.
    */
-  align: (
-    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
-  ) => IAutoMovieQuaternion;
+  align: ReturnType<typeof prepareHumanGraspRotation>;
 
   /**
    * The four fingers' phalanx capsules, straight as a closure starts them:
@@ -154,7 +177,7 @@ function humanGraspHandGeometry(
     : humanHandPrepareOffset(body, side, "palm", form)().point;
   return {
     palm,
-    align: prepareHumanHandAlignment(grip),
+    align: prepareHumanGraspRotation(grip),
     phalanges: humanGraspHandPhalanges(body, side),
   };
 }
@@ -243,10 +266,14 @@ function humanGraspHandClearance(
   phalanges: readonly IHumanGraspHandPhalanx[],
   target: IHumanGraspFrame,
   wrist: IAutoMovieMotionHumanHand.IWrist,
+  sphere: boolean,
 ): number {
   if (target.width <= 0) return 0;
   const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(target.axis);
   function across(v: IAutoMovieVector3): IAutoMovieVector3 {
+    // A sphere has a centre, not an infinite axis. Its capsule sweep
+    // retains the component along the grip's orientation reference.
+    if (sphere) return v;
     return AutoMovieCoreVector3.addScaled(
       v,
       axis,

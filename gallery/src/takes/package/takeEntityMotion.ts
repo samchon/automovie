@@ -6,6 +6,7 @@ import { PlaygroundConstraintRefusal } from "../../playground/package/Playground
 import { playgroundEntityGroupLaw } from "../../playground/package/playgroundEntityGroupLaw";
 import { playgroundEntityLaw } from "../../playground/package/playgroundEntityLaw";
 import { playgroundFracture } from "../../playground/package/playgroundFracture";
+import { playgroundTrousers } from "../../playground/package/playgroundTrousers";
 import { playgroundWaterLaw } from "../../playground/package/playgroundWaterLaw";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../../playground/structures/IPlaygroundTimeline";
@@ -13,16 +14,22 @@ import { SceneTrack } from "../../scenes/SceneTrack";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { ITake } from "../structures/ITake";
 
-/** Sample the entity plans on the same clock and track format as a human take. */
+/**
+ * Prepare the entity plans once and sample them, at each rate requested, on
+ * the same clock and track format as a human take.
+ *
+ * Only the first recording reports to `observe` and `enter`. A later recording
+ * reads the same plans and prepared water laws and repeats the preparation's
+ * findings.
+ */
 export function takeEntityMotion(
   composition: IPlaygroundComposition,
   motion: IPlaygroundComposition.IEntityMotion,
-  fps: number,
   rootId: string,
   preview: boolean,
   observe?: (prepared: number, sampled: number, packed: number) => void,
   enter?: (stage: "recording" | "assembly") => void,
-): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
+): (fps: number) => IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
   const started: number = observe === undefined ? 0 : performance.now();
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
@@ -39,11 +46,11 @@ export function takeEntityMotion(
       "Move the water law into entityMotion.water.",
     ));
   if (!(motion.end > 0 && motion.end < Infinity))
-    return { success: false, value: null, errors: [...errors, PlaygroundConstraintRefusal.finding(
+    return settled({ success: false, value: null, errors: [...errors, PlaygroundConstraintRefusal.finding(
       "composition", "entityMotion.end", motion.end,
       "An entity study needs a finite positive end.",
       "Set a finite positive study duration in seconds.",
-    )] };
+    )] });
   if (motion.laws.length === 0 && (motion.groups?.length ?? 0) === 0 &&
       (motion.water?.length ?? 0) === 0 && motion.cloth === undefined)
     errors.push(PlaygroundConstraintRefusal.finding(
@@ -116,8 +123,9 @@ export function takeEntityMotion(
     start: number,
     end: number,
     instants: playgroundEntityLaw.IPlan["instants"] = [],
+    into: IPlaygroundTimeline.ITrack[] = tracks,
   ): void {
-    tracks.push({
+    into.push({
       subject,
       spans: [{
         name,
@@ -177,8 +185,9 @@ export function takeEntityMotion(
         if (plan !== null) register(law.name, law.subjects[member]!, plan);
       });
   }
-  let cloth: NonNullable<ReturnType<typeof playgroundClothExchange>["value"]> | undefined;
-  if (motion.cloth !== undefined) {
+  let cloth: ((seconds: number) => IAutoMovieRenderSoftPropFrame) | undefined;
+  let garment: ITake.IGarment | undefined;
+  if (motion.cloth?.name === "AutoMovieMotionCloth.capsuleExchange") {
     const { subject, capsule, name, velocity } = motion.cloth;
     const textile = entityFor(subject, "entityMotion.cloth.subject");
     const tip = entityFor(capsule, "entityMotion.cloth.capsule");
@@ -189,10 +198,27 @@ export function takeEntityMotion(
       warnings.push(...(setup.warnings ?? []));
       if (!setup.success) errors.push(...setup.errors);
       if (setup.value !== null && withinStudy(name, capsule, setup.value.prop)) {
-        cloth = setup.value;
+        cloth = setup.value.at;
         displayed.add(subject);
-        register(name, capsule, cloth.prop);
-        addTrack(name, subject, cloth.prop.start, cloth.prop.end);
+        register(name, capsule, setup.value.prop);
+        addTrack(name, subject, setup.value.prop.start, setup.value.prop.end);
+      }
+    }
+  } else if (motion.cloth !== undefined) {
+    const { subject, name } = motion.cloth;
+    if (placed.has(subject))
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, "entityMotion.cloth.subject", subject,
+        "The sewn cut and a rigid prop share an identity.",
+        "Give the cut its own subject.",
+      ));
+    else {
+      const setup = PlaygroundConstraintRefusal.located(playgroundTrousers(motion.cloth, motion.end), subject);
+      warnings.push(...(setup.warnings ?? []));
+      if (!setup.success) errors.push(...setup.errors);
+      else {
+        garment = setup.value;
+        addTrack(name, subject, 0, motion.end);
       }
     }
   }
@@ -235,7 +261,7 @@ export function takeEntityMotion(
     } else errors.push(...water.errors);
   }
   if (errors.length > 0 && (!preview || objects.length === 0))
-    return { success: false, value: null, errors, warnings };
+    return settled({ success: false, value: null, errors, warnings });
 
   const readers: ((seconds: number) => SceneTrack.IPlacement[])[] = objects.map((object) => {
     const plan: playgroundEntityLaw.IPlan | undefined = plans.get(object.subject);
@@ -256,99 +282,131 @@ export function takeEntityMotion(
       ];
     };
   });
-  const count: number = AutoMovieRenderFrameGrid.last(motion.end, fps) + 1;
-  // Wakes follow the unquantized hull path. Several wakes can share a hull.
-  const paths: Map<number, IAutoMovieVector3[]> = new Map();
-  for (const { hull } of waterReaders)
-    if (hull !== undefined && !paths.has(hull)) paths.set(hull, []);
-  const times: number[] = [];
-  const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
   const props = objects.map(({ subject }) => subject);
-  const prepared: number = observe === undefined ? 0 : performance.now();
-  enter?.("recording");
-  const { orders, packed, packedMs, end } = SceneTrack.record(
-    count,
-    (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
-      if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
-      const groups = readers.map((read) => read(seconds));
-      for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
-      return groups;
-    },
-    { subjects: props, time },
-    [],
-    observe !== undefined,
-  );
-  if (!packed.success) errors.push(...packed.errors);
-  if (packed.value === null || (!preview && !packed.success))
-    return { success: false, value: null, errors, warnings };
-  if (!packed.success) {
-    if (times.length !== 0) times.length = packed.value.frames;
-    for (const path of paths.values()) path.length = packed.value.frames;
-  }
-  const water: ITake.IWater[] = [];
-  for (const { read, name, hull } of waterReaders) {
-    const sampled = read(
-      times,
-      hull === undefined ? undefined : paths.get(hull)!,
+  let recorded: number = 0;
+  return (fps: number): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> => {
+    const primary: boolean = recorded++ === 0;
+    const timed: boolean = primary && observe !== undefined;
+    const found: IAutoMovieError[] = [...errors];
+    const warned: IAutoMovieError[] = [...warnings];
+    const shown: IPlaygroundTimeline.ITrack[] = [...tracks];
+    const count: number = AutoMovieRenderFrameGrid.last(motion.end, fps) + 1;
+    // Wakes follow the unquantized hull path. Several wakes can share a hull.
+    const paths: Map<number, IAutoMovieVector3[]> = new Map();
+    for (const { hull } of waterReaders)
+      if (hull !== undefined && !paths.has(hull)) paths.set(hull, []);
+    const times: number[] = [];
+    const time = (frame: number): number => AutoMovieRenderFrameGrid.time(frame, motion.end, fps);
+    const prepared: number = timed ? performance.now() : 0;
+    if (primary) enter?.("recording");
+    // A garment-only take has no rigid samples or fluid clock to record.
+    const { orders, packed, packedMs, end }: SceneTrack.IRecording =
+      garment && readers.length === 0 && waterReaders.length === 0
+        ? {
+          orders: [], packedMs: 0, end: time(count - 1),
+          packed: { success: true, value: { frames: count, values: new Int16Array(0) } },
+        }
+        : SceneTrack.record(
+          count,
+          (_frame: number, seconds: number): SceneTrack.IPlacement[][] => {
+            if (waterReaders.length !== 0 || cloth !== undefined) times.push(seconds);
+            const groups = readers.map((read) => read(seconds));
+            for (const [hull, path] of paths) path.push(groups[hull]![0]!.position);
+            return groups;
+          },
+          { subjects: props, time },
+          [],
+          timed,
+        );
+    if (!packed.success) found.push(...packed.errors);
+    if (packed.value === null || (!preview && !packed.success))
+      return { success: false, value: null, errors: found, warnings: warned };
+    if (!packed.success) {
+      if (times.length !== 0) times.length = packed.value.frames;
+      for (const path of paths.values()) path.length = packed.value.frames;
+    }
+    const water: ITake.IWater[] = [];
+    for (const { read, name, hull } of waterReaders) {
+      const sampled = read(
+        times,
+        hull === undefined ? undefined : paths.get(hull)!,
+      );
+      warned.push(...(sampled.warnings ?? []));
+      if (sampled.success) addTrack(name, sampled.value.subject, 0, end, [], shown);
+      else found.push(...sampled.errors);
+      water.push(sampled.value);
+    }
+    if (found.length > 0 && !preview)
+      return { success: false, value: null, errors: found, warnings: warned };
+    let fabric: ITake.ICloth | undefined;
+    if (cloth !== undefined) {
+      const first: IAutoMovieRenderSoftPropFrame = cloth(times[0]!);
+      const { indices, uvs, physicalVertices } = first.surface.mesh;
+      fabric = {
+        subject: first.subject,
+        status: first.status,
+        topology: {
+          indices,
+          // Mirroring a panel can put -0 on its edge. The take header uses JSON's single zero.
+          uvs: uvs === null ? null : uvs.map((coordinate) => coordinate === 0 ? 0 : coordinate),
+          ...(physicalVertices === undefined ? {} : { physicalVertices }),
+        },
+        ...(first.finish === undefined ? {} : { finish: first.finish }),
+        frames: times.map((time, frame) => {
+          const { mesh, ...surface } = frame === 0 ? first.surface : cloth(time).surface;
+          return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };
+        }),
+      };
+    }
+    const sampled: number = timed ? performance.now() : 0;
+    if (primary) enter?.("assembly");
+    const displayedFractures = fractures.filter((fracture) =>
+      "partition" in fracture || ("impact" in fracture ? fracture.impact : fracture.from) <= end,
     );
-    warnings.push(...(sampled.warnings ?? []));
-    if (sampled.success) addTrack(name, sampled.value.subject, 0, end);
-    else errors.push(...sampled.errors);
-    water.push(sampled.value);
-  }
-  if (errors.length > 0 && !preview)
-    return { success: false, value: null, errors, warnings };
-  let fabric: ITake.ICloth | undefined;
-  if (cloth !== undefined) {
-    const first: IAutoMovieRenderSoftPropFrame = cloth.at(times[0]!);
-    const { indices, uvs } = first.surface.mesh;
-    fabric = {
-      subject: first.subject,
-      status: first.status,
-      topology: { indices, uvs },
-      frames: times.map((time, frame) => {
-        const { mesh, ...surface } = frame === 0 ? first.surface : cloth.at(time).surface;
-        return { ...surface, mesh: { positions: mesh.positions, normals: mesh.normals } };
-      }),
-    };
-  }
-  const sampled: number = observe === undefined ? 0 : performance.now();
-  enter?.("assembly");
-  const displayedFractures = fractures.filter((fracture) =>
-    "partition" in fracture || ("impact" in fracture ? fracture.impact : fracture.from) <= end,
-  );
-  const displayedTracks = packed.success ? tracks : tracks.flatMap((track) => {
-    const spans = track.spans.filter(({ from }) => from <= end).map((span) => ({
-      ...span,
-      to: Math.min(span.to, end),
-      events: span.events.filter(({ seconds }) => seconds <= end),
-    }));
-    return spans.length === 0 ? [] : [{ ...track, spans }];
-  });
-  const take: ITake = {
-    duration: end,
-    track: {
-      fps,
-      frames: packed.value.frames,
+    const displayedTracks = packed.success ? shown : shown.flatMap((track) => {
+      const spans = track.spans.filter(({ from }) => from <= end).map((span) => ({
+        ...span,
+        to: Math.min(span.to, end),
+        events: span.events.filter(({ seconds }) => seconds <= end),
+      }));
+      return spans.length === 0 ? [] : [{ ...track, spans }];
+    });
+    const take: ITake = {
       duration: end,
-      orders,
-      values: packed.value.values,
-    },
-    reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
-    figures: [],
-    props,
-    ...(water.length === 0 ? {} : { water }),
-    ...(fabric === undefined ? {} : { cloth: fabric }),
-    ...(displayedFractures.length === 0 ? {} : { fractures: displayedFractures }),
-    timeline: { duration: end, tracks: displayedTracks },
-    ...(warnings.length === 0 ? {} : { warnings }),
+      track: {
+        fps,
+        frames: packed.value.frames,
+        duration: end,
+        orders,
+        values: packed.value.values,
+      },
+      reflection: [...AutoMovieHumanCanonicalBody.REFLECTION],
+      figures: [],
+      props,
+      ...(water.length === 0 ? {} : { water }),
+      ...(fabric === undefined ? {} : { cloth: fabric }),
+      ...(garment === undefined ? {} : { garment }),
+      ...(displayedFractures.length === 0 ? {} : { fractures: displayedFractures }),
+      timeline: { duration: end, tracks: displayedTracks },
+      ...(warned.length === 0 ? {} : { warnings: warned }),
+    };
+    if (timed) observe!(prepared - started, sampled - prepared - packedMs, performance.now() - sampled + packedMs);
+    return found.length === 0
+      ? { success: true, value: take, warnings: warned }
+      : { success: false, value: take, errors: found, warnings: warned };
   };
-  observe?.(prepared - started, sampled - prepared - packedMs, performance.now() - sampled + packedMs);
-  return errors.length === 0
-    ? { success: true, value: take, warnings }
-    : { success: false, value: take, errors, warnings };
 }
 
+/** Repeat a preparation's refusal for every rate requested. */
+function settled(
+  result: IAutoMovieResult.IFailure<null, IAutoMovieError>,
+): (fps: number) => IAutoMovieResult<ITake, IAutoMovieError, ITake | null> {
+  return (): IAutoMovieResult<ITake, IAutoMovieError, ITake | null> => ({
+    ...result,
+    errors: [...result.errors],
+    ...(result.warnings === undefined ? {} : { warnings: [...result.warnings] }),
+  });
+}
 /** A placed object paired with the model its producer admitted. */
 interface IPlacedEntity {
   object: IPlaygroundComposition.IObject;

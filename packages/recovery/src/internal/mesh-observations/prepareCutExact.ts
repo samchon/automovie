@@ -43,7 +43,9 @@ export function prepareCutExact(
         "Positions and valid canonical source addresses are required",
       );
   for (const triangle of skin.triangles)
-    if (triangle.some((i: number): boolean => i < 0 || i >= skin.vertices.length))
+    if (
+      triangle.some((i: number): boolean => i < 0 || i >= skin.vertices.length)
+    )
       throw new Error(
         "Section face addresses do not align with source positions",
       );

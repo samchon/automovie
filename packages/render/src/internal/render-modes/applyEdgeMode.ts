@@ -1,16 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
 import type { IEdgeShell } from "./IEdgeShell";
 import type { RenderModeMesh } from "./RenderModeMesh";
@@ -18,6 +9,7 @@ import { followEdgeShell } from "./followEdgeShell";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
 import { makeEdgeShellMaterial } from "./makeEdgeShellMaterial";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
+import { prepareGuideSlots } from "./prepareGuideSlots";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
@@ -54,12 +46,12 @@ export function applyEdgeMode(
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
-  scene.background = new THREE.Color(0x000000);
-  // Share one shell material per (skinning mode, cycle) pair.
-  const shellMaterials: Map<
-    string,
-    Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
-  > = new Map();
+  const created: THREE.Material[] = [];
+  const materialOf: ReturnType<typeof prepareGuideSlots<number>> = prepareGuideSlots(
+    created,
+    makeEdgeShellMaterial,
+    true,
+  );
   const fill: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
     scene,
     "outline",
@@ -71,38 +63,32 @@ export function applyEdgeMode(
   // own parent, grouped by name for a recognizable scene. The local transform
   // and the other values the clone copied are refreshed by `update` below.
   const shells: IEdgeShell[] = [];
-  for (const mesh of collectSceneMeshes(scene)) {
-    const cycle: IAutoMovieRenderFormationCycle | null =
-      readBoundFormationCycle(mesh);
-    const dual: boolean = readDualQuaternionSkinning(mesh);
-    const eight: boolean = readEightSlotSkinning(mesh);
-    const sparse: boolean = readSparseMorphMesh(mesh);
-    const modeKey: string = `${dual}:${eight}:${sparse}`;
-    let cache:
-      | Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>
-      | undefined = shellMaterials.get(modeKey);
-    if (cache === undefined) {
-      cache = new Map();
-      shellMaterials.set(modeKey, cache);
+  function restore(): void {
+    restoreRenderModeState([
+      ...shells.map(({ shell }: IEdgeShell): (() => void) => (): void => {
+        shell.removeFromParent();
+      }),
+      ...created.map((material: THREE.Material): (() => void) => (): void => {
+        material.dispose();
+      }),
+      fill.restore,
+      (): void => {
+        scene.background = background;
+      },
+    ]);
+  }
+  try {
+    scene.background = new THREE.Color(0x000000);
+    for (const mesh of collectSceneMeshes(scene)) {
+      const shell: RenderModeMesh = mesh.clone(false);
+      shell.name = EDGE_SHELL_NAME;
+      shell.material = materialOf(mesh, edgeWidth);
+      shells.push({ mesh, shell });
+      mesh.parent!.add(shell);
     }
-    let shellMaterial: THREE.ShaderMaterial | undefined = cache.get(cycle);
-    if (shellMaterial === undefined) {
-      shellMaterial = makeEdgeShellMaterial(edgeWidth);
-      if (cycle !== null)
-        applyFormationCycleMaterial(
-          shellMaterial,
-          cycle,
-        );
-      if (eight) applyEightSlotSkinning(shellMaterial, dual);
-      else if (dual) applyDualQuaternionSkinning(shellMaterial);
-      if (sparse) applySparseMorphMaterial(shellMaterial);
-      cache.set(cycle, shellMaterial);
-    }
-    const shell: RenderModeMesh = mesh.clone(false);
-    shell.name = EDGE_SHELL_NAME;
-    shell.material = shellMaterial;
-    mesh.parent!.add(shell);
-    shells.push({ mesh, shell });
+  } catch (error) {
+    guardRenderModeRetirement(scene, { run: restore, primary: { error } });
+    throw error;
   }
   return {
     mode: "outline",
@@ -110,34 +96,8 @@ export function applyEdgeMode(
     update: (): void => {
       for (const { mesh, shell } of shells) followEdgeShell(mesh, shell);
     },
-    restore: restoreSceneRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
-        run: (): void => {
-          restoreRenderModeState([
-            ...shells.map(
-              ({ shell }: IEdgeShell): (() => void) =>
-                (): void => {
-                  shell.parent!.remove(shell);
-                },
-            ),
-            ...Array.from(
-              shellMaterials.values(),
-              (byCycle: Map<IAutoMovieRenderFormationCycle | null, THREE.ShaderMaterial>): (() => void)[] =>
-                Array.from(
-                  byCycle.values(),
-                  (material: THREE.ShaderMaterial): (() => void) =>
-                    (): void => {
-                      material.dispose();
-                    },
-                ),
-            ).flat(),
-            fill.restore,
-            (): void => {
-              scene.background = background;
-            },
-          ]);
-        },
-      });
-    }),
+    restore: restoreSceneRenderModeOnce((): void =>
+      guardRenderModeRetirement(scene, { run: restore }),
+    ),
   };
 }

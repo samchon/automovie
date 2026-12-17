@@ -35,7 +35,8 @@ export function prepareHumanBendEnclosureOuter(
     if (reach < HUMAN_BEND_ENCLOSURE_FLOOR) return null;
     const angle: number = Math.atan2(vy, vx) * AutoMovieCoreSwingTwistBasis.DEG;
     const spread: number =
-      Math.min(Math.PI, (width * slope) / reach) * AutoMovieCoreSwingTwistBasis.DEG + HUMAN_BEND_ENCLOSURE_SLACK;
+      Math.min(Math.PI, (width * slope) / reach) * AutoMovieCoreSwingTwistBasis.DEG +
+        HUMAN_BEND_ENCLOSURE_SLACK;
     const ends: IHumanBendEnclosureInterval = [
       turn * (angle - spread),
       turn * (angle + spread),

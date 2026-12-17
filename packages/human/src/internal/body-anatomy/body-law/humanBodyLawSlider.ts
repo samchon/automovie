@@ -25,10 +25,10 @@ export function humanBodyLawSlider(
   params: IAutoMovieHumanParameters,
   name: "fat" | "muscularity" | "masculineFeminine",
 ): number {
+  if (name === "muscularity") return 0;
   const measures: IAutoMovieHumanBodyMeasures =
     humanBodyAnatomyResolve(params);
   if (name === "masculineFeminine")
     return humanBodyAnatomySexCoordinate(measures);
-  if (name === "fat") return humanBodyAnatomyAdiposity(measures);
-  return 0;
+  return humanBodyAnatomyAdiposity(measures);
 }

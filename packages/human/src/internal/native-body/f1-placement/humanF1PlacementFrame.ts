@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { resolveHumanPlacementFrame } from "../placement/resolveHumanPlacementFrame";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
 

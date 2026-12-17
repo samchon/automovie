@@ -1,8 +1,7 @@
-import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
-
 import { parseArgs } from "node:util";
 
 import { CHECK_OPTIONS } from "./CHECK_OPTIONS";
+import type { IReadCheckOptionsResult } from "./IReadCheckOptionsResult";
 
 /**
  * Admit the CLI's production check module, subjects, selected checks and one

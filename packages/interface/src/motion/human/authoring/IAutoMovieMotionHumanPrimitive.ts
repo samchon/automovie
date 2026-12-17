@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
-import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
-import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
+import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionHumanActionPlan } from "../action/IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanArmCarry } from "../body/IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanArmTrajectory } from "../body/IAutoMovieMotionHumanArmTrajectory";
 import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
+import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionHumanEvaluation } from "../performance/IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrimitiveSampledReads } from "./IAutoMovieMotionHumanPrimitiveSampledReads";
-import type { IAutoMovieMotionWeaponPath } from "../../trajectory/IAutoMovieMotionWeaponPath";
 
 /**
  * A posture writer for the channels it claims over an action window.
@@ -116,7 +116,9 @@ export interface IAutoMovieMotionHumanPrimitive {
    *   given it.
    * @returns The primitive with its planned writer.
    */
-  prepare?(before: IAutoMovieMotionHumanPrimitive.Reader): IAutoMovieMotionHumanPrimitive;
+  prepare?(
+    before: IAutoMovieMotionHumanPrimitive.Reader,
+  ): IAutoMovieMotionHumanPrimitive;
 
   /**
    * Solve what the primitive reads of other performers over its span once the
@@ -178,7 +180,9 @@ export namespace IAutoMovieMotionHumanPrimitive {
       >;
 
       /** Bind this member's played trajectory into its primitive. */
-      bind(played: IAutoMovieMotionHumanArmTrajectory.Played): IAutoMovieMotionHumanPrimitive;
+      bind(
+        played: IAutoMovieMotionHumanArmTrajectory.Played,
+      ): IAutoMovieMotionHumanPrimitive;
     };
   }
 

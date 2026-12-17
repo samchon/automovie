@@ -1,6 +1,6 @@
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerCmps";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { planarPolygonCentroid } from "../planar-polygon/planarPolygonCentroid";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
@@ -11,7 +11,9 @@ import { interpolatePhysicalIcpPlannerTools } from "./interpolatePhysicalIcpPlan
 export function preparePhysicalIcpPlannerCmpsBetween(
   first: AutoMovieCorePhysicalIcpPlannerCmps.IFoot,
   parameters: AutoMovieCorePhysicalIcpPlannerCmps.IParameters,
-): (second: AutoMovieCorePhysicalIcpPlannerCmps.IFoot) => AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+): (
+  second: AutoMovieCorePhysicalIcpPlannerCmps.IFoot,
+) => AutoMovieCorePhysicalIcpPlannerTools.IFloor {
   const a: AutoMovieCorePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(
     first,
   );
@@ -27,7 +29,9 @@ export function preparePhysicalIcpPlannerCmpsBetween(
   const early: boolean = chicken <= 0.5;
   const toMiddle: number = chicken * 2.0;
   const toSecond: number = (chicken - 0.5) * 2.0;
-  return (second: AutoMovieCorePhysicalIcpPlannerCmps.IFoot): AutoMovieCorePhysicalIcpPlannerTools.IFloor => {
+  return (
+    second: AutoMovieCorePhysicalIcpPlannerCmps.IFoot,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IFloor => {
     const b: AutoMovieCorePhysicalIcpPlannerTools.IFloor = centroidPhysicalIcpPlannerCmps(
       second,
     );
@@ -41,7 +45,9 @@ export function preparePhysicalIcpPlannerCmpsBetween(
     const joint: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = planarPolygonHull([
       ...first.polygon,
       ...second.polygon.map(
-        (p: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
+        (
+          p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+        ): AutoMovieCorePhysicalPlanarPolygon.IPoint =>
           local(fromSecond(p)),
       ),
     ]);

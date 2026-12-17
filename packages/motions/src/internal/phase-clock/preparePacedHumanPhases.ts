@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 
 /**
  * Pace the moving phases once per placement attempt. The driver already
@@ -23,7 +24,7 @@ export function preparePacedHumanPhases<P extends object, Motion, Fallback>(
   ): IAutoMovieResult<Motion, IAutoMovieMotionError, Fallback> {
     const tempo: number = entered.tempo ?? 1;
     return prepare(
-      { ...entered, params: context.params },
+      preserveHumanSettlement(entered, { ...entered, params: context.params }),
       (seconds: number): number => seconds * tempo,
     );
   }

@@ -29,7 +29,11 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
 import type { ISwept } from "../human-arm-trajectory-sweep/ISwept";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
+import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
 import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
 import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
 import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
@@ -138,6 +142,55 @@ async function prepareReadPressed(): Promise<(pressed?: readonly AutoMovieHumano
 }
 
 describe("prepareHumanArmTrajectoryEvaluate", () => {
+  test("a one-arm correction keeps the other body checks and rechecks the crossing", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const setups: IAutoMovieMotionHumanArmGeometry.ISetup[] = [fixture.setup(body, "right"), fixture.setup(body, "left")];
+    const frames: IAutoMovieMotionHumanArmGeometry.IFrame[][] = setups.map((setup: IAutoMovieMotionHumanArmGeometry.ISetup): IAutoMovieMotionHumanArmGeometry.IFrame[] => {
+      const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+      return [frame, frame, frame];
+    });
+    const context: IHumanArmTrajectoryModelContext = fixture.context(setups, frames, [0, 1, 2], true);
+    context.open = false;
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> = prepareHumanArmTrajectoryEvaluate(context);
+    const start: number[][][] = setups.map((setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[][] => [fixture.rest(setup), fixture.rest(setup), fixture.rest(setup)]);
+    const reading: IHumanArmTrajectoryModelEvaluation = evaluate(start);
+    assert.ok(reading.crossing[1]!.length > 0);
+    for (const fixedArm of [0, 1]) {
+      const moved: number = 1 - fixedArm;
+      const pose: number[][][] = structuredClone(start);
+      pose[moved]![1]![3] = 90;
+      const fresh: IHumanArmTrajectoryModelEvaluation = evaluate(pose);
+      const trial: IHumanArmTrajectoryModelEvaluation = evaluate(pose, { reading, laid: [false, true, false], fixedArm });
+      assert.deepEqual(trial, fresh);
+      assert.equal(trial.placed[fixedArm]![1], reading.placed[fixedArm]![1]);
+      assert.equal(trial.pairs[fixedArm]![1]!.deepest, reading.pairs[fixedArm]![1]!.deepest);
+      assert.equal(trial.pairs[fixedArm]![1]!.embedded, reading.pairs[fixedArm]![1]!.embedded);
+      assert.equal(trial.crossing[1]!.length, 0);
+    }
+  });
+
+  test("a still solve reuses its evaluated start only until joint projection changes it", async (): Promise<void> => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = fixture.frame(setup, 0, [0], 1 / 32);
+    const context: IHumanArmTrajectoryModelContext = fixture.context([setup], [[frame, frame, frame]], [0, 1, 2], true);
+    context.open = false;
+    context.bounds[0]![3] = [0, 90];
+    const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> = prepareHumanArmTrajectoryEvaluate(context);
+    const starts: number[] = [];
+    const solve: ReturnType<typeof prepareOptimise> = prepareOptimise(context, undefined, undefined, false, (...args: Parameters<typeof evaluate>): IHumanArmTrajectoryModelEvaluation => {
+      starts.push(args[0][0]![1]![3]!);
+      return evaluate(...args);
+    });
+    for (const elbow of [20, 110]) {
+      const x: number[][][] = [[fixture.zero(), fixture.zero(), fixture.zero()]];
+      x[0]![1]![3] = elbow;
+      const initial: IHumanArmTrajectoryModelEvaluation = evaluate(x);
+      const result: ReturnType<typeof solve> = solve(x, undefined, undefined, initial);
+      assert.deepEqual(result, prepareOptimise(context)(x));
+      assert.deepEqual(starts, elbow === 20 ? [] : [90]);
+    }
+  });
+
   test("convex rows use the evaluated skin witness and both held points", async () => {
     const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
     const frame = fixture.frame(setup, 0, [0], 1 / 32);
@@ -204,6 +257,37 @@ describe("prepareHumanArmTrajectoryEvaluate", () => {
  *    endpoint chord, but the material encounter between them clears.
  */
 describe("prepareHumanArmTrajectoryEvaluate model", () => {
+  test("reads an obstacle appearing only at the fixed return, even after a masked interval", async () => {
+    const setup = fixture.setup(await humanFixtureBody("m-average"), "right");
+    const opening = fixture.frame(setup, 0, [0], 1 / 128);
+    const centre = fixture.point(0);
+    const radius = 1 / 16;
+    const closing: IAutoMovieMotionHumanArmGeometry.IFrame = {
+      ...opening,
+      shapes: [{
+        bone: "fixture:return",
+        part: setup.body.tangle.parts.length,
+        shape: fixture.sphere(radius),
+        pose: { position: centre, rotation: AutoMovieCoreQuaternion.identity() },
+        centre,
+        radius,
+      }],
+    };
+    const times = [0, 1, 2];
+    const rows = [times.map(() => fixture.rest(setup))];
+    for (const contact of [undefined, [true, false, true]]) {
+      const c = { ...fixture.context([setup], [[opening, opening, closing]], times, false), open: false };
+      const evaluate = prepareHumanArmTrajectoryEvaluate(c, contact);
+      const full = evaluate(rows);
+      assert.equal(full.placement.at, 2);
+      assert.match(full.placement.what, /fixture:return/);
+      assert.ok(full.placement.value >= radius * 1000);
+      const incremental = evaluate(rows, { reading: full, laid: [false, true, false] });
+      assert.deepEqual(incremental.placement, full.placement);
+      assert.equal(incremental.pairs[0]![2]!.deepest, full.pairs[0]![2]!.deepest);
+    }
+  });
+
   test("keeps separate witnesses for two fixed obstacles and an approaching one", async (): Promise<void> => {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
       fixture.setup(await humanFixtureBody("m-average"), "right");
@@ -515,6 +599,22 @@ describe("prepareHumanArmTrajectoryEvaluate model", () => {
     assert.deepStrictEqual([before.swept[0]![1]!.length, fresh.swept[0]![1]!.length], [2, 1], "a remote turn clears only the native material encounter");
     assert.deepStrictEqual(kept.swept[0]![1]!.length, fresh.swept[0]![1]!.length, "retaining the first interior edge still recomputes its material");
     assert.deepStrictEqual(witnessTipReads, 0, "material witnesses leave the unrelated axis tip unread");
+
+    // Admission uses the actual path, whose equal rows pin both derivatives.
+    // The late turn cannot lift the corner off either moving sphere on this
+    // path even though it clears both on the free spline above.
+    const path = [turningWrist];
+    const rates = prepareBoundedHumanArmKnotRates(context)(path);
+    const samples = prepareReadHumanArmKnots(times, [1.5, 2.5])(path, rates);
+    assert.deepEqual(samples[0]!.map((row) => row[6]), [0, 0]);
+    const played = prepareReadHumanArmTrajectoryAdmission(context, times, evaluate)(path, rates);
+    assert.deepEqual(played.evaluation.swept[0]!.slice(1, 3).map((rows) => rows.length),
+      [2, 2], "both material contacts persist on the projected wrist");
+    const direct = prepareHumanArmTrajectoryEvaluate(context, undefined, undefined, "bounded");
+    const admitted = direct(path, { reading: before, laid });
+    assert.deepEqual(admitted.materialRates, rates);
+    assert.deepEqual(admitted.swept, played.evaluation.swept);
+    assert.equal(witnessSeconds.length, 10, "each admission reads each material witness once");
   }
 });
 

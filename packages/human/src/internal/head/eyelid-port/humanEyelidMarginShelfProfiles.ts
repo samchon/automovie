@@ -35,14 +35,18 @@ export function humanEyelidMarginShelfProfiles(
   shelf: IHumanEyelidMarginShelfParams,
   lateralClockRad: number,
   medialClockRad: number,
-  scale: number,
   tarsal: readonly [number, number][],
 ): IAutoMovieConstructionBandProfile[] {
-  if (shelf.upperMarginThicknessMm < 0 || shelf.lowerMarginThicknessMm < 0)
+  if (
+    !Number.isFinite(shelf.upperMarginThicknessMm) ||
+    !Number.isFinite(shelf.lowerMarginThicknessMm) ||
+    shelf.upperMarginThicknessMm < 0 ||
+    shelf.lowerMarginThicknessMm < 0
+  )
     throw new Error("eyelid margin shelf thickness must be non-negative");
-  if (shelf.shelfSquareness < 0 || shelf.shelfSquareness > 0.25)
+  if (!(shelf.shelfSquareness >= 0 && shelf.shelfSquareness <= 0.25))
     throw new Error("eyelid margin shelfSquareness must lie in [0, 0.25]");
-  if (!(shelf.canthalFadeRad > 0))
+  if (!(shelf.canthalFadeRad > 0 && Number.isFinite(shelf.canthalFadeRad)))
     throw new Error("eyelid margin canthalFadeRad must be positive");
   if (shelf.shelfSquareness === 0) return [];
 
@@ -68,7 +72,7 @@ export function humanEyelidMarginShelfProfiles(
     const innerEnd: number = startAngle + spanAngle - fade;
     if (!(innerEnd >= innerStart && fade > 0)) return;
     const depthMetres: number =
-      (marginThicknessMm * scale * shelf.shelfSquareness) / 1000;
+      (marginThicknessMm * shelf.shelfSquareness) / 1000;
     profiles.push({
       knots: [
         [0.28, depthMetres],

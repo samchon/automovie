@@ -3,25 +3,23 @@ import type {
   IAutoMovieDrawCall,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionPick,
-  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/inspection/IAutoMovieRenderInspectionHandle";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/lighting/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import { resolveInspectionCameraView } from "../camera-inspection/resolveInspectionCameraView";
 import { appendInspectionMarkFindings } from "../diagnostic-overlays/appendInspectionMarkFindings";
 import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWithInspectionDiagnostics";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
-import { pickRenderInspection } from "../inspection-identity/pickRenderInspection";
 import type { IDrawFilm } from "./IDrawFilm";
+import type { IFramePicks } from "./IFramePicks";
 import type { ILoaded } from "./ILoaded";
 import type { IReadDrawResultParts } from "./IReadDrawResultParts";
 import type { ISubmittedDrawCall } from "./ISubmittedDrawCall";
@@ -34,6 +32,7 @@ import { isPlainBeautyRequest } from "./isPlainBeautyRequest";
 import { prepareDrawFilm } from "./prepareDrawFilm";
 import { readDrawPlacementMouths } from "./readDrawPlacementMouths";
 import { readDrawResultParts } from "./readDrawResultParts";
+import { readFramePicks } from "./readFramePicks";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
@@ -132,7 +131,7 @@ export async function submitDrawCall(
 
   // 4. Place and inspect the drawn second.
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-  let picks: IAutoMovieInspectionPick[] | undefined;
+  let frame: IFramePicks | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -156,13 +155,13 @@ export async function submitDrawCall(
       scene.beforeDraw?.(renderer, call.seconds);
       if (call.request.pick.length !== 0) {
         const camera: THREE.Camera = resolveAt(call.seconds).camera;
-        picks = call.request.pick.map(
-          (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
-            pickRenderInspection({
-              scene: scene.scene,
-              camera,
-              point,
-            }),
+        frame = readFramePicks(
+          scene.scene,
+          camera,
+          call.request.pick,
+          delivery || call.omitInspectionDiagnostics === true || diagnostics?.model !== undefined
+            ? undefined
+            : (diagnostics?.scope ?? placement.name),
         );
       }
     },
@@ -222,7 +221,8 @@ export async function submitDrawCall(
     resolved,
     shade,
     diagnostics,
-    picks,
+    picks: frame?.picks,
+    ...(frame?.instanceInspection === undefined ? {} : { instanceInspection: frame.instanceInspection }),
     motionTrails,
     mouths: readDrawPlacementMouths(placement),
     ...(loaded.readBuffer === undefined

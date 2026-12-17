@@ -2,10 +2,10 @@ import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import type { IHumanCapsuleBindJoint } from "./IHumanCapsuleBindJoint";
 
 /**

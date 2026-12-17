@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionTargetPoint } from "../../../target/IAutoMovieMotionTargetPoint";
 import type { IAutoMovieMotionTargetProp } from "../../../entity/prop/IAutoMovieMotionTargetProp";
+import type { IAutoMovieMotionTargetPoint } from "../../../target/IAutoMovieMotionTargetPoint";
 
 /**
  * The authored marks for one staged exchange between two animated performers.

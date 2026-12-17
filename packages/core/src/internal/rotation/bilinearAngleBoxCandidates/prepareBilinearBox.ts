@@ -394,7 +394,8 @@ export function prepareBilinearBox(
         Math.min(high, (sign * (anchorX - intercept) + anchorY) / 2),
       );
       const px: number = sign * py + intercept;
-      ok = appendBilinearPair(points, liftX(anchorX, px), liftY(anchorY, py)) && ok;
+      ok =
+        appendBilinearPair(points, liftX(anchorX, px), liftY(anchorY, py)) && ok;
     }
     return ok;
   }

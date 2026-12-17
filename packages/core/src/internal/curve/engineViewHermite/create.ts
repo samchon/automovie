@@ -22,7 +22,7 @@ export function create(
   const span: number = xs[n - 1]! - xs[0]!;
   const first: number[] = [];
   const second: number[] = [];
-  if (span <= 0)
+  if (n < 2 || !Number.isFinite(span) || span <= 0)
     return refuseGeometry("surface", "normalized source jets need a positive whole parameter span");
   if (
     range !== undefined &&

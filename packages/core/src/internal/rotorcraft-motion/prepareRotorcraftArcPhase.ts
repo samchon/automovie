@@ -1,6 +1,6 @@
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import type { IRotorcraftArcPhaseSpan } from "./IRotorcraftArcPhaseSpan";
 import { ROTORCRAFT_PHASE_MAX_DEPTH } from "./ROTORCRAFT_PHASE_MAX_DEPTH";
@@ -46,7 +46,12 @@ export function prepareRotorcraftArcPhase(
     const mid: number = from + half;
     const leftTime: number = from + half / 2;
     const rightTime: number = mid + half / 2;
-    if (!(from < leftTime && leftTime < mid && mid < rightTime && rightTime < to))
+    if (
+      !(from < leftTime &&
+      leftTime < mid &&
+      mid < rightTime &&
+      rightTime < to)
+    )
       return false;
     const leftMid: readonly number[] = speed(leftTime);
     const rightMid: readonly number[] = speed(rightTime);

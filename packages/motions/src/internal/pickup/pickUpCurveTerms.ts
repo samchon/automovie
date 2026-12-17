@@ -15,12 +15,29 @@ export function pickUpCurveTerms(
 ): number[] {
   const start: number = curve.times[segment]!;
   const first: number = (segment * curve.width + axis) * (curve.degree + 1);
-  const row: number[] = curve.coefficients.slice(first, first + curve.degree + 1);
+  const row: number[] = curve.coefficients.slice(
+    first,
+    first + curve.degree + 1,
+  );
   if (curve.stops !== undefined) {
     const from: number = curve.stops[segment]!;
     const span: number = curve.times[segment + 1]! - start;
-    const cubic: number = (curve.stops[segment + 1]! - from) / span / span / span;
-    row.splice(0, row.length, from, 0, 0, 10 * cubic, -15 * cubic / span, 6 * cubic / span / span);
+    const cubic: number = (curve.stops[segment +
+      1]! -
+      from) /
+      span /
+      span /
+      span;
+    row.splice(
+      0,
+      row.length,
+      from,
+      0,
+      0,
+      10 * cubic,
+      -15 * cubic / span,
+      6 * cubic / span / span,
+    );
   }
   const shift: number = origin - start;
   if (shift !== 0)

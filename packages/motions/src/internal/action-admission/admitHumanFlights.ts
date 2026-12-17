@@ -15,7 +15,9 @@ export function admitHumanFlights(
   let conflicting: number | undefined;
   for (const [i, part] of parts.entries()) {
     flights += part.flights;
-    if (flights > 1 || (flights === 1 && base.flights > 0)) conflicting ??= i + 1;
+    if (flights > 1 || (flights === 1 &&
+      base.flights > 0))
+      conflicting ??= i + 1;
   }
   if (conflicting !== undefined)
     return { part: conflicting, finding: toHumanMotionError({

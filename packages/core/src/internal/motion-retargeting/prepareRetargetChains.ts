@@ -9,10 +9,12 @@ import { AutoMovieCoreVector3 as V } from "../../math/algebra/AutoMovieCoreVecto
 import { AutoMovieCoreMotionChain } from "../../motion/evaluation/AutoMovieCoreMotionChain";
 import type { IAutoMovieCoreMotionRetargetChains as Chains } from "../../motion/retarget/IAutoMovieCoreMotionRetargetChains";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
+import { DEFAULT_CONTACT_TOLERANCE } from "./DEFAULT_CONTACT_TOLERANCE";
 import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
 import type { IRetargetChainSample as Sample } from "./IRetargetChainSample";
 import { refusal } from "./refusal";
 import { topology } from "./topology";
+import { withinPlantSpeed } from "./withinPlantSpeed";
 import { worlds } from "./worlds";
 
 export function prepareRetargetChains(
@@ -40,7 +42,7 @@ export function prepareRetargetChains(
     props.duration <= 0 ||
     rate <= 0 ||
     // The sample count can overflow.
-    props.duration * rate === Infinity
+    !Number.isFinite(props.duration * rate)
   )
     return refusal(
       "operations",
@@ -89,6 +91,35 @@ export function prepareRetargetChains(
         "Give unique chain names and contiguous root-to-tip bones.",
       );
   }
+  for (const [index, op] of props.operations.entries()) {
+    const axis: string = `operations[${index}]`;
+    if (op.type === "plant") {
+      if (!(Number.isFinite(op.speed) && op.speed >= 0))
+        return refusal("operations", axis + ".speed", "Give a finite nonnegative speed.");
+      if (op.ground !== undefined && !Number.isFinite(op.ground))
+        return refusal("operations", axis + ".ground", "Give a finite target ground height.");
+      if (op.sourceGround !== undefined && !Number.isFinite(op.sourceGround))
+        return refusal("operations", axis + ".sourceGround", "Give a finite source ground height.");
+      if (
+        op.tolerance !== undefined &&
+        !(Number.isFinite(op.tolerance) &&
+        op.tolerance >= 0)
+      )
+        return refusal("operations", axis + ".tolerance", "Give a finite nonnegative height tolerance.");
+    }
+    if (op.type === "pelvis" && op.floor !== undefined) {
+      const { sourceHeight, targetHeight, falloffHeight } = op.floor;
+      if (!(sourceHeight > 0 && targetHeight > 0 &&
+          Number.isFinite(sourceHeight) && Number.isFinite(targetHeight) &&
+          (falloffHeight === undefined ||
+            (Number.isFinite(falloffHeight) &&
+            falloffHeight > 0))))
+        return refusal("operations", axis + ".floor", "Give positive finite standing and falloff heights.");
+      if (!props.source.some((bone: Chains.IBone): boolean => bone.id === op.source && bone.parent === null) ||
+          !props.target.some((bone: Chains.IBone): boolean => bone.id === op.target && bone.parent === null))
+        return refusal("bones", axis, "Choose root pelvis bones for floor-relative travel.");
+    }
+  }
   const measured = props.operations.some(
     (op) => op.type === "ik" || op.type === "plant",
   );
@@ -125,8 +156,28 @@ export function prepareRetargetChains(
       const b = props.target.findIndex((b) => b.id === op.target);
       if (a < 0 || b < 0)
         return refusal("bones", "operations", "Choose existing pelvis bones.");
-      const h = op.horizontal ?? ratio,
-        v = op.vertical ?? ratio;
+      const h: number = op.horizontal ?? ratio;
+      // UE 5.8.1 CL 56057345, PelvisMotionOp.h, FloorConstraintWeight.
+      // Root-local Y is world Y here. Measured clearances exclude each
+      // pelvis offset. Fade in source space before mapping the descent.
+      const floor: typeof op.floor = op.floor;
+      const v: number = floor === undefined
+        ? (op.vertical ?? ratio)
+        : floor.targetHeight / floor.sourceHeight;
+      if (floor !== undefined && !(v > 0 && Number.isFinite(v)))
+        return refusal("operations", "operations", "Give a representable crotch height ratio.");
+      const sourceHeight: number = floor?.sourceHeight ?? 0;
+      const falloffHeight: number | undefined = floor?.falloffHeight;
+      const delta: number = v - 1;
+      const vertical: (dy: number) => number = floor === undefined
+        ? (dy: number): number => dy * v
+        : (dy: number): number => {
+            if (dy >= 0) return dy;
+            if (falloffHeight === undefined) return dy * v;
+            const height: number = sourceHeight + dy;
+            const weight: number = 1 - Math.min(1, Math.max(0, height / falloffHeight));
+            return dy * (1 + weight * delta);
+          };
       append((s) => {
         const d = V.subtract(
           s.source[a]!.position,
@@ -136,7 +187,7 @@ export function prepareRetargetChains(
           ...s.target[b]!,
           position: V.add(targetRest[b]!.position, {
             x: d.x * h,
-            y: d.y * v,
+            y: vertical(d.y),
             z: d.z * h,
           }),
         };
@@ -194,17 +245,18 @@ export function prepareRetargetChains(
       });
       const spans: Chains.IPlanted[] = [];
       if (op.type === "plant") {
+        const plane: number | undefined = op.sourceGround ?? op.ground;
+        const ceiling: number = plane === undefined
+          ? Infinity
+          : plane + (op.tolerance ?? DEFAULT_CONTACT_TOLERANCE);
         let span: Chains.IPlanted | undefined;
         for (let i = 1; i < keys.length; ++i) {
           const prev = keys[i - 1]!,
             next = keys[i]!;
-          if (
-            V.distance(
-              prev.world[srcTip]!.position,
-              next.world[srcTip]!.position,
-            ) >
-            op.speed * (next.time - prev.time)
-          ) {
+          const from: Point = prev.world[srcTip]!.position;
+          const to: Point = next.world[srcTip]!.position;
+          if (from.y > ceiling || to.y > ceiling ||
+              !withinPlantSpeed(from, to, next.time - prev.time, op.speed)) {
             span = undefined;
             continue;
           }

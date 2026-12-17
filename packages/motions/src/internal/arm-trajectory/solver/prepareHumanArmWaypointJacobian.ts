@@ -163,7 +163,10 @@ function waypointJacobian(
     // actually read in this linearisation. Keep numeric columns so every row
     // still receives its own vectors.
     const probes: (Float64Array | undefined)[] = [];
-    function prepareProbe(probe: number, point: IAutoMovieVector3): Float64Array {
+    function prepareProbe(
+      probe: number,
+      point: IAutoMovieVector3,
+    ): Float64Array {
       const segment: HumanArmTrajectoryModelSegment = riding[probe]!;
       const origin: IAutoMovieVector3 =
         segment === "upperArm"

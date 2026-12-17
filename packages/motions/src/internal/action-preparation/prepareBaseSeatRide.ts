@@ -32,7 +32,8 @@ export function prepareBaseSeatRide(
   plan: IHumanPlan,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart> {
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
-  if (entry.base.kind !== "seated") return { success: true, value: prepareHumanPlan(plan) };
+  if (entry.base.kind !== "seated")
+    return { success: true, value: prepareHumanPlan(plan) };
   const seated: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
     ...plan,
     base: entry.base,
@@ -76,7 +77,9 @@ export function prepareBaseSeatRide(
     : { success: false, value, errors };
   return warnings.length === 0 ? result : { ...result, warnings };
 
-  function track({ part }: IAutoMovieMotionHumanEntryState.ISupport): ReturnType<typeof prepareHumanLimbTrackResult> {
+  function track(
+    { part }: IAutoMovieMotionHumanEntryState.ISupport,
+  ): ReturnType<typeof prepareHumanLimbTrackResult> {
     const side: AutoMovieHumanSide = part === "leftFoot" ? "left" : "right";
     const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
     const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(

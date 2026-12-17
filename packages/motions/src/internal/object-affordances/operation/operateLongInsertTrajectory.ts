@@ -106,7 +106,10 @@ export function operateLongInsertTrajectory(
     const b: IOperateLongInsertTrajectoryRange = stances("B", uB);
     return { lo: Math.max(a.lo, b.lo), hi: Math.min(a.hi, b.hi) };
   }
-  function refuse(reason: string, fix: string): ReturnType<typeof refuseHumanMotion> {
+  function refuse(
+    reason: string,
+    fix: string,
+  ): ReturnType<typeof refuseHumanMotion> {
     return refuseHumanMotion(
       {
         kind: "reach",

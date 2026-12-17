@@ -1,5 +1,5 @@
-import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
+import type { IAutoMovieFootPlant } from "./IAutoMovieFootPlant";
 
 /**
  * A foot-corrected motion and the stance runs whose targets drove its solve.

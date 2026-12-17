@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { admitLocomotionEnd } from "./admitLocomotionEnd";
 import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "../step-authoring/place-step-locomotion/IStepLocomotionStage";
 import { place as placeStepLocomotionPlace } from "../step-authoring/place-step-locomotion/place";
 import { admitStepMovingOpening } from "../step-authoring/prepare-step-locomotion-turn/admitStepMovingOpening";
 import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
+import { admitLocomotionEnd } from "./admitLocomotionEnd";
 
 /** Place a stepped schedule without replanning its gait or fitting its feet. */
 export function placeStepped<Instant extends string>(
@@ -29,13 +29,19 @@ export function placeStepped<Instant extends string>(
   }
   const end: number = window.phases.time(window.end);
   const arrival: number = start + stepped.end;
-  const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(start, end, arrival);
+  const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(
+    start,
+    end,
+    arrival,
+  );
   if (!admitted.success)
     return { ...admitted, value: AutoMovieMotionHumanBase.entered(context, { phases: window.phases }) };
   if (stepped.stages.length === 0)
     return { success: true, value: AutoMovieMotionHumanBase.entered(context, { phases: window.phases }) };
   const stages: IPlaceStepLocomotionStepLocomotionStage[] = stepped.stages.map(
-    (stage: IPlaceStepLocomotionStepLocomotionStage): IPlaceStepLocomotionStepLocomotionStage => ({
+    (
+      stage: IPlaceStepLocomotionStepLocomotionStage,
+    ): IPlaceStepLocomotionStepLocomotionStage => ({
       ...stage,
       start: start + stage.start,
     }),

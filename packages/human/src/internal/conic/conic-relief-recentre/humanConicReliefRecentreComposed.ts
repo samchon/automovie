@@ -7,7 +7,13 @@ import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 /**
  * A wall's point with the first `count` nets composed on it, as `AutoMovieCoreLoftReliefCompose.point` composes them.
  */
-export function humanConicReliefRecentreComposed(skin: AutoMovieHumanConicReliefRecentre.ISkin, nets: readonly IAutoMovieLoftRelief[], count: number, station: number, phase: number): AutoMovieHumanConicReliefRecentre.V3 {
+export function humanConicReliefRecentreComposed(
+  skin: AutoMovieHumanConicReliefRecentre.ISkin,
+  nets: readonly IAutoMovieLoftRelief[],
+  count: number,
+  station: number,
+  phase: number,
+): AutoMovieHumanConicReliefRecentre.V3 {
   const p: AutoMovieHumanConicReliefRecentre.V3 = skin.point(station, phase);
   for (let k: number = 0; k < count; ++k) {
     const h: number = AutoMovieCoreLoftRelief.height(

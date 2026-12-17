@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanAidWalk } from "../templates/locomotion/IAutoMovieMotionHumanAidWalk";
-import type { IAutoMovieMotionHumanAssistedTransfer } from "../templates/interaction/IAutoMovieMotionHumanAssistedTransfer";
 import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
+import type { IAutoMovieMotionHumanAssistedTransfer } from "../templates/interaction/IAutoMovieMotionHumanAssistedTransfer";
+import type { IAutoMovieMotionHumanAidWalk } from "../templates/locomotion/IAutoMovieMotionHumanAidWalk";
 
 /**
  * Open parameters of the support lexicon family, keyed by each runtime export

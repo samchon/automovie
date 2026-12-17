@@ -1,7 +1,7 @@
+import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
 import type { IAutoMovieSurfaceNetwork } from "./IAutoMovieSurfaceNetwork";
 import type { IAutoMovieSurfaceRegistry } from "./IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSurfaceSample } from "./IAutoMovieSurfaceSample";
-import type { IAutoMovieSweepRig } from "../sweep/IAutoMovieSweepRig";
 
 /**
  * Geometry samplers and registry shared while laying out one tier's patch

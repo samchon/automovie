@@ -20,7 +20,10 @@ export function prepareChinLiftTrack(
   // A caller can bind a different clock. Keep the clock reader for spans
   // that a continuous finite polynomial cannot express.
   if (
-    !(0 <= prepare && prepare <= stroke && stroke <= retract && retract <= end) ||
+    !(0 <= prepare &&
+      prepare <= stroke &&
+      stroke <= retract &&
+      retract <= end) ||
     stroke === Infinity ||
     (retract < end && (end === Infinity || end - retract < 1e-12))
   )

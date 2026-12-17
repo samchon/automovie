@@ -1,6 +1,7 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
+  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionView,
   IAutoMovieGeometryError,
@@ -16,6 +17,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
+import { humanGlutealCutRecords } from "../../trunk/gluteal-cut/humanGlutealCutRecords";
 import { humanTrunkBuildDefine } from "../../trunk/trunk-build/humanTrunkBuildDefine";
 import { humanTrunkBuildWithHead } from "../../trunk/trunk-build/humanTrunkBuildWithHead";
 import { humanBodyTreeContext } from "../body-tree/humanBodyTreeContext";
@@ -33,7 +36,17 @@ export function humanBodyLaneDefine(
   const preparedDiagnostics: number = input.diagnostics?.length ?? 0;
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [
     ...(input.diagnostics ?? []),
+    ...(input.head?.source.diagnostics ?? []),
   ];
+  // Rejected dome attachments have no tree node to report them later.
+  for (const attempt of input.head?.source.attachments ?? [])
+    if (attempt.error !== null)
+      diagnostics.push({
+        producer: attempt.name,
+        level: 3,
+        contract: "head attachment",
+        detail: attempt.error,
+      });
   const sources: IAutoMovieHumanNamedSource[] = [];
   const limits: IAutoMovieHumanBodyTree.ILimits = {
     ...LIMITS,
@@ -67,7 +80,12 @@ export function humanBodyLaneDefine(
       part,
       partFace,
       hostFace,
-      search: { phase: f.search.phi, from: f.search.from, to: f.search.to },
+      search: {
+        phase: f.search.phi,
+        from: f.search.from,
+        to: f.search.to,
+        ...(f.search.phases === undefined ? {} : { phases: f.search.phases }),
+      },
       radius: f.radius,
       cap: f.cap ?? cap,
     };
@@ -115,19 +133,15 @@ export function humanBodyLaneDefine(
       partEnd: "bottom",
     };
 
-  // The legs' rails stay either side of the perineum.
-  const hips: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
-    input.sides.left.leg.bones.hip,
-    input.sides.right.leg.bones.hip,
-  ];
-  const perineum: number = AutoMovieCoreSolidVector.distance(hips[0], hips[1]) / 2;
+  const glutealCaps: Map<string, number> = new Map();
 
   const handAttachments: IAutoMovieHumanHandAttachment.IConnection[] = [];
   for (const name of ["left", "right"] as const) {
     const side: IAutoMovieHumanBodyLane.ISide = input.sides[name];
 
-    // A host and its digits: each web capped at half the gap to its
-    // nearest neighbour's base.
+    // Split the available web equally between adjacent folds. A hand
+    // fold's radius is the measured half breadth before burial in the
+    // palm. Toe sources supply their own root clearance convention.
     function branches<T extends IAutoMovieHumanBodyLane.IDigit | IAutoMovieHumanBodyLane.IToe>(
       host: IAutoMovieConstructionView | null,
       list: readonly T[],
@@ -141,30 +155,52 @@ export function humanBodyLaneDefine(
           branch.definition,
         );
         if (digit === null || tree === null || host === null) continue;
-        const base: AutoMovieVector3Tuple = source.centres[0]!;
-        let nearest: number = Infinity;
-        for (const other of list)
-          if (other !== branch)
-            nearest = Math.min(nearest, AutoMovieCoreSolidVector.distance(base, sourceOf(other).centres[0]!));
-        tree = humanBodyTreeJoin(
+        let cap: number | undefined = branch.fold.cap;
+        if (cap === undefined) {
+          const base: AutoMovieVector3Tuple = source.centres[0]!;
+          let nearest: number = Infinity;
+          for (const other of list) {
+            if (other === branch) continue;
+            const distance: number = AutoMovieCoreSolidVector.distance(
+              base,
+              sourceOf(other).centres[0]!,
+            );
+            nearest = Math.min(
+              nearest,
+              branch.type === "digit"
+                ? distance - branch.fold.radius - other.fold.radius
+                : distance,
+            );
+          }
+          // A quarter-circle fillet runs one radius along each wall.
+          // Stay inside that footprint even at an acute finger cleft.
+          const gap: number = nearest === Infinity
+            ? branch.fold.radius
+            : nearest / 2;
+          cap =
+            branch.type === "digit" ? Math.min(gap, branch.fold.radius) : gap;
+        }
+        const join: IAutoMovieConstructionJoin = humanBodyTreeJoin(
           tree,
-          fold(
-            digit,
-            digit.name,
-            host.name,
-            branch.fold,
-            nearest === Infinity ? branch.fold.radius : nearest / 2,
-          ),
+          fold(digit, digit.name, host.name, branch.fold, cap),
           limits,
         );
+        // A finger crosses the palm obliquely. Equal phase steps can
+        // crowd one side of the web and span the opposite bend in a
+        // single chord. Space columns by length along the intersection.
+        tree = branch.type === "digit"
+          ? { ...join, parameter: { type: "arc", rail: "station" } }
+          : join;
       }
       return tree;
     }
 
     // The leg on its foot and toes, then onto the trunk.
+    const legSource: IAutoMovieHumanSourceDefinition =
+      input.preparedSources?.get(`leg.${name}`) ?? side.leg.definition;
     const leg: IAutoMovieConstructionView | null = original(
       `leg.${name}`,
-      side.leg.definition,
+      legSource,
     );
     const foot: IAutoMovieConstructionView | null = original(
       side.foot.name,
@@ -173,10 +209,34 @@ export function humanBodyLaneDefine(
     const toes: IAutoMovieConstructionNode | null = branches(
       foot,
       side.toes,
-      (branch: IAutoMovieHumanBodyLane.IToe): IAutoMovieHumanBodyLane.IToe["toe"] =>
+      (
+        branch: IAutoMovieHumanBodyLane.IToe,
+      ): IAutoMovieHumanBodyLane.IToe["toe"] =>
         branch.toe,
     );
     if (leg !== null && root !== null && trunk.trunk !== null) {
+      if (legSource.part === null)
+        throw new Error("Leg view lost its original");
+      // The four cardinal guides include the medial thigh. Read them at
+      // the actual trunk pole in the original millimetre frame.
+      const cut: ReturnType<typeof humanGlutealCutRecords> =
+        humanGlutealCutRecords(
+          legSource.part,
+          trunk.trunk.stations[0]! / HUMAN_CONSTRUCTION_VIEW_METRES,
+          4,
+        );
+      if (!cut.success) return cut;
+      const clearance: number = Math.min(
+        ...cut.value.map(({ point }) => name === "left" ? point[1] : -point[1]),
+      );
+      // ESTIMATE: reserve one full band (two rail chords) between the
+      // inner rail and the midline. The gluteal fold crosses this band
+      // and must fit within its width as well.
+      const cap: number = Math.min(
+        side.leg.trunk.cap ?? Infinity,
+        clearance / 3,
+      );
+      glutealCaps.set(`gluteal.${name}`, cap);
       const lower: IAutoMovieConstructionNode =
         foot === null || toes === null
           ? leg
@@ -191,11 +251,17 @@ export function humanBodyLaneDefine(
               ),
               limits,
             );
-      root = humanBodyTreeJoin(
-        root,
-        fold(lower, leg.name, trunk.trunk.name, side.leg.trunk, perineum),
-        limits,
-      );
+      // Preserve the thigh's angular order around the narrow inner rail.
+      // Longitudinal rows cannot recover a circumferential chord that
+      // passes through the trunk. Keep the part rail along the femur.
+      root = {
+        ...humanBodyTreeJoin(
+          root,
+          fold(lower, leg.name, trunk.trunk.name, { ...side.leg.trunk, cap }, cap),
+          { ...limits, count: Math.max(limits.count, legSource.part.order) },
+        ),
+        parameter: { type: "arc", rail: "station" },
+      };
     }
 
     // The arm with its hand onto the trunk.
@@ -240,7 +306,18 @@ export function humanBodyLaneDefine(
     if (root === null) break;
     const fold: IAutoMovieHumanBodyTree.IFold | null =
       humanBodyTreeMassFold(mass, sources, diagnostics);
-    if (fold !== null) root = humanBodyTreeJoin(root, fold, limits);
+    if (fold === null) continue;
+    const cap: number | undefined = glutealCaps.get(fold.partFace);
+    if (cap === undefined) root = humanBodyTreeJoin(root, fold, limits);
+    else
+      root = humanBodyTreeJoin(
+        root,
+        { ...fold, cap: Math.min(cap, fold.cap) },
+        // Keep the mass's native angular resolution across the narrow band.
+        mass.part.type === "view"
+          ? { ...limits, count: Math.max(limits.count, mass.part.order) }
+          : limits,
+      );
   }
   const sourceParts: ReadonlyMap<string, IAutoMovieViewPart> =
     humanBodyTreeContext(input.head?.source.sources, sources);

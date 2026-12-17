@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
-import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -84,12 +84,16 @@ export function prepareHumanGripBinding(
     body,
     grip.side,
   );
-  const frame: IGripBinding["frame"] = (t: number): ReturnType<IGripBinding["frame"]> =>
+  const frame: IGripBinding["frame"] = (
+    t: number,
+  ): ReturnType<IGripBinding["frame"]> =>
     readHumanValidation(
       { offset: t, subject: context.subject ?? "" },
       (): IAutoMovieRigidTransform => reader.frame(t),
     );
-  const place: IGripBinding["place"] = (transform: IAutoMovieRigidTransform): IHumanGripOnHeld => {
+  const place: IGripBinding["place"] = (
+    transform: IAutoMovieRigidTransform,
+  ): IHumanGripOnHeld => {
     const target: IAutoMovieMotionHumanGrasp.ITarget = model.value.at(
       transform,
     );
@@ -124,6 +128,8 @@ export function prepareHumanGripBinding(
 }
 
 interface IGripBinding {
-  frame(t: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  frame(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
   place(transform: IAutoMovieRigidTransform): IHumanGripOnHeld;
 }

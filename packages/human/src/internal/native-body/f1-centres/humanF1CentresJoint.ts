@@ -1,7 +1,10 @@
 import type { IAutoMovieHumanSegmentJoint } from "@automovie/interface";
 
 /** Joint of `name` in `chain`; throws when the chain has none. */
-export function humanF1CentresJoint(chain: readonly IAutoMovieHumanSegmentJoint[], name: string): IAutoMovieHumanSegmentJoint {
+export function humanF1CentresJoint(
+  chain: readonly IAutoMovieHumanSegmentJoint[],
+  name: string,
+): IAutoMovieHumanSegmentJoint {
   const found: IAutoMovieHumanSegmentJoint | undefined = chain.find(
     (j: IAutoMovieHumanSegmentJoint): boolean => j.name === name,
   );

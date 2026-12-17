@@ -1,4 +1,6 @@
 import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionSampling,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidCarrierSample,
@@ -40,6 +42,7 @@ import { workingSeatRidePlanWithFrame } from "../../equestrian/workingSeatRidePl
 import { HUMAN_MOUNT_RIDER_ANKLING } from "../../mount-transfers/HUMAN_MOUNT_RIDER_ANKLING";
 import { HUMAN_MOUNT_RIDER_KNEE } from "../../mount-transfers/HUMAN_MOUNT_RIDER_KNEE";
 import { prepareHumanMountRiderAnkled } from "../../mount-transfers/prepareHumanMountRiderAnkled";
+import { prepareHumanMountRiderGrip } from "../../mount-transfers/prepareHumanMountRiderGrip";
 import { prepareHumanMountRiderHold } from "../../mount-transfers/prepareHumanMountRiderHold";
 import { prepareHumanMountRiderTaking } from "../../mount-transfers/prepareHumanMountRiderTaking";
 import { HUMAN_RIDE_POST } from "../HUMAN_RIDE_POST";
@@ -122,7 +125,8 @@ export function prepareHumanRideSeatedRide(
     ...(strideTrack?.success === false ? strideTrack.errors : []),
     ...(entryArms.success ? [] : entryArms.errors),
   ];
-  if (!binding.success) return { ...binding, errors: [...binding.errors, ...errors], warnings };
+  if (!binding.success)
+    return { ...binding, errors: [...binding.errors, ...errors], warnings };
   const support: IAutoMovieMotionHumanPropReader = binding.value;
   const kept: IHeldRideArmsKept = entryArms.value;
   const seated: IAutoMovieMotionHumanPosture = kept.posture;
@@ -210,6 +214,52 @@ export function prepareHumanRideSeatedRide(
   if (!hands.success) return stopped(hands);
   warnings.push(...(hands.warnings ?? []));
   const { posture, gripsAt, closures, alternatives }: IHumanRideHandsHands = hands.value;
+  // A hand that boarded on the seat's moving round handle has already
+  // acquired it. Require the actual preceding contact as well as the seat
+  // declaration. A hand arriving free still makes the authored reach.
+  const retainedHands: Partial<Record<AutoMovieHumanSide, boolean>> = {};
+  const carriedGrips: Partial<Record<AutoMovieHumanSide, { palm: IAutoMovieVector3; axis: IAutoMovieVector3 }>> = {};
+  let initialGrips: ReturnType<typeof gripsAt> | undefined;
+  let initialBones: ReturnType<typeof context.body.poseResolution.resolveMap> | undefined;
+  for (const side of ["left", "right"] as const) {
+    const id = context.params.hands?.[side];
+    if (id === undefined || entered.seat?.carrier !== on ||
+        entered.seat.handholdPoints?.[side] !== id ||
+        context.entry.posture.limbs[`${side}Arm`]?.planted !== true) continue;
+    const handle = support.prop.affordances?.find((item) => item.id === id);
+    if (
+      handle?.kind !== "handle" ||
+      handle.symmetry !== "round" ||
+      handle.rides === undefined
+    )
+      continue;
+    initialGrips ??=
+      gripsAt(context.offset, origin, playback?.sample(context.offset));
+    const grip = initialGrips[side];
+    if (grip?.axis === undefined) continue;
+    const target = prepareHumanMountRiderGrip(context.body, side)(seated, grip);
+    if (target.rotation === undefined) continue;
+    initialBones ??= context.body.poseResolution.resolveMap(context.entry.pose);
+    const wrist = initialBones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
+    const inverse = AutoMovieCoreQuaternion.inverse(target.rotation);
+    const palm = AutoMovieCoreQuaternion.rotateVector(
+      inverse,
+      AutoMovieCoreVector3.subtract(grip.point, target.point),
+    );
+    const axis = AutoMovieCoreQuaternion.rotateVector(inverse, grip.axis);
+    const actual = AutoMovieCoreVector3.add(
+      wrist.worldPosition,
+      AutoMovieCoreQuaternion.rotateVector(wrist.worldRotation, palm),
+    );
+    const aligned = AutoMovieCoreVector3.dot(
+      grip.axis,
+      AutoMovieCoreQuaternion.rotateVector(wrist.worldRotation, axis),
+    );
+    if (AutoMovieCoreVector3.distance(actual, grip.point) > AutoMovieCoreFilmTolerance.SITE ||
+        aligned < Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180)) continue;
+    retainedHands[side] = true;
+    carriedGrips[side] = { palm, axis };
+  }
     // When each hand sets off for its grip and how long it takes, by the rider's skill and the take's seed (`humanRideReach`).
   const reach: IHumanRideReachReach = prepareHumanRideReach(
       context,
@@ -219,8 +269,12 @@ export function prepareHumanRideSeatedRide(
           context.params.hands?.[side] !== undefined,
       ),
     );
-  const ratioLeft: (t: number) => number = reach.ratio("left");
-  const ratioRight: (t: number) => number = reach.ratio("right");
+  const ratioLeft: (t: number) => number = retainedHands.left
+    ? () => 1
+    : reach.ratio("left");
+  const ratioRight: (t: number) => number = retainedHands.right
+    ? () => 1
+    : reach.ratio("right");
   const saddle: string | undefined = context.params.seat;
   if (saddle !== undefined && support.prop.points[saddle] === undefined)
       return stopped(refuseHumanMotion({
@@ -280,6 +334,7 @@ export function prepareHumanRideSeatedRide(
       resting,
       placed,
       hands: context.params.hands,
+      retainedHands,
       take: HUMAN_RIDE_TAKE,
       ...(equestrian?.offSeat === undefined
         ? {}
@@ -504,6 +559,16 @@ export function prepareHumanRideSeatedRide(
           together !== undefined
             ? (left ? together.left : together.right)(grip, closed)
             : (left ? leftHold : rightHold)(out, grip, shares[side], closed);
+        const carriedGrip = carriedGrips[side];
+        if (carriedGrip !== undefined) {
+          // Preserve the material point and the shaft direction when the
+          // wrist rolls. Fixing the wrist origin instead displaces the palm.
+          held.arm.contact = { ...carriedGrip.palm };
+          held.arm.freedom =
+            { type: "cylinder", axis: { ...carriedGrip.axis } };
+          held.arm.reach = "exact";
+          held.arm.elbow = "strain";
+        }
         if (left) limbs.leftArm = held.arm;
         else limbs.rightArm = held.arm;
         Object.assign(grasp, held.fingers);
@@ -516,13 +581,18 @@ export function prepareHumanRideSeatedRide(
       // Both feet use the same final torso heading, after any saddle motion.
       if (acquiring.length !== 0 && taken > 0) {
         const level: IAutoMovieQuaternion = humanPostureHeading(out);
-        const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(level);
+        const inverse: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+          level,
+        );
         for (const { foot, leg, acquire } of acquiring) {
           const target: IAutoMovieMotionHumanProp.IPlacedPoint =
             foot.at(film, now, state);
           if (foot.side === "left") left = target.point;
           else right = target.point;
-          leg.write(limbs, acquire(leg.read(limbs)!, target, level, inverse, taken));
+          leg.write(
+            limbs,
+            acquire(leg.read(limbs)!, target, level, inverse, taken),
+          );
         }
       }
       if (rides.length === 0) return publish(out, now, film, left, right);
@@ -623,7 +693,9 @@ export function prepareHumanRideSeatedRide(
             ),
           );
           return sitting.map(
-            ({ pedal, strayed, goal, turn }: ISitting): IAnkleRidePedalFootTurn =>
+            (
+              { pedal, strayed, goal, turn }: ISitting,
+            ): IAnkleRidePedalFootTurn =>
               turn(
                 {
                   ...goal,
@@ -686,7 +758,9 @@ export function prepareHumanRideSeatedRide(
     ? { success: true, value, ...findings }
     : { success: false, value, errors, ...findings };
 
-  function stopped(result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function stopped(
+    result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return {
       ...result,
       errors: [...errors, ...result.errors],

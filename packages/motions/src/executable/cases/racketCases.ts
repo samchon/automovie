@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanSport } from "../../templates/activity/sport/AutoMovieMotionHumanSport";
@@ -122,7 +122,8 @@ export function* racketCases(
         out.push(FamilyCaseKit.refused(name, error));
         continue;
       }
-      const times = POSITION_CUES[kind as AutoMovieMotionHumanRacketPosition] ?? STROKE_CUES;
+      const times = POSITION_CUES[kind as AutoMovieMotionHumanRacketPosition] ??
+        STROKE_CUES;
       const event = (cue: string): number => TouchVerdicts.event(
         performance,
         "a",
@@ -365,7 +366,11 @@ function racketCaseSetup(
 ): IAutoMovieResult<IRacketCaseSetup, IAutoMovieArchetypeError, null> {
   const m = body.measure;
   const rotation = AutoMovieCoreQuaternion.identity();
-  const position = (x: number, y: number, z: number): IAutoMovieMotionFrameTarget => ({
+  const position = (
+    x: number,
+    y: number,
+    z: number,
+  ): IAutoMovieMotionFrameTarget => ({
     type: "world",
     transform: { position: { x, y, z }, rotation },
   });

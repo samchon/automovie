@@ -75,7 +75,8 @@ export function pourLipTrajectory(
       errors.push(...frame.errors);
       continue;
     }
-    const position: IAutoMovieVector3 = (frame?.value ?? receiving.opening).position;
+    const position: IAutoMovieVector3 = (frame?.value ??
+      receiving.opening).position;
     positions.push({ ...position, y: position.y + gap });
   }
   const wrist: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
@@ -242,7 +243,8 @@ export function pourLipTrajectory(
     composed,
     context,
   );
-  if (placed.value === null) return withContactWarnings(noHumanMotionValue(placed), { warnings });
+  if (placed.value === null)
+    return withContactWarnings(noHumanMotionValue(placed), { warnings });
   const plan: typeof placed.value = placed.value;
   const value: ReturnType<typeof prepareHumanPlan> = prepareHumanPlan(
     {

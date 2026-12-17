@@ -29,10 +29,20 @@ export interface IAutoMovieHumanHeadInputs {
    */
   neckBase: IAutoMovieHumanHeadInputs.INeckBase;
 
-  /** Masculine-feminine coordinate, -1 to 1. */
+  /**
+   * Masculine-feminine coordinate, -1 to 1.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   sex: number;
 
-  /** Adiposity coordinate, -1 to 1. */
+  /**
+   * Adiposity coordinate, -1 to 1.
+   *
+   * @minimum -1
+   * @maximum 1
+   */
   fat: number;
 }
 

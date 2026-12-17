@@ -210,7 +210,8 @@ export function humanMassSourceRebase(
   ): IAutoMovieResult<IAutoMovieViewPart.IOutline, IAutoMovieGeometryError, null> {
     const sourceResult: IAutoMovieViewOutline.IResult =
       AutoMovieCoreViewOutline.create(outline, radial ? { top: oldTop } : {});
-    if (sourceResult.warnings !== undefined) warnings.push(...sourceResult.warnings);
+    if (sourceResult.warnings !== undefined)
+      warnings.push(...sourceResult.warnings);
     if (!sourceResult.success) return { ...sourceResult, warnings };
     const source: IAutoMovieViewOutline.IOutline = sourceResult.value;
     const parameter: IAutoMovieViewPart.IOutline["parameter"] = radial
@@ -254,7 +255,8 @@ export function humanMassSourceRebase(
     };
     const checkResult: IAutoMovieViewOutline.IResult =
       AutoMovieCoreViewOutline.create(result, radial ? { top: newTop } : {});
-    if (checkResult.warnings !== undefined) warnings.push(...checkResult.warnings);
+    if (checkResult.warnings !== undefined)
+      warnings.push(...checkResult.warnings);
     if (!checkResult.success) return { ...checkResult, warnings };
     const check: IAutoMovieViewOutline.IOutline = checkResult.value;
     if (radial)

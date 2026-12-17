@@ -12,6 +12,10 @@ export interface IAutoMovieHumanEyeSeat {
   /** Seat centre in the registered figure frame, mm. */
   centre: [number, number, number];
 
-  /** Positive seat radius, mm. */
+  /**
+   * Positive seat radius, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 }

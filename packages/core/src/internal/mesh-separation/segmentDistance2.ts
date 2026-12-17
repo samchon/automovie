@@ -37,7 +37,8 @@ export function segmentDistance2(
     else {
       const b: number = d1x * d2x + d1y * d2y + d1z * d2z;
       const denominator: number = a * e - b * b;
-      s = denominator > 0 ? clampUnitInterval((b * f - c * e) / denominator) : 0;
+      s =
+        denominator > 0 ? clampUnitInterval((b * f - c * e) / denominator) : 0;
       t = (b * s + f) / e;
       if (t < 0) {
         t = 0;

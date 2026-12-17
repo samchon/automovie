@@ -9,7 +9,11 @@ export function classifySceneContact(
 ): IAutoMovieSceneCollision.IFinding["status"] {
   if (basis === "proxy") return penetration > margin ? "proxy" : "candidate";
   if (penetration - margin > (allowance ?? 0)) return "confirmed";
-  if (allowance !== null && penetration > margin && penetration + margin <= allowance)
+  if (
+    allowance !== null &&
+    penetration > margin &&
+    penetration + margin <= allowance
+  )
     return "permitted";
   return "candidate";
 }

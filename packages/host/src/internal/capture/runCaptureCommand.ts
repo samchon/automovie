@@ -1,17 +1,17 @@
 import type {
-  IAutoMovieVideoEncodingError,
-  IAutoMovieInspectionViewError,
-  IAutoMovieConstraintError,
   IAutoMovieCaptureAdmissionError,
+  IAutoMovieConstraintError,
+  IAutoMovieInspectionViewError,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
-import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 import type * as Render from "@automovie/render";
+
+import { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
-import { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
-
 import { describeCliFinding } from "../text/describeCliFinding";
+import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 import { createCaptureTimingObserver } from "./createCaptureTimingObserver";
 import { describeCaptureRecord } from "./describeCaptureRecord";
 import { printCaptureRetainedFrames } from "./printCaptureRetainedFrames";

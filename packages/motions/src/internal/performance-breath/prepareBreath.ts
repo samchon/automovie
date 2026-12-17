@@ -97,9 +97,11 @@ export function prepareBreath(
         open: "minimum",
       },
     );
-    if (!rate.success) return { success: false, value: null, errors: [...errors, ...rate.errors] };
+    if (!rate.success)
+      return { success: false, value: null, errors: [...errors, ...rate.errors] };
   }
-  if (!bouts.success && bouts.value.length === 0) return { success: false, value: null, errors };
+  if (!bouts.success && bouts.value.length === 0)
+    return { success: false, value: null, errors };
   const exertion: (t: number) => IExertionRead = prepareExertion(bouts.value);
   const value: IAutoMovieMotionHumanLayer = {
     name: "breath",

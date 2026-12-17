@@ -1,0 +1,365 @@
+import {
+  AutoMovieCoreMath,
+  AutoMovieCorePicture,
+  AutoMovieCoreRandom,
+} from "@automovie/core";
+import type {
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieHumanPreparedSkinEye,
+  IAutoMovieHumanSkinAppearance,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMovieTextureReference,
+} from "@automovie/interface";
+
+import type { IHumanSkinUnwrap } from "../skin-charts/IHumanSkinUnwrap";
+import { rasterizeHumanSkinTexels } from "../skin-charts/rasterizeHumanSkinTexels";
+import { splitHumanSkinMesh } from "../skin-charts/splitHumanSkinMesh";
+import { unwrapHumanSkin } from "../skin-charts/unwrapHumanSkin";
+import type { IHumanSkinMarks } from "../skin-marks/IHumanSkinMarks";
+import { prepareHumanSkinMarks } from "../skin-marks/prepareHumanSkinMarks";
+import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
+import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { prepareHumanSkinRelief } from "../skin-relief/prepareHumanSkinRelief";
+import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
+import { attachPreparedMeshBuffers } from "../skin-rig/archive/attachPreparedMeshBuffers";
+import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
+import type { IHumanSkinPaint } from "./IHumanSkinPaint";
+import type { IHumanSkinSites } from "./IHumanSkinSites";
+import type { IHumanTexturedSkin } from "./IHumanTexturedSkin";
+import { bakeHumanIris } from "./bakeHumanIris";
+import { bakeHumanSkinMarks } from "./bakeHumanSkinMarks";
+import { bakeHumanSkinRelief } from "./bakeHumanSkinRelief";
+import { prepareHumanSkinAppearance } from "./prepareHumanSkinAppearance";
+import { prepareHumanSkinRegions } from "./prepareHumanSkinRegions";
+import { unwrapHumanGlobe } from "./unwrapHumanGlobe";
+import { weighHumanSkinSites } from "./weighHumanSkinSites";
+
+/**
+ * Compose one wearer's authored skin and irises into a model that carries its
+ * own textures, for a renderer or a file that cannot run a paint layer.
+ *
+ * Pigment and regional tone stay vertex colours, so later colour layers still
+ * read them there. Images carry only what is finer than a vertex: the relief of
+ * pores and wrinkles as a normal map, and marks as a multiplier over the tone.
+ * Both are laid out by one unwrapping of the rest surface, where the face takes
+ * the finer texel. They follow the skin through every pose and under every
+ * light. An omitted finish draws no image and splits no vertex, and omitted
+ * pigmentation keeps the prepared tone and globes.
+ *
+ * The prepared skin is not written. Only the body's vertices change number, and
+ * `sources` maps them back. Triangle order, poses and contact stay the same.
+ *
+ * @param prepared The immutable prepared skin.
+ * @param author Authored pigmentation and finish.
+ * @param size Image edge in pixels. It sets the texel on the face by UMA's
+ *   density of 0.16 mm at 4096 pixels.
+ * @throws {RangeError} For a value outside the contracts, or an image too small
+ *   for the face.
+ */
+export function prepareHumanTexturedSkin(
+  prepared: Pick<
+    IAutoMovieHumanPreparedSkin,
+    "bodyMesh" | "coordinates" | "eyeMeshes" | "model" | "mouth" | "owners" | "restBones" | "revision"
+  >,
+  author: Pick<IAutoMovieHumanParameters, "appearance" | "pigmentation">,
+  size: number = 4096,
+): IHumanTexturedSkin {
+  const finish: IAutoMovieHumanSkinAppearance | undefined = author.appearance?.skin;
+  const paint: IHumanSkinPaint | undefined =
+    prepareHumanSkinAppearance(prepared)(author.pigmentation, finish);
+  const { bodyMesh, model }: typeof prepared = prepared;
+  const tone: ITone = layTone(bodyMesh, material(model, "human.skin"), paint);
+  const images: IAutoMovieImage[] = [...(model.images ?? [])];
+
+  /**
+   * Carry one RGB image. Its id digests everything it was drawn from, so equal
+   * images share an id and no authored value or shape shows in a published file.
+   */
+  function carry(
+    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", inputs: unknown,
+  ): IAutoMovieTextureReference {
+    const id: string = `human.${kind}.${AutoMovieCoreRandom.deriveSeed(
+      prepared.revision, kind, String(edge), JSON.stringify(inputs),
+    )}`;
+    images.push({
+      id,
+      mimeType: "image/png",
+      data: AutoMovieCorePicture.encodeAutoMoviePng({
+        width: edge,
+        height: edge,
+        channels: 3,
+        pixels,
+      }),
+    });
+    return {
+      asset: id,
+      texCoord: 0,
+      colorSpace,
+      sampler: {
+        wrapS: "clamp",
+        wrapT: "clamp",
+        minFilter: "linearMipmapLinear",
+        magFilter: "linear",
+      },
+    };
+  }
+
+  const drawn: IDrawn = finish === undefined
+    ? {
+        mesh: Object.assign(copyMesh(bodyMesh), {
+          colors: Array.from(tone.factors),
+        }),
+        sources: Int32Array.from(
+          { length: tone.factors.length / 3 },
+          (_: unknown, v: number): number => v,
+        ),
+        skin: {},
+      }
+    : drawSkin(prepared, finish, tone, size, carry);
+  let iris: IAutoMovieTextureReference | null = null;
+  if (author.pigmentation !== undefined && prepared.eyeMeshes.length > 0) {
+    const sclera: [number, number, number] = rgb(material(model, "human.eye"));
+    iris = carry(
+      "iris", bakeHumanIris(author.pigmentation.iris, sclera, IRIS_SIZE), IRIS_SIZE, "srgb",
+      [author.pigmentation.iris, sclera],
+    );
+  }
+  return {
+    model: {
+      ...model,
+      images,
+      parts: model.parts.map((
+        part: IAutoMovieModelPart,
+      ): IAutoMovieModelPart => {
+        if (part.id === "body")
+          return { ...part, geometry: { type: "mesh", mesh: drawn.mesh } };
+        const eye: IAutoMovieHumanPreparedSkinEye | undefined = iris === null
+          ? undefined
+          : prepared.eyeMeshes.find(
+              (entry: IAutoMovieHumanPreparedSkinEye): boolean => entry.name === part.id,
+            );
+        return eye === undefined
+          ? part
+          : { ...part, geometry: { type: "mesh", mesh: layGlobe(eye.mesh) } };
+      }),
+      materials: model.materials.map((
+        entry: IAutoMovieMaterial,
+      ): IAutoMovieMaterial => {
+        if (entry.id === "human.skin")
+          return {
+            ...entry,
+            baseColor: { r: tone.base[0], g: tone.base[1], b: tone.base[2], a: entry.baseColor.a, hex: null },
+            roughness: paint?.roughness ?? entry.roughness,
+            ...(typeof paint?.specularIntensity === "number" ? { specularIntensity: paint.specularIntensity } : {}),
+            ...(typeof paint?.ior === "number" ? { ior: paint.ior } : {}),
+            ...drawn.skin,
+          };
+        if (entry.id === "human.eye" && iris !== null)
+          return {
+            ...entry,
+            baseColor: { r: 1, g: 1, b: 1, a: entry.baseColor.a, hex: null },
+            baseColorTexture: iris,
+          };
+        return entry;
+      }),
+    },
+    sources: drawn.sources,
+    clipped: paint?.clipped ?? 0,
+  };
+}
+
+/** The body's drawn form: its mesh, vertex map and bound images. */
+interface IDrawn {
+  readonly mesh: IAutoMovieMesh;
+  readonly sources: Int32Array;
+  readonly skin: Partial<Pick<IAutoMovieMaterial, "baseColorTexture" | "normalTexture">>;
+}
+
+/** A material base and the factors over it, every factor at most one. */
+interface ITone {
+  readonly base: readonly [number, number, number];
+  readonly factors: Float32Array;
+}
+
+/** UMA's texel on the face at `UMA_SIZE` pixels, metres. */
+const UMA_TEXEL: number = 0.00016;
+
+/** Image edge UMA bakes its face at, pixels. */
+const UMA_SIZE: number = 4096;
+
+/**
+ * Iris image edge, pixels. The iris spans about 225 of them, so each of UMA's
+ * 180 fibres keeps two pixels from half the iris radius outward.
+ */
+const IRIS_SIZE: number = 512;
+
+function material(model: IAutoMovieModel, id: string): IAutoMovieMaterial {
+  const found: IAutoMovieMaterial | undefined = model.materials.find(
+    (entry: IAutoMovieMaterial): boolean => entry.id === id,
+  );
+  if (found === undefined)
+    throw new Error(`Missing the prepared material ${id}.`);
+  return found;
+}
+
+function rgb(entry: IAutoMovieMaterial): [number, number, number] {
+  return [entry.baseColor.r, entry.baseColor.g, entry.baseColor.b];
+}
+
+/** A copy whose typed arrays move over unread, leaving the prepared mesh's own. */
+function copyMesh(mesh: IAutoMovieMesh): IAutoMovieMesh {
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
+  const out: IAutoMovieMesh = {
+    positions: buffers?.positions === undefined ? mesh.positions : [],
+    normals: buffers?.normals === undefined ? mesh.normals : null,
+    uvs: buffers?.uvs === undefined ? mesh.uvs : null,
+    indices: buffers?.indices === undefined ? mesh.indices : null,
+    skin: mesh.skin,
+    ...(mesh.physicalVertices === undefined ? {} : { physicalVertices: mesh.physicalVertices }),
+    ...(mesh.targets === undefined ? {} : { targets: mesh.targets }),
+    ...(mesh.contact === undefined ? {} : { contact: mesh.contact }),
+  };
+  if (buffers !== undefined) {
+    const { colors: _, ...rest }: IPreparedMeshBuffers = buffers;
+    attachPreparedMeshBuffers(out, rest);
+  }
+  return out;
+}
+
+/** A globe laid on the iris image, its own vertex colours left out. */
+function layGlobe(mesh: IAutoMovieMesh): IAutoMovieMesh {
+  const uvs: Float32Array = unwrapHumanGlobe(
+    readPreparedMeshBuffers(mesh)?.positions ?? mesh.positions,
+  );
+  const out: IAutoMovieMesh = copyMesh(mesh);
+  out.uvs = Array.from(uvs);
+  return out;
+}
+
+/**
+ * Put the resolved tone on a base that no vertex exceeds. A mesh colour may not
+ * pass one, while a palm is lighter than the ordinary skin.
+ */
+function layTone(
+  mesh: IAutoMovieMesh,
+  skin: IAutoMovieMaterial,
+  paint: IHumanSkinPaint | undefined,
+): ITone {
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
+  const own: ArrayLike<number> | undefined = buffers?.colors ?? mesh.colors;
+  const length: number = (buffers?.positions ?? mesh.positions).length;
+  const factors: Float32Array = own === undefined
+    ? new Float32Array(length).fill(1)
+    : Float32Array.from(own);
+  paint?.vertices.forEach((v: number, row: number): void => {
+    for (let c: number = 0; c < 3; ++c)
+      factors[3 * v + c] = paint.factors[3 * row + c]!;
+  });
+  const base: [number, number, number] = [...(paint?.base ?? rgb(skin))];
+  for (let c: number = 0; c < 3; ++c) {
+    let most: number = 0;
+    for (let i: number = c; i < length; i += 3)
+      most = Math.max(most, factors[i]!);
+    if (!(most > 1)) continue;
+    base[c] = Math.min(1, base[c]! * most);
+    for (let i: number = c; i < length; i += 3)
+      factors[i] = Math.min(1, factors[i]! / most);
+  }
+  return { base, factors };
+}
+
+/** Unwrap the body, bake its images and split its mesh. */
+function drawSkin(
+  prepared: Parameters<typeof prepareHumanTexturedSkin>[0],
+  finish: IAutoMovieHumanSkinAppearance,
+  tone: ITone,
+  size: number,
+  carry: (
+    kind: string, pixels: Uint8Array, edge: number, colorSpace: "srgb" | "linear", inputs: unknown,
+  ) => IAutoMovieTextureReference,
+): IDrawn {
+  const mesh: IAutoMovieMesh = prepared.bodyMesh;
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
+  const positions: number[] = buffers?.positions === undefined
+    ? mesh.positions
+    : Array.from(buffers.positions);
+  const normals: ArrayLike<number> | null = buffers?.normals ?? mesh.normals;
+  const corners: ArrayLike<number> | null = buffers?.indices ?? mesh.indices;
+  if (corners === null || normals === null)
+    throw new Error("Textured skin needs an indexed surface with normals.");
+  const seed: number = finish.seed ?? 0;
+  const face: IHumanFaceLandmarks | null = locateHumanFaceLandmarks(prepared);
+  const sites: IHumanSkinSites = weighHumanSkinSites(
+    prepared,
+    prepareHumanSkinRegions(prepared),
+    face,
+  );
+  const active: Uint8Array = new Uint8Array(corners.length / 3);
+  for (let i: number = 0; i < corners.length; ++i)
+    if (sites.face[corners[i]!]! > 0) active[(i / 3) | 0] = 1;
+  const unwrap: IHumanSkinUnwrap = unwrapHumanSkin(
+    positions,
+    corners,
+    AutoMovieCoreMath.resolveMeshPhysicalVertices({
+      positions, physicalVertices: mesh.physicalVertices,
+    }).vertices,
+    active,
+    size,
+    (UMA_TEXEL * UMA_SIZE) / size,
+  );
+  const owners: Int32Array = rasterizeHumanSkinTexels(unwrap);
+  const skin: { baseColorTexture?: IAutoMovieTextureReference; normalTexture?: IAutoMovieTextureReference } = {};
+
+  if (face !== null) {
+    const height: ReturnType<typeof prepareHumanSkinRelief> =
+      prepareHumanSkinRelief(face, finish.wrinkles, seed);
+    skin.normalTexture = carry("relief", bakeHumanSkinRelief(
+      unwrap, owners, positions, normals, active,
+      (point, normal, triangle, weights): number => {
+        let lip: number = 0;
+        for (let k: number = 0; k < 3; ++k)
+          lip += Math.max(0, weights[k]!) * sites.lip[corners[3 * triangle + k]!]!;
+        return height(point[0]!, point[1]!, point[2]!, normal[0]!, Math.min(1, lip));
+      },
+    ), size, "linear", [seed, finish.wrinkles]);
+  }
+
+  const marks: IHumanSkinMarks = prepareHumanSkinMarks({
+    positions,
+    indices: corners,
+    ...(mesh.physicalVertices === undefined ? {} : { physicalVertices: mesh.physicalVertices }),
+    coordinates: prepared.coordinates,
+    owners: prepared.owners,
+    freckleWeights: sites.freckle,
+    moleWeights: sites.mole,
+    acneWeights: sites.acne,
+    appearance: finish,
+    // A disc of one texel's area on the chart each triangle lies in.
+    filterRadiusMm: Float64Array.from(unwrap.charts.chart, (
+      chart: number,
+    ): number =>
+      1000 / (unwrap.density[chart]! * Math.sqrt(Math.PI)),
+    ),
+  });
+  if (marks.freckles.count + marks.moles.count + marks.acne.count > 0)
+    skin.baseColorTexture = carry(
+      "marks", bakeHumanSkinMarks(unwrap, owners, marks), size, "srgb",
+      [seed, finish.freckles, finish.moles, finish.acne],
+    );
+  return {
+    mesh: splitHumanSkinMesh(mesh, unwrap, tone.factors),
+    sources: unwrap.sources,
+    skin,
+  };
+}

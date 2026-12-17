@@ -20,6 +20,7 @@ import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
+import { HUMAN_HOLD_FAILURES } from "../human-refusal-diagnostics/HUMAN_HOLD_FAILURES";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
@@ -38,14 +39,15 @@ export function readMotionHumanHeld(
     Partial<Pick<IAutoMovieMotionHumanActionContext, "subject" | "handover">>,
   side: AutoMovieHumanSide,
   prop: string,
+  observeHand?: (rotation: IAutoMovieQuaternion) => void,
 ): IAutoMovieResult<IAutoMovieMotionHumanHeld.IHeld, IAutoMovieMotionError, null> {
   const left: boolean = side === "left";
   const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
   const held: string | undefined = left
     ? context.entry.holds.left
     : context.entry.holds.right;
-  if (held !== prop)
-    return refuseHumanMotion({
+  if (held !== prop) {
+    const refused = refuseHumanMotion({
       kind: "affordance",
       axis: "prop",
       value: prop,
@@ -56,6 +58,10 @@ export function readMotionHumanHeld(
       reason: `the ${side} hand ${held === undefined ? "holds nothing" : `holds ${held}`}, not ${prop}`,
       fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
     }, context.entry.time);
+    if (held === undefined)
+      HUMAN_HOLD_FAILURES.set(refused.errors[0]!, { role: "require", prop, side });
+    return refused;
+  }
   // A body without that hand's bone has no frame to hold anything in.
   function handless(): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({
@@ -105,6 +111,7 @@ export function readMotionHumanHeld(
   const rotation: IAutoMovieQuaternion | undefined =
     bones[AutoMovieCoreBoneIndex[hand]]?.worldRotation;
   if (rotation === undefined) return handless();
+  observeHand?.(rotation);
   const inverse: IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.inverse(rotation);
   const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};

@@ -16,6 +16,7 @@ import { at as capAt } from "../engineLoftCapSource/at";
 import { prepareReliefPointStation } from "../engineLoftReliefCompose/prepareReliefPointStation";
 import { point as nativePoint } from "../engineLoftSectionNative/point";
 import { values } from "../engineLoftViewRead/values";
+import { refuseLoftPhase } from "../refuseLoftPhase";
 import { phase as capPhase } from "./phase";
 
 /**
@@ -88,6 +89,7 @@ export function point(
     value(
       phi: number,
     ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+      if (!Number.isFinite(phi)) return refuseLoftPhase(phi);
       let p: [number, number, number];
       if (local === null) {
         p = [...owner.point];

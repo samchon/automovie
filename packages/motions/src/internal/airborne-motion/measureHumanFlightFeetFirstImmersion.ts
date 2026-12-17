@@ -31,7 +31,10 @@ export function measureHumanFlightFeetFirstImmersion(
       frame.rotation,
       UP,
     );
-    if (normal.y < Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
+    if (
+      normal.y <
+      Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+    )
       return refuseHumanMotion({
         kind: "base",
         axis: "support",

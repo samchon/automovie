@@ -51,7 +51,7 @@ export function prepareHumanFitPairRow(
     const current: IHumanBodyFitRowsReading = step.at;
     const g: IHumanFitPairsGap = prepared ?? gap(current.bones);
     const distance: number = g.distance;
-    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+    const normal: IAutoMovieVector3 = g.normal ?? AutoMovieCoreVector3.normalize(
       AutoMovieCoreVector3.subtract(g.a, g.b),
     );
     return {

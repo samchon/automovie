@@ -5,7 +5,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  *
  * The tolerance is a binary64 evaluation budget, never a fit or certificate.
  */
-export function createConstructionProfileGridSame(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): boolean {
+export function createConstructionProfileGridSame(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): boolean {
   return !a.some(
     (v: number, k: number): boolean =>
       Math.abs(v - b[k]!) >

@@ -294,7 +294,9 @@ export function manipulateHeld(
         (index: number): number => knots[index]!.time,
         "next",
       );
-    const segments: readonly ((t: number) => IAutoMovieMotionHumanPosture["joints"])[] = knots.slice(0, -1).map(
+    const segments: readonly ((
+      t: number,
+    ) => IAutoMovieMotionHumanPosture["joints"])[] = knots.slice(0, -1).map(
       (before, index) => {
         const after: IKnot = knots[index + 1]!;
         const progress: ReturnType<typeof prepareMotionIntervalProgress> = prepareMotionIntervalProgress(

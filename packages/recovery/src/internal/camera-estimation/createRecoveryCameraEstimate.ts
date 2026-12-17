@@ -165,7 +165,10 @@ export function createRecoveryCameraEstimate(
       charts[1],
       p,
       b,
-      (completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+      (
+        completed: number,
+        total: number,
+      ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
         checkpoint("epipolar-consensus", completed, total),
     );
   if (!fitted.success) return interrupted(fitted, null);
@@ -239,7 +242,8 @@ export function createRecoveryCameraEstimate(
         p.minimumDesignSingularRatio,
         b.maxSingularSweeps,
       );
-      if (design.success) consensus.finalDesignSingularRatio = design.value.designSingularRatio;
+      if (design.success)
+        consensus.finalDesignSingularRatio = design.value.designSingularRatio;
       else {
         findings.push(...design.errors);
         refusalReasons.push("final-design-degeneracy");
@@ -353,7 +357,10 @@ export function createRecoveryCameraEstimate(
         inlierSecond,
         p,
         b,
-        (completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+        (
+          completed: number,
+          total: number,
+        ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
           checkpoint("homography-consensus", completed, total),
       );
     if (!homographyFit.success) return interrupted(homographyFit, consensus);

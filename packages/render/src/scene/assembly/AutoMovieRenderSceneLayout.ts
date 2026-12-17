@@ -16,15 +16,15 @@ import { captureMetricFrame as captureMetricFrameInternal } from "../../internal
 import { createMetricOrthographicCamera as createMetricOrthographicCameraInternal } from "../../internal/scene-assembly/createMetricOrthographicCamera";
 import { createRenderSphereGeometry } from "../../internal/scene-assembly/createRenderSphereGeometry";
 import { buildSceneSoftProps } from "../../internal/soft-surface/buildSceneSoftProps";
-import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../animation/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../animation/IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../geometry/IAutoMovieRenderBuildPlantingObjectProps";
+import type { IAutoMovieRenderPlantingObject } from "../geometry/IAutoMovieRenderPlantingObject";
+import type { AutoMovieRenderTextureResolver } from "../material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../material/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../material/IAutoMovieRenderMaterialLibrary";
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPixelPoint } from "../viewer/IAutoMovieRenderPixelPoint";
-import type { IAutoMovieRenderPlantingObject } from "../geometry/IAutoMovieRenderPlantingObject";
 import type { IAutoMovieRenderSceneObject } from "./IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "./IAutoMovieRenderSceneSoftProps";
 
@@ -444,9 +444,20 @@ export namespace AutoMovieRenderSceneLayout {
 
   /** Drawing colour and total point budget for construction polylines. */
   export interface IConstructionDisplayOptions {
-    /** Line colour, a 24-bit RGB value in [0, 0xffffff]. */
+    /**
+     * Line colour, a 24-bit RGB value in [0, 0xffffff].
+     *
+     * @minimum 0
+     * @maximum 16777215
+     * @multipleOf 1
+     */
     color: number;
-    /** Most points over every line, at least one; more throws. */
+    /**
+     * Most points over every line, at least one; more throws.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     maxPoints: number;
   }
 

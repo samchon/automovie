@@ -1,0 +1,153 @@
+import {
+  ArchetypeRegistry,
+  FILM_FPS,
+  type IPlaygroundComposition,
+  SCENES,
+  SceneTake,
+  UNSTAGED_ENTITY_LAWS,
+} from "@automovie/gallery";
+import { type checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
+import { MotionInventory, PlaygroundChain } from "@automovie/gallery/compute";
+
+import { MotionUsage } from "../src/motions/MotionUsage";
+import { digestSceneComposition } from "../src/scenes/internal/scene-take-key/digestSceneComposition";
+import { profileCompilerFixtures } from "./profileCompilerFixtures";
+import { profileEntityFixtures } from "./profileEntityFixtures";
+import { profileHumanFixtures, profileHumanPlans } from "./profile-human";
+import { profileActivityFixtures } from "./profileActivityFixtures";
+import { profileFixtures } from "./profileFixtures";
+import { profileMotionTracks } from "./profileMotionTracks";
+import { type IProfileJob, serveProfile } from "./profileServe";
+import { profileSportPlans } from "./profileSportPlans";
+import type { IProfileCase } from "./profileTypes.mjs";
+
+/** Preserve overlays, mutual actions and object laws when grouping shared takes. */
+function names(composition: IPlaygroundComposition, canonical: ReadonlyMap<string, string>): Pick<IProfileCase, "motions" | "actionCount"> {
+  const found: Set<string> = new Set();
+  let actionCount: number = composition.mutuals.length;
+  function include(name: string): void {
+    found.add(name);
+    const binding: MotionInventory.IBinding | undefined = MotionInventory.templates.get(name);
+    if (binding) {
+      const original: string | undefined = canonical.get(binding.source.expression);
+      if (original) found.add(original);
+    }
+  }
+  function visit(actions: readonly IPlaygroundComposition.IAction[]): void {
+    for (const action of actions) {
+      ++actionCount;
+      include(action.name);
+      visit(action.over ?? []);
+    }
+  }
+  for (const performer of composition.performers) visit(performer.actions);
+  for (const mutual of composition.mutuals) {
+    found.add("mutual:" + mutual.name);
+    const parts: ReturnType<typeof PlaygroundChain.parts> =
+      PlaygroundChain.parts(mutual, composition.objects ?? []);
+    if (parts.success)
+      for (const part of parts.value) include(part.act.name);
+  }
+  const entity: IPlaygroundComposition.IEntityMotion | undefined = composition.entityMotion;
+  for (const row of [...(entity?.laws ?? []), ...(entity?.groups ?? []), ...(entity?.water ?? [])])
+    found.add(row.name);
+  if (entity?.cloth) found.add(entity.cloth.name);
+  for (const object of composition.objects ?? []) {
+    if (object.trajectory) found.add(ArchetypeRegistry.trajectoryExpression(object.producer));
+    if (object.sheath) found.add("AutoMovieMotionProp.sheathe");
+    if (object.worn && "hip" in object.worn && object.worn.hip !== undefined)
+      found.add("AutoMovieMotionProp.hang");
+  }
+  return { motions: [...found], actionCount };
+}
+
+/** Use the published trials and every take, including hidden and refused scenes. */
+function inventory(): IProfileJob[] {
+  const jobs: IProfileJob[] = [];
+  const covered: Set<string> = new Set();
+  const canonical: Map<string, string> = new Map();
+  for (const [owner, members] of Object.entries(MotionInventory.PUBLIC_NAMES))
+    for (const [member, name] of Object.entries<string>(members))
+      canonical.set(owner + "." + member, name);
+  // The scene checks judge each take of these scenes after its timing.
+  const played: Set<string> = new Set(sceneChecks.PLAYED);
+  function add(id: string, composition: IPlaygroundComposition, take?: checkSceneTakes.ITakeJob): void {
+    const { motions, actionCount } = names(composition, canonical);
+    for (const name of motions) covered.add(name);
+    jobs.push({
+      id, motions, actionCount, composition,
+      compositionDigest: digestSceneComposition(composition),
+      fps: FILM_FPS,
+      ...(take === undefined ? {} : { played: true as const, take }),
+    });
+  }
+  for (const scene of SCENES) {
+    if (!scene.composition || !scene.takes.length) {
+      jobs.push({
+        id: "scene:" + scene.id,
+        motions: [],
+        gap: scene.planned ? "planned-scene" : "fixture",
+        missing: scene.planned
+          ? "Planned scene without a composition. Dependencies " + scene.needs.join(", ")
+          : "No published take",
+        composition: null,
+      });
+      continue;
+    }
+    for (const [index, take] of scene.takes.entries())
+      add(
+        "scene:" + scene.id + ":" + index,
+        SceneTake.apply(scene.composition, take),
+        played.has(scene.id) ? { id: scene.id, index, label: take.label } : undefined,
+      );
+  }
+  for (const name of MotionInventory.templates.keys()) {
+    const trial: MotionUsage.ITrial | null = MotionUsage.trial(name);
+    if (trial?.alone) add("trial:" + name, trial.composition);
+  }
+  // Keep a staged entry independent of the site's unmodified standalone trial.
+  for (const [name, composition] of profileFixtures())
+    add("fixture:" + name, composition);
+  for (const [name, composition] of profileActivityFixtures())
+    add("fixture:" + name, composition);
+  for (const [name, composition] of profileHumanFixtures())
+    add("fixture:" + name, composition);
+  for (const group of [profileHumanPlans(), profileSportPlans()])
+    for (const [name, { prepare, motions, actionCount }] of group) {
+      for (const motion of motions) covered.add(motion);
+      jobs.push({ id: "human:" + name, motions, actionCount, fps: FILM_FPS, composition: null, prepare });
+    }
+  for (const [id, prepare] of profileEntityFixtures()) {
+    const name: string = id.split(":", 1)[0]!;
+    covered.add(name);
+    jobs.push({ id: "entity:" + id, motions: [name], fps: FILM_FPS, composition: null, prepare });
+  }
+  // Keep each shared SDK workload inside one preparation and sampling clock.
+  function sdk(id: string, motions: string[], prepare: NonNullable<IProfileJob["prepare"]>, actionCount?: number): void {
+    for (const name of motions) covered.add(name);
+    jobs.push({
+      id, motions, fps: FILM_FPS, composition: null, prepare,
+      ...(actionCount === undefined ? {} : { actionCount }),
+    });
+  }
+  sdk("archive:walk", ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"], profileMotionTracks);
+  for (const { id, motions, prepare, actionCount } of profileCompilerFixtures)
+    sdk(id, motions, prepare, actionCount);
+  for (const name of [
+    ...MotionInventory.templates.keys(),
+    ...Object.keys(MotionInventory.mutuals).map((key: string): string => "mutual:" + key),
+    ...Object.keys(UNSTAGED_ENTITY_LAWS),
+  ])
+    if (!covered.has(name))
+      jobs.push({
+        id: "missing:" + name,
+        motions: [name],
+        gap: UNSTAGED_ENTITY_LAWS[name] ? "unstaged-law" : "fixture",
+        missing: UNSTAGED_ENTITY_LAWS[name] ??
+          "Needs an executable fixture for " + (MotionInventory.templates.get(name)?.source.expression ?? name),
+        composition: null,
+      });
+  return jobs;
+}
+
+serveProfile(inventory());

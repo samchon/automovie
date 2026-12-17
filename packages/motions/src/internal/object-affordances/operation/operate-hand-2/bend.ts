@@ -48,7 +48,9 @@ import { armFrame } from "../operate-hand/armFrame";
 export function bend(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  at: (ratio: number) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null>,
+  at: (
+    ratio: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanHand.IWrist, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<OperateHandBend, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
@@ -121,9 +123,13 @@ export function bend(
   }
   const start: IOperateHandKnot | undefined = solved(0);
   const end: IOperateHandKnot | undefined = solved(1);
-  if (start === undefined || end === undefined) return { success: false, value: null, errors, warnings };
+  if (start === undefined || end === undefined)
+    return { success: false, value: null, errors, warnings };
   const knots: IOperateHandKnot[] = [start, end];
-  function refine(a: IOperateHandKnot, b: IOperateHandKnot): IOperateHandKnot[] {
+  function refine(
+    a: IOperateHandKnot,
+    b: IOperateHandKnot,
+  ): IOperateHandKnot[] {
     if (b.ratio - a.ratio <= OPERATE_HAND_FINEST) return [];
     const middle: IOperateHandKnot | undefined = solved(
       (a.ratio + b.ratio) / 2,
@@ -139,7 +145,8 @@ export function bend(
     return [...refine(a, middle), middle, ...refine(middle, b)];
   }
   knots.splice(1, 0, ...refine(knots[0]!, knots[1]!));
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
   // One record per segment between two knots: its ratios and the place the
   // elbow takes along it.
   const segments: IOperateHandKnotSegment[] = knots.slice(0, -1).map(

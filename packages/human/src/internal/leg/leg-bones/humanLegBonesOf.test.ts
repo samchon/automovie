@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanLegBones } from "@automovie/interface";
@@ -15,6 +16,43 @@ const INPUT: IAutoMovieHumanLegBones.IInput = {
 };
 
 describe("humanLegBonesOf", () => {
+  test("two limb proportions at one stature recover their measured long-bone ratios", (): void => {
+    const cases: readonly IAutoMovieHumanLegBones.IInput[] = [
+      { ...INPUT, hipHeight: 825, kneeHeight: 430, stanceBreadth: 170 },
+      { ...INPUT, hipHeight: 944, kneeHeight: 539, stanceBreadth: 116 },
+    ];
+    for (const input of cases) {
+      const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(input);
+      assert.equal(bones.hip[1], input.hipHeight);
+      assert.equal(bones.knee[1], input.kneeHeight);
+      assert.equal(2 * bones.ankle[2], input.stanceBreadth);
+      // Projecting two collinear segments onto the vertical preserves their ratio.
+      const ratio: number = (input.hipHeight! - input.kneeHeight!) /
+        (input.kneeHeight! - input.ankleHeight);
+      assert.ok(nclose(bones.femur / bones.tibia, ratio, 16 * Number.EPSILON));
+    }
+  });
+
+  test("observations change the split without changing the neutral hip-to-ankle length", (): void => {
+    const observed: IAutoMovieHumanLegBones.IInput = {
+      ...INPUT, hipHeight: 910, kneeHeight: 490, stanceBreadth: 200,
+    };
+    const a: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(observed);
+    const b: IAutoMovieHumanLegBones.IBones =
+      humanLegBonesOf({ ...observed, kneeHeight: 520 });
+    assert.equal(a.hip[1], 910);
+    assert.deepEqual(a.ankle, [-20, 70, 100]);
+    assert.equal(b.knee[1], 520);
+    assert.deepEqual(a.hip, b.hip);
+    assert.deepEqual(a.ankle, b.ankle);
+    assert.ok(Math.abs(a.femur - a.tibia) <= TOLERANCE);
+    assert.ok(b.femur < a.femur && b.tibia > a.tibia);
+    assert.ok(Math.abs(b.femur + b.tibia - a.femur - a.tibia) <= TOLERANCE);
+    assert.throws(() => humanLegBonesOf({ ...observed, kneeHeight: 910 }));
+    assert.throws(() => humanLegBonesOf({ ...observed, stanceBreadth: Infinity }));
+    assert.throws(() => humanLegBonesOf({ ...observed, hipForward: NaN }));
+  });
+
   test("sets the hip and knee heights from stature and the ankle at its own height", () => {
     // ANSUR II shares: hip 0.518 and knee 0.2865 of stature.
     const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);

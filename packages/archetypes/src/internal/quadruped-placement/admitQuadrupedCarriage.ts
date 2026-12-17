@@ -96,7 +96,13 @@ export function admitQuadrupedCarriage(
     return unique;
   }
 
-  function refuse(axis: string, path: string, value: string, reason: string, fix: string): void {
+  function refuse(
+    axis: string,
+    path: string,
+    value: string,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         kind: "articulation",

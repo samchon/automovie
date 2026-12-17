@@ -48,7 +48,8 @@ export function prepareHumanLayerWindow(
           performer: subject,
           location: { ...finding.location, subject },
         });
-  if (!from.success || !to.success) return { success: false, value: null, errors };
+  if (!from.success || !to.success)
+    return { success: false, value: null, errors };
   const start: number = from.value;
   const end: number = to.value;
   const layer: IAutoMovieMotionHumanLayer =
@@ -142,7 +143,9 @@ export function prepareHumanLayerWindow(
       ...person.layer,
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] =>
         person.segments.map(
-          (segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanLayer.IAction =>
+          (
+            segment: IAutoMovieMotionHumanSegment,
+          ): IAutoMovieMotionHumanLayer.IAction =>
             readHumanLayerAction(segment, self.placements),
         ),
       random: (channel: string): ReturnType<typeof humanSkillStream> =>
@@ -156,7 +159,8 @@ export function prepareHumanLayerWindow(
     },
     { start: start, end: end },
   );
-  if (part.tracks.length === 0) return { success: true, value: { layer, start, end, fade, part } };
+  if (part.tracks.length === 0)
+    return { success: true, value: { layer, start, end, fade, part } };
   const mask: ReturnType<typeof prepareHumanRamp> = prepareHumanRamp(
     start,
     end,

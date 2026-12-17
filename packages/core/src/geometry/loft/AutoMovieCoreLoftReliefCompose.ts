@@ -48,7 +48,11 @@ export namespace AutoMovieCoreLoftReliefCompose {
     point: AutoMovieVector3Tuple,
     phase: number,
   ) => IAutoMovieResult<null, IAutoMovieGeometryError>) | null {
-    return implementation.prepareReliefPointStation(reliefs, station, collapsed);
+    return implementation.prepareReliefPointStation(
+      reliefs,
+      station,
+      collapsed,
+    );
   }
 
   /** Add relief value/phase data to fresh p/t vectors without station2. */

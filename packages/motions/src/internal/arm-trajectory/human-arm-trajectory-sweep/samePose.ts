@@ -1,7 +1,10 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** Whether a shape can share the window's world-frame box sweep. */
-export function samePose(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): boolean {
+export function samePose(
+  a: IAutoMovieRigidTransform,
+  b: IAutoMovieRigidTransform,
+): boolean {
   return (
     a.position.x === b.position.x &&
     a.position.y === b.position.y &&

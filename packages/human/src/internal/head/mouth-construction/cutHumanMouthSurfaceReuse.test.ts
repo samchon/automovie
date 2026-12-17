@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import {
   AutoMovieCoreViewAxis,
   AutoMovieCoreViewLoft,
@@ -144,6 +145,66 @@ const PARAMS: IHumanMouthConstructionParams = {
 };
 
 describe("cutHumanMouth hostSurface and loft reuse", (): void => {
+  test("jaw and gonion observations follow the lip valley independently of orbit and mouth breadth", (): void => {
+    const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(syntheticFace());
+    const surface: IAutoMovieSolidSurface | null = loft.surface;
+    assert.ok(surface !== null);
+    let globeReads: number = 0;
+    function read(
+      halfWidth: number,
+      orbitalHeight: number,
+      offsets: Pick<IHumanMouthConstructionParams, "jawOffsetMm" | "gonionOffsetMm">,
+    ): ReturnType<typeof readHumanMouthInputs> {
+      const placement: IHumanMouthPlacement = {
+        chart: PLACEMENT.chart,
+        point(name: string): AutoMovieVector3Tuple {
+          if (name === "cheilion") return [78, 0, halfWidth];
+          if (name === "globe") {
+            ++globeReads;
+            return [62, orbitalHeight, 32];
+          }
+          // A deliberately inexact initial seed must not move the datum.
+          if (name === "stomion") return [82, 0.4, 0];
+          return PLACEMENT.point(name);
+        },
+      };
+      return readHumanMouthInputs(placement, surface!, {
+        ...PARAMS,
+        contactSamples: 4,
+        ...offsets,
+      });
+    }
+    for (const width of [18, 29]) {
+      const posterior: number = width === 18 ? -67 : -75;
+      const height: number = width === 18 ? 19 : 14;
+      const gonion: number = width === 18 ? -58 : -62;
+      const measured: ReturnType<typeof readHumanMouthInputs> = read(width, 83, {
+        jawOffsetMm: [posterior, height],
+        gonionOffsetMm: gonion,
+      });
+      const origin: IHumanMouthValleyRow = measured.valley[0]!;
+      assert.ok(nclose(measured.inputs.width, width, 0));
+      assert.ok(nclose(measured.inputs.jaw[0] - origin.x, posterior, 1e-12));
+      assert.ok(nclose(measured.inputs.jaw[1] - origin.y, height, 1e-12));
+      assert.ok(nclose(measured.inputs.gonion - origin.x, gonion, 1e-12));
+      assert.ok(nclose(measured.valley.at(-1)!.z, width, 1e-12));
+    }
+    assert.equal(globeReads, 0);
+    const a: ReturnType<typeof readHumanMouthInputs> = read(22, 64, { jawOffsetMm: [-70, 15] });
+    const b: ReturnType<typeof readHumanMouthInputs> = read(22, 84, { jawOffsetMm: [-70, 15] });
+    assert.ok(nclose(a.inputs.jaw[0], b.inputs.jaw[0], 0));
+    assert.ok(nclose(a.inputs.jaw[1], b.inputs.jaw[1], 0));
+    assert.ok(Math.abs(a.inputs.gonion - b.inputs.gonion) > 0);
+    const c: ReturnType<typeof readHumanMouthInputs> = read(22, 64, { gonionOffsetMm: -60 });
+    const d: ReturnType<typeof readHumanMouthInputs> = read(22, 84, { gonionOffsetMm: -60 });
+    assert.ok(nclose(c.inputs.gonion, d.inputs.gonion, 0));
+    assert.ok(Math.abs(c.inputs.jaw[0] - d.inputs.jaw[0]) > 0);
+    assert.equal(globeReads, 4);
+    assert.throws((): void => { read(22, 64, { jawOffsetMm: [0, NaN] }); }, /jawOffsetMm/);
+    assert.throws((): void => { read(22, 64, { gonionOffsetMm: Infinity }); }, /gonionOffsetMm/);
+    assert.equal(globeReads, 4);
+  });
+
   test("reuses a supplied hostSurface bit-identically with zero extra trunk lofting and refuses mismatched names", (): void => {
     const trunk: IAutoMovieViewPart = syntheticFace();
     const preLoft: IAutoMovieViewLoft.IResult =

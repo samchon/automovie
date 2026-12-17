@@ -1,14 +1,14 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanLimb,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 
 /**
  * The pose a posture displays, as a performance's evaluator shows it: the
@@ -40,14 +40,17 @@ export function prepareDisplayHumanPosture(
     const clamped: IAutoMoviePose = body.projection(resolved.pose);
     // Every fitted limb has a seed entry, including null. A refusal supplies
     // only a prefix, so retain the ordinary retry of all plants in that case.
-    const partial: boolean = requested !== undefined && resolved.admission?.success !== false;
+    const partial: boolean = requested !== undefined &&
+      resolved.admission?.success !== false;
     let plants: IAutoMovieMotionHumanPosture["limbs"] | undefined;
     for (const limb of HUMAN_POSTURE_LIMBS) {
       if (partial && resolved.seeds[limb] === undefined) continue;
       const goal: IAutoMovieMotionHumanPosture["limbs"][AutoMovieHumanLimb] = posture.limbs[limb];
       if (goal?.planted) (plants ??= {})[limb] = goal;
     }
-    const displayed: IAutoMoviePose = plants === undefined ? clamped : refit(clamped, plants, {}).pose;
+    const displayed: IAutoMoviePose = plants === undefined
+      ? clamped
+      : refit(clamped, plants, {}).pose;
     return posture.compression === undefined
       ? displayed
       : { ...displayed, compression: posture.compression };

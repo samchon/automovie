@@ -57,7 +57,8 @@ export function prepareHumanFootPedal<Instant extends string>(
   const released: ReturnType<IPlate["at"]> = read(plate.at(0, context.offset));
   if (!released.success) return declined(released);
   const resting: IPlateFrame = released.value;
-  const toes: number = context.entry.pose.joints.find((joint) => joint.bone === `${side}Toes`)?.flexion ?? 0;
+  const toes: number = context.entry.pose.joints.find((joint) => joint.bone === `${side}Toes`)?.flexion ??
+    0;
   const transferred: ReturnType<typeof prepareHumanFootPedalTransfer> | undefined = staging === undefined
     ? undefined
     : read(
@@ -142,7 +143,8 @@ export function prepareHumanFootPedal<Instant extends string>(
   // A partial stroke can peak at an interior station of another stroke.
   const interior: number[] = [];
   for (const [index, key] of times.entries())
-    if (key.type === "pass" && key.value !== 0 && !peaks.has(key.value)) interior.push(index);
+    if (key.type === "pass" && key.value !== 0 && !peaks.has(key.value))
+      interior.push(index);
   const stations: ReadonlyMap<number, readonly number[]> = groupHumanKeyIndices(
     interior.map((index: number): number => times[index]!.value),
   );
@@ -240,8 +242,10 @@ export function prepareHumanFootPedal<Instant extends string>(
       part: `${side}Foot`, kind: "pivot", socket: "heel", support: transfer.support,
       start: timing.contactStart / end, end: timing.contactEnd / end,
     });
-    if (staging.start === 0) contacts.push({ ...transfer.plant, start: 0, end: 0 });
-    if (staging.end === end) contacts.push({ ...transfer.plant, start: 1, end: 1 });
+    if (staging.start === 0)
+      contacts.push({ ...transfer.plant, start: 0, end: 0 });
+    if (staging.end === end)
+      contacts.push({ ...transfer.plant, start: 1, end: 1 });
     for (const [start, finish] of [
       [staging.start, timing.contactStart],
       [timing.contactEnd, staging.end],
@@ -282,14 +286,19 @@ export function prepareHumanFootPedal<Instant extends string>(
   });
   return { success: true, value, ...notices() };
 
-  function admit(time: number, frame: IPlateFrame): ReturnType<IRocker["admit"]> {
+  function admit(
+    time: number,
+    frame: IPlateFrame,
+  ): ReturnType<IRocker["admit"]> {
     const displayed: IAutoMovieRigidTransform = foot(lay(time, [], neutral));
     return read(
       rocker.admit(displayed.position, displayed.rotation, frame, time),
     );
   }
 
-  function read<T extends Pick<ReturnType<typeof prepareHumanFootPedal<Instant>>, "warnings">>(result: T): T {
+  function read<T extends Pick<ReturnType<typeof prepareHumanFootPedal<Instant>>, "warnings">>(
+    result: T,
+  ): T {
     warnings.push(...(result.warnings ?? []));
     return result;
   }
@@ -298,7 +307,9 @@ export function prepareHumanFootPedal<Instant extends string>(
     return warnings.length === 0 ? {} : { warnings };
   }
 
-  function declined(result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): typeof result {
+  function declined(
+    result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): typeof result {
     return { ...result, ...notices() };
   }
 
@@ -309,7 +320,10 @@ export function prepareHumanFootPedal<Instant extends string>(
     times.push(key);
   }
 
-  function prepareStroke(motion: number, pitch: number): readonly ITravelStation[] {
+  function prepareStroke(
+    motion: number,
+    pitch: number,
+  ): readonly ITravelStation[] {
     // A circular chord's sagitta is r * (1 - cos(angle / 2)).
     // The maximum slope of the minimum-jerk share is 15/8.
     const segments: number = Math.max(

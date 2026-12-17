@@ -14,7 +14,9 @@ import { prepareHumanAdaptiveKnotsResult } from "./prepareHumanAdaptiveKnotsResu
 export function prepareHumanPoseSupportCurve(
   stops: readonly number[],
   keys: readonly number[],
-  evaluate: (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+  evaluate: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
   const times: number[] = [stops[0]!];
@@ -33,7 +35,9 @@ export function prepareHumanPoseSupportCurve(
         kind: "absolute",
         absolute: AutoMovieCoreFilmTolerance.REFINEMENT,
       },
-      evaluate: (t: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+      evaluate: (
+        t: number,
+      ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
         const sample: ReturnType<typeof evaluate> = evaluate(t);
         if (!sample.success) return sample;
         const { x, y, z }: IAutoMovieVector3 = sample.value;

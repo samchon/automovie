@@ -1,8 +1,8 @@
 import type { IAutoMovieResolvedBones } from "../../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
-import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanDominance } from "../../authoring/IAutoMovieMotionHumanDominance";
+import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 
 /**

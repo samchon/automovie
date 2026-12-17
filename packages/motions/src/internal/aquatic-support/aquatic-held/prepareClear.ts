@@ -23,7 +23,10 @@ import { prepareDeepest } from "./prepareDeepest";
 export function prepareClear(
   tangled: ReturnType<typeof prepareDeepest>,
 ): IAquaticHeldHeld["clear"] {
-  return (readings: readonly IAquaticHeldReading[], fix: string): ReturnType<IAquaticHeldHeld["clear"]> => {
+  return (
+    readings: readonly IAquaticHeldReading[],
+    fix: string,
+  ): ReturnType<IAquaticHeldHeld["clear"]> => {
     for (const { time, pose } of readings) {
       const worst: IAutoMovieMotionHumanAuditTangle.IPair | undefined =
         tangled(pose);

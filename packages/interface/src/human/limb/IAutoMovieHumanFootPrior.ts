@@ -39,10 +39,9 @@ export namespace IAutoMovieHumanFootPrior {
     order: number;
 
     /**
-     * Sections of the toe's chain: the reference's bone-normal sections of this
-     * digit, 2 mm apart over its whole length. F1 has 29, 29, 25, 21 and 19
-     * from the hallux to the fifth toe. A toe keeps at least that many whatever
-     * its length; a shorter toe has them closer.
+     * Sections of the toe's chain: the count of the reference's bone-normal
+     * sections of this digit, 2 mm apart over its whole length. A toe keeps at
+     * least that many whatever its length; a shorter toe has them closer.
      */
     sections: number;
   }

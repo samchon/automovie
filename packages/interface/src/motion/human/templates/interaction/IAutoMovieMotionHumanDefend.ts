@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanDefenceOutcome } from "./IAutoMovieMotionHumanDefenceOutcome";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanDefenceOutcome } from "./IAutoMovieMotionHumanDefenceOutcome";
 
 /**
  * A defence against one placed strike: a glove, forearm or shin brought to

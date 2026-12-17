@@ -1,17 +1,8 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanRepeat } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
-import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
-import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
+import { compileVocalEffort } from "./compileVocalEffort";
 
 /**
  * Laugh in six successive pulses of the jaw, chest and shoulders.
@@ -26,57 +17,30 @@ import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
  * @returns The visible laugh with seeded pulses and `voice` as its cue for sound.
  * @see https://doi.org/10.1111/j.1439-0310.1991.tb00298.x
  */
-export function planHumanLaugh(
+export const planHumanLaugh: (
   context: IAutoMovieMotionHumanActionContext,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<
-    "prepare" | "voice" | "recover"
-  >> = AutoMovieMotionHumanPhases.sequenceResult(context, {
-    phases: [
-      { name: "prepare", length: LAUGH_PREPARE, fixed: true, event: false },
-      { name: "voice", length: 1.26, fixed: true },
-      { name: "recover", length: VOCAL_RECOVERY, fixed: true },
-    ],
-  });
-  if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "prepare" | "voice" | "recover" | "end"
-  > = timed.value;
-  return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      family: "laugh",
-      decisive: "voice",
-      interrupts: RECOVERY_CUTS,
-      parts: [
-        AutoMovieMotionHumanPose.add(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: LAUGH_PREPARE,
-          fall: VOCAL_RECOVERY,
-          angles: { head: [-6, 0, 0] },
-        }),
-        AutoMovieMotionHumanRepeat.of(context, {
-          phases,
-          start: "voice",
-          end: "recover",
-          count: 6,
-          envelope: "sine2",
-          events: "note",
-          stroke: {
-            type: "joint",
-            angles: {
-              jaw: [15, 0, 0],
-              chest: [4, 0, 0],
-              leftShoulder: [0, 3, 0],
-              rightShoulder: [0, 3, 0],
-            },
+) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = compileVocalEffort(
+  "laugh",
+  { rise: LAUGH_PREPARE, hold: 1.26, angles: { head: [-6, 0, 0] } },
+  [
+    {
+      type: "of",
+      props: {
+        start: "voice",
+        end: "recover",
+        count: 6,
+        envelope: "sine2",
+        events: "note",
+        stroke: {
+          type: "joint",
+          angles: {
+            jaw: [15, 0, 0],
+            chest: [4, 0, 0],
+            leftShoulder: [0, 3, 0],
+            rightShoulder: [0, 3, 0],
           },
-        }),
-      ],
-    }),
-    timed,
-  );
-}
+        },
+      },
+    },
+  ],
+);

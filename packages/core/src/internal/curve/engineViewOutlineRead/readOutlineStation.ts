@@ -15,7 +15,10 @@ export function readOutlineStation(
 ): IOutlineStation | null {
   if (!contains(parameter, station)) return null;
   const x: number = at(parameter, station);
-  const terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(parameter, station);
+  const terms: ReturnType<typeof parameterJetTerms> = parameterJetTerms(
+    parameter,
+    station,
+  );
   const change: [number, number] | null = jet(parameter, station, terms);
   const representable: boolean = change !== null && jetRepresentable(parameter, station, terms) &&
     AutoMovieCoreMath.fitsBinary64Product(change[0], change[0]);

@@ -15,7 +15,10 @@ import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function sideDrumMarchingConstruction(builder: MarchingConstructionBuilder, d: MarchingConstructionDrawn): void {
+export function sideDrumMarchingConstruction(
+  builder: MarchingConstructionBuilder,
+  d: MarchingConstructionDrawn,
+): void {
   const radius: number = d.diameter! / 2;
   const depth: number = d.depth!;
   builder.rod(

@@ -3,15 +3,8 @@ import type { IAutoMovieHumanDeltoidCap } from "@automovie/interface";
 import { humanDeltoidCapAt } from "../../../internal/arm/deltoid-cap/humanDeltoidCapAt";
 
 /**
- * The deltoid cap: the arm's cap about the glenohumeral centre, the arm's
- * horizontal ellipse above the centre's height, where the ellipse's lateral
- * extreme follows the shoulder cap's outline instead of the arm's edge. Its
- * own centre is the humeral head's (the glenohumeral centre), not the shoulder
- * girdle's, which stands at the acromioclavicular joint.
- *
- * The ellipse keeps its centre and its aspect `AutoMovieHumanShoulderCap.STRETCH` and
- * shrinks to nothing at the shoulder point, so the cap merges with the girdle
- * at the point where both stand at the same lateral place.
+ * Continue the humeral section above the joint, preserving its orientation
+ * and following the lateral outline until the girdle takes over.
  */
 export namespace AutoMovieHumanDeltoidCap {
   /**
@@ -19,7 +12,8 @@ export namespace AutoMovieHumanDeltoidCap {
    *
    * @param input The centre and the outline.
    * @param y Height, mm.
-   * @returns The ellipse, or null at and above the shoulder point and where it is too small to keep.
+   * @returns The ellipse, or null at and above the shoulder point or where the outline no longer encloses its centre.
+   * @throws {RangeError} For a non-descending arm, invalid interval or a section below the centre.
    */
   export function at(
     input: IAutoMovieHumanDeltoidCap.IInput,

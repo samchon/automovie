@@ -1,0 +1,60 @@
+import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
+import { prepareHumanWrinkles } from "./prepareHumanWrinkles";
+import { sampleHumanPores } from "./sampleHumanPores";
+import { unwrapHumanFacePoint } from "./unwrapHumanFacePoint";
+import { weighHumanFaceSkin } from "./weighHumanFaceSkin";
+
+/**
+ * Compose one wearer's fine facial relief: pores and wrinkles as one height
+ * over the rest surface, metres.
+ *
+ * Full `wrinkles` draws UMA's depths. Zero keeps the lines of young skin, whose
+ * primary lines are 30 to 100 um deep (Skin Res Technol,
+ * doi:10.1111/srt.13190, PMC9838641): the deepest line UMA draws, 1.7 mm,
+ * scales to 0.1 mm. Depth is linear between the two. The ends are sourced, but
+ * no study was found that relates the share between them to age or exposure.
+ *
+ * The returned height takes a rest point in metres, the forward component of
+ * its unit normal and the vermilion's share there. The vermilion has no hair
+ * follicles, so it has no pores.
+ *
+ * @param face Wearer's landmarks.
+ * @param wrinkles Authored depth, from zero to one.
+ * @param seed Unsigned 32-bit seed.
+ */
+export function prepareHumanSkinRelief(
+  face: IHumanFaceLandmarks,
+  wrinkles: number,
+  seed: number,
+): (
+  x: number,
+  y: number,
+  z: number,
+  facing: number,
+  vermilion: number,
+) => number {
+  if (!(wrinkles >= 0 && wrinkles <= 1))
+    throw new RangeError("Skin wrinkles outside the appearance contract");
+  const lines: ReturnType<typeof prepareHumanWrinkles> = prepareHumanWrinkles(
+    face,
+    seed,
+  );
+  const depth: number = YOUNG + (1 - YOUNG) * wrinkles;
+  return (
+    x: number,
+    y: number,
+    z: number,
+    facing: number,
+    vermilion: number,
+  ): number => {
+    const weight: number = weighHumanFaceSkin(face, 1000 * y, facing);
+    if (weight <= 0) return 0;
+    return (
+      depth * lines(unwrapHumanFacePoint(face, x, z), 1000 * y, facing) +
+      weight * (1 - vermilion) * sampleHumanPores(x, y, z, seed)
+    ) / 1000;
+  };
+}
+
+/** Deepest primary line over the deepest line UMA draws. */
+const YOUNG: number = 0.1 / 1.7;

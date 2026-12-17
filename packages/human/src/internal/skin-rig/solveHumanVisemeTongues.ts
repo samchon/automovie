@@ -163,7 +163,9 @@ export function solveHumanVisemeTongues(input: {
   const compiledMotionDir: Int8Array = new Int8Array(rig.motions.length);
   const compiledMotionFlex: Float64Array = new Float64Array(rig.motions.length);
   const compiledMotionAbd: Float64Array = new Float64Array(rig.motions.length);
-  const compiledMotionTwist: Float64Array = new Float64Array(rig.motions.length);
+  const compiledMotionTwist: Float64Array = new Float64Array(
+    rig.motions.length,
+  );
   const compiledMotionTx: Float64Array = new Float64Array(rig.motions.length);
   const compiledMotionTy: Float64Array = new Float64Array(rig.motions.length);
   const compiledMotionTz: Float64Array = new Float64Array(rig.motions.length);
@@ -343,7 +345,10 @@ export function solveHumanVisemeTongues(input: {
     function pose(values: readonly number[]): IAutoMovieHumanTonguePose {
       return Object.fromEntries(
         fields.map(
-          (field: keyof IAutoMovieHumanTonguePose, k: number): [string, number] => [
+          (
+            field: keyof IAutoMovieHumanTonguePose,
+            k: number,
+          ): [string, number] => [
             field,
             values[k]!,
           ],
@@ -565,7 +570,8 @@ function solveSignedControls(
     );
     if (cost < best) {
       best = cost;
-      result = values.map((value: number, k: number): number => sign[k]! * value);
+      result =
+        values.map((value: number, k: number): number => sign[k]! * value);
     }
   }
   return result;
@@ -642,7 +648,10 @@ function levenbergMarquardt(
       for (let j: number = 0; j < n; ++j) {
         const cjOff: number = j * m;
         let s: number = 0;
-        for (let l: number = 0; l < m; ++l) s += cols[ciOff + l]! * cols[cjOff + l]!;
+        for (let l: number = 0; l < m; ++l)
+          s += cols[ciOff +
+          l]! * cols[cjOff +
+          l]!;
         normalA[i * n + j] = s;
       }
       let sg: number = 0;

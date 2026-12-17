@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
 
-import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
 import type { HumanTrunkPoseKneeAtShare } from "../trunk-pose/HumanTrunkPoseKneeAtShare";
+import { prepareHumanTrunkCrouchShares } from "./prepareHumanTrunkCrouchShares";
 
 /**
  * A crouch by a knee's flexion: the ankle and the pelvis each reach their peak
@@ -23,29 +23,6 @@ export function prepareHumanTrunkCrouchBend(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanPosture {
-  const ankle: IAutoMovieMotionInfluence = {
-    ...influence,
-    rise: influence.rise * peaks.ankle,
-    fall: influence.fall * peaks.ankle,
-  };
-  const pelvis: IAutoMovieMotionInfluence = {
-    ...influence,
-    rise: influence.rise * peaks.pelvis,
-    fall: influence.fall * peaks.pelvis,
-  };
-  const kneeWeight: (t: number) => number =
-    prepareInfluenceKeyWeight(influence);
-  const ankleWeight: (t: number) => number =
-    prepareInfluenceKeyWeight(ankle);
-  const pelvisWeight: (t: number) => number =
-    prepareInfluenceKeyWeight(pelvis);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ): IAutoMovieMotionHumanPosture =>
-    atShare(posture, {
-      knee: kneeWeight(t),
-      ankle: ankleWeight(t),
-      pelvis: pelvisWeight(t),
-    })(pitch);
+  const shares = prepareHumanTrunkCrouchShares(influence, peaks);
+  return (posture, time) => atShare(posture, shares(time))(pitch);
 }

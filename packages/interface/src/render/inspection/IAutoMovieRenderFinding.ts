@@ -1,6 +1,6 @@
+import type { IAutoMovieRenderContributor } from "../scene/IAutoMovieRenderContributor";
 import type { AutoMovieRenderFindingStatus } from "./AutoMovieRenderFindingStatus";
 import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
-import type { IAutoMovieRenderContributor } from "../scene/IAutoMovieRenderContributor";
 
 /**
  * One render metric's preflight measurement, declared limit, bounded editable

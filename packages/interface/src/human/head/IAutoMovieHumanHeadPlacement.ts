@@ -1,8 +1,8 @@
+import type { IAutoMovieHumanNeckSource } from "../construction/IAutoMovieHumanNeckSource";
+import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
 import type { IAutoMovieHumanHeadComposer } from "./IAutoMovieHumanHeadComposer";
 import type { IAutoMovieHumanHeadInputs } from "./IAutoMovieHumanHeadInputs";
 import type { IAutoMovieHumanHeadNeckLayout } from "./IAutoMovieHumanHeadNeckLayout";
-import type { IAutoMovieHumanNeckSource } from "../construction/IAutoMovieHumanNeckSource";
-import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHeadPose; runtime evaluation

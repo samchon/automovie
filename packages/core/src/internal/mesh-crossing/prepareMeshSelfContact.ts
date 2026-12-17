@@ -31,6 +31,7 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
  */
 export function prepareMeshSelfContact(
   mesh: IAutoMovieMesh,
+  onPhysical?: (vertices: readonly number[]) => void,
 ): (
   positions: ArrayLike<number>,
   options?: IAutoMovieMeshSelfCrossingOptions,
@@ -39,9 +40,11 @@ export function prepareMeshSelfContact(
     mesh,
     "Mesh self contact (complete triangle buffers)",
   );
-  const identity: Int32Array = Int32Array.from(
-    resolveMeshPhysicalVertices(mesh).vertices,
-  );
+  const physical: number[] = resolveMeshPhysicalVertices(mesh).vertices;
+  const identity: Int32Array = Int32Array.from(physical);
+  // The query keeps only its private dense copy. The observer sees the
+  // original resolver output and cannot mutate the hierarchy's partition.
+  onPhysical?.(physical);
   const built: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
   const tree: Pick<
     IRayHierarchy,
@@ -114,7 +117,11 @@ export function prepareMeshSelfContact(
     const flatThere: Float64Array = new Float64Array(9);
     const crossings: IAutoMovieMeshCrossing[] = [];
     const facing: IAutoMovieMeshFacingPair[] = [];
-    function load(triangle: number, corners: number[][], flat: Float64Array): void {
+    function load(
+      triangle: number,
+      corners: number[][],
+      flat: Float64Array,
+    ): void {
       for (let k: number = 0; k < 3; ++k) {
         const v: number = 3 * indices[3 * triangle + k]!;
         const corner: number[] = corners[k]!;

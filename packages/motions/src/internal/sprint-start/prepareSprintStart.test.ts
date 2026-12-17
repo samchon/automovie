@@ -89,7 +89,7 @@ test("prepares the sprint set with four load-bearing contacts through the gun", 
     prepared.contacts.map((contact) => contact.part),
     ["leftFoot", "rightFoot", "leftHand", "rightHand"],
   );
-  // The feet plant on the line; the set hands bear through `Bearing.bear`,
+  // The feet plant on the line; the set hands bear through `bearingBear`,
   // whose contacts are `bear` (`IAutoMovieMotionHumanContactWindow.kind`).
   for (const contact of prepared.contacts) {
     assert.equal(contact.kind, contact.part.endsWith("Foot") ? "plant" : "bear");

@@ -25,7 +25,9 @@ export function sectionConstructionComposedEnd(
     const sampled = surface.jet(root.value.station, psi);
     if (!sampled.success) return sampled;
     const along = AutoMovieCoreSolidVector.unit(sampled.value.u);
-    if (along !== null) sum = AutoMovieCoreSolidVector.add(sum, AutoMovieCoreSolidVector.scale(along, into));
+    if (along !== null)
+      sum =
+        AutoMovieCoreSolidVector.add(sum, AutoMovieCoreSolidVector.scale(along, into));
   }
   const axis: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(sum);
   if (axis === null)
@@ -33,7 +35,9 @@ export function sectionConstructionComposedEnd(
   const section: IAutoMovieConstructionComposedEnd.ISection = {
     name,
     axis,
-    at(psi: number): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> {
+    at(
+      psi: number,
+    ): ReturnType<IAutoMovieConstructionComposedEnd.ISection["at"]> {
       const root = cut.at(psi);
       if (!root.success) return root;
       const { station, first: slope, second: bend } = root.value;

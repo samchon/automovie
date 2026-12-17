@@ -13,8 +13,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
-import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { prepareStagger } from "../../../internal/human-reaction/balance/stagger/prepareStagger";
 import { flinch as flinchImplementation } from "../../../internal/human-reaction/contact-response/flinch";
 import { give as giveImplementation } from "../../../internal/human-reaction/contact-response/give";
@@ -25,6 +23,8 @@ import {
   knockdown as knockdownImplementation,
 } from "../../../internal/human-reaction/reactionTemplates";
 import { AutoMovieMotionHumanStrike } from "../../activity/striking/AutoMovieMotionHumanStrike";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 
 /**
  * The reaction templates: what a body does when struck, pushed, grabbed,
@@ -68,7 +68,11 @@ export namespace AutoMovieMotionHumanReaction {
     slip: number;
     /** Seconds to return upright over the two new plants. */
     recover: number;
-    /** Peak backward lean, in positive degrees. */
+    /**
+     * Peak backward lean, in positive degrees.
+     *
+     * @exclusiveMinimum 0
+     */
     lean: number;
   }
 

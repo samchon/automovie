@@ -87,7 +87,9 @@ export function meetingClaspCandidates(
           AutoMovieCoreQuaternion.multiply(about(angle), facing),
         ),
       [0],
-      (wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] =>
+      (
+        wrist: IAutoMovieMotionHumanHand.IWrist,
+      ): IAutoMovieMotionHumanGrasp.IKey[] =>
         stroke.map(
           (lift: number): IAutoMovieMotionHumanGrasp.IKey => ({
             posture,

@@ -44,7 +44,9 @@ export function prepareGripTransfer(
     const held: IHumanKeyedSupportContact[] = contacts.filter(
       (c: IHumanKeyedSupportContact): boolean => c.start <= a.time && b.time <= c.end,
     );
-    if (held.length !== 2 || held.some((c: IHumanKeyedSupportContact): boolean =>
+    if (held.length !== 2 || held.some((
+      c: IHumanKeyedSupportContact,
+    ): boolean =>
       !c.gripSocket || c.fixed === undefined || c.window.kind !== "grip",
     )) return [];
     const from: IAutoMovieResolvedBones = frames(resolve(a.posture).pose);
@@ -65,7 +67,9 @@ export function prepareGripTransfer(
     // does not carry through a slower reach. For cubic smoothstep,
     // |s'| <= 3/2 and |s''| <= 6, so the bound includes tangential
     // acceleration r theta |s''| and radial acceleration r (theta s')^2.
-    const curvature: number = Math.max(...held.map((c: IHumanKeyedSupportContact): number => {
+    const curvature: number = Math.max(...held.map((
+      c: IHumanKeyedSupportContact,
+    ): number => {
       const side: AutoMovieHumanSide = c.window.part === "leftHand" ? "left" : "right";
       return body.measure.upperArm * curvatureOf(`${side}UpperArm`) +
         body.measure.forearm * curvatureOf(`${side}LowerArm`) +
@@ -75,7 +79,9 @@ export function prepareGripTransfer(
       Math.sqrt(curvature / (8 * AutoMovieCoreFilmTolerance.SITE)),
     );
     if (count <= 1) return [];
-    const goals: IGoal[] = held.map((contact: IHumanKeyedSupportContact): IGoal =>
+    const goals: IGoal[] = held.map((
+      contact: IHumanKeyedSupportContact,
+    ): IGoal =>
       ({ contact, frame: contact.fixed! }),
     );
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = goals.map(

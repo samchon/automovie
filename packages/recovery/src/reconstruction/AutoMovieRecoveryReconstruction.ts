@@ -50,8 +50,6 @@ import {
   assembleRecoveryFieldComplex,
 } from "../internal/atlas-compilation/assembleRecoveryFieldComplex";
 import { compileRecoveryAtlas } from "../internal/atlas-compilation/compileRecoveryAtlas";
-import { compareMetaballs as compareFields } from "../internal/metaball-fitting/compareMetaballs";
-import { reconstructMetaballs as replayFields } from "../internal/metaball-fitting/reconstructMetaballs";
 import {
   compileRecoveryEventDomain,
 } from "../internal/atlas-compilation/compileRecoveryEventDomain";
@@ -67,6 +65,8 @@ import {
 import {
   realizeRecoveryTensorFamilies,
 } from "../internal/atlas-compilation/realizeRecoveryTensorFamilies";
+import { compareMetaballs as compareFields } from "../internal/metaball-fitting/compareMetaballs";
+import { reconstructMetaballs as replayFields } from "../internal/metaball-fitting/reconstructMetaballs";
 
 /** Compiles coefficient charts and reconstructs saved recovery records. */
 export namespace AutoMovieRecoveryReconstruction {

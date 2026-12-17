@@ -134,7 +134,9 @@ export function mountInspectorScene(
   let wanted: IAutoMovieCapturePlanRequest = props.request;
   let live: IInspectorLive | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
-  function recordMarkFindings(findings: readonly IAutoMovieConstraintError[]): void {
+  function recordMarkFindings(
+    findings: readonly IAutoMovieConstraintError[],
+  ): void {
     markFindings = findings;
   }
   let reportedTrails = false;
@@ -165,7 +167,8 @@ export function mountInspectorScene(
         instance,
       );
       if (!first.success) {
-        if (!disposed) report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
+        if (!disposed)
+          report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
         instance.dispose();
         return;
       }
@@ -440,7 +443,8 @@ export function mountInspectorScene(
         return beauty(now, camera, snapshot.seconds);
       }
       // A composited transition takes its witness cubes over the composite, at full strength.
-      const composited: boolean = shaded && finishInspectorTransition(now.transition, shown);
+      const composited: boolean = shaded &&
+        finishInspectorTransition(now.transition, shown);
       const diagnosticLegend: ReturnType<typeof witnessCubes.render> =
         witnessCubes.render({
           scene: composited ? now.transition.displays.overlay : instance.scene,

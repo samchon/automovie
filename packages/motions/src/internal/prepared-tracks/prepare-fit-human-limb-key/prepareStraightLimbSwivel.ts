@@ -35,7 +35,12 @@ export function prepareStraightLimbSwivel(
   ]);
   return (fit, goal) => {
     const seed: IAutoMovieSeededChainFit["seed"] = fit.seed;
-    if (seed === null || goal.contact !== undefined || (fit.value?.overshoot ?? 0) > 0)
+    if (
+      seed === null ||
+      goal.contact !== undefined ||
+      (fit.value?.overshoot ??
+      0) > 0
+    )
       return undefined;
     const placed: ReturnType<typeof bones> = bones(fit.pose);
     const root: IAutoMovieResolvedBone = placed[AutoMovieCoreBoneIndex[chain.upper]]!;

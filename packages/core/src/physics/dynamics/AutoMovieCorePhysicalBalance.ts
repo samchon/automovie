@@ -49,10 +49,10 @@ import { preparePhysicalBalanceSteps } from "../../internal/physical-balance/pre
 import { preparePhysicalBalanceSwing } from "../../internal/physical-balance/preparePhysicalBalanceSwing";
 import { preparePhysicalBalanceSwingImplementation } from "../../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
 import { preparePhysicalBalanceUntil } from "../../internal/physical-balance/preparePhysicalBalanceUntil";
-import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../solver/AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import { type AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { IAutoMovieCorePhysicalBalanceTrace } from "./IAutoMovieCorePhysicalBalanceTrace";
 
 /**

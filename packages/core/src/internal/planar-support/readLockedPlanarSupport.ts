@@ -38,15 +38,22 @@ export function readLockedPlanarSupport(
     const direction: number = directions[name];
     const sine: number = Math.sin(direction);
     const next: number = y - link.length * Math.cos(direction);
-    const bottom: number = Math.min(y, next) - readPlanarSupportRadialExtent(link, sine);
+    const bottom: number = Math.min(y, next) -
+      readPlanarSupportRadialExtent(link, sine);
     if (bottom < floor - roundoff) return undefined;
-    if (name === "fourth" && Math.abs(bottom - floor - (terminal.lift ?? 0)) > roundoff)
+    if (
+      name === "fourth" &&
+      Math.abs(bottom - floor - (terminal.lift ?? 0)) > roundoff
+    )
       return undefined;
     y = next;
     z += link.length * sine;
     output.push({ x: root.x, y: root.y + y, z: root.z + z });
   }
-  if (z < terminal.minimum - root.z - roundoff || z > terminal.maximum - root.z + roundoff)
+  if (
+    z < terminal.minimum - root.z - roundoff ||
+    z > terminal.maximum - root.z + roundoff
+  )
     return undefined;
   const [firstEnd, secondEnd, thirdEnd, end] = output;
   return {

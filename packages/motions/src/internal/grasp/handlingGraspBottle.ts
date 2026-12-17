@@ -9,7 +9,9 @@ import type {
 } from "@automovie/interface";
 
 /** The glass bottle fixture and its single power-grip site. */
-export function handlingGraspBottle(at: IAutoMovieVector3): handlingGraspBottle.IProp {
+export function handlingGraspBottle(
+  at: IAutoMovieVector3,
+): handlingGraspBottle.IProp {
   return {
     subject: "bottle",
     frame: {

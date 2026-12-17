@@ -14,7 +14,10 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
  * For a step that is not positive, or so fine that the
  * multiples up to the half turn are not a safe integer count.
  */
-export function humanFreedomChoiceTurns(step: number, side: AutoMovieHumanSide): number[] {
+export function humanFreedomChoiceTurns(
+  step: number,
+  side: AutoMovieHumanSide,
+): number[] {
   const count: number = Math.floor(180 / step);
   if (step <= 0 || !Number.isSafeInteger(count))
     throw new RangeError(

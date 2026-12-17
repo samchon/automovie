@@ -187,7 +187,9 @@ export namespace AutoMovieArchetypeTree {
    * @returns Zero when absent, or the whole number from zero through
    *   `MAX_BRANCHES`. Other inputs return a finding on `branches`.
    */
-  export function branchCount(value: number | undefined): AutoMovieArchetype.IAdmission<number> {
+  export function branchCount(
+    value: number | undefined,
+  ): AutoMovieArchetype.IAdmission<number> {
     return branchCountTreeArchetype(value);
   }
 

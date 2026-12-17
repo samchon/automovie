@@ -15,17 +15,26 @@ export function prepareStepped(
   c: IHumanArmTrajectoryModelContext,
   knots: IKnots | undefined,
   pinned?: IHumanArmSeedHolds,
-): (it: IHumanArmOptimiserIterate, solved: Float64Array) => IHumanArmOptimiserIterate {
+): (
+  it: IHumanArmOptimiserIterate,
+  solved: Float64Array,
+) => IHumanArmOptimiserIterate {
   const stepped: ReturnType<typeof prepareHumanArmTrajectoryStep> =
     prepareHumanArmTrajectoryStep(c, pinned);
   if (knots === undefined)
-    return (it: IHumanArmOptimiserIterate, solved: Float64Array): IHumanArmOptimiserIterate =>
+    return (
+      it: IHumanArmOptimiserIterate,
+      solved: Float64Array,
+    ): IHumanArmOptimiserIterate =>
       ({ x: stepped(it.x, solved) });
   const width: number = c.width;
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(c);
   const { span, project }: IKnots = knots;
-  return (it: IHumanArmOptimiserIterate, solved: Float64Array): IHumanArmOptimiserIterate => {
+  return (
+    it: IHumanArmOptimiserIterate,
+    solved: Float64Array,
+  ): IHumanArmOptimiserIterate => {
     if (it.rates === undefined) return { x: stepped(it.x, solved) };
     // A knot's values moved by its own steps, one block of its variables a
     // scale of the knot's time.

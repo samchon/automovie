@@ -10,6 +10,8 @@ export interface IAutoMovieVehicleHull<Link extends string = string> {
    * Points of the hull's bottom in the root's rest frame, metres: the support
    * points a ground fit floats on the water's surface. At least three, not
    * all on one line.
+   *
+   * @minItems 3
    */
   samples: IAutoMovieVector3[];
 

@@ -1,9 +1,14 @@
-import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDigitProfile,
+  IAutoMovieHumanDigitSpan,
+} from "@automovie/interface";
 
 import { humanDigitProfileNail } from "../../internal/digit/digit-profile/humanDigitProfileNail";
 import { humanDigitProfileOf } from "../../internal/digit/digit-profile/humanDigitProfileOf";
+import { humanDigitProfilePlateOf } from "../../internal/digit/digit-profile/humanDigitProfilePlateOf";
 import { humanDigitProfileSpan } from "../../internal/digit/digit-profile/humanDigitProfileSpan";
 import { humanDigitProfileWindows } from "../../internal/digit/digit-profile/humanDigitProfileWindows";
+import type { IHumanNailPlateParams } from "../../internal/limbs/nails/IHumanNailPlateParams";
 
 /**
  * A digit's section shape along its centre line, composed from the digit's
@@ -33,12 +38,14 @@ export namespace AutoMovieHumanDigitProfile {
    *
    * @param root The finger's own half width and half depth at its root, mm.
    * @param stations Arc lengths of the root, PIP, DIP and the cap's start, mm.
+   * @param knots Optional per-ray width and depth readings in web units.
    */
   export function span(
     root: IAutoMovieHumanDigitProfile.SpanRoot,
     stations: IAutoMovieHumanDigitProfile.SpanStations,
+    knots?: IAutoMovieHumanDigitSpan.Knots,
   ): IAutoMovieHumanDigitProfile.SpanResult {
-    return humanDigitProfileSpan(root, stations);
+    return humanDigitProfileSpan(root, stations, knots);
   }
 
   /**
@@ -51,8 +58,12 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function windows(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.IWindow[] {
-    return humanDigitProfileWindows(input);
+    return humanDigitProfileWindows(
+      input,
+      humanDigitProfilePlateOf(input, params),
+    );
   }
 
   /**
@@ -64,8 +75,12 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function nail(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.INailResult {
-    return humanDigitProfileNail(input);
+    return humanDigitProfileNail(
+      input,
+      humanDigitProfilePlateOf(input, params),
+    );
   }
 
   /**
@@ -75,7 +90,8 @@ export namespace AutoMovieHumanDigitProfile {
    */
   export function of(
     input: IAutoMovieHumanDigitProfile.IInput,
+    params?: IHumanNailPlateParams,
   ): IAutoMovieHumanDigitProfile.OfResult {
-    return humanDigitProfileOf(input);
+    return humanDigitProfileOf(input, humanDigitProfilePlateOf(input, params));
   }
 }

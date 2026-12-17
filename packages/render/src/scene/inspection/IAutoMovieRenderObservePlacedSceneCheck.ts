@@ -4,9 +4,9 @@ import type {
   IAutoMoviePlacedContinuity,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderContactParts } from "./IAutoMovieRenderContactParts";
 import type { IAutoMovieRenderObservePlacedSceneNativeGrip } from "../assembly/IAutoMovieRenderObservePlacedSceneNativeGrip";
 import type { IAutoMovieRenderObservePlacedSceneNativeSupport } from "../assembly/IAutoMovieRenderObservePlacedSceneNativeSupport";
+import type { IAutoMovieRenderContactParts } from "./IAutoMovieRenderContactParts";
 
 /** One source-selected obligation and its stable report identity. */
 export interface IAutoMovieRenderObservePlacedSceneCheck {

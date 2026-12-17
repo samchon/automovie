@@ -36,7 +36,8 @@ export function compileRecoveryAtlas(
       },
     ],
   };
-  if (!realization.success && realization.value === null) return { ...realization, value: { recipeModel } };
+  if (!realization.success && realization.value === null)
+    return { ...realization, value: { recipeModel } };
   const generated: NonNullable<(typeof realization)["value"]> = realization.value!;
   const value: IAutoMovieRecoveryAtlasCompilation = {
     recipeModel,

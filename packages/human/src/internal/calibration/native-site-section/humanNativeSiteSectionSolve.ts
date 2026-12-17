@@ -17,16 +17,28 @@ import { humanNativeSiteReachesExtreme } from "../native-site-reaches/humanNativ
  * @param layout Its layout: extremes and medians only.
  * @param site The centre, both sets of reaches and the girth.
  */
-export function humanNativeSiteSectionSolve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, site: ISite): ISolved {
+export function humanNativeSiteSectionSolve(
+  values: readonly number[],
+  layout: IAutoMovieHumanConicSection.ILayout,
+  site: ISite,
+): ISolved {
   const odd: IAutoMovieHumanConicSection.IAnchor | undefined = layout.anchors.find(
     (anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.kind === "i" || anchor.kind === "f",
   );
-  if (odd !== undefined) throw new Error("site section: a layout with an anchor of kind " + odd.kind + " has no site law yet");
-  const median: boolean = layout.mirror || layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true);
-  if (median && site.centre[1] !== 0) throw new Error("site section: a section on its median line takes a centre on that line");
+  if (odd !== undefined)
+    throw new Error("site section: a layout with an anchor of kind " + odd.kind + " has no site law yet");
+  const median: boolean = layout.mirror ||
+    layout.anchors.some((
+    anchor: IAutoMovieHumanConicSection.IAnchor,
+  ): boolean => anchor.mid === true);
+  if (median && site.centre[1] !== 0)
+    throw new Error("site section: a section on its median line takes a centre on that line");
 
   // A reflected section has one side: its two side reaches must change alike, or the reflection would not be the person's other side.
-  if (layout.mirror && site.to.lateral * site.from.medial !== site.to.medial * site.from.lateral)
+  if (
+    layout.mirror &&
+    site.to.lateral * site.from.medial !== site.to.medial * site.from.lateral
+  )
     throw new Error("site section: a reflected section takes one ratio for both side reaches");
 
   // The extremes, each carried about the centre; an unchanged site keeps the given numbers.

@@ -20,7 +20,9 @@ import { prepareOrRefuse } from "./prepareOrRefuse";
 export function prepareActorSelector(
   selector: Extract<IAutoMovieGeometrySelector, { kind: "actor" }>,
   actor: IAutoMovieGeometryActorReader.ICompiledActor,
-): (spatial: IAutoMovieGeometryActorReader.ISpatialSample) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
+): (
+  spatial: IAutoMovieGeometryActorReader.ISpatialSample,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
   if (selector.bone === undefined)
     return (spatial) => ({ success: true, value: spatial.position });
   const rig: IAutoMovieSkeleton | null = actor.model.skeleton;
@@ -36,7 +38,9 @@ export function prepareActorSelector(
             [selector.bone as AutoMovieHumanoidBone],
           ),
         );
-  return (spatial): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> => {
+  return (
+    spatial,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> => {
     if (resolve === null)
       return refuseGeometry("measurement",
         `Actor "${selector.actor}" has no skeleton, so bone "${selector.bone}" cannot resolve.`,

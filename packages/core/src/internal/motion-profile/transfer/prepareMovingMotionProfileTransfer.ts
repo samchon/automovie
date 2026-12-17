@@ -16,7 +16,10 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
   | IAutoMovieResult.ISuccess<AutoMovieCoreMotionProfile.ITransferPlan, never>
   | IKernelRefusal<AutoMovieCoreMotionProfile.TransferRefusal> {
   const { joints, start, synchronize = "time", duration } = input;
-  const insufficient = (value: number, minimum?: number): IKernelRefusal<"duration"> => ({
+  const insufficient = (
+    value: number,
+    minimum?: number,
+  ): IKernelRefusal<"duration"> => ({
     success: false,
     type: "duration",
     axis: "duration",
@@ -104,7 +107,8 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
     independent.push(block);
   }
   const minimum = Math.max(...independent.map((block) => block.fastest.end));
-  if (duration !== undefined && duration < minimum) return insufficient(duration, minimum);
+  if (duration !== undefined && duration < minimum)
+    return insufficient(duration, minimum);
   const common = synchronize === "time"
     ? synchronizeMotionTransferTime(independent, duration ?? minimum)
     : undefined;
@@ -112,7 +116,8 @@ export function prepareMovingMotionProfileTransfer(input: AutoMovieCoreMotionPro
   const readers: Array<(t: number) => IAutoMovieMotionProfile.IState> = [];
   for (const [i, joint] of joints.entries()) {
     const block = independent[i];
-    const interval = common ?? synchronizeMotionTransferTime([block], duration ?? 0);
+    const interval = common ??
+      synchronizeMotionTransferTime([block], duration ?? 0);
     const plan = prepareMotionTransferAtDuration(joint, block, interval);
     if (!plan) return insufficient(interval);
     const failure = refuseMotionTransferBounds(

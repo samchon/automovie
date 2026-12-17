@@ -21,8 +21,6 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
-import type { IHumanTargetSteps } from "../skin-rig/IHumanTargetSteps";
-import { prepareHumanTargetSteps } from "../skin-rig/prepareHumanTargetSteps";
 import { HUMAN_EYE_TURN } from "./HUMAN_EYE_TURN";
 import { HUMAN_LID_OUTER } from "./HUMAN_LID_OUTER";
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
@@ -73,22 +71,12 @@ import { blendHumanSkinMotions } from "./blendHumanSkinMotions";
  * @param input The lids' rig, the rest skin and its weights, the skin's
  *   blend, the head's and eyes' rest, the skeleton's pose resolver and
  *   helpers' follow, the carried targets and the target storer.
- * @returns A resumable batch of lid channels, lid and gaze correctives.
+ * @returns Lid channels and their lid and gaze correctives.
  */
 export function prepareHumanLidTargets(
   input: IHumanLidTargetInput,
-): IHumanTargetSteps<IAutoMovieMeshMorphTarget[]> {
-  return prepareHumanTargetSteps(
-    (elapsed: () => number): Generator<undefined, IAutoMovieMeshMorphTarget[]> =>
-      build(input, elapsed),
-    input.onSubStage !== undefined,
-  );
-}
-
-function* build(
-  input: IHumanLidTargetInput,
-  elapsed: () => number,
-): Generator<undefined, IAutoMovieMeshMorphTarget[]> {
+): IAutoMovieMeshMorphTarget[] {
+  const start: number = input.onSubStage === undefined ? 0 : performance.now();
   const {
     rig,
     positions,
@@ -148,7 +136,6 @@ function* build(
     }
     shares.push(pair);
   }
-  yield;
 
   for (let eye: number = 0; eye < rig.sides.length; ++eye) {
     const side: IHumanLidRig.ISide = rig.sides[eye]!;
@@ -227,7 +214,9 @@ function* build(
     // Pre-allocate reusable per-eye sample objects and Map so `store()` avoids
     // reallocating thousands of `{ point, posed }` objects on every pose key.
     const samples: Map<number, IHumanLidSample> = new Map();
-    const nearSamples: IHumanLidSample[] = new Array<IHumanLidSample>(nearCount);
+    const nearSamples: IHumanLidSample[] = new Array<IHumanLidSample>(
+      nearCount,
+    );
     for (let ni: number = 0; ni < nearCount; ++ni) {
       const v: number = nearVerts[ni]!;
       const sSlot: number = shareSlot[v]!;
@@ -384,7 +373,8 @@ function* build(
       for (let u: number = 0; u < uniqueCount; ++u) {
         pairScratch[0] = uniqueUpper[u]!;
         pairScratch[1] = uniqueLower[u]!;
-        uniqueBlends[u] = blendHumanSkinMotions(motions, pairScratch, input.method);
+        uniqueBlends[u] =
+          blendHumanSkinMotions(motions, pairScratch, input.method);
       }
       function blendAt(v: number): ReturnType<typeof blendHumanSkinMotions> {
         const slot: number = shareSlot[v]!;
@@ -413,8 +403,16 @@ function* build(
           priorPos[vOff + 1] = priorPos[vOff + 1]! + weight * tPos[rOff + 1]!;
           priorPos[vOff + 2] = priorPos[vOff + 2]! + weight * tPos[rOff + 2]!;
           priorNorm[vOff] = priorNorm[vOff]! + weight * tNorm[rOff]!;
-          priorNorm[vOff + 1] = priorNorm[vOff + 1]! + weight * tNorm[rOff + 1]!;
-          priorNorm[vOff + 2] = priorNorm[vOff + 2]! + weight * tNorm[rOff + 2]!;
+          priorNorm[vOff +
+            1] =
+            priorNorm[vOff +
+            1]! + weight * tNorm[rOff +
+            1]!;
+          priorNorm[vOff +
+            2] =
+            priorNorm[vOff +
+            2]! + weight * tNorm[rOff +
+            2]!;
         }
       }
       // Named facial targets are independent of the driven residual. Their
@@ -546,7 +544,11 @@ function* build(
         }
         // Keep the projected contact of the lining to a nanometre. The
         // carried face outside the band uses MPFB2's sparse cutoff.
-        if (Math.hypot(back[0]!, back[1]!, back[2]!) <= (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)) continue;
+        if (
+          Math.hypot(back[0]!, back[1]!, back[2]!) <=
+          (sample.conform === 1 ? 1e-9 : SIGNIFICANT_SHIFT)
+        )
+          continue;
         const vOff: number = 3 * v;
         shift[vOff] = back[0]!;
         shift[vOff + 1] = back[1]!;
@@ -648,7 +650,8 @@ function* build(
       if (surface !== undefined && field.size !== 0) {
         if (onSubStage !== undefined) ++surfaceExtends;
         for (const [v, delta] of surface.extend(field)) {
-          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT) field.set(v, delta);
+          if (Math.hypot(delta[0], delta[1], delta[2]) > SIGNIFICANT_SHIFT)
+            field.set(v, delta);
         }
       }
       const moved: number[] = [];
@@ -727,7 +730,6 @@ function* build(
           [channel],
           levels[n]!,
         );
-        yield;
       }
     }
 
@@ -772,7 +774,6 @@ function* build(
           field,
           EYE_KEYS[n]!,
         );
-        yield;
       }
     }
 
@@ -803,7 +804,6 @@ function* build(
       1,
       [blink],
     );
-    yield;
     const tight: IAutoMoviePose = poseAt([blink, squint], 1);
     store(`${side.upper}_squintBlink`, tight, {
       bone: side.upper,
@@ -822,13 +822,12 @@ function* build(
       nearMask[v] = 0;
       faceWeight[v] = 1;
     }
-    yield;
   }
   if (onSubStage !== undefined) {
     onSubStage({
       stage: "faceUnits",
       subStage: "lidTargets",
-      milliseconds: elapsed(),
+      milliseconds: performance.now() - start,
       counts: {
         lidSides: rig.sides.length,
         directTargets,
@@ -852,7 +851,11 @@ function angle(pose: IAutoMoviePose, bone: AutoMovieSkinJoint): number {
 }
 
 /** A key's driver: zero at its neighbours, one at it, the last key holding. */
-function hat(angles: readonly number[], n: number, start: number = 0): IAutoMovieDrivenCurve {
+function hat(
+  angles: readonly number[],
+  n: number,
+  start: number = 0,
+): IAutoMovieDrivenCurve {
   const before: number = n === 0 ? start : angles[n - 1]!;
   const points: IAutoMovieDrivenCurvePoint[] = [
     { source: before, output: 0 },
@@ -903,7 +906,11 @@ function motionOf(
 }
 
 /** Turn a vector by a unit quaternion into `out`. */
-function rotate(q: IAutoMovieQuaternion, p: readonly number[], out: number[]): void {
+function rotate(
+  q: IAutoMovieQuaternion,
+  p: readonly number[],
+  out: number[],
+): void {
   const tx: number = 2 * (q.y * p[2]! - q.z * p[1]!);
   const ty: number = 2 * (q.z * p[0]! - q.x * p[2]!);
   const tz: number = 2 * (q.x * p[1]! - q.y * p[0]!);
@@ -912,7 +919,10 @@ function rotate(q: IAutoMovieQuaternion, p: readonly number[], out: number[]): v
   out[2] = p[2]! + q.w * tz + (q.x * ty - q.y * tx);
 }
 
-function multiply(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): IAutoMovieQuaternion {
+function multiply(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
   return {
     x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
     y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,

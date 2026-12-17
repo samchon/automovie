@@ -57,10 +57,14 @@ function solution(
   const where: IAutoMovieHumanTrunkFeatures.ISites =
     humanTrunkKeysSites(ctx, st, col);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
+  let bustSeat: number = inputs.bustSpan / 2;
   const reliefs: IAutoMovieLoftRelief[] = humanTrunkFeaturesAll(
     col,
     where,
     diagnostics,
+    (z: number): void => {
+      bustSeat = z;
+    },
   );
   const {
     shoulder,
@@ -80,18 +84,14 @@ function solution(
   const radius: number = inputs.bicep / (2 * Math.PI);
   const cap: IAutoMovieHumanShoulderOutline =
     humanShoulderCapCreate(line.at(ctx.shoulderY), ctx.shoulderY, {
+      humerus: inputs.humerus,
       y: glenohumeral[1],
       z: glenohumeral[2],
       radius,
     });
   const bustS: IAutoMovieHumanTrunkSection = col.at(h.bust);
   const bustPoint: [number, number, number] =
-    humanTrunkPathsPoint(
-      bustS,
-      reliefs,
-      Math.min(0.8 * bustS.width, inputs.bustSpan / 2),
-      "front",
-    );
+    humanTrunkPathsPoint(bustS, reliefs, bustSeat, "front");
 
   return {
     column: col,
@@ -102,7 +102,7 @@ function solution(
     neck: ctx.fixed.neck ?? null,
     rawNeck: ctx.fixed.rawNeck,
     line,
-    oval: { glenohumeral, radius, cap },
+    oval: { glenohumeral, radius, cap, humerus: inputs.humerus },
     pitch: humanTrunkSolverRingPitch(inputs.hip / (2 * Math.PI)),
     landmarks: {
       crotch: ctx.fixed.crotch,

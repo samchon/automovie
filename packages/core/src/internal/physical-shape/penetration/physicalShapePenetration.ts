@@ -6,6 +6,17 @@ import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 const LOW_SCALE: number = powBinary64(2, -511);
 const HIGH_SCALE: number = powBinary64(2, 511);
 
+// Squaring a triple product requires six powers of the coordinate scale.
+const SMALL_SIMPLEX = powBinary64(2, -160);
+const LARGE_SIMPLEX = powBinary64(2, 160);
+const OTHER_AXES: readonly IAutoMovieVector3[] = [
+  { x: 0, y: 1, z: 0 },
+  { x: 0, y: 0, z: 1 },
+  { x: -1, y: 0, z: 0 },
+  { x: 0, y: -1, z: 0 },
+  { x: 0, y: 0, z: -1 },
+];
+
 function vecLen(x: number, y: number, z: number): number {
   const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
   return largest > 0 && (largest < LOW_SCALE || largest > HIGH_SCALE)
@@ -13,14 +24,8 @@ function vecLen(x: number, y: number, z: number): number {
     : Math.sqrt(x * x + y * y + z * z);
 }
 
-/** Most points the hull may hold, as Jolt's `cMaxPoints`. */
-const MAXIMUM_POINTS: number = 128;
-
-/** Most faces the hull may hold, as Jolt's `cMaxTriangles`. */
-const MAXIMUM_FACES: number = 256;
-
-/** Longest horizon one new point may open, as Jolt's `cMaxEdgeLength`. */
-const MAXIMUM_EDGES: number = 128;
+/** A starting allocation, following Jolt's triangle workspace size. */
+const INITIAL_FACES: number = 256;
 
 /** Binary64 roundoff in a signed plane distance, relative to its scale. */
 const PLANE_ROUNDOFF: number = 8 * Number.EPSILON;
@@ -33,7 +38,7 @@ const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
 // Reusable EPA horizon edge storage (synchronous non-reentrant solver;
 // Jolt `EPAConvexHullBuilder` keeps reusable horizon storage per solve).
-const SHARED_HORIZON: Uint16Array = new Uint16Array(6 * MAXIMUM_FACES);
+const SHARED_HORIZON = new Uint32Array(6 * INITIAL_FACES);
 const SHARED_NEG_DIR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
@@ -42,8 +47,8 @@ const SHARED_NEG_DIR: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * The Expanding Polytope Algorithm (van den Bergen 2003, section 4.3.8) runs
  * on `A - B`, seeded by GJK's intersection simplex (Gilbert, Johnson and
  * Keerthi 1988). It grows the hull beyond the nearest face until the support
- * gap meets the tolerance, a bounded resource fills, or a new face turns
- * toward the origin. EPA reads polytopes, so the pair contact hands it a
+ * gap meets the tolerance. A failed expansion restarts with another
+ * enclosing simplex. EPA reads polytopes, so the pair contact hands it a
  * round shape's core. The nearest face gives the depth and normal; its
  * barycentric weights give the witnesses. Null when no positive-depth
  * overlap is found.
@@ -52,6 +57,7 @@ export function physicalShapePenetration(
   supportA: (direction: IAutoMovieVector3) => IAutoMovieVector3,
   supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
 ): IPhysicalShapePenetration | null {
+  let unit = 1;
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
     SHARED_NEG_DIR.x = -d.x;
@@ -59,13 +65,51 @@ export function physicalShapePenetration(
     SHARED_NEG_DIR.z = -d.z;
     const b: IAutoMovieVector3 = supportB(SHARED_NEG_DIR);
     return {
-      p: { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z },
+      p: { x: (a.x - b.x) / unit, y: (a.y - b.y) / unit, z: (a.z - b.z) / unit },
       a,
       b,
     };
   }
-  const simplex: IVertex[] | null = enclose(support);
-  if (simplex === null) return null;
+  const direction = { x: 1, y: 0, z: 0 };
+  const first = support(direction);
+  if (first.p.x <= 0) return null;
+  let span = Math.max(first.p.x, Math.abs(first.p.y), Math.abs(first.p.z));
+  if (span < SMALL_SIMPLEX || span > LARGE_SIMPLEX) {
+    // A support close to the origin may be a grazing point on a large
+    // body. Read the whole box before choosing an exact binary unit.
+    for (const axis of OTHER_AXES) {
+      const { p } = support(axis);
+      span = Math.max(span, Math.abs(p.x), Math.abs(p.y), Math.abs(p.z));
+    }
+    unit =
+      powBinary64(2, Math.max(-1022, Math.min(1023, Math.floor(Math.log2(span)))));
+    first.p.x /= unit;
+    first.p.y /= unit;
+    first.p.z /= unit;
+  }
+  let result = expand(support, direction, first);
+  // A degenerate tetrahedron or exhausted GJK search cannot certify
+  // separation. Try the other principal directions before reporting failure.
+  if (result === undefined)
+    for (const seed of OTHER_AXES) {
+      result = expand(support, { ...seed }, support(seed));
+      if (result !== undefined) break;
+    }
+  if (result === undefined)
+    throw new RangeError("Convex contact failed to establish separation or a converged penetration depth.");
+  // Only the Minkowski difference was scaled. The witnesses stayed in metres.
+  if (result !== null) result.depth *= unit;
+  return result;
+}
+
+/** Undefined asks for a new simplex. Null requires a separating support plane. */
+function expand(
+  support: (d: IAutoMovieVector3) => IVertex,
+  direction: IAutoMovieVector3,
+  seed: IVertex,
+): IPhysicalShapePenetration | null | undefined {
+  const simplex = enclose(support, direction, seed);
+  if (simplex === null || simplex === undefined) return simplex;
   let scale: number = 0;
   for (let i: number = 0; i < simplex.length; ++i) {
     const vp: IAutoMovieVector3 = simplex[i]!.p;
@@ -101,7 +145,7 @@ export function physicalShapePenetration(
   // Jolt's EPAConvexHullBuilder keeps reusable horizon and triangle storage.
   // Alternate the face lists while keeping this solver's existing order.
   let next: IFace[] = [];
-  const horizon: Uint16Array = SHARED_HORIZON;
+  let horizon: Uint32Array = SHARED_HORIZON;
   let nearest: IFace | null = null;
   while (faces.length > 0) {
     nearest = faces[0]!;
@@ -112,11 +156,18 @@ export function physicalShapePenetration(
     const nn: IAutoMovieVector3 = nearest.normal;
     const v: IVertex = support(nn);
     const vp: IAutoMovieVector3 = v.p;
-    if (
-      vp.x * nn.x + vp.y * nn.y + vp.z * nn.z - nearest.distance < tolerance ||
-      vertices.length >= MAXIMUM_POINTS
-    )
-      break;
+    const upper = vp.x * nn.x + vp.y * nn.y + vp.z * nn.z;
+    if (!Number.isFinite(upper)) return undefined;
+    if (upper <= 0) return null;
+    if (upper - nearest.distance < tolerance) break;
+    // A polytope has finitely many support vertex pairs. A repeated
+    // difference with an open gap means this hull cannot grow correctly.
+    for (const { p } of vertices)
+      if (p.x === vp.x && p.y === vp.y && p.z === vp.z) return undefined;
+    // Each visible face contributes at most three directed edges. Grow
+    // before collecting them. No part of the previous horizon is live.
+    if (6 * faces.length > horizon.length)
+      horizon = new Uint32Array(Math.max(2 * horizon.length, 6 * faces.length));
     const index: number = vertices.push(v) - 1;
 
     let edgeCount: number = 0;
@@ -137,7 +188,7 @@ export function physicalShapePenetration(
         edgeCount = edge(horizon, edgeCount, f.c, f.a);
       } else next[faceCount++] = f;
     }
-    if (edgeCount > MAXIMUM_EDGES) break;
+    if (edgeCount === 0) return undefined;
     const enclosesOrigin: boolean = nearest.distance > roundoff;
     let defect: boolean = false;
     for (let i: number = 0; i < edgeCount; ++i) {
@@ -154,13 +205,14 @@ export function physicalShapePenetration(
       }
       next[faceCount++] = f;
     }
-    if (defect || faceCount > MAXIMUM_FACES) break;
+    if (defect || faceCount === 0) return undefined;
     next.length = faceCount;
     const previous: IFace[] = faces;
     faces = next;
     next = previous;
   }
-  if (nearest === null || nearest.distance <= 0) return null;
+  if (nearest === null) return undefined;
+  if (nearest.distance <= 0) return undefined;
 
   // The origin's projection on the nearest face, in barycentric weights.
   const px: number = nearest.normal.x * nearest.distance;
@@ -267,7 +319,7 @@ interface IFace {
 
 /** Add a directed horizon edge or remove its opposite, keeping the order. */
 function edge(
-  horizon: Uint16Array,
+  horizon: Uint32Array,
   count: number,
   from: number,
   to: number,
@@ -331,15 +383,22 @@ function flip(f: IFace): IFace {
 }
 
 /** Find a difference tetrahedron reaching or enclosing the origin, or null. */
-function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
-  const direction: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const first: IVertex = support(direction);
+function enclose(
+  support: (d: IAutoMovieVector3) => IVertex,
+  direction: IAutoMovieVector3,
+  first: IVertex,
+): IVertex[] | null | undefined {
+  if (
+    first.p.x * direction.x + first.p.y * direction.y + first.p.z * direction.z <=
+    0
+  )
+    return null;
   const simplex: IVertex[] = [first];
   direction.x = -first.p.x;
   direction.y = -first.p.y;
   direction.z = -first.p.z;
   for (let iteration: number = 0; iteration < 64; iteration++) {
-    if (vecLen(direction.x, direction.y, direction.z) <= 0) return null;
+    if (vecLen(direction.x, direction.y, direction.z) <= 0) return undefined;
     const v: IVertex = support(direction);
     if (
       v.p.x * direction.x + v.p.y * direction.y + v.p.z * direction.z <= 0
@@ -348,7 +407,7 @@ function enclose(support: (d: IAutoMovieVector3) => IVertex): IVertex[] | null {
     simplex.push(v);
     if (reduceSimplex(simplex, direction)) return simplex;
   }
-  return null;
+  return undefined;
 }
 
 function setTriple(

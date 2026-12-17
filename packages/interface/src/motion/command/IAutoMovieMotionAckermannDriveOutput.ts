@@ -1,0 +1,14 @@
+import type { IAutoMovieMotionVehicleDrive } from "../entity/vehicle/IAutoMovieMotionVehicleDrive";
+import type { IAutoMovieMotionOccurrence } from "./IAutoMovieMotionOccurrence";
+
+/** The native drive result, including film-time motion and wheel cycles. */
+export interface IAutoMovieMotionAckermannDriveOutput {
+  /** The result category. */
+  readonly type: "ackermannDrive";
+
+  /** Authored use that requested this result. */
+  readonly occurrence: IAutoMovieMotionOccurrence;
+
+  /** The planned ride or the vehicle law's findings. */
+  readonly value: IAutoMovieMotionVehicleDrive.IResult<string>;
+}

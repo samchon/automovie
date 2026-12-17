@@ -24,7 +24,9 @@ export function prepareNeckLoopBearing(
 ): IAutoMovieResult<INeckLoopBearing, IAutoMovieMotionError, null> {
   const releasedEarly: boolean = route.path.released;
   const duration: number = placed - lifted;
-  const clearSeconds: number = (duration * route.path.lengths[1]!) / route.lowering;
+  const clearSeconds: number = (duration *
+    route.path.lengths[1]!) /
+    route.lowering;
   const rest: number = duration - clearSeconds;
   const slide: number = releasedEarly
     ? 0

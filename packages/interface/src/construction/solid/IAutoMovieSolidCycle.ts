@@ -42,7 +42,9 @@ export namespace IAutoMovieSolidCycle {
      * through them; a vertex inserted later off the curve leaves its segments
      * read as chords. Absent, every segment is a chord.
      */
-    along?: (v: number) => IAutoMovieResult<number, IAutoMovieGeometryError, null>;
+    along?: (
+      v: number,
+    ) => IAutoMovieResult<number, IAutoMovieGeometryError, null>;
 
     /**
      * The exact boundary this cycle samples, when one generating owner supplies
@@ -136,13 +138,19 @@ export namespace IAutoMovieSolidCycle {
      * it; absent where the cycle's own chart is already the exact curve (a
      * band's station line).
      */
-    kept?: (u: number, v: number) => IAutoMovieResult<boolean, IAutoMovieGeometryError, null>;
+    kept?: (
+      u: number,
+      v: number,
+    ) => IAutoMovieResult<boolean, IAutoMovieGeometryError, null>;
 
     /**
      * Project onto an intact boundary by its owner's correspondence. Absent,
      * the atlas selects the nearest polygon segment in chart space.
      */
-    foot?: (u: number, v: number) => IAutoMovieResult<IFoot, IAutoMovieGeometryError, null>;
+    foot?: (
+      u: number,
+      v: number,
+    ) => IAutoMovieResult<IFoot, IAutoMovieGeometryError, null>;
 
     /**
      * The neighbour's chart point corresponding to a chart point past the

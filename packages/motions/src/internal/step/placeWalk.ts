@@ -15,6 +15,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import { prepareHumanWalk } from "../walk-step-schedule/prepareHumanWalk";
+import type { IHumanWalkWindow } from "./IHumanWalkWindow";
 
 /**
  * Places a prepared walk in its locomotion window over the entered pose.
@@ -25,7 +26,7 @@ export function placeWalk<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   plan: IHumanWalkPlan,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-  window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+  window: IHumanWalkWindow<Instant>,
   start: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError> {
   const end: number = window.phases.time(window.end);
@@ -54,6 +55,7 @@ export function placeWalk<Instant extends string>(
     props,
     start,
     window.phases.end,
+    window.sharedPosition,
   );
   if (!placed.success) return { ...placed, value: entered };
   return { ...placed, value: joinHumanParts([

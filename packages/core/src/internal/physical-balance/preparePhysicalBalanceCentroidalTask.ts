@@ -42,7 +42,10 @@ export function preparePhysicalBalanceCentroidalTask(
    * @returns The reader of the task: the mass center, the force and the moment.
    */
   const parts: IPhysicalBalanceCentroidalPart[] = fixed.profile.segments.map(
-    (segment: IAutoMoviePhysicalSegment, index: number): IPhysicalBalanceCentroidalPart => ({
+    (
+      segment: IAutoMoviePhysicalSegment,
+      index: number,
+    ): IPhysicalBalanceCentroidalPart => ({
       segment,
       rigid: fixed.segments[index]!,
       aim: preparePhysicalSupportPoint(segment.centerOfMass),

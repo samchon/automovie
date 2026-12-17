@@ -13,8 +13,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
@@ -39,7 +39,9 @@ export function prepareHumanOverHeadBrace(
   );
   if (!phases.success) return phases;
   const held: IAutoMovieMotionHumanPreparedLimb = bearing.tracks.find(
-    (track: IAutoMovieMotionHumanPreparedTrack): track is IAutoMovieMotionHumanPreparedLimb =>
+    (
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): track is IAutoMovieMotionHumanPreparedLimb =>
       track.type === "limb" && track.limb === `${side}Arm`,
   )!;
   const rest: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(context.body, side, "wrist")();

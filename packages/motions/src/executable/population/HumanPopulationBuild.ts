@@ -138,6 +138,10 @@ export namespace HumanPopulationBuild {
     h.face.intercanthalWidth = F.intercanthalWidth * widths;
     h.face.nose.width = F.noseWidth * widths;
     h.face.nose.height = F.noseHeight * heights;
+    // The survey supplies n-sn but neither chord to stomion. Retaining
+    // another head's n-sto and sn-sto can make this triangle impossible.
+    delete h.upperFacialHeight;
+    delete h.upperLipHeight;
     h.face.nose.protrusion = F.noseProtrusion * heights;
     h.face.mouth.width = F.mouthWidth * widths;
     h.face.mouth.upperVermilionHeight = F.upperVermilion * heights;

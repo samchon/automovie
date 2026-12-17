@@ -34,7 +34,8 @@ export function prepareHumanArmTrajectoryClusters(
     const centre: IAutoMovieVector3 = { x, y, z };
     let radius: number = 0;
     for (let i: number = start; i < end; ++i)
-      radius = Math.max(radius, AutoMovieCoreVector3.distance(body[i]!.point, centre));
+      radius =
+        Math.max(radius, AutoMovieCoreVector3.distance(body[i]!.point, centre));
     out.push({ start, end, centre, radius });
     start = end;
   }

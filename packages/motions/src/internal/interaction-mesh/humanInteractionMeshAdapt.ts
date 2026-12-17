@@ -136,7 +136,9 @@ export function humanInteractionMeshAdapt(
         contact: IAutoMovieMotionHumanInteractionMesh.IContact,
         i: number,
       ): IInteractionMeshContactAxis[] =>
-        INTERACTION_MESH_AXES.map((axis: number): IInteractionMeshContactAxis => {
+        INTERACTION_MESH_AXES.map((
+          axis: number,
+        ): IInteractionMeshContactAxis => {
           const a: number = 3 * contact.a + axis;
           const b: number = 3 * contact.b + axis;
           return { a, b, offset: contactOffsets[i]![axis]!, index: [a, b] };
@@ -207,7 +209,8 @@ export function humanInteractionMeshAdapt(
         baseStiffness,
         [],
       );
-      if (feasible(observed)) return { success: true, value: { points: points(candidate), mesh } };
+      if (feasible(observed))
+        return { success: true, value: { points: points(candidate), mesh } };
       if (
         props.start === undefined &&
         observed.flipped === 0 &&
@@ -293,7 +296,8 @@ export function humanInteractionMeshAdapt(
         current = result;
         moved = true;
         if (settled && penalty < largest)
-          penalty = Math.min(largest, penalty * INTERACTION_MESH_PENALTY_GROWTH);
+          penalty =
+            Math.min(largest, penalty * INTERACTION_MESH_PENALTY_GROWTH);
         break;
       }
       // Li et al. §4.4's line search halves the fraction after each trial.

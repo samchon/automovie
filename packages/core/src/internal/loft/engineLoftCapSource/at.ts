@@ -12,6 +12,7 @@ export function at(
   chain: IAutoMovieLoftChain,
   station: number,
 ): IAutoMovieLoftCapSource.ISource | null {
+  if (!Number.isFinite(station)) return null;
   const first: number = chain.layers[0]!.y;
   const last: number = chain.layers[chain.layers.length - 1]!.y;
   if (station >= first && station <= last) return null;

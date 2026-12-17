@@ -8,7 +8,9 @@ import type { IAutoMovieHumanLoftMesh } from "@automovie/interface";
  * set of vertices, so the normals there average both sides of the join
  * instead of showing a shading seam.
  */
-export function humanLoftMeshNormals(context: IAutoMovieHumanLoftMesh.IContext): number[] {
+export function humanLoftMeshNormals(
+  context: IAutoMovieHumanLoftMesh.IContext,
+): number[] {
   const out: number[] = new Array<number>(context.positions.length).fill(0);
   const p: number[] = context.positions;
 

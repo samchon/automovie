@@ -47,7 +47,12 @@ export function constructionPortRealize(
   body: IAutoMovieSolidBody.IBody,
   state: IAutoMovieConstructionState.IState,
   walk: (node: IAutoMovieConstructionNode) => void,
-  report: (node: string, contract: string, detail: string, findings?: readonly IAutoMovieGeometryError[]) => void,
+  report: (
+    node: string,
+    contract: string,
+    detail: string,
+    findings?: readonly IAutoMovieGeometryError[],
+  ) => void,
   prepared?: IAutoMovieConstructionState.ISnapshot,
 ): void {
   if (prepared === undefined) walk(node.host);
@@ -288,7 +293,10 @@ export function constructionPortRealize(
           ? {}
           : {
               recess: loop.map(
-                (rim: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple =>
+                (
+                  rim: AutoMovieVector3Tuple,
+                  k: number,
+                ): AutoMovieVector3Tuple =>
                   AutoMovieCoreSolidVector.sub(rim, jets[k]!.p),
               ),
             }),

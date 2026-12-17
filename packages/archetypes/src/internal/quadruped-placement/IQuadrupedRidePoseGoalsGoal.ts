@@ -24,6 +24,8 @@ export interface IQuadrupedRidePoseGoalsGoal {
   /**
    * Exact terminal solid clearance normal to its support surface, nonnegative
    * metres.
+   *
+   * @minimum 0
    */
   lift: number;
   /** Relative carpus/hock fold beyond the neutral angle, degrees. */
@@ -31,6 +33,9 @@ export interface IQuadrupedRidePoseGoalsGoal {
   /**
    * The share of a stance's load the hoof bears, 0 to 1
    * (`QuadrupedRootRange.IConstraint.load`); one, planted, when absent.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   load?: number;
 }

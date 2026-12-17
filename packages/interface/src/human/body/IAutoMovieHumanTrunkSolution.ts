@@ -3,12 +3,12 @@ import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMo
 import type { IAutoMovieLoftRelief } from "../../construction/assembly/IAutoMovieLoftRelief";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type { IAutoMovieHumanTrunkLandmarks } from "../anthropometry/IAutoMovieHumanTrunkLandmarks";
+import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
 import type { IAutoMovieHumanArmRootOval } from "../limb/IAutoMovieHumanArmRootOval";
 import type { IAutoMovieHumanShoulderOutline } from "../limb/IAutoMovieHumanShoulderOutline";
 import type { IAutoMovieHumanTrunkColumn } from "./IAutoMovieHumanTrunkColumn";
 import type { IAutoMovieHumanTrunkFeatures } from "./IAutoMovieHumanTrunkFeatures";
-import type { IAutoMovieHumanTrunkLandmarks } from "../anthropometry/IAutoMovieHumanTrunkLandmarks";
-import type { IAutoMovieHumanTrunkNeckSeat } from "../head/IAutoMovieHumanTrunkNeckSeat";
 
 /**
  * The trunk after its tapes and paths are closed on its own surface: what the

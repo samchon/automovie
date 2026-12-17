@@ -17,6 +17,7 @@ export function prepareEntity(
   self: IHumanPerformanceState,
   playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
+  observe?: (id: string, planned: boolean) => void,
 ): (id: string) => IAutoMovieMotionEntityReader {
   const scope: IAutoMovieMotionEntityReader.IScope =
     prepareHumanFrameScope(context)();
@@ -27,7 +28,10 @@ export function prepareEntity(
           each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
         ): boolean => each.entity.id === id,
       )?.reader;
-    if (planned === undefined) return scope.reader(id);
+    if (planned === undefined) {
+      observe?.(id, false);
+      return scope.reader(id);
+    }
     if (playing.reads !== undefined && !playing.reads.includes(id))
       throw createHumanMotionAbort({
         kind: "participant",
@@ -37,6 +41,7 @@ export function prepareEntity(
         reason: `the template reads the entity "${id}" without declaring it`,
         fix: "name the entity in the playing's reads, so the performance plans it first",
       });
+    observe?.(id, playing.reads !== undefined);
     return planned;
   };
 }

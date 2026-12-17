@@ -55,6 +55,8 @@ const joints: Map<string, IAutoMovieHumanCanonicalSolids.IJoint> = new Map(
         position: vector(joint.position),
         tip: joint.tip === null ? null : vector(joint.tip),
         radius: joint.radius,
+        ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
+        ...(joint.section === undefined ? {} : { section: joint.section }),
         ...(joint.heel === undefined ? {} : { heel: vector(joint.heel) }),
       },
     ],

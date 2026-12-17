@@ -54,7 +54,11 @@ export function humanMouthArchPlace(
   const lengths: number[] = [0];
   for (const crown of crowns)
     lengths.push(lengths[lengths.length - 1]! + crown.width);
-  const contacts: IHumanMouthArchStep[] = humanMouthArchWalk(upper, lengths, inset);
+  const contacts: IHumanMouthArchStep[] = humanMouthArchWalk(
+    upper,
+    lengths,
+    inset,
+  );
   // Each chord's mesiodistal direction `[lateral, depth]`, from the midline.
   const alongs: [number, number][] = crowns.map(
     (_: unknown, i: number): [number, number] => {
@@ -66,7 +70,10 @@ export function humanMouthArchPlace(
   );
   const out: IAutoMovieHumanToothPlacement[] = [];
   for (const side of [1, -1] as const) {
-    crowns.forEach((tooth: IAutoMovieHumanMouthPrior.ITooth, i: number): void => {
+    crowns.forEach((
+      tooth: IAutoMovieHumanMouthPrior.ITooth,
+      i: number,
+    ): void => {
       const mesial: IHumanMouthArchStep = contacts[i]!;
       const distal: IHumanMouthArchStep = contacts[i + 1]!;
       const along: [number, number] = alongs[i]!;

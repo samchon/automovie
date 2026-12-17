@@ -2,6 +2,8 @@ import type { AutoMovieHumanPoseChannelTemplate } from "@automovie/interface";
 
 /**
  * Existing head, neck, shoulder and thumb rows preserve literal joint identities.
+ * The polygon rig uses estimated travel limits for its simplified hinge.
+ * Prepared realistic skins resolve jaw commands through their own calibration.
  */
 export const HUMAN_POSE_INITIAL_CHANNELS = [
   ["head.eyes.<side>.vertical", "<side>Eye", "flexion", 1, -30, 30],

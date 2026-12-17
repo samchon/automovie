@@ -55,15 +55,21 @@ export function kneeling(
   const { pelvis, lumbar, thorax } = HUMAN_TRUNK_POSE_RHYTHM;
   function room(bone: AutoMovieHumanoidBone, share: number): number {
     const constraint: IAutoMovieJointConstraint = AutoMovieCoreKinematics.getConstraint(
-      bone, body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
+      bone,
+      body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ?? null,
     )!;
     return (constraint.flexion!.max - (entry.joints[bone]?.[0] ?? 0)) / share;
   }
-  const maximum: number = Math.max(0, Math.min(
-    90 - entry.pitch,
-    room("leftUpperLeg", pelvis), room("rightUpperLeg", pelvis),
-    room("spine", lumbar), room("chest", thorax),
-  ));
+  const maximum: number = Math.max(
+    0,
+    Math.min(
+      90 - entry.pitch,
+      room("leftUpperLeg", pelvis),
+      room("rightUpperLeg", pelvis),
+      room("spine", lumbar),
+      room("chest", thorax),
+    ),
+  );
   function lean(
     posture: IAutoMovieMotionHumanPosture,
     degrees: number,
@@ -73,7 +79,10 @@ export function kneeling(
     const pitch: number = posture.pitch + tilt.pitch;
     const translate: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), hip),
-      AutoMovieCoreQuaternion.rotateVector(humanPostureHeading({ ...posture, pitch }), hip),
+      AutoMovieCoreQuaternion.rotateVector(
+        humanPostureHeading({ ...posture, pitch }),
+        hip,
+      ),
     );
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...tilt.joints };
     for (const bone of ["leftUpperLeg", "rightUpperLeg"] as const) {
@@ -82,7 +91,8 @@ export function kneeling(
     }
     for (const bone of ["spine", "chest"] as const) {
       const [x, y, z] = listed(tilt.joints[bone], lateral, degrees / maximum);
-      joints[bone] = [x, body.projection.values(bone, x, y, z).abduction ?? 0, z];
+      joints[bone] =
+        [x, body.projection.values(bone, x, y, z).abduction ?? 0, z];
     }
     return {
       ...posture,
@@ -92,7 +102,8 @@ export function kneeling(
     };
   }
   function gap(degrees: number): number {
-    return AutoMovieCoreVector3.distance(shoulder(lean(entry, degrees)), grip) - limit;
+    return AutoMovieCoreVector3.distance(shoulder(lean(entry, degrees)), grip) -
+      limit;
   }
   const low: number = gap(0);
   const high: number = low <= 0 ? low : gap(maximum);

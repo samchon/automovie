@@ -33,7 +33,8 @@ export function humanGroupTurnRefusal(
     (axis) => prepareReadPreparedComponent(curve, axis),
   );
   const multiple: boolean = axes.length > 1;
-  let axis: HumanGroupWorldAxis = axes.find((value) => value !== "mixed" && value !== "neutral") ?? 0;
+  let axis: HumanGroupWorldAxis = axes.find((value) => value !== "mixed" && value !== "neutral") ??
+    0;
   let prior: IHumanGroupTurnKey | undefined;
   let changed: boolean = false;
   for (const [cell, cellKind] of axes.entries()) {
@@ -69,17 +70,24 @@ export function humanGroupTurnRefusal(
       z: origins[4 * cell + 2]!,
       w,
     };
-    const originAngle: number = 2 * Math.atan2(w < 0 ? -component : component, Math.abs(w));
+    const originAngle: number = 2 *
+      Math.atan2(w < 0 ? -component : component, Math.abs(w));
     const startRate: number = degree === 0 ? 0 : coefficients[first + 1]!;
     if (prior !== undefined && axis !== next) {
       if (changed) return "the group turn can change world axis only once";
-      if (!isHumanGroupNeutral(prior.origin, axis, prior.value) || !isHumanGroupNeutral(origin, next, initial))
+      if (
+        !isHumanGroupNeutral(prior.origin, axis, prior.value) ||
+        !isHumanGroupNeutral(origin, next, initial)
+      )
         return "the group turn needs a shared neutral orientation at its axis change";
       if (prior.rate !== 0 || startRate !== 0)
         return "the group turn needs zero angular rate at its axis change";
       changed = true;
     } else {
-      if (prior !== undefined && !isSameHumanGroupTurnKey(prior.angle, originAngle + initial))
+      if (
+        prior !== undefined &&
+        !isSameHumanGroupTurnKey(prior.angle, originAngle + initial)
+      )
         return "the group turn orientation is discontinuous at a cell seam";
       if (multiple && !isSameHumanGroupTurnKey(prior?.rate ?? 0, startRate))
         return "the group turn angular rate is discontinuous at a cell seam or held end";
@@ -91,7 +99,11 @@ export function humanGroupTurnRefusal(
     prior = { origin, value, angle: originAngle + value, rate };
     axis = next;
   }
-  if (multiple && prior !== undefined && !isSameHumanGroupTurnKey(prior.rate, 0))
+  if (
+    multiple &&
+    prior !== undefined &&
+    !isSameHumanGroupTurnKey(prior.rate, 0)
+  )
     return "the group turn angular rate is discontinuous at a held end";
   return undefined;
 }

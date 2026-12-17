@@ -7,12 +7,27 @@ export interface IAutoMovieHumanJawArticulation {
   /** The jaw joint's flexion, degrees, from the pose's opening. */
   flexion: number;
 
-  /** `jawForward` weight in `[0, 1]`, from the pose's protrusion. */
+  /**
+   * `jawForward` weight, from the pose's protrusion.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   jawForward: number;
 
-  /** `jawLeft` weight in `[0, 1]`, from a lateral excursion to the left. */
+  /**
+   * `jawLeft` weight, from a lateral excursion to the left.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   jawLeft: number;
 
-  /** `jawRight` weight in `[0, 1]`, from a lateral excursion to the right. */
+  /**
+   * `jawRight` weight, from a lateral excursion to the right.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   jawRight: number;
 }

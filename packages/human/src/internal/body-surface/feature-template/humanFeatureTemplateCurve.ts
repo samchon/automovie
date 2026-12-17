@@ -14,7 +14,10 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  * @param through Three or more landmarks in the segment's frame, mm, in order along the ridge.
  * @param span Its name, class, segment, the outward direction, its half width and its height.
  */
-export function humanFeatureTemplateCurve(through: readonly AutoMovieVector3Tuple[], span: AutoMovieHumanFeatureTemplate.ISpan): AutoMovieHumanFeatureTemplate.ITemplate {
+export function humanFeatureTemplateCurve(
+  through: readonly AutoMovieVector3Tuple[],
+  span: AutoMovieHumanFeatureTemplate.ISpan,
+): AutoMovieHumanFeatureTemplate.ITemplate {
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(through);
   const middle: number = centre.at(centre.length / 2);
   const along: AutoMovieVector3Tuple = humanLimbFrameUnit(
@@ -25,7 +28,11 @@ export function humanFeatureTemplateCurve(through: readonly AutoMovieVector3Tupl
     along,
   );
   const breadth: number = Math.hypot(side[0], side[1], side[2]);
-  if (breadth <= 1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])) throw new Error("feature template: the outward direction of " + span.name + " runs along its centre line");
+  if (
+    breadth <=
+    1e-9 * Math.hypot(span.outward[0], span.outward[1], span.outward[2])
+  )
+    throw new Error("feature template: the outward direction of " + span.name + " runs along its centre line");
   const template: AutoMovieHumanFeatureTemplate.ITemplate = {
     name: span.name,
     class: span.class,

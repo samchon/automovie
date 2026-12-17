@@ -64,17 +64,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     spineY: number,
   ): IAutoMovieModel {
     const basePos: number[] = [
-      -1.2, 0.2, 0, -0.8, 0.2, 0, -1.0, 0.6, 0,
-      -0.2, 0.8, 0, 0.2, 0.8, 0, 0.0, 1.2, 0,
-      0.8, 1.2, 0, 1.2, 1.2, 0, 1.0, 1.6, 0,
+      -1.2, 0.2, 0, -0.8, 0.2, 0, -1.0, 0.6, 0, -0.2, 0.8, 0, 0.2, 0.8, 0, 0.0,
+      1.2, 0, 0.8, 1.2, 0, 1.2, 1.2, 0, 1.0, 1.6, 0,
     ];
     const positions: number[] = basePos.map(
       (v: number): number => v * scalePositions,
     );
     const normals: number[] = [
-      0, 0, 1, 0, 0, 1, 0, 0, 1,
-      0, 0, 1, 0, 0, 1, 0, 0, 1,
-      0, 0, 1, 0, 0, 1, 0, 0, 1,
+      0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0,
+      0, 1,
     ];
     const mesh: IAutoMovieMesh = {
       positions,
@@ -132,14 +130,12 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
         method: "dual-quaternion",
         joints: ["hips", "spine"],
         boneIndices: [
-          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-          0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
-          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0,
+          0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
         ],
         weights: [
-          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
-          0.5, 0.5, 0, 0, 0.25, 0.75, 0, 0, 1, 0, 0, 0,
-          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.5, 0.5, 0, 0, 0.25, 0.75, 0, 0,
+          1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,
         ],
       },
     };
@@ -189,7 +185,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     };
   }
 
-  function setMultiRegionWeights(instance: IAutoMovieRenderModelInstance): void {
+  function setMultiRegionWeights(
+    instance: IAutoMovieRenderModelInstance,
+  ): void {
     const rootPart: THREE.Object3D = instance.model.parts.get("body")!;
     rootPart.traverse((obj: THREE.Object3D): void => {
       if (!(obj instanceof THREE.SkinnedMesh)) return;
@@ -680,14 +678,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
                 influences: 8,
                 joints: ["hips", "spine"],
                 boneIndices: [
-                  0, 1, 0, 1, 0, 1, 0, 1,
-                  0, 1, 0, 1, 0, 1, 0, 1,
-                  0, 1, 0, 1, 0, 1, 0, 1,
+                  0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0,
+                  1, 0, 1,
                 ],
                 weights: [
-                  0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07,
-                  0.2, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
-                  0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+                  0.25, 0.15, 0.1, 0.1, 0.15, 0.1, 0.08, 0.07, 0.2, 0.2, 0.1,
+                  0.1, 0.1, 0.1, 0.1, 0.1, 0.15, 0.25, 0.1, 0.1, 0.1, 0.1, 0.1,
+                  0.1,
                 ],
               },
             },
@@ -883,11 +880,15 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       targets: lodTargets,
       skin: null,
     };
-    Object.defineProperty(lodMesh, Symbol.for("automovie.preparedMeshBuffers"), {
-      value: { positions: lodPositions },
-      enumerable: false,
-      configurable: true,
-    });
+    Object.defineProperty(
+      lodMesh,
+      Symbol.for("automovie.preparedMeshBuffers"),
+      {
+        value: { positions: lodPositions },
+        enumerable: false,
+        configurable: true,
+      },
+    );
     const lodModel: IAutoMovieModel = {
       id: "lod60k",
       name: null,
@@ -910,7 +911,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     const lodPrepared: IAutoMovieRenderPreparedModel =
       AutoMovieRenderPreparedModel.prepare(lodModel);
     const lod60kMorphBytes: number = lodPrepared.morphBytes ?? -1;
-    const lod60kInventoryMorphBytes: number = measureInventoryMorphBytes(lodModel);
+    const lod60kInventoryMorphBytes: number = measureInventoryMorphBytes(
+      lodModel,
+    );
     lodPrepared.dispose();
 
     return {

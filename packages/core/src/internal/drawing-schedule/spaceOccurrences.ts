@@ -39,7 +39,9 @@ export function spaceOccurrences(
     environment,
     environment.spaces.map((space) => space.id),
   );
-  const value = environment.spaces.map((space: IAutoMovieBuiltSpace): IOccurrence => {
+  const value = environment.spaces.map((
+    space: IAutoMovieBuiltSpace,
+  ): IOccurrence => {
     const declared: IAutoMovieDrawingScheduleBox | null =
       drawingSpaceBox(space);
     const nodes: string[] = environmentSpaceNodes(

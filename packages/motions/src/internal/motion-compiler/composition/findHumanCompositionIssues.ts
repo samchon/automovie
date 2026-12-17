@@ -1,0 +1,260 @@
+import type {
+  IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanPart,
+} from "@automovie/interface";
+
+import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
+
+/** Check references in declaration order without evaluating an action or binding any handles. */
+export function findHumanCompositionIssues<Phase extends string, Alias extends string>(
+  program: IAutoMovieMotionHumanComposition<Phase, Alias>,
+): IHumanMotionFinding[] {
+  const issues: IHumanMotionFinding[] = [];
+  const names: Set<string> = new Set(["start", "end"]);
+  if (program.timing.type !== "sequence")
+    checkIndex(program.timing.index, "timing.index");
+  else {
+    const { phases, names: aliases }: typeof program.timing.props = program.timing.props;
+    for (const [i, phase] of phases.entries()) {
+      if (names.has(phase.name))
+        issues.push({
+          kind: "parameter",
+          axis: `timing.props.phases[${i}].name`,
+          value: phase.name,
+          reason: "the clock already has an instant with this name",
+          fix: "give each phase a distinct name other than start and end",
+        });
+      names.add(phase.name);
+    }
+    if (aliases !== undefined) {
+      const sources: Set<string> = new Set(names);
+      for (const [source, alias] of Object.entries(aliases)) {
+        const axis: string = `timing.props.names.${source}`;
+        if (!sources.has(source))
+          issues.push({
+            kind: "parameter",
+            axis,
+            value: source,
+            reason: "the alias refers to an undeclared instant",
+            fix: "choose a phase, start or end as the alias source",
+          });
+        if (typeof alias !== "string" || names.has(alias))
+          issues.push({
+            kind: "parameter",
+            axis,
+            value: alias,
+            reason: "each added name must identify a distinct instant",
+            fix: "use a fresh name for this alias",
+          });
+        // Record even an invalid source's alias so its uses do not repeat the same failure.
+        if (typeof alias === "string") names.add(alias);
+      }
+    }
+  }
+  const operands: readonly IAutoMovieMotionHumanPart<Phase | Alias | "start" | "end">[] =
+    [program.base, ...program.parts];
+  if (program.bindBaseDefaults && (program.base.type !== "input" || program.base.operation !== "stand" ||
+      program.onBaseFailure === undefined))
+    issues.push({
+      kind: "parameter", axis: "bindBaseDefaults", value: true,
+      reason: "late default uses require an admitted standing base",
+      fix: "declare a stand input and its base refusal projection",
+    });
+  const prefix: number | undefined = program.independentPrefix;
+  const sized: boolean = prefix !== undefined &&
+    Number.isSafeInteger(prefix) &&
+    prefix > 0 &&
+    prefix <= program.parts.length;
+  if (prefix !== undefined && (!sized || program.timing.type !== "prepared" || program.stages?.length ||
+      program.each?.at === "beforeBase"))
+    issues.push({
+      kind: "parameter", axis: "independentPrefix", value: prefix,
+      reason: "a prefix needs a positive count of existing parts directly after a prepared base",
+      fix: "bind a prepared clock, omit stages and early rows, and count the opening parts",
+    });
+  for (const [ordinal, part] of operands.entries()) {
+    const index: number = ordinal === 0
+      ? 0
+      : ordinal + (program.stages?.length ?? 0);
+    const path: string = ordinal === 0 ? "base" : `parts[${ordinal - 1}]`;
+    if (sized && ordinal !== 0 && (ordinal <= prefix!
+      ? part.type === "slot" || (part.type === "prepared" && part.requires?.length) || (part.type === "input" &&
+        (part.at || part.requires?.length || part.over?.length || part.stopOnRefusal || part.skipEmpty))
+      : part.type === "input" && part.at === "beforeBase"))
+      issues.push({
+        kind: "parameter", axis: path, value: part.type,
+        reason: "the opening parts must run independently before the suffix",
+        fix: "move dependent inputs after the prefix and omit early evaluation",
+      });
+    if (
+      program.timing.type === "summary" &&
+      part.type !== "prepared" &&
+      part.type !== "slot"
+    )
+      issues.push({
+        kind: "parameter", axis: `${path}.type`, value: part.type,
+        reason: "a reduced clock has no named phase solver",
+        fix: "use a prepared part or a slot, or supply a complete clock",
+      });
+    if (part.type === "prepared" || part.type === "input") {
+      checkIndex(part.index, `${path}.index`);
+      if (part.type === "input" && part.at === "beforeBase" && ordinal === 0)
+        issues.push({
+          kind: "parameter", axis: "base.at", value: part.at,
+          reason: "the base cannot precede itself",
+          fix: "omit the execution override on the base",
+        });
+      if (part.type === "input" && part.abortOnRefusal &&
+          (ordinal !== 1 || part.operation !== "trunkTurn" || part.at !== undefined || part.stopOnRefusal ||
+            program.base.type !== "entered" || program.timing.type !== "prepared" || program.stages?.length ||
+            prefix !== undefined || program.each?.at === "beforeBase" ||
+            program.parts.some((
+              other: (typeof program.parts)[number],
+            ): boolean =>
+              other.type === "input" && other.at === "beforeBase")))
+        issues.push({
+          kind: "parameter", axis: `${path}.abortOnRefusal`, value: true,
+          reason: "an immediate turn refusal requires the entered posture without prior findings",
+          fix: "place the turn first after entry on a prepared clock",
+        });
+      if (part.type === "input" && part.stopOnRefusal && (ordinal === 0 || (part.at === "beforeBase" &&
+          (ordinal !== 1 || program.stages?.length || program.each?.at === "beforeBase" ||
+            program.parts.some((
+              other: (typeof program.parts)[number],
+              i: number,
+            ): boolean =>
+              i !== 0 && other.type === "input" && other.at === "beforeBase")))))
+        issues.push({
+          kind: "parameter", axis: `${path}.stopOnRefusal`, value: part.stopOnRefusal,
+          reason: "there is no completed base to publish at this point",
+          fix: ordinal === 0 ? "use the clock's base failure policy" : "move the stopping part after the base",
+        });
+      if (part.type === "input" && part.skipEmpty &&
+          (part.operation !== "handSequence" ||
+            ordinal === 0 ||
+            part.at === "beforeBase"))
+        issues.push({
+          kind: "parameter", axis: `${path}.skipEmpty`, value: part.skipEmpty,
+          reason: "only a hand sequence following the base can omit an empty finger track",
+          fix: "omit skipEmpty or use it on a hand sequence after the base",
+        });
+      const available: number = part.type === "input" && part.at === "beforeBase"
+        ? 0
+        : index;
+      if (part.type === "input" && part.context !== undefined)
+        checkIndex(part.context, `${path}.context`);
+      if (part.requires !== undefined)
+        for (const [i, slot] of part.requires.entries())
+          checkSlot(slot, available, `${path}.requires[${i}]`);
+      if (part.type === "input" && part.over !== undefined)
+        for (const [i, slot] of part.over.entries())
+          checkSlot(slot, available, `${path}.over[${i}]`);
+    } else if (part.type === "slot") {
+      checkSlot(part.slot, index, `${path}.slot`);
+      if (part.requires !== undefined)
+        for (const [i, slot] of part.requires.entries())
+          checkSlot(slot, index, `${path}.requires[${i}]`);
+    } else if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "lie" &&
+        program.timing.type === "sequence") {
+      if (part.type === "handSequence") {
+        for (const [i, key] of part.props.keys.entries())
+          checkName(key.time, `${path}.props.keys[${i}].time`);
+        if (part.props.start !== undefined)
+          checkName(part.props.start, `${path}.props.start`);
+        if (part.props.back !== undefined)
+          checkName(part.props.back, `${path}.props.back`);
+      } else for (const key of ["start", "end"] as const) {
+        const name: string = part.props[key];
+        if (part.type === "claim" && key === "end" && name === "after")
+          continue;
+        checkName(name, `${path}.props.${key}`);
+      }
+    }
+    if (ordinal === 0 && program.onBaseFailure !== undefined &&
+        (program.timing.type === "supported" ||
+          program.timing.type === "summary"))
+      issues.push({
+        kind: "parameter", axis: "onBaseFailure", value: program.timing.type,
+        reason: "this clock already defines what a refused base retains",
+        fix: "omit the second projection or bind a complete prepared clock",
+      });
+    if (ordinal === 0 && program.stages !== undefined)
+      for (const [i, stage] of program.stages.entries()) {
+        if (program.timing.type === "summary")
+          issues.push({
+            kind: "parameter", axis: `stages[${i}]`, value: stage.operation,
+            reason: "a reduced clock cannot run a timed prerequisite",
+            fix: "use a complete clock or bind the previously prepared outcome",
+          });
+        checkIndex(stage.index, `stages[${i}].index`);
+        if (stage.over !== undefined)
+          for (const [j, slot] of stage.over.entries())
+            checkSlot(slot, i + 1, `stages[${i}].over[${j}]`);
+        if (stage.extend !== undefined)
+          for (const [j, slot] of stage.extend.entries())
+            checkSlot(slot, i + 2, `stages[${i}].extend[${j}]`);
+      }
+  }
+  if (program.each !== undefined) {
+    const { index, operations }: typeof program.each = program.each;
+    checkIndex(index, "each.index");
+    if (program.each.over !== undefined) {
+      if (program.each.at === "beforeBase")
+        issues.push({
+          kind: "parameter", axis: "each.over", value: index,
+          reason: "a row cannot depend on layers that have yet to execute",
+          fix: "evaluate the group after the fixed parts or omit the layer list",
+        });
+      else
+        for (const [i, slot] of program.each.over.entries())
+          checkSlot(slot, 1 + (program.stages?.length ?? 0) + program.parts.length, `each.over[${i}]`);
+    }
+    if (operations.length === 0)
+      issues.push({
+        kind: "parameter", axis: "each.operations", value: operations.length,
+        reason: "a repeated row must contain an operation",
+        fix: "declare at least one operation or omit the row",
+      });
+    if (program.timing.type === "summary")
+      issues.push({
+        kind: "parameter", axis: "each", value: index,
+        reason: "a reduced clock cannot prepare a row of operations",
+        fix: "supply a complete clock for the row",
+      });
+  }
+  if (program.tail !== undefined) checkIndex(program.tail.index, "tail.index");
+  return issues;
+
+  function checkSlot(slot: number, index: number, axis: string): void {
+    if (!Number.isSafeInteger(slot) || slot < 0 || slot >= index)
+      issues.push({
+        kind: "parameter",
+        axis,
+        value: slot,
+        reason: "the slot does not name an earlier outcome of this action",
+        fix: "use slot zero for the base or a preceding part's slot",
+      });
+  }
+
+  function checkName(name: string, axis: string): void {
+    if (!names.has(name))
+      issues.push({
+        kind: "parameter",
+        axis,
+        value: name,
+        reason: "the declared sequence has no instant with this name",
+        fix: "use a phase name, a declared alias, start or end",
+      });
+  }
+
+  function checkIndex(index: number, axis: string): void {
+    if (!Number.isSafeInteger(index) || index < 0)
+      issues.push({
+        kind: "parameter",
+        axis,
+        value: index,
+        reason: "a binding reference needs a nonnegative safe integer index",
+        fix: "use the zero-based position in the binding",
+      });
+  }
+}

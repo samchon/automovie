@@ -18,7 +18,8 @@ export function layQuadrupedEquipmentArchetype(
 ): AutoMovieArchetype.IAdmission<undefined> {
   const prepared: ReturnType<typeof prepareQuadrupedEquipmentArchetype> =
     prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres);
-  if (!prepared.success) return { ...refusedArchetypeConstruction(prepared.errors), warnings: prepared.warnings };
+  if (!prepared.success)
+    return { ...refusedArchetypeConstruction(prepared.errors), warnings: prepared.warnings };
   prepared.value.emit(builder);
   return { ...prepared, value: undefined };
 }

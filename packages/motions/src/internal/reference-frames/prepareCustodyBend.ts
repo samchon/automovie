@@ -102,9 +102,13 @@ export function prepareCustodyBend<Instant extends string>(
     AutoMovieCoreMath.preparePinnedElasticaParameter();
   const moveMaterial: ReturnType<typeof preparePoleVaultLinks> =
     preparePoleVaultLinks(reader.prop, [tip, materialGrip]);
-  function stateOf(travel: readonly number[]): Readonly<Record<string, number>> {
+  function stateOf(
+    travel: readonly number[],
+  ): Readonly<Record<string, number>> {
     const state: Record<string, number> = {};
-    for (const [index, hinge] of hinges.entries()) state[hinge.id] = travel[index]!;
+    for (const [index, hinge] of hinges.entries())
+      state[hinge.id] =
+      travel[index]!;
     return state;
   }
   const observe: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
@@ -120,7 +124,9 @@ export function prepareCustodyBend<Instant extends string>(
     context,
     props.plant,
   );
-  function grip(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
+  function grip(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
     const frame: IAutoMovieRigidTransform = wrist(posture);
     return {
       position: AutoMovieCoreRigidTransform.preparePoint(frame)(socket),
@@ -157,8 +163,12 @@ export function prepareCustodyBend<Instant extends string>(
   }
 
   const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
-  function fit(time: number, wanted: number): IAutoMovieResult<ICustodyBendKey, IAutoMovieMotionError, null> {
-    if (wanted > restChord + tolerance) return refuse(time, wanted, 0, restChord);
+  function fit(
+    time: number,
+    wanted: number,
+  ): IAutoMovieResult<ICustodyBendKey, IAutoMovieMotionError, null> {
+    if (wanted > restChord + tolerance)
+      return refuse(time, wanted, 0, restChord);
     if (wanted >= restChord - tolerance / 4) {
       const travel: readonly number[] = turns(0);
       const checked: ReturnType<typeof discreteChord> = discreteChord(
@@ -188,8 +198,10 @@ export function prepareCustodyBend<Instant extends string>(
     );
     if (!measured.success) return measured;
     const minimum: number = measured.value;
-    if (wanted < minimum - tolerance) return refuse(time, wanted, minimum, restChord);
-    if (wanted <= minimum) return { success: true, value: { time, travel: shortest } };
+    if (wanted < minimum - tolerance)
+      return refuse(time, wanted, minimum, restChord);
+    if (wanted <= minimum)
+      return { success: true, value: { time, travel: shortest } };
     let missing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
     const root: ReturnType<typeof AutoMovieCoreMath.bracketedRootSearch> = AutoMovieCoreMath.bracketedRootSearch(
       (m: number): number | null => {
@@ -220,7 +232,9 @@ export function prepareCustodyBend<Instant extends string>(
     return { success: true, value: { time, travel: turns(root.value) } };
   }
 
-  function chord(time: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+  function chord(
+    time: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
     const lower: ReturnType<typeof observe> = observe(time);
     if (lower.warnings !== undefined) warnings.push(...lower.warnings);
     if (!lower.success) return { ...lower, warnings };
@@ -302,7 +316,10 @@ export function prepareCustodyBend<Instant extends string>(
     (index) => knots[index]!,
   );
   const curves: IAutoMovieMotionHumanPreparedDrive[] = hinges.map(
-    (hinge: IAutoMovieAffordance, index: number): IAutoMovieMotionHumanPreparedDrive => ({
+    (
+      hinge: IAutoMovieAffordance,
+      index: number,
+    ): IAutoMovieMotionHumanPreparedDrive => ({
       prop,
       articulation: hinge.id,
       travel: {
@@ -360,7 +377,12 @@ export function prepareCustodyBend<Instant extends string>(
     holds: [humanHeldHold(context, held)],
   }) };
 
-  function refuse(time: number, distance: number, minimum: number, maximum: number): ReturnType<typeof refuseHumanMotion> {
+  function refuse(
+    time: number,
+    distance: number,
+    minimum: number,
+    maximum: number,
+  ): ReturnType<typeof refuseHumanMotion> {
     return { ...refuseHumanMotion({
       kind: "reach",
       axis: "plant",

@@ -12,8 +12,8 @@ import type {
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import { compileHumanVectorHold } from "../motion-compiler/composition/compileHumanVectorHold";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "../rider-placement/prepare-base-astride-ride/ICarriedEntry";
 
 /** Read the displayed pose in the material frame when the entry is carried. */
@@ -38,32 +38,25 @@ export function prepareEnteredPose(
       : AutoMovieCoreRigidTransform.prepareRelative(carried.opening)(world);
   return prepareHumanPart({
     tracks: [
-      prepareHumanRootTrack({
+      {
+        type: "root",
         start: 0,
         end,
         ...(carried === undefined ? {} : { input: carried.input.name }),
-        position: [{ type: "stop", time: 0, value: root.position }],
-        rotation: [{ type: "stop", time: 0, value: root.rotation }],
-      }),
+        position: compileHumanVectorHold(root.position.x, root.position.y, root.position.z),
+        rotation: prepareHumanCurve({
+          type: "rotation",
+          keys: [{ type: "stop", time: 0, value: root.rotation }],
+        }),
+      },
       ...pose.joints.map(
         (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint => ({
-          ...prepareHumanJointTrack({
-            start: 0,
-            end,
-            bone: joint.bone,
-            angles: [
-              {
-                type: "stop",
-                time: 0,
-                value: {
-                  x: joint.flexion ?? 0,
-                  y: joint.abduction ?? 0,
-                  z: joint.twist ?? 0,
-                },
-              },
-            ],
-            blend: "replace",
-          }),
+          type: "joint",
+          start: 0,
+          end,
+          bone: joint.bone,
+          angles: compileHumanVectorHold(joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0),
+          blend: "replace",
           entered: true,
         }),
       ),

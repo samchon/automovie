@@ -36,7 +36,11 @@ export namespace IAutoMovieSkeletonProfile {
     /** What the chain is, for the retargeting rule it takes. */
     kind: "spine" | "neck" | "tail" | "limb" | "digit" | "mechanism";
 
-    /** Its links, root-most first, at least one. */
+    /**
+     * Its links, root-most first, at least one.
+     *
+     * @minItems 1
+     */
     links: Link[];
 
     /** The effector at its end; absent for a chain that ends in no contact. */

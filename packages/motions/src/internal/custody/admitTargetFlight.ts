@@ -11,7 +11,8 @@ export function admitTargetFlight(
   aim: IAutoMovieMotionHumanCustody.IAim<string> | IAutoMovieMotionHumanCustody.IStrikeAim,
   filmTime?: number,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  if (aim.type !== "target" || aim.duration > 0) return { success: true, value: undefined };
+  if (aim.type !== "target" || aim.duration > 0)
+    return { success: true, value: undefined };
   return refuseHumanMotion(
     {
       kind: "parameter",

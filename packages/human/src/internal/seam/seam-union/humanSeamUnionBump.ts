@@ -7,6 +7,7 @@
  * @returns Merged radial distance, mm, never under `base`.
  */
 export function humanSeamUnionBump(base: number, height: number): number {
-  if (height < 0) throw new Error(`An additive piece has a height of ${height} mm`);
+  if (height < 0)
+    throw new Error(`An additive piece has a height of ${height} mm`);
   return base + height;
 }

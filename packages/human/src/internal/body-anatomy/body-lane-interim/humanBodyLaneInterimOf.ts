@@ -18,6 +18,7 @@ import { humanTrunkInterimUpperSites } from "../../trunk/trunk-interim/humanTrun
 import { humanTrunkLawsOf } from "../../trunk/trunk-laws/humanTrunkLawsOf";
 import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../../trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
 import { humanTrunkViewsOf } from "../../trunk/trunk-views/humanTrunkViewsOf";
+import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 import { humanLimbSourcesNames } from "../limb-sources/humanLimbSourcesNames";
 import { humanMassInterimBreast } from "../mass-interim/humanMassInterimBreast";
@@ -29,14 +30,18 @@ import { humanMassInterimGlutealAmplitude } from "../mass-interim/humanMassInter
  * The lane's input.
  *
  * @param input The person, the old constructions and the skeleton.
+ * @param definition Same-invocation measures during direct calibration.
  * @returns The body lane's input.
  */
 export function humanBodyLaneInterimOf(
   input: IAutoMovieHumanBodyLaneInterim.IInput,
+  definition?: IHumanBodyDefinition,
 ): IAutoMovieHumanBodyLane.IInput {
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
   const measures: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(input.params);
+    definition !== undefined && definition.params === input.params
+      ? definition.measures
+      : humanBodyAnatomyResolve(input.params);
   const solution: IAutoMovieHumanTrunkSolution = input.solution;
   const radius: number = humanTrunkInterimFoldRadius(solution);
 

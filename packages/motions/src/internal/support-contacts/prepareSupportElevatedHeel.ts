@@ -76,7 +76,9 @@ export function prepareSupportElevatedHeel(
       reason: "an elevated heel needs the same heel and opposite floor foot throughout the stances",
       fix: "keep the elevated heel and the opposite floor foot in every stance",
     }], 0, context.entry.posture.root);
-  function refuseFace(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseFace(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return humanValidationFailure(context, [{
       kind: "affordance",
       axis: "stances.heel",
@@ -137,7 +139,10 @@ export function prepareSupportElevatedHeel(
   const value: IElevatedHeel = {
     identity,
     aim: { point, normal },
-    check(posture?: IAutoMovieMotionHumanPosture, time: number = 0): ReturnType<IElevatedHeel["check"]> {
+    check(
+      posture?: IAutoMovieMotionHumanPosture,
+      time: number = 0,
+    ): ReturnType<IElevatedHeel["check"]> {
       const pose: IAutoMoviePose =
         posture === undefined ? context.entry.pose : display(posture);
       const shown: IAutoMovieHumanoidSurfaces.IPlaceResult =

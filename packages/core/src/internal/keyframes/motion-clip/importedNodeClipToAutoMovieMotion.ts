@@ -472,7 +472,9 @@ function prepareRoot(
   track: number,
   rest: IAutoMovieVector3,
 ): (sampled: readonly IAutoMovieSampledChannel[]) => IAutoMovieTransform {
-  return (sampled: readonly IAutoMovieSampledChannel[]): IAutoMovieTransform => {
+  return (
+    sampled: readonly IAutoMovieSampledChannel[],
+  ): IAutoMovieTransform => {
     const value: readonly number[] = sampled[track]!.value;
     return AutoMovieCoreTransform.of(
       {

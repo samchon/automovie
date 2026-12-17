@@ -2,12 +2,12 @@ import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMo
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieHumanSide } from "../anatomy/AutoMovieHumanSide";
+import type { IAutoMovieHumanBodyMeasures } from "../anthropometry/IAutoMovieHumanBodyMeasures";
+import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 import type { IAutoMovieHumanArmConstruction } from "./IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanArmSources } from "./IAutoMovieHumanArmSources";
-import type { IAutoMovieHumanBodyMeasures } from "../anthropometry/IAutoMovieHumanBodyMeasures";
 import type { IAutoMovieHumanFootConstruction } from "./IAutoMovieHumanFootConstruction";
 import type { IAutoMovieHumanLegSources } from "./IAutoMovieHumanLegSources";
-import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 
 /**
  * Side-specific arm and leg source requests over shared resolved measures and
@@ -20,7 +20,9 @@ export namespace IAutoMovieHumanLimbSources {
   /** Source requests, with no implicit opposite-side or parent preparation. */
   export interface IOutput {
     /** Prepare just this arm/hand source owner. */
-    arm(side: AutoMovieHumanSide): IAutoMovieResult<IAutoMovieHumanArmSources.IOutput, IAutoMovieGeometryError, null>;
+    arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieResult<IAutoMovieHumanArmSources.IOutput, IAutoMovieGeometryError, null>;
 
     /** Prepare just this leg/distal source owner. */
     leg(side: AutoMovieHumanSide): IAutoMovieHumanLegSources.IOutput;

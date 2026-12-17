@@ -37,6 +37,9 @@ export interface IJumpAirborneTurningTurning {
    * finding that prevents the turned landing.
    */
   turned(
-    turn: (t: number, centre?: IAutoMovieVector3) => IAutoMovieHumanPostureRotation,
+    turn: (
+      t: number,
+      centre?: IAutoMovieVector3,
+    ) => IAutoMovieHumanPostureRotation,
   ): IAutoMovieResult<IJumpAirborneTurningReaders, IAutoMovieMotionError, null>;
 }

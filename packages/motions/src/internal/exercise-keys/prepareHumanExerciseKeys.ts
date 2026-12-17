@@ -21,12 +21,15 @@ export function prepareHumanExerciseKeys<Instant extends string>(
   const fallback: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const { posture } of keys)
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
-      fallback[bone] ??= entryJoints[bone] ?? entry.posture.joints[bone] ?? ZERO_TUPLE;
+      fallback[bone] ??=
+        entryJoints[bone] ?? entry.posture.joints[bone] ?? ZERO_TUPLE;
 
   const stature: number = body.measure.stature;
   const { root, yaw }: IAutoMovieMotionHumanPosture = entry.posture;
   return keys.map(
-    ({ time, posture, stop }: IAutoMovieMotionHumanBase.ISupportKey<Instant>): IAutoMovieMotionHumanPose.IKey<Instant> => ({
+    (
+      { time, posture, stop }: IAutoMovieMotionHumanBase.ISupportKey<Instant>,
+    ): IAutoMovieMotionHumanPose.IKey<Instant> => ({
       time,
       ...(stop === undefined ? {} : { stop }),
       posture: {

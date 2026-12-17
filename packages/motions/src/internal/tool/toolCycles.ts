@@ -25,7 +25,8 @@ export function toolCycles(
     plan,
     context,
   );
-  if (placed.success) return { ...placed, value: prepareHumanPlan(placed.value) };
+  if (placed.success)
+    return { ...placed, value: prepareHumanPlan(placed.value) };
   return {
     ...placed,
     value: placed.value === null ? null : prepareHumanPlan(placed.value),

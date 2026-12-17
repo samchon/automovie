@@ -9,7 +9,11 @@ import type { IHumanF1CentresSectionResult } from "./IHumanF1CentresSectionResul
 /**
  * The mean reach of a section's four guides and their mean point in the chart, from the family's fields at one station.
  */
-export function humanF1CentresSection(family: IAutoMovieHumanConicLoft.IFamily, read: (s: number) => number[], station: number): IHumanF1CentresSectionResult {
+export function humanF1CentresSection(
+  family: IAutoMovieHumanConicLoft.IFamily,
+  read: (s: number) => number[],
+  station: number,
+): IHumanF1CentresSectionResult {
   const chain: IAutoMovieHumanConicSection.IChain = humanConicSectionResolve(
     read(station),
     family.layout,
@@ -20,7 +24,8 @@ export function humanF1CentresSection(family: IAutoMovieHumanConicLoft.IFamily, 
       chain.input.points[k]![1],
     ],
   );
-  if (guides.length !== 4) throw new Error("a section of " + family.name + " has " + guides.length + " guides, four expected");
+  if (guides.length !== 4)
+    throw new Error("a section of " + family.name + " has " + guides.length + " guides, four expected");
   return {
     radius: guides.reduce((sum: number, p: [number, number]): number => sum + Math.hypot(p[0], p[1]), 0) / 4,
     centroid: [

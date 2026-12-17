@@ -66,6 +66,31 @@ describe("humanLimbRestCreate", () => {
     assert.ok(arm.bones.elbow[1] < arm.bones.shoulder[1] && arm.bones.wrist[1] < arm.bones.elbow[1]);
   });
 
+  test("both elbow planes face forward with clearance below and outside the shoulder", () => {
+    const rest = create({ shoulder: 0 });
+    for (const side of ["left", "right"] as const) {
+      const { bones: { shoulder, elbow, wrist }, hand } = rest.arm(side).value;
+      const upper = elbow.map((v, i) => v - shoulder[i]!);
+      const lower = wrist.map((v, i) => v - elbow[i]!);
+      const dot = upper.reduce((s, v, i) => s + v * lower[i]!, 0);
+      const projection = dot / Math.hypot(...upper) ** 2;
+      const flexion = lower.map((v, i) => v - projection * upper[i]!);
+      assert.ok(upper[1]! < 0 && (side === "left" ? upper[2]! > 0 : upper[2]! < 0));
+      assert.ok(dot > 0 && flexion[0]! > 0);
+      // Roundoff when subtracting projected vectors in millimetres.
+      assert.ok(Math.hypot(flexion[1]!, flexion[2]!) <= 1e-10);
+      // A straight wrist keeps metacarpal III on the elbow-to-wrist line
+      // and the radial side forward, with the palms facing each other.
+      const metacarpal = hand.knuckle.map((v, i) => v - wrist[i]!);
+      const length = Math.hypot(...metacarpal);
+      assert.ok(length > 0 && hand.frame.across[0] > 0);
+      assert.ok(side === "left" ? hand.frame.palmar[2] < 0 : hand.frame.palmar[2] > 0);
+      assert.ok(Math.hypot(...metacarpal.map((v, i) =>
+        v - length * lower[i]! / Math.hypot(...lower),
+      )) <= 1e-10);
+    }
+  });
+
   test("stands the leg's hip above its knee and its knee above its ankle", () => {
     const leg = create({ shoulder: 0 }).leg("left");
     assert.ok(leg.hip[1] > leg.knee[1] && leg.knee[1] > leg.ankle[1]);

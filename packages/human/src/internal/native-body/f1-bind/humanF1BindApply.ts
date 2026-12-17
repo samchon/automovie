@@ -2,13 +2,13 @@ import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 import { applyHumanCapsuleBind } from "../capsule-bind/applyHumanCapsuleBind";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 import { humanF1PlacementPoint } from "../f1-placement/humanF1PlacementPoint";
 import { HUMAN_F1_PLACING_CHAIN } from "../f1-placing/HUMAN_F1_PLACING_CHAIN";
+import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 import { HUMAN_F1_BIND_NEUTRAL } from "./HUMAN_F1_BIND_NEUTRAL";
 
 /**

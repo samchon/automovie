@@ -59,7 +59,8 @@ export function prepareEffectSample(
       stepTime < effect.end ? stepTime : time,
     );
     const cueProgress: number = (sampledTime - effect.start) / cueSpan;
-    const intensity: number = effect.intensity.from + intensityChange * cueProgress;
+    const intensity: number = effect.intensity.from +
+      intensityChange * cueProgress;
     const emissionElapsed: number = Math.min(
       sampledTime - effect.start,
       recipe.emission.duration,

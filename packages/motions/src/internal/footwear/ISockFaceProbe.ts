@@ -10,5 +10,7 @@ export interface ISockFaceProbe {
   geometry: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact>;
 
   /** Place the solid's separation support at a pose in the passage frame. */
-  placeSolid(pose: IAutoMovieRigidTransform): AutoMovieCorePhysicsGjkTypes.ISolid;
+  placeSolid(
+    pose: IAutoMovieRigidTransform,
+  ): AutoMovieCorePhysicsGjkTypes.ISolid;
 }

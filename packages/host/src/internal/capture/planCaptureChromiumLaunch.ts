@@ -1,5 +1,5 @@
-import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 
 /** Plan the flags and executable for the capture browser. */
 export function planCaptureChromiumLaunch(

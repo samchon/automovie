@@ -27,7 +27,8 @@ import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 /**
  * The existing target fields a hand placement actually consumes.
  */
-export type IHumanGraspFrame = Pick<IAutoMovieMotionHumanGrasp.ITarget, Frame>;
+export type IHumanGraspFrame = Pick<IAutoMovieMotionHumanGrasp.ITarget, Frame> &
+  { palmFace?: true };
 
 /**
  * The alternatives of `Frame`'s site.

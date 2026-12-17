@@ -40,7 +40,7 @@ export function planEquineFlight(
   if (!proposed.success) return proposed;
   const warnings: IAutoMovieArchetypeError[] = [...(proposed.warnings ?? [])];
   let flight: IEquineJumpFlight = proposed.value;
-  for (let round: number = 0; ; round++) {
+  for (let round: number = 0;; round++) {
     const flown: AutoMovieArchetype.IAdmission<IEquineJumpTrial> = trial(
       flight.moved,
       flight,

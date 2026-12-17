@@ -88,7 +88,12 @@ export function prepareGroundImprintGrid(
   const area: number = (Math.abs(ring.doubleArea) / 2) * spacing * spacing;
   return { bounds, parts, area, weight };
 
-  function addNodes(left: number, right: number, near: number, far: number): void {
+  function addNodes(
+    left: number,
+    right: number,
+    near: number,
+    far: number,
+  ): void {
     if (left <= right && near <= far) nodes.push({ left, right, near, far });
   }
 

@@ -30,7 +30,8 @@ export function prepareFingeredHumanArmClearance(
   for (const bone of Object.keys(
     AutoMovieCoreBoneIndex,
   ) as AutoMovieHumanoidBone[])
-    if (bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)) mine[bone] = true;
+    if (bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone))
+      mine[bone] = true;
   return (
     pose: IAutoMoviePose,
     fingers: Readonly<

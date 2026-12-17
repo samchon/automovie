@@ -11,10 +11,13 @@ export function oscillatorPrepareSupport(
 ): AutoMovieCoreMotionOscillator.ISupportResult {
   const { frequency, speed, acceleration, travel } = props;
   const errors: AutoMovieCoreMotionOscillator.ISupportError[] = [];
-  if (frequency <= 0) invalid("frequency", "Use a positive frequency in hertz.");
+  if (frequency <= 0)
+    invalid("frequency", "Use a positive frequency in hertz.");
   if (speed < 0) invalid("speed", "Use a nonnegative incoming speed.");
-  if (acceleration <= 0) invalid("acceleration", "Use a positive sustained acceleration.");
-  if (travel <= 0) invalid("travel", "Use a positive material travel in metres.");
+  if (acceleration <= 0)
+    invalid("acceleration", "Use a positive sustained acceleration.");
+  if (travel <= 0)
+    invalid("travel", "Use a positive material travel in metres.");
   if (errors.length !== 0) return { success: false, value: null, errors };
   const w: number = 2 * Math.PI * frequency;
   const settledDepth: number = acceleration / w / w;
@@ -82,7 +85,10 @@ export function oscillatorPrepareSupport(
     },
   };
 
-  function invalid(key: keyof AutoMovieCoreMotionOscillator.ISupport, fix: string): void {
+  function invalid(
+    key: keyof AutoMovieCoreMotionOscillator.ISupport,
+    fix: string,
+  ): void {
     errors.push({
       domain: "constraint",
       kind: "range",

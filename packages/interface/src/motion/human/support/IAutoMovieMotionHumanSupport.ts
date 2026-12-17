@@ -1,8 +1,8 @@
 import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovieQuaternion";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -110,7 +110,11 @@ export namespace IAutoMovieMotionHumanSupport {
 
   /** One stance: the contacts the body rests on at once. */
   export interface IStance {
-    /** The contacts, at least one. */
+    /**
+     * The contacts, at least one.
+     *
+     * @minItems 1
+     */
     contacts: readonly IAutoMovieMotionHumanSupport.IContact[];
 
     /** Seconds the move into this stance takes; the planner's own when absent. */

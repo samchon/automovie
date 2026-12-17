@@ -9,9 +9,13 @@ import { humanNativeScaleProfileWeight } from "./humanNativeScaleProfileWeight";
  *
  * @param anchors Material stations in mm, strictly increasing, each with its positive depth and breadth ratio.
  */
-export function humanNativeScaleProfileCreate(anchors: readonly (readonly [number, AutoMovieVector2Tuple])[]): AutoMovieHumanNativeScaleProfile.IScale {
+export function humanNativeScaleProfileCreate(
+  anchors: readonly (readonly [number, AutoMovieVector2Tuple])[],
+): AutoMovieHumanNativeScaleProfile.IScale {
   const sites: [number, AutoMovieVector2Tuple][] = anchors.map(
-    ([station, value]: readonly [number, AutoMovieVector2Tuple]): [number, AutoMovieVector2Tuple] => [
+    (
+      [station, value]: readonly [number, AutoMovieVector2Tuple],
+    ): [number, AutoMovieVector2Tuple] => [
       station,
       [value[0], value[1]],
     ],
@@ -36,7 +40,9 @@ export function humanNativeScaleProfileCreate(anchors: readonly (readonly [numbe
       if (station <= sites[k]![0]) return k;
     return sites.length;
   }
-  function held(value: AutoMovieVector2Tuple): AutoMovieHumanNativeScaleProfile.IJet {
+  function held(
+    value: AutoMovieVector2Tuple,
+  ): AutoMovieHumanNativeScaleProfile.IJet {
     return ({
       value: [value[0], value[1]],
       first: [0, 0],

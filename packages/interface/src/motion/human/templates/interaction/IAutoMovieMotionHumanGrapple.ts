@@ -66,7 +66,11 @@ export namespace IAutoMovieMotionHumanGrapple {
     /** Shared world mark in metres. Use the paired meeting's natural mark when absent. */
     at?: IAutoMovieVector3;
 
-    /** Minimum seconds of approach, positive. The actors' shared reach can take longer. */
+    /**
+     * Minimum seconds of approach, positive. The actors' shared reach can take longer.
+     *
+     * @exclusiveMinimum 0
+     */
     approach?: number;
 
     /**
@@ -93,6 +97,8 @@ export namespace IAutoMovieMotionHumanGrapple {
      * Seconds of blocking after any palm cue, positive. Absent, each kind
      * takes its provisional length from `Kind`. The accent opens a quarter
      * of the way into the blocking.
+     *
+     * @exclusiveMinimum 0
      */
     duration?: number;
 

@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieRecoveryFeatureChartCuts } from "./IAutoMovieRecoveryFeatureChartCuts";
-import type { IAutoMovieRecoveryIndexedCrease } from "../reconstruction/IAutoMovieRecoveryIndexedCrease";
 import type { IAutoMovieRecoveryObservedMeshTopology } from "../observation/IAutoMovieRecoveryObservedMeshTopology";
+import type { IAutoMovieRecoveryIndexedCrease } from "../reconstruction/IAutoMovieRecoveryIndexedCrease";
+import type { IAutoMovieRecoveryFeatureChartCuts } from "./IAutoMovieRecoveryFeatureChartCuts";
 
 /**
  * Subdivide colliding feature edges using the unchanged exact midpoint

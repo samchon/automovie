@@ -8,7 +8,10 @@ import type { IEquinePitchTilt } from "./IEquinePitchTilt";
  * @param angle Radians, positive nose-up.
  * @returns The tilt.
  */
-export function aboutEquinePitch(pivot: IEquinePitchPivot, angle: number): IEquinePitchTilt {
+export function aboutEquinePitch(
+  pivot: IEquinePitchPivot,
+  angle: number,
+): IEquinePitchTilt {
   return {
     y: pivot.y * (1 - Math.cos(angle)) - pivot.z * Math.sin(angle),
     z: pivot.y * Math.sin(angle) + pivot.z * (1 - Math.cos(angle)),

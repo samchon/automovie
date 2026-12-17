@@ -5,29 +5,29 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieResolvedBones } from "../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
-import type { IAutoMovieMotionHumanBlast } from "../templates/interaction/IAutoMovieMotionHumanBlast";
-import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
-import type { IAutoMovieMotionHumanLayerSource } from "../templates/interaction/IAutoMovieMotionHumanLayerSource";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
-import type { IAutoMovieMotionHumanPerformanceHold } from "./IAutoMovieMotionHumanPerformanceHold";
-import type { IAutoMovieMotionHumanPerformanceSoft } from "./IAutoMovieMotionHumanPerformanceSoft";
-import type { IAutoMovieMotionHumanPerformer } from "../templates/interaction/IAutoMovieMotionHumanPerformer";
-import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
-import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
-import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
-import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
-import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
-import type { IAutoMovieMotionHumanTether } from "../templates/interaction/IAutoMovieMotionHumanTether";
-import type { IAutoMovieMotionInterval } from "../../schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
-import type { IAutoMovieMotionMeeting } from "../../schedule/IAutoMovieMotionMeeting";
+import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionPropHold } from "../../entity/prop/IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionPropLaunch } from "../../entity/prop/IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionInterval } from "../../schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieMotionMeeting } from "../../schedule/IAutoMovieMotionMeeting";
 import type { IAutoMovieSchedule } from "../../schedule/IAutoMovieSchedule";
 import type { IAutoMovieScheduleContext } from "../../schedule/IAutoMovieScheduleContext";
 import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
+import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanBlast } from "../templates/interaction/IAutoMovieMotionHumanBlast";
+import type { IAutoMovieMotionHumanLayerSource } from "../templates/interaction/IAutoMovieMotionHumanLayerSource";
+import type { IAutoMovieMotionHumanPerformer } from "../templates/interaction/IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
+import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
+import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
+import type { IAutoMovieMotionHumanTether } from "../templates/interaction/IAutoMovieMotionHumanTether";
+import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
+import type { IAutoMovieMotionHumanPerformanceHold } from "./IAutoMovieMotionHumanPerformanceHold";
+import type { IAutoMovieMotionHumanPerformanceSoft } from "./IAutoMovieMotionHumanPerformanceSoft";
+import type { IAutoMovieMotionHumanPreparedWeapon } from "./IAutoMovieMotionHumanPreparedWeapon";
 
 /**
  * Everything a performance resolves and its readers share: the people with
@@ -321,7 +321,9 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     spans(): readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];
 
     /** The latest writer that has begun, if any, at a film second. */
-    at(t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined;
+    at(
+      t: number,
+    ): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined;
   }
 
   /** An independent transform path on the film clock. */

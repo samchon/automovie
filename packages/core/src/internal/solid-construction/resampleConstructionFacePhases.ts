@@ -1,8 +1,5 @@
 import type { IAutoMovieConstructionRealization } from "@automovie/interface";
 
-/** Number of fine integration bins per half-period for weighted phase placement. */
-const HALF_BINS: number = 128;
-
 /**
  * Resample a face's draw-grid phases to a deterministic target count while
  * preserving strict monotonicity, `gridSolidMesh`'s half-period gap limit,
@@ -24,7 +21,8 @@ export function resampleConstructionFacePhases(
     const end: number = existing[existing.length - 1]!;
     const out: number[] = new Array<number>(count);
     for (let k: number = 0; k < count; ++k)
-      out[k] = k === count - 1 ? end : start + ((end - start) * k) / (count - 1);
+      out[k] =
+        k === count - 1 ? end : start + ((end - start) * k) / (count - 1);
     return out;
   }
 
@@ -97,6 +95,9 @@ export function resampleConstructionFacePhases(
   }
   return enforceMaxGap(out, period, false);
 }
+
+/** Number of fine integration bins per half-period for weighted phase placement. */
+const HALF_BINS: number = 128;
 
 /** Check whether a midpoint angle lies inside a possibly-wrapped periodic window. */
 function coversPeriodic(

@@ -160,7 +160,9 @@ export function sprintStartSet(
     rearAt === undefined ? undefined : plane(rearAt(0).ankle);
   const ankle: ISprintSetChainPoint = plane(ahead.ankle);
   const wristPlane: ISprintSetChainPoint = plane(wrists);
-  function solve(trunk: number): IAutoMovieResult<ISprintSetSolved, IAutoMovieMotionError, null> {
+  function solve(
+    trunk: number,
+  ): IAutoMovieResult<ISprintSetSolved, IAutoMovieMotionError, null> {
     const chain: ISprintSetChain | undefined = sprintStartSetChain({
       ankle,
       wrist: wristPlane,

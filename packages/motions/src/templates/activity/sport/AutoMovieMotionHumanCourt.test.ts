@@ -1376,6 +1376,9 @@ describe("sport court dribble", () => {
     assert.ok(nclose(motion.end, (params.count + 1) * params.period, 1e-9), "end");
     assert.deepEqual(motion.decisive, "release1", "decisive");
     assert.deepEqual(motion.launches.length, params.count, "one launch per bounce");
+    motion.launches.forEach((launch: IAutoMovieMotionPropLaunch, index: number): void => {
+      assert.deepEqual(launch.prop, params.ball, `launch ${index + 1} prop`);
+      assert.ok(nclose(launch.time, (index + 1) * params.period, 1e-9), `launch ${index + 1} leaves at its release`);    });
 
     const take = new AutoMovieMotionHumanPerformance({
       seed: "court-dribble",

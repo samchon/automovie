@@ -236,7 +236,9 @@ export function collectRecoveryChartAreaObservations(
       if (jet?.success === false)
         return retain({
           ...jet,
-          errors: jet.errors.map((finding): IAutoMovieRecoveryError.IAdmission => ({
+          errors: jet.errors.map((
+            finding,
+          ): IAutoMovieRecoveryError.IAdmission => ({
             ...finding,
             path: finding.path === "$input.lengthMm"
               ? "$input.physicalGradientLengthMm"
@@ -337,7 +339,9 @@ export function collectRecoveryChartAreaObservations(
       "Use a registered source chart whose physical areas fit the numerical range.");
   return { success: true, value: measured(maximumRelativeAreaDiscrepancy) };
 
-  function measured(discrepancy: number): IAutoMovieRecoveryChartAreaObservations.IResult {
+  function measured(
+    discrepancy: number,
+  ): IAutoMovieRecoveryChartAreaObservations.IResult {
     return {
       observations,
       sourceAreaMm2,
@@ -346,7 +350,10 @@ export function collectRecoveryChartAreaObservations(
       maximumRelativeAreaDiscrepancy: discrepancy,
     };
   }
-  function retain(refusal: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>, discrepancy: number = maximumRelativeAreaDiscrepancy): IAutoMovieResult.IFailure<IAutoMovieRecoveryChartAreaObservations.IResult | null, IAutoMovieRecoveryError.IAdmission> {
+  function retain(
+    refusal: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission>,
+    discrepancy: number = maximumRelativeAreaDiscrepancy,
+  ): IAutoMovieResult.IFailure<IAutoMovieRecoveryChartAreaObservations.IResult | null, IAutoMovieRecoveryError.IAdmission> {
     return {
       ...refusal,
       value: observations.length === 0 ? null : measured(discrepancy),

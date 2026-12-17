@@ -52,6 +52,67 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  recipients:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - name: Verify and extract independent glTF recipients
+        working-directory: ${{ runner.temp }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ProgressPreference = "SilentlyContinue"
+          $blender = "blender-5.2.6-linux-x64"
+          $godot = "Godot_v4.8-stable_linux.x86_64"
+          # Publisher SHA256 manifest and GitHub release asset digest.
+          $blenderHash = "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e"
+          $blenderArchive = $null
+          foreach ($mirror in @(
+            "https://download.blender.org",
+            "https://mirrors.ocf.berkeley.edu/blender",
+            "https://ftp.halifax.rwth-aachen.de/blender"
+          )) {
+            $candidate = "$blender-$(([uri]$mirror).Host).tar.xz"
+            try {
+              Invoke-WebRequest -Uri "$mirror/release/Blender5.2/$blender.tar.xz" -OutFile $candidate -MaximumRedirection 0 -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 120
+            } catch {
+              Write-Warning "Blender download failed at $mirror ($($_.Exception.GetType().Name) $($_.Exception.Response.StatusCode))"
+              continue
+            }
+            $digest = (Get-FileHash -Algorithm SHA256 -LiteralPath $candidate).Hash
+            if ($digest -ne $blenderHash) {
+              Write-Warning "Rejected Blender archive from $mirror (SHA256 $digest)"
+              continue
+            }
+            $blenderArchive = $candidate
+            Write-Host "Verified $blender.tar.xz from $mirror"
+            break
+          }
+          if (!$blenderArchive) { throw "No source supplied $blender.tar.xz with SHA256 $blenderHash" }
+          Invoke-WebRequest "https://github.com/godotengine/godot/releases/download/4.8-stable/$godot.zip" -OutFile "$godot.zip"
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$godot.zip").Hash -ne "df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893") {
+            throw "Godot distribution checksum mismatch"
+          }
+          tar -xJf $blenderArchive
+          if ($LASTEXITCODE -ne 0) { throw "Blender extraction failed" }
+          Expand-Archive -LiteralPath "$godot.zip" -DestinationPath "godot"
+          chmod +x "godot/$godot"
+          if ($LASTEXITCODE -ne 0) { throw "Godot executable unavailable" }
+          $blenderPath = (Resolve-Path -LiteralPath "$blender/blender").Path
+          $godotPath = (Resolve-Path -LiteralPath "godot/$godot").Path
+          & $blenderPath --version
+          if ($LASTEXITCODE -ne 0) { throw "Blender startup failed" }
+          & $godotPath --headless --version
+          if ($LASTEXITCODE -ne 0) { throw "Godot startup failed" }
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "AUTOMOVIE_BLENDER=$blenderPath"
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "AUTOMOVIE_GODOT=$godotPath"
+      - name: Validate and import relocated glTF and GLB assets
+        run: pnpm --filter @automovie/test test --include test_e2e_export_native
   host:
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -69,7 +130,7 @@ jobs:
       - name: Run workspace E2E scenarios
         if: ${{ !cancelled() && (success() || failure()) && steps.browser.outcome == 'success' }}
         timeout-minutes: 30
-        run: pnpm test
+        run: pnpm --filter @automovie/test test --exclude test_e2e_export_native
       - name: Check the prepared skin, archive and cache digests
         if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
         timeout-minutes: 10
@@ -81,7 +142,7 @@ jobs:
           src/internal/skin-rig/archive/encodeHumanSkin.test.ts
           src/internal/skin-rig/archive/digestHumanSkin.test.ts
           src/internal/skin-rig/archive/digestHumanSkinSpec.test.ts
-      - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and worker parity
+      - name: Check fixed-F1 preparation, construction/rig breakdown, archive size and serial determinism
         if: ${{ !cancelled() && (success() || failure()) && steps.install.outcome == 'success' }}
         timeout-minutes: 20
         env:

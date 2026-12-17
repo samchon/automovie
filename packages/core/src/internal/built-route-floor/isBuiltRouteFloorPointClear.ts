@@ -8,9 +8,15 @@ import { holdsBuiltRouteFloorPoint } from "./holdsBuiltRouteFloorPoint";
 /**
  * Can the disc stand at the plan point?
  */
-export function isBuiltRouteFloorPointClear(floor: IBuiltRouteFloor, point: IAutoMovieVector3): boolean {
-  if (!floor.canFitDisc || !holdsBuiltRouteFloorPoint(floor, point)) return false;
-  return allNearbyBuiltRouteFloorEdges(floor, point, point, (edge: IBuiltRouteFloorEdge): boolean => {
+export function isBuiltRouteFloorPointClear(
+  floor: IBuiltRouteFloor,
+  point: IAutoMovieVector3,
+): boolean {
+  if (!floor.canFitDisc || !holdsBuiltRouteFloorPoint(floor, point))
+    return false;
+  return allNearbyBuiltRouteFloorEdges(floor, point, point, (
+    edge: IBuiltRouteFloorEdge,
+  ): boolean => {
     const near: IAutoMovieVector3 =
       edge.closest(point);
     return Math.hypot(near.x - point.x, near.z - point.z) >= floor.minimumClearance;

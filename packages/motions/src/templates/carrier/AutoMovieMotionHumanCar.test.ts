@@ -100,7 +100,10 @@ function getIn(
  *    chest of its middle, less than two thigh radii above it, the thigh
  *    bearing on it), and the leading foot ends nearer the cabin than it
  *    started; the stock seat declares no footrests, so both feet end free.
- * 2. An opening 1 mm narrower than the chest is refused on `aperture` with the
+ * 2. Two occurrences of the same entry each carry their own seated policy:
+ *    decisive at `seated`, no cuts, both arms yielded in a list of their own,
+ *    on the same clock and events.
+ * 3. An opening 1 mm narrower than the chest is refused on `aperture` with the
  *    chest breadth as the feasible minimum.
  */
 describe("AutoMovieMotionHumanCar.getIn", () => {
@@ -168,6 +171,21 @@ describe("AutoMovieMotionHumanCar.getIn", () => {
     const lead = (seconds: number): number =>
       outside(bonesAt(seconds)[AutoMovieCoreBoneIndex.rightFoot]!.worldPosition);
     assert.ok(lead(time("swung")) < lead(0), `the lead foot moves in from ${lead(0)} m to ${lead(time("swung"))} m`);
+  });
+
+  test("keeps an independent seated policy for each occurrence", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const params: IAutoMovieMotionHumanTravelCar.IParams = driver();
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(getIn(body, params));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(getIn(body, params));
+    for (const prepared of [first, second]) {
+      assert.equal(prepared.decisive, "seated");
+      assert.deepEqual(prepared.interrupts, {});
+      assert.deepEqual(prepared.yields, ["leftHand", "rightHand", "leftArm", "rightArm"]);
+    }
+    assert.notEqual(first.yields, second.yields);
+    assert.equal(first.end, second.end);
+    assert.deepEqual(first.events, second.events);
   });
 
   test("refuses an opening narrower than the chest", async () => {

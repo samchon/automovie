@@ -23,7 +23,8 @@ export function prepareHumanPerformanceBones(
 ): (t: number) => IAutoMovieResolvedBones {
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, subject);
-  if (person === undefined) return prepareMissingHumanPerformanceRead(self, subject);
+  if (person === undefined)
+    return prepareMissingHumanPerformanceRead(self, subject);
   return preparePlacedHumanPerformanceBones(
     person.performer.body,
     prepareReadHumanFrame(person),

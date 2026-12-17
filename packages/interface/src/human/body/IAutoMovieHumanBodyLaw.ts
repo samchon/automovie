@@ -2,16 +2,16 @@ import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovie
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovieHumanBodyCalibration";
-import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
-import type { IAutoMovieHumanBodyPreparation } from "./IAutoMovieHumanBodyPreparation";
 import type { IAutoMovieHumanCalibrationBone } from "../anthropometry/IAutoMovieHumanCalibrationBone";
+import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanHandBones } from "../skeleton/IAutoMovieHumanHandBones";
+import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
 import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanHermiteCurve } from "../lofting/IAutoMovieHumanHermiteCurve";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
+import type { IAutoMovieHumanHandBones } from "../skeleton/IAutoMovieHumanHandBones";
+import type { IAutoMovieHumanBodyLane } from "./IAutoMovieHumanBodyLane";
+import type { IAutoMovieHumanBodyPreparation } from "./IAutoMovieHumanBodyPreparation";
 
 /**
  * Calibration limb inputs and shared body source assembly before final solid

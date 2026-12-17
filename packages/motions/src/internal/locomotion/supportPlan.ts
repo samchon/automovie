@@ -94,6 +94,9 @@ export function supportPlan(
         : prepareSupportStationInterval(body, {
             offset: context.offset,
             fixed: trajectory.fixedStation,
+            ...(trajectory.stationClearance === undefined
+              ? {}
+              : { clearance: trajectory.stationClearance }),
           }),
       requested,
       bodyShapes,
@@ -301,7 +304,8 @@ export function supportPlan(
 
       const posed: IAutoMovieMotionHumanPosture = write(w, t, projection);
       const moving: IAutoMovieMotionHumanPosture = swing?.(posed, w) ?? posed;
-      const supported: IAutoMovieMotionHumanPosture = level?.(moving, 0) ?? moving;
+      const supported: IAutoMovieMotionHumanPosture = level?.(moving, 0) ??
+        moving;
       return followAt?.(supported, t) ?? supported;
     };
   }
@@ -312,6 +316,11 @@ export function supportPlan(
    */
   function prepareTransfer(span: ISpan, index: number): Transfer {
     const interval: Interval = prepareInterval(span, index);
+    // A second arm projection would change the curve after its clearance
+    // check. The direct joint reader already carries the cleared shoulders.
+    if (intervals[index]!.write.swept)
+      return (_channels, followAt) =>
+        (t, projection) => interval(t, followAt, projection);
     // An arm hangs through an interval where neither of its keys lays its
     // hand on anything, though the hand may take a hold later (a wall run's
     // hands before the catch).

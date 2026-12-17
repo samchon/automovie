@@ -73,7 +73,8 @@ export function prepareHumanFrameScopeActing(
         body,
         link as AutoMovieHumanoidBone,
       )(share, face);
-      if (!point.success) throw new Error("Invalid prebound actor segment", { cause: point });
+      if (!point.success)
+        throw new Error("Invalid prebound actor segment", { cause: point });
       return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
         AutoMovieCoreRigidTransform.prepareCompose(
           read(posture(film, input)),

@@ -46,7 +46,10 @@ export function measure(
   { instrument, notes, sides = MEASURE_HUMAN_HAND_VOICE_SIDES }: IAutoMovieMotionHumanHand.IMeasureVoice,
 ): IAutoMovieResult<IMeasureHumanHandVoiceHumanHandVoice, IAutoMovieMotionError, null> {
   const errors: IAutoMovieMotionError[] = [];
-  function collect<T>(result: IAutoMovieResult<T, IAutoMovieMotionError, null>, time: number = 0): void {
+  function collect<T>(
+    result: IAutoMovieResult<T, IAutoMovieMotionError, null>,
+    time: number = 0,
+  ): void {
     if (!result.success)
       errors.push(...locateHumanFrameFailure(result, context.subject, context.offset + time).errors);
   }
@@ -81,7 +84,11 @@ export function measure(
     const sounding: AutoMovieHumanSide = (instrument.stop ?? "left") === "left"
       ? "right"
       : "left";
-    if (sides.length !== 0 && instrument.sound !== "none" && !sides.includes(sounding))
+    if (
+      sides.length !== 0 &&
+      instrument.sound !== "none" &&
+      !sides.includes(sounding)
+    )
       collect(refuseHumanMotion({
         kind: "parameter", axis: "sides", value: sides,
         reason: "the instrument needs a separate sounding hand",
@@ -105,7 +112,8 @@ export function measure(
     return { success: false, value: null, errors };
   const reader: IAutoMovieMotionHumanPropReader = prop.value;
   const clock: readonly IPrepareHumanHandVoiceTimingHumanVoiceTiming[] = timing.value;
-  const piano: boolean = instrument.type === "keys" && measureHumanHandVoiceIsUprightPiano(reader);
+  const piano: boolean = instrument.type === "keys" &&
+    measureHumanHandVoiceIsUprightPiano(reader);
   const hands: readonly AutoMovieHumanSide[] = MEASURE_HUMAN_HAND_VOICE_SIDES.filter(
     (side: AutoMovieHumanSide): boolean => sides.includes(side),
   );
@@ -142,7 +150,9 @@ export function measure(
     collect(assigned, note.time);
     if (!assigned.success || errors.length !== 0) continue;
     const choices: readonly IMeasureHumanHandVoiceAssignment[] = assigned.value;
-    const onsetComplete: boolean = clock[order[position + 1]!]?.contact !== cue.contact;
+    const onsetComplete: boolean = clock[order[position +
+      1]!]?.contact !==
+      cue.contact;
     const approaches: number[] = choices.map(
       (choice: IMeasureHumanHandVoiceAssignment): number =>
         choice.finger === 0 ? 0 : approach(choice.site, choice.side),
@@ -153,7 +163,9 @@ export function measure(
         (item: IMeasureHumanHandVoiceAssignment): boolean => item.release > cue.contact,
       );
       for (const [candidateIndex, choice] of choices.entries()) {
-        if (!state.active.every((item: IMeasureHumanHandVoiceAssignment): boolean =>
+        if (!state.active.every((
+          item: IMeasureHumanHandVoiceAssignment,
+        ): boolean =>
           item.release < cue.contact ||
           (item.release === cue.contact
             ? measureHumanHandVoiceJoins(instrument, item, choice)
@@ -175,7 +187,11 @@ export function measure(
           (item: IMeasureHumanHandVoiceAssignment): string => `${item.index}:${item.side}:${item.digit}:${item.site}`,
         ).join("|");
         const existing: IMeasureHumanHandVoiceState | undefined = next.get(key);
-        if (existing === undefined || measureHumanHandVoiceCheaper(candidate, existing)) next.set(key, candidate);
+        if (
+          existing === undefined ||
+          measureHumanHandVoiceCheaper(candidate, existing)
+        )
+          next.set(key, candidate);
       }
     }
     if (next.size === 0) return refuseHumanMotion({
@@ -189,12 +205,16 @@ export function measure(
   if (errors.length !== 0) return { success: false, value: null, errors };
   const voiced: MeasureHumanHandVoiceVoiced[] = [];
   let best: IMeasureHumanHandVoiceState = frontier.reduce(
-    (a: IMeasureHumanHandVoiceState, b: IMeasureHumanHandVoiceState): IMeasureHumanHandVoiceState =>
+    (
+      a: IMeasureHumanHandVoiceState,
+      b: IMeasureHumanHandVoiceState,
+    ): IMeasureHumanHandVoiceState =>
       measureHumanHandVoiceCheaper(b, a) ? b : a,
   );
   while (best.choice !== undefined) {
     const { index, side, digit, site, fret }: IMeasureHumanHandVoiceAssignment = best.choice;
-    voiced[index] = { side, site, ...(digit === undefined ? {} : { digit }), ...(fret === undefined ? {} : { fret }) };
+    voiced[index] =
+      { side, site, ...(digit === undefined ? {} : { digit }), ...(fret === undefined ? {} : { fret }) };
     best = best.previous!;
   }
   const value: IMeasureHumanHandVoiceHumanHandVoice = {

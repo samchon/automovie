@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { admitDisplayCompositorSize } from "./admitDisplayCompositorSize";
 
@@ -33,7 +34,7 @@ export function createDisplayCompositor(
   height: number,
 ): IDisplayCompositor {
   admitDisplayCompositorSize(width, height);
-  const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 2);
+  const geometry: THREE.PlaneGeometry = createScreenPlane("uv");
   const sources: [THREE.FramebufferTexture, THREE.FramebufferTexture] = [
     new THREE.FramebufferTexture(width, height),
     new THREE.FramebufferTexture(width, height),

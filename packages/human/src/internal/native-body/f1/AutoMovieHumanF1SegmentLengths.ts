@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
@@ -11,6 +10,12 @@ import { humanF1SegmentLengthsLocal } from "../../calibration/f1-segment-lengths
 import { humanF1SegmentLengthsReference } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsReference";
 import { humanF1SegmentLengthsStand } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStand";
 import { humanF1SegmentLengthsStretch } from "../../calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
+import { AutoMovieHumanHipSupportPlacement } from "../../kinematics/hip-support/AutoMovieHumanHipSupportPlacement";
+import { prepareHumanAnchoredLocals } from "../f1-centres/prepareHumanAnchoredLocals";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
@@ -46,7 +51,25 @@ export namespace AutoMovieHumanF1SegmentLengths {
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
     base: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return humanF1SegmentLengthsChain(fields, base);
+    return humanF1SegmentLengthsChain(fields, base).chain;
+  }
+
+  /**
+   * The native rest chain shared by skin generation and skeleton-only reads.
+   * Place segment endpoints by their lengths first, then set the femur's
+   * lateral offset in the pelvis frame to half the bilateral hip span.
+   */
+  export function bind(
+    fields: Pick<IAutoMovieHumanF1NativeLaw.IFields, "lengths" | "hipJointCentreBreadth">,
+  ): ReturnType<typeof humanF1SegmentLengthsChain> {
+    const scaled: ReturnType<typeof humanF1SegmentLengthsChain> =
+      humanF1SegmentLengthsChain(fields.lengths);
+    const supported: readonly IAutoMovieHumanSegmentJoint[] =
+      AutoMovieHumanHipSupportPlacement.place(fields, scaled.chain, "femur");
+    return {
+      chain: supported,
+      local: prepareHumanAnchoredLocals(supported, scaled.local),
+    };
   }
 
   /**
@@ -87,7 +110,10 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * @param direction The unit direction, in the foot's frame.
    * @returns The stretched direction's length; exactly one at f1's lengths.
    */
-  export function stretch(fields: IAutoMovieHumanF1SegmentLengths.IFields, direction: AutoMovieVector3Tuple): number {
+  export function stretch(
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    direction: AutoMovieVector3Tuple,
+  ): number {
     return humanF1SegmentLengthsStretch(fields, direction);
   }
 

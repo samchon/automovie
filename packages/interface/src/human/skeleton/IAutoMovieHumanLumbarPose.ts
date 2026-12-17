@@ -6,21 +6,24 @@ export interface IAutoMovieHumanLumbarPose {
   /**
    * Forward bend 50, backward bend 15.
    *
-   * Accepted range [-15, 50].
+   * @minimum -15
+   * @maximum 50
    */
   flexion?: number;
 
   /**
    * Side bend, 20 each way; positive toward the person's left.
    *
-   * Accepted range [-20, 20].
+   * @minimum -20
+   * @maximum 20
    */
   lateralFlexion?: number;
 
   /**
    * Axial rotation, 5 each way; positive turns the front toward the left.
    *
-   * Accepted range [-5, 5].
+   * @minimum -5
+   * @maximum 5
    */
   rotation?: number;
 }

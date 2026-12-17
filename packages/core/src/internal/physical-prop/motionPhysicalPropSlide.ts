@@ -5,5 +5,7 @@ import { preparePhysicalPropSlideVector } from "./preparePhysicalPropSlideVector
 /**
  * Its velocity.
  */
-export const motionPhysicalPropSlide: (values: readonly number[]) => IAutoMovieVector3 =
+export const motionPhysicalPropSlide: (
+  values: readonly number[],
+) => IAutoMovieVector3 =
   preparePhysicalPropSlideVector(3);

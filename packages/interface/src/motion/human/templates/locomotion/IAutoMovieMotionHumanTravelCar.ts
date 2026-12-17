@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionObstacleAperture } from "../../../schedule/IAutoMovieMotionObstacleAperture";
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /**
  * Getting into a car through its door, leg first: standing beside the door, the

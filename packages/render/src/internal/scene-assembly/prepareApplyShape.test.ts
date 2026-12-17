@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
+import { AutoMovieCoreImplicitSkinning } from "@automovie/core";
 import type {
+  IAutoMovieImplicitRegion,
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMoviePose,
@@ -165,6 +167,8 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
     const freshGeometry = freshModel.parts[0]!.geometry;
     assert.equal(freshGeometry.type, "mesh");
     freshGeometry.mesh.positions = update.slice();
+    // The update omits normals, so the fresh preparation omits them too.
+    freshGeometry.mesh.normals = null;
     const freshTemplate: IAutoMovieRenderPreparedModel =
       prepareSceneModel(freshModel);
     const fresh: IAutoMovieRenderModelInstance = freshTemplate.instantiate();
@@ -184,10 +188,11 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       // Rest buffers hold the update at every copy of every source vertex.
       compareRest(a, update);
 
-      // Omitted normals recompute area weighted over the source topology:
-      // compare every vertex (boundary rings, interior rings, and seam
-      // duplicates across split morph pieces) against Three.js's own
-      // computeVertexNormals oracle, and verify interior rings stay exact radial.
+      // Omitted normals are shaded over the source topology by Three.js's own
+      // computeVertexNormals, as a fresh preparation of the widened arrays
+      // draws them and as the export delivers them. Every vertex (boundary
+      // rings, interior rings and seam duplicates across split morph pieces)
+      // matches both exactly, and interior rings stay radial.
       const oracleNormals: Float32Array = threeAreaWeightedNormalOracle(
         update,
         mesh.indices!,
@@ -196,13 +201,17 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       const seenBySource: Map<number, [number, number, number]> = new Map();
       const sides: number = 16;
       const rings: number = 17;
-      for (const piece of piecesOf(a)) {
+      const freshPieces: PosedSkinnedMesh[] = piecesOf(fresh);
+      piecesOf(a).forEach((piece: PosedSkinnedMesh, k: number): void => {
         const attribute:
           | THREE.BufferAttribute
           | THREE.InterleavedBufferAttribute =
           piece.geometry.getAttribute("normal");
+        const drawn: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+          freshPieces[k]!.geometry.getAttribute("normal");
         const map: Int32Array | undefined =
           piece.geometry.userData.automovieSourceVertices;
+        assert.equal(drawn.count, attribute.count);
         for (let local: number = 0; local < attribute.count; ++local) {
           const source: number = map?.[local] ?? local;
           const nx: number = attribute.getX(local);
@@ -211,12 +220,16 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
           const length: number = Math.hypot(nx, ny, nz);
           assert.ok(Math.abs(length - 1) < 1e-5, `normal length ${source}`);
           assert.ok(Math.abs(ny) < 1e-6, `normal y ${source}`);
-          assert.ok(
-            Math.abs(nx - oracleNormals[3 * source]!) < 1e-5 &&
-              Math.abs(ny - oracleNormals[3 * source + 1]!) < 1e-5 &&
-              Math.abs(nz - oracleNormals[3 * source + 2]!) < 1e-5,
-            `area-weighted normal oracle ${source}`,
-          );
+          // Zero ULPs: both paths store the same binary32 result and only
+          // scatter that result to the pieces. No further arithmetic occurs.
+          const expected: string = `area-weighted normal oracle ${source}`;
+          assert.equal(nx, oracleNormals[3 * source], expected);
+          assert.equal(ny, oracleNormals[3 * source + 1], expected);
+          assert.equal(nz, oracleNormals[3 * source + 2], expected);
+          const prepared: string = `fresh preparation normal ${source}`;
+          assert.equal(nx, drawn.getX(local), prepared);
+          assert.equal(ny, drawn.getY(local), prepared);
+          assert.equal(nz, drawn.getZ(local), prepared);
           const ring: number = Math.floor(source / sides);
           if (ring > 0 && ring < rings - 1) {
             assert.ok(
@@ -235,7 +248,7 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
             assert.equal(nz, prev[2], `seam duplicate normal z ${source}`);
           }
         }
-      }
+      });
 
       // A neutral pose reproduces the widened shape, bit close to a model
       // prepared from the widened arrays outright.
@@ -2607,6 +2620,133 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       compareRest(live, Array.from(subF32Rest));
     } finally {
       live.dispose();
+      template.dispose(true);
+    }
+  });
+
+  test("advances the shape revision on committed rest changes alone, never on contact projection", (): void => {
+    const model: IAutoMovieModel = createMorphRegionTubeModel();
+    const geometry: IAutoMovieModel["parts"][number]["geometry"] =
+      model.parts[0]!.geometry;
+    assert.equal(geometry.type, "mesh");
+    const mesh: IAutoMovieMesh = geometry.mesh;
+    // Rings 0 to 7 ride the hips and rings 9 to 16 the spine, which a
+    // 150 degree flexion presses together.
+    const vertexRegions: number[] = Array.from(
+      { length: mesh.positions.length / 3 },
+      (_: unknown, i: number): number => (i < 16 * 8 ? 0 : i >= 16 * 9 ? 1 : -1),
+    );
+    mesh.contact = {
+      regions: [0, 1].map((r: number): IAutoMovieImplicitRegion => {
+        const field: IAutoMovieImplicitRegion | null =
+          AutoMovieCoreImplicitSkinning.fitRegion(
+            mesh.positions,
+            mesh.normals!,
+            vertexRegions.flatMap((v: number, i: number): number[] => (v === r ? [i] : [])),
+            [0, r, 0, 0, r + 1, 0],
+            [r === 1, r === 0],
+            40,
+          );
+        assert.ok(field);
+        return field;
+      }),
+      vertexRegions,
+      carriers: ["hips", "spine"],
+      pairs: [[0, 1]],
+      clearance: 0.00025,
+    };
+    const neutral: IAutoMoviePose = { skeleton: "tube-rig", root: null, joints: [] };
+    const bent: IAutoMoviePose = {
+      ...neutral,
+      joints: [{ bone: "spine", flexion: 150, abduction: null, twist: null }],
+    };
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const sibling: IAutoMovieRenderModelInstance = template.instantiate();
+    try {
+      assert.equal(live.shapeRevision, 0);
+      const prepared: Map<PosedSkinnedMesh, THREE.BufferGeometry> = new Map(
+        piecesOf(live).map(
+          (piece: PosedSkinnedMesh): [PosedSkinnedMesh, THREE.BufferGeometry] => [piece, piece.geometry],
+        ),
+      );
+
+      // Contact copies the pieces it writes, as a rest write would, and
+      // leaves the revision; so do empty and unchanged updates.
+      let moved: number = 0;
+      live.applyPose(bent, (_ms: number, _regions: number, vertices: number): void => {
+        moved += vertices;
+      });
+      assert.ok(moved > 0);
+      const copied: PosedSkinnedMesh[] = piecesOf(live).filter(
+        (piece: PosedSkinnedMesh): boolean => piece.geometry !== prepared.get(piece),
+      );
+      assert.ok(copied.length > 0);
+      assert.equal(live.detachedGpuBytes!.detachedGeometryCount, copied.length);
+      assert.equal(live.shapeRevision, 0);
+      live.applyPose(neutral);
+      live.applyShape({});
+      live.applyShape({ restTransforms: { spine: model.skeleton!.bones[1]!.rest } });
+      assert.equal(live.shapeRevision, 0);
+
+      // A rest write after contact keeps the contact copies, so geometry
+      // identity cannot reveal it; the revision does.
+      live.applyPose(bent);
+      const copies: THREE.BufferGeometry[] = copied.map(
+        (piece: PosedSkinnedMesh): THREE.BufferGeometry => piece.geometry,
+      );
+      const widened: number[] = widenedPositions(mesh);
+      live.applyShape({ positions: new Map([["tube", widened]]) });
+      copied.forEach((piece: PosedSkinnedMesh, i: number): void => assert.equal(piece.geometry, copies[i]));
+      assert.equal(live.shapeRevision, 1);
+      live.applyShape({ positions: new Map([["tube", widened]]) });
+      assert.equal(live.shapeRevision, 1);
+
+      // Normals, morph deltas and bone rests each advance it once.
+      live.applyShape({
+        positions: new Map([["tube", widened]]),
+        normals: new Map([["tube", radialNormals(widened)]]),
+      });
+      assert.equal(live.shapeRevision, 2);
+      live.applyShape({
+        morphDeltas: new Map([["tube", mesh.targets!.map(
+          (target: NonNullable<IAutoMovieMesh["targets"]>[number]): IAutoMovieRenderShapeMorphDelta => ({
+            name: target.name,
+            indices: target.indices ?? null,
+            positions: Float32Array.from(target.positions, (value: number): number => 2 * value),
+            normals: null,
+          }),
+        )]]),
+      });
+      assert.equal(live.shapeRevision, 3);
+      live.applyShape({
+        restTransforms: {
+          spine: { translation: { x: 0, y: 1.05, z: 0 }, rotation: IDENTITY_ROTATION, scale: UNIT_SCALE },
+        },
+      });
+      assert.equal(live.shapeRevision, 4);
+
+      // A refused update writes nothing and keeps it. A write that fails
+      // after validation may be partial, so it advances it.
+      assert.throws(
+        (): void => live.applyShape({ positions: new Map([["tube", [0, 0, 0]]]) }),
+        /position components/,
+      );
+      assert.equal(live.shapeRevision, 4);
+      const pieces: PosedSkinnedMesh[] = piecesOf(live);
+      pieces[pieces.length - 1]!.geometry.deleteAttribute("position");
+      assert.throws(
+        (): void => live.applyShape({ positions: new Map([["tube", mesh.positions]]) }),
+        /must be a buffer attribute/,
+      );
+      assert.equal(live.shapeRevision, 5);
+      assert.equal(sibling.shapeRevision, 0);
+
+      live.dispose();
+      assert.throws((): number => live.shapeRevision, /disposed/);
+    } finally {
+      live.dispose();
+      sibling.dispose();
       template.dispose(true);
     }
   });

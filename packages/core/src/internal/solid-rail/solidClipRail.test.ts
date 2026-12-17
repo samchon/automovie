@@ -59,6 +59,44 @@ function flatBody(shared: boolean): IAutoMovieSolidBody.IBody {
 // Fixture (millimetres): a beam of radius 30 (face 0) and a post of radius 15
 // (face 1) merged with rails 6 mm wide over 48 blend columns.
 describe("solidClipRail", (): void => {
+  test("retains both edges of a band between consecutive columns", (): void => {
+    const body: IAutoMovieSolidBody.IBody = solidBodyCreate(
+      "three sheets",
+      ["first", "band", "last"].map(
+        (name: string): IAutoMovieSolidBody.IFaceInput =>
+          ({ surface: sheet(name, 1), stations: [6, 12], phases: [-1, 1] }),
+      ),
+    );
+    type Join = Parameters<typeof solidClipRail>[1];
+    // The circle crosses the strip 8 < u < 10 twice per turn.
+    const join: Join = {
+      rail(t: number): ReturnType<Join["rail"]> {
+        const u: number = 9 - 2 * Math.cos(t);
+        const v: number = Math.sin(t);
+        return {
+          success: true,
+          value: {
+            hostFace: u <= 8 ? 0 : u < 10 ? 1 : 2,
+            host: [u, v],
+            hostPoint: [u, v, 0],
+          },
+        };
+      },
+    };
+    const rail = requireGeometryValue(solidClipRail(
+      body, join,
+      {
+        seed: 0, host: { chart: [[7, 0], [11, 0]], faces: [0, 2] },
+        across: [[1, 0], [-1, 0]],
+      },
+      [0, 1, 2], 2,
+    ));
+    const cuts = rail.filter((p) => p.faces.length === 2);
+    assert.deepEqual(cuts.map((p) => p.faces), [[0, 1], [1, 2], [2, 1], [1, 0]]);
+    for (const [i, k] of [1, 2, 4, 5].entries())
+      assert.ok(near(cuts[i]!.phase, k * Math.PI / 3, 1e-9));
+  });
+
   test("lists one beam point per column at the column phases", (): void => {
     const fixture: Fixture.IFixture = Fixture.create();
     const rail: IAutoMovieSolidClip.IRailPoint[] = railOf(fixture);

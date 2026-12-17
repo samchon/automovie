@@ -1,12 +1,13 @@
 import type { AutoMovieRenderCapture } from "@automovie/render";
-import type { IPageHostOptions } from "../page/IPageHostOptions";
-import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
+
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { IPageHostOptions } from "../page/IPageHostOptions";
 import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { readSupersample } from "../page/readSupersample";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import { CAPTURE_OPTIONS } from "./CAPTURE_OPTIONS";
+import type { ICaptureCommandOptions } from "./ICaptureCommandOptions";
 
 /**
  * Admit capture host options and retain the capture request.

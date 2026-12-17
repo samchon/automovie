@@ -9,8 +9,12 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function prepareHumanRangeChecked(
   most: number,
   what: string,
-): (amount: IAutoMovieMotionHumanRangeExplicit) => ReturnType<typeof admitHumanNumericRange> {
-  return (amount: IAutoMovieMotionHumanRangeExplicit): ReturnType<typeof admitHumanNumericRange> => {
+): (
+  amount: IAutoMovieMotionHumanRangeExplicit,
+) => ReturnType<typeof admitHumanNumericRange> {
+  return (
+    amount: IAutoMovieMotionHumanRangeExplicit,
+  ): ReturnType<typeof admitHumanNumericRange> => {
     if (amount.source.trim() === "")
       return refuseHumanMotion({
         kind: "parameter", axis: "source", value: amount.source,

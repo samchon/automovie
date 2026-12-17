@@ -101,7 +101,9 @@ function readReviewObservationObserved(
 /**
  * An assigned occurrence or an explicit limit on assignment.
  */
-function readReviewObservationCut(value: unknown): value is IAutoMovieHostReviewObservation["cut"] {
+function readReviewObservationCut(
+  value: unknown,
+): value is IAutoMovieHostReviewObservation["cut"] {
   return (
     record(value) &&
     (value.success === true
@@ -147,7 +149,11 @@ function admitted(
     )
   )
     return false;
-  if ("picks" in value && !(value.requested.to === null && readReviewObservationPicks(value.picks)))
+  if (
+    "picks" in value &&
+    !(value.requested.to === null &&
+    readReviewObservationPicks(value.picks))
+  )
     return false;
   return value.observed === null
     ? readReviewObservationText(value.unavailable) &&
@@ -161,7 +167,9 @@ function admitted(
  * A mark's picks: their current-source scope, the points and one answer per
  * point, and the module, record and digest that reproduce them.
  */
-function readReviewObservationPicks(value: unknown): value is IAutoMovieHostReviewObservation.IPicks {
+function readReviewObservationPicks(
+  value: unknown,
+): value is IAutoMovieHostReviewObservation.IPicks {
   return (
     record(value) &&
     value.source === "current-source" &&

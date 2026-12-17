@@ -103,7 +103,10 @@ export namespace AutoMovieMotionHumanEveryday {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return everydayLook({ ...context, params: { ...context.params, recruit: "trunk" } }, "recruited");
+    return everydayLook(
+      { ...context, params: { ...context.params, recruit: "trunk" } },
+      "recruited",
+    );
   }
 
   /** An environmental support and the timing of a standing lean onto it. */

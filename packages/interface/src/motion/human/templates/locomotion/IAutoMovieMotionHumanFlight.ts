@@ -3,15 +3,19 @@ import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieResolveContactEvents } from "../../../../geometry/primitive/IAutoMovieResolveContactEvents";
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
-import type { IAutoMovieMotionEvent } from "../../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionEvent } from "../../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanAuthoring } from "../../authoring/IAutoMovieMotionHumanAuthoring";
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanContactWindowGround } from "../../contact/IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "../../contact/IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieHumanPostureRotation } from "../../posture/IAutoMovieHumanPostureRotation";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
 import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
@@ -20,10 +24,6 @@ import type { IAutoMovieMotionHumanFlightRotated } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
-import type { IAutoMovieMotionHumanPreparedPart } from "../../performance/IAutoMovieMotionHumanPreparedPart";
 
 /**
  * A performer's airborne interval expressed as shares of the action's duration,
@@ -219,7 +219,12 @@ export namespace IAutoMovieMotionHumanFlight {
     /** Vertical root compression below touchdown, metres. */
     depth: number;
 
-    /** Heel rise about the ball at release, degrees, above zero through 45. */
+    /**
+     * Heel rise about the ball at release, degrees, above zero through 45.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 45
+     */
     heel: number;
 
     /** World root velocity at release, metres per second. */
@@ -289,7 +294,9 @@ export namespace IAutoMovieMotionHumanFlight {
     entry: IWaterEntryPrepared;
 
     /** Prepare dry flight up to the opening instant of the terminal flight. */
-    prepareLineup<Instant extends string>(props: IDiveLineup<Instant>): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
+    prepareLineup<Instant extends string>(
+      props: IDiveLineup<Instant>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
   }
 
   /**
@@ -344,6 +351,8 @@ export namespace IAutoMovieMotionHumanFlight {
      * The highest point's height above `from`, metres or a share of the
      * performer's leg length; positive, and at least the rise to `to`.
      * Absent when `duration` is given.
+     *
+     * @exclusiveMinimum 0
      */
     apex?: number | ILegApex;
 
@@ -416,6 +425,8 @@ export namespace IAutoMovieMotionHumanFlight {
     /**
      * Gravity's acceleration, metres per second squared, not negative:
      * standard gravity when absent, 0 for a coast in water or on a wire.
+     *
+     * @minimum 0
      */
     gravity?: number;
 
@@ -483,7 +494,11 @@ export namespace IAutoMovieMotionHumanFlight {
      */
     linear: number;
 
-    /** `K3`, newtons per cubic metre; not negative. */
+    /**
+     * `K3`, newtons per cubic metre; not negative.
+     *
+     * @minimum 0
+     */
     cubic: number;
   }
 
@@ -610,6 +625,8 @@ export namespace IAutoMovieMotionHumanFlight {
     /**
      * The root's height above the floor where the line holds the body still,
      * metres; not negative.
+     *
+     * @minimum 0
      */
     stop: number;
 

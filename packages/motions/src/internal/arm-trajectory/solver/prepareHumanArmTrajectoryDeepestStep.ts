@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import type { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
 import {
@@ -48,7 +48,14 @@ export function prepareHumanArmTrajectoryDeepestStep(
   k: number,
   shape: number,
   refuseAboveMm?: number,
-): (g0: number, g1: number, carry0: Carry, carry1: Carry, point0?: Point, point1?: Point) => IStep {
+): (
+  g0: number,
+  g1: number,
+  carry0: Carry,
+  carry1: Carry,
+  point0?: Point,
+  point1?: Point,
+) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
   const sphere: ReturnType<typeof prepareHumanArmSweepHalfStepSphere> =
@@ -57,7 +64,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
     typeof AutoMovieCorePhysics.preparePhysicalShapeNearest
   > = prepareNearest(s);
   const box: ReturnType<typeof prepareHumanArmShapeBoxDistance> | undefined =
-    s.shape.kind === "hull" ? prepareHumanArmShapeBoxDistance(s) : undefined;
+    s.shape.kind === "hull" ? c.fixedBounds.distance(s) : undefined;
   const planes: ReturnType<typeof preparePlanes> | undefined =
     s.shape.kind === "hull" && s.shape.hull !== undefined
       ? preparePlanes(s, s.shape.hull)

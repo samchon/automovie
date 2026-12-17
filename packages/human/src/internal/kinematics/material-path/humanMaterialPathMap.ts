@@ -18,7 +18,8 @@ export function humanMaterialPathMap(
   person: IPath,
   hold?: IHold,
 ): AutoMovieHumanPathRuns.IMap {
-  if (reference.centres.length !== person.centres.length) throw new Error("material path: the two paths name different centres");
+  if (reference.centres.length !== person.centres.length)
+    throw new Error("material path: the two paths name different centres");
   const [from, to]: number[][] =
     reference.centres.length < 3
       ? [
@@ -38,7 +39,12 @@ export function humanMaterialPathMap(
   const kept: number = from!.findIndex(
     (s: number, k: number): boolean => k > 0 && s > hold.station,
   );
-  if (hold.station <= 0 || hold.window < 0 || kept < 1 || hold.station >= to![kept]!)
+  if (
+    hold.station <= 0 ||
+    hold.window < 0 ||
+    kept < 1 ||
+    hold.station >= to![kept]!
+  )
     throw new Error("material path: the held root must end inside the path on both paths");
   for (let k: number = 1; k < kept; ++k)
     if (Math.abs(from![k]! - to![k]!) > 1e-9 * Math.max(1, from![k]!))

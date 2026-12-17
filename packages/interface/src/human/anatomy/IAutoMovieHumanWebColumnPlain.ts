@@ -1,5 +1,5 @@
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieArcLengthJet } from "../../geometry/curve/IAutoMovieArcLengthJet";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanWeb } from "./IAutoMovieHumanWeb";
 
 /** The `kind: "plain"` variant of `IAutoMovieHumanWebColumn`. */

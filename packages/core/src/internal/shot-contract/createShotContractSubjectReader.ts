@@ -17,8 +17,8 @@ import {
   type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBeat } from "../../film/grammar/AutoMovieCoreBeat";
 import { AutoMovieCoreFraming } from "../../film/camera/AutoMovieCoreFraming";
+import { AutoMovieCoreBeat } from "../../film/grammar/AutoMovieCoreBeat";
 import { AutoMovieCoreMotionSampling } from "../../motion/interpolation/AutoMovieCoreMotionSampling";
 import { AutoMovieCorePopulationFormation } from "../../populationRuntime/AutoMovieCorePopulationFormation";
 import { AutoMovieCoreResolve } from "../../resolve/AutoMovieCoreResolve";
@@ -55,9 +55,11 @@ export function createShotContractSubjectReader(
   const compiled: IAutoMovieRealizeShotContractProps["compiled"] =
     props.compiled;
   const models: readonly IAutoMovieModel[] = compiled.models ?? [];
-  const formations: readonly IAutoMovieCompiledFormation[] = compiled.formations ?? [];
+  const formations: readonly IAutoMovieCompiledFormation[] = compiled.formations ??
+    [];
   const performances: readonly IAutoMovieShotPerformance[] = compiled.shot.performances;
-  const landmarks: readonly IAutoMovieWorldLandmark[] = props.world?.landmarks ?? [];
+  const landmarks: readonly IAutoMovieWorldLandmark[] = props.world?.landmarks ??
+    [];
 
   // Every object track is admitted here, whichever channels the subjects
   // later request, so the first refusal does not depend on the subject.
@@ -139,7 +141,8 @@ export function createShotContractSubjectReader(
         fix: "Select a bone present on the node's rig or correct that rig.",
       });
     if (entry.motion === null) {
-      const held: number = entry.node.pose?.joints.find((joint) => joint.bone === bone)?.[axis] ?? 0;
+      const held: number = entry.node.pose?.joints.find((joint) => joint.bone === bone)?.[axis] ??
+        0;
       return { success: true, value: () => held };
     }
     const motion: IMotionReading | undefined = motions.get(entry.motion);
@@ -237,7 +240,8 @@ export function createShotContractSubjectReader(
     IAutoMovieAuthoringDiagnostic,
     null
   > {
-    if (selector.kind === "point") return { success: true, value: () => selector.position };
+    if (selector.kind === "point")
+      return { success: true, value: () => selector.position };
     if (selector.kind === "landmark") {
       const landmark: IAutoMovieWorldLandmark | undefined = landmarks.find(
         (item) => item.id === selector.id,

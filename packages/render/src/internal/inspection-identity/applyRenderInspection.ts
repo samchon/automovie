@@ -447,7 +447,11 @@ export function applyRenderInspection(
     }
 
     function attachMarks(): void {
-      if (own.object.children.length || overlay.object.children.length || underlayPlacement !== null) {
+      if (
+        own.object.children.length ||
+        overlay.object.children.length ||
+        underlayPlacement !== null
+      ) {
         if (group.parent === null) scene.add(group);
       } else group.removeFromParent();
     }

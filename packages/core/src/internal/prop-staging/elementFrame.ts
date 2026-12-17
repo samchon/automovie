@@ -13,6 +13,7 @@ export function elementFrame(
   environment: IAutoMovieBuiltEnvironment,
   id: string,
 ): IAutoMovieTransform | null {
-  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [id])[0] ?? null;
+  const matrix: number[] | null = resolveBuiltElementRestMatrices(environment, [id])[0] ??
+    null;
   return matrix === null ? null : transformOf(matrix);
 }

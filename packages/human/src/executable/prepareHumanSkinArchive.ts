@@ -1,24 +1,20 @@
 import { AutoMovieCoreConstruction, AutoMovieCoreMath } from "@automovie/core";
 import type {
-  IAutoMovieHumanF1,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
 import type { IHumanConstructionProfile } from "../internal/construction-profile/IHumanConstructionProfile";
 import { createHumanConstructionProfile } from "../internal/construction-profile/createHumanConstructionProfile";
-import type { IHumanContactWorkerDispatch } from "../internal/self-contact/IHumanContactWorkerDispatch";
-import { createHumanContactWorkerDispatch as createContactWorkerDispatchOwner } from "../internal/self-contact/createHumanContactWorkerDispatch";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
 import { digestHumanSkinSpec } from "../internal/skin-rig/archive/digestHumanSkinSpec";
 import { AutoMovieHumanPreparedSkin } from "../skeleton/skin/AutoMovieHumanPreparedSkin";
-import type { IHumanPieceTask } from "./IHumanPieceTask";
-import { realizeHumanPiece } from "./realizeHumanPiece";
 import type { IHumanSkinArchiveHost } from "./IHumanSkinArchiveHost";
-import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
+import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
 import { createHumanSkinArchiveHostBindings } from "./createHumanSkinArchiveHostBindings";
+import { summarizeHumanConstruction } from "./summarizeHumanConstruction";
 
 /**
  * Prepare one realistic skin archive from its pre-realization spec, for the
@@ -61,8 +57,8 @@ export async function prepareHumanSkinArchive(
   const realizationProfile:
     | AutoMovieCoreConstruction.IRealizationProfile
     | undefined = enableRealizationProfile
-    ? AutoMovieCoreConstruction.createRealizationProfile()
-    : undefined;
+      ? AutoMovieCoreConstruction.createRealizationProfile()
+      : undefined;
   const skinSubStages:
     | AutoMovieHumanPreparedSkin.ISubStageProfile[]
     | undefined = enableSkinProfile ? [] : undefined;
@@ -78,15 +74,12 @@ export async function prepareHumanSkinArchive(
     createHumanSkinArchiveHostBindings(spec, host, onSubStage, start);
   const phase: (name: string) => void = hostBindings.phase;
   const inputs: IHumanCaptureSkinFallback = constructHumanSkinArchiveInputs(
+    readHumanCapturePerson(spec.revision).assembly,
     spec,
     {
       phase,
       onStage,
       ...(onSubStage === undefined ? {} : { onSubStage }),
-      ...(host?.runPieces === undefined ? {} : { runPieces: host.runPieces }),
-      ...(host?.runContact === undefined
-        ? {}
-        : { runContact: host.runContact }),
       ...(profile === undefined ? {} : { profile }),
       ...(realizationProfile === undefined ? {} : { realizationProfile }),
     },
@@ -136,21 +129,6 @@ export async function prepareHumanSkinArchive(
     identity,
     archive,
   };
-}
-
-/** Companion worker-thread dispatcher attached to `prepareHumanSkinArchive`. */
-export namespace prepareHumanSkinArchive {
-  /**
-   * Create the pure worker-side self-contact dispatcher for `@automovie/host`'s
-   * bundled `worker_threads` preparation host. Keeps `@automovie/human` free of
-   * `node:` imports while giving worker threads the exact same evaluator the
-   * synchronous path uses.
-   */
-  export function createWorkerDispatch(): IHumanContactWorkerDispatch & {
-    realizePiece(task: IHumanPieceTask): IAutoMovieHumanF1.IPiece[];
-  } {
-    return { ...createContactWorkerDispatchOwner(), realizePiece: realizeHumanPiece };
-  }
 }
 
 /** Validate the small JSON document the cache host forwards. */
@@ -208,10 +186,7 @@ function readSpec(input: unknown): IHumanSkinPreparationSpec {
     if (typeof mouthRecord.chord !== "number" || mouthRecord.chord <= 0)
       throw new Error("the preparation spec holds invalid mouthLod.chord");
   }
-  if (
-    record.specimenDigest !== undefined &&
-    typeof record.specimenDigest !== "string"
-  )
+  if (typeof record.specimenDigest !== "string")
     throw new Error("the preparation spec holds invalid specimenDigest");
   if (
     record.includeCoordinates !== undefined &&

@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalWorldBalanceTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldBalanceTracking";
 import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicalWorldBalanceTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldBalanceTracking";
 import { preparePhysicalBalanceAdvance } from "../physical-balance/preparePhysicalBalanceAdvance";
 import { preparePhysicalAuthoredCenter } from "../physical-ownership/preparePhysicalAuthoredCenter";
 import { rotateVector } from "../rotation/quaternion";

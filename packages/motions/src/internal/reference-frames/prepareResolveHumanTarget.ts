@@ -80,7 +80,9 @@ export function prepareResolveHumanTarget(
     readHumanValidation(undefined, (): ReturnType<typeof context.prepareAim> =>
       context.prepareAim(target),
     );
-  return (film: number): IAutoMovieResult<IAutoMovieMotionHumanTarget.IPlace, IAutoMovieMotionError, null> => {
+  return (
+    film: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanTarget.IPlace, IAutoMovieMotionError, null> => {
     if (!aim.success) return locateHumanFrameFailure(aim, performer, film);
     const aimed: ReturnType<typeof aim.value> = aim.value(film);
     return aimed.success

@@ -11,5 +11,8 @@ export interface IPlate {
   travel: number;
   halfWidth: number;
   halfDepth: number;
-  at(travel: number, filmTime: number): IAutoMovieResult<IPlateFrame, IAutoMovieMotionError, null>;
+  at(
+    travel: number,
+    filmTime: number,
+  ): IAutoMovieResult<IPlateFrame, IAutoMovieMotionError, null>;
 }

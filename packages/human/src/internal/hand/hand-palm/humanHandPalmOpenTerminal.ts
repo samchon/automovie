@@ -1,14 +1,13 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanArmF1Lines,
   IAutoMovieHumanHandPalm,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
 /** Read the actual open capture edge and verify every directed mesh edge. */
 export function humanHandPalmOpenTerminal(
-  clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
+  clay: IAutoMovieHumanHandPalm.IFixedMesh,
   frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]>,
 ): IAutoMovieHumanHandPalm.IOpenTerminalResult {
   // CaptureSpecs.loft samples the open terminal layer at 72 phases.

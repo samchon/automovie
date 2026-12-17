@@ -2,39 +2,29 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLimits,
+  IAutoMovieMotionHumanPartAdd,
+  IAutoMovieMotionHumanPartLookTilt,
+  IAutoMovieMotionHumanPartTrunkLean,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStretch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { baseStand } from "../base/baseStand";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { HUMAN_HEAD_NECK } from "../partner-contact/HUMAN_HEAD_NECK";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { SPINE } from "./SPINE";
+import { STRETCHES } from "./STRETCHES";
+import type { StretchInstant } from "./StretchInstant";
 import { stretchCalf } from "./stretchCalf";
 import { stretchSelfContact } from "./stretchSelfContact";
 import { stretchYoga } from "./stretchYoga";
-
-/** The stretch's instants. */
-type StretchInstant = "start" | "enter" | "reachEnd" | "release" | "end";
-
-/**
- * The joints a standing side bend bends: the lumbar and thoracic joints that
- * `AutoMovieMotionHumanTrunk.lean`'s `spine` share moves (`trunk.share.lumbar`,
- * `trunk.share.thoracic`; the cervical share is 0).
- */
-const SPINE: readonly AutoMovieHumanoidBone[] = ["spine", "chest"];
 
 /**
  * A standing static stretch held and released (`IAutoMovieMotionHumanStretch`).
@@ -73,7 +63,9 @@ export function stretch(
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const toward: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-  function read(key: IAutoMovieMotionHumanDefault.INumericValue["key"]): number {
+  function read(
+    key: IAutoMovieMotionHumanDefault.INumericValue["key"],
+  ): number {
     const numbered: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key });
     uses.push(numbered.use);
@@ -97,7 +89,8 @@ export function stretch(
   );
   if (kind === "crossBody" || kind === "quadriceps" || kind === "tree")
     return stretchSelfContact(context, { kind, side, enter, hold, share, uses });
-  if (kind === "calf") return stretchCalf(context, { enter, hold, share, uses });
+  if (kind === "calf")
+    return stretchCalf(context, { enter, hold, share, uses });
   if (kind === "warriorOne" || kind === "warriorTwo" || kind === "triangle")
     return stretchYoga(context, { kind, enter, hold, share, read, uses });
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<StretchInstant>> =
@@ -128,52 +121,67 @@ export function stretch(
     const room: number = toward === "right" ? range.maximum : -range.minimum;
     return Number.isFinite(room) ? Math.max(0, room) : undefined;
   }
-  const base: ReturnType<typeof baseStand> = baseStand(context, { phases });
-  if (!base.success) return withContactWarnings(base, clock);
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
+  // Each stretching operand reads the limits and defaults only when its part
+  // runs: after the stance, and the arms only after the lean is admitted.
+  const operands: IAutoMovieMotionHumanBinding<StretchInstant>["operands"] =
     kind === "neckSide"
       ? [
-          AutoMovieMotionHumanLook.tilt(context, {
-            phases,
-            start: "start",
-            end: "end",
-            rise,
-            fall,
-            // The roll is shared by the neck and the head in fixed shares, so
-            // the chain's room is the least the two joints' shares allow.
-            roll:
-              share *
-              Math.min(
-                (lateral("neck") ?? Infinity) / HUMAN_HEAD_NECK,
-                (lateral("head") ?? Infinity) / (1 - HUMAN_HEAD_NECK),
-              ),
-            toward,
-          }),
+          { type: "stand", props: {} },
+          {
+            type: "lookTilt",
+            get props(): IAutoMovieMotionHumanPartLookTilt<StretchInstant | "start" | "end">["props"] {
+              return {
+                start: "start",
+                end: "end",
+                rise,
+                fall,
+                // The roll is shared by the neck and the head in fixed shares,
+                // so the chain's room is the least the two joints' shares allow.
+                roll:
+                  share *
+                  Math.min(
+                    (lateral("neck") ?? Infinity) / HUMAN_HEAD_NECK,
+                    (lateral("head") ?? Infinity) / (1 - HUMAN_HEAD_NECK),
+                  ),
+                toward,
+              };
+            },
+          },
         ]
-      : overhead();
-  function overhead(): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
-    const lean: ReturnType<typeof AutoMovieMotionHumanTrunk.lean<StretchInstant>> = AutoMovieMotionHumanTrunk.lean(
-      context,
-      {
-        phases,
-        start: "start",
-        end: "end",
-        rise,
-        fall,
-        toward: { type: "heading", azimuth: toward === "left" ? 90 : -90 },
-        angle:
-          share *
-          SPINE.reduce(
-            (sum: number, bone: AutoMovieHumanoidBone): number =>
-              sum + (lateral(bone) ?? 0),
-            0,
-          ),
-        share: "spine",
-      },
-    );
-    if (!lean.success) return [lean];
-    // The arms rise by their own clinical angles, so they ride the chest the
-    // lean bends: each joint adds what the entry posture leaves to its target.
+      : [
+          { type: "stand", props: {} },
+          {
+            type: "trunkLean",
+            get props(): IAutoMovieMotionHumanPartTrunkLean<StretchInstant | "start" | "end">["props"] {
+              return {
+                start: "start",
+                end: "end",
+                rise,
+                fall,
+                toward: { type: "heading", azimuth: toward === "left" ? 90 : -90 },
+                angle:
+                  share *
+                  SPINE.reduce(
+                    (sum: number, bone: AutoMovieHumanoidBone): number =>
+                      sum + (lateral(bone) ?? 0),
+                    0,
+                  ),
+                share: "spine",
+              };
+            },
+          },
+          {
+            type: "add",
+            get props(): IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] {
+              return (arms ??= raise());
+            },
+          },
+        ];
+  // The arms rise by their own clinical angles, so they ride the chest the
+  // lean bends: each joint adds what the entry posture leaves to its target.
+  // Their defaults are read, and published, once.
+  let arms: IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] | undefined;
+  function raise(): IAutoMovieMotionHumanPartAdd<StretchInstant | "start" | "end">["props"] {
     const shoulder: number = read("stretch.overheadShoulder");
     const elbow: number = read("stretch.overheadElbow");
     const entry: IAutoMovieMotionHumanPosture["joints"] =
@@ -181,35 +189,26 @@ export function stretch(
     function from(bone: AutoMovieHumanoidBone, target: number): number {
       return target - (entry[bone]?.[0] ?? 0);
     }
-    return [
-      lean,
-      AutoMovieMotionHumanPose.add(context, {
-        phases,
-        start: "start",
-        end: "end",
-        rise,
-        fall,
-        angles: {
-          leftUpperArm: [from("leftUpperArm", shoulder), 0, 0],
-          rightUpperArm: [from("rightUpperArm", shoulder), 0, 0],
-          leftLowerArm: [from("leftLowerArm", elbow), 0, 0],
-          rightLowerArm: [from("rightLowerArm", elbow), 0, 0],
-        },
-      }),
-    ];
-  }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: defineHumanCuts({
-      rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-    }),
-    phases,
-    base: withContactWarnings(
-      {
-        ...base,
-        value: { ...base.value, defaults: [...base.value.defaults, ...uses] },
+    return {
+      start: "start",
+      end: "end",
+      rise,
+      fall,
+      angles: {
+        leftUpperArm: [from("leftUpperArm", shoulder), 0, 0],
+        rightUpperArm: [from("rightUpperArm", shoulder), 0, 0],
+        leftLowerArm: [from("leftLowerArm", elbow), 0, 0],
+        rightLowerArm: [from("rightLowerArm", elbow), 0, 0],
       },
-      clock,
-    ),
-    parts,
-  });
+    };
+  }
+  return withContactWarnings(
+    STRETCHES[kind === "neckSide" ? 0 : 1]!(context, {
+      clocks: [phases],
+      operands,
+      // The plan reads the defaults at assembly, after every stretching part.
+      baseDefaults: uses,
+    }),
+    clock,
+  );
 }

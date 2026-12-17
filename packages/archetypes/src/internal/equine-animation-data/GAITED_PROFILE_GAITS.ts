@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/equine/AutoMovieArchetypeEquineGaitedProfile";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/domestic/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/equine/AutoMovieArchetypeEquineGaitedProfile";
 import { GAITED_FOX_TROT } from "./GAITED_FOX_TROT";
 import { GAITED_PASO_LLANO } from "./GAITED_PASO_LLANO";
 import { GAITED_RACK } from "./GAITED_RACK";

@@ -2,14 +2,22 @@ import type {
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanFaceLandmarks,
   IAutoMovieHumanOralAnatomy,
+  IAutoMovieHumanPreparedSkinJaw,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinPreparationStage,
 } from "@automovie/interface";
 
-import type { IHumanContactRunner } from "../self-contact/IHumanContactRunner";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {
+  /**
+   * Complete left eye, limb and digit frames, keyed like the right side.
+   * Use world millimetres with +X forward, +Y up and +Z anatomical right.
+   * Omission reflects the right side across the midsagittal plane.
+   */
+  leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
   /** Revision key identifying the shape input (default `"default"`). */
   revision?: string;
 
@@ -56,13 +64,11 @@ export interface IPrepareHumanSkinOptions {
    */
   onContactProgress?: (part: string) => void;
 
-  /**
-   * Optional host-provided deterministic parallel runner for cold self-contact
-   * preparation (for example backed by Node `worker_threads` in
-   * `@automovie/cli`). Omission runs synchronously in-process with
-   * bit-identical output. Kept function-valued so content hashing omits it.
-   */
-  runContact?: IHumanContactRunner;
+  /** Lash and contact stations in mm per continuous lid and pocket chart. */
+  lidMargins?: Readonly<Record<string, {
+    readonly anterior: number;
+    readonly posterior: number;
+  }>>;
 
   /**
    * Independent globes in metres. A name ending in `.mirror` binds to
@@ -93,6 +99,9 @@ export interface IPrepareHumanSkinOptions {
    * shares.
    */
   mouth: IAutoMovieHumanOralAnatomy;
+
+  /** Registered recipient jaw motion. Omission selects the unmeasured chord calibration. */
+  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
   /**
    * The face's landmarks (millimetres), which register MakeHuman's HM08 face

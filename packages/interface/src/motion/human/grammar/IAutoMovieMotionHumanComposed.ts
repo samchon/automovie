@@ -2,8 +2,8 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { AutoMovieHumanLimb } from "../body/AutoMovieHumanLimb";
 import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrepared } from "../performance/IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanResolveHumanPosture } from "../templates/interaction/IAutoMovieMotionHumanResolveHumanPosture";
 
 /**

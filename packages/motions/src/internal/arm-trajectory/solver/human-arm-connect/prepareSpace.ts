@@ -20,7 +20,9 @@ import { prepareLerp as humanArmConnectPrepareLerp } from "./prepareLerp";
  * OMPL's compound space of the query: its metric, its uniform sampler, its
  * motion validator and a tree's step.
  */
-export function prepareSpace<State>(query: IHumanArmConnectQuery<State>): IHumanArmConnectSpace {
+export function prepareSpace<State>(
+  query: IHumanArmConnectQuery<State>,
+): IHumanArmConnectSpace {
   const dims: number = query.low.length;
   // What each coordinate draws of a sample: a disc's first coordinate both,
   // its second none, every other its own uniform draw, prepared once here.

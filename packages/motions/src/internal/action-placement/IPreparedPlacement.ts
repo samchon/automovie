@@ -9,7 +9,8 @@ export interface IPreparedPlacement<
 > extends IPreparePaceHumanMotionPaced<Motion> {
   rebase: IPrepareHumanContextResult["rebase"];
   settle: IPrepareHumanContextResult["settle"];
-  settlementDependent: IPrepareHumanContextResult["settlementDependent"];
+  settlementDependency: IPrepareHumanContextResult["settlementDependency"];
   readProps: IPrepareHumanContextResult["readProps"];
+  recheckReads: IPrepareHumanContextResult["recheckReads"];
   basisRead: () => boolean;
 }

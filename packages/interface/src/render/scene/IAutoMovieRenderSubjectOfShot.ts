@@ -1,8 +1,8 @@
 import type { IAutoMovieCompiledShotSource } from "../../production/shot/IAutoMovieCompiledShotSource";
-import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
-import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
 import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
+import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
+import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
 /** Data and callback contracts shared by the RenderSubjectOfShot operations. */

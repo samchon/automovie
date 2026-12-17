@@ -8,9 +8,13 @@ export interface ISupportInterval {
    * The posture at an interior progress and the material at the action's
    * actual second.
    */
-  write(
-    w: number,
-    t: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture;
+  write: {
+    (
+      w: number,
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieMotionHumanPosture;
+    /** The swept curve already includes its hanging arms. */
+    readonly swept?: true;
+  };
 }

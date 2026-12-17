@@ -12,7 +12,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HEAD_EAR_FRAME_LEAN } from "./HUMAN_HEAD_EAR_FRAME_LEAN";
-import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "./HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH";
 
 /**
  * Orient once at tragion and place the chosen highest/lowest endpoints.
@@ -73,6 +72,23 @@ export function humanHeadEarFrameOf(
   );
   const length: number = ear.length * plan.scale;
   const highest: number = top ?? plan.subnasale + length * a[1];
+  // ESTIMATE. Cho et al. (2025), adult female CT series, left column.
+  // Transfer within-protocol ratios to each ear, independent of side or sex.
+  // g-h and lobular length scale with sa-sba. Only b-k uses c-j breadth.
+  const lobuleEstimate: number = ear.length * (23.5 / 64.5);
+  const conchaEstimate: number = ear.length * (27 / 64.5);
+  const lobuleLength: number = ear.lobuleLength ?? lobuleEstimate;
+  const conchaLength: number = ear.conchaLength ?? conchaEstimate;
+  const conchaBreadth: number = ear.conchaBreadth ??
+    ear.breadth * (18.2 /
+    27.5);
+  // Geometric assumption: seat the ascending helix at the top of the
+  // expected concha. A bowl edit alone cannot move this scalp landmark.
+  const attachmentDrop: number = ear.attachmentDrop ??
+    ear.length - lobuleEstimate - conchaEstimate;
+  if (!(attachmentDrop > 0 && attachmentDrop < ear.length &&
+    lobuleLength + conchaLength < ear.length))
+    throw new Error("Concha, lobule and attachment must fit the auricle");
   return {
     n,
     a,
@@ -82,7 +98,19 @@ export function humanHeadEarFrameOf(
     length,
     breadth: ear.breadth * plan.scale,
     protrusion: ear.protrusion * plan.scale,
-    scale: ear.breadth / HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH,
+    lobuleLength: lobuleLength * plan.scale,
+    conchaLength: conchaLength * plan.scale,
+    conchaBreadth: conchaBreadth * plan.scale,
+    attachmentDrop: attachmentDrop * plan.scale,
+    // Geometric assumption: a semicircular transverse bowl section.
+    conchaDepth: (ear.conchaDepth ?? conchaBreadth / 2) * plan.scale,
+    // Babacan and Özkaya (2026), A13–15 relative to A1. These are
+    // proportional estimates from one photographic protocol, not regressions.
+    helixWidth: (ear.helixWidth ?? ear.length * (3.47 / 71.09)) * plan.scale,
+    scaphaWidth: (ear.scaphaWidth ?? ear.length * (3.27 / 71.09)) * plan.scale,
+    antihelixWidth: (ear.antihelixWidth ?? ear.length * (4.3 / 71.09)) * plan.scale,
+    // Danter et al. (1996) ultrasound. Assume symmetric soft-tissue layers.
+    plateThickness: (ear.plateThickness ?? 2 * (0.8 + 0.6) + 0.6) * plan.scale,
     sign,
   };
 }

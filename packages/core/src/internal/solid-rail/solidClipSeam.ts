@@ -31,7 +31,8 @@ export function solidClipSeam(
   const at: [number, number] = [low.host[0], low.host[1]];
   const f: IAutoMovieSolidBody.IFace = body.faces[face]!;
   const g: IAutoMovieSolidBody.IFace | undefined = body.faces[next];
-  if (g === undefined) return { success: true, value: { ends: Infinity, seam: 0 } };
+  if (g === undefined)
+    return { success: true, value: { ends: Infinity, seam: 0 } };
   const period: number | undefined = f.surface.period;
 
   // The shared segment nearest the first end, in the first face's chart.
@@ -56,7 +57,8 @@ export function solidClipSeam(
       if (best === null || distance < best.distance)
         best = { a, b, neighbour, distance };
     }
-  if (best === null) return { success: true, value: { ends: Infinity, seam: 0 } };
+  if (best === null)
+    return { success: true, value: { ends: Infinity, seam: 0 } };
 
   // The chord between the segment's two vertices, the first face's reading of its middle and the second face's.
   const { a, b, neighbour: n } = best;
@@ -84,7 +86,12 @@ export function solidClipSeam(
     (n.from[1] + n.to[1]) / 2,
   );
   if (!there.success) return there;
-  if (from.value === null || to.value === null || here.value === null || there.value === null)
+  if (
+    from.value === null ||
+    to.value === null ||
+    here.value === null ||
+    there.value === null
+  )
     return { success: true, value: { ends: Infinity, seam: 0 } };
   // Bound after the refusal, so the hoisted reader below sees a present chord.
   const chord: readonly [readonly number[], readonly number[]] = [

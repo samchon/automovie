@@ -56,6 +56,8 @@ export namespace IAutoMovieDetectFreeFall {
     /**
      * Allowed horizontal distance beyond support in metres, default 0.02; must
      * be finite and nonnegative, with equality treated as supported.
+     *
+     * @minimum 0
      */
     margin?: number | undefined;
 

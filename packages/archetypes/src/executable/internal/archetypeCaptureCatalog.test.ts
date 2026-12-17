@@ -65,6 +65,54 @@ test.each([
   }
 });
 
+test.each([
+  ["furniture", 46],
+  ["vehicles", 44],
+] as const)("inspects only the declared stock pairs on %s", async (name, count): Promise<void> => {
+  const draw: IAutoMovieRenderDrawScene = await scenes[name]!.create();
+  try {
+    await draw.seek(0);
+    const packet: IAutoMovieInspectionDiagnostics | undefined = draw.inspectPlaced?.({
+      time: { filmTime: 0, outputFrame: 0 },
+      scene: draw.scene, camera: draw.camera, width: draw.width, height: draw.height, mode: "capture",
+    });
+    assert.ok(packet);
+    assert.equal(packet.coverage.length, count);
+    assert.equal(new Set(packet.coverage.map((row) => row.key)).size, count);
+    assert.ok(packet.coverage.every((row) => row.check === "assembly-contact" && row.success));
+    assert.ok(packet.model?.lighting && packet.model.pose === "stock-rest");
+    const paths: Set<string> = new Set(packet.model.parts.map((part) => part.path));
+    assert.equal(paths.size, packet.model.parts.length);
+    for (const row of packet.coverage)
+      assert.ok(row.paths?.length === 2 && row.paths.every((path) => paths.has(path)));
+    for (const mode of ["viewer", "delivery"] as const) {
+      const other: IAutoMovieInspectionDiagnostics | undefined = draw.inspectPlaced?.({
+        time: packet.time, scene: draw.scene, camera: draw.camera,
+        width: draw.width, height: draw.height, mode,
+      });
+      assert.ok(other && other.model === undefined);
+      assert.deepEqual(other.coverage, packet.coverage);
+    }
+    assert.ok(packet.findings.length > 0);
+    for (const finding of packet.findings) {
+      assert.equal(finding.confidence, "candidate");
+      assert.equal(finding.code, "ambiguous");
+      const [distance, resolution] = finding.witness.measurements!;
+      assert.equal(distance!.unit, "m");
+      assert.ok(Number.isFinite(distance!.value) && Number(resolution!.value) > 0);
+      const [, member] = finding.paths[0]!.split("/");
+      const model: THREE.Object3D = draw.scene.getObjectByName(member!)!;
+      const { x, y, z } = finding.witness.point!;
+      // World witnesses must follow the diagonal layout. Render positions
+      // are binary32 while the physical placement uses binary64.
+      const bounds: THREE.Box3 = new THREE.Box3().setFromObject(model);
+      assert.ok(bounds.distanceToPoint(new THREE.Vector3(x, y, z)) < 2 ** -20);
+    }
+  } finally {
+    draw.dispose?.();
+  }
+});
+
 test("frames the full ship deck on its own rather than at the vehicles' scale", (): void => {
   assert.deepEqual(
     catalog.deck!().members.map(

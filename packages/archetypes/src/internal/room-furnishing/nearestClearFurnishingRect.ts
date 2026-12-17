@@ -52,7 +52,10 @@ export function nearestClearFurnishingRect(
   for (const x of xs)
     for (const z of zs) {
       const box: IFurnishingRectRect = shiftFurnishingRect(local, x, z);
-      if (!withinFurnishingRect(box, room) || obstructionFurnishingRect(box, blocked) !== undefined)
+      if (
+        !withinFurnishingRect(box, room) ||
+        obstructionFurnishingRect(box, blocked) !== undefined
+      )
         continue;
       const squared: number = (x - request.x) ** 2 + (z - request.z) ** 2;
       if (

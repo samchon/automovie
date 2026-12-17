@@ -5,7 +5,10 @@ import type { IHangBracedHold } from "./IHangBracedHold";
 /**
  * Whether two holds are one place.
  */
-export function planHangBracedSame(a: IHangBracedHold, b: IHangBracedHold): boolean {
+export function planHangBracedSame(
+  a: IHangBracedHold,
+  b: IHangBracedHold,
+): boolean {
   return (
     !b.step &&
     a.kind === b.kind &&

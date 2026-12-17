@@ -20,6 +20,8 @@ export interface IAutoMovieMotionHumanEmbraceFromBehind {
   /**
    * How long the embrace is held, seconds; positive. Required: no natural value
    * is defined, so the author sets it (provisional: no timing study was read).
+   *
+   * @exclusiveMinimum 0
    */
   hold: number;
 

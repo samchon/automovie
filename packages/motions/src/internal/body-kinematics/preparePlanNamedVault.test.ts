@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
+  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -63,15 +64,32 @@ describe("named step vault", async (): Promise<void> => {
 
   for (const hand of ["left", "right"] as const)
     test(`keeps the ${hand} palm and opposite foot on the top without crossing the table`, (): void => {
+      let completeResolutions: number = 0;
+      const actor: IAutoMovieMotionHumanBody = {
+        ...body,
+        poseResolution: {
+          ...body.poseResolution,
+          resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+            ++completeResolutions;
+            return body.poseResolution.resolveMap(pose);
+          },
+        },
+      };
       const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrossingVault> =
         motionActionContext<IAutoMovieMotionHumanCrossingVault>(
-          body, { kind: "vault", over: { prop: "vault", point: "top" }, hand }, { props: [table] },
+          actor, { kind: "vault", over: { prop: "vault", point: "top" }, hand }, { props: [table] },
         );
       const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
         AutoMovieMotionHumanSport.parkourVault(context),
       );
       const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
-        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+        AutoMovieMotionHumanEvaluator.prepareRead(actor, plan);
+      // Reopening the free shoulder at playback resolves the entire body
+      // again and can move it after the swept path was checked.
+      const prepared: number = completeResolutions;
+      for (const t of [2.25, 2.125, 2.25])
+        read(t, [], undefined, context.entry.posture);
+      assert.equal(completeResolutions, prepared, "a held transfer reopened its arm fit");
       const step: AutoMovieHumanSide = hand === "right" ? "left" : "right";
       const wrist: "leftHand" | "rightHand" = `${hand}Hand`;
       const toe: "leftToes" | "rightToes" = `${step}Toes`;

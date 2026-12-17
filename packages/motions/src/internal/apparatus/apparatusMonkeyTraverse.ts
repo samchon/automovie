@@ -2,19 +2,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { prepareMonkeyTraverse } from "./prepareMonkeyTraverse";
 
 /**
  * Mount and cross a fixed level rope with alternating hand grips and foot hooks.
  */
 export function apparatusMonkeyTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareMonkeyTraverse> {
   const { entry, ...route }: AutoMovieMotionHumanApparatus.IMonkeyTraverse = context.params;
-  const course: ReturnType<typeof AutoMovieMotionHumanBase.prepareRopeTraverse> = AutoMovieMotionHumanBase.prepareRopeTraverse(
+  return prepareMonkeyTraverse(
     context,
     {
       ...route,
@@ -22,13 +20,6 @@ export function apparatusMonkeyTraverse(
       style: "monkey",
       ...(entry === undefined ? {} : { entry }),
     },
+    {},
   );
-  const placed: typeof course.value = course.value;
-  if (placed === null) return noHumanMotionValue(course);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: placed.phases,
-    base: { ...course, value: placed.base },
-    yields: [],
-    parts: [],
-  });
 }

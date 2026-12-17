@@ -87,7 +87,11 @@ export function turnsQuadrupedForeFlexion(
   }
 
   /** Add coefficient vectors of the same degree. */
-  function add(a: readonly number[], b: readonly number[], scale: number): number[] {
+  function add(
+    a: readonly number[],
+    b: readonly number[],
+    scale: number,
+  ): number[] {
     return a.map((value: number, i: number): number => value + scale * b[i]!);
   }
 

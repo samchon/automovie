@@ -67,6 +67,9 @@ export interface IAutoMovieViewPart {
   /**
    * Number of periodic cubic spline controls per coordinate. Use a multiple of
    * four at least eight to put every cardinal guide on a knot.
+   *
+   * @minimum 8
+   * @multipleOf 4
    */
   order: number;
 
@@ -130,7 +133,11 @@ export namespace IAutoMovieViewPart {
    * derivative coordinate.
    */
   export interface IOutline {
-    /** At least two named scalar knots by increasing physical station. */
+    /**
+     * At least two named scalar knots by increasing physical station.
+     *
+     * @minItems 2
+     */
     knots: IAutoMovieViewPart.IKnot[];
 
     /**

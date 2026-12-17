@@ -1,6 +1,6 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { AutoMovieSolidChartVector4 } from "../chart/AutoMovieSolidChartVector4";
 import type { IAutoMovieLoftContract } from "../assembly/IAutoMovieLoftContract";
+import type { AutoMovieSolidChartVector4 } from "../chart/AutoMovieSolidChartVector4";
 import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersectionParameterAngle } from "./IAutoMovieSolidIntersectionParameterAngle";
 import type { IAutoMovieSolidIntersectionParameterArc } from "./IAutoMovieSolidIntersectionParameterArc";

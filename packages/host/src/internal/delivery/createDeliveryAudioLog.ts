@@ -1,8 +1,8 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
-import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
+import type { IDeliveryAudioTiming } from "./IDeliveryAudioTiming";
 
 /**
  * Accumulates exact decoded coverage from FFmpeg's audio frame log.

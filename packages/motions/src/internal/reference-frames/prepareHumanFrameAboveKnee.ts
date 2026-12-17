@@ -58,7 +58,9 @@ export function prepareHumanFrameAboveKnee(
   }
   if (normal === "surface") return { ...point, value: skin };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  function upright(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
+  function upright(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
     const surface: IAutoMovieRigidTransform = skin(posture);
     const along: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       surface.rotation,

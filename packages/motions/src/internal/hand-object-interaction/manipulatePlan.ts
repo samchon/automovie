@@ -23,8 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -177,7 +177,10 @@ export function manipulatePlan(
       rotation,
       prepared,
       wrist: prepared.map(
-        ({ wrist }: IPress, i: number): ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =>
+        (
+          { wrist }: IPress,
+          i: number,
+        ): ReturnType<typeof AutoMovieCoreVector3.prepareLerp> =>
           AutoMovieCoreVector3.prepareLerp(
             prepared[Math.max(0, i - 1)]!.wrist,
             wrist,
@@ -190,7 +193,8 @@ export function manipulatePlan(
   const notices: Pick<ReturnType<typeof manipulatePlan>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length !== 0) return { success: false, errors, value: null, ...notices };
+  if (errors.length !== 0)
+    return { success: false, errors, value: null, ...notices };
   const contacts: IAutoMovieMotionHumanContactWindow[] = (
     ["leftFoot", "rightFoot"] as const
   ).map(

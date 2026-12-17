@@ -7,14 +7,16 @@ export interface IAutoMovieHumanThumbPose {
    * Carpometacarpal flexion across the palm 15, extension 20 (recalled, Greene
    * and Heckman 1994).
    *
-   * Accepted range [-20, 15].
+   * @minimum -20
+   * @maximum 15
    */
   cmcFlexion?: number;
 
   /**
    * Carpometacarpal palmar abduction away from the palm, 0 to 60 (AAOS).
    *
-   * Accepted range [0, 60].
+   * @minimum 0
+   * @maximum 60
    */
   cmcAbduction?: number;
 
@@ -22,21 +24,24 @@ export interface IAutoMovieHumanThumbPose {
    * Carpometacarpal opposition, axial rotation turning the pad toward the
    * fingers, 0 to 45 (convention).
    *
-   * Accepted range [0, 45].
+   * @minimum 0
+   * @maximum 45
    */
   cmcOpposition?: number;
 
   /**
    * Metacarpophalangeal flexion, 0 to 50 (AAOS).
    *
-   * Accepted range [0, 50].
+   * @minimum 0
+   * @maximum 50
    */
   mcpFlexion?: number;
 
   /**
    * Interphalangeal flexion, 0 to 80 (AAOS).
    *
-   * Accepted range [0, 80].
+   * @minimum 0
+   * @maximum 80
    */
   ipFlexion?: number;
 }

@@ -80,7 +80,8 @@ export function readSupportingPhysicalHullPlane(
     offset = -offset;
   }
   const member: boolean[] = new Array<boolean>(count).fill(false);
-  for (let at: number = 0; at < indices.length; ++at) member[indices[at]!] = true;
+  for (let at: number = 0; at < indices.length; ++at)
+    member[indices[at]!] = true;
   return {
     triple: [i, j, k],
     normal: { x: nx, y: ny, z: nz },

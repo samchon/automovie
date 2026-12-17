@@ -17,7 +17,9 @@ export function solveXpbdSupportComplementarity(
     line.map((_: number, s: number): number => (s === r ? 1 : 0)),
   );
   const tangents: IXpbdSupportComplementarityTangent[][] = set.patches.map(
-    (patch: AutoMovieCoreXpbdArticulation.IPatch): IXpbdSupportComplementarityTangent[] =>
+    (
+      patch: AutoMovieCoreXpbdArticulation.IPatch,
+    ): IXpbdSupportComplementarityTangent[] =>
       patch.tangents.map(
         (r: number, which: number): IXpbdSupportComplementarityTangent => {
           const weights: number[] = k[r]!.map((): number => 0);
@@ -63,7 +65,10 @@ export function solveXpbdSupportComplementarity(
       if (held[r] === undefined && current[r]! < row.lower) {
         held[r] = row.lower;
         changed = true;
-      } else if (held[r] !== undefined && velocityXpbdSupportComplementarity(k, u, current, r) < 0) {
+      } else if (
+        held[r] !== undefined &&
+        velocityXpbdSupportComplementarity(k, u, current, r) < 0
+      ) {
         held[r] = undefined;
         changed = true;
       }

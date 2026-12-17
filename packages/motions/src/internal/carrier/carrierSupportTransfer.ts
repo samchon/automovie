@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanSupportTransfer,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanStep,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { DOCK_CUTS } from "./DOCK_CUTS";
+import { prepareDockTransfer } from "./prepareDockTransfer";
 
 /**
  * Take two short steps between named, level carrier surfaces.
@@ -15,7 +13,7 @@ import { DOCK_CUTS } from "./DOCK_CUTS";
 export function carrierSupportTransfer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupportTransfer>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const dock: ReturnType<typeof AutoMovieMotionHumanStep.dock> = AutoMovieMotionHumanStep.dock(
+  return prepareDockTransfer(
     context,
     {
       ...context.params,
@@ -26,21 +24,6 @@ export function carrierSupportTransfer(
         trailContact: "trailContact",
       },
     },
+    { interrupts: DOCK_CUTS },
   );
-  if (!dock.success) return dock;
-  const { phases, base }: typeof dock.value = dock.value;
-  const placed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base,
-      parts: [],
-      decisive: "trailContact",
-      family: "supportTransfer",
-      interrupts: DOCK_CUTS,
-    },
-  );
-  return dock.warnings === undefined
-    ? placed
-    : { ...placed, warnings: [...dock.warnings, ...(placed.warnings ?? [])] };
 }

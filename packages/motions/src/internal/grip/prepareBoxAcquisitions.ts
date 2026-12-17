@@ -44,7 +44,9 @@ export function prepareBoxAcquisitions<Instant extends string>(
     props.side,
     shape,
   );
-  function finding(source: NonNullable<typeof fitted.warnings>[number]): IAutoMovieMotionError {
+  function finding(
+    source: NonNullable<typeof fitted.warnings>[number],
+  ): IAutoMovieMotionError {
     return source.domain === "motion"
       ? source
       : mapHumanGripGeometryFinding(
@@ -59,7 +61,9 @@ export function prepareBoxAcquisitions<Instant extends string>(
   const findings: Pick<IAutoMovieResult.ISuccess<readonly IGrasp[], IAutoMovieMotionError>, "warnings"> =
     warnings === undefined ? {} : { warnings };
   if (!fitted.success) {
-    if (fitted.errors.every((error) => error.domain === "motion" && error.kind === "affordance" && error.axis === "item"))
+    if (
+      fitted.errors.every((error) => error.domain === "motion" && error.kind === "affordance" && error.axis === "item")
+    )
       return { success: true, value: [], ...findings };
     return {
       success: false,
@@ -69,7 +73,8 @@ export function prepareBoxAcquisitions<Instant extends string>(
     };
   }
   const pinch: typeof fitted.value = fitted.value;
-  if (pinch?.item === undefined) return { success: true, value: [], ...findings };
+  if (pinch?.item === undefined)
+    return { success: true, value: [], ...findings };
   const wristAt = AutoMovieCoreRigidTransform.prepareParent(pinch.item);
   const symmetry = context.prop(subject).prop.affordances?.find(
     ({ id }) => id === props.target.site,

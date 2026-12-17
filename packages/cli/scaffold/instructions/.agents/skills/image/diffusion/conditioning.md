@@ -6,7 +6,7 @@ Use a render for pose, camera and shape, and accepted canon references for appea
 
 For approximate composition, label the render as the pose and camera reference. Show required hands or feet in neutral poses. Preserve intended occlusion in shot frames.
 
-For required geometry, choose a supported structural control. Render it in the adapter's convention under [channel alignment](../../motion/control-channels.md#channel-alignment). Match the output size and use supported masks and strengths. See [dense channels](../../motion/control-channels.md#dense-channels) for coarse shapes.
+For required geometry, choose a supported structural control. Render it in the adapter's convention under [channel alignment](../../motion/shot.md#align-the-controls). Match the output size and use supported masks and strengths. See [dense channels](../../motion/shot.md#preserve-the-cue) for coarse shapes.
 
 Restyle with image-to-image control. If geometry drifts, add structural controls. Compare individual frames and resolve conflicting inputs before increasing control strength.
 
@@ -26,4 +26,4 @@ Render the coarse set from each shot camera. Restyle each angle against the same
 
 ## Control images
 
-For shapes a model renders poorly by default, add a neutral control render from the entity beside its canon reference. Apply it loosely under [dense channels](../../motion/control-channels.md#dense-channels).
+For shapes a model renders poorly by default, add a neutral control render from the entity beside its canon reference. Apply it loosely under [dense channels](../../motion/shot.md#preserve-the-cue).

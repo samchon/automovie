@@ -2,10 +2,13 @@ import type {
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
 } from "@automovie/interface";
+
 import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
 
 /** Average the four extreme reaches at the child's first visible section. */
-export function humanRootMergeSize(family: IAutoMovieHumanConicLoft.IFamily): number {
+export function humanRootMergeSize(
+  family: IAutoMovieHumanConicLoft.IFamily,
+): number {
   const at: number[] = AutoMovieHumanConicSection.offsets(family.layout).at;
   const reaches: number[] = family.layout.anchors.flatMap(
     (anchor: IAutoMovieHumanConicSection.IAnchor, k: number): number[] =>

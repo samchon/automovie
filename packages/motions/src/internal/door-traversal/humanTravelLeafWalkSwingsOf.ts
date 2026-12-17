@@ -7,7 +7,9 @@ import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
  * Both feet's swings in order: each foot's gaps between its contact
  * windows, overlapping swings joined.
  */
-export function humanTravelLeafWalkSwingsOf(plan: IAutoMovieMotionHumanActionPlan): IHumanTravelLeafWalkSwing[] {
+export function humanTravelLeafWalkSwingsOf(
+  plan: IAutoMovieMotionHumanActionPlan,
+): IHumanTravelLeafWalkSwing[] {
   const all: IHumanTravelLeafWalkSwing[] = [];
   // Each foot's contact windows, in the plan's order.
   const left: [number, number][] = [];

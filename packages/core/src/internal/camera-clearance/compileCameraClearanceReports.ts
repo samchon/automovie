@@ -59,7 +59,8 @@ export function compileCameraClearanceReports(
     }
     const camera: IAutoMovieCamera =
       supplied === undefined ? props.scene.cameras[index]! : supplied;
-    if (camera.clearance !== undefined) takes.push({ camera, index, motion, motionPath });
+    if (camera.clearance !== undefined)
+      takes.push({ camera, index, motion, motionPath });
   }
   addTake(
     props.hero.camera.id,
@@ -157,7 +158,9 @@ export function compileCameraClearanceReports(
     return undefined;
   }
 
-  function sampleObstacles(time: number): IAutoMovieResult<IObstacleState[], IAutoMovieConstraintError, null> {
+  function sampleObstacles(
+    time: number,
+  ): IAutoMovieResult<IObstacleState[], IAutoMovieConstraintError, null> {
     const sampled: (IAutoMovieSampledChannel | undefined)[] =
       objects.sample(time);
     const obstacles: IObstacleState[] = [];
@@ -221,7 +224,8 @@ export function compileCameraClearanceReports(
   for (const scheduledTake of scheduled) {
     const { take } = scheduledTake;
     if (!scheduledTake.ready) {
-      if ("errors" in scheduledTake) props.out.items.push(...scheduledTake.errors);
+      if ("errors" in scheduledTake)
+        props.out.items.push(...scheduledTake.errors);
       else refuseEvaluation(props.out, take, scheduledTake.error);
       continue;
     }

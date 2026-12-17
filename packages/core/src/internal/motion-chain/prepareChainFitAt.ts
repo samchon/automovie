@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { AutoMovieCoreKinematicsChains } from "../../kinematics/forward/AutoMovieCoreKinematicsChains";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
 import { lastChainJoints } from "./lastChainJoints";
 import type { IArticulation } from "./prepare-chain-fit/IArticulation";

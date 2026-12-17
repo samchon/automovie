@@ -1,13 +1,17 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionRealization,
+  IAutoMovieHumanPreparedSkinJaw,
+} from "@automovie/interface";
 
 import type { IHumanBodyConstructionParams } from "../../native-body/construction-params/IHumanBodyConstructionParams";
+import type { IHumanMasterLodGrid } from "../../native-body/master-lod/IHumanMasterLodGrid";
 import type { IHumanSkinPreparationMouthLod } from "./IHumanSkinPreparationMouthLod";
 
 /**
  * The complete pre-realization input of one realistic skin preparation: the
  * specimen's construction parameter preset content, the construction and
  * piece tessellation chords, optional per-face chord or display-grid overrides,
- * an optional specimen preset digest, and the static preparation flags.
+ * the assembly source digest, and the static preparation flags.
  * Everything preparation also reads — the realized mesh, the segment frames,
  * the mouth anatomy, the face landmarks and the eye and mouth pieces — derives
  * deterministically from this spec, so the spec content keys the published
@@ -36,9 +40,9 @@ export interface IHumanSkinPreparationSpec {
 
   /**
    * Optional per-face display-grid tessellation overrides keyed by
-   * construction node name, matching `IAutoMovieConstructionRealization.IProps.grid`.
+   * construction node name. Trunk windows resolve after facial port placement.
    */
-  grid?: Readonly<Record<string, IAutoMovieConstructionRealization.IFaceGrid>>;
+  grid?: Readonly<Record<string, IHumanMasterLodGrid>>;
 
   /** The eye and mouth piece tessellation chord in metres. */
   piecesChord: number;
@@ -48,6 +52,9 @@ export interface IHumanSkinPreparationSpec {
 
   /** Optional mouth-piece realization chord, collar counts and display grids. */
   mouthLod?: IHumanSkinPreparationMouthLod;
+
+  /** Optional registered jaw observations in the realized mouth's figure frame. */
+  jaw?: IAutoMovieHumanPreparedSkinJaw.IRegistration;
 
   /** Skinning blend method, as `IPrepareHumanSkinOptions.method`. */
   method?: "linear" | "dual-quaternion";
@@ -69,11 +76,11 @@ export interface IHumanSkinPreparationSpec {
   includeCoordinates?: boolean;
 
   /**
-   * Optional digest of specimen-specific native datum and assembly tables
-   * injected by the caller so native-law edits invalidate the archive without
-   * coupling skin-rig hashing to one specimen preset.
+   * Digest of the assembly's fixed inputs, including the reference frames,
+   * family geometry and attachment controls. The host verifies this against
+   * the selected provider before constructing the requested skin.
    */
-  specimenDigest?: string;
+  specimenDigest: string;
 
   /** The specimen construction parameter preset content, as pure JSON data. */
   construction: IHumanBodyConstructionParams;

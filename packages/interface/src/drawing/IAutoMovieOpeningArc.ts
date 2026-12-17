@@ -12,7 +12,11 @@ export interface IAutoMovieOpeningArc {
   /** Centre of the arc's circle, in profile-frame metres. */
   center: IAutoMoviePlanarPoint;
 
-  /** Radius of the arc's circle, in metres; always positive. */
+  /**
+   * Radius of the arc's circle, in metres; always positive.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 
   /** Angle of the edge's start point about the centre, in radians. */

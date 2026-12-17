@@ -24,7 +24,9 @@ export function listHumanBodyCloseups(
   const appended: IHumanCaptureBodyFrame[] = [];
   const oblique: IHumanCaptureBodyFrame[] = [];
   const folds: IHumanCaptureBodyFrame[] = [];
-  const frames: IHumanCaptureBodyFrame[] = regions.flatMap((region: IHumanCaptureBodyRegion): IHumanCaptureBodyFrame[] => {
+  const frames: IHumanCaptureBodyFrame[] = regions.flatMap((
+    region: IHumanCaptureBodyRegion,
+  ): IHumanCaptureBodyFrame[] => {
     function resolve(name: string): IHumanCaptureBodyView {
       const view: IHumanCaptureBodyView | undefined =
         HUMAN_CAPTURE_BODY_VIEWS.find(
@@ -68,13 +70,17 @@ export function listHumanBodyCloseups(
     const sweep: IHumanCaptureBodyFrame[] = [];
     for (const [entryIndex, entry] of entries.entries()) {
       const rest: boolean = entry.joints.length === 0;
-      if (!rest && !entry.joints.some((joint: IAutoMovieJointPose): boolean => region.bones.includes(joint.bone))) continue;
+      if (
+        !rest && !entry.joints.some((joint: IAutoMovieJointPose): boolean => region.bones.includes(joint.bone))
+      )
+        continue;
       const later: boolean = left || entry.supplemental === true;
       const group: IHumanCaptureBodyFrame[] = later ? appended : rest ? neutral : sweep;
       for (const view of views) group.push({ entry, entryIndex, view, region });
       if (extra !== undefined)
         (later ? appended : oblique).push({ entry, entryIndex, view: extra, region });
-      for (const view of corners) folds.push({ entry, entryIndex, view, region });
+      for (const view of corners)
+        folds.push({ entry, entryIndex, view, region });
     }
     return sweep;
   });

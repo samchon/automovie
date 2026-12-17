@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { nclose } from "@automovie/config";
 
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanDressing, AutoMovieMotionHumanPerformance } from "../../../index";
+import { AutoMovieMotionHumanChain, AutoMovieMotionHumanDressing, AutoMovieMotionHumanPerformance, AutoMovieMotionHumanVerdicts } from "../../../index";
 import { assertTakeClean } from "../../../internal/test/motions/authoring/assertTakeClean";
 import { wardrobeFastenFixture } from "../../../internal/test/motions/authoring/wardrobeFastenFixture";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
@@ -55,5 +55,12 @@ test("judges each button and zipper take at the film rate", async () => {
       label + " displayed slider endpoints and retained travel",
     );
     assertTakeClean(label, take);
+    // The upper arm can clear both stops and still cross the spine on the
+    // approach or the return. Inspect those intervals between film frames.
+    const report = AutoMovieMotionHumanVerdicts.read(take, 96, {
+      start: offset,
+      end: offset + motion.end,
+    });
+    assert.deepEqual(report.findings.filter(({ check }) => check === "tangle"), [], label);
   }
 });

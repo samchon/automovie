@@ -6,7 +6,10 @@ import type { ISweepSample } from "./ISweepSample";
 /**
  * Recover a candidate fraction from the widest represented component.
  */
-export function along(segment: ISweepSample["first"], point: IAutoMovieVector3): number {
+export function along(
+  segment: ISweepSample["first"],
+  point: IAutoMovieVector3,
+): number {
   let width: number = 0;
   let chosen: keyof IAutoMovieVector3 = "x";
   for (const axis of AXES) {

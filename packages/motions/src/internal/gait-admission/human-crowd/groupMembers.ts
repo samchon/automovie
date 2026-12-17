@@ -48,7 +48,8 @@ export function groupMembers(
           reason: "a walking group needs two or more members",
           fix: "give each walking group at least two distinct members",
       }, time, placed[0]?.place.at));
-    if (findings.length === prior) for (const member of placed) assigned.set(member.index, placed);
+    if (findings.length === prior)
+      for (const member of placed) assigned.set(member.index, placed);
   }
   return findings.length === 0
     ? { success: true, value: assigned }

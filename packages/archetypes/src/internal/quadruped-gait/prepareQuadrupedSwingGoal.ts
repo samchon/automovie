@@ -32,6 +32,7 @@ import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
 export function prepareQuadrupedSwingGoal(
   track: IQuadrupedSwingGoalTrack,
   input: IQuadrupedSwingGoalLimb,
+  supportPhase?: (phase: number, stanceEnd?: number) => void,
 ): (
   state: AutoMovieArchetypeTrajectory.IState,
   phase: number,
@@ -74,6 +75,16 @@ export function prepareQuadrupedSwingGoal(
         : current.duty;
     const spansSwing: boolean =
       liftOff < coming - phase && strides.total - phase >= liftOff;
+    if (supportPhase !== undefined) {
+      const off: number = phase + liftOff;
+      const end: number = Math.min(off, coming);
+      supportPhase(phase, end);
+      supportPhase((phase + end) / 2);
+      if (spansSwing) {
+        supportPhase(off);
+        supportPhase((off + coming) / 2);
+      }
+    }
     const next: IQuadrupedHoofTrackStance | undefined =
       spansSwing || index < last
         ? track.stance(coming, strides.strideOf(index + 1), fore)
@@ -118,7 +129,9 @@ export function prepareQuadrupedSwingGoal(
       stances.length,
       (index: number): number => stances[index]!.phase,
     );
-  const swingAt: (share: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
+  const swingAt: (
+    share: number,
+  ) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
     prepareSwingQuadrupedMotionArchetype();
 
   return at;
@@ -130,10 +143,10 @@ export function prepareQuadrupedSwingGoal(
     notice: (finding: IAutoMovieArchetypeError) => void,
   ): IQuadrupedRidePoseGoal | null {
     const stance: IQuadrupedSwingGoalStance = stances[after(phase) - 1]!;
-    const local: number = phase - stance.phase;
+    const release: number = stance.phase + stance.liftOff;
     const placement: IAutoMovieTransform = state.placement;
     const swing: IQuadrupedSwingGoalSwing | undefined = stance.swing;
-    if (swing === undefined || local < stance.liftOff) {
+    if (swing === undefined || phase <= release) {
       const prepared: QuadrupedHoofTrackTarget | null = targetOf(
         stance.planted,
       );
@@ -147,10 +160,16 @@ export function prepareQuadrupedSwingGoal(
     }
     const prepared: QuadrupedHoofTrackTarget | null = targetOf(swing.target);
     if (prepared === null) return null;
+    const elapsed: number = (phase - release) / swing.span;
     const { along, rise }: AutoMovieArchetypeQuadrupedMotion.ISwingResult =
-      swingAt((local - stance.liftOff) / swing.span);
+      swingAt(elapsed);
     const going: number = Math.min(1, state.speed / swing.speed);
-    const share: number = swing.carried ? 0 : weightQuadrupedSwingChord(along);
+    // The trunk advances with time while the ground chord starts at rest.
+    // Easing the transfer a second time lets the moving shoulder outrun
+    // its released paw, even when both stance endpoints are reachable.
+    const share: number = swing.carried
+      ? 0
+      : weightQuadrupedSwingChord(elapsed, "elapsed");
     const target: QuadrupedHoofTrackAim = prepared(state, along, share);
     const obstacleLift: number = typeof swing.obstacleLift === "number"
       ? swing.obstacleLift
@@ -227,7 +246,10 @@ export function prepareQuadrupedSwingGoal(
       target = {
         ...aim,
         value: track.liveLean
-          ? (state: AutoMovieArchetypeTrajectory.IState, amount: number): QuadrupedHoofTrackAim =>
+          ? (
+            state: AutoMovieArchetypeTrajectory.IState,
+            amount: number,
+          ): QuadrupedHoofTrackAim =>
               prepareCarried()(state, amount)
           : prepareCarried(),
       };
@@ -237,7 +259,7 @@ export function prepareQuadrupedSwingGoal(
     const obstacleLift: IQuadrupedSwingGoalSwing["obstacleLift"] =
       clearance === undefined ? 0 : track.liveLean ? clearance : clearance();
     return {
-      span: coming - landed - liftOff,
+      span: coming - (landed + liftOff),
       target,
       obstacleLift,
       baseLift,

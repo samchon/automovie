@@ -12,7 +12,9 @@ import {
  * scale with encoded characters and entries; no encoding or verdict is cached,
  * and only the text escapes to the digest caller.
  */
-export function runDigestText(run: Omit<IAutoMovieAnalysisRun, "digest">): string {
+export function runDigestText(
+  run: Omit<IAutoMovieAnalysisRun, "digest">,
+): string {
   const lines: string[] = [
     JSON.stringify([
       run.protocol,

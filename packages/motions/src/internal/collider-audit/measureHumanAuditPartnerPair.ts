@@ -12,6 +12,7 @@ import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-
 import { prepareTravel } from "./auto-movie-motion-human-audit-tangle-margin/prepareTravel";
 import { prepareHumanAuditPartnerGrid } from "./prepareHumanAuditPartnerGrid";
 import { prepareHumanAuditPartnerRecord } from "./prepareHumanAuditPartnerRecord";
+import { prepareHumanAuditPartnerSolids } from "./prepareHumanAuditPartnerSolids";
 
 /**
  * Keep each body's worst directed overlap of two placed people in pair order.
@@ -78,17 +79,31 @@ export function measureHumanAuditPartnerPair(
         sampleIndex >= (records[index]?.due ?? 0),
     };
   }
+  const solids = prepareHumanAuditPartnerSolids(one, other);
   const directions: IHumanAuditPartnerDirection[] = [
     prepareDirection(one, other, forward, local),
-    prepareDirection(other, one, backward, local && { from: local.to, to: local.from }),
+    prepareDirection(
+      other,
+      one,
+      backward,
+      local && { from: local.to, to: local.from },
+    ),
   ];
   for (sampleIndex = 0; sampleIndex < samples.length; ++sampleIndex) {
     const k: number = samples[sampleIndex]!;
     for (const direction of directions) {
       const { from, to, read, records, isDue } = direction;
-      const readings: ReturnType<typeof read> = read(from.frames[k]!, to.frames[k]!, isDue);
+      const readings: ReturnType<typeof read> = read(
+        from.frames[k]!,
+        to.frames[k]!,
+        isDue,
+      );
       for (let r: number = 0; r < readings.length; ++r) {
-        const { index, base, apart, depth, pair } = readings[r]!;
+        const { index, base, apart, depth, pair } = solids(
+          k,
+          from === other,
+          readings[r]!,
+        );
         // A pair read here cannot add to its record while both segments
         // travel less than its base plus the depth recorded for it (the
         // nanometre a depth must pass to be recorded at all, before any); a

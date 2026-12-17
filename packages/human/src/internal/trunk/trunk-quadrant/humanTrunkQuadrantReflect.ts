@@ -13,7 +13,9 @@ import { humanSeamReflect } from "../../seam/seam/humanSeamReflect";
  * @param jet A left guide's jet.
  * @returns The right guide's jet.
  */
-export function humanTrunkQuadrantReflect(jet: IAutoMovieArcLengthJet): IAutoMovieArcLengthJet {
+export function humanTrunkQuadrantReflect(
+  jet: IAutoMovieArcLengthJet,
+): IAutoMovieArcLengthJet {
   const mirrored: IAutoMovieHumanSeam.ISurfaceJet =
     humanSeamReflect(
       {

@@ -10,7 +10,8 @@ export interface IAutoMovieHumanFootPose {
    * Subtalar inversion (sole turned inward) 5, eversion 5 (recalled, Greene and
    * Heckman 1994 hindfoot).
    *
-   * Accepted range [-5, 5].
+   * @minimum -5
+   * @maximum 5
    */
   subtalarInversion?: number;
 
@@ -18,7 +19,8 @@ export interface IAutoMovieHumanFootPose {
    * Transverse tarsal forefoot supination 35, pronation 15 (recalled, Greene
    * and Heckman 1994 forefoot).
    *
-   * Accepted range [-15, 35].
+   * @minimum -15
+   * @maximum 35
    */
   midfootSupination?: number;
 

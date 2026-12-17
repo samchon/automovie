@@ -8,7 +8,9 @@ import { inspectionEntityPathOfImplementation } from "./inspectionEntityPathOfIm
  *
  * @throws {Error} When the object is not the root or beneath it.
  */
-export function readRenderInspectionEntityPath(props: AutoMovieRenderInspectionPath.IEntityPathOfProps): string {
+export function readRenderInspectionEntityPath(
+  props: AutoMovieRenderInspectionPath.IEntityPathOfProps,
+): string {
   return inspectionEntityPathOfImplementation(
     props.root,
     props.object,

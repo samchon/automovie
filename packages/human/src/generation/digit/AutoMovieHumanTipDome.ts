@@ -35,7 +35,12 @@ export namespace AutoMovieHumanTipDome {
    * @param share The dome's length over the reach of the section it starts from.
    * @param least The earliest station the cap may start from, mm, such as the family's second knot.
    */
-  export function start(reach: (station: number) => number, pole: number, share: number, least: number): IStart {
+  export function start(
+    reach: (station: number) => number,
+    pole: number,
+    share: number,
+    least: number,
+  ): IStart {
     return humanTipDomeStart(reach, pole, share, least);
   }
 }

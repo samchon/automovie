@@ -2,7 +2,10 @@ import { physicalSupportIdentity } from "../physical-balance/physicalSupportIden
 import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
 import type { PhysicalContactBindingAdmissionBody } from "./PhysicalContactBindingAdmissionBody";
 
-export function witnessPhysicalContactBindingAdmissionRows(body: PhysicalContactBindingAdmissionBody, hasSelf: boolean): number {
+export function witnessPhysicalContactBindingAdmissionRows(
+  body: PhysicalContactBindingAdmissionBody,
+  hasSelf: boolean,
+): number {
   const shapes: string[] = body.profile.segments.flatMap((segment) =>
     segment.shapes.map(() => segment.bone),
   );

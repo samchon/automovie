@@ -15,7 +15,9 @@ export function humanFootSurfaceCrossing(
   target: number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
   const warnings: IAutoMovieGeometryError[] = [];
-  function distance(station: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function distance(
+    station: number,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     const read: ReturnType<typeof AutoMovieCoreLoftChain.placement> =
       AutoMovieCoreLoftChain.placement(chain, station);
     if (read.warnings !== undefined) warnings.push(...read.warnings);

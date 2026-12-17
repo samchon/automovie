@@ -61,14 +61,18 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
           plan.contacts,
         )
       : undefined;
-  if (trunk?.success === false) return withContactWarnings({ ...trunk, value: plan }, requested);
+  if (trunk?.success === false)
+    return withContactWarnings({ ...trunk, value: plan }, requested);
   const fit: ReturnType<typeof prepareSupportCorrection> | undefined =
     trunk === undefined
       ? prepareSupportCorrection(context.body, window, plan, context.offset)
       : undefined;
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
-  function adjust(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieMotionHumanPosture {
+  function adjust(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieMotionHumanPosture {
     if (trunk?.success) return trunk.value(posture, t);
     // The trajectory sampler needs a posture for each knot. After refusal
     // discard the entire correction and keep the original supported motion.

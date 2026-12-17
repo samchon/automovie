@@ -1,9 +1,9 @@
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
-import type { IAutoMovieSolidSurface } from "../../construction/solid/IAutoMovieSolidSurface";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidSurface } from "../../construction/solid/IAutoMovieSolidSurface";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
+import type { IAutoMovieHumanMassSource } from "./IAutoMovieHumanMassSource";
 
 /**
  * Mass footprint/profile inputs, original parent placement and retained
@@ -69,7 +69,11 @@ export namespace IAutoMovieHumanMassPart {
      */
     footprint: [number, number, number, number];
 
-    /** Height of the apex over the host's surface, mm, positive. */
+    /**
+     * Height of the apex over the host's surface, mm, positive.
+     *
+     * @exclusiveMinimum 0
+     */
     amplitude: number;
 
     /**
@@ -85,7 +89,11 @@ export namespace IAutoMovieHumanMassPart {
      */
     shoulder: number;
 
-    /** Control points of every section, a multiple of 4. */
+    /**
+     * Control points of every section, a multiple of 4.
+     *
+     * @multipleOf 4
+     */
     order: number;
 
     /** Uniform phases of the chain's rings. */
@@ -137,8 +145,10 @@ export namespace IAutoMovieHumanMassPart {
   /** One element of `profile` of `IInput`. */
   export interface IInputProfileItem {
     /**
-     * Fraction of the mass's apex amplitude reached by this profile row, in
-     * (0, 1).
+     * Fraction of the mass's apex amplitude reached by this profile row.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
      */
     at: number;
     /**

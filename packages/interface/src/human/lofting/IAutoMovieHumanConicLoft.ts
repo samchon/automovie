@@ -89,10 +89,10 @@ export namespace IAutoMovieHumanConicLoft {
     /**
      * Largest step between neighbouring phases, radians, beside the finest
      * relief net's columns: the mesh's density round the part held apart from
-     * its nets'. f1's trunk took its phases from its finest net, the eyes' at
-     * 105 columns (0.016 rad); with that net coarsened to 73 columns for its
-     * own sake the whole face's mesh went from about 400 phases round to 270
-     * and read in level bands and blocks.
+     * its nets'. One reference trunk took its phases from its finest net, the
+     * eyes' at 105 columns (0.016 rad); with that net coarsened to 73 columns
+     * for its own sake the whole face's mesh went from about 400 phases round
+     * to 270 and read in level bands and blocks.
      */
     phase?: number;
 
@@ -103,9 +103,9 @@ export namespace IAutoMovieHumanConicLoft {
      * is the most any ring asks there, its length over `pitch` or its turn over
      * this, so a sharp edge that only some sections have (a sole's) takes its
      * phases close together where it stands, and the rest of the part keeps its
-     * spacing. f1's leg on uniform phases set by its thigh's girth turned by up
-     * to 0.83 rad between two of them round the forefoot's outer edge, which
-     * showed as level stripes.
+     * spacing. One reference leg on uniform phases set by its thigh's girth
+     * turned by up to 0.83 rad between two of them round the forefoot's outer
+     * edge, which showed as level stripes.
      */
     turn?: number;
   }
@@ -141,7 +141,11 @@ export namespace IAutoMovieHumanConicLoft {
    * that has none (`AutoMovieHumanConicPose.twist`).
    */
   export interface IRoll {
-    /** Stations of the angle's knots, mm, increasing; at least two. */
+    /**
+     * Stations of the angle's knots, mm, increasing; at least two.
+     *
+     * @minItems 2
+     */
     knots: number[];
 
     /** The angle at each knot, radians. */
@@ -205,23 +209,23 @@ export namespace IAutoMovieHumanConicLoft {
      * middle, by `8 c / 27` at most at `g = 1 / 3`; and it still closes on the
      * path, where the pole is, since `x / g` tends to `x + 2 c`, which keeps
      * the path inside every section while `|2 c|` is less than the section's
-     * extent on the far side. f1's crown: the path runs 16 mm behind the
-     * skull's top (the reference's top contour at 1,699 mm spans x -4 to 40),
-     * and the plain cap shrank the last section, 34 mm behind the path and 83
-     * mm in front, toward it, so the back of the crown stood 4 mm proud of the
-     * reference at x -20 and the top was a flat lid with a corner behind.
+     * extent on the far side. On one reference crown the path ran behind the
+     * skull's top, and the plain cap shrank the last section, whose extent
+     * behind the path was less than half its extent in front, toward the path:
+     * the back of the crown stood 4 mm proud of the measured contour and the
+     * top was a flat lid with a corner behind.
      */
     centre?: [number, number];
 
     /**
      * Each coordinate of the cap takes the taper and the bend of its own
      * outline at `from`, instead of the mean extent's. One factor for the whole
-     * section met the mean slope but not each side's: f1's crown section
-     * narrows 0.95 mm a millimetre in front (on 83 mm) and 1.2 behind (on 34
-     * mm), and the shared factor took 1.9 in front and 0.77 behind, a dip at
-     * the crown's front and a corner at its back. A coordinate within
-     * `OWN_LEAST` of the section's size of zero keeps the shared factor, since
-     * its relative change has no meaning there.
+     * section met the mean slope but not each side's: on one reference crown
+     * section, whose front and back narrow at different rates, the shared
+     * factor took about twice the front's taper and under two thirds of the
+     * back's, a dip at the crown's front and a corner at its back. A
+     * coordinate within `OWN_LEAST` of the section's size of zero keeps the
+     * shared factor, since its relative change has no meaning there.
      */
     own?: boolean;
 

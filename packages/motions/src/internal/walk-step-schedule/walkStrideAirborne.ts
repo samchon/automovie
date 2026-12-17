@@ -8,7 +8,9 @@ import type { IWalkStrideFeet } from "./IWalkStrideFeet";
  * @param entry Whether each entry foot is planted.
  * @returns The side, or undefined when both feet stand or neither does.
  */
-export function walkStrideAirborne(entry: IWalkStrideFeet): AutoMovieHumanSide | undefined {
+export function walkStrideAirborne(
+  entry: IWalkStrideFeet,
+): AutoMovieHumanSide | undefined {
   return entry.feet.left.planted === entry.feet.right.planted
     ? undefined
     : entry.feet.left.planted

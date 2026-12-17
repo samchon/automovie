@@ -42,7 +42,9 @@ export namespace AutoMovieArchetypeWheelService {
    * @param params Optional scene id, defaulting to `wheelHub`.
    * @returns The rigid carrier, flange and pilot.
    */
-  export function createHub(params?: IParams): AutoMovieArchetype<HubAffordance, Dimension> {
+  export function createHub(
+    params?: IParams,
+  ): AutoMovieArchetype<HubAffordance, Dimension> {
     return createWheelServiceHub(params?.id);
   }
 
@@ -57,7 +59,9 @@ export namespace AutoMovieArchetypeWheelService {
    * @param params Optional scene id, defaulting to `serviceWheel`.
    * @returns An independently carryable rigid wheel with a physical bore.
    */
-  export function createWheel(params?: IParams): AutoMovieArchetype<WheelAffordance, Dimension> {
+  export function createWheel(
+    params?: IParams,
+  ): AutoMovieArchetype<WheelAffordance, Dimension> {
     return createWheelServiceWheel(params?.id);
   }
 
@@ -71,7 +75,9 @@ export namespace AutoMovieArchetypeWheelService {
    * @param params Optional scene id, defaulting to `wheelFastener`.
    * @returns The mounting face, rotating head and carried drive site.
    */
-  export function createFastener(params?: IParams): AutoMovieArchetype<FastenerAffordance, Dimension> {
+  export function createFastener(
+    params?: IParams,
+  ): AutoMovieArchetype<FastenerAffordance, Dimension> {
     return createWheelServiceFastener(params?.id);
   }
 
@@ -86,7 +92,9 @@ export namespace AutoMovieArchetypeWheelService {
    * @param params Optional scene id, defaulting to `lugWrench`.
    * @returns A rigid wrench with drive and hand grip contacts.
    */
-  export function createWrench(params?: IParams): AutoMovieArchetype<WrenchAffordance, Dimension> {
+  export function createWrench(
+    params?: IParams,
+  ): AutoMovieArchetype<WrenchAffordance, Dimension> {
     return createWheelServiceWrench(params?.id);
   }
 
@@ -101,7 +109,9 @@ export namespace AutoMovieArchetypeWheelService {
    * @param params Optional scene id, defaulting to `serviceJack`.
    * @returns The crank, linked rack and upward saddle contact.
    */
-  export function createJack(params?: IParams): AutoMovieArchetype<JackAffordance, Dimension> {
+  export function createJack(
+    params?: IParams,
+  ): AutoMovieArchetype<JackAffordance, Dimension> {
     return createWheelServiceJack(params?.id);
   }
 }

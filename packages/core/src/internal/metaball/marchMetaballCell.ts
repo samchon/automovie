@@ -17,11 +17,16 @@ import { METABALL_TETRAHEDRA } from "./METABALL_TETRAHEDRA";
 export function marchMetaballCell(
   corners: IMetaballCorner[],
   vertex: (a: IMetaballCorner, b: IMetaballCorner) => number | null,
-  face: (a: number, b: number, c: number, from: IMetaballCorner, to: IMetaballCorner) => void,
+  face: (
+    a: number,
+    b: number,
+    c: number,
+    from: IMetaballCorner,
+    to: IMetaballCorner,
+  ) => void,
 ): boolean {
   let mask: number = 0;
-  for (let k: number = 0; k < 8; ++k)
-    if (corners[k]!.level > 0) mask |= 1 << k;
+  for (let k: number = 0; k < 8; ++k) if (corners[k]!.level > 0) mask |= 1 << k;
   for (const tet of METABALL_TETRAHEDRA) {
     const signs: number = (mask & 1) | (((mask >> tet[1]) & 1) << 1) |
       (((mask >> tet[2]) & 1) << 2) | ((mask >> 4) & 8);

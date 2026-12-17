@@ -69,7 +69,8 @@ export function prepareSeededChainFitLimb(
   };
   const constants: AutoMovieCoreMotionPlanting.IChainConstants | null =
     plantingPrepareChainConstants(source);
-  if (constants === null) return prepareUnplantedChainFitLimb(source, poseResolution);
+  if (constants === null)
+    return prepareUnplantedChainFitLimb(source, poseResolution);
   const stage: IStage = prepareChainFitStage(source, poseResolution, constants);
   const hinged: IHingedChainRig | null = prepareHingedChainRig(
     source,

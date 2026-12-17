@@ -27,7 +27,9 @@ export function prepareHumanGraspPlacements(
   if (indexed !== undefined)
     for (const placement of previous) {
       const { turn, tilt }: IHumanGraspPlacement = placement;
-      let row: Map<Angle, IHumanGraspPlacement> | undefined = indexed.get(angle(turn));
+      let row: Map<Angle, IHumanGraspPlacement> | undefined = indexed.get(
+        angle(turn),
+      );
       if (row === undefined) {
         row = new Map();
         indexed.set(angle(turn), row);

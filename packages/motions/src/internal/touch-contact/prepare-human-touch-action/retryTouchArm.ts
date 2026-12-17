@@ -57,7 +57,13 @@ export function retryTouchArm<
     if (closer !== undefined) return closer;
   }
   if (elbow === undefined) return undefined;
-  const alternate: Result | undefined = retry("alternate elbow", { ...nominal, elbow });
+  const alternate: Result | undefined = retry("alternate elbow", {
+    ...nominal,
+    elbow,
+  });
   if (alternate !== undefined || compact === undefined) return alternate;
-  return retry(legs[legs.length - 1]!.label + " with alternate elbow", { ...compact, elbow });
+  return retry(legs[legs.length - 1]!.label + " with alternate elbow", {
+    ...compact,
+    elbow,
+  });
 }

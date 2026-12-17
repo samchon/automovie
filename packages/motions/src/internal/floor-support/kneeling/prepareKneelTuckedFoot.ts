@@ -6,13 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import {
-  prepareHumanFootPivotPlacement,
-} from "../../foot-support/prepareHumanFootPivotPlacement";
-import {
   prepareHumanFootOffset,
 } from "../../jump/prepareHumanFootOffset";
 import { humanFrameForward } from "../crawl/humanFrameForward";
-import { prepareHumanFootAt } from "../crawl/prepareHumanFootAt";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { required } from "./required";
 
@@ -25,7 +21,7 @@ import { required } from "./required";
  * Parameter yaw: The heading the knee points along, degrees about +Y.
  * Parameter floor: The height of the toes' joint when the foot stands flat, world
  * metres.
- * Returns: The foot.
+ * Returns: The foot, or null when neither toe branch reaches the knee.
  */
 export function prepareKneelTuckedFoot(
   body: IAutoMovieMotionHumanBody,
@@ -34,85 +30,69 @@ export function prepareKneelTuckedFoot(
   kneeAt: IAutoMovieVector3,
   yaw: number,
   floor: number,
-) => IKneelFootKey {
+) => IKneelFootKey | null {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const dorsiflexion: number = required(`${side}Foot`, "flexion");
   const extension: number = required(`${side}Toes`, "flexion");
-  const toe: number = AutoMovieCoreVector3.length(
-    AutoMovieCoreVector3.subtract(
-      prepareHumanFootOffset(body, side, "toe")(),
-      prepareHumanFootOffset(body, side, "mtp")(),
-    ),
+  const mtp: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "mtp")();
+  const toe: number = AutoMovieCoreVector3.distance(
+    prepareHumanFootOffset(body, side, "toe")(),
+    mtp,
   );
-  const pivotAt: ReturnType<typeof prepareHumanFootPivotPlacement> =
-    prepareHumanFootPivotPlacement(body, side, {
-      type: "socket",
-      socket: "mtp",
-    });
+  // The ball is behind the knee in the sagittal plane. Its lateral offset
+  // consumes part of the shank before the ankle flexion is applied.
+  const length: number = Math.sqrt(m.shank * m.shank - mtp.x * mtp.x);
+  const degrees: number = 180 / Math.PI;
+  const flex: number = dorsiflexion / degrees;
+  const limit: number = extension / degrees;
+  const a: number = length * Math.cos(flex) - mtp.y;
+  const b: number = mtp.z - length * Math.sin(flex);
   return (
     kneeAt: IAutoMovieVector3,
     yaw: number,
     floor: number,
-  ): IKneelFootKey => {
-    const forward: IAutoMovieVector3 = humanFrameForward(yaw);
-    function atPitch(pitch: number): (d: number) => IAutoMovieVector3 {
-      const height: number =
-        floor +
-        toe * Math.sin((Math.max(0, pitch - extension) * Math.PI) / 180);
-      return (d: number): IAutoMovieVector3 => ({
-        ...AutoMovieCoreVector3.subtract(
+  ): IKneelFootKey | null => {
+    // At rise p the ankle is L cos(p+flex) below the knee. Beyond the toe
+    // limit the ball rises by toe sin(p-limit). Each branch is one sinusoid.
+    const height: number = kneeAt.y - floor;
+    function solve(
+      cosine: number,
+      sine: number,
+      low: number,
+      high: number,
+    ): IKneelFootKey | null {
+      const amplitude: number = Math.hypot(cosine, sine);
+      if (!(amplitude > 0 && Math.abs(height) <= amplitude)) return null;
+      const phase: number = Math.atan2(sine, cosine);
+      const offset: number = Math.acos(height / amplitude);
+      for (const angle of [phase + offset, phase - offset]) {
+        const p: number = angle < 0 ? angle + 2 * Math.PI : angle;
+        if (p < low || p > high) continue;
+        const back: number =
+          length * Math.sin(p + flex) -
+            mtp.y * Math.sin(p) -
+            mtp.z * Math.cos(p);
+        if (!(back >= 0)) continue;
+        const at: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           kneeAt,
-          AutoMovieCoreVector3.scale(forward, d),
-        ),
-        y: height,
-      });
-    }
-    function foot(d: number, pitch: number): IKneelFootKey {
-      return {
-        at: atPitch(pitch)(d),
-        heading: yaw,
-        pitch: -pitch,
-        toes: Math.min(extension, pitch),
-        planted: true,
-      };
-    }
-    function ankle(at: IKneelFootKey): IAutoMovieVector3 {
-      return pivotAt(at.at, at.heading, at.pitch).ankle;
-    }
-    function back(pitch: number): number {
-      const at: (d: number) => IAutoMovieVector3 = atPitch(pitch);
-      const pivot: ReturnType<ReturnType<typeof prepareHumanFootAt>> =
-        prepareHumanFootAt(body, side, "mtp")(yaw, -pitch);
-      // Forty halvings narrow a bracket under a metre to below a picometre,
-      // past a double's resolution of a coordinate of a metre.
-      let lo: number = 0;
-      let hi: number = m.shank + m.footLength;
-      for (let i: number = 0; i < 40; i++) {
-        const mid: number = (lo + hi) / 2;
-        if (
-          AutoMovieCoreVector3.length(
-            AutoMovieCoreVector3.subtract(pivot(at(mid)).ankle, kneeAt),
-          ) < m.shank
-        )
-          lo = mid;
-        else hi = mid;
+          AutoMovieCoreVector3.scale(humanFrameForward(yaw), back),
+        );
+        return {
+          at: { ...at, y: floor + toe * Math.sin(Math.max(0, p - limit)) },
+          heading: yaw,
+          pitch: -p * degrees,
+          toes: Math.min(extension, p * degrees),
+          planted: true,
+        };
       }
-      return (lo + hi) / 2;
+      return null;
     }
-    // Six substitutions of the pitch for the slope it gives the shank. The
-    // map contracts: a degree of pitch moves the ankle by the toe-joint-to-
-    // ankle lever times a radian's share, about 0.12 m / 0.43 m of the
-    // shank's slope, so each round shrinks the error to about 0.3 of the
-    // last and six rounds take a 30 degree start below 0.03 degrees.
-    let pitch: number = 90 - dorsiflexion;
-    for (let i: number = 0; i < 6; i++) {
-      const rise: number = ankle(foot(back(pitch), pitch)).y - kneeAt.y;
-      pitch =
-        90 -
-        dorsiflexion +
-        (Math.asin(Math.max(-1, Math.min(1, rise / m.shank))) * 180) /
-          Math.PI;
-    }
-    return foot(back(pitch), pitch);
+    return solve(a, b, 0, Math.min(limit, Math.PI - flex)) ??
+      solve(
+        a - toe * Math.sin(limit),
+        b + toe * Math.cos(limit),
+        limit,
+        Math.PI - flex,
+      );
   };
 }

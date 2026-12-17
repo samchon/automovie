@@ -16,7 +16,9 @@ export function prepareHumanSoftGripLoad(
   subject: string,
   person: string,
   side: AutoMovieHumanSide,
-): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((t: number) => IAutoMovieVector3) | null> {
+): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((
+  t: number,
+) => IAutoMovieVector3) | null> {
   const solved = readSolvedHumanSoftProp(state, subject);
   if (solved.value === null) return noHumanMotionValue(solved);
   return {

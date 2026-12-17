@@ -16,13 +16,17 @@ import { prepareHumanGripFrame } from "./prepareHumanGripFrame";
 export function prepareHumanWristAttachment(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanCustody.IWristAttachment {
+): (
+  bones: IAutoMovieResolvedBones,
+) => IAutoMovieMotionHumanCustody.IWristAttachment {
   const hand: number = AutoMovieCoreBoneIndex[`${side}Hand`];
   const grip: ReturnType<typeof prepareHumanGripFrame> = prepareHumanGripFrame(
     body,
     { side },
   );
-  return (bones: IAutoMovieResolvedBones): IAutoMovieMotionHumanCustody.IWristAttachment => {
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): IAutoMovieMotionHumanCustody.IWristAttachment => {
     const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
       bones[hand]!,
     );
@@ -35,7 +39,9 @@ export function prepareHumanWristAttachment(
       );
     return {
       wrist,
-      displacement: (wristLocal: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+      displacement: (
+        wristLocal: IAutoMovieRigidTransform,
+      ): IAutoMovieRigidTransform =>
         AutoMovieCoreRigidTransform.prepareCompose(toSocket(wristLocal))(
           wristFromSocket,
         ),

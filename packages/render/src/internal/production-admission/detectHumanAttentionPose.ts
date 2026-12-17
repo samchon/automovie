@@ -46,7 +46,12 @@ export function detectHumanAttentionPose(
       exact?: boolean,
     ) => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">)
   | undefined {
-  if (source === null || typeof source !== "object" || !("performance" in source))
+  if (
+    source === null ||
+    typeof source !== "object" ||
+    !("performance" in
+    source)
+  )
     return undefined;
   const perf: IAttentionPerformanceLike | undefined =
     source.performance !== null && typeof source.performance === "object"
@@ -184,7 +189,12 @@ export function detectHumanAttentionPose(
       spanPoint = undefined;
     }
 
-    for (let t: number = perfStart + SAMPLE_STEP_SECONDS; t <= perfEnd + 1e-9; t += SAMPLE_STEP_SECONDS) {
+    for (
+      let t: number = perfStart +
+      SAMPLE_STEP_SECONDS;
+      t <= perfEnd + 1e-9;
+      t += SAMPLE_STEP_SECONDS
+    ) {
       const clamped: number = t > perfEnd ? perfEnd : t;
       const dt: number = clamped - prevT;
       if (dt <= 1e-6) break;
@@ -221,7 +231,10 @@ export function detectHumanAttentionPose(
   ): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => {
     const frame: number = frameAt(filmTime);
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-    for (const { finding, summary, firstFrame, endFrame, witnessFrame } of intervals) {
+    for (
+      const { finding, summary, firstFrame, endFrame, witnessFrame } of
+      intervals
+    ) {
       if (window !== undefined) {
         const interval: IAutoMovieInspectionDiagnostics.IInterval = finding.witness.interval!;
         if (interval.start < window.end && interval.end >= window.start)
@@ -240,7 +253,11 @@ export function detectHumanAttentionPose(
   };
 }
 
-function unitCos(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector3): number {
+function unitCos(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  c: IAutoMovieVector3,
+): number {
   const ux: number = b.x - a.x;
   const uy: number = b.y - a.y;
   const uz: number = b.z - a.z;
@@ -253,12 +270,17 @@ function unitCos(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector
   return (ux * vx + uy * vy + uz * vz) / (ul * vl);
 }
 
-function posOf(bones: IAutoMovieResolvedBones, index: number): IAutoMovieVector3 | undefined {
+function posOf(
+  bones: IAutoMovieResolvedBones,
+  index: number,
+): IAutoMovieVector3 | undefined {
   const bone: IAutoMovieResolvedBone | undefined = bones[index];
   return bone?.worldPosition;
 }
 
-function isAttentionPosture(bones: IAutoMovieResolvedBones): IAutoMovieVector3 | null {
+function isAttentionPosture(
+  bones: IAutoMovieResolvedBones,
+): IAutoMovieVector3 | null {
   const hips = posOf(bones, AutoMovieCoreBoneIndex.hips);
   const chest =
     posOf(bones, AutoMovieCoreBoneIndex.upperChest) ??
@@ -289,7 +311,9 @@ function isAttentionPosture(bones: IAutoMovieResolvedBones): IAutoMovieVector3 |
     chest.y - hips.y,
     chest.z - hips.z,
   );
-  if (trunkLen <= 1e-4 || (chest.y - hips.y) / trunkLen < TRUNK_UPRIGHT_COS) return null;
+  if (trunkLen <= 1e-4 || (chest.y -
+    hips.y) / trunkLen < TRUNK_UPRIGHT_COS)
+    return null;
 
   const lLegLen: number = Math.hypot(
     lHip.x - lFoot.x,

@@ -16,15 +16,20 @@ export function humanHeadTapeSourceMeasure(
   reader: IAutoMovieHumanHeadTapeSource.IReader,
   plane: IAutoMovieHumanHeadTapeSource.IPlane,
   subdivisions: number = 1,
+  symmetry: "none" | "sagittal" = "none",
 ): IAutoMovieHumanHeadTapeSource.MeasureResult {
   const sites: number[] = humanHeadTapeStationPartition(reader, plane);
 
   const sources: IAutoMovieHumanHeadTapeStation.IOutput =
     humanHeadTapeStationCreate(reader, [plane.range.start, plane.range.end]);
 
-  return AutoMovieCoreCurve.measureCurveLength64(
+  // On a mirrored source the plane y = a + bx is reflection invariant.
+  // The two half paths have equal speed at conjugate phases. Integrate each
+  // original panel on one half for trials only. Publication measures both.
+  const mirrored: boolean = symmetry === "sagittal";
+  const measured: IAutoMovieHumanHeadTapeSource.MeasureResult = AutoMovieCoreCurve.measureCurveLength64(
     sites
-      .slice(1)
+      .slice(1, mirrored ? sites.indexOf(Math.PI) + 1 : undefined)
       .map(
         (
           high: number,
@@ -37,4 +42,9 @@ export function humanHeadTapeSourceMeasure(
       ),
     subdivisions,
   );
+  if (!mirrored) return measured;
+  return {
+    lengthMm: 2 * measured.lengthMm,
+    differenceMm: 2 * measured.differenceMm,
+  };
 }

@@ -20,7 +20,9 @@ import { propOf } from "./propOf";
 export function prepareGripAt(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
-): IAutoMovieResult<(t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
+): IAutoMovieResult<(
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>, IAutoMovieMotionError, null> {
   const subject: ReturnType<typeof propOf> = propOf(
     props.target,
     context.offset,
@@ -60,7 +62,9 @@ export function prepareGripAt(
     (free?.type === "cylinder" || free?.type === "hook") && read.goal.contact !== undefined
       ? { point: read.goal.contact, axis: free.axis }
       : undefined;
-  function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> {
+  function value(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null> {
     const sampled: ReturnType<typeof frame> = frame(context.offset + t);
     if (!sampled.success) return sampled;
     const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(

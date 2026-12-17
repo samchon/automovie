@@ -18,12 +18,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanHousehold } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -286,7 +286,8 @@ export function* householdActionCases(
     }
     const frameOf = performance.prop("item");
     const path: IAutoMovieVector3[] = [];
-    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) path.push(frameOf(t).position);
+    for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+      path.push(frameOf(t).position);
     const time: number = FamilyCaseKit.event(performance, decisive);
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", who.body),
@@ -302,7 +303,8 @@ export function* householdActionCases(
         ),
       );
     else if (check?.kind === "mouth") {
-      mouthAt ??= AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+      mouthAt ??=
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
       const frame: IAutoMovieRigidTransform = frameOf(time);
       const point: IAutoMovieVector3 = AutoMovieCoreVector3.add(
         frame.position,
@@ -410,7 +412,10 @@ function site(prop: IAutoMovieMotionHumanProp, id: string): IAutoMovieVector3 {
  * The pose in the mouth's frame that sets a prop's point on the mouth, the
  * prop upright and its top tipped `tip` degrees toward the face.
  */
-function atMouth(point: IAutoMovieVector3, tip: number): IAutoMovieRigidTransform {
+function atMouth(
+  point: IAutoMovieVector3,
+  tip: number,
+): IAutoMovieRigidTransform {
   const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-tip),
     UPRIGHT_AT_MOUTH,
@@ -443,7 +448,12 @@ function lowered(point: IAutoMovieVector3): IAutoMovieRigidTransform {
 /*
  * A rigid pose at authored coordinates, metres.
  */
-function at(x: number, y: number, z: number, rotation: IAutoMovieQuaternion): IAutoMovieRigidTransform {
+function at(
+  x: number,
+  y: number,
+  z: number,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation };
 }
 
@@ -457,7 +467,10 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
 /*
  * A pose in a frame, in world.
  */
-function compose(frame: IAutoMovieRigidTransform, pose: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
+function compose(
+  frame: IAutoMovieRigidTransform,
+  pose: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
   return {
     position: AutoMovieCoreVector3.add(
       frame.position,

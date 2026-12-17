@@ -1,41 +1,37 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanGrip,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTextile } from "../../templates/everyday/tasks/AutoMovieMotionHumanTextile";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanEnteredWithTail } from "../part-composition/prepareHumanEnteredWithTail";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanTextileCourseKey } from "./IHumanTextileCourseKey";
+import { prepareHumanTextileCourseParts } from "./prepareHumanTextileCourseParts";
 
 /** Reach, hold selected material and move it through one course per arm. */
 export function prepareHumanTextileCourse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanTextile.ICourse>,
   material: "panel" | "cord" | "anchored-cord",
-  course: readonly ICourseKey[],
+  course: readonly IHumanTextileCourseKey[],
   decisive?: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const { prop, grasp, approach, hold, withdraw } = context.params;
-  const final: ICourseKey | undefined = course.at(-1);
-  if (final === undefined) throw new Error("A textile course must contain its final material key.");
+  const final: IHumanTextileCourseKey | undefined = course.at(-1);
+  if (final === undefined)
+    throw new Error("A textile course must contain its final material key.");
   const binding: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
     context,
     prop,
@@ -132,70 +128,21 @@ export function prepareHumanTextileCourse(
       ],
     },
   );
-  if (!timing.success) return withContactWarnings(timing, entered, held, withdrawn);
+  if (!timing.success)
+    return withContactWarnings(timing, entered, held, withdrawn);
   const phases: IAutoMovieMotionHumanPhases<string> = timing.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  type Part = IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
-  const reaches: readonly Part[] = sides.map((side: AutoMovieHumanSide): Part => {
-    const prepared: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =
-      AutoMovieMotionHumanReach.prepareArm(context, {
-        phases,
-        side,
-        stages: [
-          stage(side, "grasped", grasp[side].at),
-          ...course.map((key: ICourseKey): IAutoMovieMotionHumanReach.IStage<string> =>
-            stage(side, key.name, key.to[side], key === final ? "released" : key.name),
-          ),
-        ],
-        back: "end",
-        recourse: [],
-      });
-    return prepared.success
-      ? { ...prepared, value: joinHumanParts([...prepared.value.base, prepared.value.part]) }
-      : prepared;
-  });
-  const parts: readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] =
-    reaches.every((reach: Part): boolean => reach.success)
-      ? [...reaches, ...sides.map((side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanGrip.soft> =>
-          AutoMovieMotionHumanGrip.soft(context, {
-            phases, side, prop,
-            particle: grasp[side].particle, time: "grasped", end: "released",
-          }),
-        )]
-      : [...reaches.filter((reach: Part): boolean => reach.success),
-          ...reaches.filter((reach: Part): boolean => !reach.success)];
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts,
+    prepareHumanEnteredWithTail(context, {
+      clocks: [phases],
       decisive: decisive ?? final.name,
+      // The entered base is prepared before this live list is read.
+      get tails(): readonly (readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[])[] {
+        return [prepareHumanTextileCourseParts(context, phases, course, final)];
+      },
     }),
     entered,
     held,
     withdrawn,
     timing,
   );
-}
-
-/** One arrival in a two-hand material course. */
-interface ICourseKey extends AutoMovieMotionHumanTextile.IStroke {
-  name: string;
-}
-
-/** Meet the material with the exact same socket the soft-boundary reader uses. */
-function stage(
-  side: AutoMovieHumanSide,
-  time: string,
-  target: IAutoMovieMotionFrameTarget,
-  end: string = time,
-): IAutoMovieMotionHumanReach.IStage<string> {
-  return {
-    type: "goal",
-    start: time,
-    end,
-    touch: true,
-    goal: { effector: { type: "hand", side, surface: "grip" }, target },
-  };
 }

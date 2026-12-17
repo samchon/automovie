@@ -8,6 +8,10 @@
  * @param behind Reach of the section behind its centre, mm.
  * @returns The centre's offset ahead of the bone, mm.
  */
-export function humanLegMassPriorOffset(front: number, ahead: number, behind: number): number {
+export function humanLegMassPriorOffset(
+  front: number,
+  ahead: number,
+  behind: number,
+): number {
   return front * (ahead + behind) - ahead;
 }

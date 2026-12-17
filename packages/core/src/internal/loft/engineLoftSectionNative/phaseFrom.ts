@@ -21,7 +21,9 @@ export function phaseFrom(
       refuseGeometry("surface", `Native value source: ${geometry.failure}`);
     return (): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => failure;
   }
-  return (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
+  return (
+    phi: number,
+  ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
     const ray: IAutoMovieResult<IAutoMovieViewConic.IRay, IAutoMovieGeometryError, null> = locate(
       geometry,
       phi,

@@ -39,7 +39,8 @@ export function footKeep<Instant extends string>(
         entry.kind === "plant" &&
         entry.support.kind === "ground",
     );
-  if (!foot.planted || support === undefined) return { success: true, value: prepareHumanPart({}) };
+  if (!foot.planted || support === undefined)
+    return { success: true, value: prepareHumanPart({}) };
   const goal: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(
     context.body,
     props.side,

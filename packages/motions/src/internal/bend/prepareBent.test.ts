@@ -7,7 +7,7 @@ import type { IArm } from "./IArm";
 import { prepareBent } from "./prepareBent";
 
 describe("prepareBent", () => {
-  const arm: IArm = { shoulder: { x: 0, y: 0, z: 0 }, upper: 0.3, lower: 0.4, outward: { x: 1, y: 0, z: 0 }, palm: undefined as never, radius: 0.04 };
+  const arm: IArm = { shoulder: { x: 0, y: 0, z: 0 }, upper: 0.3, lower: 0.4, outward: { x: 1, y: 0, z: 0 }, palm: undefined as never, radius: 0.04, forearm: 0.035 };
   const bent = prepareBent(arm);
 
   test("places the elbow on the 3-4-5 triangle toward the pole's side", () => {

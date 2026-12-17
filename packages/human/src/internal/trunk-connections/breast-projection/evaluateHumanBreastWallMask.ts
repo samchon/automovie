@@ -47,7 +47,11 @@ export function evaluateHumanBreastWallMask(
 ): number {
   if (params.innerFadeStart < 0 || params.innerFadeStart >= 1)
     throw new Error("breast wall mask innerFadeStart must lie in [0, 1)");
-  if (params.innerFadeSpan <= 0 || params.upperCosSpan <= 0 || params.underbustRiseMm <= 0)
+  if (
+    params.innerFadeSpan <= 0 ||
+    params.upperCosSpan <= 0 ||
+    params.underbustRiseMm <= 0
+  )
     throw new Error("breast wall mask transition spans must be positive");
   if (params.lowerNegativeRetention < 0 || params.lowerNegativeRetention > 1)
     throw new Error("breast wall mask lowerNegativeRetention must lie in [0, 1]");

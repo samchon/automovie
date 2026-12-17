@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionTargetPerson } from "../target/IAutoMovieMotionTargetPerson";
 import type { IAutoMovieMotionTargetPoint } from "../target/IAutoMovieMotionTargetPoint";
 import type { IAutoMovieMotionTargetShadow } from "../target/IAutoMovieMotionTargetShadow";
+import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
 
 /** A point in the tangent plane of a frame, keeping that frame's rotation. */
 export interface IAutoMovieMotionFrameTargetSurfacePatch<
@@ -55,7 +55,11 @@ export namespace IAutoMovieMotionFrameTargetSurfacePatch {
     /** The variant. */
     type: "nearest";
 
-    /** The disc's nonnegative radius, metres. */
+    /**
+     * The disc's nonnegative radius, metres.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The frame whose origin is approached, read at the same second. */

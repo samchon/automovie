@@ -1,13 +1,30 @@
 # Recovery
 
-`@automovie/recovery` fits curves and charts to registered triangles and reconstructs a model from the saved artifact. Reusable evaluators belong to `engine`, contracts to `interface`, and file publication and command dispatch to the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
+`@automovie/recovery` reconstructs models from registered triangles or calibrated silhouettes, estimates cameras and sparse maps from images, and derives editable Human parameters from confirmed photo marks and optional portrait estimates. Reusable evaluators belong to `core`, contracts to `interface`, and file publication and command dispatch to the production's tool. [Package boundaries](../../.agents/skills/project/SKILL.md#packages) · [Mesh recovery](../../.agents/skills/3d-modeling/crafting/recovery.md)
 
 ## Code
 
-Depend at runtime only on `engine` and `interface`, with no `three` imports in `src/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
+Depend at runtime only on `core` and `interface`, with no `three` imports in `src/`. [Algorithms](../../.agents/skills/development/convention.md#algorithms)
 
-Pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`. Read the artifact from `observeMesh`, and reconstruct in metres with `AutoMovieRecoveryReconstruction.reconstructModel`. Report unresolved domains in `partial` diagnostics.
+For curves, pass indexed triangles in millimetres to `AutoMovieRecoveryObservation.prepareInput`. Read the artifact from `observeMesh`, and reconstruct in metres with `AutoMovieRecoveryReconstruction.reconstructModel`. For rounded volumes, use `observeMetaballs` and `reconstructMetaballs` on the same namespaces. Report unresolved domains in `partial` diagnostics.
+
+## Photos
+
+Keep photos, marks and inference on the user's device. Preserve the distinction between observations, assumptions and estimates when saving and replaying an edit. Test both the package root and the `./photo` entry. [Measurement](.agents/skills/measurement/SKILL.md)
+
+Bundle browser workers through [the asset build](build/preparePhotoAssets.ts). Keep inference dependencies in `devDependencies` and ship source and license notices with the installed models. Serve the workers and models from the page's origin.
 
 ## Verify
 
 Run affected unit suites with `pnpm test <path>` from this package or `pnpm --filter @automovie/recovery test <path>` from the root. [Testing](../../.agents/skills/development/testing/SKILL.md)
+
+## Skills
+
+Open the applicable skill under this package for the task.
+
+| Skill | Use when |
+| --- | --- |
+| [measurement](.agents/skills/measurement/SKILL.md) | Define an observation's frame, units, scale or provenance, read silhouettes or portraits, save evidence or handle private photo inputs |
+| [estimation](.agents/skills/estimation/SKILL.md) | Fix a gauge, seed or refine cameras, lenses or shape parameters, grow a map or weigh residuals |
+| [reconstruction](.agents/skills/reconstruction/SKILL.md) | Observe mesh sections, approximate curves, fit metaballs, own shared boundaries or replay saved coefficients |
+| [qualification](.agents/skills/qualification/SKILL.md) | Decide what a fit or replay may claim, hold out evidence, train a correction, bound sensitivity or compare with a source or photo |

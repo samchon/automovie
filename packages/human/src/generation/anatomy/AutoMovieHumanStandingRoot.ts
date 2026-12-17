@@ -34,7 +34,12 @@ export namespace AutoMovieHumanStandingRoot {
    * @param support The supporting segment's name, the one whose frame holds the sole.
    * @param up The floor's unit normal in the figure's frame.
    */
-  export function place(reference: readonly IAutoMovieHumanSegmentJoint[], person: readonly IAutoMovieHumanSegmentJoint[], support: string, up: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
+  export function place(
+    reference: readonly IAutoMovieHumanSegmentJoint[],
+    person: readonly IAutoMovieHumanSegmentJoint[],
+    support: string,
+    up: AutoMovieVector3Tuple,
+  ): readonly IAutoMovieHumanSegmentJoint[] {
     return humanStandingRootPlace(reference, person, support, up);
   }
 }

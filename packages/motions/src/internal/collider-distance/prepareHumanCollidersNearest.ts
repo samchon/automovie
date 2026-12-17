@@ -41,7 +41,9 @@ export function prepareHumanCollidersNearest(
   const place: ReturnType<typeof prepareHumanColliderPlacementPlace<IHumanColliderNearestShape[]>> =
     prepareHumanColliderPlacementPlace(
       body.colliders.segments,
-      (segment: IAutoMovieMotionHumanColliders.ISegment): IHumanColliderNearestShape[] =>
+      (
+        segment: IAutoMovieMotionHumanColliders.ISegment,
+      ): IHumanColliderNearestShape[] =>
         segment.shapes.map(
           (
             shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number],
@@ -56,7 +58,8 @@ export function prepareHumanCollidersNearest(
       place(bones);
     const nearer: (IHumanColliderNearer[] | undefined)[] = [];
     for (const { bone, pose, prepared: shapes } of placements) {
-      const group: IHumanColliderNearer[] = (nearer[AutoMovieCoreBoneIndex[bone]] ??= []);
+      const group: IHumanColliderNearer[] = (nearer[AutoMovieCoreBoneIndex[bone]] ??=
+        []);
       for (const { nearest } of shapes)
         group.push(
           (a: IAutoMovieVector3, b: IAutoMovieVector3) => nearest(pose, a, b),
@@ -64,7 +67,10 @@ export function prepareHumanCollidersNearest(
     }
     const distance = prepareHumanPlacedColliderDistance(
       placements,
-      (distance: number, bone: AutoMovieHumanoidBone): IHumanColliderGroupDistance => ({
+      (
+        distance: number,
+        bone: AutoMovieHumanoidBone,
+      ): IHumanColliderGroupDistance => ({
         distance,
         bone,
         group: nearer[AutoMovieCoreBoneIndex[bone]]!,

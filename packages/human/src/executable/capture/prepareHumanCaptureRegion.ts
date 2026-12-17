@@ -24,7 +24,11 @@ export function prepareHumanCaptureRegion(): (
   let last: IHumanCaptureAction | undefined;
   let focus: Focus | undefined;
   const framing: IHumanCaptureFraming = { centre, distance: 0 };
-  return function frame(bones: Bones, action: IHumanCaptureAction, region: Focus): IHumanCaptureFraming {
+  return function frame(
+    bones: Bones,
+    action: IHumanCaptureAction,
+    region: Focus,
+  ): IHumanCaptureFraming {
     if (source === bones && last === action && focus === region) return framing;
     let primary: AutoMovieHumanoidBone;
     let distance: number;
@@ -41,7 +45,8 @@ export function prepareHumanCaptureRegion(): (
       for (const bone of landmarks)
         if (bone !== primary)
           box.expandByPoint(requireHumanCaptureJoint(bones, bone).getWorldPosition(centre));
-      distance = Math.max(distance, humanCaptureSphereDistance(box.getSize(centre).length() / 2));
+      distance =
+        Math.max(distance, humanCaptureSphereDistance(box.getSize(centre).length() / 2));
       box.getCenter(centre);
     }
     source = bones;

@@ -60,7 +60,11 @@ export namespace AutoMovieCoreMotionCycle {
 
   /** Legs stepping in a wave along the body. */
   export interface IMetachronal {
-    /** The limb pairs, front to back, at least one. Each effector occurs once. */
+    /**
+     * The limb pairs, front to back, at least one. Each effector occurs once.
+     *
+     * @minItems 1
+     */
     pairs: readonly IMetachronalPair[];
 
     /**

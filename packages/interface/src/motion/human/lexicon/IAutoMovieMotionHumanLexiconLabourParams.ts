@@ -1,9 +1,9 @@
-import type { IAutoMovieMotionHumanCarry } from "../templates/interaction/IAutoMovieMotionHumanCarry";
 import type { IAutoMovieMotionHumanHoldInfant } from "../custody/IAutoMovieMotionHumanHoldInfant";
-import type { IAutoMovieMotionHumanLongTool } from "../templates/interaction/IAutoMovieMotionHumanLongTool";
 import type { IAutoMovieMotionHumanThrowObjectParams } from "../templates/activity/IAutoMovieMotionHumanThrowObjectParams";
-import type { IAutoMovieMotionHumanUseTool } from "../templates/interaction/IAutoMovieMotionHumanUseTool";
 import type { IAutoMovieMotionHumanWipe } from "../templates/everyday/IAutoMovieMotionHumanWipe";
+import type { IAutoMovieMotionHumanCarry } from "../templates/interaction/IAutoMovieMotionHumanCarry";
+import type { IAutoMovieMotionHumanLongTool } from "../templates/interaction/IAutoMovieMotionHumanLongTool";
+import type { IAutoMovieMotionHumanUseTool } from "../templates/interaction/IAutoMovieMotionHumanUseTool";
 
 /**
  * Open parameters of the labour lexicon family, keyed by each runtime export

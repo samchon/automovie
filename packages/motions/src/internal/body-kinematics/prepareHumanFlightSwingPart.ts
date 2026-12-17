@@ -98,11 +98,13 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       maximum: null,
       unit: "s",
     });
-    if (!refused.success) return withPrefix(refused, { ...swing, through: swing.timing.release });
+    if (!refused.success)
+      return withPrefix(refused, { ...swing, through: swing.timing.release });
   }
 
   const landing = landingSupport();
-  if (!landing.success) return withPrefix(landing, { ...swing, through: swing.timing.release });
+  if (!landing.success)
+    return withPrefix(landing, { ...swing, through: swing.timing.release });
   const support = landing.value;
   const anchor = admitRope(swing);
   if (!anchor.success) return withContactWarnings(anchor, measured, landing);
@@ -347,7 +349,9 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     };
   }
 
-  function prepareFoot(side: "left" | "right"): ReturnType<typeof prepareHumanLegGoal> {
+  function prepareFoot(
+    side: "left" | "right",
+  ): ReturnType<typeof prepareHumanLegGoal> {
     const goal = legs[`${side}Leg`]!;
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
       ankle: AutoMovieCoreVector3.add(goal.point, delta),
@@ -362,8 +366,12 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
       landing.rotation,
       UP,
     );
-    if (up.y >= Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)) {
-      if (props.landing.type === "world") return { success: true, value: { kind: "ground", height: landing.position.y } };
+    if (
+      up.y >=
+      Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+    ) {
+      if (props.landing.type === "world")
+        return { success: true, value: { kind: "ground", height: landing.position.y } };
       if (
         (props.landing.type === "root" || props.landing.type === "site") &&
         props.landing.entity !== undefined
@@ -382,7 +390,8 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
             reader.prop.worn === undefined &&
             reader.prop.point === undefined &&
             reader.prop.tracks === undefined &&
-            (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)))
+            (reader.prop.articulate === undefined ||
+              reader.prop.hasArticulations === false)))
         )
           return { success: true, value: {
             kind: "prop",
@@ -404,14 +413,17 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     );
   }
 
-  function admitRope(swing: Pick<IPrepareHumanFlightSwingHumanSwingFlight, "entry" | "anchor">): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function admitRope(
+    swing: Pick<IPrepareHumanFlightSwingHumanSwingFlight, "entry" | "anchor">,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     if (rope.entity === undefined)
       return ropeRefusal("the rope must name a movable prop with a bar site");
     const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
       context,
       rope.entity,
     );
-    if (reader === undefined) return ropeRefusal("the rope is absent from the scene");
+    if (reader === undefined)
+      return ropeRefusal("the rope is absent from the scene");
     const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
       (item): boolean => item.id === rope.site && item.kind === "bar",
     );
@@ -424,7 +436,10 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     const frame: IAutoMovieRigidTransform = reader.frame(
       context.offset + start,
     );
-    if (AutoMovieCoreVector3.distance(frame.position, swing.anchor) > AutoMovieCoreFilmTolerance.REFINEMENT)
+    if (
+      AutoMovieCoreVector3.distance(frame.position, swing.anchor) >
+      AutoMovieCoreFilmTolerance.REFINEMENT
+    )
       return ropeRefusal("the virtual rope prop's origin must coincide with its pivot", frame.position);
 
     const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
@@ -469,7 +484,10 @@ export function prepareHumanFlightSwingPart<Instant extends string>(
     return { success: true, value: frame };
   }
 
-  function ropeRefusal(reason: string, point?: IAutoMovieVector3): ReturnType<typeof refuseHumanMotion> {
+  function ropeRefusal(
+    reason: string,
+    point?: IAutoMovieVector3,
+  ): ReturnType<typeof refuseHumanMotion> {
     return refuseHumanMotion({
       kind: "reach",
       axis: "rope",

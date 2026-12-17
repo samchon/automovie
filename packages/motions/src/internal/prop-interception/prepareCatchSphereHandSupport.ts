@@ -32,7 +32,8 @@ export function prepareCatchSphereHandSupport(
   // the anatomical socket would add its depth to the clearance twice.
   const socket: ReturnType<typeof readCatchSpherePalm> =
     humanBearingPlane(body, readCatchSpherePalm(body, side));
-  if (!hasCatchSpherePalmCollider(body, socket)) return (): undefined => undefined;
+  if (!hasCatchSpherePalmCollider(body, socket))
+    return (): undefined => undefined;
   const identity: ReturnType<typeof AutoMovieCoreQuaternion.identity> =
     AutoMovieCoreQuaternion.identity();
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

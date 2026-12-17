@@ -36,7 +36,10 @@ export function appendFlameSize(
         `open fire diameter must be at least ${MIN_OPEN_DIAMETER} m, where its puffing frequency reaches the 7.5 Hz the light key grid resolves`,
         diameter,
       );
-    else if (heatRelease > 0 && heskestadFlameHeight(heatRelease, diameter) <= 0)
+    else if (
+      heatRelease > 0 &&
+      heskestadFlameHeight(heatRelease, diameter) <= 0
+    )
       collector.push(
         "range",
         `${path}.heatRelease`,

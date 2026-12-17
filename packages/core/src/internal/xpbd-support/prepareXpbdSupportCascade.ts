@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type { AutoMovieCoreXpbdSupportRows } from "../../physics/contact/AutoMovieCoreXpbdSupportRows";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import { fixXpbdSupportCascade } from "./fixXpbdSupportCascade";
 import { inequalityXpbdSupportCascade } from "./inequalityXpbdSupportCascade";
 import { prepareXpbdSupportLevel } from "./prepareXpbdSupportLevel";

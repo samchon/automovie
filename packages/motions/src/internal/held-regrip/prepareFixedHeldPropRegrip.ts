@@ -29,9 +29,9 @@ import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionInter
 import { prepareCustodyAxialTurn } from "../prepared-tracks/prepareCustodyAxialTurn";
 import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
 import { prepareCustodyRollOffset } from "../prop-custody/prepareCustodyRollOffset";
+import { humanRegripStill } from "./humanRegripStill";
 import { prepareHumanRegripShift } from "./prepareHumanRegripShift";
 import { readHumanRegripSite } from "./readHumanRegripSite";
-import { humanRegripStill } from "./humanRegripStill";
 
 /**
  * Move a rigid prop on its current grip without publishing a second hold.

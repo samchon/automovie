@@ -18,7 +18,11 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  * @param p The point in the segment's frame, mm.
  * @param normal The host wall's unit normal at `p`, which a template standing on its host (`stands: "host"`) needs; otherwise unread.
  */
-export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate.ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): AutoMovieHumanFeatureTemplate.IReading {
+export function humanFeatureTemplateRead(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  p: AutoMovieVector3Tuple,
+  normal?: AutoMovieVector3Tuple,
+): AutoMovieHumanFeatureTemplate.IReading {
   humanFeatureTemplateAdmit(template);
   const n: AutoMovieVector3Tuple = humanFeatureTemplateDirection(
     template,
@@ -44,7 +48,8 @@ export function humanFeatureTemplateRead(template: AutoMovieHumanFeatureTemplate
     tangent,
   );
   const length: number = Math.hypot(across[0], across[1], across[2]);
-  if (length <= 0) throw new Error("feature template: the height of " + template.name + " stands along its centre line");
+  if (length <= 0)
+    throw new Error("feature template: the height of " + template.name + " stands along its centre line");
   const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     p,
     centre.point(u),

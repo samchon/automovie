@@ -8,6 +8,8 @@ import { STEP } from "./human-fit-variables-reach/STEP";
  * Parameter v: The variable.
  * Returns: The step, metres or degrees.
  */
-export function humanFitVariablesReach(v: IAutoMovieMotionHumanJacobian.IVariable): number {
+export function humanFitVariablesReach(
+  v: IAutoMovieMotionHumanJacobian.IVariable,
+): number {
   return v.kind === "place" ? STEP[0] : STEP[1];
 }

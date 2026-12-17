@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileFloorLieOnSurface } from "./compileFloorLieOnSurface";
 
 /**
  * Lie down on a raised surface from sitting on its edge, or sit back up.
@@ -56,48 +56,25 @@ export function floorLieOnSurface(
     },
   );
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  const fitted: ReturnType<typeof AutoMovieMotionHumanBase.lieOn<string>> = AutoMovieMotionHumanBase.lieOn(
-    context,
-    {
-      phases,
-      start: from,
-      times: viaSide ? ["lateral", end] : [end],
-      prop: p.prop,
-      edge: p.edge,
-      ...(p.surface === undefined ? {} : { surface: p.surface }),
-      ...(p.position === undefined ? {} : { position: p.position }),
-      ...(p.rise === undefined ? {} : { rise: p.rise }),
-    },
-  );
-  const base: typeof fitted = clock.warnings === undefined
-    ? fitted
-    : { ...fitted, warnings: [...clock.warnings, ...(fitted.warnings ?? [])] };
-  if (!base.success) {
-    if (base.value === null) return noHumanMotionValue(base);
-    const end: number = base.value.end;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: {
-        end,
-        events: () => phases.events().filter(({ time }): boolean => time <= end),
-      },
-      base,
-      parts: [],
-    });
-  }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    interrupts: {
-      any: [
+  // The clock's warnings precede the base's, which precede composition's own.
+  return withContactWarnings(
+    compileFloorLieOnSurface(context, {
+      clocks: [clock.value],
+      operands: [
         {
-          window: { start: "settled", end: 1 },
-          kind: "inertialize",
-          entry: 0,
+          type: "lieOn",
+          props: {
+            start: from,
+            times: viaSide ? ["lateral", end] : [end],
+            prop: p.prop,
+            edge: p.edge,
+            ...(p.surface === undefined ? {} : { surface: p.surface }),
+            ...(p.position === undefined ? {} : { position: p.position }),
+            ...(p.rise === undefined ? {} : { rise: p.rise }),
+          },
         },
       ],
-    },
-    phases,
-    base,
-    parts: [],
-    decisive: "settled",
-  });
+    }),
+    clock,
+  );
 }

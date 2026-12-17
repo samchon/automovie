@@ -35,7 +35,10 @@ export function environmentSpacesContentBounds(
   for (const id of spaces.keys()) {
     const visited = new Set<string>();
     const buckets: IAutoMovieSubjectBox[][] = [];
-    for (let current: string | null = id; current !== null && !visited.has(current); ) {
+    for (
+      let current: string | null = id;
+      current !== null && !visited.has(current);
+    ) {
       visited.add(current);
       const bucket = boxes.get(current);
       if (bucket !== undefined) buckets.push(bucket);

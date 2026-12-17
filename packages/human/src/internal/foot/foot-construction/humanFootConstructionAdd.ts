@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBranchEvent,
   IAutoMovieHumanBranchSplit,
@@ -11,14 +12,17 @@ import type {
   IAutoMovieHumanFootWebLine,
   IAutoMovieHumanFootWebRing,
   IAutoMovieHumanNailWindow,
+  IAutoMovieHumanPair,
   IAutoMovieHumanSurfacePole,
   IAutoMovieLoftChain,
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
+import { humanFootToeAxes } from "../../digit/foot-toe-chain/humanFootToeAxes";
 import { humanFootToeChainNail } from "../../digit/foot-toe-chain/humanFootToeChainNail";
 import { humanFootToeChainOf } from "../../digit/foot-toe-chain/humanFootToeChainOf";
 import { humanFootToeSpanOf } from "../../digit/foot-toe-span/humanFootToeSpanOf";
+import type { IHumanRayPlates } from "../../limbs/nails/IHumanRayPlates";
 import { humanFootBodyChainOf } from "../foot-body-chain/humanFootBodyChainOf";
 import { humanFootBodyOf } from "../foot-body/humanFootBodyOf";
 import { humanFootBonesOf } from "../foot-bones/humanFootBonesOf";
@@ -36,10 +40,11 @@ import { humanFootWebRingOf } from "../foot-web-ring/humanFootWebRingOf";
 export function humanFootConstructionAdd(
   calibration: IAutoMovieHumanBodyCalibration,
   inputs: IAutoMovieHumanFootConstruction.IInputs,
+  nails?: Partial<IAutoMovieHumanPair<IHumanRayPlates>>,
 ): IAutoMovieHumanBodyCalibration {
   const feet: IFoot[] = (["left", "right"] as const).map(
     (side: "left" | "right"): IFoot =>
-      foot(inputs[side], side, calibration.diagnostics ?? []),
+      foot(inputs[side], side, calibration.diagnostics ?? [], nails?.[side]),
   );
   return {
     ...calibration,
@@ -82,6 +87,7 @@ function foot(
   d: IAutoMovieHumanFootFrame.IDimensions,
   side: "left" | "right",
   diagnostics: IAutoMovieLoftContract.IDiagnostic[],
+  nails?: IHumanRayPlates,
 ): IFoot {
   const sign: 1 | -1 = side === "left" ? 1 : -1;
   const centres: IAutoMovieHumanFootBones.ICentres =
@@ -109,12 +115,13 @@ function foot(
         _: IAutoMovieHumanFootPrior.IToe,
         i: number,
       ): IAutoMovieHumanFootToeSpan.IToe =>
-        humanFootToeSpanOf({
-          frame: k,
-          lines: centres.lines,
-          index: i,
-        }),
+        humanFootToeSpanOf(
+          { frame: k, lines: centres.lines, index: i },
+          nails?.[i],
+        ),
     );
+  const axes: [AutoMovieVector3Tuple, AutoMovieVector3Tuple][] =
+    toes.map(humanFootToeAxes);
   function name(n: string): string {
     return n.replace("{side}", side);
   }
@@ -135,8 +142,8 @@ function foot(
         humanFootMalleolusOf("medial", k, body, sign, side),
       ]),
       ...toes.map(
-        (t: IAutoMovieHumanFootToeSpan.IToe): IAutoMovieLoftChain =>
-          humanFootToeChainOf(t, name(t.name), sign),
+        (t: IAutoMovieHumanFootToeSpan.IToe, i: number): IAutoMovieLoftChain =>
+          humanFootToeChainOf(t, name(t.name), sign, axes[i]!),
       ),
     ],
     events: [
@@ -161,8 +168,11 @@ function foot(
       }),
     ),
     nails: toes.map(
-      (t: IAutoMovieHumanFootToeSpan.IToe): IAutoMovieHumanNailWindow =>
-        humanFootToeChainNail(t, name(t.name), sign),
+      (
+        t: IAutoMovieHumanFootToeSpan.IToe,
+        i: number,
+      ): IAutoMovieHumanNailWindow =>
+        humanFootToeChainNail(t, name(t.name), sign, axes[i]![0]),
     ),
   };
 }

@@ -65,7 +65,8 @@ export function elevator<Link extends string>(
   for (const [i, door] of (props.doors ?? []).entries()) {
     const refused: IFixtureFinding | null =
       admitFixtureSlide(props.entity, door.link, `doors[${i}].link`);
-    if (refused !== null) return refuseFixture(props, "elevator", first, refused);
+    if (refused !== null)
+      return refuseFixture(props, "elevator", first, refused);
   }
   // Plan the trips in order: each car move and its two door moves.
   const moves: IAutoMovieMotionProfile.IPlan[] = [];

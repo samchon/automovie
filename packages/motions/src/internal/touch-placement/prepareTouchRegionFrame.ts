@@ -57,6 +57,9 @@ export function prepareTouchRegionFrame(
   }
   const surface: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body: context.body, region: target.region });
-  return (_t: number, posture: IAutoMovieMotionHumanPosture): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> =>
+  return (
+    _t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal"> =>
     surface(posture);
 }

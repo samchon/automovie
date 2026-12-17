@@ -87,7 +87,9 @@ export function prepareHumanGazeLayer(
     )
       ? ["head"]
       : ["head", "trunk"],
-    apply: (context: IHumanGazeContext): ReturnType<IHumanGazeModifier["apply"]> => {
+    apply: (
+      context: IHumanGazeContext,
+    ): ReturnType<IHumanGazeModifier["apply"]> => {
       // What the person fixes, held once for each request and for the body.
       const direction: ReturnType<typeof prepareHumanGazeDirection> =
         prepareHumanGazeDirection(context.body);

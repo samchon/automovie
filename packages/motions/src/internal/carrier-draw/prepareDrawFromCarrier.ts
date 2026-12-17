@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareDrawCarry } from "./prepareDrawCarry";
 
 /**
  * Draw a gripped object out of its carrier: the held object carried from the
@@ -43,7 +43,8 @@ export function prepareDrawFromCarrier(
     context,
     { target: { type: "site", entity: from.prop, site: from.aperture } },
   )(0);
-  if (!openingFrame.success) return withContactWarnings(openingFrame, seatedFrame);
+  if (!openingFrame.success)
+    return withContactWarnings(openingFrame, seatedFrame);
   const opening: IAutoMovieRigidTransform = openingFrame.value;
   const drawn: IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareRelative(seated)(opening);
@@ -64,11 +65,11 @@ export function prepareDrawFromCarrier(
       ],
       names: { end: "drawn" },
     });
-  if (!clock.success) return withContactWarnings(clock, seatedFrame, openingFrame);
+  if (!clock.success)
+    return withContactWarnings(clock, seatedFrame, openingFrame);
   const phases: IAutoMovieMotionHumanPhases<"start" | "draw" | "end" | "drawn"> = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+  return withContactWarnings(prepareDrawCarry(context, {
+    clocks: [phases],
     parts: [
       AutoMovieMotionHumanCustody.move(context, {
         phases,
@@ -80,6 +81,5 @@ export function prepareDrawFromCarrier(
         path: [{ time: "end", pose: drawn }],
       }),
     ],
-    decisive: "drawn",
   }), seatedFrame, openingFrame, clock);
 }

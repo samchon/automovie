@@ -1,16 +1,17 @@
 ---
 name: 3d-modeling
-description: Prepares a subject's form and attachments.
+description: Selects, builds and verifies models for a production.
 ---
 
 # 3D modeling
 
 ## Default form
 
-Start with the subject's record and [entity work](../development/entities.md#coarse-first). Build a coarse form when no supplied model fits the action. Describe unstaged subjects in the diffusion prompt. Stage every subject a direct render must show.
+Start with the subject's record and [entity work](../development/entities.md#coarse-first). Describe unstaged subjects in the diffusion prompt. Stage every subject a direct render must show.
 
 | Read | To |
 | --- | --- |
+| [Archetypes](archetypes.md) | Choose and stage an installed model or supply a missing one |
 | [Environments](environments.md) | Furnish a room or build terrain or an outdoor set |
 | [Coarse forms](coarse-forms.md) | Model a missing subject with primitives |
 | [Modularization](modularization.md) | Define parts, groups, placements or shared boundaries |

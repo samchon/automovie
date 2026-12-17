@@ -25,6 +25,9 @@ export function deriveHumanEyelidPocketLoop(
   if (hostLoop.length < 4)
     throw new Error("eyelid pocket derivation requires a closed loop of at least four points");
   if (
+    !Number.isFinite(shelf.upperRecessMm) ||
+    !Number.isFinite(shelf.lowerRecessMm) ||
+    !Number.isFinite(shelf.canthalRecessMm) ||
     shelf.upperRecessMm < 0 ||
     shelf.lowerRecessMm < 0 ||
     shelf.canthalRecessMm < 0

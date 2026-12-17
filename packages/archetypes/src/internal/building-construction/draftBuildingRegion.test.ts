@@ -2,7 +2,7 @@ import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertBuildingRefusal } from "./assertBuildingRefusal";
+import { assertBuildingRefusal } from "../test/archetypes/assertBuildingRefusal";
 import { draftBuildingRegion } from "./draftBuildingRegion";
 
 test("drafts a rectangle with its bounds, area and center anchor", (): void => {

@@ -4,7 +4,7 @@ import type { IPlaygroundRefusal } from "../../playground/structures/IPlayground
 import type { IPlaygroundVerdicts } from "../../playground/structures/IPlaygroundVerdicts";
 import type { ITake } from "./ITake";
 
-/** The take worker's answer to one request, carrying the request's `id`. */
+/** A computed take, verdict report, refusal or execution error. */
 export type ITakeResponse =
   | ITakeReady
   | ITakeRefused
@@ -14,8 +14,6 @@ export type ITakeResponse =
 export interface ITakeReady {
   /** The composition's take. */
   kind: "take";
-  /** The request's id. */
-  id: number;
   /** The take. */
   take: ITake;
 }
@@ -23,8 +21,6 @@ export interface ITakeReady {
 export interface ITakeRefused {
   /** The packages refused the composition, while planning it or posing a frame. */
   kind: "refusal";
-  /** The request's id. */
-  id: number;
   /** The refusal with any structured findings from the packages. */
   refusal: IPlaygroundRefusal;
   /** The drawable failed performance, or null when no preview was sampled. */
@@ -32,10 +28,8 @@ export interface ITakeRefused {
 }
 
 export interface IVerdictsReady {
-  /** The worker finished the verdict request. */
+  /** The result of a verdict request. */
   kind: "verdicts";
-  /** The request's id. */
-  id: number;
   /** The report and original findings. A refusal may retain a partial report. */
   verdicts: IAutoMovieResult<IPlaygroundVerdicts, IAutoMovieError, IPlaygroundVerdicts | null>;
 }
@@ -43,8 +37,6 @@ export interface IVerdictsReady {
 export interface ITakeError {
   /** The request failed outside the packages' refusals. */
   kind: "error";
-  /** The request's id. */
-  id: number;
   /** The error's message. */
   message: string;
 }

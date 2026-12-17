@@ -57,7 +57,8 @@ export function prepareFirstMeets(
     let thigh: number = -1;
     model.parts.forEach(
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-        if (autoMovieMotionHumanAuditTangleModelGroup(part.bone) === hand) hands.push(i);
+        if (autoMovieMotionHumanAuditTangleModelGroup(part.bone) === hand)
+          hands.push(i);
         if (part.bone === `${side}UpperLeg`) thigh = i;
       },
     );

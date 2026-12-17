@@ -31,6 +31,11 @@ export function prepareWaterSurfaceWaves(
   const displaced: readonly number[] = waves.flatMap((wave, i) =>
     wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
   );
+  // Each synchronous inversion ends at its last horizontal evaluation,
+  // including when the initial residual already passes. Only displaced
+  // waves write these slots. No result retains the scratch arrays.
+  const sineAt = new Float64Array(displaced.length === 0 ? 0 : waves.length);
+  const cosineAt = new Float64Array(sineAt.length);
   const phasesAt = (t: number): number[] =>
     waves.map(({ phase, frequency }) =>
       checkedWaterPhase(phase - frequency * t),
@@ -59,6 +64,8 @@ export function prepareWaterSurfaceWaves(
         phases[i]! + wave.kx * offset.x + wave.kz * offset.z;
       const sine: number = Math.sin(angle);
       const cosine: number = Math.cos(angle);
+      sineAt[i] = sine;
+      cosineAt[i] = cosine;
       x += wave.shiftX * sine;
       z += wave.shiftZ * sine;
       xx -= wave.xx * cosine;
@@ -123,11 +130,18 @@ export function prepareWaterSurfaceWaves(
     let zz: number = 1;
     const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const [i, wave] of waves.entries()) {
-      const angle: number = checkedWaterPhase(
-        phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
-      );
-      const sine: number = Math.sin(angle);
-      const cosine: number = Math.cos(angle);
+      let sine: number;
+      let cosine: number;
+      if (wave.shiftX === 0 && wave.shiftZ === 0) {
+        const angle: number = checkedWaterPhase(
+          phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
+        );
+        sine = Math.sin(angle);
+        cosine = Math.cos(angle);
+      } else {
+        sine = sineAt[i]!;
+        cosine = cosineAt[i]!;
+      }
       height += wave.amplitude * cosine;
       hx -= wave.slopeX * sine;
       hz -= wave.slopeZ * sine;
@@ -162,6 +176,10 @@ export function prepareWaterSurfaceWaves(
   return {
     crest,
     at: (x, z, t) => sample(x, z, phasesAt(t)),
+    frame: (t) => {
+      const phases = phasesAt(t);
+      return (x, z) => sample(x, z, phases);
+    },
     particle: (x, z, t) => {
       const phases: readonly number[] = phasesOver(x, z, phasesAt(t));
       const point: IAutoMovieVector3 = { x, y: level, z };
@@ -183,14 +201,12 @@ export function prepareWaterSurfaceWaves(
           const angles: readonly number[] = phasesOver(x, z, phases);
           const offset: IWaterSurfacePlanPoint = invert(angles);
           let height: number = level;
-          for (const [i, wave] of waves.entries())
-            height +=
-              wave.amplitude *
-              Math.cos(
-                checkedWaterPhase(
-                  angles[i]! + wave.kx * offset.x + wave.kz * offset.z,
-                ),
-              );
+          for (const [i, wave] of waves.entries()) {
+            const cosine = wave.shiftX === 0 && wave.shiftZ === 0
+              ? Math.cos(checkedWaterPhase(angles[i]! + wave.kx * offset.x + wave.kz * offset.z))
+              : cosineAt[i]!;
+            height += wave.amplitude * cosine;
+          }
           return height;
         },
         normal: (x, z) => sample(x, z, phases).normal,

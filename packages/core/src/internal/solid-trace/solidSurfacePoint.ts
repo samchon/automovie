@@ -11,7 +11,8 @@ export function solidSurfacePoint(
   station: number,
   phase: number,
 ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
-  if (surface.point !== undefined) return surface.point(station, phase);
+  const read: IAutoMovieSolidSurface["point"] = surface.point;
+  if (read !== undefined) return read.call(surface, station, phase);
   const sample: ReturnType<typeof surface.jet> = surface.jet(station, phase);
   return sample.success ? { ...sample, value: sample.value.p } : sample;
 }

@@ -18,7 +18,9 @@ export function prepareBendLowerStance(
   const right: IAutoMovieHumanLimbGoal =
     posture.limbs.rightLeg ??
     prepareHumanLegGoal(body, "right", feet.right, feet.right.planted)(posture);
-  return (current: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+  return (
+    current: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
     if (
       current.limbs.leftLeg !== undefined &&
       current.limbs.rightLeg !== undefined

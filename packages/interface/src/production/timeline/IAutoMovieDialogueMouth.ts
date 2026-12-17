@@ -12,6 +12,8 @@ export interface IAutoMovieDialogueMouth {
    * Jaw opening in millimetres at the incisors, from the speaking line's own
    * frame level. The polygon man reads it instead of viseme weights. Between 0
    * and the envelope jaw's maximum speech opening.
+   *
+   * @minimum 0
    */
   jaw: number;
 

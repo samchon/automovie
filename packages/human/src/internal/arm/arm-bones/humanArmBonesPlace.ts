@@ -31,7 +31,9 @@ export function humanArmBonesPlace(
       "An arm needs positive acromion-radiale and radiale-stylion lengths",
     );
   const humerus: number =
-    acromionRadiale - acromionProjection - HUMAN_ARM_BONES_RADIALE * acromionRadiale;
+    acromionRadiale -
+      acromionProjection -
+      HUMAN_ARM_BONES_RADIALE * acromionRadiale;
   if (humerus <= 0)
     throw new Error(
       "The actual GH projection leaves no positive humerus in the public AR caliper",

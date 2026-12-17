@@ -18,11 +18,9 @@ import type { IHumanMouthValleyRow } from "./IHumanMouthValleyRow";
  * derivative-guided refinement (with golden-section fallback) on the host
  * surface. Labrale superius is the upper lip's most forward midline point
  * between it and the subnasale; the menton is the host's median front at its
- * station, and the cervical point the head's landmark. The gonion's forward
- * place is set so the tongue's back stands where MetaHuman's root does in the
- * globe-stomion frame (`HUMAN_MOUTH_PRIOR_CAVITY.root`), and the jaw's centre
- * of rotation where MetaHuman's does in the same frame
- * (`HUMAN_MOUTH_PRIOR_JAW_CENTRE`).
+ * station, and the cervical point the head's landmark. Register measured
+ * mandibular offsets at the resolved contact valley. Each missing observation
+ * uses its own provisional estimate in the globe-to-stomion frame.
  *
  * @param placed The head's landmarks and host chart.
  * @param surface The host's surface, station mm and phase radians.
@@ -37,9 +35,30 @@ export function readHumanMouthInputs(
   inputs: IAutoMovieHumanMouthConstruction.IInputs;
   valley: IHumanMouthValleyRow[];
 } {
+  // Each interval emits one row after the centre. Reject non-advancing or
+  // fractional loops before consulting the host or its projection solver.
+  if (
+    !Number.isInteger(params.contactSamples) ||
+    params.contactSamples < 1 ||
+    params.contactSamples + 1 > 0xffff_ffff
+  )
+    throw new RangeError("mouth contactSamples must be a positive integer");
+  if (!(params.valleyReachMm > 0 && Number.isFinite(params.valleyReachMm)))
+    throw new RangeError("mouth valleyReachMm must be finite and positive");
+  if (!Number.isFinite(params.mentonStationMm))
+    throw new RangeError("mouth mentonStationMm must be finite");
+  const { jawOffsetMm, gonionOffsetMm }: IHumanMouthConstructionParams = params;
+  if (
+    jawOffsetMm !== undefined &&
+    (!Number.isFinite(jawOffsetMm[0]) || !Number.isFinite(jawOffsetMm[1]))
+  )
+    throw new RangeError("mouth jawOffsetMm requires two finite distances");
+  if (gonionOffsetMm !== undefined && !Number.isFinite(gonionOffsetMm))
+    throw new RangeError("mouth gonionOffsetMm must be finite");
   const stomion: readonly number[] = placed.point("stomion");
   const width: number = placed.point("cheilion")[2]!;
-  if (!(width > 0)) throw new Error("mouth requires a cheilion on +Z");
+  if (!(width > 0 && Number.isFinite(width)))
+    throw new Error("mouth requires a finite cheilion on +Z");
 
   function normalizeZero(value: number): number {
     return value === 0 ? 0 : value;
@@ -478,7 +497,8 @@ export function readHumanMouthInputs(
       const entry: IScanSample | undefined = scanned[idx];
       // The coarse pass accepts both converged jets and Taylor estimates.
       // Only the estimates need a fresh evaluation at the corrected position.
-      if (entry === undefined || entry.sample.exact || polished[idx] === 1) return;
+      if (entry === undefined || entry.sample.exact || polished[idx] === 1)
+        return;
       polished[idx] = 1;
       const exact: IProjectedSample | null = solveProject(
         entry.y,
@@ -597,11 +617,7 @@ export function readHumanMouthInputs(
     const found: {
       readonly row: IHumanMouthValleyRow;
       readonly sample: IProjectedSample;
-    } = valleyAt(
-      (width * k) / params.contactSamples,
-      near,
-      seed,
-    );
+    } = valleyAt((width * k) / params.contactSamples, near, seed);
     if (k === 0) middleSample = found.sample;
     valley.push(found.row);
     near = found.row.y;
@@ -671,17 +687,31 @@ export function readHumanMouthInputs(
   }
   const cervical: readonly number[] = placed.point("cervical");
 
-  // The tongue's root and the jaw's centre in the globe-stomion frame, `(x,
-  // y)` in the midsagittal plane.
-  const globe: readonly number[] = placed.point("globe");
-  const e: [number, number] = [middle.x - globe[0]!, middle.y - globe[1]!];
-  const [a, b]: readonly [number, number] = HUMAN_MOUTH_PRIOR_CAVITY.root;
-  const root: number = middle.x + a * e[0] - b * e[1];
-  const [ja, jb]: readonly [number, number] = HUMAN_MOUTH_PRIOR_JAW_CENTRE;
-  const jaw: [number, number] = [
-    middle.x + ja * e[0] - jb * e[1],
-    middle.y + ja * e[1] + jb * e[0],
-  ];
+  // The two projections are independent. Share the orbital reading only
+  // when at least one of the estimates actually consumes it.
+  let dx: number = 0;
+  let dy: number = 0;
+  if (jawOffsetMm === undefined || gonionOffsetMm === undefined) {
+    const globe: readonly number[] = placed.point("globe");
+    dx = middle.x - globe[0]!;
+    dy = middle.y - globe[1]!;
+  }
+  let gonion: number;
+  if (gonionOffsetMm === undefined) {
+    const [a, b]: readonly [number, number] = HUMAN_MOUTH_PRIOR_CAVITY.root;
+    gonion = middle.x + a * dx - b * dy - HUMAN_MOUTH_PRIOR_MUCOSA;
+  } else gonion = middle.x + gonionOffsetMm;
+  let jaw: [number, number];
+  if (jawOffsetMm === undefined) {
+    const [a, b]: readonly [number, number] = HUMAN_MOUTH_PRIOR_JAW_CENTRE;
+    jaw = [middle.x + a * dx - b * dy, middle.y + a * dy + b * dx];
+  } else jaw = [middle.x + jawOffsetMm[0], middle.y + jawOffsetMm[1]];
+  if (
+    !Number.isFinite(gonion) ||
+    !Number.isFinite(jaw[0]) ||
+    !Number.isFinite(jaw[1])
+  )
+    throw new RangeError("mouth mandibular coordinates must be finite");
   return {
     inputs: {
       stomion: middle.y,
@@ -693,7 +723,7 @@ export function readHumanMouthInputs(
       menton: [chin[0]!, chin[1]!],
       cervical: [cervical[0]!, cervical[1]!],
       sex: params.sex,
-      gonion: root - HUMAN_MOUTH_PRIOR_MUCOSA,
+      gonion,
       jaw,
       contact,
       front,

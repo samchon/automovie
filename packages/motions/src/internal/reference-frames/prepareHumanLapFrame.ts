@@ -37,7 +37,8 @@ export function prepareHumanLapFrame(
     return (film: number): ReturnType<HumanFrameAtResult> =>
       locateHumanFrameFailure(bound, context.subject, film);
   const partner: IAutoMovieMotionHumanPerformerReader | undefined = bound?.value;
-  const body: IAutoMovieMotionHumanActionContext["body"] = partner?.body ?? context.body;
+  const body: IAutoMovieMotionHumanActionContext["body"] = partner?.body ??
+    context.body;
   const left: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontLeft;
   const right: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontRight;
   const requested: readonly AutoMovieHumanoidBone[] = [
@@ -48,18 +49,25 @@ export function prepareHumanLapFrame(
 
   const offset: number = context.offset;
   const delay: HumanFrameDelay = props.delay;
-  let bonesAt: (film: number, input?: HumanPostureAt) => IAutoMovieResolvedBones;
+  let bonesAt: (
+    film: number,
+    input?: HumanPostureAt,
+  ) => IAutoMovieResolvedBones;
   if (partner === undefined) {
     const read = prepareHumanFramePosture(context, props.before);
     const posed = prepareHumanPostureBones(body, requested);
     bonesAt = (film, input) => posed(read(film - offset, input));
   } else {
     const bones = partner.prepareBones(requested);
-    bonesAt = (film) => bones(film - (typeof delay === "number" ? delay : delay(film)));
+    bonesAt =
+      (film) => bones(film - (typeof delay === "number" ? delay : delay(film)));
   }
   // sitOnLap.ts at eb9a001caed3a263b994c92a27c0cd49d8ac988f reads the same
   // thigh sites and the heading from the mean hip to the mean knee.
-  return (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> => {
+  return (
+    film: number,
+    input?: HumanPostureAt,
+  ): ReturnType<HumanFrameAtResult> => {
     const bones: IAutoMovieResolvedBones = bonesAt(film, input);
     const hips: IAutoMovieVector3 = humanLapMidpoint(
       bones[AutoMovieCoreBoneIndex.leftUpperLeg]!.worldPosition,

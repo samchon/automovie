@@ -1,8 +1,6 @@
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "./HUMAN_F1_PLACEMENT_REFERENCE";
 import { humanF1PlacementRepose } from "./humanF1PlacementRepose";
 

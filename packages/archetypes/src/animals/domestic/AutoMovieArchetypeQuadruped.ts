@@ -14,16 +14,16 @@ import type { IQuadrupedTimedCuesCued } from "../../internal/quadruped-gait/IQua
 import { QuadrupedRecord } from "../../internal/quadruped-placement/QuadrupedRecord";
 import { rideQuadruped } from "../../internal/quadruped-placement/rideQuadruped";
 import { prepareArchetypeOperation } from "../../internal/seeded-parameters/prepareArchetypeOperation";
-import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
-import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
-import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "../equine/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCamel } from "../wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeCat } from "./AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "./AutoMovieArchetypeDog";
+import { AutoMovieArchetypeDonkey } from "./AutoMovieArchetypeDonkey";
 import { AutoMovieArchetypeMule } from "./AutoMovieArchetypeMule";
 import { AutoMovieArchetypeOx } from "./AutoMovieArchetypeOx";
-import { AutoMovieArchetypePony } from "../equine/AutoMovieArchetypePony";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
@@ -370,7 +370,13 @@ export namespace AutoMovieArchetypeQuadruped {
    * route pause holds the hoof clock and emits no new touchdown inside its
    * stationary interval. The ride adds an instant for every landing,
    * `leftForeOn`, `rightHindOn` and so on, which a rider's rising trot or a
-   * walker's step beside the animal locks to. The tack rides the trunk, so
+   * walker's step beside the animal locks to. A straight ride with prepared
+   * support keys adds `supportKey` instants at the remaining changes of
+   * interval. Supply those times as cuts when sampling animation channels.
+   * An unreachable support key refuses the ride at the key's film time.
+   * Check each sample's articulation for failures between keys.
+   *
+   * The tack rides the trunk, so
    * `frame("seat", seconds)` is the moving support a rider sits on and
    * `frame("hitch", seconds)` the one a cart is drawn from; the species'
    * nodding parts turn with the head.
@@ -515,7 +521,11 @@ export namespace AutoMovieArchetypeQuadruped {
      * them; rigid when absent.
      */
     tailFollow?: true;
-    /** The legs in order, at least one. */
+    /**
+     * The legs in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly IRideLeg[];
   }
 

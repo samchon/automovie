@@ -15,7 +15,12 @@ export function admitEquineExpressionAdmission(
   archetype: string,
   cues: readonly AutoMovieArchetypeEquineExpressionCue.Cue[],
 ): AutoMovieArchetype.IAdmission<readonly EquineExpressionAdmissionHeld[]> {
-  function refuse(axis: string, value: unknown, reason: string, time: number): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    time: number,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,
@@ -57,7 +62,9 @@ export function admitEquineExpressionAdmission(
     }
     held.push(cue);
   }
-  function channel(cue: EquineExpressionAdmissionHeld): EquineExpressionAdmissionChannel {
+  function channel(
+    cue: EquineExpressionAdmissionHeld,
+  ): EquineExpressionAdmissionChannel {
     return cue.kind === "attend" ||
       cue.kind === "reach" ||
       cue.kind === "carriage"
@@ -67,7 +74,10 @@ export function admitEquineExpressionAdmission(
         : cue.kind;
   }
   const ordered: EquineExpressionAdmissionHeld[] = [...held].sort(
-    (p: EquineExpressionAdmissionHeld, q: EquineExpressionAdmissionHeld): number => p.from - q.from,
+    (
+      p: EquineExpressionAdmissionHeld,
+      q: EquineExpressionAdmissionHeld,
+    ): number => p.from - q.from,
   );
   for (const [index, cue] of ordered.entries()) {
     // The latest earlier cue on the same channel.

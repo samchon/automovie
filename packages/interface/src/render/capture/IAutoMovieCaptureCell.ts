@@ -1,8 +1,8 @@
 import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
 import type { AutoMovieInspectionShade } from "../inspection/AutoMovieInspectionShade";
+import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
 import type { IAutoMovieCaptureSelection } from "./IAutoMovieCaptureSelection";
 import type { IAutoMovieCaptureTime } from "./IAutoMovieCaptureTime";
-import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
 
 /**
  * One still of a capture, as data planned before anything is drawn: fixed by

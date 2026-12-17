@@ -48,7 +48,9 @@ export function prepareStaggerDorsal(
       body,
       side,
     );
-    return (placement: IAutoMovieMotionHumanFoot.IPlacement): IStaggerDorsalPlant => {
+    return (
+      placement: IAutoMovieMotionHumanFoot.IPlacement,
+    ): IStaggerDorsalPlant => {
       const outline: IAutoMovieVector3[] = hullOf(
         sole(placement).map(
           (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),

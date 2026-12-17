@@ -56,7 +56,10 @@ export function prepareBodyFloorShapes(body: IAutoMovieMotionHumanBody): {
     )
     .map(({ bone, shapes }) => ({
       bone: bone as AutoMovieHumanoidBone,
-      extent: shapes.reduce((extent: number, shape: IAutoMoviePhysicalShape): number => {
+      extent: shapes.reduce((
+        extent: number,
+        shape: IAutoMoviePhysicalShape,
+      ): number => {
         const bound: ReturnType<typeof HumanColliderBound> = HumanColliderBound(shape);
         return Math.max(
           extent,

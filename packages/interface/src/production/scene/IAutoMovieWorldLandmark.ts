@@ -11,7 +11,11 @@ export interface IAutoMovieWorldLandmark {
   /** Center in meters. */
   position: IAutoMovieVector3;
 
-  /** Finite selection and clearance radius in meters, strictly above zero. */
+  /**
+   * Finite selection and clearance radius in meters, strictly above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 
   /** Non-blank narrative or tactical meaning. */

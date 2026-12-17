@@ -22,7 +22,9 @@ export function prepareHumanRootVectorJet(
       0,
     ]),
   );
-  return (c: number): { p: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple; second: AutoMovieVector3Tuple } => {
+  return (
+    c: number,
+  ): { p: AutoMovieVector3Tuple; first: AutoMovieVector3Tuple; second: AutoMovieVector3Tuple } => {
     const a: ReturnType<typeof AutoMovieCoreSplineCurve.jet> = AutoMovieCoreSplineCurve.jet(
       xy,
       values.length,

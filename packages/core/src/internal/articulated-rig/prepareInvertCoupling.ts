@@ -15,7 +15,9 @@ export function prepareInvertCoupling(
 ): NonNullable<ITravelCoupling["invert"]> {
   if (coupling.type === "ratio") {
     const offset: number = coupling.offset ?? 0;
-    return (follower: number): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
+    return (
+      follower: number,
+    ): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
       success: true,
       value: (follower - offset) / coupling.ratio,
     });
@@ -48,7 +50,9 @@ export function prepareInvertCoupling(
         [...followers].reverse(),
         [...leaders].reverse(),
       );
-  return (follower: number): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
+  return (
+    follower: number,
+  ): ReturnType<NonNullable<ITravelCoupling["invert"]>> => ({
     success: true,
     value: interpolate(follower),
   });

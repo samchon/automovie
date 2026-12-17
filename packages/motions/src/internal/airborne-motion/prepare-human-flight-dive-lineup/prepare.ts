@@ -33,7 +33,9 @@ import { refuse as prepareHumanFlightDiveLineupRefuse } from "./refuse";
 export function prepare(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IAutoMovieMotionHumanFlight.IWaterEntry, "takeoff" | "velocity"> & { velocity?: IAutoMovieVector3 },
-  measure: (props: IAutoMovieMotionHumanFlight.IWaterEntry) => IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null>,
+  measure: (
+    props: IAutoMovieMotionHumanFlight.IWaterEntry,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanFlight.IWaterEntryPrepared, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IPrepareHumanFlightDiveLineupPreparedDive, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const { release, water, gravity = AutoMovieCoreGravity.STANDARD } = props;
@@ -52,7 +54,9 @@ export function prepare(
   if (!arrived.success) return arrived;
   const incoming = arrived.value;
   const takeoff: IAutoMovieMotionHumanPosture = incoming.posture;
-  const velocity: IAutoMovieVector3 = props.velocity ?? incoming.motion?.(offset.point) ?? context.entry.velocity.linear;
+  const velocity: IAutoMovieVector3 = props.velocity ??
+    incoming.motion?.(offset.point) ??
+    context.entry.velocity.linear;
   const measured = measure({
     ...props,
     takeoff,
@@ -61,7 +65,8 @@ export function prepare(
   if (!measured.success) return withContactWarnings(measured, arrived);
   const entry = measured.value;
   const prepared = prepareHumanFlightDiveLineupDirect(entry.posture);
-  if (!prepared.success) return withContactWarnings(prepared, arrived, measured);
+  if (!prepared.success)
+    return withContactWarnings(prepared, arrived, measured);
   const shape = prepared.value;
   const finalOffset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     shape.root,
@@ -101,7 +106,8 @@ export function prepare(
       const index: number = AutoMovieCoreBoneIndex[bone];
       const parent: AutoMovieHumanoidBone | null = body.bones[index]!.parent;
       if (parent === null) break;
-      length += AutoMovieCoreVector3.distance(body.rest[index]!, body.rest[AutoMovieCoreBoneIndex[parent]]!);
+      length +=
+        AutoMovieCoreVector3.distance(body.rest[index]!, body.rest[AutoMovieCoreBoneIndex[parent]]!);
       bone = parent;
     }
     return length;
@@ -137,7 +143,8 @@ export function prepare(
         return prepareHumanFlightDiveLineupRefuse("line-up", time, "a displayed marker reaches the water before the dry line-up", context.offset + time, point);
       if (time === span.end) return undefined;
       const next: number = Math.min(span.end, time + gap / (2 * speed));
-      if (next === time) return prepareHumanFlightDiveLineupRefuse("line-up", time, "the dry interval cannot be certified at the current clock resolution", context.offset + time, point);
+      if (next === time)
+        return prepareHumanFlightDiveLineupRefuse("line-up", time, "the dry interval cannot be certified at the current clock resolution", context.offset + time, point);
       time = next;
     }
   }

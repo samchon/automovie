@@ -4,15 +4,24 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCellComparison,
   IAutoMovieCaptureCellRecord,
+  IAutoMovieCaptureComparison,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
   IAutoMovieCapturePlan,
   IAutoMovieCaptureStorage,
   IAutoMovieCaptureSubject,
   IAutoMovieInspectionDiagnostics,
+  IAutoMovieModel,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
+import * as THREE from "three";
+
+import { AutoMovieRenderFormation } from "../../scene/formation/AutoMovieRenderFormation";
+import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
+import { readFramePicks } from "../draw-session/readFramePicks";
+import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import { AutoMovieRenderCapture } from "../../capture/AutoMovieRenderCapture";
 import { createCaptureMemory } from "../test/render/capture/createCaptureMemory";
 import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
 import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
@@ -253,6 +262,128 @@ async function reference(): Promise<[string, string][]> {
 }
 
 describe("run", (): void => {
+  test("retains picked part inputs through merge reorder and equal-pixel geometry changes", async (): Promise<void> => {
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    const path: string = "formation:shadow-unit/slot/0/part/part-1";
+    async function sample(round: string, reorder: boolean, width: number): Promise<IAutoMovieCaptureCompleteRecord> {
+      const input: ReturnType<typeof createFormationShadowInputs> = createFormationShadowInputs(1, false);
+      const model: IAutoMovieModel = input.models.get(input.formation.lod[0]!.runtimeModel)!;
+      model.parts[0]!.geometry = {
+        type: "primitive", shape: { type: "box", width, height: 0.6, depth: 0.2 },
+      };
+      for (const part of model.parts) part.name = "same display name";
+      if (reorder) model.parts.reverse();
+      const runtime: IAutoMovieRenderFormationViewerObject =
+        AutoMovieRenderFormation.buildInstancedFormation(input);
+      const scene: THREE.Scene = new THREE.Scene();
+      const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+      camera.position.z = 10;
+      scene.add(runtime.object);
+      try {
+        runtime.update(camera, 720, 0);
+        return await capture({
+          subject: DUEL,
+          request: "at=0&subject=duel&round=" + round,
+          draw: async (): Promise<IAutoMovieCaptureDrawing> => ({
+            picture: { width: 64, height: 36, pixels: new Uint8ClampedArray(64 * 36 * 4) },
+            labels: [],
+            backend: "memory",
+            camera: "0,0,10:0,0,0",
+            ...readFramePicks(scene, camera, [{ u: 0.5, v: 0.5 }], "formation"),
+          }),
+        }, memory.storage);
+      } finally {
+        runtime.dispose();
+      }
+    }
+    const before: IAutoMovieCaptureCompleteRecord = await sample("before", false, 0.4);
+    const reordered: IAutoMovieCaptureCompleteRecord = await sample("reordered&compare=before", true, 0.4);
+    const changed: IAutoMovieCaptureCompleteRecord = await sample("changed&compare=reordered", true, 0.8);
+    const detail: IAutoMovieCaptureComparison.IDetail | null =
+      AutoMovieRenderCapture.inspectPart(before, PAIR[0], path);
+    assert.match(detail?.part?.inputs.restSurface ?? "", /^sha256:[0-9a-f]{64}$/);
+    assert.equal(detail?.part?.inputs.material, null);
+    assert.equal(detail?.coverage, null);
+    assert.equal(detail?.episodes, null);
+    const same: IAutoMovieCaptureComparison.ICell = reordered.comparison!.inspection.cells[0]!;
+    assert.equal(same.earlierPose, same.currentPose);
+    assert.equal(same.model, "partial");
+    assert.deepEqual(same.parts.map(({ changed, unknown }) => [changed, unknown]), [
+      [[], ["material"]], [[], ["material"]], [[], ["material"]],
+    ]);
+    const delta: IAutoMovieCaptureComparison.ICell = changed.comparison!.inspection.cells[0]!;
+    assert.equal(delta.pixels, "unchanged");
+    assert.equal(delta.model, "partial");
+    assert.deepEqual(delta.parts.filter((part) => part.changed.length !== 0), [
+      { path, missing: null, changed: ["restSurface"], unknown: ["material"] },
+    ]);
+  });
+
+  test("joins retained evidence by scoped path, preserving pose and audit clocks through a reopen", async (): Promise<void> => {
+    const memory: createCaptureMemory.IMemory = createCaptureMemory();
+    function scene(round: string, transform: string): IScene {
+      return {
+        subject: DUEL,
+        request: "at=0,0.1,1&subject=duel&round=" + round,
+        draw: drawDuel([], (cell: IAutoMovieCaptureCell): IAutoMovieInspectionDiagnostics => ({
+          scope: "set",
+          time: { filmTime: cell.time.seconds },
+          model: {
+            pose: "turn-" + cell.index,
+            parts: [{ path: "set/wheel", inputs: { transform } }],
+          },
+          findings: cell.index === 2 ? [] : [{
+            check: "clearance", key: "wheel", code: "gap",
+            paths: ["set/wheel"], category: "warning", confidence: "confirmed",
+            message: "wheel gap", witness: { rank: cell.index },
+          }],
+          coverage: [{
+            check: "clearance", key: "wheel", required: true, success: true,
+            paths: ["set/wheel"],
+          }],
+        })),
+      };
+    }
+    const original: IAutoMovieCaptureCompleteRecord =
+      await capture(scene("before", "left"), memory.storage);
+    const originalBytes: Uint8Array =
+      fileOf(memory, ROOT + "/rounds/before/" + PAIR[0] + ".png").slice();
+    const after: IAutoMovieCaptureCompleteRecord =
+      await capture(scene("after&compare=before", "right"), memory.storage);
+    assert.equal(after.comparison?.inspection.earlier, "abc123");
+    assert.equal(after.comparison?.inspection.current, "abc123");
+    assert.deepEqual(after.comparison?.inspection.cells.map(
+      ({ model, pixels, earlierPose, currentPose, parts }) =>
+        [model, pixels, earlierPose, currentPose, parts[0]?.changed],
+    ), [
+      ["changed", "unchanged", "turn-0", "turn-0", ["transform"]],
+      ["changed", "unchanged", "turn-1", "turn-1", ["transform"]],
+      ["changed", "unchanged", "turn-2", "turn-2", ["transform"]],
+    ]);
+    const item: IAutoMovieCaptureComparison.IDetail | null =
+      AutoMovieRenderCapture.inspectPart(original, PAIR[1], "set/wheel");
+    assert.equal(item?.part?.inputs.transform, "left");
+    assert.equal(item?.episodes?.[0]?.worst.time.outputFrame, 1);
+    assert.equal(item?.coverage?.[0]?.samples, 2);
+    assert.deepEqual(
+      AutoMovieRenderCapture.inspectPart(after, CELLS[1], "set/wheel")?.episodes,
+      [],
+    );
+    assert.equal(
+      AutoMovieRenderCapture.inspectPart(after, PAIR[1], "set/wheel")?.part?.inputs.transform,
+      "right",
+    );
+    assert.equal(AutoMovieRenderCapture.inspectPart(after, "absent", "set/wheel"), null);
+    assert.equal(
+      AutoMovieRenderCapture.inspectPart({ rows: [...after.rows, after.rows[0]!] }, PAIR[0], "set/wheel"),
+      null,
+    );
+    assert.deepEqual(
+      fileOf(memory, ROOT + "/rounds/before/" + PAIR[0] + ".png"),
+      originalBytes,
+    );
+  });
+
   test("records the SHA-256 of each encoded still after labelling and journal reuse", async (): Promise<void> => {
     const memory: createCaptureMemory.IMemory = await interrupted(four([]), CELLS[2]);
     const drawn: string[] = [];

@@ -25,7 +25,10 @@ export function prepareProjectXpbdJointTreeStep(
   ): IProjectXpbdJointTreeStep | null => {
     const nodes: IProjectXpbdJointTreeNode[] = [
       ...(root === undefined ? [] : [bodyProjectXpbdJointTreeNode(body, root, -1, [])]),
-      ...joints.flatMap((joint: IProjectXpbdJointTreeJoint, j: number): IProjectXpbdJointTreeNode[] => {
+      ...joints.flatMap((
+        joint: IProjectXpbdJointTreeJoint,
+        j: number,
+      ): IProjectXpbdJointTreeNode[] => {
         const { parent, child, right }: IProjectXpbdJointTreeJointRows =
           rows[j]!;
         return [

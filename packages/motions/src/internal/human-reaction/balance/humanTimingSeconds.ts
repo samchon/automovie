@@ -25,7 +25,9 @@ import { admitSpan } from "./human-timing-seconds/admitSpan";
  * @returns Seconds or findings when a scale lies outside [0.5, 1.5], explicit seconds are
  *   negative, or an explicit source is empty.
  */
-export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function humanTimingSeconds(
+  input: IAutoMovieMotionHumanTiming.Span,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const span: IAutoMovieMotionHumanTimingSpanSource = admitSpan(input);
   switch (span.type) {
     case "pause":

@@ -23,6 +23,10 @@ export interface IAutoMovieMotionHumanSeatedHeelBounce {
    */
   cadence: number;
 
-  /** Peak heel rocker, in positive degrees; limited by the fitted leg's range. */
+  /**
+   * Peak heel rocker, in positive degrees; limited by the fitted leg's range.
+   *
+   * @exclusiveMinimum 0
+   */
   amplitude: number;
 }

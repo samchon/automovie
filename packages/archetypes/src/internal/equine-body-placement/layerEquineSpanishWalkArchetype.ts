@@ -47,7 +47,10 @@ export function layerEquineSpanishWalkArchetype<
       const terminal: IAutoMovieModelPart = model.find(
         (part: IAutoMovieModelPart): boolean => part.id === hoof,
       )!;
-      if (soleEquineSpanishWalk(terminal, base.placement) <= EQUINE_SPANISH_WALK_OFF)
+      if (
+        soleEquineSpanishWalk(terminal, base.placement) <=
+        EQUINE_SPANISH_WALK_OFF
+      )
         continue;
       const after: number = limb.after(t);
       const from: number | undefined = limb.landings[after - 1];

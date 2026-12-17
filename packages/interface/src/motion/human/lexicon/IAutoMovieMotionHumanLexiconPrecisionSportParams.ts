@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanForehand } from "../templates/interaction/IAutoMovieMotionHumanForehand";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanForehand } from "../templates/interaction/IAutoMovieMotionHumanForehand";
 
 /**
  * Open parameters for the installed precision sport actions. Implement strokes

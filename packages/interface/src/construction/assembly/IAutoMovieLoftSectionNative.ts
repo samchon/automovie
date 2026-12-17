@@ -19,7 +19,21 @@ import type { IAutoMovieLoftSectionPhase } from "./IAutoMovieLoftSectionPhase";
  */
 export namespace IAutoMovieLoftSectionNative {
   /** Read one phase of prepared local geometry in radians. */
-  export type Reader<T> = (phi: number) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+  export type Reader<T> = (
+    phi: number,
+  ) => IAutoMovieResult<T, IAutoMovieGeometryError, null>;
+
+  /** Original point reader with an optional bound on a uniform polar grid. */
+  export interface IPointGrid {
+    /** Read any phase in radians, including phases outside the grid. */
+    point: Reader<AutoMovieVector2Tuple>;
+
+    /**
+     * Absolute local [u, v] bounds in mm at 2πk/count, 0 ≤ k < count.
+     * Null requires individual reads. No bound applies between samples.
+     */
+    bounds: AutoMovieVector2Tuple | null;
+  }
 
   /**
    * Reusable local point and phase capability for one prepared native station.

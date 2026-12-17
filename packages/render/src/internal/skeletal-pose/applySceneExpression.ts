@@ -60,7 +60,8 @@ export function applySceneExpression(
     else if (isSkinnedMesh(object)) PosedSkinnedMesh.clearBounds(object);
   });
   for (const sink of target.expressionTargets ?? []) {
-    for (const name of EXPRESSION_SINK_CHANNELS) sink.setExpressionValue(name, 0);
+    for (const name of EXPRESSION_SINK_CHANNELS)
+      sink.setExpressionValue(name, 0);
     for (const [name, weight] of weights) sink.setExpressionValue(name, weight);
   }
 }

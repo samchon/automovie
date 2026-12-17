@@ -35,7 +35,9 @@ export namespace AutoMovieCoreScheduleCut {
       );
     }
     function isRecord(input: unknown): input is Record<string, unknown> {
-      return typeof input === "object" && input !== null && !Array.isArray(input);
+      return typeof input === "object" &&
+        input !== null &&
+        !Array.isArray(input);
     }
     function isVector(input: unknown): boolean {
       return (
@@ -60,7 +62,8 @@ export namespace AutoMovieCoreScheduleCut {
           );
         case "self":
           return (
-            hasKeys(input, ["kind", "region"]) && typeof input.region === "string"
+            hasKeys(input, ["kind", "region"]) &&
+              typeof input.region === "string"
           );
         case "prop":
           return (

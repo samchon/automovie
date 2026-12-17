@@ -9,7 +9,9 @@ import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Enclose the shape in its own frame for the broad-phase bound. */
-export function encloseXpbdColliderGeometry(shape: IAutoMoviePhysicalShape): AutoMovieCoreXpbdCollider.IBox {
+export function encloseXpbdColliderGeometry(
+  shape: IAutoMoviePhysicalShape,
+): AutoMovieCoreXpbdCollider.IBox {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   if (shape.kind === "sphere")
     return {

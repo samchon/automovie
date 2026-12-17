@@ -251,7 +251,8 @@ export function prepareHumanLeanInto(
               props.wristAt(posture, ratio, weight === 0 ? undefined : t),
               t,
             );
-            for (const warning of admitted.warnings ?? []) props.notice(warning);
+            for (const warning of admitted.warnings ?? [])
+              props.notice(warning);
             if (!admitted.success) {
               for (const finding of admitted.errors) props.notice(finding);
               return posture;

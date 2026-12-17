@@ -30,15 +30,14 @@ import { sameCartoonFaceInput } from "./sameCartoonFaceInput";
  *
  * @returns The figure's root object, its drawing, the pose port and disposal.
  */
-export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICreateFigureProps): AutoMovieRenderHumanPolygon.IFigure {
+export function createRenderPolygonFigure(
+  input: AutoMovieRenderHumanPolygon.ICreateFigureProps,
+): AutoMovieRenderHumanPolygon.IFigure {
   const { evaluate, partColors, profile } = input;
-  const drawing: IHumanPolygonDrawing = buildHumanPolygon(
-    evaluate({}),
-    {
-      ...(partColors === undefined ? {} : { partColors }),
-      ...(profile === undefined ? {} : { profile }),
-    },
-  );
+  const drawing: IHumanPolygonDrawing = buildHumanPolygon(evaluate({}), {
+    ...(partColors === undefined ? {} : { partColors }),
+    ...(profile === undefined ? {} : { profile }),
+  });
   const headMesh: Mesh = drawing.parts.get("head")!;
   let face: IBuildHumanCartoonFaceResult | null = null;
   let snapshot: ICartoonFaceInputSnapshot | null = null;
@@ -55,7 +54,9 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
     ): void => {
       if (disposed) throw new Error("The polygon figure is disposed");
       drawing.setPose(output);
-      if (face !== null && snapshot !== null && sameCartoonFaceInput(snapshot, head, expression)) {
+      if (
+        face !== null && snapshot !== null && sameCartoonFaceInput(snapshot, head, expression)
+      ) {
         if (registered !== drawing.object.userData[JOINTED]) {
           declareHumanPolygonFace(drawing.object, headMesh, face.object, face.object);
           registered = drawing.object.userData[JOINTED];

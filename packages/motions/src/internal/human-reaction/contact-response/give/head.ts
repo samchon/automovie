@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanFrame,
-} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
   AutoMovieMotionHumanLook,
 } from "../../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";

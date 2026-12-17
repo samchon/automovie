@@ -765,7 +765,11 @@ export function prepareJointProjectionScores(
       }
     }
     let bestJoint: IAutoMovieJointPose;
-    if (hasForeignSlots && buf.joints !== undefined && buf.joints[bestIndex] !== undefined) {
+    if (
+      hasForeignSlots &&
+      buf.joints !== undefined &&
+      buf.joints[bestIndex] !== undefined
+    ) {
       bestJoint = buf.joints[bestIndex]!;
     } else if (bestIndex === 0 && referenceObj !== undefined) {
       bestJoint = referenceObj;

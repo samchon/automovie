@@ -22,7 +22,8 @@ export function preparePhysicalDisturbanceFormCapture(
     for (const error of errors) {
       const decay: number = Math.exp(-error.rate * u);
       position = addPhysicalDisturbanceForm(position, error.b, decay);
-      velocity = addPhysicalDisturbanceForm(velocity, error.b, -error.rate * decay);
+      velocity =
+        addPhysicalDisturbanceForm(velocity, error.b, -error.rate * decay);
     }
     return { position, velocity };
   };

@@ -1,9 +1,9 @@
-import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovieHumanBodyCalibration";
-import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 import type { IAutoMovieHumanFootSurface } from "../lofting/IAutoMovieHumanFootSurface";
 import type { IAutoMovieHumanNeckSurface } from "../lofting/IAutoMovieHumanNeckSurface";
 import type { IAutoMovieHumanPoseClamp } from "../rig/IAutoMovieHumanPoseClamp";
+import type { IAutoMovieHumanBindBone } from "./IAutoMovieHumanBindBone";
+import type { IAutoMovieHumanBonePlacement } from "./IAutoMovieHumanBonePlacement";
 
 /**
  * Registered-body bind/posed skeleton snapshots, clinical clamps and reusable

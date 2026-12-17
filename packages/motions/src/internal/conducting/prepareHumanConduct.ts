@@ -8,13 +8,11 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanInstrumentStroke,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
-import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import { CONDUCT } from "./CONDUCT";
 import { HUMAN_CONDUCTING_FIGURES } from "./HUMAN_CONDUCTING_FIGURES";
 
 /** Stage a metered baton action around the prepared beat figure. */
@@ -31,42 +29,44 @@ export function prepareHumanConduct(
   );
   if (figure.value === null) return noHumanMotionValue(figure);
   const { phases, side, path, ratios }: AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan = figure.value;
-  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(
-    context,
-    {
-      phases,
-      prop: baton,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: figure.success ? phases : { end: phases.end, events: () => [] },
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: held.success
-      ? [held, AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "start",
-        end: "end",
-        effector: { type: "held", prop: baton, site: "tip" },
-        frame: { type: "root" },
-        path,
-        ratios,
-      })]
-      : [held],
-    family: "conduct",
-    ...(figure.success ? { decisive: "strokeStart",
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "any",
-          window: { start: "strokeEnd", end: 1 },
-          blend: "deliberate",
-          keep: ["grip"],
+  let clock: typeof phases = phases;
+  if (!figure.success) {
+    // A refused figure publishes neither its events nor its variation uses.
+    const { uses: _uses, ...measured }: typeof phases = phases;
+    clock = { ...measured, events: (): [] => [] };
+  }
+  const authored: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = CONDUCT(context, {
+    clocks: [clock],
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: baton, sides: [side], start: "start", end: "end" },
+      },
+      {
+        type: "traceAlong",
+        props: {
+          start: "start",
+          end: "end",
+          effector: { type: "held", prop: baton, site: "tip" },
+          frame: { type: "root" },
+          path,
+          ratios,
         },
-      ],
-    }) } : {}),
+      },
+    ],
+    ...(figure.success ? {
+      decisive: "strokeStart",
+      interrupts: defineHumanCuts({
+        rows: [
+          {
+            target: "any",
+            window: { start: "strokeEnd", end: 1 },
+            blend: "deliberate",
+            keep: ["grip"],
+          },
+        ],
+      }),
+    } : {}),
   });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(figure.warnings ?? []),

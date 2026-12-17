@@ -45,8 +45,10 @@ export function prepareMotionTransferBlock(
   if (count === 1 || (count === 2 &&
       Math.abs(fastest.end - other(1).end) < 8 * Number.EPSILON))
     return { fastest, blocked: [] };
-  if (count === 2) return { fastest, blocked: [orderMotionTransferInterval(fastest, other(1))] };
-  if (count === 3) return { fastest, blocked: [orderMotionTransferInterval(other(1), other(2))] };
+  if (count === 2)
+    return { fastest, blocked: [orderMotionTransferInterval(fastest, other(1))] };
+  if (count === 3)
+    return { fastest, blocked: [orderMotionTransferInterval(other(1), other(2))] };
   if (count === 5) {
     const [a, b, c, d] = [other(1), other(2), other(3), other(4)];
     return {

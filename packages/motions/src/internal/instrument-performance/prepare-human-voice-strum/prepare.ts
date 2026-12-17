@@ -16,7 +16,8 @@ export function prepare<Instant extends string>(
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<ReadonlyMap<number, IHumanVoiceStrum> | undefined, IAutoMovieMotionError, null> {
   const { notes, strums, instrument } = props;
-  if (strums === undefined || strums.length === 0) return { success: true, value: undefined };
+  if (strums === undefined || strums.length === 0)
+    return { success: true, value: undefined };
   if (instrument.type !== "fretted" || instrument.sound !== "strum")
     return badStrum("strums", strums.length, "an authored strum requires a fretted instrument set to strum", context, clock.origin);
   const beats: ReadonlySet<number> = new Set(
@@ -30,7 +31,13 @@ export function prepare<Instant extends string>(
       return badStrum(`${path}.time`, strum.time, "an envelope must name a chord onset without sharing its beat with another envelope", context, beat);
     const start: number = clock.origin + strum.start;
     const end: number = clock.origin + strum.end;
-    if (start <= clock.start || end <= start || clock.end < end || (props.end !== undefined && end === clock.end))
+    if (
+      start <= clock.start ||
+      end <= start ||
+      clock.end < end ||
+      (props.end !== undefined &&
+      end === clock.end)
+    )
       return badStrum(path, [strum.start, strum.end], "the strum needs an approach and follow-through inside the hands' movement window", context, beat);
     windows.set(beat, { index, start, end });
   }

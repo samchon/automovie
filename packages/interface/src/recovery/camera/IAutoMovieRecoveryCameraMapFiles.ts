@@ -32,6 +32,9 @@ export interface IAutoMovieRecoveryCameraMapFiles {
   /**
    * Exactly three fixed captures, in source order. Entries zero and one form
    * the seed.
+   *
+   * @minItems 3
+   * @maxItems 3
    */
   views: IAutoMovieRecoveryCameraFile[];
 }

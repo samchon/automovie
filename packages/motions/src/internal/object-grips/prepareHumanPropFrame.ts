@@ -346,7 +346,8 @@ function prepareHold(
 /** Bind the offset to a carrier that is already prepared. */
 function prepareHoldOffset(grip: Grip, hand: Place): IHold {
   const kept: IAutoMovieRigidTransform = grip.offset!;
-  const fixed: boolean = grip.inHand === undefined && grip.arrives === undefined;
+  const fixed: boolean = grip.inHand === undefined &&
+    grip.arrives === undefined;
   const moved: ReturnType<typeof prepareMoveHumanHold> = prepareMoveHumanHold(
     grip,
     kept,

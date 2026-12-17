@@ -12,21 +12,35 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IRigidPrototype } from "./IRigidPrototype";
 import { exactPaletteMaterial } from "./exactPaletteMaterial";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
+import { readRigidPrototype } from "./readRigidPrototype";
 
-/** Prepare one prototype's complete LOD table and release it if a tier refuses. */
+/**
+ * Prepare one prototype's complete LOD table and release it if a tier refuses.
+ *
+ * A tier whose supplied model or loaded object is already in `prepared` reuses
+ * that representation. Adjacent generated records can also share geometry
+ * when the complete rigid input agrees and materials can be cloned safely.
+ * Representations made here enter `prepared` only when the whole table
+ * succeeds, so a refusal releases nothing another prototype draws.
+ */
 export function prepareInstanceSetPrototypeRepresentation(
   input: IAutoMovieRenderBuildInstancedInstanceSetProps,
   prototype: IAutoMovieCompiledInstancePrototype,
   index: number,
+  prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation>,
+  adjacent?: { current?: IRigidPrototype },
 ): IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> {
   return constructOwnedSceneResources(
     (own: <Resource extends IOwnedResource>(resource: Resource) => Resource):
       IAutoMovieResult<Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation>, IAutoMovieConstraintError, null> => {
       const tiers: Map<IAutoMovieCompiledFormationLod["tier"], IInstanceRepresentation> = new Map();
+      const created: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
       const errors: IAutoMovieConstraintError[] = [];
+      let previous: IRigidPrototype | undefined = adjacent?.current;
       for (const [tierIndex, lod] of prototype.lod.entries()) {
         const model: IAutoMovieModel | undefined = input.models.get(lod.runtimeModel);
         const owner: string = `Instance set "${input.instanceSet.id}" prototype "${prototype.id}" LOD "${lod.tier}"`;
@@ -41,6 +55,35 @@ export function prepareInstanceSetPrototypeRepresentation(
           continue;
         }
         const loaded: IAutoMovieRenderModelObject | undefined = input.prototypeObjects?.get(lod.runtimeModel);
+        const source: IAutoMovieModel | IAutoMovieRenderModelObject = loaded ?? model;
+        const reused: IInstanceRepresentation | undefined = prepared.get(source) ?? created.get(source);
+        if (reused !== undefined) {
+          tiers.set(lod.tier, reused);
+          continue;
+        }
+        const values: readonly unknown[] | undefined = adjacent !== undefined && loaded === undefined
+          ? readRigidPrototype(model) : undefined;
+        if (values !== undefined && previous !== undefined &&
+          values.length === previous.values.length &&
+          values.every((value, i) => Object.is(value, previous!.values[i]))) {
+          // Only the surrounding set owns the earlier geometry. A later
+          // refused tier must retire just the new material variants.
+          const copies: Map<THREE.Material, THREE.Material> = new Map();
+          const tier: IInstanceRepresentation = {
+            ...previous.representation,
+            materials: previous.representation.materials.map((material) => {
+              let copy: THREE.Material | undefined = copies.get(material);
+              if (copy === undefined) {
+                copy = own(material.clone());
+                copies.set(material, copy);
+              }
+              return copy;
+            }),
+          };
+          created.set(source, tier);
+          tiers.set(lod.tier, tier);
+          continue;
+        }
         const shaped: ReturnType<typeof flattenInstancedModel> = loaded === undefined
           ? flattenInstancedModel(model, owner, undefined, `${path}.parts`)
           : flattenInstancedObject(loaded, owner, `${path}.parts`);
@@ -50,16 +93,25 @@ export function prepareInstanceSetPrototypeRepresentation(
         own(representation.geometry);
         if (loaded === undefined)
           for (const material of representation.materials) own(material);
-        tiers.set(lod.tier, {
+        const tier: IInstanceRepresentation = {
           geometry: representation.geometry,
+          ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
             (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(material, loaded !== undefined)),
           ),
-        });
+        };
+        created.set(source, tier);
+        tiers.set(lod.tier, tier);
+        // Three's material clone drops custom shader closures.
+        if (values !== undefined && tier.materials.every((material) =>
+          !Object.hasOwn(material, "onBeforeCompile") && !Object.hasOwn(material, "customProgramCacheKey")))
+          previous = { values, representation: tier };
       }
-      return errors.length === 0
-        ? { success: true, value: tiers }
-        : { success: false, value: null, errors };
+      if (errors.length !== 0) return { success: false, value: null, errors };
+      for (const [source, tier] of created) prepared.set(source, tier);
+      if (adjacent !== undefined && previous !== undefined)
+        adjacent.current = previous;
+      return { success: true, value: tiers };
     },
     (result): boolean => result.success,
   );

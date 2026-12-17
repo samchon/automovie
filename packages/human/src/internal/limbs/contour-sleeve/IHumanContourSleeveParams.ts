@@ -9,7 +9,11 @@
  *   original vertex coordinates in the output mesh.
  */
 export interface IHumanContourSleeveParams {
-  /** Positive coordinate scale factor applied in the tessellation chart (e.g., `0.001` for mm to m). */
+  /**
+   * Positive coordinate scale factor applied in the tessellation chart (e.g., `0.001` for mm to m).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly unitScale: number;
   /** Lateral Z-axis sign in the tessellation chart (`1` or `-1`). */
   readonly zSign: 1 | -1;

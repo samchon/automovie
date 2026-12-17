@@ -3,7 +3,9 @@ import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/Au
 /**
  * The polyline length through the path's centres, mm: the last centre's station by this module's definition.
  */
-export function humanPathRunsLength(centres: readonly AutoMovieHumanPathRuns.V3[]): number {
+export function humanPathRunsLength(
+  centres: readonly AutoMovieHumanPathRuns.V3[],
+): number {
   if (centres.length < 2) throw new Error("a path needs at least two centres");
   let total: number = 0;
   for (let k: number = 1; k < centres.length; ++k)

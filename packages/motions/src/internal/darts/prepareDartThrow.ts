@@ -2,13 +2,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type {
@@ -18,9 +15,8 @@ import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { poseKeysResult } from "../pose/poseKeysResult";
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import { DARTS_CUTS } from "./prepare-dart-throw/DARTS_CUTS";
+import { prepareDartRelease } from "./prepare-dart-throw/prepareDartRelease";
 
 /** Prepare the staged dart release from planted footing and the authored arm keys. */
 export function prepareDartThrow(
@@ -57,65 +53,52 @@ export function prepareDartThrow(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
   const entry: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     limbs: {},
   };
-  const arm: ReturnType<typeof poseKeysResult> = poseKeysResult(context, {
-    phases,
-    channels: [`${side}Arm`],
-    keys: [
-      { time: "start", posture: entry },
-      {
-        time: "ready",
-        posture: { ...entry, joints: { ...entry.joints, ...ready } },
-      },
-      {
-        time: "release",
-        posture: { ...entry, joints: { ...entry.joints, ...released } },
-      },
-      {
-        time: "relax",
-        posture: { ...entry, joints: { ...entry.joints, ...followed } },
-      },
-      { time: "end", posture: entry },
-    ],
-  });
-  if (!arm.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [arm],
-    }), clock);
-  const launch: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> =
-    AutoMovieMotionHumanCustody.prepareLaunch(
-      AutoMovieMotionHumanAuthoring.over(context, [base, arm.value]),
-      {
-        phases,
-        prop: dart,
-        sides: [side],
-        time: "release",
-        aim: { type: "target", target: board, duration: flight },
-      },
-    );
-  if (!launch.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [arm, launch],
-    }), clock);
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      arm,
-      ...prepareReleaseHand(context, {
-        phases,
-        side,
-        shape: "flat",
-        start: "release",
-        end: "relax",
-      }, launch),
-    ],
-    decisive: "release",
-    interrupts: DARTS_CUTS,
-  }), clock);
+  return withContactWarnings(
+    prepareDartRelease(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "poseKeys",
+          props: {
+            channels: [`${side}Arm`],
+            keys: [
+              { time: "start", posture: entry },
+              {
+                time: "ready",
+                posture: { ...entry, joints: { ...entry.joints, ...ready } },
+              },
+              {
+                time: "release",
+                posture: { ...entry, joints: { ...entry.joints, ...released } },
+              },
+              {
+                time: "relax",
+                posture: { ...entry, joints: { ...entry.joints, ...followed } },
+              },
+              { time: "end", posture: entry },
+            ],
+          },
+        },
+        {
+          type: "custodyLaunch",
+          props: {
+            prop: dart,
+            sides: [side],
+            time: "release",
+            aim: { type: "target", target: board, duration: flight },
+          },
+        },
+        {
+          type: "handShape",
+          props: { side, shape: "flat", start: "release", end: "relax" },
+        },
+      ],
+      interrupts: DARTS_CUTS,
+    }),
+    clock,
+  );
 }

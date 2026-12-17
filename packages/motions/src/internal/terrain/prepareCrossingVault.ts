@@ -26,7 +26,8 @@ export function prepareCrossingVault(
     planned,
     context,
   );
-  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  if (!placed.success && placed.value === null)
+    return { ...placed, value: null };
   const motion: IHumanPlan = placed.value!;
   return {
     ...placed,

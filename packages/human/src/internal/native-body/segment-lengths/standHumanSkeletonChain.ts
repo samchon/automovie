@@ -20,8 +20,18 @@ export function standHumanSkeletonChain(
   referenceAnkleHeightMm: number,
   footSegment: string = "foot",
 ): readonly IAutoMovieHumanSegmentJoint[] {
+  // A parent-first chain can be walked backwards to recover only the
+  // support leg. Other branches do not contribute to the ankle height.
+  const support: IAutoMovieHumanSegmentJoint[] = [];
+  let next: string | null = footSegment;
+  for (let i: number = chain.length - 1; i >= 0 && next !== null; --i) {
+    const joint: IAutoMovieHumanSegmentJoint = chain[i]!;
+    if (joint.name !== next) continue;
+    support.push(joint);
+    next = joint.parent;
+  }
   const frames: Map<string, IAutoMovieHumanSegmentFrame> =
-    humanSegmentFrameWorld(chain, (): undefined => undefined);
+    humanSegmentFrameWorld(support.reverse(), (): undefined => undefined);
   const foot: IAutoMovieHumanSegmentFrame | undefined = frames.get(footSegment);
   if (foot === undefined)
     throw new Error("standing root requires segment " + footSegment);

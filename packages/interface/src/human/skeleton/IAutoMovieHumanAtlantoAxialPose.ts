@@ -4,7 +4,8 @@ export interface IAutoMovieHumanAtlantoAxialPose {
    * Head rotation, 40 each way; positive turns the face toward the person's
    * left.
    *
-   * Accepted range [-40, 40].
+   * @minimum -40
+   * @maximum 40
    */
   rotation?: number;
 }

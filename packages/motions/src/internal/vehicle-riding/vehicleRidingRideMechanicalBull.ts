@@ -1,19 +1,12 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanGrip,
-} from "../../primitives/human/authoring/index";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
+import { prepareBullGrip } from "./prepareBullGrip";
 
 /**
  * Ride a mechanical bull astride with a single hand on the live handle.
@@ -41,39 +34,18 @@ export function vehicleRidingRideMechanicalBull(
     "handleHeld",
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
-    context,
-    {
-      ...seat,
-      phases,
-      posture: "astride",
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(support, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-        context,
-        [base],
-      );
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [
-          AutoMovieMotionHumanGrip.on(riding, {
-            phases,
-            target: handle,
-            side: hand,
-            time: "handleHeld",
-            take: false,
-            beneath: base,
-          }),
-        ],
-        decisive: "handleHeld",
-      });
-    },
+  return withContactWarnings(
+    prepareBullGrip(context, {
+      clocks: [clock.value],
+      operands: [
+        { type: "ride", props: { ...seat, posture: "astride" } },
+        {
+          type: "gripOn",
+          beneath: true,
+          props: { target: handle, side: hand, time: "handleHeld", take: false },
+        },
+      ],
+    }),
+    clock,
   );
 }

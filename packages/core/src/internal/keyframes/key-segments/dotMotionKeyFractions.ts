@@ -11,7 +11,11 @@ export function dotMotionKeyFractions(
   b: readonly IMotionKeyFraction[],
 ): IMotionKeyFraction {
   return a.reduce(
-    (sum: IMotionKeyFraction, value: IMotionKeyFraction, i: number): IMotionKeyFraction =>
+    (
+      sum: IMotionKeyFraction,
+      value: IMotionKeyFraction,
+      i: number,
+    ): IMotionKeyFraction =>
       addMotionKeyFractions(sum, multiplyMotionKeyFractions(value, b[i]!)),
     MOTION_KEY_ZERO,
   );

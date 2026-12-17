@@ -1,5 +1,5 @@
-import type { IAutoMovieSurfaceFrame } from "./IAutoMovieSurfaceFrame";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
+import type { IAutoMovieSurfaceFrame } from "./IAutoMovieSurfaceFrame";
 
 /**
  * Centroid-based source frame and three read-only local offsets for one rigid

@@ -4,6 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 
@@ -51,9 +52,9 @@ export function prepareHumanReachObservation(
           },
         }),
   };
-  return {
+  return preserveHumanSettlement(context, {
     ...context,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
       subject === entity ? read : context.prop(subject),
-  };
+  });
 }

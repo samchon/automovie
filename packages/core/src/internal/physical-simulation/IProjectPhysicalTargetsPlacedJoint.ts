@@ -8,6 +8,8 @@ import type {
  */
 export interface IProjectPhysicalTargetsPlacedJoint {
   joint: IAutoMoviePhysicalJoint;
-  project: (rotation: IAutoMovieRigidTransform["rotation"]) => IAutoMovieRigidTransform["rotation"];
+  project: (
+    rotation: IAutoMovieRigidTransform["rotation"],
+  ) => IAutoMovieRigidTransform["rotation"];
   inverse: IAutoMovieRigidTransform["rotation"];
 }

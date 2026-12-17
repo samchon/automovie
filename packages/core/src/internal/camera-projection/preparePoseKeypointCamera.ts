@@ -12,7 +12,9 @@ import { prepareNdcProjection } from "./prepareNdcProjection";
 
 export function preparePoseKeypointCamera(
   props: Pick<IAutoMovieResolvePoseKeypoints.IProps, "camera" | "aspect" | "crop">,
-): (lens: IAutoMovieResolvedCamera) => AutoMovieCoreProjection.IPoseKeypointCamera {
+): (
+  lens: IAutoMovieResolvedCamera,
+) => AutoMovieCoreProjection.IPoseKeypointCamera {
   const halfY: number = Math.tan((props.camera.fovY * Math.PI) / 360);
   const aspect: number = props.aspect ?? DEFAULT_ASPECT;
   const project = prepareNdcProjection(halfY, aspect, props.crop);

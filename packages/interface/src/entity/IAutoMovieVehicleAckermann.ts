@@ -22,6 +22,8 @@ export interface IAutoMovieVehicleAckermann<Link extends string = string> {
   /**
    * Distance from the root back to the rear axle, metres; nonnegative. Half
    * the wheelbase for a root centred between the axles.
+   *
+   * @minimum 0
    */
   rear: number;
 
@@ -41,6 +43,8 @@ export interface IAutoMovieVehicleAckermann<Link extends string = string> {
   /**
    * The column's lock, degrees to either side of straight; positive. A trajectory
    * that needs more is refused.
+   *
+   * @exclusiveMinimum 0
    */
   lock: number;
 

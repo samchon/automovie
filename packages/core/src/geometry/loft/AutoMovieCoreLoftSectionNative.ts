@@ -76,6 +76,14 @@ export namespace AutoMovieCoreLoftSectionNative {
     return implementation.point(inputs);
   }
 
+  /** Prepare a point reader and any certified bounds at phases 2πk/count. */
+  export function pointGrid(
+    inputs: IAutoMovieLoftViewRead.IValues,
+    count: number,
+  ): IAutoMovieResult<IAutoMovieLoftSectionNative.IPointGrid, IAutoMovieGeometryError, null> {
+    return implementation.pointGrid(inputs, count);
+  }
+
   /** Prepare actual physical source2 and retain its one numeric primal lookup. */
   export function jet(
     inputs: IAutoMovieLoftViewRead.IJets,

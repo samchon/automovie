@@ -32,7 +32,8 @@ export function fitTensionSpline(
   }
   for (let k: number = 0; k < TENSION_BRACKET_SETTLE; ++k) {
     const middle: number = (low + high) / 2;
-    if (tensionSplineAdmits(xs, ys, n, period, middle, m, scratch)) high = middle;
+    if (tensionSplineAdmits(xs, ys, n, period, middle, m, scratch))
+      high = middle;
     else low = middle;
   }
   solveTensionSecondDerivatives(xs, ys, n, period, high, m, scratch);

@@ -6,6 +6,8 @@ import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
 export interface IHumanKnotTimingProblem {
   /**
    * The piece's knots, two or more, consecutive knots distinct.
+   *
+   * @minItems 2
    */
   positions: readonly (readonly number[])[];
 

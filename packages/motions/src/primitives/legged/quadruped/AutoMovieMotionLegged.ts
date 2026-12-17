@@ -211,7 +211,9 @@ export namespace AutoMovieMotionLegged {
   ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
     return validateLeggedPreparation(
       moveImplementation<Gait, Effector, Link>(props),
-      ({ plan, footfalls }): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({
+      (
+        { plan, footfalls },
+      ): IAutoMovieMotionLeggedMoved<Gait, Effector, Link> => ({
         plan,
         footfalls,
       }),

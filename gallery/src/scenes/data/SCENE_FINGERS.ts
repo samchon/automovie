@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
+import { AutoMovieArchetypeFrame, AutoMovieArchetypeTable, AutoMovieArchetypeUprightPiano } from "@automovie/archetypes";
 import type { IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanPlay, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanFingerActs } from "@automovie/motions";
 
@@ -10,9 +10,13 @@ const { act, object, person, scene, seat } = SceneBuild;
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 
 /** Match the counter, paper and keys to the actual stock supports. */
-const BAR_TOP = ArchetypeRegistry.build("createTable", { kind: "bar" }).affordance("top").frame.translation.y;
-const PIANO = ArchetypeRegistry.build("createUprightPiano", {});
-const PIANO_Z = 0.38 + PIANO.affordance("keybed").frame.translation.z;
+const BAR_TOP: number = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeTable.prepare().edit({ kind: "bar" }).read({ type: "site", id: "top" }),
+).translation.y;
+const PIANO: AutoMovieArchetypeUprightPiano.IKeyboard = ArchetypeRegistry.requireValue(
+  AutoMovieArchetypeUprightPiano.keyboard(),
+);
+const PIANO_Z: number = 0.38 + PIANO.keybed.translation.z;
 const PAPER = { type: "site", entity: "paper", site: "face" } as const;
 const READY: IAutoMovieVector3 = { x: -0.035, y: 0.025, z: 0.025 };
 const SCREEN = { type: "site", entity: "phone", site: "screen" } as const satisfies IAutoMovieMotionFrameTargetSite;
@@ -59,7 +63,7 @@ export const SCENE_FINGERS: IScene = scene(
     person("pia", "f2", -1, 0, 0, [
       act("everydaySit", { seat: seat("piano-seat"), hold: 0.5 }),
       act("play", {
-        instrument: { type: "keys", prop: "piano", travel: PIANO.dimensions.dip! },
+        instrument: { type: "keys", prop: "piano", travel: PIANO.dip },
         sides: ["right"],
         notes: [
           { pitch: 60, time: 0.3, duration: 0.25, side: "right", digit: "indexTip" },

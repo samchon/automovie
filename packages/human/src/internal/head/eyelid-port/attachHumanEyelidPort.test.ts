@@ -7,6 +7,7 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieMatrix3Tuple,
+  AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionNode,
   IAutoMovieConstructionPort,
@@ -366,6 +367,83 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
     }
   });
 
+  test("canthal breadth scales the opening independently of measured recess and shelf thickness", (): void => {
+    const base: IHumanEyeConstructionParams = syntheticParams();
+    const trunk: IAutoMovieViewPart = syntheticHeadWall(
+      AutoMovieCoreViewAxis.straight([0, 0, 0], [1, 0, 0], [0, 0, 1]),
+      80,
+    );
+    function cut(halfSpan: number, reference: number, outlineScale: number): IAutoMovieConstructionPort {
+      const placed: IHumanEyePlacement = {
+        frames: syntheticPlacement().frames,
+        point(name: string): AutoMovieVector3Tuple {
+          if (name === "endocanthion") return [74, 100, 30 - halfSpan];
+          if (name === "exocanthion") return [74, 100, 30 + halfSpan];
+          throw new Error("unexpected landmark " + name);
+        },
+      };
+      function resize([z, y]: AutoMovieVector2Tuple): AutoMovieVector2Tuple {
+        return [z * outlineScale, y * outlineScale];
+      }
+      const host: IAutoMovieConstructionNode = { name: "trunk", type: "source", source: "trunk" };
+      const node: IAutoMovieConstructionNode = cutHumanEyeOrbit(
+        placed,
+        host,
+        trunk.name,
+        new Map([[trunk.name, trunk]]),
+        {
+          ...base,
+          eyelidPort: {
+            referenceCanthalSpanMm: reference,
+            rimCentreMm: [0, 0],
+            columns: 24,
+            rows: 4,
+            railScanMm: 0.5,
+            hostArches: {
+              tipFilletMm: 0.4 * outlineScale,
+              upper: base.eyelidPort.hostArches.upper.map(resize),
+              lower: base.eyelidPort.hostArches.lower.map(resize),
+            },
+            marginShelf: {
+              upperMarginThicknessMm: 1.8,
+              lowerMarginThicknessMm: 1.6,
+              upperRecessMm: 0.75,
+              lowerRecessMm: 0.55,
+              canthalRecessMm: 0.2,
+              shelfSquareness: 0.2,
+              canthalFadeRad: 0.4,
+            },
+          },
+        },
+      );
+      assert.equal(node.type, "port");
+      assert.equal(node.host.type, "port");
+      return node.host;
+    }
+    function lift(port: IAutoMovieConstructionPort, clock: number): number {
+      let depth: number = 0;
+      for (const profile of port.profiles!)
+        depth += profile.knots[0]![1] * AutoMovieCoreConstructionSplitBand.weight(clock, profile);
+      return depth;
+    }
+    // Each physical opening has two equivalent descriptions. The directly
+    // measured curve needs no resizing. Rails and shelf depths are in metres.
+    for (const halfSpan of [9, 15]) {
+      const resized: IAutoMovieConstructionPort = cut(halfSpan, 24, 1);
+      const measured: IAutoMovieConstructionPort = cut(halfSpan, 2 * halfSpan, halfSpan / 12);
+      assert.ok(resized.rails && measured.rails);
+      assert.equal(resized.rails.length, 24);
+      assert.equal(measured.rails.length, 24);
+      for (let i: number = 0; i < 24; ++i) {
+        assert.ok(nclose(resized.rails[i]!, measured.rails[i]!, 1e-10));
+        const clock: number = (2 * Math.PI * i) / 24;
+        const expected: number = lift(measured, clock);
+        if (i === 0 || i === 12) assert.ok(expected > 0);
+        assert.ok(nclose(lift(resized, clock), expected, 1e-12));
+      }
+    }
+  });
+
   test("refuses non-positive pocket gap, rail scan step, or reference canthal span", () => {
     const placed: IHumanEyePlacement = syntheticPlacement();
     const trunk: IAutoMovieViewPart = syntheticHeadWall(
@@ -378,6 +456,20 @@ describe("attachHumanEyelidPort and cutHumanEyeOrbit", () => {
       source: "trunk",
     };
 
+    for (const railScanMm of [Number.MIN_VALUE, Infinity]) {
+      assert.ok(
+        throwsError(
+          (): IAutoMovieConstructionNode => cutHumanEyeOrbit(
+            placed,
+            host,
+            "trunk",
+            new Map([["trunk", trunk]]),
+            syntheticParams({ eyelidPort: { ...syntheticParams().eyelidPort, railScanMm } }),
+          ),
+          "railScanMm",
+        ),
+      );
+    }
     assert.ok(
       throwsError(
         () =>

@@ -39,8 +39,10 @@ export function checkMeetingBearingMaterial(
       );
       const matching: boolean = left.bone === segment && right.bone === target;
       if (gap > (matching ? site : 0)) continue;
-      const queryA: IHumanMeetingBearingShapeQuery = left.query ??= AutoMovieCorePhysics.prepareShapeContact(left.shape);
-      const queryB: IHumanMeetingBearingShapeQuery = right.query ??= AutoMovieCorePhysics.prepareShapeContact(right.shape);
+      const queryA: IHumanMeetingBearingShapeQuery = left.query ??=
+        AutoMovieCorePhysics.prepareShapeContact(left.shape);
+      const queryB: IHumanMeetingBearingShapeQuery = right.query ??=
+        AutoMovieCorePhysics.prepareShapeContact(right.shape);
       const { distance } = AutoMovieCorePhysics.readShapePairContact(
         queryA,
         queryB,

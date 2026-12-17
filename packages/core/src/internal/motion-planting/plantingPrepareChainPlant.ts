@@ -14,8 +14,8 @@ import {
   type IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { AutoMovieCoreDefaultJointAxes } from "../../kinematics/joint/AutoMovieCoreDefaultJointAxes";
+import { AutoMovieCoreBoneIndex } from "../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";

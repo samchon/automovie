@@ -34,7 +34,9 @@ export function display(
   if (!duration.success)
     return {
       ...duration,
-      errors: duration.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError => ({
+      errors: duration.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError => ({
         ...error, location: { ...error.location, filmTime: shown.time },
       })),
     };

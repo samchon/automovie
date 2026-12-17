@@ -11,7 +11,11 @@ import { refuseHumanTether as refuse } from "./refuseHumanTether";
  *
  * A line with no line out is refused here, in preparation, before any read.
  */
-export function prepareHumanTetherLength({ id, length }: IAutoMovieMotionHumanTether): IAutoMovieResult<(paid: number) => number, IAutoMovieMotionError, null> {
+export function prepareHumanTetherLength(
+  { id, length }: IAutoMovieMotionHumanTether,
+): IAutoMovieResult<(
+  paid: number,
+) => number, IAutoMovieMotionError, null> {
   if (length.metres <= 0)
     return refuse(
       "tether",

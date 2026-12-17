@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
@@ -79,7 +79,9 @@ export function bearingCompress<Instant extends string>(
   if (!contact.success)
     return withContactWarnings({
       ...contact,
-      errors: contact.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+      errors: contact.errors.map((
+        error: IAutoMovieMotionError,
+      ): IAutoMovieMotionError =>
         error.kind === "participant" || error.kind === "affordance"
           ? {
               ...error,
@@ -124,7 +126,8 @@ export function bearingCompress<Instant extends string>(
       AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link: bone },
       })(start);
-    if (!carried.success) return withContactWarnings(carried, { warnings }, pressed);
+    if (!carried.success)
+      return withContactWarnings(carried, { warnings }, pressed);
     warnings.push(...(pressed.warnings ?? []), ...(carried.warnings ?? []));
     const local: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareRelative(carried.value)(pressed.value);

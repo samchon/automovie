@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanStrikingAdvance } from "./IAutoMovieMotionHumanStrikingAdvance";
 import type { IAutoMovieMotionHumanStrikingBlade } from "./IAutoMovieMotionHumanStrikingBlade";
 import type { IAutoMovieMotionHumanStrikingHeld } from "./IAutoMovieMotionHumanStrikingHeld";
-import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
 /**
  * Blade work with the blade as the effector: the cut on the eight lines, and

@@ -1042,12 +1042,12 @@ describe("prepareHumanJawTargets", (): void => {
     const redistributeBase: (vertex: number, share: number) => number =
       prepareHumanJawRedistribution(0, 1, boneIndices, weights, 4);
     let writes: number = 0;
-    let writesAtDispatch: number = 0;
     let completed: boolean = false;
     const redistributeJaw: (vertex: number, share: number) => number = (
       vertex: number,
       share: number,
     ): number => {
+      assert.equal(completed, false);
       ++writes;
       redistributeBase(vertex, share);
       quantizeSkinWeightRowU16(weights, weights, 4 * vertex, 4);
@@ -1089,25 +1089,12 @@ describe("prepareHumanJawTargets", (): void => {
         onSubStage(entry: IHumanSkinSubStageProfile): void {
           if (entry.subStage === "jawArticulation") completed = true;
         },
-      }, (finish, advance): IHumanJawTargets => {
-        assert.equal(completed, false);
-        writesAtDispatch = writes;
-        advance((): boolean => false);
-        assert.equal(completed, false);
-        let budget: number = 1;
-        advance((): boolean => budget-- > 0);
-        assert.equal(completed, false);
-        advance((): boolean => true);
-        assert.equal(completed, true);
-        const remaining: IHumanJawTargets = finish();
-        assert.equal(remaining.articulation.filter(
-          (target): boolean => target.name === "viseme_PP",
-        ).length, 1);
-        assert.equal(completed, true);
-        return remaining;
       });
-    assert.ok(writesAtDispatch > 0);
-    assert.equal(writes, writesAtDispatch);
+    assert.ok(writes > 0);
+    assert.equal(completed, true);
+    assert.equal(result.articulation.filter(
+      (target): boolean => target.name === "viseme_PP",
+    ).length, 1);
     const openTarget: IAutoMovieMeshMorphTarget | undefined =
       result.articulation.find(
         (t: IAutoMovieMeshMorphTarget): boolean =>

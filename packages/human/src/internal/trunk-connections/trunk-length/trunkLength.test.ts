@@ -9,6 +9,8 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
+import type { IHumanTrunkAxis } from "./IHumanTrunkAxis";
+import type { IHumanTrunkLengthDeltas } from "./IHumanTrunkLengthDeltas";
 import type { IHumanTrunkLengthParams } from "./IHumanTrunkLengthParams";
 import { buildHumanNeckLengthReliefs } from "./buildHumanNeckLengthReliefs";
 import { buildHumanTrunkLengthMap } from "./buildHumanTrunkLengthMap";
@@ -18,6 +20,8 @@ import { evaluateHumanNeckMove } from "./evaluateHumanNeckMove";
 import { evaluateHumanNeckTopStation } from "./evaluateHumanNeckTopStation";
 import { evaluateHumanTrunkMove } from "./evaluateHumanTrunkMove";
 import { invertHumanTrunkLengthMap } from "./invertHumanTrunkLengthMap";
+import { measureHumanTrunkAxis } from "./measureHumanTrunkAxis";
+import { measureHumanTrunkLengthDeltas } from "./measureHumanTrunkLengthDeltas";
 import { solveHumanTrunkSegmentOffset } from "./solveHumanTrunkSegmentOffset";
 
 const SYNTHETIC_PARAMS: IHumanTrunkLengthParams = {
@@ -42,6 +46,59 @@ const SYNTHETIC_PARAMS: IHumanTrunkLengthParams = {
 };
 
 describe("trunk-length material map, C2 jets, and inversion", () => {
+  test("a tilted axis separates transverse offsets, pelvis shift and neck extension", (): void => {
+    // Orthogonal directions (3,4,0)/5 and (-4,3,0)/5. Origin (7,-9,4).
+    // Stations 110, 610, 805, 975 with transverse offsets +5, -10, +15.
+    const axis: IHumanTrunkAxis = measureHumanTrunkAxis(
+      [7, -9, 4],
+      [592, 771, 4],
+      [69, 82, 20],
+      [381, 473, -3],
+      [478, 644, 0],
+    );
+    const changes: IHumanTrunkLengthDeltas = measureHumanTrunkLengthDeltas(
+      axis,
+      SYNTHETIC_PARAMS,
+    );
+    assert.ok(nclose(changes.shift, 10, 1e-12));
+    assert.ok(nclose(changes.trunk, 0, 1e-12));
+    assert.ok(nclose(changes.neck, 15, 1e-12));
+    assert.ok(nclose(changes.head, 0, 1e-12));
+    const map: AutoMovieHumanPathRuns.IMap = buildHumanTrunkLengthMap(
+      changes,
+      SYNTHETIC_PARAMS,
+    );
+    assert.ok(nclose(map(600), 610, 1e-12));
+    assert.ok(nclose(map(950), 975, 1e-12));
+    const unchanged: IHumanTrunkLengthDeltas =
+      measureHumanTrunkLengthDeltas(axis, axis);
+    assert.equal(buildHumanTrunkLengthMap(unchanged, SYNTHETIC_PARAMS), humanPathRunsIdentity);
+    assert.throws((): void => {
+      measureHumanTrunkAxis(
+        [0, 0, 0], [0, 100, 0], [0, 10, 0], [0, 60, 0], [30, 60, 0],
+      );
+    }, /order/);
+  });
+
+  test("a prepared edit retains its anchor slopes, neck plateau and crown displacement", (): void => {
+    const anchor = { name: "middle", share: 0.5, slope: 0.7 };
+    const neckTop = { ...SYNTHETIC_PARAMS.neckTop };
+    const edit = { shift: 0, trunk: 50, neck: 10, head: 20 };
+    const map: AutoMovieHumanPathRuns.IMap = buildHumanTrunkLengthMap(edit, {
+      ...SYNTHETIC_PARAMS,
+      anchors: [anchor],
+      neckTop,
+    });
+    anchor.slope = 0.1;
+    neckTop.side = 820;
+    edit.head = 0;
+    // 225 mm is halfway up the first linear run from 100 to 350.
+    assert.ok(nclose(map(225), 242.5, 1e-12));
+    assert.ok(nclose(map.jet(225)[1], 1.14, 1e-12));
+    assert.ok(nclose(map(750), 810, 1e-12));
+    assert.ok(nclose(map(950), 1030, 1e-12));
+  });
+
   test("returns shared identity at zero deltas and preserves rigid pelvis & rigid face plateaus", () => {
     const id: AutoMovieHumanPathRuns.IMap = buildHumanTrunkLengthMap(
       { shift: 0, trunk: 0, neck: 0, head: 0 },
@@ -103,6 +160,21 @@ describe("trunk-length material map, C2 jets, and inversion", () => {
   });
 
   test("refuses invalid geometric ordering in trunk, neck, or head move parameters", () => {
+    // The 100 mm vault cannot lose 100 mm and remain invertible.
+    for (const head of [-100, -110])
+      assert.throws((): void => {
+        buildHumanTrunkLengthMap({ shift: 0, trunk: 0, neck: 0, head }, SYNTHETIC_PARAMS);
+      }, /non-rising/);
+    const shifted: AutoMovieHumanPathRuns.IMap = buildHumanTrunkLengthMap(
+      { shift: 4096, trunk: 0, neck: 0, head: 0 },
+      SYNTHETIC_PARAMS,
+    );
+    assert.ok(nclose(invertHumanTrunkLengthMap(shifted, 0, 1), -4096, 1e-9));
+    for (const value of [NaN, Infinity, -Infinity]) {
+      assert.throws(() => invertHumanTrunkLengthMap(shifted, value, 1));
+      assert.throws(() => invertHumanTrunkLengthMap(shifted, 0, value));
+      assert.throws(() => invertHumanTrunkLengthMap(shifted, 0, 1, value));
+    }
     assert.ok(
       throwsError(
         () =>

@@ -96,9 +96,12 @@ export function coupleObjects(
   const context: ICoupleContext = {
     nodes: props.scene.nodes,
     motions: props.motions,
-    preparePose: (motion: IAutoMovieMotion): ReturnType<typeof prepareSamplePose> => {
+    preparePose: (
+      motion: IAutoMovieMotion,
+    ): ReturnType<typeof prepareSamplePose> => {
       let read: ReturnType<typeof prepareSamplePose> | undefined = poses.get(motion);
-      if (read === undefined) poses.set(motion, (read = prepareSamplePose(motion)));
+      if (read === undefined)
+        poses.set(motion, (read = prepareSamplePose(motion)));
       return read;
     },
     skeleton: props.skeleton,

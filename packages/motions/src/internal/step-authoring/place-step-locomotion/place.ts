@@ -56,7 +56,10 @@ export function place(
       stages.some(({ plan }) => plan.hands?.includes(side)),
     ),
     events: placeStepLocomotionPlaceEvents(stages, last, arrives),
-    contacts: stages.flatMap((stage: IPlaceStepLocomotionStepLocomotionStage, index: number): IAutoMovieMotionHumanContactWindow[] => {
+    contacts: stages.flatMap((
+      stage: IPlaceStepLocomotionStepLocomotionStage,
+      index: number,
+    ): IAutoMovieMotionHumanContactWindow[] => {
       const { start, plan }: IPlaceStepLocomotionStepLocomotionStage = stage;
       const boundary: number = stages[index + 1]?.start ?? finish;
       function share(ratio: number): number {

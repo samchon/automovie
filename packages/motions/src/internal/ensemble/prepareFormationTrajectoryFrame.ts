@@ -69,7 +69,9 @@ export function prepareFormationTrajectoryFrame(
     (index: number): number => s[index]!.time,
     "next",
   );
-  const read: (t: number) => IFormationTrajectoryFramePlace = (t: number): IFormationTrajectoryFramePlace => {
+  const read: (t: number) => IFormationTrajectoryFramePlace = (
+    t: number,
+  ): IFormationTrajectoryFramePlace => {
     // The last span start at or before the time, at most the second to last
     // sample, found by bisection: a steered crowd's trajectory holds a sample
     // every film frame, and every member reads it at every frame.

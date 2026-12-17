@@ -20,7 +20,9 @@ import { humanHeadSourceAxisOf } from "../head-source-axis/humanHeadSourceAxisOf
  * Draw both external globes and fissures in their shared pupil frames,
  * calibration mm.
  */
-export function humanHeadEyePartsOf(plan: IAutoMovieHumanHeadLayout): IAutoMovieViewPart[] {
+export function humanHeadEyePartsOf(
+  plan: IAutoMovieHumanHeadLayout,
+): IAutoMovieViewPart[] {
   const k: number = plan.scale;
   const face: IAutoMovieHumanHeadPrior.IFace =
     HUMAN_HEAD_PRIOR_PRIOR.face;

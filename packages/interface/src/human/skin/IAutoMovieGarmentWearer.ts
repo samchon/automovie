@@ -1,0 +1,43 @@
+import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
+import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMeshPhysicalVertices } from "../../model/IAutoMovieMeshPhysicalVertices";
+import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
+
+/** Neutral wearer surface and landmarks from the same generation, in model metres, +Y up. */
+export interface IAutoMovieGarmentWearer {
+  /** Finite XYZ triples in skin source order. */
+  readonly positions: ArrayLike<number>;
+
+  /** Outward triangles, three skin vertex indices per face. */
+  readonly indices: ArrayLike<number>;
+
+  /**
+   * Optional seam correspondence in the same vertex order. Matching
+   * physical sources share garment anchors across render splits. Without
+   * a declared source, keep each skin row distinct even at contact.
+   */
+  readonly physicalVertices?: IAutoMovieMeshPhysicalVertices;
+
+  /**
+   * Joint centres in the surface frame. Underwear uses both upper legs,
+   * lower legs and upper arms to locate the hips, knees and shoulders.
+   * Level sections and skirts use the horizontal direction from the
+   * right hip to the left. A jointless support declares +X left and +Z front.
+   */
+  readonly joints: Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>>;
+
+  /**
+   * Proper rotations from the native neutral skin (+X front, +Y up,
+   * +Z right) to each current segment. When supplied, transverse sizing
+   * follows the segment even in a seated, tilted or recumbent pose.
+   * Without a segment frame, sizing uses the horizontal landmark span.
+   */
+  readonly orientation?: Readonly<Record<"pelvis" | "thorax", IAutoMovieQuaternion>>;
+
+  /**
+   * Restrict the pattern to a subset of the skin. A physical seam point
+   * belongs to the subset if any copy does. A cut edge can interpolate
+   * towards an excluded row without including that endpoint.
+   */
+  readonly accepts?: (vertex: number) => boolean;
+}

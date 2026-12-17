@@ -16,7 +16,9 @@ export function prepareFilmCameraTargets<Source>(
   const inspection: IAutoMovieRenderFilmProduction<Source>["inspectionCamera"] =
     production.inspectionCamera?.bind(production);
   if (inspection !== undefined)
-    return (sample: IAutoMovieRenderDrawScene.IPlacedSample): readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] =>
+    return (
+      sample: IAutoMovieRenderDrawScene.IPlacedSample,
+    ): readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] =>
       inspection(sample).targets;
 
   const source: unknown = production.humanPerformance?.();
@@ -44,19 +46,26 @@ export function prepareFilmCameraTargets<Source>(
     return path.slice(path.lastIndexOf("/") + 1);
   }
 
-  return ({ scene }: IAutoMovieRenderDrawScene.IPlacedSample): readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] => {
+  return (
+    { scene }: IAutoMovieRenderDrawScene.IPlacedSample,
+  ): readonly AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] => {
     const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [];
     const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
     const found: Set<string> = new Set();
     const cast: Set<Object3D> = new Set();
     scene.traverse((object: Object3D): void => {
       if (authored.size !== 0) {
-        if (!(object.name === "" ? needsUnnamed : terminalNames.has(terminalName(object.name)))) return;
+        if (
+          !(object.name === "" ? needsUnnamed : terminalNames.has(terminalName(object.name)))
+        )
+          return;
         const path: string = readRenderInspectionEntityPath({ root: scene, object, frontiers });
         if (!authored.has(path)) return;
         found.add(path);
         if (isDisplayed(scene, object)) targets.push({ path, target: object });
-      } else if (HUMANOID_JOINT_SOURCES.has(object) && isDisplayed(scene, object)) {
+      } else if (
+        HUMANOID_JOINT_SOURCES.has(object) && isDisplayed(scene, object)
+      ) {
         // An actor wrapper carries the figure and its separate worn parts.
         const parent: Object3D | null = object.parent;
         cast.add(parent?.name.startsWith("actor.") === true ? parent : object);
@@ -70,7 +79,8 @@ export function prepareFilmCameraTargets<Source>(
         targets.push({ path: readRenderInspectionEntityPath({ root: scene, object: target, frontiers }), target });
     } else {
       for (const { id } of production.performance?.bodies ?? []) {
-        const target: Object3D | undefined = scene.getObjectByName(id) ?? scene.getObjectByName(`actor.${id}`);
+        const target: Object3D | undefined = scene.getObjectByName(id) ??
+          scene.getObjectByName(`actor.${id}`);
         if (target === undefined || isDisplayed(scene, target))
           targets.push({
             path: target === undefined ? id : readRenderInspectionEntityPath({ root: scene, object: target, frontiers }),

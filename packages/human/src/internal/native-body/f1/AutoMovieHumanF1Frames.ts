@@ -1,6 +1,4 @@
 import type {
-  IAutoMovieHumanF1Frames,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
@@ -11,6 +9,9 @@ import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "../../kinematics/f1-frames/HUMAN_F
 import { humanF1FramesJoints } from "../../kinematics/f1-frames/humanF1FramesJoints";
 import { humanF1FramesSegments } from "../../kinematics/f1-frames/humanF1FramesSegments";
 import { humanF1FramesWorld } from "../../kinematics/f1-frames/humanF1FramesWorld";
+import type { IAutoMovieHumanF1Frames } from "../f1-contracts/IAutoMovieHumanF1Frames";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type { IHumanSegmentFrameParams } from "../segment-frames/IHumanSegmentFrameParams";
 
 /**
  * f1's segment-frame tree in its reference pose: every segment's parent, its frame built from f1's own joint centres and landmarks
@@ -18,9 +19,8 @@ import { humanF1FramesWorld } from "../../kinematics/f1-frames/humanF1FramesWorl
  * returns it.
  *
  * The chain is stored (`AutoMovieHumanF1Placing.CHAIN`, written from these rules by the reference conic family's rebase tool) and is
- * the one definition every part is placed by: `joints` and `world` read it. The rules here are its written
- * definition: `segments` applies them to the landmarks, which at the reference pose are themselves read through the stored chain, and a
- * unit test holds that the rules return that chain within rounding, so a rule and the stored chain cannot part unnoticed.
+ * the definition read by `joints` and `world`. The separate `segments` operation constructs frames
+ * from supplied joints, landmarks and tissue measurements.
  *
  * The tree: pelvis (root) > thorax > head > ear, nose, eye and mouth; thorax > breast; thorax > humerus > forearm > hand > each finger's proximal,
  * middle and distal phalanges, and hand > the thumb's metacarpal, proximal and distal phalanges; pelvis > femur > tibia > foot > each
@@ -81,14 +81,14 @@ export namespace AutoMovieHumanF1Frames {
   /**
    * Every segment parent-first, in the reference pose, by its rule.
    *
-   * @param J The joint table the rules read; absent, f1's own at the reference pose.
-   * @param L The landmark table the rules read; absent, f1's own at the reference pose.
+   * Supply the joint centres, landmarks and tissue measurements together.
    */
   export function segments(
-    J: IAutoMovieHumanF1Frames.IJointLandmarks | undefined = undefined,
-    L?: IAutoMovieHumanF1Frames.ILandmarks,
+    J: IAutoMovieHumanF1Frames.IJointLandmarks,
+    L: IAutoMovieHumanF1Frames.ILandmarks,
+    params: IHumanSegmentFrameParams,
   ): IAutoMovieHumanF1Frames.ISegment[] {
-    return humanF1FramesSegments(J, L);
+    return humanF1FramesSegments(J, L, params);
   }
 
   /** The chain of reference rotations, parent-first: the stored chain, which the rules of `segments` return within rounding. */

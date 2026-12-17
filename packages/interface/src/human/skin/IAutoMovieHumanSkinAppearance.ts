@@ -8,7 +8,8 @@ export interface IAutoMovieHumanSkinAppearance {
    * Surface oil, from dry (0) to oily (1), dimensionless, after the oiliness
    * parameter of Donner and Jensen (2006, Eurographics Symposium on Rendering).
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   oiliness: number;
 
@@ -16,14 +17,16 @@ export interface IAutoMovieHumanSkinAppearance {
    * Requested depth of fine surface wrinkles, from the faint lines of young
    * skin (0) to the deep furrows of old, sun-exposed skin (1), dimensionless.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   wrinkles: number;
 
   /**
    * Stable unsigned 32-bit seed for surface marks; omitted, zero. Independent
-   * of identity, ancestry and mesh sampling. Schema constraints: Type:
-   * "uint32"; retained by Human's schema refinement.
+   * of identity, ancestry and mesh sampling.
+   *
+   * @type uint32
    */
   seed?: number;
 
@@ -34,8 +37,9 @@ export interface IAutoMovieHumanSkinAppearance {
   moles?: IAutoMovieHumanMoles;
 
   /**
-   * Inflamed spot appearance and shallow papule relief; omitted or zero
-   * density/severity requests none. This is an appearance control, not a
+   * Inflamed spots, drawn as colour; omitted or zero density/severity requests
+   * none. Shallow papule relief is wanted but not supported, since no measured
+   * papule height was found to draw. This is an appearance control, not a
    * diagnosis or scar model.
    */
   acne?: IAutoMovieHumanAcne;

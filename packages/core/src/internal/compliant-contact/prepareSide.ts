@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCorePhysics,
-} from "../../physics/dynamics/AutoMovieCorePhysics";
-import type {
   AutoMovieCorePhysicsContactTypes,
 } from "../../physics/contact/AutoMovieCorePhysicsContactTypes";
+import type {
+  AutoMovieCorePhysics,
+} from "../../physics/dynamics/AutoMovieCorePhysics";
 import {
   readPhysicalShapeContactManifold,
 } from "../physical-shape-manifold/readPhysicalShapeContactManifold";

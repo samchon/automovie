@@ -103,7 +103,8 @@ export function prepareFitted(
       assess !== undefined,
       true,
     );
-    if (!image.success) return withContactWarnings({ ...image, errors: image.errors.map(reflect) }, direct);
+    if (!image.success)
+      return withContactWarnings({ ...image, errors: image.errors.map(reflect) }, direct);
     const coupled: ISolved = image.value;
     // An image whose arms stand where this pose's meet is no mirror image of
     // it to the bit; the pose is solved as it is. Of the two coupled problems,
@@ -114,7 +115,8 @@ export function prepareFitted(
     )
       return withContactWarnings(own.finish(assess), direct, image);
     const result: ReturnType<typeof coupled.finish> = coupled.finish(assess);
-    if (!result.success) return withContactWarnings({ ...result, errors: result.errors.map(reflect) }, direct, image);
+    if (!result.success)
+      return withContactWarnings({ ...result, errors: result.errors.map(reflect) }, direct, image);
     const out: IHumanLimbPairFitted = result.value;
     return withContactWarnings(
       {

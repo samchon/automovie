@@ -11,7 +11,11 @@ import { witnessAt } from "./witnessAt";
  * Bisect a pair's span at placed instants until a witness, clearance or a
  * limit.
  */
-export function bisectCollisionMotion(pair: IBisectPair, from: number, to: number): IOutcome {
+export function bisectCollisionMotion(
+  pair: IBisectPair,
+  from: number,
+  to: number,
+): IOutcome {
   const spans: IBisectSpan[] = [{ from, to, depth: 0 }];
   while (spans.length !== 0) {
     const span = spans.shift()!;

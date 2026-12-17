@@ -63,8 +63,18 @@ export function humanMouthArch(
     if (r === lo || r === hi) return sized(r);
 
     // A deeper arch for the same length is narrower at the molars.
-    const step: IHumanMouthArchStep = humanMouthArchWalk(sized(r), [cusp], 0, shape)[0]!;
-    if ((step.lateral + buccal * step.out[0]) * 2 > HUMAN_MOUTH_PRIOR_INTERMOLAR) lo = r;
+    const step: IHumanMouthArchStep = humanMouthArchWalk(
+      sized(r),
+      [cusp],
+      0,
+      shape,
+    )[0]!;
+    if (
+      (step.lateral +
+      buccal * step.out[0]) * 2 >
+      HUMAN_MOUTH_PRIOR_INTERMOLAR
+    )
+      lo = r;
     else hi = r;
   }
   return sized((lo + hi) / 2);

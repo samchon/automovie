@@ -4,9 +4,12 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
+import { sdkArchiveErrors } from "../config/src/sdk/sdkArchiveErrors.ts";
+
 interface IPackageManifest {
   name: string;
   private?: boolean;
+  files?: string[];
 }
 
 /*
@@ -69,7 +72,7 @@ function checkStandaloneLauncher(
        import { createRequire } from "node:module";
        import { AutoMovieCliCommand, AutoMovieCliScaffold } from "automovie";
        const load = createRequire(import.meta.resolve("automovie"));
-       for (const name of ["@automovie/host", "@automovie/core", "@automovie/interface"])
+       for (const name of ["@automovie/host", "@automovie/core", "@automovie/interface", "@automovie/exchange"])
          assert.throws(() => load.resolve(name), { code: "MODULE_NOT_FOUND" });
        assert.equal(AutoMovieCliScaffold.deriveProjectName("film"), "film");
        assert.deepEqual(AutoMovieCliCommand.readArguments(["--help"]), { command: "help" });
@@ -128,6 +131,30 @@ function pack(packages: string, destination: string): Map<string, string> {
     const filename: string = `${manifest.name.replace(/^@/u, "").replace("/", "-")}.tgz`;
     const archive: string = path.join(destination, filename);
     pnpm(directory, ["pack", "--silent", "--out", archive]);
+    if (manifest.name === "@automovie/human" || manifest.name === "@automovie/interface") {
+      const listing = spawnSync("tar", ["-tzf", archive], {
+        encoding: "utf8",
+        maxBuffer: 16 * 1024 * 1024,
+      });
+      if (listing.error) throw listing.error;
+      assert.equal(listing.status, 0, listing.stderr);
+      const entries = listing.stdout.trimEnd().split(/\r?\n/u)
+        .map((file) => file.replace(/^package\//u, ""));
+      assert.ok(manifest.files);
+      const disk = ["src", "lib"].flatMap((root) =>
+        fs.readdirSync(path.join(directory, root), { recursive: true, withFileTypes: true })
+          .filter((entry) => entry.isFile())
+          .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)).split(path.sep).join("/")),
+      );
+      assert.deepEqual(sdkArchiveErrors(manifest.files, disk, entries), []);
+      // Remove a transitive module from an in-memory copy of this exact
+      // archive listing. Never alter the tarball installed by the smoke test.
+      const child = manifest.name === "@automovie/human" ? "generation/anatomy" : "human/parameters";
+      for (const file of [`src/${child}/index.ts`, `lib/${child}/index.d.ts`, `lib/${child}/index.js`]) {
+        const missing = entries.filter((entry) => entry !== file);
+        assert.deepEqual(sdkArchiveErrors(manifest.files, disk, missing), [`Missing packed file ${file}`]);
+      }
+    }
     archives.set(manifest.name, `file:${archive.split(path.sep).join("/")}`);
   }
   return archives;

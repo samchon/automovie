@@ -59,7 +59,8 @@ export function measureStart(
   }));
   const leg: number = m.thigh + m.shank;
   const trail = lead === "left" ? "right" : "left";
-  const heelRoom: number = BEYOND * m.footLength - prepareHumanFootOffset(body, lead, "heel")().z;
+  const heelRoom: number = BEYOND * m.footLength -
+    prepareHumanFootOffset(body, lead, "heel")().z;
   const farthestLanding: number = framed.local(feet[trail]).z + STRIDE * 2 *
     Math.sqrt(Math.max(0, leg * leg - (LOW * m.hipHeight - m.ankleHeight) ** 2));
   const maximum: number = Math.min(

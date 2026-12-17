@@ -86,7 +86,10 @@ export function prepareHumanArmSeedHold(
   );
   const errors: IAutoMovieMotionError[] = [];
   for (const [a, envelope] of envelopes.entries()) {
-    if (envelope !== undefined && envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+    if (
+      envelope !== undefined &&
+      envelope.beyond > HUMAN_ARM_TRAJECTORY_TOLERANCE
+    )
         errors.push(toHumanMotionError({
           kind: "reach",
           axis: "region",
@@ -182,7 +185,9 @@ export function prepareHumanArmSeedHold(
     // Follow the preceding swivel branch and check its approach sweep.
     // After a free interval use the caller's reference for the same search
     // before choosing the midpoint of a disconnected component.
-    function nearest(reference: readonly (readonly number[])[]): number[][] | undefined {
+    function nearest(
+      reference: readonly (readonly number[])[],
+    ): number[][] | undefined {
       const circles: readonly (ContactCircle | undefined)[] = getContinuing();
       const continued: (number[] | undefined)[] = reference.map(
         (arm: readonly number[], a: number): number[] | undefined => {
@@ -203,7 +208,9 @@ export function prepareHumanArmSeedHold(
     // Only a failed swivel needs differential prediction (Wampler 1986).
     // Predict before trying a carried seed to avoid steps on a moving disc.
     const predicted: number[][] | undefined =
-      given === undefined ? undefined : (following ??= prepareFollow(point))(false)(given);
+      given === undefined
+        ? undefined
+        : (following ??= prepareFollow(point))(false)(given);
     const anchored: IHumanArmTrajectoryModelContext =
       predicted === undefined ? point : { ...point, anchor: predicted };
     const read: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
@@ -242,7 +249,8 @@ export function prepareHumanArmSeedHold(
     let closest: IInstantAt | undefined;
     for (const q of starts) {
       const tried: IAttempt = attempt(q);
-      if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
+      if (tried.admitted !== undefined)
+        return { success: true, value: tried.admitted };
       closest = nearer(closest, tried.at!);
     }
     // A local solve can be on the wrong side of an obstacle even where it has
@@ -267,7 +275,8 @@ export function prepareHumanArmSeedHold(
       prepareOptimise(anchored);
     for (const q of starts) {
       const exact: IInstantAt = hard(soft(frame(q)).x);
-      if (meets(exact.evaluation)) return { success: true, value: middles(exact) };
+      if (meets(exact.evaluation))
+        return { success: true, value: middles(exact) };
       closest = nearer(closest, exact);
     }
     // Give clearance an independent choice of the contact's exact coordinates
@@ -275,7 +284,8 @@ export function prepareHumanArmSeedHold(
     // not rule out the rest of the disc.
     if (chosen.some((site) => (site?.disc ?? 0) > 0)) {
       const exact: IInstantAt = prepareHard(anchored, "region")(closest!.x);
-      if (meets(exact.evaluation)) return { success: true, value: middles(exact) };
+      if (meets(exact.evaluation))
+        return { success: true, value: middles(exact) };
       closest = nearer(closest, exact);
     }
     // Test contacts at the ends of the disc's tangent diameters when the
@@ -330,7 +340,8 @@ export function prepareHumanArmSeedHold(
       (restart ??= prepareHumanArmSeedRestarts(point));
     for (let i: number = 0; i < HUMAN_ARM_SEED_RESTARTS_RESTARTS; ++i) {
       const tried: IAttempt = attempt(sampleRestart(i));
-      if (tried.admitted !== undefined) return { success: true, value: tried.admitted };
+      if (tried.admitted !== undefined)
+        return { success: true, value: tried.admitted };
       closest = nearer(closest, tried.at!);
     }
     return refuseHumanMotion({

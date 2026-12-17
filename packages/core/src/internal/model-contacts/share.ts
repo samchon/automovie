@@ -15,7 +15,10 @@ import { boxGap2 } from "./boxGap2";
  * be inside, which is the answer the query would give; the bound decides a
  * whole pair at once when it holds for the two boxes.
  */
-export function share(part: IPlacedContactPart, other: IPlacedContactPart): number {
+export function share(
+  part: IPlacedContactPart,
+  other: IPlacedContactPart,
+): number {
   if (part.area === 0) return 0;
 
   // A winding number of 0.5 needs D^2 < A / (2 pi): beyond, no point is inside.

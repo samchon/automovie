@@ -5,7 +5,10 @@ import { readInspectionNumber } from "./readInspectionNumber";
  * The floor rectangle `x0,z0,x1,z1` and its `@key=value` options, or null when
  * the text is not that form or names an option outside `keys`.
  */
-export function parseInspectionRequestFloor(text: string, keys: readonly string[]): IFloorText | null {
+export function parseInspectionRequestFloor(
+  text: string,
+  keys: readonly string[],
+): IFloorText | null {
   const [head, ...rest]: string[] = text.split("@");
   const corners: (number | null)[] = head!
     .split(",")

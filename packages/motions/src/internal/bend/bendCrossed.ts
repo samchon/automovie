@@ -32,6 +32,7 @@ import type { IArm } from "./IArm";
 import type { IForearms } from "./IForearms";
 import type { IPlace } from "./IPlace";
 import type { IPlacedArms } from "./IPlacedArms";
+import { armBearingRadius } from "./armBearingRadius";
 import { crossedArm } from "./crossedArm";
 import { halve } from "./halve";
 import { pole } from "./pole";
@@ -55,7 +56,6 @@ export function bendCrossed(
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
     prepareResolveHumanPosture(body)(posture).pose,
   );
-  const radius: number = body.measure.forearmRadius;
   const trunk: IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanColliderPlacement(body)(bones).filter(
     (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
@@ -81,14 +81,20 @@ export function bendCrossed(
   }
   const leftPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     left,
-    right,
+    {
+      ...right,
+      radius: armBearingRadius(body, "right", ALONG * right.upper - shift),
+    },
     right.shoulder,
     -shift,
     pad("left", left),
   );
   const rightPlace: (elbow: IAutoMovieVector3) => IPlace = preparePlace(
     right,
-    left,
+    {
+      ...left,
+      radius: armBearingRadius(body, "left", ALONG * left.upper + shift),
+    },
     left.shoulder,
     shift,
     pad("right", right),
@@ -146,11 +152,13 @@ export function bendCrossed(
   const overlaps: ReturnType<
     typeof AutoMovieCoreMath.prepareSegmentSegmentDistanceBelow
   > = AutoMovieCoreMath.prepareSegmentSegmentDistanceBelow(
-    2 * radius - AutoMovieCoreFilmTolerance.SELF,
+    left.forearm + right.forearm - AutoMovieCoreFilmTolerance.SELF,
   );
   // The left arm at a forward hang and the right arm hung forward by the
-  // least more that leaves the forearms' axes a diameter apart less the
-  // skin, the right forearm in front, or as far forward as an arm may hang.
+  // least more that leaves the forearms' axes their colliders' two reaches
+  // apart less the skin's give, the right forearm in front, or as far
+  // forward as an arm may hang. The reaches hold at any twist, so the elbows
+  // set here are the ones the arms bend toward.
   function stacked(forward: number): IPlacedArms {
     const most: number = AHEAD * right.upper;
     function at(extra: number): IPlacedArms {
@@ -179,13 +187,16 @@ export function bendCrossed(
         AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape)(segment.pose),
       );
   // How far the nearer forearm's axis passes outside the trunk's colliders
-  // by more than the forearm's radius.
+  // by more than its own colliders' reach.
   function clearance(at: IPlacedArms): number {
     const axes: IForearms = forearms(at);
     let least: number = Infinity;
-    for (const axis of [axes.left, axes.right])
+    for (const [axis, reach] of [
+      [axes.left, left.forearm],
+      [axes.right, right.forearm],
+    ] as const)
       for (const distance of distances)
-        least = Math.min(least, distance(axis[0], axis[1]) - radius);
+        least = Math.min(least, distance(axis[0], axis[1]) - reach);
     return least;
   }
   const forward: number = halve(

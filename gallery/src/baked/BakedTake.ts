@@ -3,7 +3,7 @@ import type { ITake } from "../takes/structures/ITake";
 
 /**
  * The byte form of a take the build computed ahead of the visitor, so a page
- * draws it at once instead of planning it in a worker for seconds.
+ * draws it without planning the composition.
  *
  * The bytes begin with `AMT1` for 16-bit values or `AMT2` for 32-bit values,
  * followed by the length of a UTF-8 JSON header as a little-endian 32-bit

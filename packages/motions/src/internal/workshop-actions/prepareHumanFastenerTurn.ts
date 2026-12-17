@@ -3,9 +3,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import type { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
+import { FASTENER_TURN } from "./FASTENER_TURN";
 import { prepareWheelStrokePhases } from "./prepareWheelStrokePhases";
 
 /** Apply a held-tool joint drive from the entered supports. */
@@ -17,23 +16,22 @@ export function prepareHumanFastenerTurn(
     prepareWheelStrokePhases(context, context.params);
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanGrip.driveTool(context, {
-        phases,
-        target: fastener,
-        tool: { prop: wrench.entity, site: wrench.site },
-        side,
-        angle,
-        clearance,
-        time: "engaged",
-        holdEnd: "turned",
-        end: "returned",
-      }),
+  return FASTENER_TURN(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "gripDriveTool",
+        props: {
+          target: fastener,
+          tool: { prop: wrench.entity, site: wrench.site },
+          side,
+          angle,
+          clearance,
+          time: "engaged",
+          holdEnd: "turned",
+          end: "returned",
+        },
+      },
     ],
-    decisive: "turned",
-    family: "turnFastener",
   });
 }

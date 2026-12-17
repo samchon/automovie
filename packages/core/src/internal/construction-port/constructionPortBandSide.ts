@@ -57,7 +57,10 @@ export function constructionPortBandSide(
       ]);
     }
     /** Read the surface's second derivative along chart vectors `a`, `b`. */
-    function H(a: ConstructionPortBandV2, b: ConstructionPortBandV2): AutoMovieVector3Tuple {
+    function H(
+      a: ConstructionPortBandV2,
+      b: ConstructionPortBandV2,
+    ): AutoMovieVector3Tuple {
       return AutoMovieCoreSolidVector.combine([
         [a[0] * b[0], j.uu],
         [a[0] * b[1] + a[1] * b[0], j.uv],

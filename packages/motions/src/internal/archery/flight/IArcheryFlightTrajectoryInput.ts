@@ -16,7 +16,11 @@ export interface IArcheryFlightTrajectoryInput {
   /** Release instant on the film clock, seconds. */
   readonly start: number;
 
-  /** Positive maximum flight duration after release, seconds. */
+  /**
+   * Positive maximum flight duration after release, seconds.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly duration: number;
 
   /**

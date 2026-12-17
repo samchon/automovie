@@ -71,7 +71,9 @@ export function assessRenderBudget(
         value: {
           shot: props.shot,
           status: "not-run",
-          reason: derived.errors.map((error: IAutoMovieSemanticMaskError): string =>
+          reason: derived.errors.map((
+            error: IAutoMovieSemanticMaskError,
+          ): string =>
             error.reason,
           ).join("\n"),
           report: null,

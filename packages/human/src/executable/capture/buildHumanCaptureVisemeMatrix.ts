@@ -45,7 +45,9 @@ export function buildHumanCaptureVisemeMatrix(
   const { person, prepared, instance, root, scene, camera, mouth }: IHumanVisemeScene = input;
   const views: IHumanCaptureBodyView[] = [
     ...HUMAN_CAPTURE_BODY_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "front" || view.name === "front-right"),
-    ...HUMAN_CAPTURE_EXPRESSION_VIEWS.filter((view: IHumanCaptureBodyView): boolean => view.name === "right" || view.name === "below"),
+    ...HUMAN_CAPTURE_EXPRESSION_VIEWS.filter((
+      view: IHumanCaptureBodyView,
+    ): boolean => view.name === "right" || view.name === "below"),
   ];
   const phrase: ReturnType<typeof prepareHumanCapturePhrase> = prepareHumanCapturePhrase(
     person,
@@ -130,7 +132,9 @@ export function buildHumanCaptureVisemeMatrix(
       }),
     ),
     marks: (): readonly IAutoMovieMark[] => [],
-    inspectPlaced: (sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics => {
+    inspectPlaced: (
+      sample: IAutoMovieRenderDrawScene.IPlacedSample,
+    ): IAutoMovieInspectionDiagnostics => {
       const viseme: AutoMovieViseme | undefined = frames[shown]!.inspect;
       let findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
       if (viseme !== undefined) {
@@ -142,7 +146,9 @@ export function buildHumanCaptureVisemeMatrix(
         time: sample.time,
         findings,
         coverage: findings.map(
-          ({ check, key }: IAutoMovieInspectionDiagnostics.IFinding): IAutoMovieInspectionDiagnostics.ICoverage => ({
+          (
+            { check, key }: IAutoMovieInspectionDiagnostics.IFinding,
+          ): IAutoMovieInspectionDiagnostics.ICoverage => ({
             check,
             key,
             required: true,

@@ -108,7 +108,8 @@ export function fillHumanMouthLining(input: {
     }
   const vertices: number[] = [];
   const rows: number[] = [];
-  if (field === null) return crease.size ? { field, vertices, rows, crease } : null;
+  if (field === null)
+    return crease.size ? { field, vertices, rows, crease } : null;
   const { unknown, nodes, boundary, solve }: IHumanHarmonicField = field;
   const n: number = nodes.length;
 
@@ -164,7 +165,8 @@ export function fillHumanMouthLining(input: {
       (a: [number, number], b: [number, number]): number => b[1] - a[1] || a[0] - b[0],
     );
     let sum: number = 0;
-    for (let k: number = 0; k < stride && k < top.length; ++k) sum += top[k]![1];
+    for (let k: number = 0; k < stride && k < top.length; ++k)
+      sum += top[k]![1];
     if (!(sum > 0)) continue;
     solved[i] = 1;
     for (let k: number = 0; k < stride; ++k) {

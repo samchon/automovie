@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePose,
@@ -32,6 +33,7 @@ import { HUMAN_DIGIT_NAMES } from "../../hand-kinematics/HUMAN_DIGIT_NAMES";
 import { readHumanDigitBones } from "../../hand-kinematics/readHumanDigitBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { compileHumanJointStops } from "../../motion-compiler/composition/compileHumanJointStops";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
@@ -137,7 +139,8 @@ export function prepareHumanHandSequence<Instant extends string>(
       )
         ? beneath(key.time)
         : undefined;
-    if (observed?.success === false) return withContactWarnings(observed, { warnings });
+    if (observed?.success === false)
+      return withContactWarnings(observed, { warnings });
     warnings.push(...(observed?.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture | undefined = observed?.value;
     for (const { digit, authored, axis } of key.digits) {
@@ -229,11 +232,13 @@ export function prepareHumanHandSequence<Instant extends string>(
       angles,
       context.offset + key.time,
     );
-    if (!continuity.success) return withContactWarnings(continuity, { warnings });
+    if (!continuity.success)
+      return withContactWarnings(continuity, { warnings });
     warnings.push(...(continuity.warnings ?? []));
     if (key.time === start) staged.pop();
     staged.push({ time: key.time, stop: key.stop, angles });
-    holding = bound.filter((contact: IBoundContact): boolean => contact.authored.hold !== false);
+    holding =
+      bound.filter((contact: IBoundContact): boolean => contact.authored.hold !== false);
     for (const contact of holding) {
       const end: number = keys[index + 1]?.time ?? back ?? phases.end;
       if (end <= key.time) continue;
@@ -259,20 +264,30 @@ export function prepareHumanHandSequence<Instant extends string>(
       entered,
       context.offset + back,
     );
-    if (!continuity.success) return withContactWarnings(continuity, { warnings });
+    if (!continuity.success)
+      return withContactWarnings(continuity, { warnings });
     warnings.push(...(continuity.warnings ?? []));
     staged.push({ time: back, stop: true, angles: entered });
   }
 
+  const stops: ReturnType<typeof compileHumanJointStops<IStagedKey>> = compileHumanJointStops(
+    staged,
+  );
   const tracks: IAutoMovieMotionHumanPreparedJoint[] = digits.flatMap(
     (digit: IDigit): IAutoMovieMotionHumanPreparedJoint[] =>
       digit.bones.map(
         (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
           const slot: number = AutoMovieCoreBoneIndex[bone];
+          const end: number = phases.end;
+          const angles: IAutoMovieMotionHumanPreparedCurve | undefined = stops?.(
+            (key: IStagedKey): IAutoMovieVector3 => key.angles[slot] ?? ZERO,
+          );
+          if (angles !== undefined)
+            return { type: "joint", start, end, bone, angles, blend: "replace" };
           return prepareHumanJointTrack({
             bone,
             start,
-            end: phases.end,
+            end,
             blend: "replace",
             angles: staged.map(
               (key: IStagedKey): AutoMovieCoreMotionKeyCurve.IVectorKey => ({

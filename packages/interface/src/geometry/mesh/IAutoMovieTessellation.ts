@@ -6,8 +6,8 @@
  * Unlike {@link IAutoMovieMesh} it is always indexed, always carries normals,
  * and has no texture coordinates or skinning. Positions are metres in the
  * producer's frame: the primitive's local frame centred on the origin, or the
- * surface's world frame. The GLB exporter and the drawing pass read it for a
- * primitive part in place of an authored mesh.
+ * surface's world frame. A consumer that needs a textured mesh must obtain
+ * the UV mapping separately.
  */
 export interface IAutoMovieTessellation {
   /** Packed xyz vertex positions in metres. */

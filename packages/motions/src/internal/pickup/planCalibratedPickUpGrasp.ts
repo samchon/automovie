@@ -1,3 +1,4 @@
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -13,6 +14,7 @@ import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspT
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IPickUpLift } from "./IPickUpLift";
 import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
+import { planClearedPickUpGrasp } from "./planClearedPickUpGrasp";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /**
@@ -20,12 +22,17 @@ import { planPickUpGrasp } from "./planPickUpGrasp";
  *
  * A sphere needs the whole-body trajectory only after a direct reach fails
  * or crosses the body. Capsules also check digit seating on the first wrist.
+ * A retry's plan passes `settle`, the stage after it, from the stances
+ * admitted in turn (`planClearedPickUpGrasp`).
  */
 export function planCalibratedPickUpGrasp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   lift: IPickUpLift,
   retry?: "obstruction" | "reach",
+  settle?: (
+    planned: ReturnType<typeof planPickUpGrasp>,
+  ) => ReturnType<typeof planPickUpGrasp>,
 ): ReturnType<typeof planPickUpGrasp> {
   const { params, entry }: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> = context;
   if (
@@ -44,9 +51,11 @@ export function planCalibratedPickUpGrasp(
   const reader: IAutoMovieMotionHumanPropReader = bound.value;
   const prop: IAutoMovieMotionHumanProp = reader.prop;
   if (
-    prop.shapes?.length !== 1 ||
-    !((retry !== "reach" && prop.shapes[0]?.kind === "capsule") ||
-      (retry !== undefined && prop.shapes[0]?.kind === "sphere")) ||
+    !prop.shapes?.length ||
+    !(prop.shapes.length === 1
+      ? (retry !== "reach" && prop.shapes[0]?.kind === "capsule") ||
+        (retry !== undefined && prop.shapes[0]?.kind === "sphere")
+      : retry === undefined && prop.shapes.every((shape) => shape.kind === "capsule")) ||
     prop.fixed === true ||
     prop.soft !== undefined ||
     prop.motion !== undefined ||
@@ -80,15 +89,48 @@ export function planCalibratedPickUpGrasp(
     ...(material.warnings ?? []),
     ...(target.warnings ?? []),
   ];
-  if (Math.abs(target.value.width - 2 * prop.shapes[0].radius) >= 1e-8)
-    return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
-  const plan: ReturnType<typeof planPickUpGrasp> = planPickUpGrasp(
-    context,
-    side,
-    lift,
-    { type: "stationary", target: target.value },
-    retry !== undefined,
+  const compound: boolean = prop.shapes.length > 1;
+  const band = prop.shapes.find((shape) =>
+    (shape.kind === "sphere" || shape.kind === "capsule") &&
+    Math.abs(target.value.width - 2 * shape.radius) < 1e-8 &&
+    (!compound || (shape.kind === "capsule" && aperture.length !== undefined &&
+      AutoMovieCoreVector3.distance(shape.transform.position, aperture.frame.translation) < 1e-8)),
   );
+  if (band === undefined || (compound && aperture.symmetry !== "round"))
+    return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+  // A round grip can share an axis with narrower sections. Keep the named
+  // band's aperture and position. Every section still obstructs the digits.
+  if (compound) {
+    const axis = AutoMovieCoreQuaternion.rotateVector(aperture.frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    });
+    for (const shape of prop.shapes) {
+      const direction = AutoMovieCoreQuaternion.rotateVector(
+        shape.transform.rotation,
+        { x: 0, y: 1, z: 0 },
+      );
+      const delta = AutoMovieCoreVector3.subtract(
+        shape.transform.position,
+        aperture.frame.translation,
+      );
+      if (shape.kind !== "capsule" || 2 * shape.radius > target.value.width + 1e-8 ||
+          AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(direction, axis)) >= 1e-8 ||
+          AutoMovieCoreVector3.length(AutoMovieCoreVector3.cross(delta, axis)) >= 1e-8)
+        return { success: true, value: undefined, ...(warnings.length === 0 ? {} : { warnings }) };
+    }
+  }
+  // A retry keeps the arm out of the body, from the stances admitted in turn.
+  const plan: ReturnType<typeof planPickUpGrasp> = retry === undefined
+    ? planPickUpGrasp(
+        context,
+        side,
+        lift,
+        { type: "stationary", target: target.value },
+        compound,
+      )
+    : planClearedPickUpGrasp(context, side, lift, target.value, settle);
   return warnings.length === 0
     ? plan
     : { ...plan, warnings: [...warnings, ...(plan.warnings ?? [])] };

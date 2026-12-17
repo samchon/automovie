@@ -3,7 +3,12 @@ import type { AutoMovieCoreMotionPlantedSpring } from "../../motion/retarget/Aut
 import { advance } from "./advance";
 
 /** Square the quadratic step's radius and solve for the unloaded length. */
-export function release(from: AutoMovieCoreMotionPlantedSpring.ISample, to: AutoMovieCoreMotionPlantedSpring.ISample, length: number, chord: number): AutoMovieCoreMotionPlantedSpring.ISample {
+export function release(
+  from: AutoMovieCoreMotionPlantedSpring.ISample,
+  to: AutoMovieCoreMotionPlantedSpring.ISample,
+  length: number,
+  chord: number,
+): AutoMovieCoreMotionPlantedSpring.ISample {
   const h: number = to.time - from.time;
   const x: number = from.position.forward;
   const y: number = from.position.up;

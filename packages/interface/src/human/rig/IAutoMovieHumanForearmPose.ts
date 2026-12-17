@@ -7,7 +7,8 @@ export interface IAutoMovieHumanForearmPose {
   /**
    * Pronation (palm turned down) 79.45, supination 87.8.
    *
-   * Accepted range [-87.8, 79.45].
+   * @minimum -87.8
+   * @maximum 79.45
    */
   pronation?: number;
 }

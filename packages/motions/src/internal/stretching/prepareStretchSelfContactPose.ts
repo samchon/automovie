@@ -36,7 +36,9 @@ export function prepareStretchSelfContactPose(
   const regions = context.body.surfaces.regions;
   const { measure } = context.body;
   const hand = { type: "hand", side, surface: "palm" } as const;
-  const joint = (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanLimits.IJoint | undefined => limits.joints[bone];
+  const joint = (
+    bone: AutoMovieHumanoidBone,
+  ): IAutoMovieMotionHumanLimits.IJoint | undefined => limits.joints[bone];
   if (kind === "crossBody") {
     const upper: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> = AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: { type: "link", link: `${other}UpperArm` },

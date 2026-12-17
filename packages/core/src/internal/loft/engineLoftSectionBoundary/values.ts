@@ -27,8 +27,12 @@ export function values(
     return {
       success: true,
       value: {
-        extents: endpoint.extents.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
-        shoulders: endpoint.shoulders.map((jet: IAutoMovieViewSectionField.IStationJet): number => jet[0]),
+        extents: endpoint.extents.map((
+          jet: IAutoMovieViewSectionField.IStationJet,
+        ): number => jet[0]),
+        shoulders: endpoint.shoulders.map((
+          jet: IAutoMovieViewSectionField.IStationJet,
+        ): number => jet[0]),
       },
     };
   const H: number = b.station - a.station;

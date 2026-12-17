@@ -9,6 +9,8 @@ export interface IAutoMovieMotionHumanFormationPath {
   /**
    * The path's corners on the floor, world metres, at least two; `y` is not
    * read.
+   *
+   * @minItems 2
    */
   via: readonly IAutoMovieVector3[];
 

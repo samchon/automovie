@@ -38,7 +38,8 @@ export function emitApplyQuadrupedCarrierPose<Id extends string, D extends strin
   const moved: IAutoMovieModelPart[] = animal.parts.map(
     (part: IAutoMovieModelPart, place: number): IAutoMovieModelPart => {
       // A part skin follows its joint parts from where the model has it.
-      if (skinnedArchetypePart(part)) return copyApplyQuadrupedCarrierPose(part);
+      if (skinnedArchetypePart(part))
+        return copyApplyQuadrupedCarrierPose(part);
       // A bone part carries itself.
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
         parts[place] ?? QUADRUPED_CARRIER_POSE_BONES.get(part.id);

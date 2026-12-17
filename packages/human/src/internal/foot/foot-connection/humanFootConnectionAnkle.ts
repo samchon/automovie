@@ -39,7 +39,9 @@ export function humanFootConnectionAnkle(
         frame.origin,
         AutoMovieCoreSolidVector.add(AutoMovieCoreSolidVector.scale(frame.u, local.p[0]), AutoMovieCoreSolidVector.scale(frame.v, local.p[1])),
       );
-      if (Math.abs(AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(point, frame.origin), across)) > 1e-9)
+      if (
+        Math.abs(AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(point, frame.origin), across)) > 1e-9
+      )
         throw new Error("Ankle sagittal cut misses its actual plane");
       return { phase, point };
     })

@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanFace } from "../../templates/everyday/tasks/AutoMovieMotionHumanFace";
-import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
-import { requireArchetypeFixture } from "../../internal/object-affordances/requireArchetypeFixture";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanUtensilTasks } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
+import { AutoMovieMotionHumanHandling } from "../../templates/interaction/handling/AutoMovieMotionHumanHandling";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -63,7 +63,15 @@ export function toolUtensilCases(
   const bench: number = m.shoulderHeight - m.upperArm - 0.15;
   const right: IAutoMovieVector3 = { x: -0.25, y: bench, z: 0.3 };
   const left: IAutoMovieVector3 = { x: 0.25, y: bench, z: 0.3 };
-  const ahead: (x: number, y: number, z: number) => IAutoMovieMotionFrameTargetWorld = (x, y, z) => ({
+  const ahead: (
+    x: number,
+    y: number,
+    z: number,
+  ) => IAutoMovieMotionFrameTargetWorld = (
+    x,
+    y,
+    z,
+  ) => ({
     type: "world",
     transform: { position: { x, y, z }, rotation: IDENTITY },
   });
@@ -330,10 +338,13 @@ export function toolUtensilCases(
       return FamilyCaseKit.perform("tool", [{ subject: "a", body: who.body }], act(chain).node, props);
     });
     if (performance === null) continue;
-    const trails: IMotionCaptureCase["trails"] = props.map((p: IAutoMovieMotionHumanProp) => {
+    const trails: IMotionCaptureCase["trails"] = props.map((
+      p: IAutoMovieMotionHumanProp,
+    ) => {
       const frameOf = performance.prop(p.subject);
       const points: IAutoMovieVector3[] = [];
-      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) points.push(frameOf(t).position);
+      for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
+        points.push(frameOf(t).position);
       return { color: 0x40a040, points };
     });
     out.push({
@@ -375,7 +386,12 @@ function tilted(degrees: number): IAutoMovieQuaternion {
 }
 
 /* A rigid pose at authored coordinates, metres. */
-function pose(x: number, y: number, z: number, rotation: IAutoMovieQuaternion): IAutoMovieRigidTransform {
+function pose(
+  x: number,
+  y: number,
+  z: number,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieRigidTransform {
   return { position: { x, y, z }, rotation };
 }
 
@@ -393,7 +409,12 @@ function object(
  * round its middle from its right side (-X), its `base` at its root and its
  * `top` at its top.
  */
-function vessel(subject: string, height: number, radius: number, at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+function vessel(
+  subject: string,
+  height: number,
+  radius: number,
+  at: IAutoMovieVector3,
+): IAutoMovieMotionHumanProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   return {
@@ -439,7 +460,10 @@ function vessel(subject: string, height: number, radius: number, at: IAutoMovieV
  * A pistol drill: a 0.12 m grip up its +Y, its bit along +Z from the grip's
  * top, a trigger slider 2 mm deep under the index finger.
  */
-function drill(subject: string, at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
+function drill(
+  subject: string,
+  at: IAutoMovieVector3,
+): IAutoMovieMotionHumanProp {
   const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
   const y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

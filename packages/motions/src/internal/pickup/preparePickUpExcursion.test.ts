@@ -67,6 +67,8 @@ test("sub-frame corrections respect interior peaks on both flanks and preserve f
   const returning = move(-4);
   assert.ok(!fall((time: number) => time <= duration ? [-4, 0, 0, 0, 0, 0] : returning(time)));
   const faster = preparePickUpRates(0, duration, duration, move(4), curves);
+  assert.ok(nclose(faster.minimumDuration()!, 4 * 1.875 / 233, 1e-12));
+  assert.equal(rise.minimumDuration(), duration);
   assert.ok(faster(move(4)));
   assert.ok(!faster(move(4.01)));
   // The derivative 60u²(1-u)³ peaks at u = 2/5 between sample nodes.
@@ -203,6 +205,21 @@ test("combined angular speed can exceed the limit even when the correction alone
   // The original rate is just under 716 degrees/s. The second trial brakes.
   assert.equal(turn([0.02]), undefined);
   assert.ok(turn([-0.02]));
+});
+
+test("a correction can brake faster than the reach limit without exceeding it in playback", () => {
+  const curve: IAutoMovieMotionHumanPreparedCurve = {
+    times: [0, 1], degree: 1, width: 3, coefficients: [0, 0.385, 0, 0, 0, 0],
+  };
+  const excursion = preparePickUpExcursion(0, 0.2, 1);
+  const move = excursion.prepare("position", curve);
+  // Incoming speed reaches 0.385 - 1.875 * 0.066 / 0.2 = -0.23375.
+  // The slower return pulse on the outgoing flank sets the joint peak.
+  assert.ok(excursion.travel("position", curve) >= 0.066);
+  const braked = move([-0.066, 0, 0]);
+  assert.ok(braked);
+  assert.ok(nclose(pickUpCurveSpeed(braked, 0, 1), 0.5396875, 1e-12));
+  assert.equal(move([0.066, 0, 0]), undefined);
 });
 
 test("a wrist repair respects the vector norm and the speed between knots", () => {

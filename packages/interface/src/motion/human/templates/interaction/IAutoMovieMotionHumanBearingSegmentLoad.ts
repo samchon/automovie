@@ -10,7 +10,11 @@ export interface IAutoMovieMotionHumanBearingSegmentLoad {
   /** The variant's tag. */
   type: "segments";
 
-  /** The segments whose weight the part bears; at least one. */
+  /**
+   * The segments whose weight the part bears; at least one.
+   *
+   * @minItems 1
+   */
   segments: readonly AutoMovieHumanoidBone[];
 
   /**

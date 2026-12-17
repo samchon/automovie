@@ -27,7 +27,10 @@ export function preparePhysicalContactBindingAdmission(
   return {
     profiles,
     repeated: receivers.size !== bodies.length,
-    forBody(body: PhysicalContactBindingAdmissionBody, relationships?: boolean): PhysicalContactBindingAdmissionAdmit {
+    forBody(
+      body: PhysicalContactBindingAdmissionBody,
+      relationships?: boolean,
+    ): PhysicalContactBindingAdmissionAdmit {
       const existing: PhysicalContactBindingAdmissionAdmit | undefined = prepared.get(body);
       if (existing !== undefined) return existing;
       const needed: boolean =

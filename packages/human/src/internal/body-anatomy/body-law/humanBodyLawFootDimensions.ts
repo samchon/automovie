@@ -3,19 +3,14 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
+import { humanBodyAnatomyPrepare } from "../body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyLawFeet } from "./humanBodyLawFeet";
-import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
 import { humanBodyLawTapes } from "./humanBodyLawTapes";
 
-/**
- * Resolve the same foot dimensions as construction, in world millimetres,
- * without generating skin.
- */
+/** Resolve the same foot dimensions as construction, in world millimetres. */
 export function humanBodyLawFootDimensions(
   params: IAutoMovieHumanParameters,
 ): IAutoMovieHumanFootConstruction.IInputs {
-  return humanBodyLawFeet(
-    params,
-    humanBodyLawTapes(params, humanBodyLawStatureOf(params)),
-  );
+  const definition = humanBodyAnatomyPrepare(params);
+  return humanBodyLawFeet(definition, humanBodyLawTapes(definition.measures));
 }

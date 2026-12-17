@@ -69,7 +69,8 @@ export function prepareHumanMaterialContact(
         ? undefined
         : readSite()?.(t, snap?.placed, named);
       if (sampled !== undefined) {
-        if (sampled.success) return { ...sampled, value: { frame: sampled.value, outline } };
+        if (sampled.success)
+          return { ...sampled, value: { frame: sampled.value, outline } };
         return {
           ...sampled,
           value: sampled.value === null
@@ -80,8 +81,10 @@ export function prepareHumanMaterialContact(
       // A public snapshot may be the only source of displayed articulation.
       // Keep the prepared outline but read the site's moving local frame.
       const snapshot: IHumanMaterialContactSnapshot | undefined =
-        snap ?? (reader.snapshot === undefined ? undefined : readHumanMaterialContactSnapshot(reader, t));
-      const world: IAutoMovieRigidTransform = snapshot?.frame ?? reader.frame(t);
+        snap ??
+          (reader.snapshot === undefined ? undefined : readHumanMaterialContactSnapshot(reader, t));
+      const world: IAutoMovieRigidTransform = snapshot?.frame ??
+        reader.frame(t);
       const warnings: IAutoMovieMotionError[] = [];
       const errors: IAutoMovieMotionError[] = [];
       for (const issue of snapshot?.diagnostics ?? [])
@@ -103,15 +106,20 @@ export function prepareHumanMaterialContact(
             warnings,
           };
         }
-        relative = { position: current.frame.translation, rotation: current.frame.rotation };
+        relative =
+          { position: current.frame.translation, rotation: current.frame.rotation };
       }
       const frame: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(world)(
         relative,
       );
-      if (errors.length !== 0) return { success: false, value: { frame, outline }, errors, warnings };
+      if (errors.length !== 0)
+        return { success: false, value: { frame, outline }, errors, warnings };
       return { success: true, value: { frame, outline }, warnings };
     }
-    return (opening: number, sampled?: IHumanMaterialContactSnapshot): IHumanPreparedMaterialContactSite => ({
+    return (
+      opening: number,
+      sampled?: IHumanMaterialContactSnapshot,
+    ): IHumanPreparedMaterialContactSite => ({
       support: { kind: "prop", subject: reader.prop.subject, point: id },
       prepareContact: (): ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeFaceContact> =>
         AutoMovieCorePhysics.preparePhysicalShapeFaceContact(
@@ -131,7 +139,10 @@ export function prepareHumanMaterialContact(
           prepareSite(reader.prop.affordances?.[slot()], slot()),
         )
       : undefined;
-  return (t: number, snapshot?: IHumanMaterialContactSnapshot): IHumanPreparedMaterialContactSite | undefined => {
+  return (
+    t: number,
+    snapshot?: IHumanMaterialContactSnapshot,
+  ): IHumanPreparedMaterialContactSite | undefined => {
     if (fixed !== undefined) return fixed()?.(t, snapshot);
     const sampled: IHumanMaterialContactSnapshot =
       snapshot ?? readHumanMaterialContactSnapshot(reader, t);

@@ -13,6 +13,11 @@ export interface IPrepareSplitForkSkinFork {
   origin: PrepareSplitForkSkinVec;
   normal: PrepareSplitForkSkinVec;
   plane: (value: PrepareSplitForkSkinVec) => PrepareSplitForkSkinPair;
-  read(value: PrepareSplitForkSkinJet, exactPhase?: number): IAutoMovieResult<IPrepareSplitForkSkinReading, IAutoMovieGeometryError, null>;
-  seamDistance(station: number): IAutoMovieResult<IPrepareSplitForkSkinDistance, IAutoMovieGeometryError, null>;
+  read(
+    value: PrepareSplitForkSkinJet,
+    exactPhase?: number,
+  ): IAutoMovieResult<IPrepareSplitForkSkinReading, IAutoMovieGeometryError, null>;
+  seamDistance(
+    station: number,
+  ): IAutoMovieResult<IPrepareSplitForkSkinDistance, IAutoMovieGeometryError, null>;
 }

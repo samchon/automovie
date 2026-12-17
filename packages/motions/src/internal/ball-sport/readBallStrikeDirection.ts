@@ -30,7 +30,9 @@ export function readBallStrikeDirection(
         0,
       );
     if (!root.success) return withContactWarnings(root, ball);
-    const heading: number = (AutoMovieMotionHumanFrame.heading(root.value.rotation) * Math.PI) / 180;
+    const heading: number = (AutoMovieMotionHumanFrame.heading(root.value.rotation) *
+      Math.PI) /
+      180;
     return withContactWarnings(
       {
         ...root,

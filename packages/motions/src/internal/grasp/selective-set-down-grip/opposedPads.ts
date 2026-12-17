@@ -96,7 +96,8 @@ export function opposedPads(
     ...(admitted.warnings ?? []),
     ...(first.warnings ?? []),
   ];
-  if (!first.success || first.value !== undefined) return { ...first, warnings };
+  if (!first.success || first.value !== undefined)
+    return { ...first, warnings };
 
   // A tightly folded index can occlude the faces its distal pad reaches.
   // Anchor the index at another legal bend and fit the thumb opposite it.
@@ -495,7 +496,8 @@ function fitOpposed(
     );
   }
   const slide: number = Math.max(cleared, supported);
-  if (slide > cleared && touching(slide)) return { success: true, value: undefined };
+  if (slide > cleared && touching(slide))
+    return { success: true, value: undefined };
   const frame: IAutoMovieRigidTransform = placed(slide);
   const contact: ReturnType<ISelectiveSetDownGripMeasure["selected"]> = measure.selected(
     selected,

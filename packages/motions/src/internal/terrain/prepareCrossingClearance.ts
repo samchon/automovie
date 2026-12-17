@@ -55,7 +55,9 @@ export function prepareCrossingClearance(
   subjects: readonly string[],
   options: ICrossingClearanceOptions = {},
 ): IAutoMovieResult<
-  (plan: ICrossingPlan) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>,
+  (
+    plan: ICrossingPlan,
+  ) => IAutoMovieResult<undefined, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
 > {
@@ -131,7 +133,9 @@ export function prepareCrossingClearance(
   const room: number = options.allowance ?? CROSSING_CLEARANCE_DATA_ROOM;
   return { success: true, value: check };
 
-  function check(plan: ICrossingPlan): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  function check(
+    plan: ICrossingPlan,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     interface IBarrier {
       fixture: IFixture;
       bearing: ReturnType<typeof prepareBearing>;
@@ -223,7 +227,8 @@ export function prepareCrossingClearance(
         { warnings },
       );
     }
-    if (refusal !== undefined) return withContactWarnings(refusal, { warnings });
+    if (refusal !== undefined)
+      return withContactWarnings(refusal, { warnings });
     return {
       success: true,
       value: undefined,

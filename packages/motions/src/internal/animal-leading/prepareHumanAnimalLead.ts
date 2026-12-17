@@ -4,18 +4,16 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLeadAnimal,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareAnimalLeadGrip } from "./prepareAnimalLeadGrip";
 
 /** Hold the live lead site through a walk without transferring animal custody. */
 export function prepareHumanAnimalLead(
@@ -62,47 +60,42 @@ export function prepareHumanAnimalLead(
     }));
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, animal);
-  type Stage = "approach" | "hold" | "letGo";
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Stage>> =
-    AutoMovieMotionHumanPhases.sequenceResult<Stage>(context, {
-      phases: [
-        { name: "approach", length: transition, fixed: true, event: false },
-        {
-          name: "hold",
-          length: duration - 2 * transition,
-          fixed: true,
-          event: false,
-        },
-        { name: "letGo", length: transition, fixed: true, event: false },
-      ],
-    });
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "hold" | "letGo">> =
+    AutoMovieMotionHumanPhases.sequenceResult<"approach" | "hold" | "letGo">(
+      context,
+      {
+        phases: [
+          { name: "approach", length: transition, fixed: true, event: false },
+          {
+            name: "hold",
+            length: duration - 2 * transition,
+            fixed: true,
+            event: false,
+          },
+          { name: "letGo", length: transition, fixed: true, event: false },
+        ],
+      },
+    );
   if (!clock.success) return withContactWarnings(clock, animal);
-  const phases: IAutoMovieMotionHumanPhases<Stage | "start" | "end"> = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const grip: ReturnType<typeof AutoMovieMotionHumanGrip.on<Stage | "start" | "end">> = AutoMovieMotionHumanGrip.on(
-    AutoMovieMotionHumanAuthoring.over(context, [base]),
-    {
-      phases,
-      beneath: base,
-      target: { type: "site", entity: on, site },
-      side: hand,
-      time: "hold",
-      release: "letGo",
-      back: "end",
-      take: false,
-      recourse: [],
-    },
-  );
+  const phases: IAutoMovieMotionHumanPhases<"approach" | "hold" | "letGo" | "start" | "end"> = clock.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [grip],
-      decisive: "grip",
-      overlay: true,
+    prepareAnimalLeadGrip(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "gripOn",
+          beneath: true,
+          props: {
+            target: { type: "site", entity: on, site },
+            side: hand,
+            time: "hold",
+            release: "letGo",
+            back: "end",
+            take: false,
+            recourse: [],
+          },
+        },
+      ],
     }),
     animal,
     clock,

@@ -4,8 +4,8 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { PreparePhysicalReleaseSampler } from "../physical-contact-release/PreparePhysicalReleaseSampler";
 import type { IPhysicalSettledMembership } from "./IPhysicalSettledMembership";
 

@@ -1,8 +1,7 @@
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
-  IAutoMovieHumanF1Placement,
+  IAutoMovieHumanNativeFields,
+  IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
@@ -21,13 +20,17 @@ export interface IHumanNativeModeAConfig {
    * Neutral reference assembly supplying family paths, neutral segment frames,
    * and digit definitions.
    */
-  readonly original: Pick<
-    IAutoMovieHumanF1.IAssembly,
-    "frames" | "body" | "digits"
-  >;
+  readonly original: {
+    readonly frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    readonly body: Readonly<Record<"trunk" | "arm" | "hand" | "leg", IAutoMovieHumanConicLoft.IFamily>>;
+    readonly digits: readonly {
+      readonly family: IAutoMovieHumanConicLoft.IFamily;
+      readonly limb: "arm" | "leg";
+    }[];
+  };
 
   /** Neutral reference native fields matching the baked master topology. */
-  readonly zero: IAutoMovieHumanF1NativeLaw.IFields;
+  readonly zero: IAutoMovieHumanNativeFields;
 
   /**
    * Optional subset of surface owner names to serve (for example the master
@@ -54,33 +57,30 @@ export interface IHumanNativeModeAConfig {
   >;
 
   /**
-   * Optional eye-construction parameters for wall-coupled orbital chamber
-   * transport (`computeHumanEyeChamberShift`). Defaults to `HUMAN_F1_EYE_PARAMS`.
+   * Eye-construction parameters for wall-coupled orbital chamber
+   * transport (`computeHumanEyeChamberShift`).
    */
-  readonly eyeParams?: IHumanEyeConstructionParams;
+  readonly eyeParams: IHumanEyeConstructionParams;
 
   /**
-   * Optional calibration site overrides for specimen-agnostic / synthetic
-   * bodies. Defaults to the standard native calibration sites.
+   * Override individual sites from the selected provider.
    */
   readonly calibration?: IHumanNativeModeACalibration;
 
   /**
-   * Optional skeleton-chain extractor overriding the default F1 chain builder
-   * for synthetic assemblies.
+   * Override the provider's skeleton extraction for this master.
    */
   readonly extractSkeleton?: (
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    fields: IAutoMovieHumanNativeFields,
   ) => IHumanNativeSkeletonRest;
 
   /**
-   * Optional family reposer overriding the default F1 placing table for
-   * synthetic assemblies.
+   * Override the provider's family placement for this master.
    */
   readonly reposeFamily?: (
     prior: IAutoMovieHumanConicLoft.IFamily,
-    frames: IAutoMovieHumanF1Placement.IFrames,
-    fields: IAutoMovieHumanF1NativeLaw.IFields,
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+    fields: IAutoMovieHumanNativeFields,
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ) => IAutoMovieHumanConicLoft.IFamily;
 }

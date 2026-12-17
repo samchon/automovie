@@ -1,5 +1,6 @@
-import type { IAutoMovieHumanF1SegmentLengths } from "@automovie/interface";
-
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { humanF1SegmentLengthsReference } from "./humanF1SegmentLengthsReference";
 
 /** f1's lengths, read once. */

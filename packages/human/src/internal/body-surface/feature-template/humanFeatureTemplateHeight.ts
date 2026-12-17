@@ -13,14 +13,23 @@ import { humanFeatureTemplateLine } from "./humanFeatureTemplateLine";
  * @param x The distance from the centre along `along`, mm.
  * @param y The distance from the centre along `across`, mm.
  */
-export function humanFeatureTemplateHeight(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number, y: number): number {
+export function humanFeatureTemplateHeight(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  x: number,
+  y: number,
+): number {
   humanFeatureTemplateAdmit(template);
   if (template.through !== undefined && template.varying !== undefined) {
     const sizes: ISizes = sized(template, x);
-    return sizes.height * profile(template, Math.abs(y) / (y >= 0 ? sizes.sides[0] : sizes.sides[1])) * reach(template, x);
+    return sizes.height *
+      profile(template, Math.abs(y) / (y >= 0 ? sizes.sides[0] : sizes.sides[1])) *
+      reach(template, x);
   }
   const b: number = half(template, y);
-  if (template.through !== undefined) return template.height * profile(template, Math.abs(y) / b) * reach(template, x);
+  if (template.through !== undefined)
+    return template.height *
+    profile(template, Math.abs(y) / b) *
+    reach(template, x);
   const n: number = template.squareness ?? 2;
   const r: number = AutoMovieCoreMath.pow(
     AutoMovieCoreMath.pow(Math.abs(x / template.extent.along), n) + AutoMovieCoreMath.pow(Math.abs(y / b), n),
@@ -44,7 +53,10 @@ interface ISizes {
  * A varying ridge's height and half widths at `x` along its line from the middle: the natural cubic through the landmarks' values in
  * their arc length, read at the nearest point of the line (its ends past them).
  */
-function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): ISizes {
+function sized(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  x: number,
+): ISizes {
   const centre: IHumanFeatureTemplateLine = humanFeatureTemplateLine(
     template.through!,
   );
@@ -68,7 +80,10 @@ function sized(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): IS
 /**
  * The half width on a side of the centre line.
  */
-function half(template: AutoMovieHumanFeatureTemplate.ITemplate, y: number): number {
+function half(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  y: number,
+): number {
   return template.sides === undefined
     ? template.extent.across
     : y >= 0
@@ -79,7 +94,10 @@ function half(template: AutoMovieHumanFeatureTemplate.ITemplate, y: number): num
 /**
  * The height's share at footprint radius `r`: the bump `(1 - r^2)^3`, or the plateau to `flat` with its quintic ramp to the edge.
  */
-function profile(template: AutoMovieHumanFeatureTemplate.ITemplate, r: number): number {
+function profile(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  r: number,
+): number {
   if (r >= 1) return 0;
   if (template.flat === undefined) return AutoMovieCoreMath.pow(1 - r * r, 3);
   if (r <= template.flat) return 1;
@@ -90,7 +108,10 @@ function profile(template: AutoMovieHumanFeatureTemplate.ITemplate, r: number): 
  * A ridge's share along its line: whole to within its half width of each end, then down by the quintic ramp to the end. An end
  * that joins another template holds the whole height up to the end and ramps out past it over the same half width.
  */
-function reach(template: AutoMovieHumanFeatureTemplate.ITemplate, x: number): number {
+function reach(
+  template: AutoMovieHumanFeatureTemplate.ITemplate,
+  x: number,
+): number {
   const a: number = template.extent.along;
   // A ridge whose sizes vary ramps out over its own end's wider side, so a deep end is not faded over another place's width.
   const r: number =

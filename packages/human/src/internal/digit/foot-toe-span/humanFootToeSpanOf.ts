@@ -9,16 +9,17 @@ import type {
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { HUMAN_HAND_WINDOW_PULP } from "../../hand/hand-window/HUMAN_HAND_WINDOW_PULP";
 import { humanHandWindowMass } from "../../hand/hand-window/humanHandWindowMass";
+import type { IHumanNailPlateParams } from "../../limbs/nails/IHumanNailPlateParams";
 import { humanSeamUnionBump } from "../../seam/seam-union/humanSeamUnionBump";
 import { humanFootToeBreadthOf } from "../foot-toe-breadth/humanFootToeBreadthOf";
 import { humanFootToeCapOf } from "../foot-toe-cap/humanFootToeCapOf";
 import { humanFootToeRootOf } from "../foot-toe-root/humanFootToeRootOf";
-import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
 import { humanNailPlateSize } from "../nail-plate/humanNailPlateSize";
 
 /** A toe's span. */
 export function humanFootToeSpanOf(
   input: IAutoMovieHumanFootToeSpan.IInput,
+  params?: IHumanNailPlateParams,
 ): IAutoMovieHumanFootToeSpan.IToe {
   const t: IAutoMovieHumanFootPrior.IToe =
     HUMAN_FOOT_PRIOR_PRIOR.toes[input.index]!;
@@ -40,7 +41,7 @@ export function humanFootToeSpanOf(
     const plantar: number =
       depth * (1 - HUMAN_FOOT_PRIOR_PRIOR.toeDorsal) * taper[1];
     const pad: number = humanHandWindowMass(
-      HUMAN_HAND_WINDOW_PULP,
+      input.frame.toeProfiles?.[input.index]?.pulp ?? HUMAN_HAND_WINDOW_PULP,
       {
         length: breadth.length - joint,
         width: breadth.half(middle),
@@ -85,17 +86,13 @@ export function humanFootToeSpanOf(
 
   // The nail plate on the distal phalanx, from the joint to the apex: the
   // fingers' plate law (`AutoMovieHumanNailPlate`), its free edge at the cap.
-  const plate: IAutoMovieHumanNailPlate.ISize = humanNailPlateSize({
-    origin: [0, 0, 0],
-    along: [1, 0, 0],
-    normal: [0, 0, 1],
-    phalanx: breadth.length - joint,
-    width:
-      2 *
-      size(
-        cap - HUMAN_NAIL_PLATE_LENGTH_SHARE * (breadth.length - joint),
-      )[0],
-  });
+  const plate: IAutoMovieHumanNailPlate.ISize = humanNailPlateSize(
+    {
+      phalanx: breadth.length - joint,
+      width: (length: number): number => 2 * breadth.half(cap - length),
+    },
+    params,
+  );
 
   return {
     name: t.name,

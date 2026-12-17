@@ -56,7 +56,9 @@ export function prepareStretchStandingShift(
     ),
   );
   const { thigh, shank } = context.body.measure;
-  const angle: number = (Math.asin(Math.min(1, distance / (thigh + shank))) * 180) / Math.PI;
+  const angle: number = (Math.asin(Math.min(1, distance / (thigh + shank))) *
+    180) /
+    Math.PI;
   const lean = (
     bone: `${AutoMovieHumanSide}UpperLeg`,
     by: number,

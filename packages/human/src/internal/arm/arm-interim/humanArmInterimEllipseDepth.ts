@@ -10,7 +10,10 @@ import { AutoMovieCoreIllinois } from "@automovie/core";
  * @param girth The tape, mm.
  * @returns The whole depth, mm.
  */
-export function humanArmInterimEllipseDepth(breadth: number, girth: number): number {
+export function humanArmInterimEllipseDepth(
+  breadth: number,
+  girth: number,
+): number {
   function perimeter(d: number): number {
     const a: number = breadth / 2;
     const b: number = d / 2;

@@ -22,7 +22,8 @@ export function buildTennisNet(
   const tapeCentre: number = centre + (cordDiameter - TENNIS_NET_TAPE) / 2;
   const tapePost: number = post + (cordDiameter - TENNIS_NET_TAPE) / 2;
   const bottom: number = TENNIS_NET_TWINE / 2;
-  const meshCentre: number = tapeCentre - TENNIS_NET_TAPE / 2 + TENNIS_NET_TWINE;
+  const meshCentre: number = tapeCentre - TENNIS_NET_TAPE / 2 +
+    TENNIS_NET_TWINE;
   const meshPost: number = tapePost - TENNIS_NET_TAPE / 2 + TENNIS_NET_TWINE;
   const spanCells: number = Math.ceil(halfSpan / TENNIS_NET_PITCH);
   const heightCells: number = Math.ceil((meshPost - bottom) / TENNIS_NET_PITCH);

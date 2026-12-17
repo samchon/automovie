@@ -43,7 +43,10 @@ interface IPresentationSummary {
   presentationIntervalsMs: { p50Ms: number; p95Ms: number; p99Ms: number } | null;
 }
 
-async function measurePresentation<Playback>(page: Page, play: () => Promise<Playback>) {
+async function measurePresentation<Playback>(
+  page: Page,
+  play: () => Promise<Playback>,
+) {
   const client = await page.context().newCDPSession(page);
   const events: ITraceEvent[] = [];
   client.on("Tracing.dataCollected", ({ value }) => {
@@ -123,7 +126,8 @@ function reportedPresentation(events: readonly ITraceEvent[]) {
     }),
   );
   const frames = pipeline.flatMap((event) => {
-    if (event.ph !== "b" || event.ts < from.ts || event.ts >= until.ts) return [];
+    if (event.ph !== "b" || event.ts < from.ts || event.ts >= until.ts)
+      return [];
     const report = event.args?.frame_reporter ?? event.args?.chrome_frame_reporter;
     if (report?.layer_tree_host_id === undefined) return [];
     const id = track(event);
@@ -197,7 +201,12 @@ function summarize(frames: readonly ICompositorFrame[]): IPresentationSummary {
     if (!Number.isFinite(ended)) ++unpaired;
     if (report.state === "STATE_PRESENTED_PARTIAL") ++partial;
     if (report.state === "STATE_DROPPED") ++dropped;
-    if (report.state !== "STATE_PRESENTED_ALL" || report.display_trace_id === undefined || ended === undefined || !Number.isFinite(ended))
+    if (
+      report.state !== "STATE_PRESENTED_ALL" ||
+      report.display_trace_id === undefined ||
+      ended === undefined ||
+      !Number.isFinite(ended)
+    )
       continue;
     const earlier = complete.get(report.display_trace_id) ?? Infinity;
     complete.set(report.display_trace_id, Math.min(earlier, ended));

@@ -14,7 +14,10 @@ import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
  * @param builder The cannon under construction.
  * @param d The cannon's dimensions.
  */
-export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
+export function mortarCannonPieces(
+  builder: CannonPiecesBuilder,
+  d: CannonPiecesDrawn,
+): void {
   const width: number = d.bedWidth!;
   const height: number = width * CANNON_PIECES_ESTIMATES.bed;
   const pivot: IAutoMovieVector3 = AutoMovieCoreVector3.create(
@@ -24,7 +27,8 @@ export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPieces
   );
   const length: number = d.length!;
   const outer: number = (d.bore! / 2) * CANNON_PIECES_ESTIMATES.tube;
-  const angle: number = CANNON_PIECES_MORTAR_ELEVATION * AutoMovieArchetypeUnits.DEGREE;
+  const angle: number = CANNON_PIECES_MORTAR_ELEVATION *
+    AutoMovieArchetypeUnits.DEGREE;
   const along: IAutoMovieVector3 = AutoMovieCoreVector3.create(
     0,
     Math.sin(angle),

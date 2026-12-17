@@ -35,16 +35,26 @@ export function certifyOpening(
   for (let start: number = 0; start < 1;) {
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult = bounds;
     const axial: number = Math.max(min.z, -max.z);
-    const across: number = Math.min(width / 2 + min.x, width / 2 - max.x) + film;
+    const across: number = Math.min(width / 2 + min.x, width / 2 - max.x) +
+      film;
     const along: number = Math.min(min.y, height - max.y) + film;
     if (axial <= 0 && (across < 0 || along < 0))
       return prepareHumanHandTurningButtonBlocked(id, "the turning box exceeds the aperture's permitted intrusion", filmTime);
     let end: number = 1;
     for (;;) {
       const span: number = end - start;
-      if (axial > travel.z * span || (across >= travel.x * span && along >= travel.y * span)) break;
+      if (
+        axial > travel.z * span ||
+        (across >= travel.x * span &&
+        along >= travel.y * span)
+      )
+        break;
       end = start + span / 2;
-      if (end === start || speed * (end - start) <= AutoMovieCoreFilmTolerance.REFINEMENT)
+      if (
+        end === start ||
+        speed * (end -
+        start) <= AutoMovieCoreFilmTolerance.REFINEMENT
+      )
         return prepareHumanHandTurningButtonBlocked(id, "continuous clearance of the turning box cannot be established at the aperture", filmTime);
     }
     start = end;

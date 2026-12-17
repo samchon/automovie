@@ -19,6 +19,8 @@ import { humanLegBonesOf } from "../../internal/leg/leg-bones/humanLegBonesOf";
  *   ANSUR II joint-centre stature fractions of de Leva's offsets (sexes
  *   averaged, `docs/anatomy/skeleton.md`); the ankle centre at the lateral
  *   malleolus height, which is the `ankleHeight` input's own definition.
+ *   Measured hipHeight and kneeHeight independently override these estimates.
+ *   Measured stanceBreadth sets the distance between ankle centres.
  * - Hip, lateral: Hara et al. 2016 (`docs/sources/hara-2016.md`), the hip
  *   centre `Y = 8 + 0.086 LL` outside the midline of the anterior superior
  *   iliac spines and `Z = -9 - 0.078 LL` under them, `LL` the length from the

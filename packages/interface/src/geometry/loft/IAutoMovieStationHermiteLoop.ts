@@ -29,6 +29,8 @@ export namespace IAutoMovieStationHermiteLoop {
      * Periodic Hermite knots in section [a,b] millimetres; profileCurve
      * requires at least three, normalizes winding and copies their
      * coordinates.
+     *
+     * @minItems 3
      */
     knots: readonly IAutoMoviePlanarHermiteKnot[];
 

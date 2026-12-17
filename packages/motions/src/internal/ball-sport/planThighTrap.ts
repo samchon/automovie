@@ -75,7 +75,6 @@ export function planThighTrap(
   const value: IThighTrapPlan = {
     phases,
     support: {
-      phases,
       contacts: [
         AutoMovieMotionHumanFoot.entryContact(context, support),
         { ...receiving, end: "lift" },
@@ -86,7 +85,6 @@ export function planThighTrap(
       ends: "standing",
     },
     strike: {
-      phases,
       prop: p.ball,
       effector: {
         type: "segment",

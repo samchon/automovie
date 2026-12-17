@@ -28,18 +28,24 @@ import type { IHumanVisemeScene } from "./viseme/IHumanVisemeScene";
  */
 export function buildHumanCaptureBodyMatrix(
   input: Omit<IHumanVisemeScene, "mouth">,
-  kind: "matrix" | "closeups",
+  kind: "matrix" | "closeups" | {
+    readonly frames: readonly IHumanCaptureBodyFrame[];
+    /** Refresh attached geometry once, after all posed transforms are current. */
+    readonly onPlaced: () => void;
+  },
   centre: THREE.Vector3,
   size: number,
 ): IHumanCaptureActionScene {
   const { prepared, instance, root, scene, camera }: typeof input = input;
-  const source: IHumanCaptureBodyFrame[] = listHumanCaptureBodyFrames(
-    listHumanCaptureBodyEntries(
-      prepared.skeleton,
-      prepareHumanCapturePalmReach(prepared)("chest"),
-    ),
-    kind,
-  );
+  const source: readonly IHumanCaptureBodyFrame[] = typeof kind === "string"
+    ? listHumanCaptureBodyFrames(
+        listHumanCaptureBodyEntries(
+          prepared.skeleton,
+          prepareHumanCapturePalmReach(prepared)("chest"),
+        ),
+        kind,
+      )
+    : kind.frames;
   const byEntry: Map<number, IHumanCaptureAction> = new Map();
   const samples: Map<IHumanCaptureAction, IAutoMovieMotionSample> = new Map();
   const frames: Pick<IHumanCaptureActionFrame, "action" | "view">[] = [];
@@ -60,7 +66,7 @@ export function buildHumanCaptureBodyMatrix(
   }
   // Fit one sphere for all orientations and raised hands. Each regional
   // close-up zooms in from the neutral whole-figure range.
-  const fullDistance: number = kind === "matrix"
+  const fullDistance: number = kind !== "closeups"
     ? humanCaptureBodyDistance(
         prepared,
         source,
@@ -81,7 +87,10 @@ export function buildHumanCaptureBodyMatrix(
     camera,
     durationSeconds: frames.length,
     instants: source.map(
-      (frame: IHumanCaptureBodyFrame, seconds: number): IAutoMovieCaptureInstant => ({
+      (
+        frame: IHumanCaptureBodyFrame,
+        seconds: number,
+      ): IAutoMovieCaptureInstant => ({
         seconds,
         label: `${frame.entry.name} | ${frame.region?.name ?? "body"} | ${frame.view.name}`,
       }),
@@ -97,8 +106,10 @@ export function buildHumanCaptureBodyMatrix(
       );
       const { action, view }: (typeof frames)[number] = frames[index]!;
       if (placed !== action) {
+        placed = undefined;
         instance.applyPose(action.sample.pose);
         root.updateMatrixWorld(true);
+        if (typeof kind !== "string") kind.onPlaced();
         placed = action;
       }
       const { region }: IHumanCaptureBodyFrame = source[index]!;

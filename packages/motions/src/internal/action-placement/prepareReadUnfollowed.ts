@@ -20,10 +20,16 @@ export function prepareReadUnfollowed(
 ): IAutoMovieMotionHumanPreparedPosture["read"] {
   const { follows, prepareRead, read }: IAutoMovieMotionHumanPreparedPosture =
     track;
-  if (follows === undefined || follows.length === 0 || prepareRead === undefined)
+  if (
+    follows === undefined ||
+    follows.length === 0 ||
+    prepareRead === undefined
+  )
     return read;
   const windows: readonly IAutoMovieMotionHumanFollow[] = follows.map(
-    ({ channel, start, end }: IAutoMovieMotionHumanFollow): IAutoMovieMotionHumanFollow => ({
+    (
+      { channel, start, end }: IAutoMovieMotionHumanFollow,
+    ): IAutoMovieMotionHumanFollow => ({
       channel,
       start,
       end: end >= motionEnd ? Infinity : end,

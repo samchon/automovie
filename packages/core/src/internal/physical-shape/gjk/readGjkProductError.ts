@@ -5,7 +5,11 @@ const FILTER_MAX: number = powBinary64(2, 450);
 const FILTER_MIN: number = powBinary64(2, -450);
 
 /** TwoProduct, Ogita, Rump and Oishi (2005), algorithm 3.3. */
-export function readGjkProductError(a: number, b: number, value: number): number {
+export function readGjkProductError(
+  a: number,
+  b: number,
+  value: number,
+): number {
   const absA: number = Math.abs(a);
   const absB: number = Math.abs(b);
   // Nonzero terms are multiples of 2^(-450-52) per operand, so the split

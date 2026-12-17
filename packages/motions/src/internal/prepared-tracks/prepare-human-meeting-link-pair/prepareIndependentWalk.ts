@@ -35,7 +35,10 @@ export function prepareIndependentWalk(props: {
     humanPostureHeading(leader.entry.posture),
     humanPostureHeading(follower.entry.posture),
   );
-  if (headingGap > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD)
+  if (
+    headingGap >
+    AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD
+  )
     return unsupported(follower, "the two native walks must advance in the same direction");
   const leading: ReturnType<typeof prepareNativeStepFollow> = prepareNativeStepFollow(
     leader,
@@ -69,7 +72,10 @@ export function prepareIndependentWalk(props: {
   if (!following.success) return withContactWarnings(following, leading);
   const first: readonly IAutoMovieMotionEvent[] = leading.value.events;
   const second: readonly IAutoMovieMotionEvent[] = following.value.events;
-  if (first.length !== second.length || first.some(({ name, time }: IAutoMovieMotionEvent, i: number): boolean => {
+  if (first.length !== second.length || first.some((
+    { name, time }: IAutoMovieMotionEvent,
+    i: number,
+  ): boolean => {
     const event: IAutoMovieMotionEvent = second[i]!;
     const expected: number = time - opening + start;
     // The native keys use different additions around their two clock origins.

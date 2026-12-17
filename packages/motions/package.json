@@ -4,6 +4,8 @@
   "description": "automovie human motion vocabulary: body-scaled, seeded and interruptible action laws an LLM author drives through a fluent chain",
   "main": "src/index.ts",
   "files": [
+    "AGENTS.md",
+    ".agents/skills/**/*.md",
     "lib",
     "src",
     "!src/**/*.test.ts",
@@ -26,7 +28,9 @@
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
       },
-      "./package.json": "./package.json"
+      "./package.json": "./package.json",
+      "./AGENTS.md": "./AGENTS.md",
+      "./.agents/skills/*.md": "./.agents/skills/*.md"
     }
   },
   "scripts": {
@@ -34,6 +38,7 @@
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "node:capture": "ttsx --no-plugins --noCheck src/executable/motionCapture.ts",
+    "node:grip": "ttsx --no-plugins --noCheck src/executable/motionGrip.ts",
     "node:props": "ttsx --no-plugins --noCheck src/executable/motionProps.ts",
     "node:resolve": "ttsx --no-plugins --noCheck src/executable/motionResolve.ts"
   },

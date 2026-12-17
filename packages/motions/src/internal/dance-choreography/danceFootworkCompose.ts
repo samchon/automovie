@@ -32,7 +32,8 @@ export function danceFootworkCompose(
   support: IAutoMovieMotionHumanContactWindow["support"],
   feet?: Readonly<Record<AutoMovieHumanSide, IDanceFootworkFoot>>,
 ): ReturnType<typeof composeMotionHumanAction> {
-  const { left, right } = feet ?? prepareDanceFootworkFeet(body, trajectory, support);
+  const { left, right } = feet ??
+    prepareDanceFootworkFeet(body, trajectory, support);
   return composeMotionHumanAction({
     base: humanBaseStill(trajectory.end, entry, [
       ...left.contacts,

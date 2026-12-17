@@ -21,7 +21,9 @@ export function prepareMixHumanPostureShapeFrom(
   ) as AutoMovieHumanoidBone[];
   const angles: readonly NonNullable<Shape["joints"][AutoMovieHumanoidBone]>[] =
     bones.map(
-      (bone: AutoMovieHumanoidBone): NonNullable<Shape["joints"][AutoMovieHumanoidBone]> =>
+      (
+        bone: AutoMovieHumanoidBone,
+      ): NonNullable<Shape["joints"][AutoMovieHumanoidBone]> =>
         from.joints[bone]!,
     );
   const limbs: readonly {
@@ -77,7 +79,8 @@ export function prepareMixHumanPostureShapeFrom(
       for (const { digit, goal } of digits) {
         const target: IAutoMovieHumanDigitGoal | undefined = to.digits?.[digit];
         if (goal !== undefined && target !== undefined)
-          gripped[digit] = { ...goal, point: move(goal.point, target.point, weight) };
+          gripped[digit] =
+            { ...goal, point: move(goal.point, target.point, weight) };
         else if (goal !== undefined || target !== undefined)
           gripped[digit] = goal ?? target;
       }

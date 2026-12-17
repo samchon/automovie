@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
@@ -41,7 +41,10 @@ import type { IAssertPhysicalReturnPathShapePair } from "./IAssertPhysicalReturn
 export function prepareCheckPhysicalReturnPath(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieCorePhysicalBinding,
-): (tick: number, phase: "before" | "after") => IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
+): (
+  tick: number,
+  phase: "before" | "after",
+) => IAutoMovieResult<null, IAutoMoviePhysicalSimulationError> {
   const nativeRate: number = input.rate * input.substeps!;
   const tolerance: number = input.contactTolerance!;
   const geometry = bound.geometry ?? createNativePhysicalGeometryQueries();
@@ -54,11 +57,19 @@ export function prepareCheckPhysicalReturnPath(
     })),
   );
   const shapes: readonly IAssertPhysicalReturnPathReturnShape[] = input.bodies.flatMap(
-    (body: IAutoMoviePhysicalSimulationInput.IBody, at): IAssertPhysicalReturnPathReturnShape[] =>
+    (
+      body: IAutoMoviePhysicalSimulationInput.IBody,
+      at,
+    ): IAssertPhysicalReturnPathReturnShape[] =>
       body.profile.segments.flatMap(
-        (segment: IAutoMoviePhysicalSegment, index): IAssertPhysicalReturnPathReturnShape[] =>
+        (
+          segment: IAutoMoviePhysicalSegment,
+          index,
+        ): IAssertPhysicalReturnPathReturnShape[] =>
           segment.shapes.map(
-            (shape: IAutoMoviePhysicalShape): IAssertPhysicalReturnPathReturnShape => {
+            (
+              shape: IAutoMoviePhysicalShape,
+            ): IAssertPhysicalReturnPathReturnShape => {
               const collider = { body: body.id, bone: segment.bone, shape };
               return {
                 body: at,
@@ -138,7 +149,10 @@ export function prepareCheckPhysicalReturnPath(
       const transitions: readonly (IAutoMoviePhysicalHandoff | undefined)[] =
         bound.handoffs[at] ?? [];
       if (!hasPhysicalHandoff(transitions)) continue;
-      for (const [index, { joint, parentAnchor, childAnchor, project }] of jointReads[at]!.entries()) {
+      for (
+        const [index, { joint, parentAnchor, childAnchor, project }] of
+        jointReads[at]!.entries()
+      ) {
         const link: IAutoMovieCorePhysicalBinding.ILink =
           bound.links[at]![index]!;
         if (transitions[link.child] || transitions[link.parent]) {

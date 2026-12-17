@@ -11,10 +11,10 @@ import type {
 import { preparePhysicalRootDemand } from "../../internal/physical-root-demand/preparePhysicalRootDemand";
 import { preparePhysicalRootDemandIntegrate } from "../../internal/physical-root-demand/preparePhysicalRootDemandIntegrate";
 import type { AutoMovieCorePhysicalIcpController } from "../solver/AutoMovieCorePhysicalIcpController";
-import type { AutoMovieCorePhysicalStanceBalance } from "./AutoMovieCorePhysicalStanceBalance";
-import type { AutoMovieCorePhysicalStanceDemand } from "./AutoMovieCorePhysicalStanceDemand";
 import type { AutoMovieCoreXpbdBody } from "../solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "../solver/AutoMovieCoreXpbdWorld";
+import type { AutoMovieCorePhysicalStanceBalance } from "./AutoMovieCorePhysicalStanceBalance";
+import type { AutoMovieCorePhysicalStanceDemand } from "./AutoMovieCorePhysicalStanceDemand";
 import type { IAutoMovieCorePhysicalBalanceTrace } from "./IAutoMovieCorePhysicalBalanceTrace";
 
 /** The demands {@link physicalRootDemand} computes. */

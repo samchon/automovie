@@ -6,11 +6,30 @@ import { sameInputs } from "./sameInputs";
 
 /** A seated lowering over 1.5 s with one ground support and a left armrest. */
 const SEAT_INPUTS = (): IInputs => ({
+  palmRoot: { x: 0, y: 0.9, z: 0 },
   clock: { descent: 0.25, contact: 1, duration: 1.5, stretches: true, tempo: undefined },
   lowering: {
     start: { x: 0, y: 0.9, z: 0 },
     goal: { x: 0, y: 0.5, z: -0.125 },
     feet: { left: { x: 0.1, y: 0, z: 0.25 }, right: { x: -0.1, y: 0, z: 0.25 } },
+    stance: {
+      left: {
+        type: "planted",
+        pivot: { socket: "heel", point: { x: 0.1, y: 0, z: 0.2 } },
+        heading: 0,
+        pitch: 5,
+        roll: 0,
+        toes: 2,
+      },
+      right: {
+        type: "placed",
+        placement: {
+          ankle: { x: -0.1, y: 0, z: 0.25 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        contact: { x: 0, y: 0, z: 0.05 },
+      },
+    },
     crossing: { x: 0, y: 0.75, z: 0 },
     crossed: false,
     yaw: 0,
@@ -43,6 +62,16 @@ describe("sameInputs", () => {
 
   test("tells every declared field apart, a signed zero included", () => {
     const changes: [string, (inputs: IInputs) => void][] = [
+      ["palm root", (inputs) => (inputs.palmRoot.y += 0.01)],
+      ["sole pivot", ({ lowering: { stance } }) => {
+        if (stance.left.type === "planted") stance.left.pivot.socket = "ball";
+      }],
+      ["sole pitch", ({ lowering: { stance } }) => {
+        if (stance.left.type === "planted") stance.left.pitch = 0;
+      }],
+      ["placed rotation", ({ lowering: { stance } }) => {
+        if (stance.right.type === "placed") stance.right.placement.rotation.y = 0.1;
+      }],
       ["tempo", (inputs) => (inputs.clock.tempo = 1.25)],
       ["stretches", (inputs) => (inputs.clock.stretches = false)],
       ["goal", (inputs) => (inputs.lowering.goal = { ...inputs.lowering.goal, z: -0.125 + 2 ** -40 })],

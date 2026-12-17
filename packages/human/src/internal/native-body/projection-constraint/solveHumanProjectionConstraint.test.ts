@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { AutoMovieHumanF1ProjectionConstraint } from "../f1/AutoMovieHumanF1ProjectionConstraint";
 import type { IHumanProjectionConstraintParams } from "./IHumanProjectionConstraintParams";
 import { solveHumanProjectionConstraint } from "./solveHumanProjectionConstraint";
 
@@ -17,12 +16,12 @@ describe("solveHumanProjectionConstraint", () => {
     // Closed-form strictly increasing synthetic tape: bust(p) = 800 + 2 * p^1.2, bareBust = 780.
     function read(
       p: number,
-    ): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult {
+    ): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> {
       return { bareBust: 780, bust: 800 + 2 * p ** 1.2 };
     }
     const trueP: number = 62.5;
     const target: number = read(trueP).bust;
-    const result: AutoMovieHumanF1ProjectionConstraint.ISolveResult =
+    const result: ReturnType<typeof solveHumanProjectionConstraint> =
       solveHumanProjectionConstraint(50, target, 1e-3, read, PARAMS);
 
     expect(result.status).toBe("resolved");
@@ -33,12 +32,12 @@ describe("solveHumanProjectionConstraint", () => {
 
   it("reports unavailable on flat unidentifiable plateaus or out-of-range targets", () => {
     // Flat response where multiple probes match the target.
-    const flat: AutoMovieHumanF1ProjectionConstraint.ISolveResult =
+    const flat: ReturnType<typeof solveHumanProjectionConstraint> =
       solveHumanProjectionConstraint(
         50,
         850,
         1,
-        (): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult => ({
+        (): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> => ({
           bareBust: 800,
           bust: 850,
         }),
@@ -48,12 +47,12 @@ describe("solveHumanProjectionConstraint", () => {
     expect(flat.projection).toBeNull();
 
     // Target strictly above the highest probe value.
-    const above: AutoMovieHumanF1ProjectionConstraint.ISolveResult =
+    const above: ReturnType<typeof solveHumanProjectionConstraint> =
       solveHumanProjectionConstraint(
         50,
         1200,
         0.5,
-        (p: number): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult => ({
+        (p: number): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> => ({
           bareBust: 780,
           bust: 800 + p,
         }),
@@ -65,12 +64,12 @@ describe("solveHumanProjectionConstraint", () => {
 
   it("refuses non-monotone responses, bust shorter than bareBust, and invalid parameters", () => {
     // Non-monotone response: decreases past p = 50.
-    expect((): AutoMovieHumanF1ProjectionConstraint.ISolveResult =>
+    expect((): ReturnType<typeof solveHumanProjectionConstraint> =>
       solveHumanProjectionConstraint(
         50,
         840,
         0.5,
-        (p: number): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult => ({
+        (p: number): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> => ({
           bareBust: 750,
           bust: 860 - Math.abs(p - 50),
         }),
@@ -79,12 +78,12 @@ describe("solveHumanProjectionConstraint", () => {
     ).toThrow();
 
     // Physical inconsistency: bust < bareBust - tolerance.
-    expect((): AutoMovieHumanF1ProjectionConstraint.ISolveResult =>
+    expect((): ReturnType<typeof solveHumanProjectionConstraint> =>
       solveHumanProjectionConstraint(
         50,
         840,
         0.5,
-        (): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult => ({
+        (): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> => ({
           bareBust: 860,
           bust: 850,
         }),
@@ -93,12 +92,12 @@ describe("solveHumanProjectionConstraint", () => {
     ).toThrow();
 
     // Invalid parameters.
-    expect((): AutoMovieHumanF1ProjectionConstraint.ISolveResult =>
+    expect((): ReturnType<typeof solveHumanProjectionConstraint> =>
       solveHumanProjectionConstraint(
         0,
         850,
         0.5,
-        (): AutoMovieHumanF1ProjectionConstraint.ISolveReadResult => ({
+        (): ReturnType<Parameters<typeof solveHumanProjectionConstraint>[3]> => ({
           bareBust: 800,
           bust: 850,
         }),

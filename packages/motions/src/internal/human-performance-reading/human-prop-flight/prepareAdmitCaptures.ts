@@ -21,7 +21,9 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 export function prepareAdmitCaptures(
   self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
-): (flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[]) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
   const { subject }: IAutoMovieMotionHumanProp = prop;
   return (
@@ -35,7 +37,8 @@ export function prepareAdmitCaptures(
     for (const grip of grips) {
       const caught: IAutoMovieMotionPropHold.ICapture | undefined =
         grip.caught;
-      if (caught === undefined || grip.retained !== true || failed.has(caught)) continue;
+      if (caught === undefined || grip.retained !== true || failed.has(caught))
+        continue;
 
       // Both lists are in film order. The latest launch owns a tie, and
       // an earlier launch cannot regain custody after a later launch.
@@ -77,9 +80,12 @@ export function prepareAdmitCaptures(
     // A contact and the hold it leaves belong to the same reception. A
     // failed receipt cannot seat either one or release the incoming flight.
     for (const grip of grips)
-      if (grip.caught !== undefined && failed.has(grip.caught)) grip.offset = undefined;
+      if (grip.caught !== undefined && failed.has(grip.caught))
+        grip.offset = undefined;
     for (const person of self.people)
-      person.holds = person.holds.filter((hold: IAutoMovieMotionHumanSegment.IHeld): boolean =>
+      person.holds = person.holds.filter((
+        hold: IAutoMovieMotionHumanSegment.IHeld,
+      ): boolean =>
         hold.prop !== subject || hold.caught === undefined || !failed.has(hold.caught),
       );
     const remaining: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = grips.filter(
@@ -89,10 +95,14 @@ export function prepareAdmitCaptures(
     for (const [index, flight] of flights.entries()) {
       if (flight.supersededAt === undefined) continue;
       const end: number = flight.supersededAt;
-      if (!grips.some((grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+      if (!grips.some((
+        grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): boolean =>
         grip.start === end && grip.caught !== undefined && failed.has(grip.caught),
       )) continue;
-      if (!remaining.some((grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+      if (!remaining.some((
+        grip: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): boolean =>
         grip.start === end && grip.caught?.launch === flight.published,
       )) delete flight.capturedAt;
       const nextGrip: number | undefined = remaining.find(

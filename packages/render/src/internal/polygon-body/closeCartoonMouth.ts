@@ -10,7 +10,11 @@ export function closeCartoonMouth(
   const positions: Float32Array = new Float32Array(front.length * 2);
   positions.set(front);
   positions.set(front, front.length);
-  for (let vertex: number = front.length; vertex < positions.length; vertex += 3)
+  for (
+    let vertex: number = front.length;
+    vertex < positions.length;
+    vertex += 3
+  )
     positions[vertex] = positions[vertex]! - thickness;
 
   const indices: number[] = [...cap];

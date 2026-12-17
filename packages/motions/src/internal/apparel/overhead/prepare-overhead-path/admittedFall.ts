@@ -14,7 +14,7 @@ export function admittedFall(
     to: IAutoMovieRigidTransform,
   ) => boolean,
 ): number | undefined {
-  for (let degrees: number = limit; ; degrees = Math.max(0, degrees - STEP)) {
+  for (let degrees: number = limit;; degrees = Math.max(0, degrees - STEP)) {
     if (admits(from, atFall(degrees))) return degrees;
     if (degrees === 0) return undefined;
   }

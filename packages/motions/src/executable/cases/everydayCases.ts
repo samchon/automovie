@@ -13,11 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_GAPS } from "../../internal/approach-placement/HUMAN_GAPS";
+import { rest } from "../../internal/rest-placement/rest";
 import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
-import { HUMAN_GAPS } from "../../internal/approach-placement/HUMAN_GAPS";
-import { rest } from "../../internal/rest-placement/rest";
 import { AutoMovieMotionHumanGait } from "../../templates/locomotion/walking/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -145,7 +145,9 @@ export function* everydayCases(
           const own: IAutoMovieMotionHumanPerformanceAim.IOwn = frame(body);
           const posture: IAutoMovieMotionHumanPosture =
             performance.posture("a")(arrival);
-          function sternum(subject: string): ReturnType<ReturnType<typeof performance.prepareAim>> {
+          function sternum(
+            subject: string,
+          ): ReturnType<ReturnType<typeof performance.prepareAim>> {
             return performance.prepareAim(
               { kind: "person", subject, region: "sternum" },
               own,

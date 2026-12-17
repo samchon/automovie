@@ -119,8 +119,10 @@ export function humanWeaponDefenceDecide(
   // The plausible margins: the earliest start reacts fastest with the most
   // lead, the latest reacts slowest with none, both no earlier than the
   // defender is free (offsets from the launch).
-  const earliest: number = moving(input.launch + rLow - aHigh * input.telegraph) - input.launch;
-  const latest: number = moving(input.launch + rHigh - aLow * input.telegraph) - input.launch;
+  const earliest: number = moving(input.launch + rLow - aHigh * input.telegraph) -
+    input.launch;
+  const latest: number = moving(input.launch + rHigh - aLow * input.telegraph) -
+    input.launch;
   const wanted: readonly [number, number] = humanWeaponDefenceBand(
     forced,
     input.movement,

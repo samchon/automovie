@@ -25,7 +25,9 @@ export function rigQuadrupedBodyArchetype(
    * Initial provisional chain; body connection is resolved after the torso
    * landmarks exist.
    */
-  function chain(limb: AutoMovieArchetypeQuadrupedBody.Limb): IAutoMovieVector3[] {
+  function chain(
+    limb: AutoMovieArchetypeQuadrupedBody.Limb,
+  ): IAutoMovieVector3[] {
     const fore: boolean = limb.endsWith("Fore");
     const lengths: readonly number[] = fore
       ? body.lengths.fore
@@ -89,7 +91,9 @@ export function rigQuadrupedBodyArchetype(
     y: back - barrel.halfDepth,
     z: -trunk / 2,
   };
-  if (!(buttock.z < rear.z)) throw new RangeError("The point of buttock must lie behind the trunk join");
+  if (!(buttock.z <
+    rear.z))
+    throw new RangeError("The point of buttock must lie behind the trunk join");
   const shortCroup: boolean = rear.z - buttock.z < barrel.halfDepth;
   const quarters: IAutoMovieVector3 = shortCroup
     ? AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(rear, buttock), 0.5)
@@ -153,9 +157,19 @@ export function rigQuadrupedBodyArchetype(
     const y: number = limbs.leftHind[0]!.y + drop;
     const dy: number = y - quarters.y;
     // Intersect the authored tail-base height with the sagittal cap ellipse.
-    const a: number = (uz / quartersCapDepth) ** 2 + (uy / barrel.halfDepth) ** 2;
-    const b: number = dy * uy * uz * (1 / quartersCapDepth ** 2 - 1 / barrel.halfDepth ** 2);
-    const c: number = (dy * uy / quartersCapDepth) ** 2 + (dy * uz / barrel.halfDepth) ** 2 - 1;
+    const a: number = (uz /
+      quartersCapDepth) ** 2 +
+      (uy /
+      barrel.halfDepth) ** 2;
+    const b: number = dy *
+      uy *
+      uz *
+      (1 / quartersCapDepth ** 2 -
+      1 / barrel.halfDepth ** 2);
+    const c: number = (dy * uy /
+      quartersCapDepth) ** 2 + (dy * uz /
+      barrel.halfDepth) ** 2 -
+      1;
     const discriminant: number = b * b - a * c;
     if (discriminant >= 0) {
       const dz: number = (-b - Math.sqrt(discriminant)) / a;

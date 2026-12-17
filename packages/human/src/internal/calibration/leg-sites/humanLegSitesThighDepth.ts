@@ -10,7 +10,9 @@ import { HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH } from "./HUMAN_LEG_SITES_THIGH_DE
  * @param measures A person's resolved measures: the sex and the thigh girth.
  * @returns The thigh's depth, mm.
  */
-export function humanLegSitesThighDepth(measures: IAutoMovieHumanBodyMeasures): number {
+export function humanLegSitesThighDepth(
+  measures: IAutoMovieHumanBodyMeasures,
+): number {
   const fit: IThighDepthFit =
     HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH[measures.sex === AutoMovieHumanSex.Female
       ? 0

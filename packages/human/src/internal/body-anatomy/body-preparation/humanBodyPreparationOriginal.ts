@@ -32,7 +32,11 @@ export function humanBodyPreparationOriginal(
     IAutoMovieHumanBodySources.IOriginal["limbSources"]
   > = context.limbSources();
   for (const side of ["left", "right"] as const) {
-    if (name === "arm." + side || name === "thumb." + side || name.startsWith("finger." + side + ".")) {
+    if (
+      name === "arm." + side ||
+      name === "thumb." + side ||
+      name.startsWith("finger." + side + ".")
+    ) {
       const arm = sources.arm(side);
       if (!arm.success) return arm;
       const value = name === "arm." + side
@@ -40,8 +44,10 @@ export function humanBodyPreparationOriginal(
         : (arm.value.digit(name)?.definition ?? null);
       return { success: true, value };
     }
-    if (name === "leg." + side) return { success: true, value: sources.leg(side).leg.current() };
-    if (name === "foot." + side) return { success: true, value: sources.leg(side).definition() };
+    if (name === "leg." + side)
+      return { success: true, value: sources.leg(side).leg.current() };
+    if (name === "foot." + side)
+      return { success: true, value: sources.leg(side).definition() };
     if (name.startsWith("toe." + side + "."))
       return { success: true, value: sources
           .leg(side)

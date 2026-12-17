@@ -80,7 +80,8 @@ export function environmentSupportReport(
     if (extent !== null)
       for (const x of [extent.min.x, extent.max.x])
         for (const y of [extent.min.y, extent.max.y])
-          for (const z of [extent.min.z, extent.max.z]) corners.push({ x, y, z });
+          for (const z of [extent.min.z, extent.max.z])
+            corners.push({ x, y, z });
     rests.set(model.id, extent === null ? null : { parts, corners });
   }
   const measured: (IMeasured | undefined)[] = [];
@@ -145,7 +146,10 @@ export function environmentSupportReport(
     }
 
   const value = props.set.map(
-    (piece: IAutoMovieStageSetPiece, index: number): IAutoMovieSetPieceSupport => {
+    (
+      piece: IAutoMovieStageSetPiece,
+      index: number,
+    ): IAutoMovieSetPieceSupport => {
       const node: string = piece.node;
       const verdict: IAutoMovieSetPieceSupport | undefined = settled[index];
       if (verdict !== undefined) return verdict;

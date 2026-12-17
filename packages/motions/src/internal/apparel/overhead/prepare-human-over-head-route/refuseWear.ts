@@ -1,7 +1,10 @@
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refusal for a worn shell the over-head route cannot carry. */
-export function refuseWear(value: string, reason: string): ReturnType<typeof refuseHumanMotion> {
+export function refuseWear(
+  value: string,
+  reason: string,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion({
     kind: "affordance",
     axis: "wear",

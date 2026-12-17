@@ -140,7 +140,8 @@ export function prepareHumanPostureCorrection(
       ...posture.joints,
     };
     for (const { bone, first } of written) {
-      const a: readonly [number, number, number] = posture.joints[bone] ?? ZERO_TUPLE;
+      const a: readonly [number, number, number] = posture.joints[bone] ??
+        ZERO_TUPLE;
       joints[bone] = [
         a[0] + d[first]! * angle,
         a[1] + d[first + 1]! * angle,

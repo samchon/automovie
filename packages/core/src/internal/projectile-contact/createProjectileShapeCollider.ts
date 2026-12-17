@@ -111,7 +111,10 @@ export function createProjectileShapeCollider(
             // A fixed convex shape lies behind its supporting plane at the
             // contact, so a projectile leaving that plane leaves the shape:
             // the plane's own departure proof holds for it.
-            departure: readProjectileColliderDeparture((projectile, options) => {
+            departure: readProjectileColliderDeparture((
+              projectile,
+              options,
+            ) => {
               if (options.departing !== id) return (): undefined => undefined;
               const at: (t: number) => IAutoMovieProjectileState =
                 prepareAirProjectile(projectile);

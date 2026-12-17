@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionJointTiming,
 } from "@automovie/interface";
 
+import { fitJointTiming } from "../../authored-motion-timing/human-performance-joint/fitJointTiming";
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
@@ -36,7 +37,7 @@ export function settleHumanContext(
       ? {}
       : {
           timing: (
-            ...[act, role, partner, needs]: Parameters<typeof timing>
+            ...[act, role, partner, needs, measure]: Parameters<typeof timing>
           ): ReturnType<typeof timing> => {
             const played: readonly string[] = cast(partner);
             const agreed: IAutoMovieMotionJointTiming | undefined = self.timings.find(
@@ -56,8 +57,8 @@ export function settleHumanContext(
                   (record.agreed?.phases.at(-1)?.end ?? -Infinity) > start,
               )?.agreed;
             return agreed === undefined
-              ? timing(act, role, partner, needs)
-              : { success: true, value: agreed };
+              ? timing(act, role, partner, needs, measure)
+              : fitJointTiming(agreed, subject, act, start, needs);
           },
         }),
   };

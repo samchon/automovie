@@ -13,7 +13,9 @@ import { warpPrepareShare } from "./warpPrepareShare";
  * Prepare warp weight from cumulative chord length, as in Unreal's skew warp.
  */
 export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
-  path: (t: number) => IAutoMovieVector3 | IAutoMovieResult<IAutoMovieVector3, ErrorT, null>,
+  path: (
+    t: number,
+  ) => IAutoMovieVector3 | IAutoMovieResult<IAutoMovieVector3, ErrorT, null>,
   start: number,
   end: number,
   step: number,
@@ -67,7 +69,8 @@ export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
       i === count ? end : start + (duration * i) / count,
     );
     warnings.push(...(sampled.warnings ?? []));
-    if (!sampled.success) return warnings.length ? { ...sampled, warnings } : sampled;
+    if (!sampled.success)
+      return warnings.length ? { ...sampled, warnings } : sampled;
     const point: IAutoMovieVector3 = { ...sampled.value };
     lengths.push(
       lengths[i - 1]! + AutoMovieCoreVector3.distance(previous, point),
@@ -78,7 +81,8 @@ export function warpPrepareSkew<ErrorT extends IAutoMovieError = never>(
     ? { warnings }
     : {};
   const whole: number = lengths[count]!;
-  if (whole === 0) return { success: true, value: warpPrepareShare(start, end), ...notes };
+  if (whole === 0)
+    return { success: true, value: warpPrepareShare(start, end), ...notes };
   const weights: readonly number[] = lengths.map(
     (length: number): number => length / whole,
   );

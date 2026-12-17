@@ -11,7 +11,10 @@ import { arcQuadrupedBarrel } from "./arcQuadrupedBarrel";
  * @param length The surface length, metres, from zero to half the girth.
  * @returns The parametric angle from the dorsal line, radians.
  */
-export function sweepQuadrupedBarrel(section: IQuadrupedBarrelSection, length: number): number {
+export function sweepQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  length: number,
+): number {
   let t: number = (2 * length) / (section.halfWidth + section.halfDepth);
   for (let k: number = 0; k < QUADRUPED_BARREL_NEWTON; k++)
     t -=

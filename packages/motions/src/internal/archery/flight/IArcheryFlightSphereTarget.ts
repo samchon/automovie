@@ -11,6 +11,10 @@ export interface IArcheryFlightSphereTarget {
   /** Sphere centre, world metres. */
   readonly center: IAutoMovieVector3;
 
-  /** Positive sphere radius, metres. */
+  /**
+   * Positive sphere radius, metres.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly radius: number;
 }

@@ -6,6 +6,39 @@ import { matchRecoveryImageFeatures } from "./matchRecoveryImageFeatures";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 describe("matchRecoveryImageFeatures", (): void => {
+  test("skips the descriptor tail once neither runner-up can improve", (): void => {
+    const last: IAutoMovieRecoveryImageFeaturesExtraction.IResultPoint = located(4, 4, 0);
+    let tails: number = 0;
+    last.descriptor = new Proxy(last.descriptor, {
+      get(target: Float64Array, key: string | symbol): unknown {
+        if (key === "127") ++tails;
+        return Reflect.get(target, key);
+      },
+    });
+    // Orthogonal unit vectors tie at squared distance two. Only the last
+    // pair has both runner-up distances available before comparison.
+    const matches: IAutoMovieRecoveryImageFeaturesMatching.IResult =
+      requireRecoveryValue(matchRecoveryImageFeatures(
+        [located(0, 0, 0), located(1, 1, 0), last],
+        [located(2, 2, 0), located(3, 3, 0), located(5, 5, 0)],
+        0.8,
+        9,
+      ));
+    assert.deepEqual(matches, []);
+    assert.equal(tails, 2);
+  });
+
+  test("retains a nearest tie even when the other direction has two exact matches", (): void => {
+    const axes: IAutoMovieRecoveryImageFeaturesExtraction.IResultPoint[] =
+      [located(1, 1, 0), located(4, 4, 0), located(0, 0, 0)];
+    const repeated: IAutoMovieRecoveryImageFeaturesExtraction.IResultPoint[] =
+      [located(0, 5, 0), located(0, 6, 0), feature([0.5, 0.5, 0.5, 0.5], 7)];
+    // The last descriptor ties axes 1 and 0 at distance one. Missing the
+    // final pair would admit axis 1 at a distance ratio of 1 / sqrt(2).
+    assert.deepEqual(requireRecoveryValue(matchRecoveryImageFeatures(axes, repeated, 0.8, 9)), []);
+    assert.deepEqual(requireRecoveryValue(matchRecoveryImageFeatures(repeated, axes, 0.8, 9)), []);
+  });
+
   test("keeps unique reciprocal choices in first-image order and refuses the exact workload cap overrun", (): void => {
     const left = [feature([1], 5), feature([0, 1], 7), feature([0, 0, 1], 9)];
     const right = [feature([0, 1], 10), feature([1], 12), feature([0, 0, 0, 1], 14)];

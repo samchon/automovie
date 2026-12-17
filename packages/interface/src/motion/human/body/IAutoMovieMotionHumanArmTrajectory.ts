@@ -1,6 +1,6 @@
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanArmClearance } from "./IAutoMovieMotionHumanArmClearance";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 
 /**
  * A performer's arms over one action as one trajectory optimisation, in

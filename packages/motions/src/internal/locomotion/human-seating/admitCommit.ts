@@ -8,7 +8,10 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 /**
  * Refuses a low seat whose commit time differs from its seat contact.
  */
-export function admitCommit(contact: number, commit: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function admitCommit(
+  contact: number,
+  commit: number,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (Math.abs(contact - commit) > 1e-9)
     return refuseHumanMotion({
       kind: "parameter",

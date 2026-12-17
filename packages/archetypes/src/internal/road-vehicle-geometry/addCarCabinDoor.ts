@@ -11,7 +11,10 @@ import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
 import { CAR_DOOR_PARTS } from "./CAR_DOOR_PARTS";
 import { CAR_GLASS_PAINT } from "./CAR_GLASS_PAINT";
 import { CAR_RECIPE_HANDLE } from "./CAR_RECIPE_HANDLE";
+import type { CarEmission } from "./CarEmission";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { carDoorHandle } from "./carDoorHandle";
+import { carDoorHinge } from "./carDoorHinge";
 
 /**
  * Add one hinged door: its leaf, handle and middle pillar, its hinge, handle
@@ -30,28 +33,39 @@ export function addCarCabinDoor(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "half" | "belt" | "floor" | "top" | "window" | "d">,
   role: "driver" | "passenger" | "rearLeft" | "rearRight",
   sign: number,
   hinge: number,
   end: number,
   pillar: boolean,
+  emission: CarEmission = "both",
 ): void {
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const x: number = sign * l.half;
   const part: string = `door-${CAR_DOOR_PARTS[role]}`;
   const panel: number = 0.04;
-  builder.box(
+  const y: number = (l.belt + l.floor) / 2;
+  parts?.box(
     part,
     AutoMovieCoreVector3.create(panel, l.belt - l.floor, hinge - end),
-    AutoMovieCoreVector3.create(x, (l.belt + l.floor) / 2, (hinge + end) / 2),
+    AutoMovieCoreVector3.create(x, y, (hinge + end) / 2),
     { color: CAR_DOOR_PAINT },
   );
-  const handle: IAutoMovieVector3 = AutoMovieCoreVector3.create(
-    x + sign * 0.03,
-    l.belt - CAR_RECIPE_HANDLE.drop,
-    end + CAR_RECIPE_HANDLE.aft,
+  const grip: ReturnType<typeof carDoorHandle> = carDoorHandle(
+    role,
+    sign,
+    x,
+    l.belt,
+    end,
   );
-  builder.rod(
+  const handle: IAutoMovieVector3 = grip.frame.translation;
+  parts?.rod(
     `door-handle-${CAR_DOOR_PARTS[role]}`,
     0.01,
     AutoMovieCoreVector3.create(
@@ -67,41 +81,16 @@ export function addCarCabinDoor(
     { color: CAR_BRIGHT_METAL },
   );
   if (pillar)
-    builder.rod(
+    parts?.rod(
       `pillar-mid-${CAR_DOOR_PARTS[role]}`,
       0.03,
       AutoMovieCoreVector3.create(sign * (l.half - 0.03), l.belt, end),
       AutoMovieCoreVector3.create(sign * (l.half - 0.03), l.top - 0.04, end),
       { color: CAR_BODY_PAINT },
     );
-  builder.affordance({
-    id: `${role}Door`,
-    kind: "hinge",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieCoreVector3.create(x, (l.belt + l.floor) / 2, hinge),
-      AutoMovieCoreVector3.create(0, -sign, 0),
-      AutoMovieCoreVector3.create(0, 0, -1),
-    ),
-    extent: null,
-    travel: l.d.doorSwing!,
-    parts: [part, `door-handle-${CAR_DOOR_PARTS[role]}`],
-  });
-  builder.affordance({
-    id: `${role}DoorHandle`,
-    kind: "handle",
-    symmetry: "none",
-    frame: AutoMovieArchetypeFrame.facing(
-      handle,
-      AutoMovieCoreVector3.create(sign, 0, 0),
-      AutoMovieCoreVector3.create(0, 0, 1),
-    ),
-    extent: null,
-    grip: "hook",
-    aperture: 0.02,
-    length: CAR_RECIPE_HANDLE.length,
-    rides: `${role}Door`,
-  });
-  builder.affordance({
+  contacts?.affordance(carDoorHinge(role, sign, x, y, hinge, l.d.doorSwing!));
+  contacts?.affordance(grip);
+  contacts?.affordance({
     id: `${role}Aperture`,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
@@ -114,7 +103,7 @@ export function addCarCabinDoor(
     height: l.window - l.floor,
   });
   if (role === "rearLeft" || role === "rearRight")
-    builder.affordance({
+    contacts?.affordance({
       id: `${role}Sill`,
       kind: "surface",
       materialPart: "floor",
@@ -138,13 +127,13 @@ export function addCarCabinDoor(
   const height: number = l.window - l.belt;
   const middle: number = (forward + end + 0.03) / 2;
   const glass: string = `window-${CAR_DOOR_PARTS[role]}`;
-  builder.box(
+  parts?.box(
     glass,
     AutoMovieCoreVector3.create(0.01, height, length),
     AutoMovieCoreVector3.create(x, l.belt + height / 2, middle),
     { color: CAR_GLASS_PAINT, density: 0.5 },
   );
-  builder.affordance({
+  contacts?.affordance({
     id: `${role}Window`,
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
@@ -157,7 +146,7 @@ export function addCarCabinDoor(
     parts: [glass],
     rides: `${role}Door`,
   });
-  builder.affordance({
+  contacts?.affordance({
     id: `${role}WindowOpening`,
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(

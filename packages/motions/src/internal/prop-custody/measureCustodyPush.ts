@@ -98,7 +98,8 @@ export function measureCustodyPush(
       errors.push(...sampled.errors);
       continue;
     }
-    const point: IAutoMovieVector3 = sampled?.value.position ?? place(handle.frame.translation);
+    const point: IAutoMovieVector3 = sampled?.value.position ??
+      place(handle.frame.translation);
     if (heading !== undefined && AutoMovieCoreVector3.dot(
       heading,
       AutoMovieCoreVector3.subtract(point, posture.root),
@@ -143,7 +144,11 @@ export function measureCustodyPush(
         reason: `"${props.carrier}" has no mass for a weight-based resistance`,
         fix: "give the carrier a body mass or state its resistance in newtons",
       });
-    else if (reader?.prop.body !== undefined && resistance.load >= 0 && resistance.coefficient >= 0)
+    else if (
+      reader?.prop.body !== undefined &&
+      resistance.load >= 0 &&
+      resistance.coefficient >= 0
+    )
       newtons =
         resistance.coefficient === 0
           ? 0
@@ -167,7 +172,8 @@ export function measureCustodyPush(
     });
   if (errors.length !== 0 || reader === null || entry === undefined)
     return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
-  if (newtons === undefined) throw new Error("Admitted resistance needs an effort");
+  if (newtons === undefined)
+    throw new Error("Admitted resistance needs an effort");
 
   const floor: number = AutoMovieMotionHumanMeasure.prepareFloor(body)(feet);
   // Equal handle force shares give F times their mean height as the moment.

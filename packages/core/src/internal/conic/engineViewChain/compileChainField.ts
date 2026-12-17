@@ -169,8 +169,16 @@ export function compileChainField(
         const second: number = offset + K * 5;
         arcs[second] = P0[0][3]!;
         arcs[second + 1] = P0[1][3]!;
-        arcs[second + 2] = P0[0][3]! + (a3 * t0x + 2 * a1 * T0[0][1] + a * T0[0][3]!);
-        arcs[second + 3] = P0[1][3]! + (a3 * t0y + 2 * a1 * T0[1][1] + a * T0[1][3]!);
+        arcs[second +
+          2] =
+          P0[0][3]! + (a3 * t0x +
+          2 * a1 * T0[0][1] +
+          a * T0[0][3]!);
+        arcs[second +
+          3] =
+          P0[1][3]! + (a3 * t0y +
+          2 * a1 * T0[1][1] +
+          a * T0[1][3]!);
         arcs[second + 4] =
           (shoulder[3]! - 2 * w1 * (0 - shoulder[1]) - w * (0 - shoulder[3]!)) /
           complement;

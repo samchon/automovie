@@ -14,18 +14,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
-import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
-import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
-import type { AutoMovieCorePhysicalSpanPose } from "../../physics/dynamics/AutoMovieCorePhysicalSpanPose";
+import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import type { AutoMovieCorePhysicalSupportCollector } from "../../physics/contact/AutoMovieCorePhysicalSupportCollector";
 import type { AutoMovieCorePhysicalSupportTracking } from "../../physics/contact/AutoMovieCorePhysicalSupportTracking";
+import type { AutoMovieCorePhysicalBalance } from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
+import type { AutoMovieCorePhysicalBalanceTypes } from "../../physics/dynamics/AutoMovieCorePhysicalBalanceTypes";
+import type { AutoMovieCorePhysicalSpanPose } from "../../physics/dynamics/AutoMovieCorePhysicalSpanPose";
+import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
+import type { AutoMovieCorePhysicalRootTracking } from "../../physics/solver/AutoMovieCorePhysicalRootTracking";
 import type { AutoMovieCorePhysicalWorldBalanceTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldBalanceTracking";
 import type { AutoMovieCorePhysicalWorldJointTracking } from "../../physics/solver/AutoMovieCorePhysicalWorldJointTracking";
-import type { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysics";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
 import { createPhysicalIcpController } from "../icp-controller/createPhysicalIcpController";
 import { prepareSamplePhysicalAuthoredTargets } from "../physical-contact-targets/prepareSamplePhysicalAuthoredTargets";
 import type { IPhysicalContactTrackingBody } from "../physical-contact-tracking/IPhysicalContactTrackingBody";
@@ -226,7 +226,9 @@ export function prepareTrackPhysicalBody(
     if (impulse.body === body.id) impulseSteps.add(impulse.step);
   const empty: IAutoMovieResult.ISuccess<undefined, IAutoMoviePhysicalCoupledTargetError> =
     { success: true, value: undefined };
-  function observed(value: TrackPhysicalWorldPhysicalScene | undefined): IAutoMovieResult.ISuccess<TrackPhysicalWorldPhysicalScene | undefined, IAutoMoviePhysicalCoupledTargetError> {
+  function observed(
+    value: TrackPhysicalWorldPhysicalScene | undefined,
+  ): IAutoMovieResult.ISuccess<TrackPhysicalWorldPhysicalScene | undefined, IAutoMoviePhysicalCoupledTargetError> {
     return value === undefined ? empty : { success: true, value };
   }
   return (step: number): PhysicalBodyTrack => {
@@ -528,7 +530,8 @@ export function prepareTrackPhysicalBody(
       Object.assign(assessment.state.pressure!, rooted.integral);
       if (assessment && rooted.icp)
       Object.assign(assessment.state.icp!, rooted.icp);
-      if (rooted.supportWrench) bound.supportWrenches.push(rooted.supportWrench);
+      if (rooted.supportWrench)
+        bound.supportWrenches.push(rooted.supportWrench);
       const posture: readonly string[] = assessment
         ? bound.posture[at]!
         : TRACK_PHYSICAL_WORLD_NO_POSTURE;
@@ -537,7 +540,7 @@ export function prepareTrackPhysicalBody(
         excluded: posture,
         step,
         seconds: t,
-        revision:assessment?.state.revision ?? 0,
+        revision: assessment?.state.revision ?? 0,
         root: {
           bone: root.bone,
           pose: { position: base.translation(), rotation: base.rotation() },

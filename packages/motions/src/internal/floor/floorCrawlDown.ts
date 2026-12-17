@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import { compileFloorCrawlDown } from "./compileFloorCrawlDown";
 
 /**
  * Lower from standing to hands and knees on level ground.
@@ -26,17 +26,18 @@ export function floorCrawlDown(
     });
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "lower" | "palms" | "down" | "end"> = clock.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.crawlDown(context, {
-      phases,
-      start: "lower",
-      palms: "palms",
-      end: "down",
-    }),
-    parts: [],
-    family: "crawlDown",
-    decisive: "down",
+  return compileFloorCrawlDown(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "crawlDown",
+        props: {
+          start: "lower",
+          palms: "palms",
+          end: "down",
+        },
+      },
+    ],
     interrupts: defineHumanCuts({
       rows: [
         {

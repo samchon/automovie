@@ -2,6 +2,7 @@ import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
   IAutoMovieBone,
+  IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSkinWeightBinding,
   IAutoMovieSkinRollHelper,
@@ -9,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanSegmentFrameMirror } from "../kinematics/segment-frame/humanSegmentFrameMirror";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
@@ -21,6 +23,88 @@ import { prepareHumanSkinSlotTables } from "./prepareHumanSkinSlotTables";
 import { prepareHumanSkinWeightEvaluator } from "./prepareHumanSkinWeightEvaluator";
 import { prepareHumanSkinWeightKernel } from "./prepareHumanSkinWeightKernel";
 import { swapSkinJointSide } from "./swapSkinJointSide";
+
+test("joint transitions follow independently resized arms and legs between interleaved reads", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, deriveHumanJawRig(frames.get("eye")!.origin, mouth),
+  );
+  // Each elbow lies at the end of its own arm segment and the beginning
+  // of its forearm. Each ankle is the corresponding lower-leg endpoint.
+  // Reflection, changes in reach and alternating readers must preserve
+  // the half-weight transition at those joints.
+  for (const [elbowY, ankleY] of [[1.17, 0.06], [1.02, 0.105]] as const) {
+    const positions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
+      new Map(rig.jointPositions);
+    positions.set("rightLowerArm", [0.03, elbowY, 0.3]);
+    positions.set("rightFoot", [0, ankleY, 0.125]);
+    const evaluate: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
+      prepareHumanSkinWeightEvaluator({ ...rig, jointPositions: positions }, mouth);
+    for (const sign of [1, -1, 1]) {
+      const side: "left" | "right" = sign < 0 ? "left" : "right";
+      const arm: IAutoMovieHumanSkinWeightBinding =
+        evaluate("arm", [0.03, elbowY, sign * 0.3]);
+      const foot: IAutoMovieHumanSkinWeightBinding =
+        evaluate("leg", [0, ankleY, sign * 0.125]);
+      assert.deepEqual(new Set(arm.joints.slice(0, 2)),
+        new Set([`${side}UpperArm`, `${side}LowerArmTwist`]));
+      assert.deepEqual(new Set(foot.joints.slice(0, 2)),
+        new Set([`${side}LowerLeg`, `${side}Foot`]));
+      // Endpoint projection uses identical numerator and denominator.
+      // Allow roundoff in the bounded quintic and normalization at unity.
+      for (const row of [arm, foot])
+        for (const weight of row.weights.slice(0, 2))
+          assert.ok(Math.abs(weight - 0.5) <= 16 * Number.EPSILON);
+    }
+  }
+});
+
+test("a collapsed distal segment retains the proximal transition without reading teeth or resampling joints", (): void => {
+  const frames: Map<string, IAutoMovieHumanSegmentFrame> = createHumanSkinTubeFrames();
+  const { mouth }: ReturnType<typeof createHumanSkinTubeFace> = createHumanSkinTubeFace();
+  const rig: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
+    frames, deriveHumanJawRig(frames.get("eye")!.origin, mouth),
+  );
+  const positions: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> =
+    new Map(rig.jointPositions);
+  const pip: AutoMovieVector3Tuple = positions.get("rightIndexIntermediate")!;
+  let jointReads: number = 0;
+  let teethReads: number = 0;
+  positions.set("rightIndexDistal", new Proxy(pip, {
+    get(target: AutoMovieVector3Tuple, property: string | symbol): unknown {
+      ++jointReads;
+      return Reflect.get(target, property);
+    },
+  }));
+  const tracked: IAutoMovieHumanOralAnatomy = {
+    ...mouth,
+    get teeth(): IAutoMovieHumanOralAnatomy["teeth"] {
+      ++teethReads;
+      return mouth.teeth;
+    },
+  };
+  const evaluate: ReturnType<typeof prepareHumanSkinWeightEvaluator> =
+    prepareHumanSkinWeightEvaluator({ ...rig, jointPositions: positions }, tracked);
+  const preparedReads: number = jointReads;
+  assert.ok(preparedReads > 0);
+  for (const offset of [1, -1, 1]) {
+    const finger: IAutoMovieHumanSkinWeightBinding = evaluate("finger.index", pip);
+    assert.deepEqual(new Set(finger.joints.slice(0, 2)),
+      new Set(["rightIndexProximal", "rightIndexIntermediate"]));
+    // With no distal length, its endpoint cannot take a third share.
+    // The PIP is at the centre of its transition. Bound rounding from
+    // the quintic and the final normalization in units of weight.
+    for (const weight of finger.weights.slice(0, 2))
+      assert.ok(Math.abs(weight - 0.5) <= 16 * Number.EPSILON);
+    const lining: IAutoMovieHumanSkinWeightBinding = evaluate("mouth.sac", [
+      mouth.front / 1000, (mouth.contact[0]! + offset) / 1000, 0,
+    ]);
+    assert.equal(lining.joints[0], offset > 0 ? "head" : "jaw");
+  }
+  assert.equal(jointReads, preparedReads);
+  assert.equal(teethReads, 0);
+});
 
 test("menton-inion skull-base ramp keeps medial trapezius free of head weight and anterior chin fully on head", (): void => {
   const frames: Map<string, IAutoMovieHumanSegmentFrame> =
@@ -571,4 +655,51 @@ test("palette-remapped slot kernel matches single-point evaluator across owners 
   );
   for (let k: number = 0; k < 4; ++k)
     assert.ok(Math.abs(leftArm.weights[k]! - rightArm.weights[k]!) <= 1e-12);
+});
+
+test("independent limb transitions use each measured side, including the mirrored chart", (): void => {
+  const frames = createHumanSkinTubeFrames();
+  const { mouth } = createHumanSkinTubeFace();
+  const left = new Map<string, IAutoMovieHumanSegmentFrame>();
+  for (const [key, frame] of frames) left.set(key, humanSegmentFrameMirror(frame));
+  const jaw = deriveHumanJawRig(frames.get("eye")!.origin, mouth);
+  const reference = deriveHumanSkinSkeleton(frames, jaw);
+  const reflected = deriveHumanSkinSkeleton(frames, jaw, undefined, left);
+  assert.deepEqual(reflected.skeleton, reference.skeleton);
+  assert.deepEqual(reflected.restFrames, reference.restFrames);
+  left.set("forearm", { ...left.get("forearm")!, origin: [30, 1170, -300] });
+  left.set("foot", { ...left.get("foot")!, origin: [0, 105, -125] });
+  left.set("index.middle", { ...left.get("index.middle")!, origin: [205, 900, -445] });
+  const rig = deriveHumanSkinSkeleton(frames, jaw, undefined, left);
+  assert.notDeepEqual(rig.restFrames.leftLowerArm, reference.restFrames.leftLowerArm);
+  assert.deepEqual(rig.restFrames.rightLowerArm, reference.restFrames.rightLowerArm);
+  const evaluate = prepareHumanSkinWeightEvaluator(rig, mouth);
+  const symmetric = prepareHumanSkinWeightEvaluator(reference, mouth);
+  for (const [owner, joint, proximal, distal] of [
+    ["arm.mirror", "leftLowerArm", "leftUpperArm", "leftLowerArmTwist"],
+    ["leg", "leftFoot", "leftLowerLeg", "leftFoot"],
+    ["arm", "rightLowerArm", "rightUpperArm", "rightLowerArmTwist"],
+    ["leg", "rightFoot", "rightLowerLeg", "rightFoot"],
+  ] as const) {
+    const position = rig.jointPositions.get(joint)!;
+    const result = evaluate(owner, position);
+    assert.deepEqual(new Set(result.joints.slice(0, 2)), new Set([proximal, distal]));
+    for (const weight of result.weights.slice(0, 2))
+      assert.ok(Math.abs(weight - 0.5) <= 16 * Number.EPSILON);
+    if (joint.startsWith("right")) assert.deepEqual(result, symmetric(owner, position));
+    else assert.notDeepEqual(result, symmetric(owner, position));
+  }
+  const tip = rig.jointPositions.get("leftIndexIntermediate")!;
+  assert.notDeepEqual(evaluate("finger.index", tip), symmetric("finger.index", tip));
+  for (const side of ["left", "right"] as const) {
+    const point: AutoMovieVector3Tuple = [0.21, 0.895, side === "left" ? 0.02 : -0.02];
+    const crossed = evaluate(`finger.${side}.index`, point);
+    for (let i = 0; i < crossed.weights.length; ++i)
+      if (crossed.weights[i]! > 0) assert.ok(crossed.joints[i]!.startsWith(side));
+  }
+  const centre = evaluate("trunk", [0, 1.34, 0]);
+  assert.ok(Math.abs(centre.weights.reduce((sum, w) => sum + w, 0) - 1) < 1e-12);
+  assert.deepEqual(evaluate("trunk", [0, 1.34, 0]), centre);
+  left.delete("index.middle");
+  assert.throws(() => deriveHumanSkinSkeleton(frames, jaw, undefined, left), /index\.middle/u);
 });

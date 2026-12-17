@@ -1,11 +1,13 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanSlot } from "../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
+import { prepareHumanSlotClaim } from "../human-slot/prepareHumanSlotClaim";
+import { reachArm } from "../reach/reachArm";
 import { prepareHandBackTurn } from "./prepareHandBackTurn";
 
 /**
@@ -14,11 +16,11 @@ import { prepareHandBackTurn } from "./prepareHandBackTurn";
 export function gripHandBack<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: AutoMovieMotionHumanGrip.IHandBack<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> {
+): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases, side, site, contact, release, back }: AutoMovieMotionHumanGrip.IHandBack<Instant> =
     props;
-  const reached: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> =
-    AutoMovieMotionHumanReach.arm(context, {
+  const reached: ReturnType<typeof reachArm<Instant>> =
+    reachArm<Instant>(context, {
       phases,
       side,
       back,
@@ -47,7 +49,7 @@ export function gripHandBack<Instant extends string>(
   const start: number = phases.time(contact);
   const end: number = phases.time(release);
   const slot: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanSlot.claim(context, {
+    prepareHumanSlotClaim(context, {
       phases,
       entity: context.subject,
       site,

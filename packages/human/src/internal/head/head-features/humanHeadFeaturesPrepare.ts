@@ -23,13 +23,14 @@ import { HUMAN_HEAD_FEATURES_INSET } from "./HUMAN_HEAD_FEATURES_INSET";
 import { humanHeadFeaturesNames } from "./humanHeadFeaturesNames";
 
 /**
- * Prepare the five original factories; no host read or regional constructor
- * runs here.
+ * Register the original factories without reading any surface. Only the
+ * closed mass can supply auricles above the tape-invariant region.
  */
 export function humanHeadFeaturesPrepare(
   plan: IAutoMovieHumanHeadLayout,
   mass: IAutoMovieViewPart,
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
+  auricle?: (side: "left" | "right") => IAutoMovieHumanHeadFeatures.IFeature,
 ): IAutoMovieHumanHeadFeatures.IPrepared {
   const k: number = plan.scale;
   let contact: IAutoMovieHumanHeadLipContact.IContact | undefined;
@@ -142,7 +143,7 @@ export function humanHeadFeaturesPrepare(
       (): IAutoMovieHumanHeadFeatures.IFeature[] =>
         orbit("right", -1, plan.right),
     ];
-  const factories: ReadonlyMap<
+  const factories: Map<
     string,
     () => IAutoMovieHumanHeadFeatures.IFeature[]
   > = new Map(
@@ -156,6 +157,9 @@ export function humanHeadFeaturesPrepare(
       ],
     ),
   );
+  if (auricle !== undefined)
+    for (const side of ["left", "right"] as const)
+      factories.set("auricle." + side, () => [auricle(side)]);
   const retained: Map<string, IAttempt> = new Map();
   return {
     names: [...factories.keys()],

@@ -15,7 +15,7 @@ If `examples/` is missing, clone it at the AutoMovie root:
 git clone https://github.com/samchon/automovie-examples.git examples
 ```
 
-Build this checkout, which examples links: install its dependencies and run `pnpm run build`.
+Install this checkout's dependencies and run `pnpm --filter automovie prepare`. Check which SDK files the benchmark resolves. Run `pnpm run build` only if it needs emitted packages. Follow the [local type-checking rules](../development/testing/SKILL.md#type-checking).
 
 On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root. Preserve local choices, contracts and repairs in an existing production.
 
@@ -30,7 +30,13 @@ To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `
   ../packages/cli/src/bin.ts add $member --force
 ```
 
-Verify that existing SDK links and production files keep their values. Run `pnpm install` and `pnpm peers check` in `examples/`.
+Verify that the [refresh](../project/SKILL.md#what-a-production-owns) preserved existing SDK links and production files. Compare each selected member with the [starter manifest](../../../packages/cli/scaffold/production/package.json). Report migrations outside the commission's authority before running affected cases.
+
+- Match the `automovie` catalog links for `@automovie/host`, `@automovie/core` and `@automovie/exchange` to this checkout and each package's manifest name.
+- Declare `"@automovie/host": "catalog:automovie"` in member `devDependencies`. Migrate `@automovie/engine` imports, callers and dependencies to `@automovie/core`.
+- Follow the [media exchange migration](../../../packages/cli/scaffold/instructions/.agents/skills/development/sdk.md#media-exchange) with `link:../packages/exchange` in the workspace catalog.
+
+In `examples/`, run `pnpm install` once after all migrations, then `pnpm peers check`. Verify the lockfile's catalog and member links. In each selected member, check that `node -p "require.resolve('@automovie/host/executable')"` resolves to this checkout.
 
 To add a production, follow the workspace README.
 
@@ -38,21 +44,21 @@ To add a production, follow the workspace README.
 
 - Start one [director](../../../packages/cli/scaffold/instructions/.agents/skills/production/director.md) per production, from its directory.
 - Films under one brief share that director.
-- Send it the commission, user decisions and worker requirements.
-- Use a runtime that can dispatch the required workers.
+- Send it the commission, user decisions and subagent requirements.
+- Use a runtime that can dispatch the required subagents.
 - Write no log or result file; read each run's events from the console.
 
-By default run Codex, with `$model` and `$effort` from the commission. Read the session ID from the `thread.started` event.
+Use the commission's runtime settings. Run Codex by default. Read the session ID from the `thread.started` event.
 
 ```powershell
-$brief | codex exec --sandbox workspace-write --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json -
+$brief | codex exec --sandbox workspace-write --enable multi_agent --json -
 ```
 
-When the user selects Claude Code, use their model and effort. Set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
+When the user selects Claude Code, set `$allowedTools` to the commission's approved tool rules, including agent dispatch and its verification commands.
 
 ```powershell
 $sessionId = [guid]::NewGuid().ToString()
-$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --session-id $sessionId --verbose --output-format stream-json
+$brief | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --session-id $sessionId --verbose --output-format stream-json
 ```
 
 ## Monitoring and resumption
@@ -61,9 +67,9 @@ Record the session ID and observed runtime settings in the [run record](../../..
 
 ```powershell
 # Codex
-$answer | codex exec --sandbox workspace-write resume --enable multi_agent -m $model -c "model_reasoning_effort=$effort" --json $sessionId -
+$answer | codex exec --sandbox workspace-write resume --enable multi_agent --json $sessionId -
 # Claude Code
-$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --model $model --effort $effort --resume $sessionId --verbose --output-format stream-json
+$answer | claude -p --permission-mode acceptEdits --allowedTools @allowedTools --resume $sessionId --verbose --output-format stream-json
 ```
 
 ## Findings and improvements

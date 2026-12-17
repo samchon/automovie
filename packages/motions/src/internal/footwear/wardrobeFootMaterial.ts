@@ -17,15 +17,15 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
 import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
+import { prepareWardrobeFootSlide } from "./wardrobe-foot-passage/prepareWardrobeFootSlide";
 
 /**
  * Bind the garment and chair solids to the body's displayed material parts.
  *
- * When `entryFootwear` is supplied, any pair that already overlaps deeper than
- * its film tolerance in the action's immutable entry state keeps that entered
- * depth as its baseline floor rather than refusing `t = 0`, while every pair
- * that entered clear keeps strict rigid/self tolerance. An omitted footwear
- * frame checks only leg feasibility against the same material pairs.
+ * With `entryFootwear`, record the deepest leg overlap before assigning each
+ * pair its entry depth as a floor. Donning rejects that overlap immediately.
+ * Removal retains the fit of the worn shoe. Pairs that entered clear keep
+ * their film tolerances. A sample without a shoe checks leg feasibility.
  *
  * An attached shoe admits contact only with the gripping hand and digits.
  * The released shoe retains only those pairs' entered depth, which decays
@@ -84,7 +84,10 @@ export function wardrobeFootMaterial(
   for (const { bone, index } of legs)
     if (workingLeg.has(index))
       for (const leg of legs)
-        if (oppositeLeg.has(leg.index) && context.body.tangle.related[index]?.[leg.index] !== true)
+        if (
+          oppositeLeg.has(leg.index) &&
+          context.body.tangle.related[index]?.[leg.index] !== true
+        )
           bind(index, bone, segments[index]!.shapes, leg.index, leg.bone,
             segments[leg.index]!.shapes, pairDepth);
   for (const { bone, index } of parts) {
@@ -113,13 +116,20 @@ export function wardrobeFootMaterial(
   );
   const touchPairs = new Set(touches);
 
+  let entryObstruction: IWardrobeFootMaterialWitness | undefined;
+  let slide: ReturnType<typeof prepareWardrobeFootSlide> | undefined;
   if (entryFootwear !== undefined) {
     const entryBones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
       context.entry.pose,
     );
     const entryFrames: (IAutoMovieRigidTransform | undefined)[] = [];
-    for (const { prepared, pose } of place(entryBones))
-      entryFrames[prepared] = pose;
+    const entered = place(entryBones);
+    for (const { prepared, pose } of entered) entryFrames[prepared] = pose;
+    if (hand !== side) {
+      const plant = entered.filter(({ bone, prepared }) =>
+        oppositeLeg.has(prepared) && (bone.endsWith("Foot") || bone.endsWith("Toes")));
+      slide = prepareWardrobeFootSlide(shoe.shapes ?? [], plant);
+    }
     entryFrames[shoeIndex] = entryFootwear;
     entryFrames[chairIndex] = chair?.pose;
     for (const pair of pairs) {
@@ -127,18 +137,32 @@ export function wardrobeFootMaterial(
       const second: IAutoMovieRigidTransform | undefined = entryFrames[pair.b];
       if (first === undefined || second === undefined) continue;
       const entryGap: number = pair.read(first, second, -pair.tolerance);
+      if (
+        pair.b === shoeIndex &&
+        (workingLeg.has(pair.a) ||
+        oppositeLeg.has(pair.a))
+      ) {
+        const excess: number = -entryGap - pair.tolerance;
+        if (excess > (entryObstruction?.excess ?? 0))
+          entryObstruction = { parts: pair.parts, gap: entryGap, excess };
+      }
       if (entryGap < -pair.tolerance) pair.tolerance = -entryGap + 1e-9;
     }
   }
 
-  return Object.assign(check, { prepareRelease });
+  return Object.assign(check, { prepareRelease, entryObstruction, slide });
 
   function framesAt(
     bones: IAutoMovieResolvedBones,
     footwear: IAutoMovieRigidTransform | undefined,
   ): (IAutoMovieRigidTransform | undefined)[] {
     const frames: (IAutoMovieRigidTransform | undefined)[] = [];
-    for (const { prepared, pose } of (footwear === undefined ? placeLegs : place)(bones)) frames[prepared] = pose;
+    for (
+      const { prepared, pose } of
+      (footwear === undefined ? placeLegs : place)(bones)
+    )
+      frames[prepared] =
+      pose;
     frames[shoeIndex] = footwear;
     frames[chairIndex] = chair?.pose;
     return frames;
@@ -159,7 +183,11 @@ export function wardrobeFootMaterial(
   function prepareRelease(
     bones: IAutoMovieResolvedBones,
     footwear: IAutoMovieRigidTransform,
-  ): (bones: IAutoMovieResolvedBones, footwear: IAutoMovieRigidTransform, progress: number) => IWardrobeFootMaterialWitness | undefined {
+  ): (
+    bones: IAutoMovieResolvedBones,
+    footwear: IAutoMovieRigidTransform,
+    progress: number,
+  ) => IWardrobeFootMaterialWitness | undefined {
     const frames = framesAt(bones, footwear);
     const depth = new Map<IMaterialPair, number>();
     for (const pair of touches) {
@@ -191,7 +219,9 @@ export function wardrobeFootMaterial(
       const first: IAutoMovieRigidTransform | undefined = frames[a];
       const second: IAutoMovieRigidTransform | undefined = frames[b];
       if (first === undefined || second === undefined) continue;
-      const tolerance = pair.tolerance + release * (releaseDepth?.get(pair) ?? 0);
+      const tolerance = pair.tolerance +
+        release * (releaseDepth?.get(pair) ??
+        0);
       const guard: number = -tolerance - (clash?.excess ?? 0);
       const gap: number = read(first, second, guard);
       if (gap < guard) clash = { parts, gap, excess: -gap - tolerance };

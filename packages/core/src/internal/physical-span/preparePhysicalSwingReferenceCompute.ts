@@ -24,7 +24,10 @@ export function preparePhysicalSwingReferenceCompute(
 ) => IAutoMovieRigidTransform[] {
   const children: Record<string, number | undefined> = Object.create(null);
   const links: IPhysicalSwingReferenceComputeLink[] = joints.map(
-    (joint: IAutoMoviePhysicalJoint, index: number): IPhysicalSwingReferenceComputeLink => {
+    (
+      joint: IAutoMoviePhysicalJoint,
+      index: number,
+    ): IPhysicalSwingReferenceComputeLink => {
       const parent: number = children[joint.parent] ?? -1;
       children[joint.child] = index;
       return {

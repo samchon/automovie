@@ -42,7 +42,10 @@ export function fluidCourantNumber(domain: IAutoMovieFluidDomain): number {
     (rootGravity / powBinary64(2, gravityPower)) *
     (rootDepth / powBinary64(2, depthPower));
   const coefficient: number =
-    (wave / (shortest / powBinary64(2, spacingPower))) * Math.hypot(1, shortest / longest);
+    (wave /
+      (shortest /
+      powBinary64(2, spacingPower))) *
+      Math.hypot(1, shortest / longest);
 
   // Restore the combined scale in two powers to retain subnormal results.
   const exponent: number =

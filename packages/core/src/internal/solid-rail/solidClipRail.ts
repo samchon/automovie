@@ -67,7 +67,8 @@ export function solidClipRail(
   /** Read a join sample and accumulate warnings in the order requested. */
   function sample(t: number): ReturnType<AutoMovieCoreSolidClip.IJoin["rail"]> {
     const read = join.rail(t);
-    if (read.success && read.warnings !== undefined) warnings.push(...read.warnings);
+    if (read.success && read.warnings !== undefined)
+      warnings.push(...read.warnings);
     return read;
   }
   const prepared: IPreparedRailPoint[] = [];
@@ -84,23 +85,67 @@ export function solidClipRail(
     if (next === faces[k]) continue;
 
     // The crossing: the last parameter on this face and the first on the next.
-    let lo: number = blend.seed + (2 * Math.PI * k) / count;
-    let hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
+    const lo: number = blend.seed + (2 * Math.PI * k) / count;
+    const hi: number = blend.seed + (2 * Math.PI * (k + 1)) / count;
     const first = sample(lo);
     if (!first.success) return fail(first);
     const last = sample(hi);
     if (!last.success) return fail(last);
-    let low = first.value;
-    let high = last.value;
+    if (first.value === null || last.value === null)
+      return fail(refuseGeometry("construction", `no rail at the column ${first.value === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`));
+    const failure = cross(
+      faces[k]!,
+      next,
+      lo,
+      hi,
+      first.value,
+      last.value,
+      new Set([faces[k]!, next]),
+    );
+    if (failure !== null) return failure;
+  }
+
+  // A narrow band can lie wholly between two columns. A sample on it
+  // brackets two crossings, each subject to the same seam and gap tests.
+  function cross(
+    face: number,
+    next: number,
+    lo: number,
+    hi: number,
+    low: AutoMovieCoreSolidClip.ISample,
+    high: AutoMovieCoreSolidClip.ISample,
+    seen: Set<number>,
+  ): ReturnType<typeof fail> | null {
+    function split(
+      t: number,
+      sample: AutoMovieCoreSolidClip.ISample & { across?: [number, number] },
+    ): ReturnType<typeof fail> | null {
+      const via: number = index[sample.hostFace]!;
+      if (!(t > lo && t < hi) || seen.has(via))
+        return fail(refuseGeometry("construction", `unresolved rail crossing on face ${via} at t ${t}`));
+      seen.add(via);
+      const failure = cross(face, via, lo, t, low, sample, seen);
+      if (failure !== null) return failure;
+      const at = point(via, sample.host, t - blend.seed, sample.across);
+      if (!at.success) return fail(at);
+      prepared.push(at.value);
+      return cross(via, next, t, hi, sample, high, seen);
+    }
     for (
       let i: number = 0;
-      i < SOLID_CLIP_BISECTIONS && low !== null && high !== null;
+      i < SOLID_CLIP_BISECTIONS;
       i++
     ) {
       const m: number = (lo + hi) / 2;
       const middle = sample(m);
       if (!middle.success) return fail(middle);
       const r = middle.value;
+      if (
+        r !== null &&
+        index[r.hostFace] !== face &&
+        index[r.hostFace] !== next
+      )
+        return split(m, r);
       // At the crossing itself the rail may stand on the boundary of both
       // faces and settle on neither; once the bracket is a millionth of a
       // column the two ends already place the crossing.
@@ -122,10 +167,11 @@ export function solidClipRail(
           if (!left.success) return fail(left);
           const ra = left.value;
           if (ra === null) dead = [a, dead[1]];
-          else if (index[ra.hostFace] === faces[k]) {
+          else if (index[ra.hostFace] === face) {
             lo = a;
             low = ra;
-          } else break;
+          } else if (index[ra.hostFace] !== next) return split(a, ra);
+          else break;
         }
         for (let j: number = 0; j < SOLID_CLIP_BISECTIONS; j++) {
           const b: number = (dead[1] + hi) / 2;
@@ -136,7 +182,8 @@ export function solidClipRail(
           else if (index[rb.hostFace] === next) {
             hi = b;
             high = rb;
-          } else break;
+          } else if (index[rb.hostFace] !== face) return split(b, rb);
+          else break;
         }
         const gap: number = Math.hypot(
           high!.hostPoint[0] - low!.hostPoint[0],
@@ -144,12 +191,12 @@ export function solidClipRail(
           high!.hostPoint[2] - low!.hostPoint[2],
         );
         const adjacent: boolean =
-          index[low!.hostFace] === faces[k] &&
+          index[low!.hostFace] === face &&
           index[high!.hostFace] === next;
         if (adjacent && gap <= SOLID_CLIP_CROSSING) break;
         const off: ReturnType<typeof solidClipSeam> = solidClipSeam(
           body,
-          faces[k]!,
+          face,
           next,
           low!,
           high!,
@@ -161,11 +208,11 @@ export function solidClipRail(
         return fail(
           refuseGeometry(
             "construction",
-            `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${faces[k]} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`,
+            `no rail at t ${m}, between the columns at t ${lo} and ${hi} where the rail leaves face ${face} for face ${next} (its two ends stand ${gap} mm apart and ${ends} mm off the seam, which stands ${seam} mm off its chord)`,
           ),
         );
       }
-      if (index[r.hostFace] === faces[k]) {
+      if (index[r.hostFace] === face) {
         lo = m;
         low = r;
       } else {
@@ -173,12 +220,10 @@ export function solidClipRail(
         high = r;
       }
     }
-    if (low === null || high === null)
-      return fail(refuseGeometry("construction", `no rail at the column ${low === null ? `t ${lo}` : `t ${hi}`} beside the crossing from face ${faces[k]} to face ${next}`));
-    if (index[low.hostFace] !== faces[k] || index[high.hostFace] !== next)
-      return fail(refuseGeometry("construction", `the rail's crossing from face ${faces[k]} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`));
+    if (index[low.hostFace] !== face || index[high.hostFace] !== next)
+      return fail(refuseGeometry("construction", `the rail's crossing from face ${face} to face ${next} lands on faces ${index[low.hostFace]} and ${index[high.hostFace]} (t ${lo} to ${hi})`));
     const established = point(
-      faces[k]!,
+      face,
       [low.host[0], low.host[1]],
       (lo + hi) / 2 - blend.seed,
     );
@@ -186,7 +231,9 @@ export function solidClipRail(
     const crossing = established.value.point;
     crossing.faces.push(index[high.hostFace]!);
     crossing.chart.set(index[high.hostFace]!, [high.host[0], high.host[1]]);
+
     prepared.push(established.value);
+    return null;
   }
   const value = prepared.map(
     ({ point, position, surface, uv }): IAutoMovieSolidClip.IRailPoint => ({

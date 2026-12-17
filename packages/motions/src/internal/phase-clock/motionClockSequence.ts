@@ -23,17 +23,20 @@ export function motionClockSequence(
   const instants: IAutoMovieMotionClockInstant[] = [];
   let time: number = 0;
   for (const [index, phase] of phases.entries()) {
-    if (phase.duration < 0)
+    const duration: number = phase.duration;
+    if (duration < 0 || !Number.isFinite(duration))
       errors.push(toHumanMotionError({
         kind: "parameter",
         axis: `phases[${index}].duration`,
-        value: phase.duration,
-        reason: `The phase "${phase.name}" has a negative length`,
-        fix: "Give the phase a nonnegative duration in seconds.",
+        value: duration,
+        reason: duration < 0
+          ? `The phase "${phase.name}" has a negative length`
+          : `The phase "${phase.name}" has no finite length`,
+        fix: "Give the phase a finite nonnegative duration in seconds.",
         feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
       }, filmTime));
     instants.push({ name: phase.name, time: time });
-    time += phase.duration;
+    time += duration;
   }
   return errors.length === 0
     ? motionClockResult(time, instants, filmTime)

@@ -201,7 +201,9 @@ export function constructionSplitBandLocal(
               ribbon.second,
               factor * factor,
             );
-            if ((isForward || AutoMovieCoreSolidVector.norm(ribbon.first) > 0) && AutoMovieCoreSolidVector.norm(first) <= 0)
+            if (
+              (isForward || AutoMovieCoreSolidVector.norm(ribbon.first) > 0) && AutoMovieCoreSolidVector.norm(first) <= 0
+            )
               return "a scaled first ribbon vector vanishes";
             if (
               ribbon.second.some(
@@ -216,7 +218,8 @@ export function constructionSplitBandLocal(
           return null;
         },
       );
-    if (trace !== undefined) emitConstructionSplitBandTrace(trace, { kind: "minorant", result });
+    if (trace !== undefined)
+      emitConstructionSplitBandTrace(trace, { kind: "minorant", result });
     if (result.success) return { success: true, value: result.value.field };
     const { stage, index } = result.value;
     const prefix: string = `no smooth ribbon scale: ${stage}${index === null ? "" : " at column " + index}`;

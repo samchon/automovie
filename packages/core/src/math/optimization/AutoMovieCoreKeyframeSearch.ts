@@ -3,6 +3,7 @@ import {
   prepareFirstAtOrAfter as prepareFirstAtOrAfterKeyframes,
   prepareFirstContaining as prepareFirstContainingKeyframes,
   prepareSegment as prepareSegmentKeyframes,
+  prepareSegmentSweep as prepareSegmentSweepKeyframes,
 } from "../../internal/keyframes/keyframeSearch";
 
 /** Find keys and adjoining segments on ordered sample clocks. */
@@ -101,5 +102,20 @@ export namespace AutoMovieCoreKeyframeSearch {
     exactKey: Tie,
   ): (t: number, hint?: number) => number {
     return prepareSegmentKeyframes(length, timeAt, exactKey);
+  }
+
+  /**
+   * Read segment indices on a fixed clock in any order.
+   *
+   * The keys and tie rule follow {@link prepareSegment}. Keep the keys fixed
+   * for the reader's lifetime. Each reader retains one interval and skips
+   * key reads while the time stays inside it. A seek costs O(log n) at most.
+   */
+  export function prepareSegmentSweep(
+    length: number,
+    timeAt: (index: number) => number,
+    exactKey: Tie,
+  ): (t: number) => number {
+    return prepareSegmentSweepKeyframes(length, timeAt, exactKey);
   }
 }

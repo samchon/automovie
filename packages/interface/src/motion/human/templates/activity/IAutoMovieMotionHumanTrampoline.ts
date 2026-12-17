@@ -27,6 +27,8 @@ export namespace IAutoMovieMotionHumanTrampoline {
      * The apex the bounces build toward, the feet's height above the bed,
      * metres, positive; 1 when absent. Refused beyond what the legs' push can
      * sustain.
+     *
+     * @exclusiveMinimum 0
      */
     apex?: number;
 

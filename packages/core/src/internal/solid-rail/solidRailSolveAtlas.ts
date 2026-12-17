@@ -160,12 +160,7 @@ export function solidRailSolveAtlas(
         if (!inside.success) return inside;
         if (!inside.value) continue;
       }
-      const next: ISolidTraceTrial1 | null = trialAt(
-        foot.face,
-        u1,
-        v1,
-        false,
-      );
+      const next: ISolidTraceTrial1 | null = trialAt(foot.face, u1, v1, false);
       if (next !== null && residual(next) < bound) {
         classifiedKept = held.value;
         return { success: true, value: next };
@@ -284,7 +279,10 @@ export function solidRailSolveAtlas(
     // there no step is kept; it moves in the chart as before and leaves by the solved-but-not-kept crossing.
     const face0: number = current.face;
     /** Whether a chart point stays in the step's region. */
-    function inside(u: number, v: number): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
+    function inside(
+      u: number,
+      v: number,
+    ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
       if (!solidDomainContains(host.faces[face0]!, u))
         return { success: true, value: false };
       return held ? host.kept(face0, u, v) : { success: true, value: true };
@@ -328,7 +326,19 @@ export function solidRailSolveAtlas(
               current.v + lo * dx[1],
               false,
             );
-          if (clipped !== null && lower(clipped)) {
+          // At a trim the normal coordinate can round back to its old
+          // value while the tangential coordinate still moves by a few
+          // ulps. Give the neighbour a turn when that decrease is below
+          // the solve's rounding scale. Preserve a last step to a root.
+          const reduced: number = clipped === null
+            ? Infinity
+            : residual(clipped);
+          if (
+            clipped !== null &&
+            reduced < merit &&
+            (merit - reduced > rounding * scale ||
+              reduced <= Math.SQRT2 * rounding * scale)
+          ) {
             current = clipped;
             classifiedKept = held;
             accepted = true;
@@ -373,12 +383,7 @@ export function solidRailSolveAtlas(
         }
         continue;
       }
-      const next: ISolidTraceTrial1 | null = trialAt(
-        face0,
-        u1,
-        v1,
-        false,
-      );
+      const next: ISolidTraceTrial1 | null = trialAt(face0, u1, v1, false);
       if (next === null) continue;
       if (lower(next)) {
         current = next;

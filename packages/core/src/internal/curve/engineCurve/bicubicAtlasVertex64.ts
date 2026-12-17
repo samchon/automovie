@@ -159,7 +159,8 @@ export function bicubicAtlasVertex64(
         (slot: number): AutoMovieVector3Tuple =>
           plans[edge.owner.patch]!.grid[Math.floor(slot / 4)]![slot % 4]!,
       );
-      position = AutoMovieCoreBernsteinAlgebra64.value(edge.owner.reverse ? [...net].reverse() : net, q);
+      position =
+        AutoMovieCoreBernsteinAlgebra64.value(edge.owner.reverse ? [...net].reverse() : net, q);
     }
     const value: ReturnType<typeof jet> = jet(owner.patch, owner.u, owner.v);
     position ??= value.position;

@@ -15,10 +15,16 @@ export function planarPolygonCentroid(
   if (polygon.length < 3)
     return {
       x:
-        polygon.reduce((s: number, p: AutoMovieCorePhysicalPlanarPolygon.IPoint): number => s + p.x, 0) /
+        polygon.reduce((
+          s: number,
+          p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+        ): number => s + p.x, 0) /
         polygon.length,
       y:
-        polygon.reduce((s: number, p: AutoMovieCorePhysicalPlanarPolygon.IPoint): number => s + p.y, 0) /
+        polygon.reduce((
+          s: number,
+          p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+        ): number => s + p.y, 0) /
         polygon.length,
     };
   let sum: number = 0;
@@ -26,7 +32,9 @@ export function planarPolygonCentroid(
   let cy: number = 0;
   for (let i: number = 0; i < polygon.length; i++) {
     const a: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[i]!;
-    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + polygon.length - 1) % polygon.length]!;
+    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + polygon.length -
+      1) %
+      polygon.length]!;
     const weight: number = a.x * b.y - b.x * a.y;
     cx += (a.x + b.x) * weight;
     cy += (a.y + b.y) * weight;

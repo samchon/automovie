@@ -1,6 +1,6 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieInstanceSetDesign } from "./IAutoMovieInstanceSetDesign";
 
 /**
  * Data and callback contracts shared by the MaterializeCompiledInstanceSet

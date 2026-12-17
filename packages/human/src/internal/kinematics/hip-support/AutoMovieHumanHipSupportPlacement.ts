@@ -20,9 +20,8 @@ export namespace AutoMovieHumanHipSupportPlacement {
     joint: string,
   ): readonly IAutoMovieHumanSegmentJoint[] {
     const breadth: number = inputs.hipJointCentreBreadth;
-    if (
-      breadth <= 0 || breadth > 800 || breadth / 2 <= 0
-    )
+    const half: number = breadth / 2;
+    if (!(half > 0 && breadth <= 800))
       throw new Error(
         "hipJointCentreBreadth must be in (0,800] mm with a representable positive half-span",
       );
@@ -30,11 +29,13 @@ export namespace AutoMovieHumanHipSupportPlacement {
       (entry: IAutoMovieHumanSegmentJoint): boolean => entry.name === joint,
     );
     if (selected < 0) throw new Error("Hip support joint is absent: " + joint);
-    const half: number = breadth / 2;
     const original: IAutoMovieHumanSegmentJoint = chain[selected]!;
     if (original.offset[2] === half) return chain;
     return chain.map(
-      (entry: IAutoMovieHumanSegmentJoint, index: number): IAutoMovieHumanSegmentJoint =>
+      (
+        entry: IAutoMovieHumanSegmentJoint,
+        index: number,
+      ): IAutoMovieHumanSegmentJoint =>
         index === selected
           ? { ...entry, offset: [entry.offset[0], entry.offset[1], half] }
           : entry,

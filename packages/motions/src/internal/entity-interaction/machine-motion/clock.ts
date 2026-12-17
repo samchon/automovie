@@ -20,7 +20,9 @@ export function clock<Link extends string>(
       entity,
       placement,
       tracks: ticks.map(
-        (tick: AutoMovieMotionMachine.ITick): IAutoMovieMotionProp.ITrack<Link> => ({
+        (
+          tick: AutoMovieMotionMachine.ITick,
+        ): IAutoMovieMotionProp.ITrack<Link> => ({
           link: motor,
           profile: { ...tick, type: "minimum-jerk" },
         }),
@@ -32,7 +34,10 @@ export function clock<Link extends string>(
     value: {
       ...result.value,
       instants: ticks.map(
-        (tick: AutoMovieMotionMachine.ITick, index: number): IAutoMovieMotionEntityPlan.IInstant => ({
+        (
+          tick: AutoMovieMotionMachine.ITick,
+          index: number,
+        ): IAutoMovieMotionEntityPlan.IInstant => ({
           name: `tick${index + 1}`,
           time: tick.end,
         }),

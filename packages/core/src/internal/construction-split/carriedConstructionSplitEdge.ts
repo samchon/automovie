@@ -118,7 +118,13 @@ export function carriedConstructionSplitEdge(
     return sense * c + delta.at(c)[0];
   }
   const value: IAutoMovieConstructionBandEdge = {
-    surface: carrySurfaceConstructionSplitEdge(strip, length, edge, start, edge1),
+    surface: carrySurfaceConstructionSplitEdge(
+      strip,
+      length,
+      edge,
+      start,
+      edge1,
+    ),
     rail(c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> {
       const chi: number = phaseValue(c);
       const root = rail(chi);

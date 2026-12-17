@@ -15,7 +15,11 @@ import type { IHumanEyelidPortParams } from "../eyelid-port/IHumanEyelidPortPara
  * orbital anatomy.
  */
 export interface IHumanEyeConstructionParams {
-  /** Transverse diameter of the seated eye globe in the head frame, mm. */
+  /**
+   * Transverse diameter of the seated eye globe in the head frame, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly globeDiameterMm: number;
   /** Anterior axial recession of the corneal apex behind the scaled biometric profile, mm. */
   readonly apexRecessionMm: number;
@@ -23,13 +27,25 @@ export interface IHumanEyeConstructionParams {
   readonly equatorRecessionMm: number;
   /** Posterior pole axial recession behind the scaled biometric profile, mm. */
   readonly posteriorRecessionMm: number;
-  /** Transitional limbal blend width in biometric units before scaling to `globeDiameterMm`, mm. */
+  /**
+   * Transitional limbal blend width before scaling to `globeDiameterMm`, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly limbalWidthMm: number;
   /** Forward advance of the visible anterior cap over the buried globe, mm. */
   readonly visibleCapAdvanceMm: number;
-  /** Axial blend span over which `visibleCapAdvanceMm` eases in toward the apex, mm. */
+  /**
+   * Axial blend span over which `visibleCapAdvanceMm` eases in toward the apex, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly capBlendMm: number;
-  /** Radial tear-film / conjunctival-sac clearance between the globe and the orbital pocket wall, mm. */
+  /**
+   * Equatorial clearance between globe and orbital pocket wall, mm.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly conjunctivalGapMm: number;
   /** Bilateral palpebral-fissure port parameters joining the host head wall to each orbital pocket. */
   readonly eyelidPort: IHumanEyelidPortParams;

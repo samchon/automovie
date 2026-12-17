@@ -15,7 +15,9 @@ export function prepareHumanArmPrescribed(
     { length: c.n },
     (_: unknown, g: number): boolean =>
       c.sites.every(
-        (sites: readonly (IHumanArmTrajectoryModelSite | undefined)[]): boolean => {
+        (
+          sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
+        ): boolean => {
           const site: IHumanArmTrajectoryModelSite | undefined = sites[g];
           return (
             site !== undefined &&

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStageProp,
@@ -9,8 +10,6 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanDefaults,
   AutoMovieMotionHumanDominance,
   AutoMovieMotionHumanFrame,
@@ -18,7 +17,10 @@ import {
 } from "../../../primitives/human/authoring/index";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { compileMotionFoundation } from "../../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanOperand } from "../../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { compileStagePropCue } from "./compileStagePropCue";
 
 /** Stage a held prop's cue as a movement of the gripping arm. */
 export function stagePropCue(
@@ -87,9 +89,9 @@ export function stagePropCue(
   )(0);
   if (!origin.success) return withContactWarnings(origin, clock);
   const entry: IAutoMovieRigidTransform = origin.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+  const base: IAutoMovieMotionHumanPreparedPart = compileMotionFoundation("entered")(
     context,
-    { phases },
+    phases,
   );
   const defaultMargin: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "reach.margin",
@@ -113,32 +115,35 @@ export function stagePropCue(
       : undefined;
   const under: readonly IAutoMovieMotionHumanPreparedPart[] =
     marginPart?.success === true ? [base, marginPart.value] : [base];
-  const display: ReturnType<typeof AutoMovieMotionHumanCustody.move> = AutoMovieMotionHumanCustody.move(
+  const display: IAutoMovieMotionHumanAuthoring.IPartOutcome = prepareHumanOperand(
     AutoMovieMotionHumanAuthoring.over(context, under),
-    {
-      phases,
-      frame,
-      prop,
-      lead: hand,
-      path: [
-        { time: "start", pose: entry },
-        { time: "accent", pose },
-        { time: "restore", pose },
-        { time: "end", pose: entry },
-      ],
-      recourse: [],
-    },
-  );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
     phases,
-    base: { ...clock, value: base },
-    parts: [withContactWarnings(display, origin)],
-    overlay: true,
-    decisive: "accent",
-    interrupts: {
-      any: [
-        { window: { start: "restore", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
+    "custodyMove",
+    {
+      type: "custodyMove",
+      props: {
+        frame,
+        prop,
+        lead: hand,
+        path: [
+          { time: "start", pose: entry },
+          { time: "accent", pose },
+          { time: "restore", pose },
+          { time: "end", pose: entry },
+        ],
+        recourse: [],
+      },
     },
+    0,
+  );
+  return compileStagePropCue(context, {
+    clocks: [phases],
+    parts: [
+      { ...clock, value: base },
+      withContactWarnings(
+        "success" in display ? display : { success: true, value: display },
+        origin,
+      ),
+    ],
   });
 }

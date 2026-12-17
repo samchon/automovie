@@ -16,8 +16,8 @@ import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHuman
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { locateHumanFrameFailure } from "../../reference-frames/locateHumanFrameFailure";
+import type { HumanReachEffectorFrame } from "../HumanReachEffectorFrame";
 import type { HumanReachTrajectoryRead } from "../HumanReachTrajectoryRead";
-import type { IHumanReachSample } from "../IHumanReachSample";
 import type { IHumanReachTrajectoryGoal } from "../IHumanReachTrajectoryGoal";
 import { prepareFreeHumanReach } from "../prepareFreeHumanReach";
 import { prepareHumanReachGoalSample } from "../prepareHumanReachGoalSample";
@@ -33,7 +33,7 @@ import { rested } from "./rested";
 export function prepareArmGoal(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanReachTrajectoryGoal,
-  frame: IHumanReachSample<IAutoMovieRigidTransform>,
+  frame: HumanReachEffectorFrame,
   offset: IAutoMovieVector3,
   turn: (at: IAutoMovieRigidTransform) => IAutoMovieQuaternion,
 ): HumanReachTrajectoryRead {
@@ -46,7 +46,9 @@ export function prepareArmGoal(
   const fixed: IAutoMovieMotionHumanHand.IWrist | undefined = frame.fixed === undefined
     ? undefined
     : place(frame.fixed.position, turn(frame.fixed));
-  function wrist(at: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist {
+  function wrist(
+    at: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanHand.IWrist {
     // Goal assembly borrows both records. Keep the prepared wrist private.
     return fixed === undefined
       ? place(at.position, turn(at))
@@ -73,7 +75,8 @@ export function prepareArmGoal(
     ): IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> => {
       const hand: IAutoMovieMotionHumanHand.IWrist = wrist(at);
       const placed: ReturnType<typeof bend> = bend({ posture, point: hand.point, rotation: hand.rotation });
-      if (!placed.success) return locateHumanFrameFailure(placed, context.subject, context.offset + t);
+      if (!placed.success)
+        return locateHumanFrameFailure(placed, context.subject, context.offset + t);
       const freedom: ReturnType<typeof free> = free(t, at.position, hand.rotation);
       if (!freedom.success) return withContactWarnings(freedom, placed);
       return withContactWarnings({

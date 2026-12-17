@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionHumanImpulse } from "../templates/interaction/IAutoMovieMotionHumanImpulse";
+import type { IAutoMovieMotionHumanSustainedForce } from "../templates/interaction/IAutoMovieMotionHumanSustainedForce";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieHumanForceSite } from "./IAutoMovieHumanForceSite";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./IAutoMovieMotionHumanForceImpulseInput";
 import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotionHumanForceSustainedInput";
-import type { IAutoMovieMotionHumanImpulse } from "../templates/interaction/IAutoMovieMotionHumanImpulse";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanSustainedForce } from "../templates/interaction/IAutoMovieMotionHumanSustainedForce";
 
 /**
  * A force input acting on a performer: an instantaneous impulse or a sustained

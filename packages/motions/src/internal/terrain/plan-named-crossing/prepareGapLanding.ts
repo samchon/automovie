@@ -25,7 +25,9 @@ import { SOLE } from "./SOLE";
 export function prepareGapLanding(
   context: IAutoMovieMotionHumanActionContext,
   frame: IHumanFramePrepared,
-): (request: IAutoMovieMotionHumanCrossingGap) => IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
+): (
+  request: IAutoMovieMotionHumanCrossingGap,
+) => IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
   const foot: number = context.body.measure.footLength;
   const surface: ReturnType<typeof crossingSurfacePrepareRead> = crossingSurfacePrepareRead(
     context,
@@ -38,7 +40,9 @@ export function prepareGapLanding(
     left: prepareHumanFootSockets(context.body, "left"),
     right: prepareHumanFootSockets(context.body, "right"),
   };
-  return (request: IAutoMovieMotionHumanCrossingGap): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
+  return (
+    request: IAutoMovieMotionHumanCrossingGap,
+  ): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> => {
     const readFrom: ReturnType<typeof surface> = surface(request.from);
     if (!readFrom.success) return readFrom;
     const readTo: ReturnType<typeof surface> = surface(request.to);

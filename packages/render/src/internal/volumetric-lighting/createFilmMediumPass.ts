@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**
@@ -18,7 +19,7 @@ export function createFilmMediumPass(): IFilmMediumPass {
     depthWrite: false,
   });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.Material> = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
+    createScreenPlane("uv"),
     copy,
   );
   quad.frustumCulled = false;

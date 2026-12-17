@@ -7,7 +7,9 @@ import type { IBilinearBoundary } from "./IBilinearBoundary";
  * Share identical boundaries while keeping distinct signed zeros, each with its
  * half-angle components.
  */
-export function bilinearBoundaries(range: IAutoMovieAngleRange): readonly IBilinearBoundary[] {
+export function bilinearBoundaries(
+  range: IAutoMovieAngleRange,
+): readonly IBilinearBoundary[] {
   const angles: readonly number[] = Object.is(range.min, range.max)
     ? [range.min]
     : [range.min, range.max];

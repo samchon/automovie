@@ -13,6 +13,8 @@ export function humanFootWebLineOf(
   input: IAutoMovieHumanFootWebLine.IInput,
 ): IAutoMovieHumanFootWebLine.IWebLine {
   const frame: IAutoMovieHumanFootFrame.IFrame = input.frame;
+  const [heel, inside]: readonly [number, number] =
+    frame.ankleSite ?? HUMAN_FOOT_PRIOR_PRIOR.ankle;
   const across: (a: number) => number =
     humanFootCrestForefootPrepareAcross();
 
@@ -20,8 +22,8 @@ export function humanFootWebLineOf(
   // half the forefoot's own height at the cleft: the web's margin radius.
   const points: [number, number][] = HUMAN_FOOT_PRIOR_PRIOR.clefts.map(
     (c: readonly [number, number]): [number, number] => [
-      (c[1] - HUMAN_FOOT_PRIOR_PRIOR.ankle[1]) * frame.B,
-      (c[0] - HUMAN_FOOT_PRIOR_PRIOR.ankle[0]) * frame.L -
+      (c[1] - inside) * frame.B,
+      (c[0] - heel) * frame.L -
         0.5 * height(input.depth(c[0]), across(c[0]), c[1]) * frame.L,
     ],
   );
@@ -43,13 +45,13 @@ export function humanFootWebLineOf(
   const slope: number = sxy / sxx;
 
   // The yaw axis stands PIVOT breadths beyond the lateral border, on that line.
-  const c: number = Math.cos(HUMAN_FOOT_PRIOR_PRIOR.yaw);
-  const s: number = Math.sin(HUMAN_FOOT_PRIOR_PRIOR.yaw);
+  const c: number = frame.lateral[2];
+  const s: number = -frame.lateral[0];
   function plan(along: number, across: number): AutoMovieVector3Tuple {
     return [along * c - across * s, 0, along * s + across * c];
   }
   const reach: number =
-    (1 - HUMAN_FOOT_PRIOR_PRIOR.ankle[1] + PIVOT) * frame.B;
+    (1 - inside + PIVOT) * frame.B;
   const o: AutoMovieVector3Tuple = plan(my + slope * (reach - mx), reach);
   const yaw: number = Math.atan(-slope);
   const square: number = yaw * reach;

@@ -89,7 +89,8 @@ export function prepareHumanFlightRotation(
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: props.land })(
           start,
         );
-  if (targetOf?.success === false) return withContactWarnings(targetOf, entered);
+  if (targetOf?.success === false)
+    return withContactWarnings(targetOf, entered);
   const target: IAutoMovieVector3 | undefined = targetOf?.value.position;
 
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
@@ -268,15 +269,20 @@ export function prepareHumanFlightRotation(
     targetDrop: number,
   ): IAutoMovieResult<ISolvedFlight, IAutoMovieMotionError, null> {
     const discriminant: number = velocity.y ** 2 + 2 * g * targetDrop;
-    if (discriminant < 0) return withContactWarnings(refuseLanding(discriminant, start, target ?? origin), entered, targetOf);
+    if (discriminant < 0)
+      return withContactWarnings(refuseLanding(discriminant, start, target ?? origin), entered, targetOf);
     const landingSpeed: number = Math.sqrt(discriminant);
     const duration: number = velocity.y < 0 && targetDrop > 0
       ? (2 * targetDrop) / (landingSpeed - velocity.y)
       : (velocity.y + landingSpeed) / g;
-    if (duration <= 0) return withContactWarnings(refuseLanding(duration, start, target ?? origin), entered, targetOf);
+    if (duration <= 0)
+      return withContactWarnings(refuseLanding(duration, start, target ?? origin), entered, targetOf);
     const end: number = window?.end ?? start + duration;
     const expected: number = start + duration;
-    if (Math.abs(end - expected) > 16 * Number.EPSILON * Math.max(1, end, expected))
+    if (
+      Math.abs(end - expected) >
+      16 * Number.EPSILON * Math.max(1, end, expected)
+    )
       return withContactWarnings(refuseHumanMotion({
         kind: "parameter",
         axis: "end",
@@ -431,7 +437,8 @@ export function prepareHumanFlightRotation(
           AutoMovieCoreMotionKeyCurve.prepareVector(keys, { peak: false }),
           context,
         );
-  if (curve?.success === false) return withContactWarnings(curve, entered, targetOf);
+  if (curve?.success === false)
+    return withContactWarnings(curve, entered, targetOf);
   const centre: (time: number) => IAutoMovieVector3 = curve === undefined
     ? (): IAutoMovieVector3 => firstCentre
     : (time: number): IAutoMovieVector3 => curve.value.at(time);
@@ -460,7 +467,9 @@ export function prepareHumanFlightRotation(
       };
     },
   };
-  function finding(source: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError {
+  function finding(
+    source: IAutoMovieTrajectoryIntegrationError,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "reach",
@@ -566,7 +575,8 @@ export function prepareHumanFlightRotation(
       let pelvis: number = Infinity;
       let other: number = Infinity;
       for (let i: number = 0; i < reading.spots.length; i++) {
-        const y: number = AutoMovieCoreQuaternion.rotateVectorY(rotation, reading.spots[i]!) - lifts[i]!;
+        const y: number = AutoMovieCoreQuaternion.rotateVectorY(rotation, reading.spots[i]!) -
+          lifts[i]!;
         if (hips[i]) pelvis = Math.min(pelvis, y);
         else other = Math.min(other, y);
       }
@@ -578,7 +588,9 @@ export function prepareHumanFlightRotation(
     source: IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture["joints"] {
     const next: IAutoMovieMotionHumanPosture["joints"] = { ...source };
-    const read = (bone: keyof IAutoMovieMotionHumanPosture["joints"]): readonly [number, number, number] =>
+    const read = (
+      bone: keyof IAutoMovieMotionHumanPosture["joints"],
+    ): readonly [number, number, number] =>
       source[bone] ?? [0, 0, 0];
     for (const side of ["left", "right"] as const) {
       const hip = read(`${side}UpperLeg`);
@@ -591,7 +603,8 @@ export function prepareHumanFlightRotation(
       next[`${side}UpperLeg`] = [Math.max(hip[0], 45), hip[1], hip[2]];
       next[`${side}LowerLeg`] = [Math.max(knee[0], 45), knee[1], knee[2]];
       next[`${side}Foot`] = [Math.max(ankle[0], 5), ankle[1], ankle[2]];
-      next[`${side}UpperArm`] = [Math.max(arm[0], 55), Math.max(arm[1], 15), arm[2]];
+      next[`${side}UpperArm`] =
+        [Math.max(arm[0], 55), Math.max(arm[1], 15), arm[2]];
       next[`${side}LowerArm`] = [Math.min(elbow[0], 35), elbow[1], elbow[2]];
     }
     return next;
@@ -601,7 +614,9 @@ export function prepareHumanFlightRotation(
     source: IAutoMovieMotionHumanPosture["joints"],
   ): IAutoMovieMotionHumanPosture["joints"] {
     const next: IAutoMovieMotionHumanPosture["joints"] = { ...source };
-    const read = (bone: keyof IAutoMovieMotionHumanPosture["joints"]): readonly [number, number, number] =>
+    const read = (
+      bone: keyof IAutoMovieMotionHumanPosture["joints"],
+    ): readonly [number, number, number] =>
       source[bone] ?? [0, 0, 0];
     for (const side of ["left", "right"] as const) {
       const hip = read(`${side}UpperLeg`);
@@ -695,7 +710,11 @@ export function prepareHumanFlightRotation(
           : openBlend(share((end - time) * openingRate));
   }
 
-  function refuseLanding(value: number, time: number, point: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseLanding(
+    value: number,
+    time: number,
+    point: IAutoMovieVector3,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({
       kind: "reach",
       axis: "land",

@@ -1,12 +1,12 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
+import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import type {
   AutoMovieCoreMotionKeyChannels,
 } from "../../../motion/interpolation/AutoMovieCoreMotionKeyChannels";
 import type {
   AutoMovieCoreMotionKeyCurve as Curve,
 } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
-import type { IAutoMovieCoreKernelError } from "../../../motion/evaluation/IAutoMovieCoreKernelError";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { describeKernelRefusal } from "../../validation-shared/describeKernelRefusal";
 import type { IMotionKeyClock } from "../key-clock/IMotionKeyClock";
@@ -77,12 +77,16 @@ export function prepare<const Channels extends readonly AutoMovieCoreMotionKeyCh
   const prepared: AutoMovieCoreMotionKeyChannels.IPrepared<Channels> = {
     times,
     channels: Object.freeze(
-      channels.map((channel: CompiledKeyChannel): AutoMovieCoreMotionKeyChannels.IPreparedChannel => channel.prepared),
+      channels.map((
+        channel: CompiledKeyChannel,
+      ): AutoMovieCoreMotionKeyChannels.IPreparedChannel => channel.prepared),
     ) as AutoMovieCoreMotionKeyChannels.IPrepared<Channels>["channels"],
     prepareRead: <const Selections extends readonly AutoMovieCoreMotionKeyChannels.IReadSelection[]>(
       selections: Selections,
     ): IAutoMovieResult<
-      (t: number) => AutoMovieCoreMotionKeyChannels.IReadResult<Channels, Selections>,
+      (
+        t: number,
+      ) => AutoMovieCoreMotionKeyChannels.IReadResult<Channels, Selections>,
       IAutoMovieCoreKernelError<"channel">,
       null
     > => {
@@ -90,7 +94,9 @@ export function prepare<const Channels extends readonly AutoMovieCoreMotionKeyCh
       if (!read.success) return read;
       return {
         success: true,
-        value: read.value as (t: number) => AutoMovieCoreMotionKeyChannels.IReadResult<Channels, Selections>,
+        value: read.value as (
+          t: number,
+        ) => AutoMovieCoreMotionKeyChannels.IReadResult<Channels, Selections>,
       };
     },
   };

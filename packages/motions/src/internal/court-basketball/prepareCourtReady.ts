@@ -1,32 +1,31 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartLookAt,
+  IAutoMovieMotionHumanPartReachArm,
+  IAutoMovieMotionHumanPartTrunkCrouch,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import type { AutoMovieMotionHumanCourt } from "../../templates/activity/sport/AutoMovieMotionHumanCourt";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { SIDES } from "../reference-frames/SIDES";
 import { BASKETBALL_READY_KEYS } from "./BASKETBALL_READY_KEYS";
+import type { ReadyInstant } from "./ReadyInstant";
+import type { ReadyPhase } from "./ReadyPhase";
+import type { ReadyWatch } from "./ReadyWatch";
 import { basketballGoal } from "./basketballGoal";
+import { compileCourtReady } from "./compileCourtReady";
 
 /**
  * Prepare a planted athletic court ready stance with crouched knees, forward
@@ -99,12 +98,9 @@ export function prepareCourtReady(
     if (!observed.success) return observed;
   }
   const returnsUpright: boolean = relax > 0;
-  type Instant = "start" | "end" | "set" | "ready" | "relax";
+  // The manner varies the clock, so each occurrence prepares its own.
   const clock: ReturnType<
-    typeof AutoMovieMotionHumanPhases.sequenceResult<
-      "set" | "ready" | "relax",
-      "relax"
-    >
+    typeof AutoMovieMotionHumanPhases.sequenceResult<ReadyPhase, "relax">
   > = AutoMovieMotionHumanPhases.sequenceResult(context, {
     phases: returnsUpright
       ? [
@@ -120,129 +116,84 @@ export function prepareCourtReady(
     ...(manner === undefined ? {} : { manner }),
   });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-  const placed: ReturnType<typeof AutoMovieMotionHumanBase.enteredStanding> =
-    AutoMovieMotionHumanBase.enteredStanding(context, { phases });
-  if (!placed.success) return withContactWarnings(placed, clock);
-  const base: IAutoMovieMotionHumanPreparedPart = placed.value;
-  const crouch: ReturnType<typeof AutoMovieMotionHumanTrunk.crouch> =
-    AutoMovieMotionHumanTrunk.crouch(context, {
-      phases,
-      start: "start",
-      end: "end",
-      rise: phases.time("ready"),
-      fall: returnsUpright
-        ? AutoMovieMotionHumanPhases.span(phases, "relax", "end")
-        : 0,
-      depth: AutoMovieMotionHumanFrame.distance(context, "stature", depth),
-      pitch,
-    });
-  if (!crouch.success)
-    return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [crouch],
-        family: "ready",
-      }),
-      clock,
-      placed,
-    );
-  const crouched: IAutoMovieMotionHumanActionContext =
-    AutoMovieMotionHumanAuthoring.over(context, [base, crouch.value]);
-  const watch: ReturnType<typeof AutoMovieMotionHumanLook.at> | undefined =
+  const phases: IAutoMovieMotionHumanPhases<ReadyInstant> = clock.value;
+  const watched: ReadyWatch | undefined =
     at !== undefined
-      ? AutoMovieMotionHumanLook.at(crouched, {
-          phases,
-          start: "start",
-          end: "end",
+      ? {
           target: {
             type: "world",
             transform: { position: at, rotation: IDENTITY },
           },
-          recruit: "head",
           track: "frozen",
-          ...(returnsUpright ? {} : { fall: 0 }),
-        })
+        }
       : opponent !== undefined
-        ? AutoMovieMotionHumanLook.at(crouched, {
-            phases,
-            start: "start",
-            end: "end",
+        ? {
             target: { type: "site", entity: opponent, site: "sternum" },
-            recruit: "head",
             track: "live",
-            ...(returnsUpright ? {} : { fall: 0 }),
-          })
+          }
         : undefined;
-  if (watch?.success === false)
-    return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [crouch, watch],
-        family: "ready",
-      }),
-      clock,
-      placed,
-      crouch,
-    );
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    crouch,
+  // Each operand is read only when the composition reaches it.
+  const operands: IAutoMovieMotionHumanOperand<ReadyInstant>[] = [
+    {
+      type: "trunkCrouch",
+      get props(): IAutoMovieMotionHumanPartTrunkCrouch<ReadyInstant>["props"] {
+        return {
+          start: "start",
+          end: "end",
+          rise: phases.time("ready"),
+          fall: returnsUpright
+            ? AutoMovieMotionHumanPhases.span(phases, "relax", "end")
+            : 0,
+          depth: AutoMovieMotionHumanFrame.distance(context, "stature", depth),
+          pitch,
+        };
+      },
+    },
     ...SIDES.map(
       (
         side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
-        const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =
-          AutoMovieMotionHumanReach.prepareArm(crouched, {
-            phases,
+      ): IAutoMovieMotionHumanPartReachArm<ReadyInstant> => ({
+        type: "reachArm",
+        get props(): IAutoMovieMotionHumanPartReachArm<ReadyInstant>["props"] {
+          return {
             side,
             shape: "flat",
             recourse: [],
             stages: [
               {
                 type: "goal",
-                goal: basketballGoal(
-                  context,
-                  side,
-                  0,
-                  BASKETBALL_READY_KEYS[side],
-                ),
+                goal: basketballGoal(context, side, 0, BASKETBALL_READY_KEYS[side]),
                 start: "ready",
                 end: returnsUpright ? "relax" : "end",
               },
             ],
             ...(returnsUpright ? { back: "end" as const } : {}),
-          });
-        return arm.success
-          ? {
-              ...arm,
-              value: joinHumanParts([...arm.value.base, arm.value.part]),
-            }
-          : arm;
-      },
+          };
+        },
+      }),
     ),
-    ...(watch === undefined
+    ...(watched === undefined
       ? []
-      : [{ ...watch, value: { ...watch.value, events: [] } }]),
+      : [
+          {
+            type: "lookAt",
+            get props(): IAutoMovieMotionHumanPartLookAt<ReadyInstant>["props"] {
+              return {
+                start: "start",
+                end: "end",
+                ...watched,
+                recruit: "head",
+                ...(returnsUpright ? {} : { fall: 0 }),
+              };
+            },
+          } satisfies IAutoMovieMotionHumanPartLookAt<ReadyInstant>,
+        ]),
   ];
-  const yields: readonly AutoMovieMotionHumanChannel[] | undefined =
-    watch === undefined ? ["head"] : undefined;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts,
-      decisive: "ready",
-      family: "ready",
-      ...(yields === undefined ? {} : { yields }),
-      interrupts: {
-        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
+    compileCourtReady[watched === undefined ? 0 : 1]!(context, {
+      clocks: [phases],
+      operands,
     }),
     clock,
-    placed,
-    crouch,
-    watch,
   );
 }

@@ -213,10 +213,17 @@ export function prepareProjectileDragFlight(
     0,
     x0,
   );
-  function advance(index: number, previous: ProjectileDragFlightChunk): ProjectileDragFlightChunk {
+  function advance(
+    index: number,
+    previous: ProjectileDragFlightChunk,
+  ): ProjectileDragFlightChunk {
     return integrate(index, previous.at(previous.end).x);
   }
-  function replay(index: number, first: number, seed: ProjectileDragFlightChunk): ProjectileDragFlightChunk {
+  function replay(
+    index: number,
+    first: number,
+    seed: ProjectileDragFlightChunk,
+  ): ProjectileDragFlightChunk {
     let trajectory: ProjectileDragFlightChunk = seed;
     for (let c: number = first + 1; c <= index; c++)
       trajectory = advance(c, trajectory);
@@ -227,7 +234,10 @@ export function prepareProjectileDragFlight(
   // interval even at a chunk join. Like SciPy's OdeSolution, each saved local
   // interpolant is selected by time.
   // https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.integrate.OdeSolution.html
-  function extend(chunks: ProjectileDragFlightChunk[], index: number): ProjectileDragFlightChunk {
+  function extend(
+    chunks: ProjectileDragFlightChunk[],
+    index: number,
+  ): ProjectileDragFlightChunk {
     if (index >= powBinary64(2, 32) - 1)
       throw new RangeError("projectile flight requires too many chunks");
     for (let c: number = chunks.length; c <= index; c++)

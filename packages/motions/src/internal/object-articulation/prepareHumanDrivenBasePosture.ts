@@ -20,7 +20,8 @@ export function prepareHumanDrivenBasePosture({
 }: Pick<IAutoMovieMotionHumanSegment, "context" | "motion">):
   | ((t: number) => IAutoMovieMotionHumanPosture)
   | undefined {
-  if (context.carrier !== undefined || motion.overlay === true) return undefined;
+  if (context.carrier !== undefined || motion.overlay === true)
+    return undefined;
 
   const basePostures: IAutoMovieMotionHumanPreparedPosture[] = [];
   const overLayers: (
@@ -61,7 +62,10 @@ export function prepareHumanDrivenBasePosture({
       return {
         start,
         end,
-        lay: (t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture =>
+        lay: (
+          t: number,
+          posture: IAutoMovieMotionHumanPosture,
+        ): IAutoMovieMotionHumanPosture =>
           lay(t, [], posture),
       };
     }
@@ -71,7 +75,10 @@ export function prepareHumanDrivenBasePosture({
     return {
       start,
       end,
-      lay: (t: number, posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+      lay: (
+        t: number,
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieMotionHumanPosture => {
         const sampled: IAutoMovieMotionHumanPosture = readPosture(t);
         const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
           turnHumanPosture(sampled);

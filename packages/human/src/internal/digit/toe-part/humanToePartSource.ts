@@ -151,6 +151,8 @@ export function humanToePartSource(
   };
   function site(name: string, station: number): IAutoMovieHumanSectionSite {
     const law: IAutoMovieHumanDigitWalk.ISiteLaw = input.law(name);
+    const half: number = law.breadth / 2;
+    const [positive, negative] = input.across?.(station, half) ?? [half, -half];
     const vertical: [number, number, number, number] | undefined =
       input.vertical?.at(station);
     return {
@@ -158,9 +160,9 @@ export function humanToePartSource(
       station,
       edges: [
         vertical?.[1] ?? law.depth - input.height,
-        law.breadth / 2,
+        positive,
         vertical?.[2] ?? -input.height,
-        -law.breadth / 2,
+        negative,
       ],
       fullness: { type: "shoulder", shoulder: law.shoulder },
       ...(input.vertical !== undefined || law.jets === undefined

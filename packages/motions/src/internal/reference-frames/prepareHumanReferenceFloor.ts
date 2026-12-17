@@ -9,7 +9,10 @@ import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanFrameTurn } from "./humanFrameTurn";
 
 /** Copy an authored floor origin and prepare its orientation and frame reads. */
-export function prepareHumanReferenceFloor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
+export function prepareHumanReferenceFloor(
+  origin: IAutoMovieVector3,
+  yaw: number,
+): IAutoMovieMotionHumanFrame.IFloor {
   const prepared: IHumanFramePrepared = prepareFloorFrame({ origin, yaw });
   return {
     origin: { x: origin.x, y: origin.y, z: origin.z },

@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
-  IAutoMovieResult,
   IAutoMoviePose,
   IAutoMoviePreparePlaybackTimeline,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";

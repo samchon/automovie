@@ -81,7 +81,9 @@ export function observeCameraSubject(
     prepared.bounds = bounds;
   }
   if (prepared?.readScreenBox === true &&
-      (framing === "possible" || framing === "crosses-side" || framing === "outside"))
+      (framing === "possible" ||
+        framing === "crosses-side" ||
+        framing === "outside"))
     prepared.screenBox = projectedRectangle(bounds, projection, false);
   const triangleBudget: number = props.triangleBudget ?? 0;
   const witnesses: IAutoMovieCameraInspection.IWitnesses | undefined =

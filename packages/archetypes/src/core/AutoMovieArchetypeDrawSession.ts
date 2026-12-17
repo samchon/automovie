@@ -48,7 +48,8 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
     errors?: IAutoMovieArchetypeError[],
   ) {
     this.archetype = archetype;
-    this.#draw = createArchetypeDrawState(archetype, units, seed, fixed, errors);
+    this.#draw =
+      createArchetypeDrawState(archetype, units, seed, fixed, errors);
   }
 
   /**

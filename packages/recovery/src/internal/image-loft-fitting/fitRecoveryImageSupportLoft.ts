@@ -224,7 +224,8 @@ export function fitRecoveryImageSupportLoft(
           loft,
           topologyDomain: `support-fit:${observation.objectId}`,
         });
-      const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ?? [];
+      const warnings: IAutoMovieRecoveryError[] = realized.warnings?.map(recoveryGeometryFinding) ??
+        [];
       const errors: IAutoMovieRecoveryError[] = realized.success
         ? []
         : realized.errors.map(recoveryGeometryFinding);

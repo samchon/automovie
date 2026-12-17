@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Engineering,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicLoft, IAutoMovieViewPart } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
 import { humanConicLoftPart } from "../../conic/conic-loft/humanConicLoftPart";
@@ -94,7 +90,7 @@ describe("readHumanNativeTapes", () => {
         neck: 520,
       },
     };
-    const reading: IAutoMovieHumanF1Engineering.IReading = readHumanNativeTapes(
+    const reading: ReturnType<typeof readHumanNativeTapes> = readHumanNativeTapes(
       { trunk, breast },
       "synthetic-rev-1",
       128,
@@ -140,13 +136,13 @@ describe("readHumanNativeTapes", () => {
       maxRootIterations: 48,
       wallSites: { hip: 100, omphalion: 250, underbust: 340, neck: 520 },
     };
-    expect((): IAutoMovieHumanF1Engineering.IReading =>
+    expect((): ReturnType<typeof readHumanNativeTapes> =>
       readHumanNativeTapes({ trunk, breast }, "rev", 16, params),
     ).toThrow();
-    expect((): IAutoMovieHumanF1Engineering.IReading =>
+    expect((): ReturnType<typeof readHumanNativeTapes> =>
       readHumanNativeTapes({ trunk, breast }, "", 64, params),
     ).toThrow();
-    expect((): IAutoMovieHumanF1Engineering.IReading =>
+    expect((): ReturnType<typeof readHumanNativeTapes> =>
       readHumanNativeTapes({ trunk, breast }, "rev", 64, {
         ...params,
         longitudinalIntervals: 2,

@@ -37,7 +37,8 @@ export function prepareBuoyantWeight(
     (gravity / powBinary64(2, gravityExponent));
   const scaleExponent: number = Math.min(1023, Math.max(-1022, exponent));
   const scale: number = powBinary64(2, scaleExponent);
-  const coefficient: number = significand * powBinary64(2, exponent - scaleExponent);
+  const coefficient: number = significand *
+    powBinary64(2, exponent - scaleExponent);
   const fullWeight: number = coefficient * scale;
   const fullMagnitude: number = Math.abs(fullWeight);
   return fullMagnitude >= MIN_NORMAL && fullMagnitude <= Number.MAX_VALUE

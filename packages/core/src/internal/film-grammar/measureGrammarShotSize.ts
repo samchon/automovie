@@ -49,7 +49,10 @@ export function measureGrammarShotSize(
     halfY,
     camera.aspect,
   );
-  if (base.depth <= AutoMovieCoreGrammarEpsilon || top.depth <= AutoMovieCoreGrammarEpsilon)
+  if (
+    base.depth <= AutoMovieCoreGrammarEpsilon ||
+    top.depth <= AutoMovieCoreGrammarEpsilon
+  )
     return null;
   const vertical: number = Math.abs(top.ndcY - base.ndcY) / 2;
   const horizontal: number =

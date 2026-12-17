@@ -72,15 +72,26 @@ export function humanLegSourcesCreate(
         foot().toes.map(
           (
             source: IAutoMovieHumanFootToeSources.ICandidate,
-          ): IAutoMovieHumanBodyLane.IToe => ({
-            type: "toe",
-            toe: source.part,
-            definition: humanToePartDefine(source.part),
-            fold: {
-              search: { phi: 0, from: 0, to: 0.5 },
-              radius: source.part.law("base").breadth / 2,
-            },
-          }),
+          ): IAutoMovieHumanBodyLane.IToe => {
+            // Split the reserved space on each side of the shaft between
+            // its own blend and the neighbouring web, in millimetres.
+            const web: number =
+              (source.part.law("end").breadth -
+                source.part.law("base").breadth) / 4;
+            return {
+              type: "toe",
+              toe: source.part,
+              definition: humanToePartDefine(source.part),
+              fold: {
+                // Short toes may emerge beyond the shaft midpoint.
+                search: { phi: 0, from: 0, to: 1 },
+                radius: web,
+                // Each fold can reach halfway into the shared clearance.
+                // A wider rail can enter the neighbouring toe's trim.
+                cap: Math.min(web, source.clearance / 2),
+              },
+            };
+          },
         ),
       (): IAutoMovieHumanSiteControls.IOutput => foot().controls,
     );

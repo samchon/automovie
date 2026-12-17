@@ -14,7 +14,10 @@ import { AutoMovieCoreMath } from "@automovie/core";
  * @param aspect The feature's height over its base radius.
  * @returns Height share in [0, 1].
  */
-export function humanTrunkFeatureProfileDome(rho: number, aspect: number): number {
+export function humanTrunkFeatureProfileDome(
+  rho: number,
+  aspect: number,
+): number {
   if (rho >= 1) return 0;
 
   const x: number = rho * rho;

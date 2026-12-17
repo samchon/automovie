@@ -23,12 +23,20 @@ export function prepareHumanSoftGripSockets(
   state: IHumanPerformanceState,
   bones: HumanSoftBoundaryBoneReader,
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
-): (person: string, side: AutoMovieHumanSide) => (k: number) => IAutoMovieVector3 {
-  const hands = new Map<string, Map<AutoMovieHumanSide, (k: number) => IAutoMovieVector3>>();
+): (
+  person: string,
+  side: AutoMovieHumanSide,
+) => (
+  k: number,
+) => IAutoMovieVector3 {
+  const hands = new Map<string, Map<AutoMovieHumanSide, (
+    k: number,
+  ) => IAutoMovieVector3>>();
   for (const { subject, side } of windows) {
     let own = hands.get(subject);
     if (own === undefined) hands.set(subject, (own = new Map()));
-    if (!own.has(side)) own.set(side, prepareHumanSoftGripSocket(state, bones, subject, side));
+    if (!own.has(side))
+      own.set(side, prepareHumanSoftGripSocket(state, bones, subject, side));
   }
   return (person, side) => hands.get(person)!.get(side)!;
 }

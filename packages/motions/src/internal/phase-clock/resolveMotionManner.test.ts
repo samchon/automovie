@@ -75,6 +75,8 @@ test("refuses each member outside its range on its own axis", () => {
     [{ intensity: 0 }, "manner.intensity"],
     [{ intensity: 1.5 }, "manner.intensity"],
     [{ pace: 0 }, "manner.pace"],
+    [{ pace: Number.MIN_VALUE }, "manner.pace"],
+    [{ pace: Infinity }, "manner.pace"],
     [{ consistency: -0.1 }, "manner.consistency"],
     [{ variation: 2 }, "manner.variation"],
   ];

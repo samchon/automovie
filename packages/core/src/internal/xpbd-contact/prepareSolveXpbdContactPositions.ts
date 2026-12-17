@@ -120,11 +120,20 @@ export function prepareSolveXpbdContactPositions(
         localB,
       );
       const slipX: number =
-        first.center.x + armA.x - prevA.x - (second.center.x + armB.x - prevB.x);
+        first.center.x + armA.x -
+          prevA.x -
+          (second.center.x + armB.x -
+          prevB.x);
       const slipY: number =
-        first.center.y + armA.y - prevA.y - (second.center.y + armB.y - prevB.y);
+        first.center.y + armA.y -
+          prevA.y -
+          (second.center.y + armB.y -
+          prevB.y);
       const slipZ: number =
-        first.center.z + armA.z - prevA.z - (second.center.z + armB.z - prevB.z);
+        first.center.z + armA.z -
+          prevA.z -
+          (second.center.z + armB.z -
+          prevB.z);
       const hn: IAutoMovieVector3 = head.normal;
       const slipNormal: number = slipX * hn.x + slipY * hn.y + slipZ * hn.z;
       const tanX: number = slipX - hn.x * slipNormal;

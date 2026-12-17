@@ -76,9 +76,7 @@ export function hermite(
   const h01: number = differentiate
     ? (-6 * u ** 2 + 6 * u) / H
     : -2 * cube + 3 * u ** 2;
-  const h11: number = differentiate
-    ? (3 * u ** 2 - 2 * u) / H
-    : cube - u ** 2;
+  const h11: number = differentiate ? (3 * u ** 2 - 2 * u) / H : cube - u ** 2;
 
   // Slopes are per mm of height; H converts them to the unit parameter.
   return av.map(

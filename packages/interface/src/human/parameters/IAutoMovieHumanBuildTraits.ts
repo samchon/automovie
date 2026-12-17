@@ -9,14 +9,16 @@ export interface IAutoMovieHumanBuildTraits {
   /**
    * Body fat: positive is fatter, negative leaner.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   adiposity: number;
 
   /**
    * Lean mass: positive is more muscular, negative less.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   muscularity: number;
 
@@ -24,7 +26,8 @@ export interface IAutoMovieHumanBuildTraits {
    * Skeletal frame: positive is a narrower frame with longer limbs for the
    * stature, negative a broader, shorter-limbed frame.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   slimness: number;
 
@@ -33,7 +36,8 @@ export interface IAutoMovieHumanBuildTraits {
    * vault large relative to the face, larger eyes relative to the face, a
    * shorter nose, a smaller mouth), negative toward a more mature face.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   cuteness: number;
 }

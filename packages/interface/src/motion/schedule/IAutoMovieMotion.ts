@@ -7,9 +7,8 @@ import type { IAutoMovieKeyframe } from "../frame/IAutoMovieKeyframe";
  *
  * The engine samples sparse keyframes with their outgoing easing for playback
  * and compilation. Motion validation checks ordered timing, per-keyframe
- * angular changes and declared joint ranges. The repository currently
- * implements no VRMA, VMD or glTF animation exporter; its model GLB exporter
- * emits static rest geometry.
+ * angular changes and declared joint ranges. An export must also resolve the
+ * clip against its rig and the requested playback interval.
  *
  * The clip is frame-rate independent: `duration` and keyframe `time`s are in
  * seconds, sampled at whatever fps the consumer renders.
@@ -21,7 +20,11 @@ export interface IAutoMovieMotion {
   /** Which skeleton this clip animates. Every keyframe pose targets this rig. */
   skeleton: string;
 
-  /** Total clip length, seconds. Every keyframe `time` must be `<= duration`. */
+  /**
+   * Total clip length in seconds. Every keyframe time must be within the clip.
+   *
+   * @exclusiveMinimum 0
+   */
   duration: number;
 
   /**
@@ -33,8 +36,10 @@ export interface IAutoMovieMotion {
   loop: "none" | "repeat" | "mirror";
 
   /**
-   * Keyframes in strictly increasing `time` order. At least two are required: a
-   * clip needs a start and an end to interpolate between.
+   * Keyframes in strictly increasing time order, from the start of the
+   * interpolation to its end.
+   *
+   * @minItems 2
    */
   keyframes: IAutoMovieKeyframe[];
 

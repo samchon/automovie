@@ -46,9 +46,9 @@ import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../body-kine
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
-import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGraspTargetModel } from "../grasp-target/prepareHumanGraspTargetModel";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
@@ -176,7 +176,10 @@ export function planHumanHeldSupport(
   const limb: PlanHumanHeldSupportLimb = `${other}Arm`;
   // The tool, its colliders and the lead fingers were all read on this
   // presentation. Refitting both arms would move the support's target.
-  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(body, limb);
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
   const fixed: readonly AutoMovieHumanSide[] = [held.side];
   const referenceOf: ReturnType<typeof prepareHumanLimbReference> =
     prepareHumanLimbReference(limb);

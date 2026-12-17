@@ -12,5 +12,6 @@ export function isLevelFlightSupport(frame: IAutoMovieRigidTransform): boolean {
     frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  return up.y >= Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180);
+  return up.y >=
+    Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180);
 }

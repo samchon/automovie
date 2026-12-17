@@ -55,7 +55,10 @@ export function prepareGestureStrokeUpright(
   if (kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead") {
     const touch: ReturnType<typeof prepareGestureTouch> =
       prepareGestureTouch(kind, body, side, cycles, region);
-    return (u: number, input: IGestureStrokeInput): IAutoMovieMotionHumanGestureStroke.IHand =>
+    return (
+      u: number,
+      input: IGestureStrokeInput,
+    ): IAutoMovieMotionHumanGestureStroke.IHand =>
       touch(input, u);
   }
   if (kind === "point") {
@@ -63,7 +66,10 @@ export function prepareGestureStrokeUpright(
       body,
       side,
     );
-    return (_u: number, input: IGestureStrokeInput): IAutoMovieMotionHumanGestureStroke.IHand =>
+    return (
+      _u: number,
+      input: IGestureStrokeInput,
+    ): IAutoMovieMotionHumanGestureStroke.IHand =>
       point(input);
   }
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;

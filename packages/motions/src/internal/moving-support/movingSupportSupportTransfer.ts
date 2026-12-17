@@ -3,20 +3,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
-} from "../../primitives/human/authoring/index";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanMovingSupport } from "../../templates/carrier/AutoMovieMotionHumanMovingSupport";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { TRANSFER_CUTS } from "./TRANSFER_CUTS";
+import { prepareSupportTransfer } from "./prepareSupportTransfer";
 
 /**
  * Step onto or off a moving deck while remaining upright.
@@ -55,41 +49,11 @@ export function movingSupportSupportTransfer(
   );
   if (!clock.success) return clock;
   const phases: IAutoMovieMotionHumanPhases<"start" | "lift" | "lead" | "boarded" | "end"> = clock.value;
-  const boarded: ReturnType<typeof AutoMovieMotionHumanStep.board> = AutoMovieMotionHumanStep.board(
-    context,
-    {
-      ...destinations,
-      phases,
-      start: "lift",
-      time: "lead",
-      end: "boarded",
-    },
-  );
-  return prepareHumanSupportedAction(
+  return prepareSupportTransfer(
     context,
     phases,
-    clock.warnings === undefined
-      ? boarded
-      : { ...boarded, warnings: [...clock.warnings, ...(boarded.warnings ?? [])] },
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
-        base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
-      const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-        landed.find(({ part }) => part === "leftFoot")?.support;
-      const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-        landed.find(({ part }) => part === "rightFoot")?.support;
-      const riding: boolean =
-        left?.kind === "prop" &&
-        right?.kind === "prop" &&
-        left.subject === right.subject;
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        decisive: "boarded",
-        family: "supportTransfer",
-        interrupts: riding ? TRANSFER_CUTS : {},
-      });
-    },
+    { ...destinations, start: "lift", time: "lead", end: "boarded" },
+    clock.warnings,
+    { interrupts: TRANSFER_CUTS },
   );
 }

@@ -16,19 +16,27 @@ import { humanSegmentFrameWorld } from "../segment-frame/humanSegmentFrameWorld"
  * @param support The supporting segment's name, the one whose frame holds the sole.
  * @param up The floor's unit normal in the figure's frame.
  */
-export function humanStandingRootPlace(reference: readonly IAutoMovieHumanSegmentJoint[], person: readonly IAutoMovieHumanSegmentJoint[], support: string, up: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
-  if (Math.abs(AutoMovieCoreSolidVector.dot(up, up) - 1) > 1e-9) throw new Error("standing root needs a unit floor normal");
+export function humanStandingRootPlace(
+  reference: readonly IAutoMovieHumanSegmentJoint[],
+  person: readonly IAutoMovieHumanSegmentJoint[],
+  support: string,
+  up: AutoMovieVector3Tuple,
+): readonly IAutoMovieHumanSegmentJoint[] {
+  if (Math.abs(AutoMovieCoreSolidVector.dot(up, up) - 1) > 1e-9)
+    throw new Error("standing root needs a unit floor normal");
   const roots: IAutoMovieHumanSegmentJoint[] = person.filter(
     (joint: IAutoMovieHumanSegmentJoint): boolean => joint.parent === null,
   );
-  if (roots.length !== 1) throw new Error("standing root needs a chain with exactly one root, found " + roots.length);
+  if (roots.length !== 1)
+    throw new Error("standing root needs a chain with exactly one root, found " + roots.length);
 
   // The support's height on each chain at its reference rotations: the standing pose both chains were authored in.
   function height(chain: readonly IAutoMovieHumanSegmentJoint[]): number {
     const frame: IAutoMovieHumanSegmentFrame | undefined = humanSegmentFrameWorld(chain, (): undefined => undefined).get(
       support,
     );
-    if (frame === undefined) throw new Error("standing root's supporting segment is absent: " + support);
+    if (frame === undefined)
+      throw new Error("standing root's supporting segment is absent: " + support);
     return AutoMovieCoreSolidVector.dot(frame.origin, up);
   }
   const rise: number = height(reference) - height(person);

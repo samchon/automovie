@@ -27,6 +27,8 @@ export interface IAutoMovieServiceSegment {
    * must lie within 1e-6 metres of their ports; consecutive points must be
    * farther apart than 1e-9 metres. Vertex-based crossing checks do not prove
    * continuous containment along every leg.
+   *
+   * @minItems 2
    */
   route: IAutoMovieVector3[];
 

@@ -1,12 +1,12 @@
-import type { IMotionTakeGraph } from "./IMotionTakeGraph";
-import type * as Esbuild from "esbuild";
 import { AutoMovieCoreText } from "@automovie/core";
+import type * as Esbuild from "esbuild";
 import type { BuildResult } from "esbuild";
 import { isBuiltin } from "node:module";
 import path from "node:path";
 
 import { hashFile } from "../file/hashFile";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { IMotionTakeGraph } from "./IMotionTakeGraph";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 
 /**

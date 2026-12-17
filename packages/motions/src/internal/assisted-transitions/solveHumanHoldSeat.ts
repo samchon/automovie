@@ -72,7 +72,9 @@ export function solveHumanHoldSeat(
         g.start < w.start &&
         g.end >= w.start &&
         !episodes?.some(
-          (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
+          (
+            episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
+          ): boolean =>
             episode.end <= w.start && episode.start <= g.start && g.start < episode.end,
         )
       ) {

@@ -8,8 +8,8 @@ import type {
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import type { IAutoMovieCoreMotionPlan } from "../../motion/evaluation/IAutoMovieCoreMotionPlan";
+import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { copyOrbitalFrame as copyFrame } from "../orbit/copyOrbitalFrame";

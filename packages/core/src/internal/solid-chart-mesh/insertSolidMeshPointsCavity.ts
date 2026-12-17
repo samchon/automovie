@@ -41,7 +41,9 @@ export function insertSolidMeshPointsCavity(
   const selected: Map<number, Pick<IInsertSolidMeshPointsHit, "index" | "lift">> = new Map();
   const boundary: Map<string, IInsertSolidMeshPointsBoundary> = new Map();
   const pending: IInsertSolidMeshPointsBoundary[] = [];
-  function add(hit: Pick<IInsertSolidMeshPointsHit, "index" | "lift">): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
+  function add(
+    hit: Pick<IInsertSolidMeshPointsHit, "index" | "lift">,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError, null> {
     const previousHit: Pick<IInsertSolidMeshPointsHit, "index" | "lift"> | undefined = selected.get(
       hit.index,
     );

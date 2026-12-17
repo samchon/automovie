@@ -96,6 +96,8 @@ export namespace IAutoMovieMotionSuspension {
     /**
      * The longest spacing between knots, seconds; positive.
      * `AutoMovieCoreMotionSuspension.STEP` when absent.
+     *
+     * @exclusiveMinimum 0
      */
     step?: number;
   }

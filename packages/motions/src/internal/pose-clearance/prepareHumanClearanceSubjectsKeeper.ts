@@ -25,10 +25,15 @@ import { prepareHumanClearanceSubjectsLay } from "./prepareHumanClearanceSubject
 export function prepareHumanClearanceSubjectsKeeper(
   context: IAutoMovieMotionHumanActionContext,
   keep: IAutoMovieMotionHumanReach.IKeep,
-): (goal: IAutoMovieHumanLimbGoal, t: number) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
+): (
+  goal: IAutoMovieHumanLimbGoal,
+  t: number,
+) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null> {
   const lays: readonly IHumanClearanceSubjectReader[] =
     keep.subjects.map(
-      (subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number]): IHumanClearanceSubjectReader =>
+      (
+        subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number],
+      ): IHumanClearanceSubjectReader =>
         prepareHumanClearanceSubjectsLay(context, subject),
     );
   return (
@@ -41,7 +46,8 @@ export function prepareHumanClearanceSubjectsKeeper(
     for (const lay of lays) {
       const read: ReturnType<typeof lay.read> = lay.read(film);
       warnings.push(...(read.warnings ?? []));
-      if (!read.success) return { ...read, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
+      if (!read.success)
+        return { ...read, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
       each.push(read.value);
     }
     const laid: IHumanClearanceSubjectsLaid = {

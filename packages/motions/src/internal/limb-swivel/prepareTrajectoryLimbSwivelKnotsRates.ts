@@ -79,7 +79,12 @@ function rates(
     for (let i: number = out.length + 1; i < knots.length; ++i) {
       const knot: ITrajectoryLimbSwivelKnotsSwivelKnot = knots[i]!;
       const seed: IAutoMovieSwivelSeed | undefined = knot.seeds[limb];
-      if (seed === undefined || seed.branch !== start.branch || knot.jump === limb) break;
+      if (
+        seed === undefined ||
+        seed.branch !== start.branch ||
+        knot.jump === limb
+      )
+        break;
       times.push(knot.time);
       run.push(seed);
     }

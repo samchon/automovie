@@ -16,13 +16,25 @@ export interface IAutoMovieMotionHumanHandrimStroke {
   /** Active hand when the other remains at rest. Both push when omitted. */
   hand?: "left" | "right";
 
-  /** Seconds from the seated entry to the catch. Positive and finite. */
+  /**
+   * Seconds from the seated entry to the catch. Positive and finite.
+   *
+   * @exclusiveMinimum 0
+   */
   approach: number;
 
-  /** Seconds from catch to release. Positive and finite. */
+  /**
+   * Seconds from catch to release. Positive and finite.
+   *
+   * @exclusiveMinimum 0
+   */
   push: number;
 
-  /** Seconds from release to the seated arm pose. Positive and finite. */
+  /**
+   * Seconds from release to the seated arm pose. Positive and finite.
+   *
+   * @exclusiveMinimum 0
+   */
   recovery: number;
 }
 

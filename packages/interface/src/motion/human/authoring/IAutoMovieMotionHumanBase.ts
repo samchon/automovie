@@ -5,7 +5,6 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
-import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetOffset,
@@ -16,7 +15,45 @@ import type {
 import type {
   IAutoMovieMotionFrameTargetSurface,
 } from "../../frame/IAutoMovieMotionFrameTargetSurface";
+import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanActionLaw } from "../action/IAutoMovieMotionHumanActionLaw";
+import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
+import type { IAutoMovieMotionHumanExerciseKey } from "../templates/activity/IAutoMovieMotionHumanExerciseKey";
+import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
+import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
+import type {
+  IAutoMovieMotionHumanEffectorFoot,
+} from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
+import type {
+  IAutoMovieMotionHumanEffectorHand,
+} from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
+import type {
+  IAutoMovieMotionHumanEffectorKnee,
+} from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
+import type {
+  IAutoMovieMotionHumanEffectorPelvis,
+} from "../templates/interaction/IAutoMovieMotionHumanEffectorPelvis";
+import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
+import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
+import type { IAutoMovieMotionHumanGetUp } from "../templates/interaction/IAutoMovieMotionHumanGetUp";
+import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanRopeTraverseRope } from "../templates/interaction/IAutoMovieMotionHumanRopeTraverseRope";
+import type { IAutoMovieMotionHumanCrabWalk } from "../templates/locomotion/IAutoMovieMotionHumanCrabWalk";
+import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanWalkCadence } from "../templates/locomotion/IAutoMovieMotionHumanWalkCadence";
+import type {
+  IAutoMovieMotionHumanWalkFacingYaw,
+} from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
+import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
+import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
 import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
 import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
@@ -34,44 +71,7 @@ import type {
 import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
 import type { IAutoMovieMotionHumanBaseSwum } from "./IAutoMovieMotionHumanBaseSwum";
 import type { IAutoMovieMotionHumanBaseSwung } from "./IAutoMovieMotionHumanBaseSwung";
-import type { IAutoMovieMotionHumanCrabWalk } from "../templates/locomotion/IAutoMovieMotionHumanCrabWalk";
-import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
-import type {
-  IAutoMovieMotionHumanEffectorFoot,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
-import type {
-  IAutoMovieMotionHumanEffectorHand,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorHand";
-import type {
-  IAutoMovieMotionHumanEffectorKnee,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
-import type {
-  IAutoMovieMotionHumanEffectorPelvis,
-} from "../templates/interaction/IAutoMovieMotionHumanEffectorPelvis";
-import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
-import type { IAutoMovieMotionHumanExerciseKey } from "../templates/activity/IAutoMovieMotionHumanExerciseKey";
-import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
-import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
-import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHumanGait";
-import type { IAutoMovieMotionHumanGetUp } from "../templates/interaction/IAutoMovieMotionHumanGetUp";
-import type { IAutoMovieMotionHumanLieDown } from "../templates/interaction/IAutoMovieMotionHumanLieDown";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
-import type { IAutoMovieMotionHumanRopeTraverseRope } from "../templates/interaction/IAutoMovieMotionHumanRopeTraverseRope";
-import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
-import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
-import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanWalkCadence } from "../templates/locomotion/IAutoMovieMotionHumanWalkCadence";
-import type {
-  IAutoMovieMotionHumanWalkFacingYaw,
-} from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
-import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
-import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
-import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 
 /**
  * What carries a body: the base axis of the grammar. A person stands, sits,
@@ -333,6 +333,8 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * The stances in order, at least one; each instant later than the one
      * before.
+     *
+     * @minItems 1
      */
     stances: readonly IAutoMovieMotionHumanBase.IHangStance<Instant>[];
 
@@ -359,7 +361,11 @@ export namespace IAutoMovieMotionHumanBase {
      */
     time: Instant;
 
-    /** The holds, at least one. */
+    /**
+     * The holds, at least one.
+     *
+     * @minItems 1
+     */
     holds: readonly IAutoMovieMotionHumanBase.IHold[];
 
     /**
@@ -725,6 +731,8 @@ export namespace IAutoMovieMotionHumanBase {
      * The floor postures in order, at least one, at rising instants after
      * `from`; the last is the position the body lies or sits in, held to the
      * act's end.
+     *
+     * @minItems 1
      */
     route: readonly IFloorStage<Instant>[];
   }
@@ -773,6 +781,8 @@ export namespace IAutoMovieMotionHumanBase {
     /**
      * The stances in order, at least one, at rising instants after `from`; the
      * last is `stood`, reached at the act's end.
+     *
+     * @minItems 1
      */
     route: readonly IRiseStage<Instant>[];
 
@@ -1401,7 +1411,11 @@ export namespace IAutoMovieMotionHumanBase {
   export interface IFly<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends IProps<Instant> {
-    /** The route of the root, world metres, at least two points. */
+    /**
+     * The route of the root, world metres, at least two points.
+     *
+     * @minItems 2
+     */
     route: readonly IAutoMovieVector3[];
 
     /** The flight starts. */
@@ -1824,7 +1838,11 @@ export namespace IAutoMovieMotionHumanBase {
     /** Each worn runner's contact site. */
     feet: IFeet;
 
-    /** Ground points of the path after the entry, world metres, at least one. */
+    /**
+     * Ground points of the path after the entry, world metres, at least one.
+     *
+     * @minItems 1
+     */
     path: readonly IAutoMovieVector3[];
 
     /**
@@ -1900,7 +1918,11 @@ export namespace IAutoMovieMotionHumanBase {
   export interface ICoastPush<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The hands and feet that push, at least one, each on its surface. */
+    /**
+     * The hands and feet that push, at least one, each on its surface.
+     *
+     * @minItems 1
+     */
     holds: readonly IHold[];
 
     /** The limbs start to extend. */
@@ -1924,7 +1946,11 @@ export namespace IAutoMovieMotionHumanBase {
   export interface ICoastCatch<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The hands and feet that catch, at least one, each on its hold. */
+    /**
+     * The hands and feet that catch, at least one, each on its hold.
+     *
+     * @minItems 1
+     */
     holds: readonly IHold[];
 
     /** The holds are met. */
@@ -1966,12 +1992,19 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** A swing from a bar, as `AutoMovieMotionHumanBase.measureSwing` takes it. */
   export interface IMeasureSwing {
-    /** Each hand's grip on the bar, ring or trapeze, at least one. */
+    /**
+     * Each hand's grip on the bar, ring or trapeze, at least one.
+     *
+     * @minItems 1
+     */
     holds: readonly IHold[];
 
     /**
      * The swing's greatest angle from hanging, degrees, above 0 to 180;
      * `giant` turns all the way round.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 180
      */
     amplitude: number | "giant";
   }
@@ -2067,7 +2100,11 @@ export namespace IAutoMovieMotionHumanBase {
      */
     path?: readonly IAutoMovieVector3[];
 
-    /** Whole cycles swum in place, at least 1; read only without a path. */
+    /**
+     * Whole cycles swum in place, at least 1; read only without a path.
+     *
+     * @minimum 1
+     */
     cycles?: number;
 
     /** The water surface's world height, metres; the scene's when absent. */

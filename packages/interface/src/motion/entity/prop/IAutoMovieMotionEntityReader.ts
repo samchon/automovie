@@ -1,11 +1,11 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
 import type { IAutoMovieMotionCycle } from "../../schedule/IAutoMovieMotionCycle";
+import type { IAutoMovieMotionSlot } from "../../schedule/IAutoMovieMotionSlot";
 import type { IAutoMovieMotionEntityReaderLinkTarget } from "./IAutoMovieMotionEntityReaderLinkTarget";
 import type { IAutoMovieMotionEntityReaderRootTarget } from "./IAutoMovieMotionEntityReaderRootTarget";
 import type { IAutoMovieMotionEntityReaderSegmentTarget } from "./IAutoMovieMotionEntityReaderSegmentTarget";
 import type { IAutoMovieMotionEntityReaderSiteTarget } from "./IAutoMovieMotionEntityReaderSiteTarget";
-import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
-import type { IAutoMovieMotionSlot } from "../../schedule/IAutoMovieMotionSlot";
 
 /**
  * Read-only access to one entity of a performance at film seconds: its root,

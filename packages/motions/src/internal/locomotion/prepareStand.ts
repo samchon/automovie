@@ -20,12 +20,16 @@ import { prepareStandReading } from "./prepareStandReading";
 export function prepareStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide = "right",
-): (duration: number) => IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
+): (
+  duration: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const read: ReturnType<typeof prepareStandReading> = prepareStandReading(
     context,
     side,
   );
-  return (duration: number): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> => {
+  return (
+    duration: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> => {
     const admitted: ReturnType<typeof read> = read(duration);
     if (!admitted.success) return admitted;
     const { posture, preparePosture, stand, settle }: IPrepareStandReading = admitted.value;

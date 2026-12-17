@@ -24,7 +24,10 @@ export function prepareBend(
   const departure: number = Math.sin(
     (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
   );
-  return (carrier: IAutoMovieRigidTransform, weight: number): IAutoMovieVector3 | undefined => {
+  return (
+    carrier: IAutoMovieRigidTransform,
+    weight: number,
+  ): IAutoMovieVector3 | undefined => {
     if (weight <= 0) return undefined;
     const standing: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
       carrier.rotation,

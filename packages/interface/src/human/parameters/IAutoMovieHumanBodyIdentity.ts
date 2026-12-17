@@ -1,7 +1,7 @@
-import type { IAutoMovieHumanArmIdentity } from "../limb/IAutoMovieHumanArmIdentity";
-import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnatomy";
-import type { IAutoMovieHumanLegIdentity } from "../limb/IAutoMovieHumanLegIdentity";
 import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
+import type { IAutoMovieHumanBodyAnatomy } from "../body/IAutoMovieHumanBodyAnatomy";
+import type { IAutoMovieHumanArmIdentity } from "../limb/IAutoMovieHumanArmIdentity";
+import type { IAutoMovieHumanLegIdentity } from "../limb/IAutoMovieHumanLegIdentity";
 import type { IAutoMovieHumanPosture } from "../rig/IAutoMovieHumanPosture";
 
 /**
@@ -45,7 +45,8 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * Sitting height: vertex to the sitting surface, sitting erect, millimetres.
    * Sitting height and standing stature retain their respective postures.
    *
-   * Accepted range [200, 1400].
+   * @minimum 200
+   * @maximum 1400
    */
   sittingHeight: number;
 
@@ -55,7 +56,8 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * measures it: standing with the back and both arms pressed flat against a
    * wall, palms forward (Hotzman et al. 2011, NATICK/TR-11/017, 6.4.75).
    *
-   * Accepted range [300, 2800].
+   * @minimum 300
+   * @maximum 2800
    */
   span: number;
 
@@ -63,8 +65,10 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * Horizontal distance between the two hip joint centres in the common rest
    * frame, millimetres. This mechanical breadth is distinct from the palpable
    * iliac-crest breadth and soft-tissue hip breadth. A supplied value remains
-   * independent of leg lengths. Schema constraints: ExclusiveMinimum: 0;
-   * Maximum: 800; retained by Human's schema refinement.
+   * independent of leg lengths.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 800
    */
   hipJointCentreBreadth?: number;
 
@@ -78,7 +82,8 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * Laryngoscope 127(10):E354-E358); adult cadaver larynges measure 74.4 in men
    * and 92.4 in women (Rawal et al. 2014, Natl J Integr Res Med 5(3)).
    *
-   * Accepted range [40, 140].
+   * @minimum 40
+   * @maximum 140
    */
   thyroidAngle: number;
 

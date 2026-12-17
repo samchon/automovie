@@ -5,7 +5,10 @@ import type { IEquineFlightClockAim } from "../equine-flight/IEquineFlightClockA
  * The ground's model height beneath a goal's footprint: its support plane's
  * there, the nominal floor when absent.
  */
-export function floorQuadrupedPoleSwing(goal: IEquineFlightClockAim, x: number): number {
+export function floorQuadrupedPoleSwing(
+  goal: IEquineFlightClockAim,
+  x: number,
+): number {
   if (goal.surface === undefined) return 0;
   const { normal, point }: AutoMovieArchetypeQuadrupedFooting.ISurface =
     goal.surface;

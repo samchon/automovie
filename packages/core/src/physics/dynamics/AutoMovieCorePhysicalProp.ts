@@ -32,7 +32,11 @@ export namespace AutoMovieCorePhysicalProp {
     /** Its outward normal, any nonzero length. */
     normal: IAutoMovieVector3;
 
-    /** The sliding friction, dimensionless, not negative. */
+    /**
+     * The sliding friction, dimensionless, not negative.
+     *
+     * @minimum 0
+     */
     friction: number;
 
     /**
@@ -192,7 +196,11 @@ export namespace AutoMovieCorePhysicalProp {
      */
     chord: number;
 
-    /** Its thickness in metres, positive and smaller than its chord. */
+    /**
+     * Its thickness in metres, positive and smaller than its chord.
+     *
+     * @exclusiveMinimum 0
+     */
     thickness: number;
 
     /** Its density in kg/m³, greater than standard air density. */

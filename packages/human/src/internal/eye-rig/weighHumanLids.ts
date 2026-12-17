@@ -5,10 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
+import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
 import { truncateAndNormalizeWeights } from "../skin-rig/truncateAndNormalizeWeights";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import { extendHumanLidShares } from "./extendHumanLidShares";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
+import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
 
 /**
  * Give each eye's lid helpers their shares of the skin's head weight.
@@ -21,8 +23,8 @@ import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
  *
  * @param rig The lids' rig and shares.
  * @param palette The skin's joints, holding the lid helpers.
- * @param boneIndices Four palette indices per vertex, rewritten.
- * @param weights Four weights per vertex, rewritten.
+ * @param boneIndices Four or eight palette indices per vertex, rewritten.
+ * @param weights One weight per palette index, rewritten.
  * @param mesh Skin triangulation and material owners.
  * @param coincident First vertex at each weld position.
  */
@@ -37,7 +39,13 @@ export function weighHumanLids(
   >,
   coincident: Int32Array,
   harmonicProfile?: IHumanHarmonicProfile,
+  stations?: IPrepareHumanSkinOptions["lidMargins"],
 ): void {
+  const triangles: readonly number[] = selectHumanLidTriangles(
+    rig.sides,
+    mesh.indices,
+    coincident,
+  );
   // The influence map still contains exactly the strip and its two rims.
   for (const side of rig.sides) {
     const surface: IHumanLidRig.ISide["surface"] =
@@ -47,10 +55,12 @@ export function weighHumanLids(
         rig.influence,
         coincident,
         harmonicProfile,
+        triangles,
+        stations,
       );
     if (surface !== undefined) side.surface = surface;
   }
-  extendHumanLidShares(rig, mesh, coincident, harmonicProfile);
+  extendHumanLidShares(rig, mesh, coincident, harmonicProfile, triangles);
   const head: number = palette.indexOf("head");
   const index: Map<AutoMovieSkinJoint, number> = new Map(
     palette.map(

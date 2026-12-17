@@ -33,7 +33,12 @@ export function compressSha256Block(
     const s1: number = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
     const choose: number = (e & f) ^ (~e & g);
     const temp1: number =
-      (h + s1 + choose + SHA256_ROUND_CONSTANTS[round]! + schedule[round]!) >>> 0;
+      (h +
+        s1 +
+        choose +
+        SHA256_ROUND_CONSTANTS[round]! +
+        schedule[round]!) >>>
+        0;
     const s0: number = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
     const majority: number = (a & b) ^ (a & c) ^ (b & c);
     const temp2: number = (s0 + majority) >>> 0;

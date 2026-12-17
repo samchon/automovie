@@ -19,6 +19,7 @@ import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { DRAWN_AHEAD } from "../draw-session/DRAWN_AHEAD";
+import type { IInstanceInspection } from "../draw-session/IInstanceInspection";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { IRasterSheet } from "../raster-processing/IRasterSheet";
 import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
@@ -223,8 +224,9 @@ export async function run(
         continue;
       }
 
-      let drawing: IAutoMovieCaptureDrawing;
+      let drawing: IAutoMovieCaptureDrawing & IInstanceInspection;
       let packet: IAutoMovieInspectionDiagnostics | undefined;
+      let model: IAutoMovieInspectionDiagnostics.IModel | undefined;
       try {
         drawing = await asked.drawing;
         if (
@@ -234,7 +236,17 @@ export async function run(
           throw new Error(
             `the draw returned ${drawing.picture.width}x${drawing.picture.height} pixels where the subject is ${subject.width}x${subject.height}`,
           );
-        const { diagnostics } = drawing;
+        let { diagnostics } = drawing;
+        // View-local inputs belong to the still. Keep them out of the repeated
+        // sample audit and avoid serializing them twice in the resume journal.
+        if (diagnostics?.model !== undefined) {
+          const { model: observed, ...sample } = diagnostics;
+          model = structuredClone(observed);
+          diagnostics = sample;
+        } else if (drawing.instanceInspection !== undefined && (
+          diagnostics === undefined ||
+            diagnostics.scope === drawing.instanceInspection.scope
+        )) model = structuredClone(drawing.instanceInspection.model);
         if (diagnostics !== undefined) {
           const outputFrame: number | undefined =
             cell.time.frame ?? undefined;
@@ -295,6 +307,8 @@ export async function run(
                   matchInspectionPath(trail.path, pattern),
                 ),
             );
+      const scope: string | undefined = packet?.scope ??
+        drawing.instanceInspection?.scope;
       const row: CaptureJournalDrawnRow = {
         ...fixed,
         ...place,
@@ -306,6 +320,9 @@ export async function run(
         camera: drawing.camera ?? null,
         repeat: drawing.repeat ?? null,
         resolved: drawing.resolved ?? null,
+        ...(scope === undefined
+          ? {}
+          : { inspection: { scope, ...(model === undefined ? {} : { model }) } }),
         ...(motionTrails !== undefined && motionTrails.length !== 0
           ? { motionTrails }
           : {}),
@@ -361,6 +378,7 @@ export async function run(
       : await compareRounds({
           folder,
           round: request.compare,
+          revision: props.revision,
           rows,
           match: props.match,
           tolerance: request.tolerance,

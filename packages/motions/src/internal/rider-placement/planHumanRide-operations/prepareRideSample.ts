@@ -22,13 +22,17 @@ export function prepareRideSample(
   share: number,
   opening: IAutoMovieRigidTransform,
   openingAdmitted: boolean,
-): (time: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> {
+): (
+  time: number,
+) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> {
   const h: number = AutoMovieCoreMotionFrame.STEP;
   const perAcceleration: number = 1 / (h * h);
   function at(t: number): ReturnType<typeof carrier> {
     return t === 0 ? { success: true, value: opening } : carrier(t);
   }
-  return (time: number): IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> => {
+  return (
+    time: number,
+  ): IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, IAutoMovieMotionFrameSample | null> => {
     const before: ReturnType<typeof at> | undefined = share === 0
       ? undefined
       : at(time - h);
@@ -46,7 +50,8 @@ export function prepareRideSample(
       ...(now.success ? [] : now.errors),
       ...(after?.success === false ? after.errors : []),
     ];
-    if (now.value === null) return { success: false, value: null, errors, warnings };
+    if (now.value === null)
+      return { success: false, value: null, errors, warnings };
     const { x, z }: IAutoMovieVector3 = now.value.position;
     // Without both neighbours the root can still follow the measured
     // carrier, but the displayed fallback must not add an inferred lean.

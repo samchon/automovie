@@ -5,7 +5,10 @@ import type { IAutoMovieLoftChain } from "@automovie/interface";
  *
  * A malformed layout stays on the doubled-row path; no input is rejected.
  */
-export function liftFits(layer: IAutoMovieLoftChain.ILayer, n: number): boolean {
+export function liftFits(
+  layer: IAutoMovieLoftChain.ILayer,
+  n: number,
+): boolean {
   return (
     (layer.lift === undefined || layer.lift.length === n) &&
     (layer.liftSlopes === undefined || layer.liftSlopes.length === n) &&

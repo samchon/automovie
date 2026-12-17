@@ -12,6 +12,7 @@ import {
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTouch,
   IAutoMovieMotionHumanPrepared,
@@ -83,51 +84,79 @@ test("an absent handhold cannot publish a grip or a contact", async (): Promise<
   assert.equal(result.errors[0]!.location?.filmTime, 3);
 });
 
-describe("act", async () => {
-  const body = await humanFixtureBody("m-average");
+describe("act", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
-  for (const [kind, region, x, z, yaw, moving] of [
-    ["hold", "shoulderLeft", 0, 0.6, 180, false],
-    ["press", "shoulderLeft", -0.05, 0.55, 90, false],
-    ["press", "shoulderLeft", -0.05, 0.55, 90, true],
-    ["hold", "upperArmLeft", 0.22, 0.55, 180, false],
-    ["hold", "shoulderLeft", 0, 0.6, 180, true],
+  for (const [kind, region, x, z, yaw, motion, partnerEnd, offset = 0] of [
+    ["hold", "shoulderLeft", 0, 0.6, 180, "still", 6],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, "still", 6],
+    ["press", "shoulderLeft", -0.05, 0.55, 90, "moving", 6],
+    ["hold", "upperArmLeft", 0.22, 0.55, 180, "still", 6],
+    // Keep the original simultaneous starts and check the whole contact.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 6],
+    ["hold", "shoulderLeft", 0, 0.6, 180, "simultaneous", 4 * Math.PI],
+    // The partner stops during approach. The other approach starts at a crest.
+    ["hold", "shoulderLeft", 0, 0.6, 180, "stopped", 6, 5.5],
+    ["hold", "shoulderLeft", 0, 0.6, 180, "moving", 4 * Math.PI, Math.PI / 2],
   ] as const)
-    test(`a palm stays on the partner's ${moving ? "moving " : ""}${region} through a ${kind}`, (): void => {
+    test(`a palm stays on the partner's ${motion === "still" ? "" : motion + " "}${region} through a ${kind}${motion === "simultaneous" ? " until partner time " + partnerEnd : ""}`, (): void => {
       const partner: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
         at: { x, y: 0, z },
         yaw,
       }).entry.posture;
-      const carry = prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
-      const posture = (t: number): IAutoMovieMotionHumanPosture => moving
-        ? carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY })
-        : partner;
+      const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> | undefined =
+        motion === "still" ? undefined : prepareCarryHumanPosture({ position: ZERO, rotation: IDENTITY })(partner);
+      function posture(t: number): IAutoMovieMotionHumanPosture {
+        return carry === undefined
+          ? partner
+          : carry({ position: { x: 0.04 * Math.sin(t), y: 0, z: 0 }, rotation: IDENTITY });
+      }
       const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams> =
         motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
           body,
           { kind, hand: "right", effector: "palm", target: { kind: "person", subject: "b", region } },
-          { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture } }] },
+          { offset, partners: [{ subject: "b", body, plan: { end: partnerEnd, events: [], contacts: [], posture } }] },
         );
-      const paced = preparePaceHumanMotion(
+      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(preparePaceHumanMotion(
         (input: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanTouch.touch> =>
           AutoMovieMotionHumanTouch.touch({ ...input, params: context.params }),
-      )(context);
-      const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(paced.motion);
-      const read = AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
-      const display = motionActionContext.prepareDisplay(body);
-      const palm = AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
-      const surface = body.surfaces.regions[region];
-      const point = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
-      const start: number = plan.events.find((event) => event.name === "ready")!.time;
-      const end: number = plan.events.find((event) => event.name === "relax")!.time;
+      )(context).motion);
+      const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+        AutoMovieMotionHumanEvaluator.prepareRead(body, plan);
+      const display: ReturnType<typeof motionActionContext.prepareDisplay> = motionActionContext.prepareDisplay(body);
+      const palm: ReturnType<typeof AutoMovieMotionHumanHandFrame.prepareOf> =
+        AutoMovieMotionHumanHandFrame.prepareOf(body, "right", "palm", "flat");
+      const surface: typeof body.surfaces.regions[typeof region] = body.surfaces.regions[region];
+      const point: ReturnType<typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint> =
+        AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+      const start: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "ready")!.time;
+      const end: number = plan.events.find((event: typeof plan.events[number]): boolean => event.name === "relax")!.time;
       assert.ok(start > 0 && end > start && plan.end > end);
-      for (const t of [start, (start + end) / 2, end, start]) {
-        const site = point(display(posture(t)).bones[AutoMovieCoreBoneIndex[surface.bone]]!);
+      if (motion === "moving" || motion === "simultaneous") {
+        assert.ok(offset + end <= partnerEnd, "the partner must move through release");
+        // A single fixed palm cannot satisfy both disjoint site bounds.
+        if (kind === "hold" && motion === "moving")
+          assert.ok(0.04 * Math.abs(Math.sin(offset + end) - Math.sin(offset + start)) > 2 * AutoMovieCoreFilmTolerance.SITE);
+      } else if (motion === "stopped") {
+        assert.ok(offset < partnerEnd, "the partner must still move at the start of the approach");
+        assert.ok(offset + start >= partnerEnd, "the partner must have stopped before contact");
+      }
+      const bone: number = AutoMovieCoreBoneIndex[surface.bone];
+      // A finished partner holds the last displayed pose.
+      const held: IAutoMovieVector3 | undefined = motion === "moving" || motion === "simultaneous"
+        ? undefined
+        : point(display(posture(partnerEnd)).bones[bone]!);
+      function check(t: number): void {
+        const site: IAutoMovieVector3 = held ?? point(display(posture(offset + t)).bones[bone]!);
         const hand: IAutoMovieVector3 =
           palm(display(read(t, [], undefined, context.entry.posture)).bones).point;
         const gap: number = AutoMovieCoreVector3.distance(hand, site);
         assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m from ${region} at ${t} s`);
       }
+      // Check both ends, the midpoint, every 60 Hz sample and a reverse seek.
+      check(start);
+      for (let frame: number = Math.floor(start * 60) + 1; frame < end * 60; ++frame) check(frame / 60);
+      for (const t of [(start + end) / 2, end, start]) check(t);
     });
 
   function perform(params: IAutoMovieMotionHumanTouch.IParams): AutoMovieMotionHumanPerformance {
@@ -150,6 +179,58 @@ describe("act", async () => {
       }).node,
     });
   }
+
+  test("a partner's shoulder out of every trial's reach keeps the planted prefix, the nominal refusal, its clock and each trial's finding", () => {
+    // The partner stands 1.5 m above the floor: no rise, lean, turn or step
+    // brings a palm to the shoulder, so the fixed palm and the level elbow
+    // must both be refused after the nominal arm.
+    const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+      at: { x: 0, y: 0, z: 0.6 },
+      yaw: 180,
+    }).entry.posture;
+    const partner: IAutoMovieMotionHumanPosture = {
+      ...standing,
+      root: { ...standing.root, y: standing.root.y + 1.5 },
+    };
+    const hold: number = 0.5;
+    const result: ReturnType<typeof AutoMovieMotionHumanTouch.touch> = AutoMovieMotionHumanTouch.touch(
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(
+        body,
+        { kind: "hold", hand: "right", effector: "palm", hold, target: { kind: "person", subject: "b", region: "shoulderLeft" } },
+        { partners: [{ subject: "b", body, plan: { end: 6, events: [], contacts: [], posture: (): IAutoMovieMotionHumanPosture => partner } }] },
+      ),
+    );
+    readMotionFinding(result);
+    // The refused reach keeps its playable prefix, the entered base with both
+    // feet planted, and lays no hand on the shoulder it never reaches.
+    const kept: IAutoMovieMotionHumanPrepared | null = result.value;
+    assert.ok(kept !== null);
+    assert.deepEqual(
+      kept.contacts.map(({ part, kind, support }): string => `${part}:${kind}:${support.kind}`).sort(),
+      ["leftFoot:plant:ground", "rightFoot:plant:ground"],
+    );
+    const reasons: string[] = result.success ? [] : result.errors.map((error: IAutoMovieMotionError): string => error.reason);
+    const fixed: number = reasons.findIndex((reason: string): boolean => reason.startsWith("fixed palm: "));
+    const elbow: number = reasons.findIndex((reason: string): boolean => reason.startsWith("alternate elbow: "));
+    assert.ok(fixed > 0 && elbow > fixed, JSON.stringify(reasons));
+    assert.ok(
+      reasons.slice(fixed).every((reason: string): boolean =>
+        reason.startsWith("fixed palm: ") || reason.startsWith("alternate elbow: ")),
+      JSON.stringify(reasons),
+    );
+    // A still hold has no stroke and no lowering leg: the nominal refusal
+    // names the arrival, the dwell's end, the release and the end.
+    for (const reason of reasons.slice(0, fixed)) {
+      const clock: RegExpExecArray | null =
+        /\(strokeStart (\d+\.\d{3}) s, strokeEnd (\d+\.\d{3}) s, relax (\d+\.\d{3}) s, end (\d+\.\d{3}) s\)$/.exec(reason);
+      assert.ok(clock !== null, reason);
+      const [ready, stroked, relax, end] = clock.slice(1).map(Number) as [number, number, number, number];
+      assert.equal(stroked, ready, reason);
+      // Each instant is printed to the millisecond.
+      assert.ok(Math.abs(relax - stroked - hold) <= 0.0015, reason);
+      assert.ok(0 < ready && relax < end, reason);
+    }
+  });
 
   test("refuses the hand of the arm its region lies on", () => {
     const [error] = perform({
@@ -244,6 +325,64 @@ describe("act clear", async () => {
       ),
     ));
     assert.deepEqual([finding.kind, finding.axis, finding.value], ["participant", "subjects", "b"]);
+  });
+});
+
+/**
+ * A touch admits its count, hold and tracking before any part is planned.
+ *
+ * Scenarios:
+ *
+ * 1. Observed tracking of a region, or of a prop with a held tool or a second
+ *    hand, is refused on `tracking`.
+ * 2. A count that is not a whole number of 1 or more is refused on `count`.
+ * 3. A negative hold is refused on `hold`.
+ * 4. One stroke with no dwell is admitted.
+ */
+describe("act admission", async () => {
+  const body = await humanFixtureBody("m-average");
+  const params: IAutoMovieMotionHumanTouch.IParams = {
+    target: { kind: "point", at: { x: -0.1, y: 0.9, z: 0.4 }, frame: "world", normal: { x: 0, y: 1, z: 0 } },
+    kind: "rub",
+    effector: "palm",
+    hand: "left",
+  };
+
+  function refused(authored: IAutoMovieMotionHumanTouch.IParams): unknown[] {
+    const result: ReturnType<typeof act> = act(
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(body, authored, { offset: 2 }),
+      undefined,
+    );
+    assert.equal(result.value, null);
+    const finding: IAutoMovieMotionError = readMotionFinding(result);
+    return [finding.kind, finding.axis, finding.value, finding.location?.filmTime];
+  }
+
+  test("refuses observed tracking of anything but a prop with one bare hand", () => {
+    const prop: IAutoMovieMotionHumanTouch.IParams["target"] = { kind: "prop", subject: "tote", point: "handle" };
+    for (const authored of [
+      { ...params, tracking: "observed" },
+      { ...params, target: prop, prop: "tool", tracking: "observed" },
+      { ...params, target: prop, other: { kind: "self", region: "chestLeft" }, tracking: "observed" },
+    ] as const)
+      assert.deepEqual(refused(authored), ["parameter", "tracking", "observed", 2]);
+  });
+
+  test("refuses a count that is not a whole number of 1 or more", () => {
+    for (const count of [0, 1.5, -1])
+      assert.deepEqual(refused({ ...params, count }), ["parameter", "count", count, 2]);
+  });
+
+  test("refuses a negative hold", () => {
+    assert.deepEqual(refused({ ...params, count: 1, hold: -0.1 }), ["parameter", "hold", -0.1, 2]);
+  });
+
+  test("admits one stroke with no dwell", () => {
+    const result: ReturnType<typeof act> = act(
+      motionActionContext<IAutoMovieMotionHumanTouch.IParams>(body, { ...params, count: 1, hold: 0 }),
+      undefined,
+    );
+    assert.equal(result.success, true, JSON.stringify(result.success ? [] : result.errors));
   });
 });
 

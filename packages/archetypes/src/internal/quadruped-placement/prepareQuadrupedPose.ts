@@ -107,7 +107,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       contactCarriers,
     );
   const bindings: readonly IPrepareQuadrupedPoseBinding[] = source.parts.map(
-    (part: IAutoMovieModelPart, place: number): IPrepareQuadrupedPoseBinding => {
+    (
+      part: IAutoMovieModelPart,
+      place: number,
+    ): IPrepareQuadrupedPoseBinding => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
         reader.bones.find(
           (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
@@ -144,11 +147,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           (binding: IPrepareQuadrupedPoseBinding): boolean => !limbParts.has(binding.part.id),
         )
       : bindings;
-  const spanPartIndices: Map<string, number> = new Map();
   const spanAffordanceIndices: Map<string, number> = new Map();
   if (spans.length !== 0) {
-    for (let i: number = 0; i < selected.length; ++i)
-      spanPartIndices.set(selected[i]!.part.id, i);
     for (let i: number = 0; i < source.affordances.length; ++i)
       spanAffordanceIndices.set(source.affordances[i]!.id, i);
   }
@@ -275,7 +275,9 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
             oldF.rotation.z === nowF.rotation.z &&
             oldF.rotation.w === nowF.rotation.w
           ) {
-            value = meta.neutralFloor + (nowF.translation.y - oldF.translation.y);
+            value =
+              meta.neutralFloor + (nowF.translation.y -
+              oldF.translation.y);
           } else {
             const moved: IAutoMovieTransform = moveQuadrupedRigDelta(
               meta.binding.part.transform ?? uprightOrigin,
@@ -354,7 +356,8 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       (
         span: AutoMovieArchetypeSpan.ISpan,
         parts: readonly IAutoMovieModelPart[],
-      ) => stateSpanArchetype(
+        spanPartIndices: ReadonlyMap<string, number>,
+      ): ReturnType<typeof stateSpanArchetype> => stateSpanArchetype(
         source.archetype,
         span,
         parts,

@@ -5,7 +5,9 @@ import { polynomialThroughReads } from "../polynomialThroughReads";
 import type { IBoardKey } from "./IBoardKey";
 
 /** Prepare exact Hermite tangents, including a carrier moving against the swing. */
-export function boardCurve(keys: readonly IBoardKey[]): IAutoMovieMotionHumanPreparedCurve {
+export function boardCurve(
+  keys: readonly IBoardKey[],
+): IAutoMovieMotionHumanPreparedCurve {
   const coefficients: number[] = [];
   for (const [index, to] of keys.slice(1).entries()) {
     const from: IBoardKey = keys[index]!;

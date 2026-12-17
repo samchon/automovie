@@ -1,8 +1,10 @@
 export type * from "./chain";
+export type * from "./command";
 export type * from "./contact";
 export type * from "./entity";
 export type * from "./frame";
 export type * from "./human";
+export type * from "./import";
 export type * from "./profile";
 export type * from "./retarget";
 export type * from "./schedule";

@@ -22,6 +22,8 @@ export function humanMouthParts(
   step: number,
   group?: "upper" | "lower" | "tongue",
 ): IAutoMovieViewPart[] {
+  if (!(step > 0 && Number.isFinite(step)))
+    throw new RangeError("mouth loft step must be finite and positive");
   if (group === "tongue") return [humanTongue(mouth.tongue, step)];
   const teeth: Map<IAutoMovieHumanToothPlacement, IAutoMovieViewPart> = new Map();
   const gums: IAutoMovieViewPart[] = [];

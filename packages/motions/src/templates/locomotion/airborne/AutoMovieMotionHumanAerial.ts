@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlatformDive,
@@ -24,10 +25,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { aerialCanopyDescent } from "../../../internal/aerial/aerialCanopyDescent";
 import { aerialPlatformDive } from "../../../internal/aerial/aerialPlatformDive";
 import { FLIGHT_ROTATION_SIDEWAYS } from "../../../internal/airborne-motion/FLIGHT_ROTATION_SIDEWAYS";
@@ -36,8 +33,15 @@ import { FLIGHT_ROTATION_TWIST } from "../../../internal/airborne-motion/FLIGHT_
 import { humanPostureHeading } from "../../../internal/body-kinematics/humanPostureHeading";
 import { prepareAssembleHumanPosture } from "../../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
+import { compileMotionSequence } from "../../../internal/motion-compiler/composition/compileMotionSequence";
+import { compileStagedFlight } from "../../../internal/motion-compiler/composition/compileStagedFlight";
+import { prepareBuiltinMotion } from "../../../internal/motion-compiler/prepareBuiltinMotion";
 import { prepareHumanBeneathObservation } from "../../../internal/reference-frames/prepareHumanBeneathObservation";
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 
 /** Airborne action templates that use the performer's current exit frame. */
 export namespace AutoMovieMotionHumanAerial {
@@ -160,59 +164,7 @@ export namespace AutoMovieMotionHumanAerial {
   export function jump(
     context: IAutoMovieMotionHumanActionContext<IJump>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const solved: IAutoMovieResult<
-      IAutoMovieMotionHumanFlight.ISolved,
-      IAutoMovieMotionError,
-      null
-    > = solve(context);
-    if (!solved.success) return solved;
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<Instant>,
-      IAutoMovieMotionError,
-      null
-    > = sequence(
-      context,
-      solved.value.duration,
-    );
-    if (!clock.success) return withContactWarnings(clock, solved);
-    const phases: IAutoMovieMotionHumanPhases<Instant> = clock.value;
-    const propelled: IAutoMovieResult<
-      IAutoMovieVector3,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanFlight.velocityFromPush(
-        solved.value,
-        phases.time("flight"),
-      );
-    if (!propelled.success) return withContactWarnings(propelled, solved, clock);
-    const launched: IAutoMovieResult<
-      IAutoMovieMotionHumanFlight.IPreparedTakeoff,
-      IAutoMovieMotionError,
-      null
-    > = push(
-      context,
-      phases,
-      propelled.value,
-    );
-    if (!launched.success) return withContactWarnings(launched, solved, clock, propelled);
-    const moved: IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanPreparedPart | null
-    > = AutoMovieMotionHumanFlight.arc(
-      AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
-      { phases, start: "flight", end: "end", velocity: propelled.value },
-    );
-    return withContactWarnings(
-      launched.value.compose({
-        phases,
-        parts: [moved],
-        decisive: "takeoff",
-      }),
-      solved,
-      clock,
-      propelled,
-    );
+    return prepareJump(context);
   }
 
   /**
@@ -235,47 +187,98 @@ export namespace AutoMovieMotionHumanAerial {
    *   spot.
    * @returns The prepared salto, decisive as the feet leave, or its findings
    *   with any usable take-off or flight.
-   * @mechanics delegated
+   * @mechanics local the shaped landing's take-off velocity to `to`
+   *   (`refine`): the turned, reopened stance's centre of mass and lowest
+   *   sole, solved in closed form over up to three re-prepared pushes
    */
   export function salto(
     context: IAutoMovieMotionHumanActionContext<ISalto>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    return prepareSalto(context);
+  }
+
+  /**
+   * Push off a platform and dive hands first into the water, braking to a
+   * stop under the surface (`IAutoMovieMotionHumanPlatformDive`).
+   *
+   * The push is {@link jump}'s, toward the spot `to` over the water through
+   * `apex`. `AutoMovieMotionHumanFlight.prepareDive` measures the leading
+   * wrist's crossing from the displayed release; the body closes into the
+   * entry `shape` on the ballistic hip path by `lined`, `lineup` seconds
+   * before the crossing, holds it through `waterEntry` and stops `stop`
+   * seconds later with the wrists, head, hips and ankles under the surface.
+   * A platform dive's forward somersault is the half turn the line-up makes
+   * from the upright release to the head-down shape.
+   *
+   * @param context The diver standing on the platform prop, and the dive.
+   * @returns The dive or the admitted push and flight with findings.
+   * @mechanics delegated
+   */
+  export function dive(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > {
+    return aerialPlatformDive(context);
+  }
+
+  /**
+   * Absorb a landing from the air and rise to stand.
+   *
+   * Enter airborne, as {@link jump} and {@link salto} end, with the soles, or
+   * the balls with the heels raised, at the floor or named fixture. The feet touch at the
+   * decisive `touchdown`, any raised heel lowers onto the floor, the knees take the
+   * incoming speed and the body rises to stand by `stood`, `recover` seconds
+   * later (scaled by the manner's tempo). The feet stay planted.
+   *
+   * @param context The airborne performer, the landing feet and recovery.
+   * @returns The prepared landing ending standing, or findings about its
+   *   incoming velocity, touchdown support or recovery.
+   * @mechanics delegated
+   */
+  export function land(
+    context: IAutoMovieMotionHumanActionContext<ILand>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
+    return prepareLanding(context, {
+      phases: [
+        { name: "absorb", length: context.params.recover, event: false },
+      ],
+    }, (): Omit<IAutoMovieMotionHumanBinding<"absorb">, "clocks" | "summaries" | "lengths"> => ({
+      operands: [{
+        type: "flightLand",
+        props: {
+          time: "start",
+          end: "end",
+          feet: context.params.feet ?? "both",
+          ...(context.params.on === undefined ? {} : { on: context.params.on }),
+          ...(context.params.depth === undefined
+            ? {}
+            : { depth: context.params.depth }),
+        },
+      }],
+    }));
+  }
+
+  /**
+   * A shaped horizontal salto reopens into the standing leg pose, changing
+   * both the touchdown drop and the terminal COM-to-root offset relative to
+   * the push-off pose. Re-solve the take-off horizontal velocity in closed
+   * form for that exact touchdown geometry before running the angular flight
+   * solver once, keeping the push prepared for the velocity it returns.
+   */
+  function refine(
+    context: IAutoMovieMotionHumanActionContext<ISalto>,
+    phases: IAutoMovieMotionHumanPhases<Instant>,
+    release: number,
+    solved: IAutoMovieMotionHumanFlight.ISolved,
+    propelled: IAutoMovieVector3,
+    pushed: IAutoMovieMotionHumanFlight.IPreparedTakeoff,
+  ): { velocity: IAutoMovieVector3; launched: IAutoMovieMotionHumanFlight.IPreparedTakeoff } {
     const p: ISalto = context.params;
-    const solved: IAutoMovieResult<
-      IAutoMovieMotionHumanFlight.ISolved,
-      IAutoMovieMotionError,
-      null
-    > = solve(context);
-    if (!solved.success) return solved;
-    const initial: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<Instant>,
-      IAutoMovieMotionError,
-      null
-    > = sequence(
-      context,
-      solved.value.duration,
-    );
-    if (!initial.success) return withContactWarnings(initial, solved);
-    const phases: IAutoMovieMotionHumanPhases<Instant> = initial.value;
-    const release: number = phases.time("flight");
-    const propelled: IAutoMovieResult<
-      IAutoMovieVector3,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanFlight.velocityFromPush(solved.value, release);
-    if (!propelled.success) return withContactWarnings(propelled, solved, initial);
-    let velocity: IAutoMovieVector3 = propelled.value;
-    let launched: IAutoMovieResult<
-      IAutoMovieMotionHumanFlight.IPreparedTakeoff,
-      IAutoMovieMotionError,
-      null
-    > = push(context, phases, velocity);
-    if (!launched.success) return withContactWarnings(launched, solved, initial, propelled);
-    // A shaped horizontal salto reopens into the standing leg pose, changing
-    // both the touchdown drop and the terminal COM-to-root offset relative to
-    // the push-off pose. Re-solve the take-off horizontal velocity in closed
-    // form for that exact touchdown geometry before running the angular flight
-    // solver once.
+    let velocity: IAutoMovieVector3 = propelled;
+    let launched: IAutoMovieMotionHumanFlight.IPreparedTakeoff = pushed;
     if (
       p.to !== undefined &&
       p.shape !== "straight" &&
@@ -311,7 +314,7 @@ export namespace AutoMovieMotionHumanAerial {
           }
         }
         const g: number = AutoMovieCoreGravity.STANDARD;
-        const vy: number = solved.value.velocity.y;
+        const vy: number = solved.velocity.y;
         const frame: IAutoMovieQuaternion | undefined =
           p.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
         const spinTurn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
@@ -327,7 +330,7 @@ export namespace AutoMovieMotionHumanAerial {
               );
         for (let pass: number = 0; pass < 3; ++pass) {
           const lifted = prepareHumanBeneathObservation(
-            AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
+            AutoMovieMotionHumanAuthoring.over(context, [launched.part]),
           )(release);
           if (!lifted.success) break;
           const entry: IAutoMovieMotionHumanPosture = lifted.value;
@@ -384,136 +387,30 @@ export namespace AutoMovieMotionHumanAerial {
             IAutoMovieMotionHumanFlight.IPreparedTakeoff,
             IAutoMovieMotionError,
             null
-          > = push(
-            context,
-            phases,
-            nextVelocity,
-          );
+          > = push(context, phases, nextVelocity);
           if (!relaunched.success) break;
           velocity = nextVelocity;
-          launched = relaunched;
+          launched = relaunched.value;
         }
       }
     }
-    const rotation: IAutoMovieResult<
-      IAutoMovieMotionHumanFlight.IPreparedRotate,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanPreparedPart | null
-    > = AutoMovieMotionHumanFlight.prepareRotate(
-        AutoMovieMotionHumanAuthoring.over(context, [launched.value.part]),
-        {
-          release,
-          somersaults: p.somersaults,
-          ...(p.twists === undefined ? {} : { twists: p.twists }),
-          ...(p.axis === undefined ? {} : { axis: p.axis }),
-          shape: p.shape,
-          velocity,
-          ...(p.to === undefined ? {} : { land: p.to }),
-        },
-      );
-    if (!rotation.success)
-      return withContactWarnings(launched.value.compose({
-        phases, parts: [rotation],
-      }), solved, initial, propelled);
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<Instant>,
-      IAutoMovieMotionError,
-      null
-    > = sequence(
-      context,
-      rotation.value.measure.duration,
-    );
-    return withContactWarnings(
-      launched.value.compose({
-        phases: clock.success ? clock.value : phases,
-        parts: [
-          { ...rotation, value: rotation.value.part },
-          ...(clock.success ? [] : [clock]),
-        ],
-        decisive: "takeoff",
-      }),
-      solved,
-      initial,
-      propelled,
-    );
+    return { velocity, launched };
   }
 
-  /**
-   * Push off a platform and dive hands first into the water, braking to a
-   * stop under the surface (`IAutoMovieMotionHumanPlatformDive`).
-   *
-   * The push is {@link jump}'s, toward the spot `to` over the water through
-   * `apex`. `AutoMovieMotionHumanFlight.prepareDive` measures the leading
-   * wrist's crossing from the displayed release; the body closes into the
-   * entry `shape` on the ballistic hip path by `lined`, `lineup` seconds
-   * before the crossing, holds it through `waterEntry` and stops `stop`
-   * seconds later with the wrists, head, hips and ankles under the surface.
-   * A platform dive's forward somersault is the half turn the line-up makes
-   * from the upright release to the head-down shape.
-   *
-   * @param context The diver standing on the platform prop, and the dive.
-   * @returns The dive or the admitted push and flight with findings.
-   * @mechanics delegated
-   */
-  export function dive(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlatformDive.IParams>,
-  ): IAutoMovieResult<
-    IAutoMovieMotionHumanPrepared,
-    IAutoMovieMotionError,
-    IAutoMovieMotionHumanPrepared | null
-  > {
-    return aerialPlatformDive(context);
-  }
-
-  /**
-   * Absorb a landing from the air and rise to stand.
-   *
-   * Enter airborne, as {@link jump} and {@link salto} end, with the soles, or
-   * the balls with the heels raised, at the floor or named fixture. The feet touch at the
-   * decisive `touchdown`, any raised heel lowers onto the floor, the knees take the
-   * incoming speed and the body rises to stand by `stood`, `recover` seconds
-   * later (scaled by the manner's tempo). The feet stay planted.
-   *
-   * @param context The airborne performer, the landing feet and recovery.
-   * @returns The prepared landing ending standing, or findings about its
-   *   incoming velocity, touchdown support or recovery.
-   * @mechanics delegated
-   */
-  export function land(
-    context: IAutoMovieMotionHumanActionContext<ILand>,
-  ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<"start" | "absorb" | "end">,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanPhases.sequenceResult<"absorb">(context, {
-        phases: [
-          { name: "absorb", length: context.params.recover, event: false },
-        ],
-      });
-    if (!clock.success) return clock;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "absorb" | "end"> = clock.value;
-    const landed: IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanFlight.land(context, {
-        phases,
-        time: "start",
-        end: "end",
-        feet: context.params.feet ?? "both",
-        ...(context.params.on === undefined ? {} : { on: context.params.on }),
-        ...(context.params.depth === undefined
-          ? {}
-          : { depth: context.params.depth }),
-    });
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: withContactWarnings(landed, clock),
-      parts: [],
-      decisive: "touchdown",
-    });
-  }
+  /** Stand from the fitted touchdown over the absorbing clock, admitted before the landing fit. */
+  const prepareLanding: ReturnType<typeof compileMotionSequence<"absorb">> =
+    compileMotionSequence<"absorb">(
+      prepareBuiltinMotion<"absorb">(
+        (): ReturnType<typeof AutoMovieMotionCompiler.human<"absorb">> =>
+          AutoMovieMotionCompiler.human<"absorb">({
+            type: "human",
+            timing: { type: "prepared", index: 0 },
+            base: { type: "input", operation: "flightLand", index: 0 },
+            parts: [],
+            policy: { decisive: "touchdown" },
+          }),
+      ),
+    );
 
   /** The clock of a jump: the push, then the flight to the take-off height. */
   type Instant = "start" | "push" | "flight" | "end" | "touchdown";
@@ -575,4 +472,53 @@ export namespace AutoMovieMotionHumanAerial {
       ...(context.params.arms === undefined ? {} : { arms: context.params.arms }),
     });
   }
+
+  /** The push, then the ballistic arc from the release to the take-off level or spot. */
+  const prepareJump: ReturnType<typeof compileStagedFlight<IJump, Instant>> =
+    compileStagedFlight<IJump, Instant>({
+      release: "flight",
+      decisive: "takeoff",
+      solve,
+      sequence,
+      push,
+      fly: (
+        over: IAutoMovieMotionHumanActionContext,
+        phases: IAutoMovieMotionHumanPhases<Instant>,
+        velocity: IAutoMovieVector3,
+      ): IAutoMovieResult<
+        IAutoMovieMotionHumanPreparedPart,
+        IAutoMovieMotionError,
+        IAutoMovieMotionHumanPreparedPart | null
+      > => AutoMovieMotionHumanFlight.arc(over, { phases, start: "flight", end: "end", velocity }),
+    });
+
+  /** The push, refined for a shaped landing, then the measured turning flight. */
+  const prepareSalto: ReturnType<typeof compileStagedFlight<ISalto, Instant>> =
+    compileStagedFlight<ISalto, Instant>({
+      release: "flight",
+      decisive: "takeoff",
+      solve,
+      sequence,
+      push,
+      refine,
+      fly: (
+        over: IAutoMovieMotionHumanActionContext,
+        _phases: IAutoMovieMotionHumanPhases<Instant>,
+        velocity: IAutoMovieVector3,
+        release: number,
+        context: IAutoMovieMotionHumanActionContext<ISalto>,
+      ): IAutoMovieResult<
+        IAutoMovieMotionHumanFlight.IPreparedRotate,
+        IAutoMovieMotionError,
+        IAutoMovieMotionHumanPreparedPart | null
+      > => AutoMovieMotionHumanFlight.prepareRotate(over, {
+        release,
+        somersaults: context.params.somersaults,
+        ...(context.params.twists === undefined ? {} : { twists: context.params.twists }),
+        ...(context.params.axis === undefined ? {} : { axis: context.params.axis }),
+        shape: context.params.shape,
+        velocity,
+        ...(context.params.to === undefined ? {} : { land: context.params.to }),
+      }),
+    });
 }

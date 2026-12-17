@@ -18,12 +18,12 @@ import { preparePhysicalPushRecoveryCheckAndUpdate } from "../../internal/physic
 import { preparePhysicalPushRecoveryDoubleSupport } from "../../internal/physical-push-recovery/preparePhysicalPushRecoveryDoubleSupport";
 import { preparePhysicalPushRecoveryPreferredSwingTime } from "../../internal/physical-push-recovery/preparePhysicalPushRecoveryPreferredSwingTime";
 import type {
+  AutoMovieCorePhysicalPlanarPolygon,
+} from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type {
   AutoMovieCorePhysicalGlitchFilter,
 } from "./AutoMovieCorePhysicalGlitchFilter";
 import type { AutoMovieCorePhysicalOneStepCaptureRegion } from "./AutoMovieCorePhysicalOneStepCaptureRegion";
-import type {
-  AutoMovieCorePhysicalPlanarPolygon,
-} from "../collision/AutoMovieCorePhysicalPlanarPolygon";
 
 /**
  * IHMC 201903's push recovery: when to step out and where to land.
@@ -159,7 +159,9 @@ export namespace AutoMovieCorePhysicalPushRecovery {
   export function selectSwingTime(
     times: readonly number[],
     region: (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-    accepts: (region: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[]) => boolean,
+    accepts: (
+      region: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
+    ) => boolean,
   ): ISwingTime {
     return physicalPushRecoverySelectSwingTime(times, region, accepts);
   }

@@ -72,6 +72,11 @@ describe("everydaySwipeTouchscreen", () => {
     assert.ok(nclose(plan.events[1]!.time, 0.6));
     assert.ok(nclose(plan.events[2]!.time, 0.9) && nclose(plan.end, 0.9));
     assert.equal(plan.interrupts.any?.[0]?.window.start, "withdrawn");
+    const repeat: IAutoMovieMotionHumanPrepared = requireMotionValue(everydaySwipeTouchscreen(context));
+    assert.equal(Object.getPrototypeOf(plan.interrupts), null);
+    assert.notEqual(repeat.interrupts, plan.interrupts, "each occurrence binds a fresh cut table");
+    assert.deepEqual(repeat.interrupts, plan.interrupts);
+    assert.deepEqual(repeat.events, plan.events, "a repeated occurrence keeps the authored clock");
 
     const hands: readonly IAutoMovieMotionHumanPreparedContact[] = plan.contacts.filter(({ part }) => part === "rightHand");
     assert.equal(hands.length, 1);

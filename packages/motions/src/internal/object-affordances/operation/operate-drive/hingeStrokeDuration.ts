@@ -67,7 +67,8 @@ export function hingeStrokeDuration(
       reason: `a ${radius} m lever needs more than ${breakawayForce} N to turn this hinge`,
       fix: "increase the available force or use a contact farther from the hinge axis",
     }, filmTime);
-  const travel: number = Math.abs(mechanism.swing) * AutoMovieCoreQuaternion.DEG2RAD;
+  const travel: number = Math.abs(mechanism.swing) *
+    AutoMovieCoreQuaternion.DEG2RAD;
   const acceleration: number = ((maxForce - breakawayForce) * radius) / inertia;
   const value: number = Math.sqrt(
     (AutoMovieCorePhysicalBalance.MINIMUM_JERK * travel) / acceleration,

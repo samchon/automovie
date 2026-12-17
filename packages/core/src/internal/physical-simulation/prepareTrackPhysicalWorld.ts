@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { IAutoMovieCorePhysicalBinding } from "../../physics/constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import type { PreparePhysicalReleaseSampler } from "../physical-contact-release/PreparePhysicalReleaseSampler";
 import { prepareSamplePhysicalContactRelease } from "../physical-contact-release/prepareSamplePhysicalContactRelease";
 import { preparePhysicalContactTargetSeed } from "../physical-contact-targets/preparePhysicalContactTargetSeed";
@@ -43,7 +43,10 @@ export function prepareTrackPhysicalWorld(
 ) => IAutoMovieResult<null, IAutoMoviePhysicalCoupledTargetError | IAutoMoviePhysicalSimulationError> {
   const readScene: ReturnType<typeof prepareReadPhysicalScene> =
     prepareReadPhysicalScene(bound);
-  const preparedBodies = input.bodies.map((body, index): IPhysicalContactTrackingBody => ({
+  const preparedBodies = input.bodies.map((
+    body,
+    index,
+  ): IPhysicalContactTrackingBody => ({
     body,
     index,
     seed: preparePhysicalContactTargetSeed(body, index, bound),

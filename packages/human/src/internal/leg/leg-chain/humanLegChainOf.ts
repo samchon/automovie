@@ -252,7 +252,10 @@ export function humanLegChainOf(
     humanLimbRootStrip({
       start: humanLegCrotchRootStart(root),
       end: ownAt(reach).map(
-        (_: AutoMovieVector3Tuple, m: number): IAutoMovieHumanLimbRootStrip.IJet =>
+        (
+          _: AutoMovieVector3Tuple,
+          m: number,
+        ): IAutoMovieHumanLimbRootStrip.IJet =>
           humanLimbRootStripJet(
             (run: number): AutoMovieVector3Tuple => ownAt(run)[m]!,
             reach,

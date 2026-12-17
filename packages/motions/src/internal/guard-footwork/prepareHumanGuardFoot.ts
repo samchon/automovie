@@ -76,14 +76,18 @@ export function prepareHumanGuardFoot(
   const position: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "vector",
     keys: keys.map(
-      ({ type, time, ankle }: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IVectorKey =>
+      (
+        { type, time, ankle }: IHumanLegKey,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: ankle }),
     ),
   });
   const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
     type: "rotation",
     keys: keys.map(
-      ({ type, time, rotation }: IHumanLegKey): AutoMovieCoreMotionKeyCurve.IRotationKey =>
+      (
+        { type, time, rotation }: IHumanLegKey,
+      ): AutoMovieCoreMotionKeyCurve.IRotationKey =>
         ({ type, time, value: rotation }),
     ),
   });

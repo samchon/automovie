@@ -227,7 +227,9 @@ export namespace AutoMovieCoreDrawing {
    * @param projection The view's projection.
    * @returns `true` for every projection other than `elevation`.
    */
-  export function autoMovieDrawingHasCut(projection: AutoMovieDrawingProjection): boolean {
+  export function autoMovieDrawingHasCut(
+    projection: AutoMovieDrawingProjection,
+  ): boolean {
     return drawingHasCut(projection);
   }
   /**
@@ -370,7 +372,9 @@ export namespace AutoMovieCoreDrawing {
    * @returns The SVG document, lines separated by `\n`, without a trailing
    *   newline.
    */
-  export function autoMovieDrawingToSvg(props: IAutoMovieDrawingToSvg.IProps): string {
+  export function autoMovieDrawingToSvg(
+    props: IAutoMovieDrawingToSvg.IProps,
+  ): string {
     return drawingToSvg(props);
   }
   /**
@@ -401,7 +405,9 @@ export namespace AutoMovieCoreDrawing {
    * @param profile Opening profile with its outline and optional bulges.
    * @returns The void's area in square metres, rounded to the drawing grid.
    */
-  export function autoMovieOpeningArea(profile: IAutoMovieOpeningProfile): number {
+  export function autoMovieOpeningArea(
+    profile: IAutoMovieOpeningProfile,
+  ): number {
     return openingArea(profile);
   }
   /**
@@ -443,7 +449,9 @@ export namespace AutoMovieCoreDrawing {
    * @returns `true` when at least one bulge exceeds the straight-edge
    *   threshold.
    */
-  export function autoMovieOpeningHasArc(profile: IAutoMovieOpeningProfile): boolean {
+  export function autoMovieOpeningHasArc(
+    profile: IAutoMovieOpeningProfile,
+  ): boolean {
     return openingHasArc(profile);
   }
   /**

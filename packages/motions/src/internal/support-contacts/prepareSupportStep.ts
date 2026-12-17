@@ -308,7 +308,8 @@ export function prepareSupportStep(
     if (fixedFloor) {
       const set: ReturnType<SupportKeySolve> = setDown(first);
       warnings.push(...(set.warnings ?? []));
-      if (!set.success) return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
+      if (!set.success)
+        return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
       landed = set.value;
     }
     let start: IAutoMovieMotionHumanPosture = first;
@@ -333,7 +334,8 @@ export function prepareSupportStep(
       if (l === 1 && unnamed !== -1 && landed === undefined) {
         const set: ReturnType<SupportKeySolve> = setDown(start);
         warnings.push(...(set.warnings ?? []));
-        if (!set.success) return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
+        if (!set.success)
+          return { ...set, ...(warnings.length === 0 ? {} : { warnings }) };
         landed = set.value;
         // Only unnamed, dynamically placed feet need their achieved
         // landing points. The fixed transfer already owns both end frames.
@@ -454,7 +456,8 @@ export function prepareSupportStep(
         repeatedLift,
       );
       warnings.push(...(fitted.warnings ?? []));
-      if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
+      if (!fitted.success)
+        return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
       const posture: IAutoMovieMotionHumanPosture = fitted.value;
       if (liftKey !== undefined && repeatedLift === undefined) {
         props.solvedLifts?.set(liftKey, posture);
@@ -476,7 +479,8 @@ export function prepareSupportStep(
       ? setDown(start)
       : { success: true, value: landed };
     warnings.push(...(fitted.warnings ?? []));
-    if (!fitted.success) return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!fitted.success)
+      return { ...fitted, ...(warnings.length === 0 ? {} : { warnings }) };
     const posture: IAutoMovieMotionHumanPosture = fitted.value;
     keys.push({
       posture,

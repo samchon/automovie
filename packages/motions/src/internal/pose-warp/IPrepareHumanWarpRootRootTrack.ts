@@ -12,5 +12,8 @@ export interface IPrepareHumanWarpRootRootTrack {
     | IAutoMovieMotionHumanPreparedPosture;
 
   /** The root's world frame the track places. */
-  read: (t: number, posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform;
+  read: (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAutoMovieRigidTransform;
 }

@@ -16,6 +16,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { requireArchetypeFixture } from "../test/requireArchetypeFixture";
+import { balance as operateBalance } from "../arm-targeting/operate/balance";
+import { interrupts as operateInterrupts } from "../arm-targeting/operate/interrupts";
 
 import { affordanceOperate } from "./affordanceOperate";
 
@@ -58,6 +60,16 @@ describe("affordanceOperate", () => {
       xs.reduce((sum: number, x: number): number => sum + (x - mean) ** 2, 0) / (xs.length - 1);
     return Math.sqrt(variance) / mean;
   }
+
+  test("publishes the shared operate cuts and balance on every occurrence", async () => {
+    const a: IAutoMovieMotionHumanPrepared = await press("take", 2 / 3);
+    const b: IAutoMovieMotionHumanPrepared = await press("take", 2 / 3);
+    for (const motion of [a, b]) {
+      assert.equal(motion.interrupts, operateInterrupts);
+      assert.equal(motion.balance, operateBalance);
+      assert.equal(motion.overlay, true);
+    }
+  });
 
   test("replays the same operation for the same seed and skill", async () => {
     const a: IAutoMovieMotionHumanPrepared = await press("take", 2 / 3);

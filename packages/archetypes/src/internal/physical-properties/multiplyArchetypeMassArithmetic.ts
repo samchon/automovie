@@ -4,7 +4,10 @@ import type { IArchetypeMassArithmeticDyadic } from "./IArchetypeMassArithmeticD
 /**
  * Exact fixed-factor product.
  */
-export function multiplyArchetypeMassArithmetic(values: readonly number[], read: ArchetypeMassArithmeticReader): IArchetypeMassArithmeticDyadic {
+export function multiplyArchetypeMassArithmetic(
+  values: readonly number[],
+  read: ArchetypeMassArithmeticReader,
+): IArchetypeMassArithmeticDyadic {
   let integer: bigint = 1n;
   let exponent: number = 0;
   for (const value of values) {

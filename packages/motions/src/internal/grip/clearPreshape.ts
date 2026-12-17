@@ -68,6 +68,7 @@ export function clearPreshape(
   prop: string | undefined,
   window: { start: number; end: number },
   reach: IAutoMovieMotionHumanPreparedPart,
+  receiving: boolean = false,
 ): IAutoMovieResult<IDigitKey[], IAutoMovieMotionError, null> {
   const { start, end } = window;
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -201,11 +202,18 @@ export function clearPreshape(
       against: part.length === 0 ? undefined : clearing(part),
     };
   }
-  const floor: number = -HUMAN_GRIP_CANDIDATES_CONTACT;
+  const resolution = receiving
+    ? Math.min(CLEAR_SHARE, HUMAN_GRIP_CANDIDATES_CONTACT / most)
+    : CLEAR_SHARE;
   function clear(
     joints: IAutoMovieMotionHumanPosture["joints"],
     at: IKnot,
   ): boolean {
+    // Keep a fit residual in reserve while two hands converge. Taper it
+    // with the remaining closing stroke so the grip ends at contact.
+    const floor: number = receiving
+      ? HUMAN_GRIP_CANDIDATES_CONTACT * (1 - share((at.time - start) / (end - start)))
+      : -HUMAN_GRIP_CANDIDATES_CONTACT;
     return (
       at.against === undefined || at.against(joints, at.hand, floor) >= floor
     );
@@ -232,7 +240,8 @@ export function clearPreshape(
   const coarse: IKnot[] = times.map(knot).filter(
     (at: IKnot | undefined): at is IKnot => at !== undefined,
   );
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
 
   // Open the least toward flat that clears the part on every knot before the
   // closing instant: the more open the clearer, so the last ratio that does
@@ -277,7 +286,7 @@ export function clearPreshape(
     const at: IKnot | undefined = knot((a.time + b.time) / 2);
     if (at === undefined) return [];
     const middle: IBound = limit(at);
-    return Math.abs(middle.ratio - (a.ratio + b.ratio) / 2) > CLEAR_SHARE
+    return Math.abs(middle.ratio - (a.ratio + b.ratio) / 2) > resolution
       ? [...refine(a, middle, depth + 1), ...refine(middle, b, depth + 1)]
       : [b];
   }
@@ -285,7 +294,8 @@ export function clearPreshape(
   const knots: IBound[] = limits.flatMap((b: IBound, i: number): IBound[] =>
     i === 0 ? [b] : refine(limits[i - 1]!, b, 0),
   );
-  if (errors.length > 0) return { success: false, value: null, errors, warnings };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, warnings };
   // The bound only rises, so no digit opens again on its way to the closure.
   const bound: number[] = knots.map((k: IBound): number => k.ratio);
   for (let i: number = bound.length - 2; i >= 0; --i)

@@ -8,7 +8,9 @@ import { CRAWL_PITCH_HALVINGS } from "./CRAWL_PITCH_HALVINGS";
  * pitch, degrees; true at upright and false past the place.
  * Returns: The pitch, degrees.
  */
-export function findCrawlTrunkPitch(short: (degrees: number) => boolean): number {
+export function findCrawlTrunkPitch(
+  short: (degrees: number) => boolean,
+): number {
   let lo: number = 0;
   let hi: number = CRAWL_MAX_TRUNK_PITCH;
   for (let i: number = 0; i < CRAWL_PITCH_HALVINGS; i++) {

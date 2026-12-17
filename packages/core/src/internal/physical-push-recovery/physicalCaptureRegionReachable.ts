@@ -11,9 +11,16 @@ export function physicalCaptureRegionReachable(
   // RobotSide.negateIfLeftSide(1.0): the fan opens away from the support.
   const sign: number = support === "left" ? -1 : 1;
   const points: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [];
-  for (let i: number = 0; i < PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS - 1; i++) {
+  for (
+    let i: number = 0;
+    i < PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS - 1;
+    i++
+  ) {
     const angle: number =
-      (sign * PHYSICAL_CAPTURE_REGION_REACHABLE_REGION_CUTOFF_ANGLE * Math.PI * i) /
+      (sign *
+        PHYSICAL_CAPTURE_REGION_REACHABLE_REGION_CUTOFF_ANGLE *
+        Math.PI *
+        i) /
       (PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS - 2);
     const x: number = range * Math.cos(angle);
     let y: number = range * Math.sin(angle);

@@ -69,7 +69,9 @@ export function prepareHumanContactMirror(input: {
     if (!rigMirrored) break;
     const mirror: IAutoMovieBone | undefined = bones.get(mirrorBone(bone.bone));
     const a: IAutoMovieResolvedBone | undefined = resolved.get(bone.bone);
-    const b: IAutoMovieResolvedBone | undefined = resolved.get(mirrorBone(bone.bone));
+    const b: IAutoMovieResolvedBone | undefined = resolved.get(
+      mirrorBone(bone.bone),
+    );
     if (mirror === undefined || a === undefined || b === undefined) {
       rigMirrored = false;
       break;
@@ -209,7 +211,9 @@ export function prepareHumanContactMirror(input: {
       const frameR = input.restFrames[entry.bone]?.flexion;
       if (frameL === undefined || frameR === undefined) {
         if (frameL !== frameR) return null;
-      } else if (frameL.sign !== frameR.sign || frameL.neutral !== frameR.neutral)
+      } else if (
+        frameL.sign !== frameR.sign || frameL.neutral !== frameR.neutral
+      )
         return null;
       // Weld each mirrored region correspondence: every right member's
       // quantized rest position unique, every reflected left member hitting

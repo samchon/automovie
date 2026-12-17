@@ -4,7 +4,7 @@ import { TakeClient } from "../takes/TakeClient";
 import { digestSceneComposition } from "./internal/scene-take-key/digestSceneComposition";
 
 /**
- * Compute one take of a scene in the take worker, or read it from the page's
+ * Compute one take of a scene on demand, or read it from the page's
  * cache, at the scenes' rate. Every view of the take and the scene page's
  * timeline share the one computation.
  *
@@ -13,7 +13,7 @@ import { digestSceneComposition } from "./internal/scene-take-key/digestSceneCom
  * @param signal Aborted when the caller stops waiting.
  * @param preview Whether to sample the SDK's failed performance value.
  * @returns The take or the packages' refusal.
- * @throws {Error} When the worker fails.
+ * @throws {Error} When loading or computing a take fails.
  */
 export function computeSceneTake(
   scene: IScene,

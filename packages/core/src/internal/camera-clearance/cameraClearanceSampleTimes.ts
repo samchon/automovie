@@ -137,6 +137,8 @@ interface IPreparedClearanceClock {
   ): IAutoMovieResult<number[], IAutoMovieConstraintError, null>;
 }
 
-function failure(error: IAutoMovieConstraintError): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+function failure(
+  error: IAutoMovieConstraintError,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   return { success: false, value: null, errors: [error] };
 }

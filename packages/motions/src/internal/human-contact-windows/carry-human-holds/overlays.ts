@@ -24,7 +24,9 @@ export function overlays(
   segment: IAutoMovieMotionHumanSegment,
 ): boolean {
   if (person.overlays.length === 0) return false;
-  const next: number = person.segments[segment.index + 1]?.entryTime ?? Infinity;
+  const next: number = person.segments[segment.index +
+    1]?.entryTime ??
+    Infinity;
   const sources: ReadonlySet<IAutoMovieMotionHumanSegment> = new Set(
     person.overlays,
   );
@@ -65,7 +67,8 @@ export function overlays(
     for (const { index, source } of hands) {
       const held: IAutoMovieMotionHumanSegment.IHeld = person.holds[index]!;
       const frame: AutoMovieHumanoidBone =
-        framed(source, held.side, Math.max(source.entryTime, before)) ?? CARRIED;
+        framed(source, held.side, Math.max(source.entryTime, before)) ??
+          CARRIED;
       person.holds[index] = {
         ...held,
         carry: captured(body, held.side, frame, pose),

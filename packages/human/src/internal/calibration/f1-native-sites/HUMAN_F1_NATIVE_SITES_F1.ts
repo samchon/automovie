@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
-import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { HUMAN_F1_ARM } from "../../arm/f1-arm/HUMAN_F1_ARM";
 import { HUMAN_F1_BREAST } from "../../chest/HUMAN_F1_BREAST";
 import { HUMAN_F1_FINGER_MIDDLE } from "../../digit/f1-fingers/HUMAN_F1_FINGER_MIDDLE";
@@ -11,6 +9,8 @@ import { HUMAN_F1_LEG } from "../../leg/f1-leg/HUMAN_F1_LEG";
 import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
 import { humanF1PlacementPoint } from "../../native-body/f1-placement/humanF1PlacementPoint";
+import type { AutoMovieHumanF1NativeSites } from "../../native-body/f1/AutoMovieHumanF1NativeSites";
+import "../../native-body/f1/AutoMovieHumanF1Placing";
 import { HUMAN_F1_ROOT_CONTROLS } from "../../root-attachment/f1-root-controls/HUMAN_F1_ROOT_CONTROLS";
 
 /** f1 as stored, at the reference pose: the families of `AutoMovieHumanF1.BODY`, the placing table and the stored mammary loops. */

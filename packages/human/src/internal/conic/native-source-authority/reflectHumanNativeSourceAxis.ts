@@ -7,7 +7,9 @@ import type {
 /**
  * A right-handed reflected chart reverses its local v as well as phase.
  */
-export function reflectHumanNativeSourceAxis(axis: IAutoMovieViewAxis.IAxis): IAutoMovieViewAxis.IAxis {
+export function reflectHumanNativeSourceAxis(
+  axis: IAutoMovieViewAxis.IAxis,
+): IAutoMovieViewAxis.IAxis {
   function flip(
     p: readonly number[],
     sign: number,
@@ -25,7 +27,10 @@ export function reflectHumanNativeSourceAxis(axis: IAutoMovieViewAxis.IAxis): IA
   }
   return {
     at: (s: number): IAutoMovieLoftSectionFrame => frame(axis.at(s)),
-    jet: (s: number, p: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1]): IAutoMovieViewAxisJet.IJet | null => {
+    jet: (
+      s: number,
+      p: Parameters<NonNullable<IAutoMovieViewAxis.IAxis["jet"]>>[1],
+    ): IAutoMovieViewAxisJet.IJet | null => {
       const jet: IAutoMovieViewAxisJet.IJet | null = axis.jet?.(s, p) ?? null;
       return jet === null
         ? null

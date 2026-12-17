@@ -11,15 +11,6 @@ import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSoli
 import type { ISolidRailExplainJets } from "../solid-rail/ISolidRailExplainJets";
 import { solidRibbonFromJet } from "./solidRibbonFromJet";
 
-/** Length of the chart tangent in the supplied direction. */
-function speed(j: IAutoMovieSolidSurface.IJet, u: number, v: number): number {
-  return Math.hypot(
-    u * j.u[0] + v * j.v[0],
-    u * j.u[1] + v * j.v[1],
-    u * j.u[2] + v * j.v[2],
-  );
-}
-
 /**
  * Build host-first and part-last ribbons scaled to their chord.
  *
@@ -70,4 +61,13 @@ export function solidJoinRibbons(
       ) as AutoMovieVector3Tuple,
     },
   };
+}
+
+/** Length of the chart tangent in the supplied direction. */
+function speed(j: IAutoMovieSolidSurface.IJet, u: number, v: number): number {
+  return Math.hypot(
+    u * j.u[0] + v * j.v[0],
+    u * j.u[1] + v * j.v[1],
+    u * j.u[2] + v * j.v[2],
+  );
 }

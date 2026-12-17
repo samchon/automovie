@@ -30,9 +30,6 @@ import {
 } from "../body-placement/prepareHumanPlacedShoulders";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import {
-  prepareMotionClock,
-} from "../floor-support/kneeling/prepareMotionClock";
-import {
   prepareHumanPlacedJoint,
 } from "../martial-forms/prepareHumanPlacedJoint";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -42,6 +39,9 @@ import {
 import { locatePhaseFailure } from "../phase-clock/locatePhaseFailure";
 import { motionClock } from "../phase-clock/motionClock";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import {
+  prepareMotionClock,
+} from "../phase-clock/prepareMotionClock";
 import { readMotionManner } from "../phase-clock/readMotionManner";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,

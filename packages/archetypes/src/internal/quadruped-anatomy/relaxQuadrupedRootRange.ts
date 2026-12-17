@@ -70,11 +70,15 @@ export function relaxQuadrupedRootRange(
     }
     let low: number = 0;
     let high: number = requested;
-    if (limbBoundsQuadrupedRootRange(limb, at(0))[1] < bound.minimum + margin) high = 0;
+    if (limbBoundsQuadrupedRootRange(limb, at(0))[1] < bound.minimum + margin)
+      high = 0;
     else
       for (let k: number = 0; k < 48; k++) {
         const middle: number = (low + high) / 2;
-        if (limbBoundsQuadrupedRootRange(limb, at(middle))[1] >= bound.minimum + margin)
+        if (
+          limbBoundsQuadrupedRootRange(limb, at(middle))[1] >=
+          bound.minimum + margin
+        )
           low = middle;
         else high = middle;
       }

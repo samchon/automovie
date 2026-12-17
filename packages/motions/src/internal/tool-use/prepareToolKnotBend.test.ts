@@ -94,7 +94,6 @@ function prepareSaw(retain: boolean): ISaw {
     kind: "saw",
     posed,
     forward: FORWARD,
-    down: { x: 0, y: -1, z: 0 },
     up: UP,
     fit: (work: IToolWork) => {
       const goal: IToolBendGoal = goalAt(work);

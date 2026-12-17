@@ -34,25 +34,35 @@ export function prepareTouchPartnerRest(
     distances: Query[] | undefined;
     boneProbes: readonly IAutoMovieVector3[] | undefined;
   }
-  const regions: readonly AutoMovieHumanoidRegion[] = typeof region === "string" ? [region] : region;
-  const readers: Rest[] = regions.map(
-    (site: AutoMovieHumanoidRegion): Rest => prepareTouchRest(partner, site, hand),
+  const regions: readonly AutoMovieHumanoidRegion[] = typeof region === "string"
+    ? [region]
+    : region;
+  const readers: Rest[] = regions.map((site: AutoMovieHumanoidRegion): Rest =>
+    prepareTouchRest(partner, site, hand),
   );
   // The audit and placement use profile order, including repeated bones.
   // Bind probes before a partial pose can omit a placed segment. Shape
   // corners are read separately because clearance can grow the shapes.
   const parts: readonly IAutoMovieMotionHumanAuditTangleModel.IPart[] =
     partner.tangle.parts.filter(
-      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean => segments.includes(part.bone),
+      (part: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
+        segments.includes(part.bone),
     );
   let next: number = 0;
-  function prepare(segment: IAutoMovieMotionHumanColliders.ISegment): IPrepared {
+  function prepare(
+    segment: IAutoMovieMotionHumanColliders.ISegment,
+  ): IPrepared {
     const index: number = AutoMovieCoreBoneIndex[segment.bone as AutoMovieHumanoidBone];
     const part: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
       partner.rest[index] === undefined ? undefined : parts[next++];
-    const distances: Query[] | undefined = readers.some(({ neighbors }: Rest): boolean => neighbors[index] === true)
-      ? segment.shapes.map((shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): Query =>
-          AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
+    const distances: Query[] | undefined = readers.some(
+      ({ neighbors }: Rest): boolean => neighbors[index] === true,
+    )
+      ? segment.shapes.map(
+          (
+            shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number],
+          ): Query =>
+            AutoMovieCorePhysics.preparePhysicalShapeSegmentDistance(shape),
         )
       : undefined;
     return {

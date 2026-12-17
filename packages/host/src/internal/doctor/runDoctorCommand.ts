@@ -1,14 +1,14 @@
-import type { IPreparationReport } from "./IPreparationReport";
-import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
 
+import { AutoMovieHostProduction } from "../../production/AutoMovieHostProduction";
 import { parseJsonFile } from "../file/parseJsonFile";
 import type { IDoctorModule } from "./IDoctorModule";
 import type { IDoctorOptions } from "./IDoctorOptions";
+import type { IPreparationReport } from "./IPreparationReport";
 import { inspectDoctorScene } from "./inspectDoctorScene";
 import { observeDoctorPreparation } from "./observeDoctorPreparation";
 

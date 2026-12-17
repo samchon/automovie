@@ -4,7 +4,7 @@ export namespace IAutoMovieMeasureLipSyncLag {
    * The mouth and level series of one line over the same window of film frames.
    *
    * The window is the line's speech span widened by `W = ceil(0.25 × fps)`
-   * frames on each side and clipped to the film. Engine's `measureLipSyncLag`
+   * frames on each side and clipped to the film. Core's `measureLipSyncLag`
    * refuses series of different lengths and a rate that is not positive.
    */
   export interface IProps {
@@ -17,7 +17,11 @@ export namespace IAutoMovieMeasureLipSyncLag {
     /** Per frame, the line's frame level as a linear RMS amplitude. */
     level: ArrayLike<number>;
 
-    /** Film frames per second. */
+    /**
+     * Film frames per second.
+     *
+     * @exclusiveMinimum 0
+     */
     fps: number;
   }
 
@@ -33,15 +37,20 @@ export namespace IAutoMovieMeasureLipSyncLag {
    * the best lag found, or 0 for a constant series.
    */
   export interface IResult {
-    /** The lag in frames, from −W to W. */
+    /**
+     * The lag in frames, from −W to W.
+     *
+     * @multipleOf 1
+     */
     lagFrames: number;
 
     /** The lag in milliseconds, `lagFrames × 1000 / fps`. */
     lagMilliseconds: number;
 
     /**
-     * The peak normalized cross-correlation, in [−1, 1]; 0 for a constant
-     * series.
+     * Peak mean product of the two standardized series over the overlapping
+     * frames. Standardization uses the full window, so a shorter overlap can
+     * give a score above one. A constant series gives zero.
      */
     correlation: number;
 

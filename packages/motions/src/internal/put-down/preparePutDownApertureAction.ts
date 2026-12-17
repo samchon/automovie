@@ -3,28 +3,13 @@ import type {
   IAutoMovieMotionHumanCustody,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { PUT_DOWN_CUTS } from "./PUT_DOWN_CUTS";
+import { compilePutDownApertureAction } from "./compilePutDownApertureAction";
 
 /** Prepare a placement through an opening with the put-down's cuts. */
 export function preparePutDownApertureAction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCustody.IPutDownAperture>,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const staged: ReturnType<typeof AutoMovieMotionHumanCustody.preparePutDownAperture> =
-    AutoMovieMotionHumanCustody.preparePutDownAperture(context);
-  if (!staged.success) return staged;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      ...staged.value,
-      family: "putDown",
-      interrupts: PUT_DOWN_CUTS,
-      overlay: true,
-    });
-  return staged.warnings === undefined
-    ? prepared
-    : {
-        ...prepared,
-        warnings: [...staged.warnings, ...(prepared.warnings ?? [])],
-      };
+  return compilePutDownApertureAction(context, { interrupts: PUT_DOWN_CUTS });
 }

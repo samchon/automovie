@@ -37,6 +37,9 @@ const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
  * 1. The hand holds a digital prop during an accent and return; the plan
  *    declares itself composable over a carrier and emits no force or drive.
  * 2. The same cue is refused when the prop is held in the other hand or in both hands.
+ * 3. Each plan publishes its own copy of the cut table, which inertializes
+ *    from `restore` on.
+ * 4. A phase of 0 s or less is refused on its own axis.
  */
 describe("AutoMovieMotionHumanStageFight.propCue", () => {
   test("places the cue on the authored clock and retains the held prop", async () => {
@@ -94,6 +97,43 @@ describe("AutoMovieMotionHumanStageFight.propCue", () => {
     const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
     assert.equal(result.value, null);
     assert.deepEqual([error.kind, error.axis, error.value], ["affordance", "hand", params.hand]);
+  });
+
+  test("publishes a detached cut table that inertializes from the restore", async () => {
+    const { body, params, prop }: IPropCueFixture = await propCueFixture();
+    const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp.ICue> =
+      motionActionContext(body, params, {
+        props: [prop],
+        holds: { right: prop.subject },
+      });
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStageFight.propCue(context));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanStageFight.propCue(context));
+    const table: IAutoMovieMotionHumanPrepared["interrupts"] = {
+      any: [{ window: { start: "restore", end: 1 }, kind: "inertialize", entry: 0 }],
+    };
+    assert.deepEqual(first.interrupts, table);
+    assert.deepEqual(second.interrupts, table);
+    assert.notEqual(first.interrupts, second.interrupts);
+    assert.notEqual(first.interrupts.any, second.interrupts.any);
+  });
+
+  test("refuses a phase of 0 s or less on its own axis", async () => {
+    const { body, params, prop }: IPropCueFixture = await propCueFixture();
+    for (const seconds of [0, -1])
+      for (const [axis, authored] of [
+        ["approach", { ...params, approach: seconds }],
+        ["hold", { ...params, hold: seconds }],
+        ["recover", { ...params, recover: seconds }],
+      ] as const) {
+        const result: ReturnType<typeof AutoMovieMotionHumanStageFight.propCue> =
+          AutoMovieMotionHumanStageFight.propCue(motionActionContext<IAutoMovieMotionHumanStageProp.ICue>(body, authored, {
+            props: [prop],
+            holds: { right: prop.subject },
+          }));
+        const error: ReturnType<typeof readMotionFinding> = readMotionFinding(result);
+        assert.equal(result.value, null);
+        assert.deepEqual([error.axis, error.value], [axis, seconds], `${axis} ${seconds}`);
+      }
   });
 });
 

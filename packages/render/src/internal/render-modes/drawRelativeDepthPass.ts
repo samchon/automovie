@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/viewer/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 import type { IRelativeDepthScratch } from "./IRelativeDepthScratch";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -87,7 +88,7 @@ export function drawRelativeDepthPass(
     scratch.scene === undefined ||
     scratch.camera === undefined
   ) {
-    scratch.geometry = new THREE.PlaneGeometry(2, 2);
+    scratch.geometry = createScreenPlane("position");
     scratch.reduceMaterial = new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       uniforms: {

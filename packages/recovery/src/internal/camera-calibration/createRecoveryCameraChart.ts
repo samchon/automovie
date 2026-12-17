@@ -15,10 +15,12 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
  * in the binary64 round trip prevent calibration.
  */
 export function createRecoveryCameraChart(
-  view: IAutoMovieRecoveryCameraPairInput["views"][number],
+  view: Pick<IAutoMovieRecoveryCameraPairInput["views"][number], "width" | "height" | "camera">,
   path: string = "$input.camera",
 ): IAutoMovieResult<IAutoMovieRecoveryCameraChartCreation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       view.camera,
@@ -45,7 +47,12 @@ export function createRecoveryCameraChart(
     0,
     1,
   ];
-  if (fx <= 0 || fy <= 0)
+  if (
+    fx <= 0 ||
+    fy <= 0 ||
+    !matrix.every(Number.isFinite) ||
+    !inverse.every(Number.isFinite)
+  )
     return refuse(
       "camera-chart: pinhole calibration inverse is not representable",
     );
@@ -69,6 +76,7 @@ export function createRecoveryCameraChart(
       ray,
     );
     if (
+      !back.every(Number.isFinite) || !ray.every(Number.isFinite) ||
       Math.abs(back[0] - point[0]) > tolerance ||
       Math.abs(back[1] - point[1]) > tolerance ||
       back[2] !== 1

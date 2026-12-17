@@ -71,10 +71,14 @@ export function prepareSoftBodySkinTargets(
     bones: IAutoMovieResolvedBones,
   ) => ISoftBodySkinTargets) => {
     const bound: ISoftBodySkinBoundParticle[] = particles.map(
-      ({ at, weights }: ISoftBodySkinParticleSlots): ISoftBodySkinBoundParticle => ({
+      (
+        { at, weights }: ISoftBodySkinParticleSlots,
+      ): ISoftBodySkinBoundParticle => ({
       at,
       blend: weights.map(
-        ({ at, bone, weight }: ISoftBodySkinWeightSlot): ISoftBodySkinBlendWeight => ({
+        (
+          { at, bone, weight }: ISoftBodySkinWeightSlot,
+        ): ISoftBodySkinBlendWeight => ({
           bone,
           weight,
           offset: {

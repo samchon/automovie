@@ -3,7 +3,9 @@ import { type IAutoMovieQuadraticState } from "@automovie/interface";
 import type { QuadraticData } from "./QuadraticData";
 
 /** Allocate a zero search direction for a program's sizes. */
-export function createQuadraticDirection({ n, m }: QuadraticData): IAutoMovieQuadraticState {
+export function createQuadraticDirection(
+  { n, m }: QuadraticData,
+): IAutoMovieQuadraticState {
   return {
     x: new Float64Array(n),
     s: new Float64Array(m),

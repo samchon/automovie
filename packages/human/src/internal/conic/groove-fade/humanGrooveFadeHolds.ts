@@ -6,7 +6,9 @@ import { humanGrooveFadeAdmit } from "./humanGrooveFadeAdmit";
  *
  * @param groove The groove at its full form.
  */
-export function humanGrooveFadeHolds(groove: AutoMovieHumanGrooveFade.IGroove): boolean {
+export function humanGrooveFadeHolds(
+  groove: AutoMovieHumanGrooveFade.IGroove,
+): boolean {
   humanGrooveFadeAdmit(groove);
   return groove.depth <= groove.half * groove.turn;
 }

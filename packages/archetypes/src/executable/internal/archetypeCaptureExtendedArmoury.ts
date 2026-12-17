@@ -88,8 +88,10 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
           start: 0,
           end: release,
         });
-    if (!arm.success) throw new AggregateError(arm.errors, "The capture requires an admitted pendulum profile.");
-    if (!pin.success) throw new AggregateError(pin.errors, "The capture requires an admitted minimum-jerk profile.");
+    if (!arm.success)
+      throw new AggregateError(arm.errors, "The capture requires an admitted pendulum profile.");
+    if (!pin.success)
+      throw new AggregateError(pin.errors, "The capture requires an admitted minimum-jerk profile.");
     const end: number = release + arm.value.period;
     return {
         duration: end,

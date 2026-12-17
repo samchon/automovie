@@ -8,7 +8,9 @@ import { bindSpacecraftCourse } from "./bindSpacecraftCourse";
  *
  * @see AutoMovieCoreMotionOrbit.land
  */
-export function land<Link extends string>(props: AutoMovieMotionSpacecraft.ILanding<Link>): AutoMovieMotionSpacecraft.IResult<Link> {
+export function land<Link extends string>(
+  props: AutoMovieMotionSpacecraft.ILanding<Link>,
+): AutoMovieMotionSpacecraft.IResult<Link> {
   const course: ReturnType<typeof AutoMovieCoreMotionOrbit.land> =
     AutoMovieCoreMotionOrbit.land(props.course);
   return bindSpacecraftCourse(props.entity, course, {

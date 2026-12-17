@@ -12,6 +12,7 @@ import type {
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
+import { GESTURE_INTERRUPTS } from "../human-gesture/GESTURE_INTERRUPTS";
 import { everydayGesture } from "./everydayGesture";
 
 describe("everydayGesture", () => {
@@ -29,6 +30,7 @@ describe("everydayGesture", () => {
     assert.ok(nclose(retract!.time - end!.time, 0.25));
     assert.ok(retract!.time < plan.end);
     assert.equal(plan.interrupts.gesture?.[0]?.window.start, "retract");
+    assert.equal(plan.interrupts, GESTURE_INTERRUPTS, "the shared table itself is published");
     assert.equal(plan.overlay, true);
   });
 

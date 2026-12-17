@@ -9,6 +9,7 @@ import type {
 
 import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IMotionDemand } from "../motion-compiler/demand/IMotionDemand";
 
 /**
  * Raise the heel over the ball (Perry and Burnfield, Gait Analysis, 2nd
@@ -18,10 +19,13 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 export function prepareFootworkRocker(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
+  demand: IMotionDemand,
 ): (
   foot: IAutoMovieMotionHumanFoot.IPlacement,
   degrees: number,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
+  const pitch: typeof HUMAN_FOOT_ROTATION_PITCH =
+    demand.sample({ type: "owned", read: HUMAN_FOOT_ROTATION_PITCH }).read;
   const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
   return (
     foot: IAutoMovieMotionHumanFoot.IPlacement,
@@ -30,7 +34,7 @@ export function prepareFootworkRocker(
     if (degrees === 0) return foot;
     const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       foot.rotation,
-      HUMAN_FOOT_ROTATION_PITCH(degrees),
+      pitch(degrees),
     );
     return {
       rotation,

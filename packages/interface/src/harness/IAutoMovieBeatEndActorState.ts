@@ -60,6 +60,8 @@ export interface IAutoMovieBeatEndActorState {
    * positive-duration looping clip wraps `localTime` by duration. The reference
    * synthesizer uses this phase to resume a gait rather than restarting its
    * cycle.
+   *
+   * @minimum 0
    */
   gaitPhase: number | null;
 

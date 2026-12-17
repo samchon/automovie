@@ -51,7 +51,9 @@ export function prepareHumanPortBandBlend(
   for (let v: number = 0; v < vertexCount; ++v)
     adjStarts[v + 1] = adjStarts[v]! + degree[v]!;
   const adjNeighbors: Uint32Array = new Uint32Array(adjStarts[vertexCount]!);
-  const adjCursor: Uint32Array = new Uint32Array(adjStarts.subarray(0, vertexCount));
+  const adjCursor: Uint32Array = new Uint32Array(
+    adjStarts.subarray(0, vertexCount),
+  );
   for (let i: number = 0; i < triLen; i += 3) {
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;

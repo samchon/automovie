@@ -13,6 +13,7 @@ import type {
 
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadLipPartMidline } from "../head-lip-part/humanHeadLipPartMidline";
+import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_HEAD_INNER_PARTS_INSET } from "./HUMAN_HEAD_INNER_PARTS_INSET";
 
@@ -53,26 +54,27 @@ export function humanHeadInnerPartsOf(
   ]);
   const forward: [number, number, number] = [up[1], -up[0], 0];
   const tip: [number, number, number] = [m.pronasale[0], m.pronasale[1], 0];
+  const radius: number = (f.tipBall[2]! * plan.noseWidth) / 2;
   out.push(
     ...part(
       "nose.lobule",
       "nose",
       "merge",
-      sub(tip, scale(forward, HUMAN_HEAD_INNER_PARTS_INSET + (f.tipBall[2]! * plan.noseWidth) / 2)),
+      sub(tip, scale(forward, HUMAN_HEAD_INNER_PARTS_INSET + radius)),
       forward,
       up,
-      [
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-        f.tipBall[2]! * plan.noseWidth,
-      ],
-      HUMAN_HEAD_INNER_PARTS_INSET + (f.tipBall[2]! * plan.noseWidth) / 2,
+      [radius, radius, radius, radius],
+      HUMAN_HEAD_INNER_PARTS_INSET + radius,
       tip,
       nose,
       attempts,
     ),
   );
+  const alarLevel: number = m.subnasale[1] + f.ala[2]! * alarSpan;
+  const medial: [number, number, number] = nose.axis.at(alarLevel).origin;
+  const sweep: number = (f.nostrilSweep * Math.PI) / 180;
+  const anterior: number = Math.cos(sweep);
+  const inward: number = Math.sin(sweep);
   for (const sign of [1, -1] as const) {
     const side: string = sign > 0 ? "left" : "right";
     const half: number = f.ala[5]! * plan.noseWidth;
@@ -81,7 +83,7 @@ export function humanHeadInnerPartsOf(
     // apices are exactly the supplied Euclidean al-al width apart.
     const centre: [number, number, number] = [
       m.subnasale[0] + f.nostrilCentre[0]! * nasalForward,
-      m.subnasale[1] + f.ala[2]! * alarSpan,
+      alarLevel,
       sign * (plan.noseWidth - half),
     ];
 
@@ -91,7 +93,10 @@ export function humanHeadInnerPartsOf(
       `nose.ala.${side}`,
       "nose",
       "merge",
-      sub(centre, [0, 0, sign * HUMAN_HEAD_INNER_PARTS_INSET]),
+      // The narrow dorsal wall can lie medial to the alar centre by
+      // more than one inset. Start the transverse axis at the septum
+      // and keep its apex exactly at the supplied alare.
+      [centre[0], centre[1], 0],
       [0, 0, sign],
       up,
       [
@@ -100,25 +105,28 @@ export function humanHeadInnerPartsOf(
         (f.ala[4]! * alarSpan) / up[1],
         half,
       ],
-      HUMAN_HEAD_INNER_PARTS_INSET + half,
+      plan.noseWidth,
       centre,
       nose,
       attempts,
+      medial,
     );
     out.push(...ala);
+    // Locate the aperture along the exposed wing. Its medial limit is the
+    // original dorsal wall at this level, not the sagittal midline.
+    const contact: number = ala[0]?.contact ?? 0;
+    const lateral: number = contact +
+      f.nostrilCentre[1]! * (plan.noseWidth -
+      contact);
     const nostril: [number, number, number] = [
-      m.subnasale[0] + f.nostrilCentre[0]! * nasalForward,
+      medial[0] + (centre[0] - medial[0]) * lateral / plan.noseWidth,
       m.subnasale[1],
-      sign * f.nostrilCentre[1]! * plan.noseWidth,
+      sign * lateral,
     ];
 
-    // The nostril opens in the alar base, halfway between the midline and
-    // alare, where the nasal body (dorsum and columella, `face.dorsum`
-    // half widths) has already narrowed inside it. Its upward axis
-    // therefore enters material through this side's alar lobule, never
-    // through the nasal body's wall, so that ala's original is its material
-    // contact. The cumulative nose subtree, which merges this ala before
-    // the nostril, remains its tree parent.
+    // The long axis runs anteromedially towards the columella, mirrored
+    // across the sagittal plane. Cut through the assembled nose so the
+    // dorsal wall cannot occlude the opening.
     out.push(
       ...part(
         `nose.nostril.${side}`,
@@ -126,7 +134,7 @@ export function humanHeadInnerPartsOf(
         "diff",
         [nostril[0], nostril[1] - HUMAN_HEAD_INNER_PARTS_INSET, nostril[2]],
         [0, 1, 0],
-        [1, 0, 0],
+        [anterior, 0, -sign * inward],
         [
           f.nostrilSize[0]! * plan.noseWidth,
           f.nostrilSize[1]! * plan.noseWidth,
@@ -153,9 +161,12 @@ export function humanHeadInnerPartsOf(
     philtral[0],
     0,
   ];
+  // The landmark chord fixes height and direction. Its midpoint can lie
+  // inside the curved face, so measure groove depth from the actual skin.
+  const middle: number = (m.subnasale[1] + ls[1]) / 2;
   const philtralCentre: [number, number, number] = [
-    (m.subnasale[0] + ls[0]) / 2,
-    (m.subnasale[1] + ls[1]) / 2,
+    humanHeadMassPartFrontAt(mass, middle, 0),
+    middle,
     0,
   ];
   const philtralHalf: number =
@@ -186,9 +197,10 @@ export function humanHeadInnerPartsOf(
     lowerChord[0],
     0,
   ];
+  const sulcusLevel: number = (li[1] + m.pogonion[1]) / 2;
   const sulcusCentre: [number, number, number] = [
-    (li[0] + m.pogonion[0]) / 2,
-    (li[1] + m.pogonion[1]) / 2,
+    humanHeadMassPartFrontAt(mass, sulcusLevel, 0),
+    sulcusLevel,
     0,
   ];
   const sulcus: number =
@@ -231,6 +243,7 @@ function part(
   seed: [number, number, number],
   host: IAutoMovieViewPart | string,
   attempts?: IAutoMovieHumanHeadDome.IAttempt[],
+  alarRoot?: [number, number, number],
 ): IAutoMovieHumanHeadFeatures.IFeature[] {
   const h: number = Math.max(HUMAN_HEAD_INNER_PARTS_INSET + 0.5, height);
   const e: [number, number, number, number] = extents.map((x: number): number =>
@@ -266,7 +279,7 @@ function part(
     return [];
   }
   const source: IAutoMovieHumanHeadDome.IPart | null =
-    humanHeadDomeAttempt(dome, host, seed, attempts);
+    humanHeadDomeAttempt(dome, host, seed, attempts, alarRoot);
   return source === null
     ? []
     : [

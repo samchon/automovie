@@ -47,7 +47,9 @@ export function athleticsClock(
   const release: number = gun + lag;
   const end: number = timed.end + lag;
   return withContactWarnings(motionClockResult(end, [
-    ...timed.instants.map((instant: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant =>
+    ...timed.instants.map((
+      instant: IAutoMovieMotionClockInstant,
+    ): IAutoMovieMotionClockInstant =>
       instant.time > gun ? { ...instant, time: instant.time + lag } : instant,
     ),
     { name: "onYourMarks", time: 0 },

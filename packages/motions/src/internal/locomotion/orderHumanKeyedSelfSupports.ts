@@ -20,14 +20,20 @@ export function orderHumanKeyedSelfSupports(
   }
   return { success: true, value: [...ordered] };
 
-  function place(contact: IHumanKeyedSelfSupport): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
+  function place(
+    contact: IHumanKeyedSelfSupport,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     if (ordered.has(contact)) return;
     const axis = `selfContacts[${contact.index}]`;
     if (waiting.has(contact))
       return parameter(context, `${axis}.on.bone`, contact.on, "these relative limb goals form a dependency cycle", "anchor one of the linked limbs on a bone outside the cycle", contact.start);
     waiting.add(contact);
     for (const other of contacts) {
-      if (other === contact || other.start > contact.end || contact.start > other.end)
+      if (
+        other === contact ||
+        other.start > contact.end ||
+        contact.start > other.end
+      )
         continue;
       if (other.limb === contact.limb)
         return parameter(context, axis, contact.limb, "the same limb has overlapping relative goals", "place the limb on one goal at a time", Math.max(contact.start, other.start));

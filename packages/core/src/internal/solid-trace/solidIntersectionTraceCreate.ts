@@ -47,7 +47,8 @@ export function solidIntersectionTraceCreate(
   /*
    * Borrow the requested parameter or use the original phase default.
    */
-  const parameter: IAutoMovieSolidIntersection.IParameter = input.parameter ?? { kind: "phase" };
+  const parameter: IAutoMovieSolidIntersection.IParameter = input.parameter ??
+    { kind: "phase" };
 
   /*
    * Original diagnostic identity for this part/host pair.
@@ -181,7 +182,8 @@ export function solidIntersectionTraceCreate(
       input.seed.s,
       input.seed.phi,
     );
-    if (!seed.success) return report("one loop per contact", readGeometryFailureReason(seed), seed.errors);
+    if (!seed.success)
+      return report("one loop per contact", readGeometryFailureReason(seed), seed.errors);
     const seedJet: ISolidSurfaceJet1 | null = seed.value;
     if (seedJet === null)
       return report(
@@ -377,7 +379,9 @@ export function solidIntersectionTraceCreate(
       });
 
   /** Read the curve at any parameter from stored points, law and faces. */
-  const at: IAutoMovieSolidIntersection.ICurve["at"] = (t: number): IAutoMovieSolidIntersection.IPoint | null => {
+  const at: IAutoMovieSolidIntersection.ICurve["at"] = (
+    t: number,
+  ): IAutoMovieSolidIntersection.IPoint | null => {
     // The nearest traced point by parameter, the loop's own copy of the
     // start closing the turn.
 

@@ -1,5 +1,5 @@
-import type { IAutoMovieSweepSurface } from "./IAutoMovieSweepSurface";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
+import type { IAutoMovieSweepSurface } from "./IAutoMovieSweepSurface";
 
 /** Input and output for radial section-plane inversion of a direction sweep. */
 export namespace IAutoMovieLocateSweepPoint {

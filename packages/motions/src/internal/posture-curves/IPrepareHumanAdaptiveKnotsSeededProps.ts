@@ -13,7 +13,10 @@ export interface IPrepareHumanAdaptiveKnotsSeededProps<
    * Parameter near: The knot the evaluation continues; none for the first.
    * Returns: The evaluation.
    */
-  evaluate(t: number, near: IPrepareHumanAdaptiveKnotsPoint<T> | undefined): IPrepareHumanAdaptiveKnotsPoint<T>;
+  evaluate(
+    t: number,
+    near: IPrepareHumanAdaptiveKnotsPoint<T> | undefined,
+  ): IPrepareHumanAdaptiveKnotsPoint<T>;
 
   /**
    * The caller's own condition on a tested midpoint, besides the paper's.

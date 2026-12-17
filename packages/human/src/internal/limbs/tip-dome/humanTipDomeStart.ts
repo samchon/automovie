@@ -21,19 +21,23 @@ export function humanTipDomeStart(
   least: number,
   halvings: number = DEFAULT_HALVINGS,
 ): IHumanTipDomeStart {
-  if (share <= 0) throw new Error("tip dome: the share must be positive");
-  if (pole <= least)
+  if (!Number.isFinite(share) || share <= 0)
+    throw new Error("tip dome: the share must be positive");
+  if (!Number.isFinite(pole) || !Number.isFinite(least) || pole <= least)
     throw new Error("tip dome: the pole must lie past the earliest start");
-  if (!Number.isInteger(halvings) || halvings < 1)
+  if (!Number.isSafeInteger(halvings) || halvings < 1)
     throw new Error("tip dome: halvings must be a positive integer");
 
   function gap(station: number): number {
     const r: number = reach(station);
-    if (r <= 0)
+    if (!Number.isFinite(r) || r <= 0)
       throw new Error(
         "tip dome: the reach at " + station + " mm is not positive",
       );
-    return pole - station - share * r;
+    const residual: number = pole - station - share * r;
+    if (!Number.isFinite(residual))
+      throw new Error("tip dome: axial residual must be finite");
+    return residual;
   }
 
   if (gap(least) <= 0) return { from: least, held: true };
@@ -41,11 +45,12 @@ export function humanTipDomeStart(
   let low: number = least;
   let high: number = pole;
   for (let k: number = 0; k < halvings; ++k) {
-    const middle: number = (low + high) / 2;
+    const middle: number = low / 2 + high / 2;
+    if (middle === low || middle === high) return { from: middle, held: false };
     if (gap(middle) > 0) low = middle;
     else high = middle;
   }
-  return { from: (low + high) / 2, held: false };
+  return { from: low / 2 + high / 2, held: false };
 }
 
 const DEFAULT_HALVINGS: number = 60;

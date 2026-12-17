@@ -13,14 +13,19 @@ import { humanMoundLawVolume } from "./humanMoundLawVolume";
  * @param prior A mound of the same form at another volume: the shape prior.
  * @param bounds The largest each base radius may be, mm, from the person's measures; absent members are unbounded.
  */
-export function humanMoundLawMound(target: number, prior: AutoMovieHumanMoundLaw.IMound, bounds: Partial<AutoMovieHumanMoundLaw.IRadii> = {}): AutoMovieHumanMoundLaw.IMound {
+export function humanMoundLawMound(
+  target: number,
+  prior: AutoMovieHumanMoundLaw.IMound,
+  bounds: Partial<AutoMovieHumanMoundLaw.IRadii> = {},
+): AutoMovieHumanMoundLaw.IMound {
   const ratio: number = AutoMovieCoreMath.pow(
     target / humanMoundLawVolume(prior),
     HUMAN_MOUND_LAW_BASE_EXPONENT,
   );
   function bounded(name: keyof AutoMovieHumanMoundLaw.IRadii): number {
     const bound: number | undefined = bounds[name];
-    if (bound !== undefined && bound <= 0) throw new Error("mound law: the " + name + " bound must be positive");
+    if (bound !== undefined && bound <= 0)
+      throw new Error("mound law: the " + name + " bound must be positive");
     return bound === undefined
       ? prior.radii[name] * ratio
       : Math.min(bound, prior.radii[name] * ratio);

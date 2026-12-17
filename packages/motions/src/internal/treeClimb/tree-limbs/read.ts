@@ -73,7 +73,7 @@ export function read(
   }
   const centre: IAutoMovieVector3 = place(bole);
   const branches: IBranch[] = [];
-  for (let k: number = 0; ; k++) {
+  for (let k: number = 0;; k++) {
     const bar: IAutoMovieAffordance | undefined = items.find(
       (item: IAutoMovieAffordance): boolean => item.id === `branch${k}`,
     );

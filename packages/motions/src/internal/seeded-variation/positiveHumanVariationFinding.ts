@@ -1,7 +1,10 @@
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Describe the duration when the movement cannot admit it. */
-export function positiveHumanVariationFinding(axis: string, value: number): IHumanMotionAbortProps | null {
+export function positiveHumanVariationFinding(
+  axis: string,
+  value: number,
+): IHumanMotionAbortProps | null {
   return value <= 0
     ? {
         kind: "parameter",

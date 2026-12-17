@@ -5,15 +5,13 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
-import { prepareCustodyCarry } from "../custody/prepareCustodyCarry";
-import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import type { HumanSnipPhase } from "./HumanSnipPhase";
+import { SNIP } from "./SNIP";
 
 /** Stage the scissors' open, close and repeat grip. */
 export function prepareHumanSnip(
@@ -21,7 +19,7 @@ export function prepareHumanSnip(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { scissors, side, thumbRing, openSeconds, dwellSeconds, closeSeconds }: AutoMovieMotionHumanUtensilTasks.ISnip =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"opening" | "opened" | "closing" | "snipped">> =
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<HumanSnipPhase>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
         { name: "opening", length: openSeconds, fixed: true, event: false },
@@ -31,29 +29,26 @@ export function prepareHumanSnip(
       ],
     });
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "opening" | "opened" | "closing" | "snipped" | "end"> = clock.value;
-  const held: ReturnType<typeof prepareCustodyCarry> = prepareCustodyCarry(
-    context,
-    { phases, prop: scissors, sides: [side], start: "start", end: "end" },
-  );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      held,
-      ...(held.success ? [AutoMovieMotionHumanHand.driveHeld(context, {
-        phases,
-        prop: scissors,
-        side,
-        by: { digit: "thumb", site: thumbRing },
-        start: "start",
-        time: "opened",
-        holdEnd: "closing",
-        end: "snipped",
-      })] : []),
+  const phases: IAutoMovieMotionHumanPhases<"start" | HumanSnipPhase | "end"> = clock.value;
+  return SNIP(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: scissors, sides: [side], start: "start", end: "end" },
+      },
+      {
+        type: "handDriveHeld",
+        props: {
+          prop: scissors,
+          side,
+          by: { digit: "thumb", site: thumbRing },
+          start: "start",
+          time: "opened",
+          holdEnd: "closing",
+          end: "snipped",
+        },
+      },
     ],
-    decisive: "snipped",
-    family: "snip",
-    interrupts: prepareRepeatGripCut("snip"),
   });
 }

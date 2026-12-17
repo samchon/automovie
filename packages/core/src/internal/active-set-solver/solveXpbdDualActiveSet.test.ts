@@ -28,6 +28,14 @@ describe("solveXpbdDualActiveSet", () => {
       assert.deepEqual(result.active, active);
       assert.equal(result.primal.length, 4);
       result.primal.forEach((value, i) => close(value, i + 1));
+      assert.equal(result.multipliers, undefined);
+      const observed = solveXpbdDualActiveSet({ ...objective, prefer, multipliers: true });
+      assert.ok(observed?.multipliers);
+      assert.deepEqual(observed.primal, result.primal);
+      assert.deepEqual(observed.active, active);
+      assert.equal(observed.multipliers.length, 2);
+      for (const [i, row] of observed.active.entries())
+        close(observed.multipliers[i]!, row === 0 ? 4 : 7);
     }
   });
 
@@ -42,9 +50,12 @@ describe("solveXpbdDualActiveSet", () => {
         { indices: [0, 1], weights: [1, 1], value: 4 },
       ],
       prefer: [0],
+      multipliers: true,
     });
     assert.ok(result);
     assert.deepEqual(result.active, [1]);
+    assert.ok(result.multipliers && result.multipliers.length === 1);
+    close(result.multipliers[0]!, 2);
     close(result.primal[0]!, 2);
     close(result.primal[1]!, 2);
   });

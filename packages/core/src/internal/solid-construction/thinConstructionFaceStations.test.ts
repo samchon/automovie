@@ -8,6 +8,8 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { refineConstructionFacePhases } from "./refineConstructionFacePhases";
 import { thinConstructionFaceStations } from "./thinConstructionFaceStations";
 
 /**
@@ -18,7 +20,7 @@ function syntheticTube(
   name: string,
   radiusMm: (u: number) => number,
   domain: [number, number],
-): IAutoMovieSolidSurface {
+): IAutoMovieSolidSurface & Required<Pick<IAutoMovieSolidSurface, "point">> {
   const point = (
     u: number,
     v: number,
@@ -51,11 +53,140 @@ function syntheticTube(
   };
 }
 
+describe("refineConstructionFacePhases", (): void => {
+  test("prepares each station once and reuses only exact bisection probes", () => {
+    const visits: number[] = [];
+    const base = syntheticTube("tube", () => 10, [0, 2]);
+    const surface: IAutoMovieSolidSurface = {
+      ...base,
+      point: (u, v) => {
+        visits.push(u);
+        return base.point(u, v);
+      },
+    };
+    const nearby = Math.PI / 2 + Number.EPSILON;
+    const phases = [0, Math.PI / 2, nearby, Math.PI, 1.5 * Math.PI];
+    const ring = Array.from({ length: 48 }, (_, i): AutoMovieVector3Tuple =>
+      [10 * Math.cos(2 * Math.PI * i / 48), 1, 10 * Math.sin(2 * Math.PI * i / 48)]);
+    const read = refineConstructionFacePhases(
+      surface, [0, 1, 2], phases, phases.filter((v) => v !== nearby),
+      { phaseChord: 0.0006 }, new Map(), new Map([[1, ring]]),
+    );
+    assert.ok(read.success);
+    assert.deepEqual(visits, [0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2]);
+  });
+
+  test("uses the widest original ring, closes the seam and shares columns with axial thinning", () => {
+    const surface = syntheticTube("waist", (u) => u === 1 ? 100 : 25, [0, 2]);
+    const phases = Array.from({ length: 128 }, (_, i) => i * Math.PI / 64);
+    const base = phases.filter((_, i) => i % 8 === 0);
+    const columns = new Map<number, Float64Array>();
+    const spec = { phaseChord: 0.0006, stationChord: 0.0006 };
+    const stations = [0, 1, 2];
+    const refined = refineConstructionFacePhases(surface, stations, phases, base, spec, columns);
+    assert.ok(refined.success);
+    // Sagitta at 100 mm radius is 1.9215 mm for 16 sides and 0.4815 for 32.
+    assert.deepEqual(refined.value, phases.filter((_, i) => i % 4 === 0));
+    assert.equal(columns.size, 32);
+    const thinned = thinConstructionFaceStations({
+      ...surface, point: () => refuseGeometry("surface", "A sampled column was read twice."),
+    }, stations, refined.value, spec, undefined, columns);
+    assert.ok(thinned.success);
+    assert.deepEqual(thinned.value, stations);
+  });
+
+  test("keeps an exact feature and an off-centre ridge even on a shallow open section", () => {
+    const { period: _period, ...base } = syntheticTube("crease", () => 20, [0, 1]);
+    const surface: IAutoMovieSolidSurface = {
+      ...base,
+      point: (u, v) => ({ success: true, value: [v * 1000, u, v === 0.25 ? 0.02 : 0] }),
+    };
+    const result = refineConstructionFacePhases(
+      surface, [0, 1], [0, 0.25, 0.5, 1], [0, 1],
+      { phaseChord: 0.00001, requiredPhases: [0.75] }, new Map(),
+    );
+    assert.ok(result.success);
+    assert.ok(result.value.includes(0.25));
+    assert.ok(result.value.includes(0.75));
+    assert.equal(result.value[0], 0);
+    assert.equal(result.value[result.value.length - 1], 1);
+    const invalid = refineConstructionFacePhases(
+      surface, [0, 1], [0, 1], [0, 1], { requiredPhases: [2] }, new Map(),
+    );
+    assert.ok(!invalid.success);
+    assert.equal(invalid.errors[0]!.path, "$input.grid.crease.requiredPhases[0]");
+  });
+});
+
 describe("thinConstructionFaceStations", (): void => {
+  test("only sampled stations contribute ordered findings, including the failing probe", (): void => {
+    const base: IAutoMovieSolidSurface = syntheticTube("tube", () => 20, [0, 2]);
+    const refusal: ReturnType<typeof refuseGeometry> = refuseGeometry("surface", "missing end");
+    let reads: number = 0;
+    const surface: IAutoMovieSolidSurface = {
+      ...base,
+      get point(): NonNullable<IAutoMovieSolidSurface["point"]> {
+        ++reads;
+        return (u, v) => ({
+          ...(u === 2 ? refusal : base.point!(u, v)),
+          warnings: [{ ...refusal.errors[0]!, severity: "warning", value: u }],
+        });
+      },
+    };
+    const sampled: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(surface, [0, 1, 2], [0], { stationChord: 0.001 },
+        new Map<number, AutoMovieVector3Tuple[]>([[1, [[20, 1, 0]]]]));
+    assert.equal(reads, 2);
+    assert.ok(!sampled.success);
+    assert.deepEqual(sampled.errors, refusal.errors);
+    assert.deepEqual(sampled.warnings?.map((finding) => finding.value), [0, 2]);
+  });
+
   const phases: number[] = Array.from(
     { length: 32 },
     (_: unknown, k: number): number => (2 * Math.PI * k) / 32,
   );
+
+  test("retains a one millimetre ridge between alternate draw phases", (): void => {
+    const tube: IAutoMovieSolidSurface = syntheticTube("ridge", () => 20, [0, 2]);
+    const surface: IAutoMovieSolidSurface = {
+      ...tube,
+      point: (u, v) => {
+        const wave: number = Math.sin(8 * v);
+        const radius: number = 20 + u * (2 - u) * wave * wave;
+        return {
+          success: true,
+          value: [radius * Math.cos(v), u, radius * Math.sin(v)],
+        };
+      },
+    };
+    const sampled: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(surface, [0, 1, 2], phases, {
+        stationChord: 0.00005,
+      });
+    assert.ok(sampled.success);
+    assert.deepEqual(sampled.value, [0, 1, 2]);
+  });
+
+  test("reads each needed row once and skips rows locked by spacing", (): void => {
+    const tube: IAutoMovieSolidSurface = syntheticTube("flat", () => 20, [0, 9]);
+    const reads: number[] = [];
+    const surface: IAutoMovieSolidSurface = {
+      ...tube,
+      point: (u, v) => {
+        reads.push(u);
+        return tube.point!(u, v);
+      },
+    };
+    const sampled: ReturnType<typeof thinConstructionFaceStations> =
+      thinConstructionFaceStations(surface, [0, 1, 2, 3, 4, 7, 9], [0], {
+        stationChord: 0.00005,
+        maxStationStep: 0.003,
+      });
+    assert.ok(sampled.success);
+    assert.deepEqual(sampled.value, [0, 3, 4, 7, 9]);
+    assert.deepEqual(reads, [0, 1, 2, 3]);
+  });
 
   test("thins a flat cylinder down to maxStationStep while keeping exact endpoints", (): void => {
     const surface: IAutoMovieSolidSurface = syntheticTube(

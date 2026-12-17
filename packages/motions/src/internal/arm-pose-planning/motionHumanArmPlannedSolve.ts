@@ -18,6 +18,8 @@ import { solve as humanArmTrajectorySolve } from "../arm-trajectory/human-arm-tr
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import { repairHumanArmFreeTiming } from "../arm-trajectory/solver/repairHumanArmFreeTiming";
+import { solveAlignedArm } from "../arm-trajectory/solver/solveAlignedArm";
 import { certifyHumanArmTracks } from "../arm-trajectory/timing/certifyHumanArmTracks";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
@@ -85,7 +87,11 @@ export function motionHumanArmPlannedSolve(
       function publish(): readonly IAutoMovieMotionError[] {
         if (state !== undefined) keep(state);
         const error: IAutoMovieMotionError = errors[0]!;
-        plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(key, error, plan.stretches === true);
+        plan?.[HUMAN_ARM_PREPARATION_ABORT]?.(
+          key,
+          error,
+          plan.stretches === true,
+        );
         const refused: IHumanArmPlannedRefusal | undefined = refusal();
         if (refused !== undefined) {
           refused.group = key;
@@ -176,18 +182,34 @@ export function motionHumanArmPlannedSolve(
                 span.ready <= span.start ? c.rest : fitted(a)(span.ready),
               )
             : undefined;
-        const times: readonly number[] = laid?.read.context.times ?? waypoints();
-        result = humanArmTrajectorySolve(
+        const times: readonly number[] = laid?.read.context.times ??
+          waypoints();
+        // Keep the laid workspace out of the lexical environment shared
+        // with playback. Only a trial needs a deferred solve.
+        const args: Parameters<typeof humanArmTrajectorySolve> = [
           (knots: readonly number[]): IHumanArmTrajectoryProblem =>
             problem(knots, guesses),
           times,
           laid,
           earlier === undefined
             ? undefined
-            : motionHumanArmRetimed(earlier, span),
+            : (): IAutoMovieMotionHumanArmTrajectory.IState | undefined =>
+                motionHumanArmRetimed(earlier, span),
           plan?.stretches === true,
           told,
-        );
+        ];
+        const retry = plan?.retry;
+        result = plan?.armTrial === undefined || earlier !== undefined || laid === undefined
+          ? retry === undefined ? humanArmTrajectorySolve(...args) : retry(humanArmTrajectorySolve, args)
+          : solveAlignedArm(
+              plan.armTrial,
+              laid.read,
+              key,
+              plan.stretches === true,
+              retry === undefined
+                ? humanArmTrajectorySolve.bind(undefined, ...args)
+                : retry.bind(undefined, humanArmTrajectorySolve, args),
+            );
       } catch (error: unknown) {
         if (!isHumanMotionAbort(error) || error.structural) throw error;
         return reject(error.findings?.map((finding) =>
@@ -207,8 +229,12 @@ export function motionHumanArmPlannedSolve(
   const times: readonly number[] = frames.map(
     ({ time }: IHumanArmPlannedInstant): number => time,
   );
-  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ?? admitted!.trajectories;
-  const value = arms.map((arm, a: number): IAutoMovieMotionHumanArmTrajectory.Played => {
+  const arms: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[] = solved ??
+    repairHumanArmFreeTiming(admitted!.read)?.trajectories ?? admitted!.trajectories;
+  const value = arms.map((
+    arm,
+    a: number,
+  ): IAutoMovieMotionHumanArmTrajectory.Played => {
     const digits: ReturnType<typeof prepareHumanArmPlayed> =
       prepareHumanArmPlayed(
         times,
@@ -219,10 +245,7 @@ export function motionHumanArmPlannedSolve(
             fingers![a]!,
         ),
       );
-    return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
-      ...arm(t),
-      digits: digits(t),
-    });
+    return play(arm, digits);
   });
   return { success: true, value, ...(warnings.length ? { warnings } : {}) };
 
@@ -286,6 +309,13 @@ export function motionHumanArmPlannedSolve(
   }
 }
 
-/*
- * What the solve of an arms' plan reads.
- */
+/** Keep the solver's posture history and contact frames out of playback. */
+function play(
+  arm: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+  digits: ReturnType<typeof prepareHumanArmPlayed>,
+): IAutoMovieMotionHumanArmTrajectory.Played {
+  return (t: number): IAutoMovieMotionHumanArmTrajectory.IPlayed => ({
+    ...arm(t),
+    digits: digits(t),
+  });
+}

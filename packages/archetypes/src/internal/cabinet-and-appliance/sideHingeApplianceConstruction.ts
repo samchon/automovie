@@ -15,7 +15,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
  *   `-X`; `-1` for the mirror.
  * @returns The hinge frame, `+Y` along the line and `+X` toward the door.
  */
-export function sideHingeApplianceConstruction(at: IAutoMovieVector3, side: 1 | -1): IAutoMovieTransform {
+export function sideHingeApplianceConstruction(
+  at: IAutoMovieVector3,
+  side: 1 | -1,
+): IAutoMovieTransform {
   return AutoMovieArchetypeFrame.facing(
     at,
     AutoMovieCoreVector3.create(0, side, 0),

@@ -9,12 +9,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareInHandRegrasp } from "./prepareInHandRegrasp";
 
 /**
  * A held object moved within or with the hand that holds it, without being put
@@ -92,9 +92,8 @@ export function regrasp(
   if (!timed.success) return timed;
   const phases: typeof timed.value = timed.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    prepareInHandRegrasp(context, {
+      clocks: [phases],
       parts: [
         AutoMovieMotionHumanCustody.regrip(context, {
           phases,
@@ -140,7 +139,11 @@ const QUARTER: number = 0.6;
 /**
  * A required input, refused when absent.
  */
-function need<T>(value: T | undefined, axis: string, filmTime: number): IAutoMovieResult<T, IAutoMovieMotionError, null> {
+function need<T>(
+  value: T | undefined,
+  axis: string,
+  filmTime: number,
+): IAutoMovieResult<T, IAutoMovieMotionError, null> {
   if (value === undefined)
     return refuseHumanMotion({
       kind: "parameter",

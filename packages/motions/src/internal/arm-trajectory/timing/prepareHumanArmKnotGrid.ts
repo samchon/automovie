@@ -36,19 +36,26 @@ export function prepareHumanArmKnotGrid(
   const intervals: IInterval[] = [];
   for (let i: number = 0; i < count; ++i) {
     const t: number = grid[i]!;
-    const k: number = t <= knots[0]! ? 0 : t >= knots[last]! ? last : segmentAt(t);
+    const k: number = t <= knots[0]!
+      ? 0
+      : t >= knots[last]!
+        ? last
+        : segmentAt(t);
     if (k === last || t <= knots[k]!) {
       direct.push(i, k);
       continue;
     }
     let interval: IInterval | undefined = byKnot[k];
     if (interval === undefined) {
-      interval = { knot: k, seconds: knots[k + 1]! - knots[k]!, indices: [], shares: [] };
+      interval =
+        { knot: k, seconds: knots[k + 1]! - knots[k]!, indices: [], shares: [] };
       byKnot[k] = interval;
       intervals.push(interval);
     }
     interval.indices.push(i);
-    interval.shares.push(Math.min(1, Math.max(0, (t - knots[k]!) / interval.seconds)));
+    interval.shares.push(
+      Math.min(1, Math.max(0, (t - knots[k]!) / interval.seconds)),
+    );
   }
   return (
     x: readonly (readonly number[])[],
@@ -62,7 +69,8 @@ export function prepareHumanArmKnotGrid(
       const segment: ReturnType<typeof humanArmKnotSegment> =
         humanArmKnotSegment(x, velocities, accelerations, knot, seconds);
       for (let i: number = 0; i < indices.length; ++i)
-        rows[indices[i]!] = readHumanQuinticPositions(segment.coefficients, shares[i]!);
+        rows[indices[i]!] =
+          readHumanQuinticPositions(segment.coefficients, shares[i]!);
     }
     return rows;
   };

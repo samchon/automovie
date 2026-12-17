@@ -29,7 +29,9 @@ export function prepareBlendHumanJointPair(
       from: readonly [number, number, number],
       to: readonly [number, number, number],
     ): ((ratio: number) => readonly [number, number, number]) =>
-      prepareBlendHumanJointClipped(from, to, (at: number): readonly [number, number, number] => [
+      prepareBlendHumanJointClipped(from, to, (
+        at: number,
+      ): readonly [number, number, number] => [
         from[0] + (to[0] - from[0]) * at,
         from[1] + (to[1] - from[1]) * at,
         from[2] + (to[2] - from[2]) * at,

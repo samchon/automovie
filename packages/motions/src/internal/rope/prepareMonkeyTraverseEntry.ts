@@ -35,7 +35,11 @@ export function prepareMonkeyTraverseEntry(
 ): IAutoMovieResult<IMonkeyTraverseEntry, IAutoMovieMotionError, null> {
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
   const { from }: IAutoMovieMotionHumanEntryState = entry;
-  if (from === undefined || entry.pose.root === null || from.motion.ends?.kind !== "hanging")
+  if (
+    from === undefined ||
+    entry.pose.root === null ||
+    from.motion.ends?.kind !== "hanging"
+  )
     return refuse("base", "a placed hanging action must supply the opening supports");
   if (entry.time !== from.offset + from.motion.end)
     return refuseHumanMotion({
@@ -64,9 +68,11 @@ export function prepareMonkeyTraverseEntry(
   const rightHand: ReturnType<typeof read> = read("hand", "right");
   if (!rightHand.success) return withContactWarnings(rightHand, leftHand);
   const leftFoot: ReturnType<typeof read> = read("foot", "left");
-  if (!leftFoot.success) return withContactWarnings(leftFoot, leftHand, rightHand);
+  if (!leftFoot.success)
+    return withContactWarnings(leftFoot, leftHand, rightHand);
   const rightFoot: ReturnType<typeof read> = read("foot", "right");
-  if (!rightFoot.success) return withContactWarnings(rightFoot, leftHand, rightHand, leftFoot);
+  if (!rightFoot.success)
+    return withContactWarnings(rightFoot, leftHand, rightHand, leftFoot);
   return withContactWarnings(
     {
       success: true,
@@ -81,7 +87,10 @@ export function prepareMonkeyTraverseEntry(
     rightFoot,
   );
 
-  function read(type: "hand" | "foot", side: AutoMovieHumanSide): IAutoMovieResult<IEnteredStation, IAutoMovieMotionError, null> {
+  function read(
+    type: "hand" | "foot",
+    side: AutoMovieHumanSide,
+  ): IAutoMovieResult<IEnteredStation, IAutoMovieMotionError, null> {
     const hand: boolean = type === "hand";
     const part = hand ? `${side}Hand` as const : `${side}Foot` as const;
     // Grip custody is kept apart from the entry's bearing-support list.
@@ -130,7 +139,10 @@ export function prepareMonkeyTraverseEntry(
     };
   }
 
-  function refuse(value: string, reason: string): ReturnType<typeof refuseHumanMotion> {
+  function refuse(
+    value: string,
+    reason: string,
+  ): ReturnType<typeof refuseHumanMotion> {
     return refuseHumanMotion({
       kind: "base",
       axis: "base",

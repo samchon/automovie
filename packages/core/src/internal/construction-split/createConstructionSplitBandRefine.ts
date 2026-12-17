@@ -46,7 +46,8 @@ export function createConstructionSplitBandRefine(
   const start: AutoMovieVector3Tuple = points.get(0)!;
   const finish: AutoMovieVector3Tuple = points.get(m)!;
   const reversed: boolean =
-    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], finish)) > AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], start));
+    AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], finish)) >
+      AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(curve.ends[0], start));
   /** Read the seam's point at seam column `k`, from `m` to `n`. */
   function onSeam(k: number): AutoMovieVector3Tuple {
     return curve.at(reversed ? 1 - (k - m) / m : (k - m) / m).point;

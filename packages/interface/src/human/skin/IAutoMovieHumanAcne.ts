@@ -6,22 +6,25 @@ export interface IAutoMovieHumanAcne {
   /**
    * Expected spots per square centimetre of rest surface on the face, 0 to 10.
    *
-   * Accepted range [0, 10].
+   * @minimum 0
+   * @maximum 10
    */
   density: number;
 
   /**
    * Maximum inflamed spot diameter in rest-surface millimetres, 3 to 10.
    *
-   * Accepted range [3, 10].
+   * @minimum 3
+   * @maximum 10
    */
   diameterMm: number;
 
   /**
-   * Redness coverage, 0 to 1; spots are drawn as colour only, without papule
-   * relief or a silhouette-shape control.
+   * Redness coverage, 0 to 1. Spots are drawn as colour; papule relief is not
+   * supported yet, and there is no silhouette-shape control.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   severity: number;
 }

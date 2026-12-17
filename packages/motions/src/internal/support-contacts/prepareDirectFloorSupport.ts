@@ -111,7 +111,8 @@ export function prepareDirectFloorSupport(
   );
   const bounds: ReturnType<typeof prepareHumanFitVariablesBounds> =
     prepareHumanFitVariablesBounds(variables);
-  const pairs: readonly IHumanFitPairsPair[] = sharedPairs ?? HumanFitPairs(body);
+  const pairs: readonly IHumanFitPairsPair[] = sharedPairs ??
+    HumanFitPairs(body);
   let descentTools:
     | {
         jacobian: ReturnType<typeof prepareReadHumanJacobian>;
@@ -247,12 +248,18 @@ export function prepareDirectFloorSupport(
     if (swings.length > 0) {
       const movedBones: Set<string> = new Set<string>();
       for (const swing of swings) {
-        if (swing.bone.startsWith("leftFoot") || swing.bone.startsWith("leftToes")) {
+        if (
+          swing.bone.startsWith("leftFoot") ||
+          swing.bone.startsWith("leftToes")
+        ) {
           movedBones.add("leftUpperLeg");
           movedBones.add("leftLowerLeg");
           movedBones.add("leftFoot");
           movedBones.add("leftToes");
-        } else if (swing.bone.startsWith("rightFoot") || swing.bone.startsWith("rightToes")) {
+        } else if (
+          swing.bone.startsWith("rightFoot") ||
+          swing.bone.startsWith("rightToes")
+        ) {
           movedBones.add("rightUpperLeg");
           movedBones.add("rightLowerLeg");
           movedBones.add("rightFoot");
@@ -351,7 +358,8 @@ export function prepareDirectFloorSupport(
               v.axis === 1
             ) {
               const minDelta: number = Math.min(0, (-2 - startVec[i]!) / units[i]!);
-              if (minDelta <= row.u) return { ...row, l: Math.max(row.l, minDelta) };
+              if (minDelta <= row.u)
+                return { ...row, l: Math.max(row.l, minDelta) };
             }
             return row;
           },
@@ -474,7 +482,8 @@ export function prepareDirectFloorSupport(
     for (let k: number = 0; k < contacts.length; ++k) {
       const part: ISupportContactPlaced["part"] = contacts[k]!.part;
       if (part === "leftHand" || part === "rightHand") upperIndices.push(k);
-      else if (part === "leftFoot" || part === "rightFoot") lowerIndices.push(k);
+      else if (part === "leftFoot" || part === "rightFoot")
+        lowerIndices.push(k);
       else return undefined;
     }
     if (lowerIndices.length === 0) return undefined;
@@ -510,7 +519,8 @@ export function prepareDirectFloorSupport(
       candidate: IAutoMovieMotionHumanPosture,
       preEvaluated?: IHumanBodyFitMeritEvaluation,
     ): { posture: IAutoMovieMotionHumanPosture; evaluation: IHumanBodyFitMeritEvaluation } {
-      const ev0: IHumanBodyFitMeritEvaluation = preEvaluated ?? merit.evaluate(vector(candidate));
+      const ev0: IHumanBodyFitMeritEvaluation = preEvaluated ??
+        merit.evaluate(vector(candidate));
       const bones: IAutoMovieResolvedBones = ev0.r.bones;
       let dx: number = 0;
       let dz: number = 0;
@@ -610,7 +620,8 @@ export function prepareDirectFloorSupport(
             joints[`${side}LowerArm`] ?? [0, 0, 0];
           if (Math.abs(elbow[0]) > 30) continue;
           const armBone: AutoMovieHumanoidBone = `${side}UpperArm`;
-          const current: readonly [number, number, number] = joints[armBone] ?? [0, 0, 0];
+          const current: readonly [number, number, number] = joints[armBone] ??
+            [0, 0, 0];
           joints[armBone] = [current[0], current[1] + deltaDegrees, current[2]];
         }
         return { ...base, roll: nextRoll, joints };
@@ -624,7 +635,8 @@ export function prepareDirectFloorSupport(
           joints[`${side}LowerArm`] ?? [0, 0, 0];
         if (Math.abs(elbow[0]) > 30) continue;
         const armBone: AutoMovieHumanoidBone = `${side}UpperArm`;
-        const current: readonly [number, number, number] = joints[armBone] ?? [0, 0, 0];
+        const current: readonly [number, number, number] = joints[armBone] ??
+          [0, 0, 0];
         joints[armBone] = [current[0] + deltaDegrees, current[1], current[2]];
       }
       return { ...base, pitch: nextPitch, joints };
@@ -644,7 +656,11 @@ export function prepareDirectFloorSupport(
         const part: ISupportContactPlaced["part"] = contacts[k]!.part;
         if (part !== "leftFoot" && part !== "rightFoot") continue;
         const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = forms[k]!.target;
-        if (target.normal === undefined || (target.bone !== "leftToes" && target.bone !== "rightToes"))
+        if (
+          target.normal === undefined ||
+          (target.bone !== "leftToes" &&
+          target.bone !== "rightToes")
+        )
           continue;
         const floorGap: number = candidate.evaluation.r.parts[floors[k]!]!;
         if (Math.abs(floorGap) > refinement * 2) continue;
@@ -660,12 +676,14 @@ export function prepareDirectFloorSupport(
         const sine: number = AutoMovieCoreVector3.length(cross);
         if (sine <= angleRefinement / 3) continue;
         const angle: number =
-          (Math.atan2(sine, AutoMovieCoreVector3.dot(currentNormal, target.normal.world)) * 180) /
+          (Math.atan2(sine, AutoMovieCoreVector3.dot(currentNormal, target.normal.world)) *
+            180) /
           Math.PI;
         const sign: number = AutoMovieCoreVector3.dot(cross, sideRight) >= 0
           ? -1
           : 1;
-        const existing: readonly [number, number, number] = joints[target.bone] ?? [0, 0, 0];
+        const existing: readonly [number, number, number] = joints[target.bone] ??
+          [0, 0, 0];
         const nextFlex: number = Math.max(
           -45,
           Math.min(85, existing[0] + sign * angle),
@@ -682,10 +700,12 @@ export function prepareDirectFloorSupport(
         };
         for (let k: number = 0; k < contacts.length; ++k) {
           const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = forms[k]!.target;
-          if (target.bone !== "leftToes" && target.bone !== "rightToes") continue;
+          if (target.bone !== "leftToes" && target.bone !== "rightToes")
+            continue;
           const before: readonly [number, number, number] =
             candidate.posture.joints[target.bone] ?? [0, 0, 0];
-          const tried: readonly [number, number, number] = joints[target.bone] ?? before;
+          const tried: readonly [number, number, number] = joints[target.bone] ??
+            before;
           const delta: number = tried[0] - before[0];
           if (delta === 0) continue;
           revJoints[target.bone] = [
@@ -695,7 +715,8 @@ export function prepareDirectFloorSupport(
           ];
         }
         const reversed = alignRoot({ ...candidate.posture, joints: revJoints });
-        if (reversed.evaluation.violation < candidate.evaluation.violation) return reversed;
+        if (reversed.evaluation.violation < candidate.evaluation.violation)
+          return reversed;
         return candidate;
       }
       return adjusted;
@@ -710,7 +731,10 @@ export function prepareDirectFloorSupport(
       for (let k: number = 0; k < contacts.length; ++k) {
         const part: ISupportContactPlaced["part"] = contacts[k]!.part;
         if (part !== "leftFoot" && part !== "rightFoot") continue;
-        if (Math.abs(candidate.evaluation.r.parts[floors[k]!]!) <= refinement * 3)
+        if (
+          Math.abs(candidate.evaluation.r.parts[floors[k]!]!) <=
+          refinement * 3
+        )
           groundedFeet.push(contactPoint(bones, k));
       }
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
@@ -780,7 +804,8 @@ export function prepareDirectFloorSupport(
             joint.bone === chain.lower ||
             joint.bone === chain.effector
           )
-            joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+            joints[joint.bone] =
+              [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
       }
       const closed = alignRoot({ ...candidate.posture, joints, limbs: {} });
       return closed.evaluation.violation < candidate.evaluation.violation
@@ -811,7 +836,8 @@ export function prepareDirectFloorSupport(
           Math.min(25, (Math.atan2(dy, span) * 180) / Math.PI),
         );
         const tilted = alignRoot(tiltPosture(current.posture, deltaDegrees));
-        if (tilted.evaluation.violation < current.evaluation.violation) current = tilted;
+        if (tilted.evaluation.violation < current.evaluation.violation)
+          current = tilted;
         if (merit.holds(current.evaluation.misses))
           return { posture: current.posture, evaluation: current.evaluation, admitted: true };
       }

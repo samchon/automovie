@@ -15,7 +15,10 @@ import { dot } from "./dot";
 import { unit } from "./unit";
 
 /** Find the closest points of two capsule axes, including point axes. */
-export function closestAxisPoints(a: IAxis, b: IAxis): readonly [FractionVector, FractionVector] {
+export function closestAxisPoints(
+  a: IAxis,
+  b: IAxis,
+): readonly [FractionVector, FractionVector] {
   // FCL's closestPtSegmentSegment uses Ericson's bounded segment minimizer.
   // Use its exact determinant and end tests instead of rounding an axis away.
   // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/primitive_shape_algorithm/capsule_capsule-inl.h#L79-L155

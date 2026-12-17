@@ -115,7 +115,11 @@ export function prepareTracks(
     }
     if (placed.success) break;
     const error: IAutoMovieMotionError | undefined = placed.errors[0];
-    if (error?.axis === "to" && typeof error.value === "number" && latest !== undefined) {
+    if (
+      error?.axis === "to" &&
+      typeof error.value === "number" &&
+      latest !== undefined
+    ) {
       const terms: IPrepareStepOverFitError[] = [];
       latest(error.value, terms);
       const worst: IPrepareStepOverFitError = terms.reduce(
@@ -125,7 +129,8 @@ export function prepareTracks(
         ? undefined
         : source.stabilizeToes(worst.toeSide);
       if (toeTimes !== undefined) {
-        anchors = [...new Set([...required, ...toeTimes])].sort((a, b) => a - b);
+        anchors =
+          [...new Set([...required, ...toeTimes])].sort((a, b) => a - b);
         continue;
       }
       placed = {
@@ -139,7 +144,8 @@ export function prepareTracks(
     }
     break;
   }
-  if (!placed.success && placed.value === null) return { ...placed, value: null };
+  if (!placed.success && placed.value === null)
+    return { ...placed, value: null };
   const times: readonly number[] = placed.value!;
   const keys: readonly IPrepareStepOverKey[] = prepareStepOverKeyPostures(
     read,
@@ -169,7 +175,10 @@ export function prepareTracks(
         command: "AutoMovieMotionHumanStep.over",
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: keys.map(
-          ({ type, time, posture }: IPrepareStepOverKey, index: number): IHumanLimbKey => ({
+          (
+            { type, time, posture }: IPrepareStepOverKey,
+            index: number,
+          ): IHumanLimbKey => ({
             type,
             time,
             goal: prepareStepOverGoal(posture, side),
@@ -200,7 +209,9 @@ export function prepareTracks(
   for (const bone of PREPARE_STEP_OVER_JOINTS)
     tracks.push(prepareHumanJointTrack({
       ...window, bone, blend: "replace",
-      angles: prepareStepOverVectorKeys(keys, (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => prepareStepOverAngles(posture, bone)),
+      angles: prepareStepOverVectorKeys(keys, (
+        posture: IAutoMovieMotionHumanPosture,
+      ): IAutoMovieVector3 => prepareStepOverAngles(posture, bone)),
     }));
   tracks.push(...legs);
   return { ...placed, ...notices, value: { end, tracks } };

@@ -1,9 +1,9 @@
-import type { AutoMovieGrammarStyleIntent } from "./AutoMovieGrammarStyleIntent";
+import type { IAutoMovieShotReviewFrame } from "../capture/IAutoMovieShotReviewFrame";
 import type { IAutoMovieNamedState } from "../scene/IAutoMovieNamedState";
 import type { IAutoMovieSceneEvidence } from "../scene/IAutoMovieSceneEvidence";
+import type { AutoMovieGrammarStyleIntent } from "./AutoMovieGrammarStyleIntent";
 import type { IAutoMovieShotEventContract } from "./IAutoMovieShotEventContract";
 import type { IAutoMovieShotParticipant } from "./IAutoMovieShotParticipant";
-import type { IAutoMovieShotReviewFrame } from "../capture/IAutoMovieShotReviewFrame";
 import type { IAutoMovieShotStoryTime } from "./IAutoMovieShotStoryTime";
 
 /**
@@ -31,6 +31,8 @@ export interface IAutoMovieShotContract {
   /**
    * Finite shot runtime in seconds, strictly above zero and on the production
    * frame clock.
+   *
+   * @exclusiveMinimum 0
    */
   durationSeconds: number;
 
@@ -66,7 +68,11 @@ export interface IAutoMovieShotContract {
   /** Timed semantic events. */
   events: IAutoMovieShotEventContract[];
 
-  /** At least one required visual-review frame. */
+  /**
+   * At least one required visual-review frame.
+   *
+   * @minItems 1
+   */
   reviewFrames: IAutoMovieShotReviewFrame[];
 }
 

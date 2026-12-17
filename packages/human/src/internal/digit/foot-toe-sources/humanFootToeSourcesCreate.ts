@@ -14,9 +14,12 @@ import { humanFootConnectionChord } from "../../foot/foot-connection/humanFootCo
 import { HUMAN_FOOT_PLACES_TOES } from "../../foot/foot-places/HUMAN_FOOT_PLACES_TOES";
 import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
+import { humanFootSourceAt } from "../../foot/foot-source/humanFootSourceAt";
 import { humanFootSourceFromControls } from "../../foot/foot-source/humanFootSourceFromControls";
 import { humanDigitInterimWalk } from "../digit-interim/humanDigitInterimWalk";
+import { HUMAN_FOOT_TOE_GAP } from "../foot-toe-spacing/HUMAN_FOOT_TOE_GAP";
 import { humanToeVerticalCreate } from "../toe-vertical/humanToeVerticalCreate";
+import type { IToeLine } from "./IToeLine";
 import { humanFootToeSourcesNames } from "./humanFootToeSourcesNames";
 
 /**
@@ -65,7 +68,11 @@ export function humanFootToeSourcesCreate(
     stations.push(
       stations.at(-1)! - (drop * L) / HUMAN_FOOT_PRIOR_CASCADE_FOOT,
     );
-  return HUMAN_FOOT_PLACES_TOES.map(
+  // Scale the gap with the transverse chart, including the unit pass
+  // used to calibrate metatarsal breadth.
+  const clearance: number = (HUMAN_FOOT_TOE_GAP / L) * transverse;
+  const lines: IToeLine[] = [];
+  const toes: IAutoMovieHumanFootToeSources.ICandidate[] = HUMAN_FOOT_PLACES_TOES.map(
     (
       t: { tip: number; across: number },
       k: number,
@@ -104,16 +111,26 @@ export function humanFootToeSourcesCreate(
         -region.supports.medial +
         HUMAN_FOOT_PRIOR_PRIOR.toes[k]!.head *
           (region.supports.lateral + region.supports.medial);
-      const root: AutoMovieVector3Tuple = at(stations[k]!, rootAcross);
-      const apex: AutoMovieVector3Tuple = at(
-        terminal * L,
-        t.across * transverse,
+      // The head prior uses group supports. Fit its width to this actual
+      // section before projecting the shaft back into the foot.
+      const section: IAutoMovieHumanFootSource.IStation =
+        humanFootSourceAt(owner, stations[k]!);
+      const medial: number = -sign * section.phase(sign * Math.PI / 2).p[1];
+      const outer: number = -sign * section.phase(-sign * Math.PI / 2).p[1];
+      if (!(outer - medial >= breadth))
+        throw new Error(`The ${foot.side} toe ${k + 1} exceeds its foot section`);
+      const base: number = Math.max(
+        medial + breadth / 2, Math.min(rootAcross, outer - breadth / 2),
       );
+      const end: number = terminal * L;
+      const distal: number = t.across * transverse;
+      const root: AutoMovieVector3Tuple = at(stations[k]!, base);
+      const apex: AutoMovieVector3Tuple = at(end, distal);
 
       // The observed foot-along chart owns the cap reach as well as width.
 
       // An oblique centreline's arclength would re-interpret that chart.
-      const span: number = terminal * L - stations[k]!;
+      const span: number = end - stations[k]!;
       if (span <= distalDepth / 2)
         throw new Error(
           `The ${foot.side} toe ${k + 1} has no shaft before its distal cap`,
@@ -134,12 +151,19 @@ export function humanFootToeSourcesCreate(
         root[2] - (mid[2] - root[2]) / 2,
       ];
       const insideAlong: number = stations[k]! - (span - distalDepth / 2) / 4;
+      const turn: number = (distal - base) / span;
+      lines.push({
+        start: insideAlong,
+        end,
+        breadth,
+        at: (s: number): number => distal + (s - end) * turn,
+      });
       const sourceStations: number[] = [
         0,
         stations[k]! - insideAlong,
-        (stations[k]! + terminal * L - distalDepth / 2) / 2 - insideAlong,
-        terminal * L - distalDepth / 2 - insideAlong,
-        terminal * L - insideAlong,
+        (stations[k]! + end - distalDepth / 2) / 2 - insideAlong,
+        end - distalDepth / 2 - insideAlong,
+        end - insideAlong,
       ];
       function acrossAt(
         point: AutoMovieVector3Tuple,
@@ -164,6 +188,7 @@ export function humanFootToeSourcesCreate(
           stations[k]!,
           rootChart,
           slope,
+          section,
         );
       const hiddenChord: IAutoMovieHumanFootConnection.IChord =
         humanFootConnectionChord(
@@ -176,12 +201,17 @@ export function humanFootToeSourcesCreate(
         throw new Error(
           `The ${foot.side} toe ${k + 1} needs positive actual parent and distal depths`,
         );
+      // ESTIMATE for a buried root. Reserve half the local chord depth
+      // for the surrounding foot. Matching both wall jets here would
+      // make the two surfaces tangent instead of crossing at the dome.
+      const reach: number = 0.5;
       const vertical: IAutoMovieHumanToeVertical.ISource =
         humanToeVerticalCreate(
           sourceStations,
           rootChord,
           hiddenChord,
           distalDepth,
+          reach,
         );
       [inside, root, mid, tip, apex].forEach(
         (point: AutoMovieVector3Tuple, index: number): void => {
@@ -196,7 +226,12 @@ export function humanFootToeSourcesCreate(
           shoulder: Math.SQRT2 - 1,
         };
       }
-      const near: IAutoMovieHumanDigitWalk.ISiteLaw = law(rootChord.depth);
+      // ESTIMATE for the web. Keep the proximal shaft inside the central
+      // square of the circular width envelope until it leaves the dome.
+      const near: IAutoMovieHumanDigitWalk.ISiteLaw = {
+        ...law(rootChord.depth * reach),
+        breadth: breadth * Math.SQRT1_2,
+      };
       const far: IAutoMovieHumanDigitWalk.ISiteLaw = law(distalDepth);
       const profiles: IAutoMovieHumanDigitWalk.IInput =
         humanDigitInterimWalk(
@@ -209,6 +244,7 @@ export function humanFootToeSourcesCreate(
       return {
         root,
         apex,
+        clearance,
         part: {
           name: profiles.name,
           centres: profiles.centres,
@@ -216,7 +252,8 @@ export function humanFootToeSourcesCreate(
           along: foot.along,
           height,
           vertical,
-          law: profiles.law,
+          law: (site: string): IAutoMovieHumanDigitWalk.ISiteLaw =>
+            site === "shaft 1" ? near : profiles.law(site),
           ranges: undefined,
           order: profiles.order,
           gap: profiles.gap,
@@ -224,4 +261,49 @@ export function humanFootToeSourcesCreate(
       };
     },
   );
+
+  const spans: ((s: number) => number)[] = lines.slice(1).map((
+    right: IToeLine,
+    index: number,
+  ) => {
+    const left: IToeLine = lines[index]!;
+    const start: number = Math.max(left.start, right.start);
+    const end: number = Math.min(left.end, right.end);
+    const total: number = left.breadth + right.breadth;
+    // Both axes are affine on the same foot-along clock. Split the
+    // available strip in the original width ratio. Beyond the shared
+    // interval retain the endpoint allowance up to the rounded cap.
+    function share(s: number): number {
+      return (right.at(s) - left.at(s) - clearance) / total;
+    }
+    const a: number = share(start);
+    const b: number = share(end);
+    if (!(end > start && a > 0 && b > 0))
+      throw new Error(`The ${foot.side} toe axes cannot share web ${index + 1}`);
+    const slope: number = (b - a) / (end - start);
+    return (s: number): number =>
+      a + (Math.max(start, Math.min(end, s)) - start) * slope;
+  });
+  return toes.map((
+    toe: IAutoMovieHumanFootToeSources.ICandidate,
+    index: number,
+  ): IAutoMovieHumanFootToeSources.ICandidate => {
+    const line: IToeLine = lines[index]!;
+    // The section's +v side points medially on the left foot.
+    const positive: ((s: number) => number) | undefined = spans[sign > 0 ? index - 1 : index];
+    const negative: ((s: number) => number) | undefined = spans[sign > 0 ? index : index - 1];
+    return {
+      ...toe,
+      part: {
+        ...toe.part,
+        across: (station: number, half: number): [number, number] => {
+          const s: number = line.start + station;
+          return [
+            positive === undefined ? half : Math.min(half, positive(s) * line.breadth),
+            negative === undefined ? -half : -Math.min(half, negative(s) * line.breadth),
+          ];
+        },
+      },
+    };
+  });
 }

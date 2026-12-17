@@ -59,6 +59,7 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
      * Positive update budget, at most 64.
      *
      * @exclusiveMinimum 0
+     * @maximum 64
      */
     iterations: number;
     /**
@@ -70,8 +71,10 @@ export namespace IAutoMovieFitPhysicalWholeBodyTarget {
   }
 
   /** The part of {@link IInput} a staged fit's preparation fixes. */
-  export interface IFixed
-    extends Pick<IInput, "profile" | "bones" | "iterations" | "tolerance"> {
+  export interface IFixed extends Pick<
+    IInput,
+    "profile" | "bones" | "iterations" | "tolerance"
+  > {
     /** The held segment and its bounded turn. */
     support: Pick<IInputSupport, "bone" | "minimum" | "maximum">;
   }

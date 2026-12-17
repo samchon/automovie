@@ -17,9 +17,16 @@ import { humanFeatureTemplateRead } from "./humanFeatureTemplateRead";
  * @param p The point in the segment's frame, mm.
  * @param normal The host wall's unit normal at `p`, for host-standing templates.
  */
-export function humanFeatureTemplateUnion(templates: readonly AutoMovieHumanFeatureTemplate.ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
+export function humanFeatureTemplateUnion(
+  templates: readonly AutoMovieHumanFeatureTemplate.ITemplate[],
+  p: AutoMovieVector3Tuple,
+  normal?: AutoMovieVector3Tuple,
+): number {
   let field: number = 0;
-  templates.forEach((template: AutoMovieHumanFeatureTemplate.ITemplate, i: number): void => {
+  templates.forEach((
+    template: AutoMovieHumanFeatureTemplate.ITemplate,
+    i: number,
+  ): void => {
     const reading: AutoMovieHumanFeatureTemplate.IReading = humanFeatureTemplateRead(template, p, normal);
     const h: number = humanFeatureTemplateHeight(template, reading.x, reading.y);
     if (template.joins === undefined) {
@@ -29,8 +36,10 @@ export function humanFeatureTemplateUnion(templates: readonly AutoMovieHumanFeat
     const joined: AutoMovieHumanFeatureTemplate.ITemplate | undefined = templates.slice(0, i).find(
       (other: AutoMovieHumanFeatureTemplate.ITemplate): boolean => other.name === template.joins!.template,
     );
-    if (joined === undefined) throw new Error("feature template: " + template.name + " joins " + template.joins.template + ", which is not listed before it");
-    if (Math.sign(joined.height) !== Math.sign(template.height)) throw new Error("feature template: " + template.name + " and the template it joins stand to opposite sides");
+    if (joined === undefined)
+      throw new Error("feature template: " + template.name + " joins " + template.joins.template + ", which is not listed before it");
+    if (Math.sign(joined.height) !== Math.sign(template.height))
+      throw new Error("feature template: " + template.name + " and the template it joins stand to opposite sides");
     const sign: number = Math.sign(template.height);
     const k: number = template.joins.blend;
     field += sign * above(sign * (h - field), k) * readHumanQuinticShare((sign * h) / k);
@@ -44,5 +53,8 @@ export function humanFeatureTemplateUnion(templates: readonly AutoMovieHumanFeat
 function above(d: number, k: number): number {
   if (d >= k) return d;
   if (d <= -k) return 0;
-  return Math.max(d, 0) + AutoMovieCoreMath.pow(k - Math.abs(d), 3) / (6 * k * k);
+  return Math.max(d, 0) +
+    AutoMovieCoreMath.pow(k - Math.abs(d), 3) / (6 *
+    k *
+    k);
 }

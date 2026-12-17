@@ -15,7 +15,8 @@ export function hydrateMotionTracks(
     verdicts: baked.verdicts,
     time(t: number): AutoMovieMotionTracks.ISample {
       const sample: AutoMovieMotionTracks.ISample | undefined = index.get(t);
-      if (sample === undefined) throw new RangeError(`No baked motion sample at ${t} s`);
+      if (sample === undefined)
+        throw new RangeError(`No baked motion sample at ${t} s`);
       return sample;
     },
   };

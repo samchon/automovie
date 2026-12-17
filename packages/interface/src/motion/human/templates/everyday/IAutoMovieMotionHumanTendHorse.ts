@@ -35,6 +35,8 @@ export interface IAutoMovieMotionHumanTendHorse {
    * Seconds the hand takes to reach the place, and again to let go, positive.
    * No natural value is defined: choose it for the beat (provisional,
    * missing).
+   *
+   * @exclusiveMinimum 0
    */
   transition: number;
 

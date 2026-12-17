@@ -5,6 +5,8 @@ import type {
 
 import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
 import { HUMAN_DIGIT_SPAN_KNOTS } from "./HUMAN_DIGIT_SPAN_KNOTS";
+import { prepareHumanMeasuredSpan } from "./prepareHumanMeasuredSpan";
+import { validateHumanDigitSpanKnots } from "./validateHumanDigitSpanKnots";
 
 /**
  * The section shape at a share along a phalanx.
@@ -18,7 +20,16 @@ export function humanDigitSpanShape(
   phalanx: IAutoMovieHumanDigitSpan.Phalanx,
   sigma: number,
 ): IAutoMovieHumanDigitSection.IShape {
-  const i: number = START[phalanx];
+  const knots: IAutoMovieHumanDigitSpan.Knots | undefined = input.knots;
+  if (knots !== undefined) validateHumanDigitSpanKnots(knots);
+  if (
+    !(input.root > 0 &&
+    Number.isFinite(input.root)) ||
+    !Number.isFinite(sigma) ||
+    !Number.isFinite(input.apex)
+  )
+    throw new Error("A digit section requires a positive root and finite inputs");
+  const i: number = phalanx === "proximal" ? 0 : phalanx === "middle" ? 1 : 2;
   const u: number = Math.min(1, Math.max(0, sigma));
   function at(key: keyof IAutoMovieHumanDigitSpan.IKnot): number {
     // The four stations around the phalanx, the outer two held at the ends,
@@ -36,25 +47,26 @@ export function humanDigitSpanShape(
       u,
     )[0]!;
   }
-  const w: number = input.root * at("width");
-  const palmar: number = input.root * at("palmar");
-  const dorsal: number = input.root * at("dorsal");
+  const scale: number = input.root / (knots ?? HUMAN_DIGIT_SPAN_KNOTS)[0].width;
+  const [w, palmar, dorsal]: [number, number, number] = knots === undefined
+    ? [scale * at("width"), scale * at("palmar"), scale * at("dorsal")]
+    : prepareHumanMeasuredSpan(
+        knots.map((
+          k: IAutoMovieHumanDigitSpan.IKnot,
+          index: number,
+        ): [number, IAutoMovieHumanDigitSpan.IKnot] => [index, k]),
+        [input.root, scale * knots[0].palmar, scale * knots[0].dorsal],
+      )(i + u);
+  const side: number = (w * w) / (palmar * dorsal);
+  if (!(w > 0 && palmar > 0 && dorsal > 0 && side > 0 && Number.isFinite(side)))
+    throw new Error("Digit interpolation must produce a positive finite section");
 
   return {
     width: w,
     palmar,
     dorsal,
-    side: (w * w) / (palmar * dorsal),
+    side,
     palmarApex: input.apex,
     dorsalApex: input.apex,
   };
 }
-
-/**
- * The knot index at each phalanx's start.
- */
-const START: Record<IAutoMovieHumanDigitSpan.Phalanx, number> = {
-  proximal: 0,
-  middle: 1,
-  distal: 2,
-};

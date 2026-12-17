@@ -33,7 +33,9 @@ export function humanNeckBoundaryCreate(
   if (!radiusAt.success) return radiusAt;
   const origin = originAt.value;
   const r = radiusAt.value;
-  function extent(value: number): IAutoMovieHumanTrunkConnection.IDefinition["field"]["inputs"]["extents"][number] {
+  function extent(
+    value: number,
+  ): IAutoMovieHumanTrunkConnection.IDefinition["field"]["inputs"]["extents"][number] {
     return [
       (value * r.value) / controls.lateral,
       (value * r.stationJet![0]) / controls.lateral,

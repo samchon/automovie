@@ -154,6 +154,9 @@ export namespace IAutoMovieTessellateParametricAtlas64 {
     /**
      * Exactly four declared boundaries in bottom, right, top, left order; each
      * uses its increasing local chart coordinate.
+     *
+     * @minItems 4
+     * @maxItems 4
      */
     edges: readonly IEdge[];
   }

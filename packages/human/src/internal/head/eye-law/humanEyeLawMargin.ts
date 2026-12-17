@@ -25,8 +25,10 @@ export function humanEyeLawMargin(
     throw new Error("eye law: upper and lower margin distances must be positive");
   if (blink < 0 || blink > 1)
     throw new Error("eye law: blink fraction must lie in [0, 1]");
-  const upper: readonly number[] = eye.upperProfile ?? params.upperRadialProfile;
-  const lower: readonly number[] = eye.lowerProfile ?? params.lowerRadialProfile;
+  const upper: readonly number[] = eye.upperProfile ??
+    params.upperRadialProfile;
+  const lower: readonly number[] = eye.lowerProfile ??
+    params.lowerRadialProfile;
   if (
     upper.length !== UPPER_SAMPLE_COUNT ||
     lower.length !== LOWER_SAMPLE_COUNT

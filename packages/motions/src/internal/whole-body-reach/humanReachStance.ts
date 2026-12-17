@@ -34,6 +34,7 @@ import { entered as humanReachStanceEntered } from "./human-reach-stance/entered
  * Parameter side: The working arm.
  * Parameter rotation: The working hand's world rotation at the stops.
  * Parameter stops: The wrist's stops, world metres.
+ * Parameter contact: An additional material contact required from that stance.
  * Returns: The stance, or null where the entry's arm reaches every stop; the
  * last stance tried where none reaches them all, which the action's own reach
  * checks then refuse.
@@ -43,6 +44,7 @@ export function humanReachStance(
   side: AutoMovieHumanSide,
   rotation: IAutoMovieQuaternion,
   stops: readonly IAutoMovieVector3[],
+  contact?: (posture: IAutoMovieMotionHumanPosture) => boolean,
 ): IAutoMovieResult<IPickUpPostureStance | null, IAutoMovieMotionError, null> {
   const reachesFrom: ReturnType<typeof pickUpPosturePrepareReaches> =
     pickUpPosturePrepareReaches(context, side);
@@ -51,7 +53,7 @@ export function humanReachStance(
       reachesFrom(posture);
     return stops.every((point: IAutoMovieVector3): boolean =>
       reaches({ point, rotation }),
-    );
+    ) && (contact === undefined || contact(posture));
   }
   if (reachesAll(context.entry.posture)) return { success: true, value: null };
   const shoulder: IAutoMovieVector3 = preparePickUpPostureShoulder(

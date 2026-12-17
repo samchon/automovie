@@ -1,7 +1,7 @@
+import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 import type { IAutoMovieMotionHumanBalance } from "../../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanFoot } from "../../foot/IAutoMovieMotionHumanFoot";
-import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
 
 /**
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,

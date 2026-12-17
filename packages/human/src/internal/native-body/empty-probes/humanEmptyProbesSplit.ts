@@ -17,7 +17,11 @@ import { humanEmptyProbesRound } from "./humanEmptyProbesRound";
  * @param b The other side.
  * @returns The probe, or the widest gap found when none is wide enough.
  */
-export function humanEmptyProbesSplit(name: string, a: ISide, b: ISide): AutoMovieHumanEmptyProbes.IProbe {
+export function humanEmptyProbesSplit(
+  name: string,
+  a: ISide,
+  b: ISide,
+): AutoMovieHumanEmptyProbes.IProbe {
   const [first, last]: [number, number] = [
     a.family.knots[0]!,
     a.family.knots.at(-1)!,

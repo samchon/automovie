@@ -163,7 +163,8 @@ export function HumanSwordCutAt(
           }
         }
       }
-      if (checked?.success === false) return withContactWarnings(checked, measured);
+      if (checked?.success === false)
+        return withContactWarnings(checked, measured);
       // The cut states its edge, so only the blade's lean about its travel
       // through the target is free, inside the cone (`leanReach`). The arm
       // is laid from its entry hold through the cut as one admitted trajectory

@@ -22,7 +22,9 @@ import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 export function prepareHumanRangeDegrees(
   bone: AutoMovieHumanoidBone,
   motion: IAutoMovieMotionHumanRange.Motion,
-): (input: IAutoMovieMotionHumanRange.Amount) => ReturnType<typeof humanRangeShareOf> {
+): (
+  input: IAutoMovieMotionHumanRange.Amount,
+) => ReturnType<typeof humanRangeShareOf> {
   const end: number | null = prepareHumanRangeLimit(bone)(motion);
   if (end === null) return (): ReturnType<typeof humanRangeShareOf> => refuseHumanMotion({
     kind: "parameter", axis: "motion", value: motion,
@@ -32,7 +34,9 @@ export function prepareHumanRangeDegrees(
   const check: ReturnType<typeof prepareHumanRangeChecked> =
     prepareHumanRangeChecked(Math.abs(end), `${bone} ${motion}`);
   const sign: number = Math.sign(end);
-  return (input: IAutoMovieMotionHumanRange.Amount): ReturnType<typeof humanRangeShareOf> => {
+  return (
+    input: IAutoMovieMotionHumanRange.Amount,
+  ): ReturnType<typeof humanRangeShareOf> => {
     const amount: IAutoMovieMotionHumanRange.IAmountSource = humanRangeAdmitAmount(
       input,
     );

@@ -24,7 +24,11 @@ export function prepareContactImpactScanDistance(
       throw new Error(
         `Body ${body.id} measures no segment for capsule weapon ${weapon.id}`,
       );
-    if (posed !== undefined && (frame.tail === undefined || posed.axis !== undefined))
+    if (
+      posed !== undefined &&
+      (frame.tail === undefined ||
+      posed.axis !== undefined)
+    )
       return frame.tail === undefined
         ? posed.distance(frame.position) - weapon.radius
         : taper === undefined

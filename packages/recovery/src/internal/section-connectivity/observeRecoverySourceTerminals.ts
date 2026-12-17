@@ -56,7 +56,8 @@ export function observeRecoverySourceTerminals(
   const results: IAutoMovieRecoverySourceTerminal[] = [];
   for (const seed of input.seeds) {
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
-    if (polled?.success === false) return { ...polled, value: results.length === 0 ? null : results };
+    if (polled?.success === false)
+      return { ...polled, value: results.length === 0 ? null : results };
     const record: IAutoMovieRecoverySourceTerminal = {
       seed: {
         coordinateMm: seed.coordinateMm,
@@ -91,7 +92,8 @@ export function observeRecoverySourceTerminals(
       defects: [],
       probes,
     });
-    if (!observed.success) return { ...observed, value: results.length > 1 ? results.slice(0, -1) : null };
+    if (!observed.success)
+      return { ...observed, value: results.length > 1 ? results.slice(0, -1) : null };
     const incident: IAutoMovieRecoverySlabConnectivityGroup[] = observed.value.filter(
       (group: IAutoMovieRecoverySlabConnectivityGroup): boolean =>
         group.before.includes(0),

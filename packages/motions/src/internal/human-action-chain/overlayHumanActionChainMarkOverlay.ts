@@ -1,7 +1,9 @@
 import type { IAutoMovieComposition } from "@automovie/interface";
 
 /** Mark every overlay intent, including an action already tied to an anchor. */
-export function overlayHumanActionChainMarkOverlay(node: IAutoMovieComposition): IAutoMovieComposition {
+export function overlayHumanActionChainMarkOverlay(
+  node: IAutoMovieComposition,
+): IAutoMovieComposition {
   switch (node.type) {
     case "intent":
       return {

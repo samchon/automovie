@@ -23,7 +23,11 @@ export function afterEquineComfortArchetype<Id extends string, D extends string>
   IAutoMovieArchetypeError,
   AutoMovieArchetypeRide.IRide<Id, D>
 > {
-  function refuse(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<AutoMovieArchetypeRide.IRide<Id, D>, IAutoMovieArchetypeError> {
     return {
       success: false,
       value: ride,

@@ -5,7 +5,9 @@ import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
  * A body's mass block on `(dx, dtheta)`: `m E` and its world inertia, the
  * inverse of the substep's frozen inverse inertia.
  */
-export function massProjectXpbdJointTree(body: AutoMovieCoreXpbdBody): number[][] {
+export function massProjectXpbdJointTree(
+  body: AutoMovieCoreXpbdBody,
+): number[][] {
   const m: number = body.mass();
   const inverse: number[][] = [
     body.frozen.slice(0, 3),

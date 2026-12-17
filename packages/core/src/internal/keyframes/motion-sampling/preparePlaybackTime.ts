@@ -1,11 +1,7 @@
-import type { AutoMovieMotionSampleSide } from "@automovie/interface";
-
 import type {
   AutoMovieCoreMotionSampling,
 } from "../../../motion/interpolation/AutoMovieCoreMotionSampling";
-import type { IPlaybackBoundary } from "./IPlaybackBoundary";
-import type { IPlaybackClock } from "./IPlaybackClock";
-import type { PlaybackRead } from "./PlaybackRead";
+import { clipPlaybackWindow } from "./clipPlaybackWindow";
 import { playbackBoundary } from "./playbackBoundary";
 import { playbackSecond } from "./playbackSecond";
 import { preparePlaybackClock } from "./preparePlaybackClock";
@@ -24,46 +20,8 @@ export function preparePlaybackTime(
     typeof preparePlaybackClock<AutoMovieCoreMotionSampling.IPlaybackSecond>
   > = preparePlaybackClock(props, playbackSecond);
   if (!prepared.success) return prepared;
-  const clock: IPlaybackClock<AutoMovieCoreMotionSampling.IPlaybackSecond> =
-    prepared.value;
-  const start: number = clock.open;
-  const end: number = clock.close;
-  if (start === end || clock.pointSource) {
-    const held: AutoMovieCoreMotionSampling.IPlaybackSecond = {
-      ...clock.bind(clock.pointSide)(start),
-      rate: 0,
-    };
-    const read: PlaybackRead = (): AutoMovieCoreMotionSampling.IPlaybackSecond => held;
-    return { success: true, value: (): PlaybackRead => read };
-  }
-  // An unbounded side of the window has no boundary.
-  const opening: IPlaybackBoundary | undefined =
-    start === -Infinity
-      ? undefined
-      : playbackBoundary(clock.bind("after")(start));
-  const closing: IPlaybackBoundary | undefined =
-    end === Infinity ? undefined : playbackBoundary(clock.bind("before")(end));
-  if (opening === undefined && closing === undefined)
-    return { success: true, value: clock.bind };
   return {
     success: true,
-    value: (side: AutoMovieMotionSampleSide): PlaybackRead => {
-      const read: PlaybackRead = clock.bind(side);
-      const atStart: AutoMovieCoreMotionSampling.IPlaybackSecond | undefined =
-        opening?.[
-          side === "after" ? "inward" : side === "both" ? "both" : "held"
-        ];
-      const atEnd: AutoMovieCoreMotionSampling.IPlaybackSecond | undefined =
-        closing?.[
-          side === "before" ? "inward" : side === "both" ? "both" : "held"
-        ];
-      return (t: number): AutoMovieCoreMotionSampling.IPlaybackSecond => {
-        if (t <= start && opening !== undefined)
-          return t === start ? atStart! : opening.held;
-        if (t >= end && closing !== undefined)
-          return t === end ? atEnd! : closing.held;
-        return read(t);
-      };
-    },
+    value: clipPlaybackWindow(prepared.value, playbackBoundary),
   };
 }

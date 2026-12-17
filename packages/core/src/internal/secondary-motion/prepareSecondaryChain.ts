@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionSecondary } from "../../motion/evaluation/AutoMovieCoreMotionSecondary";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { ZERO } from "../vectors/vector3/ZERO";
@@ -250,7 +250,10 @@ export function prepareSecondaryChain<Finding extends IAutoMovieError>(
   return {
     success: true,
     value: {
-      sample: (t: number, anchor: IAutoMovieTransform = anchorAt(t)): IAutoMovieSecondaryChain.IPose =>
+      sample: (
+        t: number,
+        anchor: IAutoMovieTransform = anchorAt(t),
+      ): IAutoMovieSecondaryChain.IPose =>
         sample(t, anchor),
     },
   };

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
@@ -7,10 +8,52 @@ import { test } from "vitest";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { preparedLimbTrack } from "../test/motions/preparedLimbTrack";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { retimeHumanPart } from "./retimeHumanPart";
+
+test("refuses collapsed keys and unrepresentable terms in tracks and drives", (): void => {
+  const joint: IAutoMovieMotionHumanPreparedJoint = prepareHumanJointTrack({
+    start: 0, end: 1, bone: "head", blend: "add",
+    angles: [
+      { type: "stop", time: 0, value: { x: 0, y: 0, z: 0 } },
+      { type: "stop", time: 1, value: { x: 1, y: 0, z: 0 } },
+    ],
+  });
+  const travel: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "scalar",
+    keys: [{ type: "stop", time: 0, value: 0 }, { type: "stop", time: 1, value: 1 }],
+  });
+  for (const part of [
+    prepareHumanPart({ tracks: [joint] }),
+    prepareHumanPart({ drives: [{ prop: "door", articulation: "hinge", travel }] }),
+  ]) {
+    for (const [offset, scale] of [
+      [2 ** 53, 1], [0, 1e100], [0, 1e-80], [0, 0], [0, -1], [NaN, 1], [0, Infinity],
+    ] as const) {
+      const refusal: ReturnType<typeof retimeHumanPart> = retimeHumanPart(part, { offset, scale, sourceEnd: 1, targetEnd: 1 });
+      assert.ok(!refusal.success);
+      assert.equal(refusal.value, null);
+      assert.equal(refusal.errors[0]!.kind, "parameter");
+    }
+    const end: number = 2 ** 215;
+    requireMotionValue(retimeHumanPart(part, { offset: 0, scale: end, sourceEnd: 1, targetEnd: end }));
+  }
+  // The two placed instants are finite but their difference overflows,
+  // invalidating even a constant local polynomial evaluated at the end.
+  const held: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
+    type: "scalar",
+    keys: [{ type: "stop", time: -1, value: 1 }, { type: "stop", time: 1, value: 1 }],
+  });
+  const shifted: ReturnType<typeof retimeHumanPart> = retimeHumanPart(
+    prepareHumanPart({ drives: [{ prop: "door", articulation: "hinge", travel: held }] }),
+    { offset: 0, scale: Number.MAX_VALUE, sourceEnd: 1, targetEnd: Number.MAX_VALUE },
+  );
+  assert.equal(shifted.success, false);
+  assert.equal(shifted.value, null);
+});
 
 test("keeps the wrist on the arm's clock through a delayed and stretched contact", (): void => {
   const part = prepareHumanPart({

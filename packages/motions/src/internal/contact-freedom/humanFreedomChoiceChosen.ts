@@ -74,7 +74,12 @@ export function humanFreedomChoiceChosen(
         for (let d: number = 0; d < here.length && !moved; d++)
           for (const sign of [1, -1]) {
             const step: number = freedoms[d]!.step;
-            if (low <= HUMAN_FREEDOM_CHOICE_EXACT || fits >= HUMAN_FREEDOM_CHOICE_FITS || step === 0) break;
+            if (
+              low <= HUMAN_FREEDOM_CHOICE_EXACT ||
+              fits >= HUMAN_FREEDOM_CHOICE_FITS ||
+              step === 0
+            )
+              break;
             const v: number[] = within(
               here.map((x: number, i: number): number =>
                 i === d ? x + sign * share * step : x,
@@ -130,7 +135,11 @@ export function humanFreedomChoiceChosen(
       .filter((s: IChosenS): boolean => s.values !== best)
       .sort((a: IChosenA, b: IChosenB): number => a.miss - b.miss),
   ]) {
-    if (least <= HUMAN_FREEDOM_CHOICE_EXACT || fits >= HUMAN_FREEDOM_CHOICE_FITS) break;
+    if (
+      least <= HUMAN_FREEDOM_CHOICE_EXACT ||
+      fits >= HUMAN_FREEDOM_CHOICE_FITS
+    )
+      break;
     if (ended.some((end: number[]): boolean => near(seed.values, end)))
       continue;
     const found: IChosenSearchResult = search(

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { FILM_OCCLUSION_SHADERS } from "./FILM_OCCLUSION_SHADERS";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
@@ -71,7 +72,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     uResolution: { value: blurResolution },
   });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(new THREE.PlaneGeometry(2, 2), occlusion);
+    new THREE.Mesh(createScreenPlane("uv"), occlusion);
   quad.frustumCulled = false;
   frame.add(quad);
   return {
@@ -88,6 +89,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     uniforms,
     normal,
     normalVariants: new Map(),
+    lastNormalVariants: new Set(),
     occlusion,
     blur,
     quad,

@@ -52,7 +52,12 @@ export function design(
     formation,
   );
   const time: number = props.time ?? 0;
-  if (!prepared.success && (prepared.value === null || prepared.value.end === null || time > prepared.value.end))
+  if (
+    !prepared.success &&
+    (prepared.value === null ||
+    prepared.value.end === null ||
+    time > prepared.value.end)
+  )
     return { ...prepared, value: null };
   const origin: IDesignOrigin = prepared.value!.frame(time);
   const value: IAutoMovieFormationDesign = {

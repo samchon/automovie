@@ -138,6 +138,9 @@ export namespace AutoMovieCoreMotionBallistic {
     /**
      * The share of the rate along the normal kept on rebound, 0 to 1: 0
      * stops it there, 1 rebounds losslessly.
+     *
+     * @minimum 0
+     * @maximum 1
      */
     restitution: number;
 
@@ -199,7 +202,11 @@ export namespace AutoMovieCoreMotionBallistic {
     /** Gravity, metres per second squared, such as `{ x: 0, y: -9.80665, z: 0 }`. */
     gravity: IAutoMovieVector3;
 
-    /** The ball's radius, metres, not negative. */
+    /**
+     * The ball's radius, metres, not negative.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The flight's first second; 0 when absent. */
@@ -585,7 +592,11 @@ export namespace AutoMovieCoreMotionBallistic {
     /** Gravity, metres per second squared. */
     gravity: IAutoMovieVector3;
 
-    /** The ball's radius, metres, not negative. */
+    /**
+     * The ball's radius, metres, not negative.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The shape, in `pose`. */

@@ -1,8 +1,6 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import type { IHumanPlacingTable } from "./IHumanPlacingTable";
 import { resolveHumanPlacementPoint } from "./resolveHumanPlacementPoint";
 
@@ -18,7 +16,8 @@ export function resolveHumanPlacementPath(
   locals?: IAutoMovieHumanF1Placement.ILocals,
 ): AutoMovieVector3Tuple[] {
   const names: readonly string[] | undefined = table.paths[family];
-  if (names === undefined) throw new Error("placement has no path for " + family);
+  if (names === undefined)
+    throw new Error("placement has no path for " + family);
   return names.map((name: string): AutoMovieVector3Tuple =>
     resolveHumanPlacementPoint(table, name, frames, locals),
   );

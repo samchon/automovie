@@ -7,8 +7,8 @@ import type {
   IAutoMovieViewAxisJet,
 } from "@automovie/interface";
 
-import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
 import { AutoMovieCoreNaturalSpline } from "../../../geometry/curve/AutoMovieCoreNaturalSpline";
+import { AutoMovieCoreAxisDirection } from "../../../geometry/primitive/AutoMovieCoreAxisDirection";
 import { AutoMovieCoreSolidVector } from "../../../geometry/solid/AutoMovieCoreSolidVector";
 import { AutoMovieCoreViewAxisJet } from "../../../geometry/surface/AutoMovieCoreViewAxisJet";
 import { locateNaturalSplineSpan } from "../../curve-interpolation/locateNaturalSplineSpan";
@@ -116,7 +116,9 @@ export function minimal(
     const kNext: number = locateNaturalSplineSpan(stations, sNext);
     const x1: AutoMovieVector3Tuple = pointAtSpan(sNext, kNext);
     const t1: AutoMovieVector3Tuple = tangentAtSpan(sNext, kNext);
-    nodes.push(reflectPoints(nodePoints[i]!, nodeTangents[i]!, x1, t1, nodes[i]!));
+    nodes.push(
+      reflectPoints(nodePoints[i]!, nodeTangents[i]!, x1, t1, nodes[i]!),
+    );
     const nextNodeStation: number = s0 + (i + 1) * step;
     if (Object.is(nextNodeStation, sNext)) {
       nodePoints.push(x1);

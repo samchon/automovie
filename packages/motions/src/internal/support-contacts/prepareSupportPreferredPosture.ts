@@ -62,14 +62,22 @@ export function prepareSupportPreferredPosture(
       const feet: ISupportContactPlaced[] = stance.contacts.filter(
         (c: ISupportContactPlaced): boolean => c.part.endsWith("Foot"),
       );
-      if (hands.length !== 2 || feet.length !== 2 || stance.contacts.length !== 4)
+      if (
+        hands.length !== 2 ||
+        feet.length !== 2 ||
+        stance.contacts.length !== 4
+      )
         return (): IAutoMovieMotionHumanPosture => base;
-      return (from: IAutoMovieMotionHumanPosture, place: SupportContactPlace): IAutoMovieMotionHumanPosture => {
+      return (
+        from: IAutoMovieMotionHumanPosture,
+        place: SupportContactPlace,
+      ): IAutoMovieMotionHumanPosture => {
         const points: IAutoMovieVector3[] = [];
         for (const contact of [...hands, ...feet]) {
           const point: IAutoMovieVector3 | null = place(contact);
           if (point === null || point.y <= base.root.y ||
-            (points.length !== 0 && Math.abs(point.y - points[0]!.y) > AutoMovieCoreFilmTolerance.SITE))
+            (points.length !== 0 &&
+              Math.abs(point.y - points[0]!.y) > AutoMovieCoreFilmTolerance.SITE))
             return base;
           points.push(point);
         }
@@ -77,7 +85,8 @@ export function prepareSupportPreferredPosture(
           AutoMovieCoreVector3.mean(points.slice(2)),
           AutoMovieCoreVector3.mean(points.slice(0, 2)),
         );
-        if (Math.hypot(along.x, along.z) <= AutoMovieCoreFilmTolerance.SITE) return base;
+        if (Math.hypot(along.x, along.z) <= AutoMovieCoreFilmTolerance.SITE)
+          return base;
         const yaw: number = Math.atan2(along.x, along.z) * 180 / Math.PI;
         const support: readonly ISupportContactPlaced[] = [...hands, ...feet];
         return register(stance, ROPE_TRAVERSE_MONKEY, stance.turn ?? yaw - base.yaw)(
@@ -92,7 +101,10 @@ export function prepareSupportPreferredPosture(
     stance: ISupportContactStance,
     preferred: NonNullable<ISupportContactStance["prefer"]>,
     turn: number,
-  ): (from: IAutoMovieMotionHumanPosture, place: SupportContactPlace) => IAutoMovieMotionHumanPosture {
+  ): (
+    from: IAutoMovieMotionHumanPosture,
+    place: SupportContactPlace,
+  ) => IAutoMovieMotionHumanPosture {
     const shape: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: base.yaw + turn,

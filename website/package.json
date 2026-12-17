@@ -6,7 +6,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "pnpm run build:prepare && pnpm run build:export",
-    "build:prepare": "pnpm run build:preflight && pnpm run bake",
+    "build:prepare": "pnpm run build:preflight && pnpm run bake && pnpm run models",
     "build:preflight": "rimraf .next out .next-workspace && pnpm run check && pnpm run typedoc",
     "build:prebundle": "ttsx --no-plugins -P build/tsconfig.json build/prebundle.ts",
     "build:export": "pnpm run build:prebundle && next build && pnpm run build:finalize",
@@ -16,6 +16,7 @@
     "check:archetype-family-exports": "node build/generateArchetypeFamilyExports.mjs --check",
     "typedoc": "ttsx --no-plugins -P build/tsconfig.json build/typedoc.ts",
     "bake": "ttsx --no-plugins -P build/tsconfig.json build/bake.ts",
+    "models": "pnpm --filter @automovie/recovery models ../../website/public",
     "bundles": "ttsx --no-plugins -P build/tsconfig.json build/bundles.ts",
     "check": "pnpm run check:archetype-family-exports && ttsx --no-plugins -P build/tsconfig.json build/imports.ts && ttsx --no-plugins -P build/tsconfig.json build/contrast.ts && ttsx --no-plugins -P build/tsconfig.json build/checkBake.ts",
     "dev": "next dev",
@@ -43,6 +44,7 @@
     "@automovie/human": "workspace:^",
     "@automovie/interface": "workspace:^",
     "@automovie/motions": "workspace:^",
+    "@automovie/recovery": "workspace:^",
     "@automovie/render": "workspace:^",
     "@automovie/viewer": "workspace:^",
     "@theguild/remark-mermaid": "0.3.0",
@@ -52,7 +54,8 @@
     "nextra-theme-docs": "^4.6.0",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "three": "catalog:three"
+    "three": "catalog:three",
+    "tstl": "catalog:samchon"
   },
   "devDependencies": {
     "@types/gh-pages": "^6.1.0",

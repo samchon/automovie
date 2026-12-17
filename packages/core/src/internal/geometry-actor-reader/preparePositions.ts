@@ -25,7 +25,9 @@ import { requireModel } from "./requireModel";
 export function preparePositions(
   compiled: IAutoMovieCompiledShotSource,
   actors: readonly string[],
-): (t: number) => IAutoMovieResult<IAutoMovieVector3[], IAutoMovieGeometryError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieVector3[], IAutoMovieGeometryError, null> {
   if (actors.length === 0) return () => ({ success: true, value: [] });
   const rows: IObjectRows = prepareObjectRows(
     prepareShotObjects(compiled),

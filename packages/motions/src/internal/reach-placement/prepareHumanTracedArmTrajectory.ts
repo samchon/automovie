@@ -64,19 +64,26 @@ export function prepareHumanTracedArmTrajectory(
   function read(t: number): IAutoMovieMotionHumanPosture {
     if (t === ready || lost) return entry;
     const observed: ReturnType<typeof lower> = lower(t);
-    if (preparing && observed.warnings !== undefined) warnings.push(...observed.warnings);
+    if (preparing && observed.warnings !== undefined)
+      warnings.push(...observed.warnings);
     if (observed.success) return observed.value;
-    if (!preparing) throw new Error("A prepared arm lost its supporting posture.", { cause: observed });
+    if (!preparing)
+      throw new Error("A prepared arm lost its supporting posture.", { cause: observed });
     lost = true;
     errors.push(...observed.errors);
     return entry;
   }
-  function aimed(posture: IAutoMovieMotionHumanPosture, t: number): IAutoMovieHumanLimbGoal {
+  function aimed(
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieHumanLimbGoal {
     if (t === ready || lost) return first;
     const observed: ReturnType<typeof held> = held(posture, t);
-    if (preparing && observed.warnings !== undefined) warnings.push(...observed.warnings);
+    if (preparing && observed.warnings !== undefined)
+      warnings.push(...observed.warnings);
     if (observed.success) return observed.value;
-    if (!preparing) throw new Error("A prepared arm lost its admitted goal.", { cause: observed });
+    if (!preparing)
+      throw new Error("A prepared arm lost its admitted goal.", { cause: observed });
     lost = true;
     errors.push(...observed.errors);
     return first;
@@ -136,14 +143,19 @@ export function prepareHumanTracedArmTrajectory(
   const notes: Pick<typeof traced, "warnings"> = warnings.length
     ? { warnings }
     : {};
-  if (errors.length !== 0) return { success: false, value: props.part, errors, ...notes };
+  if (errors.length !== 0)
+    return { success: false, value: props.part, errors, ...notes };
   if (!traced.success) return { ...traced, value: props.part, ...notes };
   const finish: number = props.after === "angles" ? end : spanEnd;
   // The original limb track closes after posture tracks in playback. Keep
   // it only on the portions the planned trajectory does not write.
   const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] =
-    props.part.tracks.flatMap((track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack[] => {
-      if (track.type !== "limb" || track.limb !== limb || track.end <= start || track.start >= finish)
+    props.part.tracks.flatMap((
+      track: IAutoMovieMotionHumanPreparedTrack,
+    ): IAutoMovieMotionHumanPreparedTrack[] => {
+      if (
+        track.type !== "limb" || track.limb !== limb || track.end <= start || track.start >= finish
+      )
         return [track];
       return [
         ...(track.start < start ? [{ ...track, end: start }] : []),

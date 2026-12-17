@@ -27,22 +27,6 @@ import { lists } from "./lists";
 import { locate } from "./locate";
 import { direction } from "./types/direction";
 
-function cartesianJet1(
-  at: Direction,
-  r0: number,
-  rS: number,
-  rPhi: number,
-): ISectionJet1 {
-  return {
-    p: [...at.p],
-    s: [rS * at.radial[0], rS * at.radial[1]],
-    t: [
-      rPhi * at.radial[0] + r0 * at.turn[0],
-      rPhi * at.radial[1] + r0 * at.turn[1],
-    ],
-  };
-}
-
 /**
  * Prepare a native section's first-order (`D1`) jet reader `(p, s, t)`.
  *
@@ -241,5 +225,21 @@ export function jet1(
         value: cartesianJet1(axis.value, r[0], r[1], r[2]),
       };
     },
+  };
+}
+
+function cartesianJet1(
+  at: Direction,
+  r0: number,
+  rS: number,
+  rPhi: number,
+): ISectionJet1 {
+  return {
+    p: [...at.p],
+    s: [rS * at.radial[0], rS * at.radial[1]],
+    t: [
+      rPhi * at.radial[0] + r0 * at.turn[0],
+      rPhi * at.radial[1] + r0 * at.turn[1],
+    ],
   };
 }

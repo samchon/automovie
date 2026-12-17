@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1Placing } from "@automovie/interface";
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 
 /** Every placing direction: a family's `<family>.up` in its path's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */
 export const HUMAN_F1_PLACING_DIRECTIONS: Record<string, IAutoMovieHumanF1Placing.IPlaced> = {

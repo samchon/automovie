@@ -6,6 +6,7 @@ import {
 } from "@automovie/core";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -19,8 +20,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
@@ -41,6 +42,7 @@ import { calibrateGripCapsule } from "./calibrateGripCapsule";
 import { preparePlacements } from "./preparePlacements";
 import { prepareSupportingGrip } from "./prepareSupportingGrip";
 import { readGripSocket } from "./readGripSocket";
+import { roundGripApproach } from "./roundGripApproach";
 
 /**
  * A grasp of a prop's affordance, read at the closing second: the wrist the grasp
@@ -57,6 +59,7 @@ export function prepareAffordance<Instant extends string>(
   take: boolean,
   t: number,
   posture?: IAutoMovieMotionHumanPosture,
+  others?: readonly IAutoMovieCurlChainUntilContact.ICollider[],
 ): IAutoMovieResult<IGrasp, IAutoMovieMotionError, null> {
   const prop: string = reader.prop.subject;
   const declared: IAutoMovieAffordance | undefined = (
@@ -137,7 +140,8 @@ export function prepareAffordance<Instant extends string>(
   const fitting: ReturnType<IPreparedSupportingGrip["fit"]> | undefined = supporting?.fit(
     t,
   );
-  if (fitting?.success === false) return withContactWarnings(fitting, support, placedAlong);
+  if (fitting?.success === false)
+    return withContactWarnings(fitting, support, placedAlong);
   const fitted: NonNullable<ReturnType<IPreparedSupportingGrip["fit"]>["value"]> | undefined = fitting?.value;
   const placed: IAutoMovieMotionHumanPropReader = fitted?.reader ?? reader;
   const view: IAutoMovieMotionHumanActionContext = fitted === undefined
@@ -151,13 +155,17 @@ export function prepareAffordance<Instant extends string>(
     ? view
     : atGripPoint(view, placed, declared, shift);
   const carried: ReturnType<typeof placements> = placements(t);
-  if (!carried.success) return withContactWarnings(carried, support, placedAlong, fitting);
+  if (!carried.success)
+    return withContactWarnings(carried, support, placedAlong, fitting);
   const rides: IAutoMovieRigidTransform[] = carried.value;
+  // A presentation constrains how the tool is held. The next action can
+  // constrain the same grasp further, at the working points of its stroke.
   const demands: IAutoMovieMotionHumanActionContext.Demands | undefined =
-    take && props.use === undefined && props.place === undefined
+    take && props.place === undefined
       ? context.prepareDemands?.(prop, props.side)
       : undefined;
   const options: IHumanGripChoiceProps = {
+    ...(others === undefined ? {} : { others }),
     prop,
     site: props.target.site,
     side: props.side,
@@ -194,7 +202,8 @@ export function prepareAffordance<Instant extends string>(
     wrist: IHumanGripChoiceChosen["wrist"],
     colliders: Parameters<ReturnType<typeof prepareCloseHumanGrip>>[1],
   ): IAutoMovieMotionHumanGrip.ICloseResult {
-    readerOfDigits ??= prepareCloseHumanGrip(context.body, props.side, chosen.grip);
+    readerOfDigits ??=
+      prepareCloseHumanGrip(context.body, props.side, chosen.grip);
     return readerOfDigits(wrist, colliders);
   }
   let closure: IAutoMovieMotionHumanGrip.ICloseResult =
@@ -293,11 +302,15 @@ export function prepareAffordance<Instant extends string>(
       },
       align: "frame",
       ...(supporting === undefined ? {} : { track: "live" }),
-      approach: AutoMovieCoreQuaternion.rotateVector(
+      approach: (others === undefined ? undefined : roundGripApproach(
+        AutoMovieCoreVector3.subtract(site.position, held.point),
+        AutoMovieCoreQuaternion.rotateVector(site.rotation, { x: 1, y: 0, z: 0 }),
+        socket.rotation,
+      )) ?? AutoMovieCoreQuaternion.rotateVector(
         AutoMovieCoreQuaternion.inverse(socket.rotation),
         chosen.approach,
       ),
-      setback: setback.value,
+      setback: others === undefined ? setback.value : Math.max(setback.value, context.body.measure.hand),
       ...(freedom === undefined ? {} : { freedom }),
     },
     defaults: [setback.use],

@@ -35,7 +35,9 @@ export function prepareHumanToolWork(
     );
     if (!aim.success) return aim;
     const aimed: IAutoMovieMotionHumanPerformanceAim.IResult = aim.value;
-    const directsWork: boolean = work.on.kind === "prop" || (work.on.kind === "point" && work.on.normal !== undefined);
+    const directsWork: boolean = work.on.kind === "prop" ||
+      (work.on.kind === "point" &&
+      work.on.normal !== undefined);
     return {
       ...aim,
       value: {

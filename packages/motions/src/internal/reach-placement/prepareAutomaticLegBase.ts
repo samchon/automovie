@@ -61,7 +61,10 @@ export function prepareAutomaticLegBase(
     }
   if (pivot === undefined) return undefined;
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(body, side);
+  const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(
+    body,
+    side,
+  );
   const reach: number = moving.thigh + share * moving.shank;
   const ankle: "leftFoot" | "rightFoot" = `${standing}Foot`;
   const hip: "leftUpperLeg" | "rightUpperLeg" = `${side}UpperLeg`;
@@ -70,9 +73,13 @@ export function prepareAutomaticLegBase(
     prepareDirectPostureBones(body, [hip, planted, ankle]);
   const original: IAutoMovieResolvedBones = resolve(base);
   const root: IAutoMovieVector3 = original[AutoMovieCoreBoneIndex[hip]]!.worldPosition;
-  if (AutoMovieCoreVector3.distance(root, mark) <= reach || reserve >= reach) return undefined;
+  if (AutoMovieCoreVector3.distance(root, mark) <= reach || reserve >= reach)
+    return undefined;
   const support: IAutoMovieResolvedBone = original[AutoMovieCoreBoneIndex[ankle]]!;
-  const lengths: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(body, standing);
+  const lengths: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(
+    body,
+    standing,
+  );
   const fixed: IReachDisc | undefined = reachDisc(
     original[AutoMovieCoreBoneIndex[planted]]!.worldPosition,
     support.worldPosition,
@@ -83,18 +90,26 @@ export function prepareAutomaticLegBase(
   const move: IAutoMovieVector3 | undefined = nearestInDiscs(target, fixed);
   if (move === undefined) return undefined;
   let changed: IAutoMovieMotionHumanPosture = {
-    ...base, root: AutoMovieCoreVector3.add(base.root, move),
+    ...base,
+    root: AutoMovieCoreVector3.add(base.root, move),
   };
   for (let attempt: number = 0; attempt < 2; ++attempt) {
     const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-      tracks: prepareHumanRootChange([
-        { type: "stop", time: start, beneath: base, changed: base },
-        { type: "stop", time, beneath: base, changed },
-        { type: "stop", time: end, beneath: base, changed: base },
-      ], start, end),
+      tracks: prepareHumanRootChange(
+        [
+          { type: "stop", time: start, beneath: base, changed: base },
+          { type: "stop", time, beneath: base, changed },
+          { type: "stop", time: end, beneath: base, changed: base },
+        ],
+        start,
+        end,
+      ),
     });
     const observe: ReturnType<typeof prepareHumanBeneathObservation> =
-      prepareHumanBeneathObservation({ ...context, beneath: [...context.beneath, part] });
+      prepareHumanBeneathObservation({
+        ...context,
+        beneath: [...context.beneath, part],
+      });
     const shifted: ReturnType<typeof observe> = observe(time);
     if (!shifted.success) return undefined;
     const shown: IAutoMovieResolvedBones = resolve(shifted.value);
@@ -104,9 +119,15 @@ export function prepareAutomaticLegBase(
     if (AutoMovieCoreVector3.distance(foot.worldPosition, support.worldPosition) <= AutoMovieCoreFilmTolerance.REFINEMENT &&
         AutoMovieCoreQuaternion.angle(foot.worldRotation, support.worldRotation) * 180 / Math.PI <=
           AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE) return { part, posture: shifted.value, observe };
-    if (attempt !== 0 || pivot.weight !== undefined || pivot.mask !== undefined) return undefined;
-    const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(body, pivot);
-    function plantedFoot(posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBone {
+    if (attempt !== 0 || pivot.weight !== undefined || pivot.mask !== undefined)
+      return undefined;
+    const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
+      body,
+      pivot,
+    );
+    function plantedFoot(
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieResolvedBone {
       return resolve(lay(time, [], posture))[AutoMovieCoreBoneIndex[ankle]]!;
     }
     // Give a raised thigh room to flex before solving the other leg.
@@ -118,14 +139,25 @@ export function prepareAutomaticLegBase(
     let excess: number = 0;
     if (constraint?.flexion && mark.y > placed.y) {
       const span: number = AutoMovieCoreVector3.distance(placed, mark);
-      const cosine: number = (span ** 2 + moving.thigh ** 2 - (share * moving.shank) ** 2) /
+      const cosine: number = (span ** 2 + moving.thigh ** 2 -
+        (share *
+        moving.shank) ** 2) /
         (2 * moving.thigh * span);
-      const elevation: number = Math.asin(Math.min(1, (mark.y - placed.y) / span));
+      const elevation: number = Math.asin(
+        Math.min(1, (mark.y - placed.y) / span),
+      );
       const angle: number = Math.acos(Math.min(1, Math.max(-1, cosine)));
-      excess = Math.max(0, 90 + (elevation + angle) * 180 / Math.PI + base.pitch - constraint.flexion.max);
+      excess =
+        Math.max(0, 90 + (elevation + angle) * 180 / Math.PI + base.pitch - constraint.flexion.max);
     }
     const refined: IAutoMovieMotionHumanPosture | undefined = refineHumanLegBase(
-      changed, placed, mark, support, foot, plantedFoot, excess,
+      changed,
+      placed,
+      mark,
+      support,
+      foot,
+      plantedFoot,
+      excess,
     );
     if (!refined) return undefined;
     changed = refined;

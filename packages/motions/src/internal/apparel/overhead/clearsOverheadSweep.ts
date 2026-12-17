@@ -28,7 +28,13 @@ export function clearsOverheadSweep(
     const movement: number = (travel * (end - start)) / 2;
     if (margin >= movement) return true;
     // Subdivision can only certify a smaller bound at a distinct midpoint.
-    if (!(margin >= 0 && movement > SWEEP_RESOLUTION && movement < travel && start < mid && mid < end))
+    if (
+      !(margin >= 0 &&
+      movement > SWEEP_RESOLUTION &&
+      movement < travel &&
+      start < mid &&
+      mid < end)
+    )
       return refuse(mid, measured);
     return check(start, mid) && check(mid, end);
   }

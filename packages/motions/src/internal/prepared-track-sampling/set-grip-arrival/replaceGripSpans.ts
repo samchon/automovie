@@ -9,8 +9,17 @@ export function replaceGripSpans(
   const degree: IAutoMovieMotionHumanPreparedCurve["degree"] =
     curve.degree >= spans.degree ? curve.degree : spans.degree;
   const coefficients: number[] = [];
-  function append(source: IAutoMovieMotionHumanPreparedCurve, from: number, to: number): void {
-    for (let lane: number = from * source.width; lane < to * source.width; ++lane)
+  function append(
+    source: IAutoMovieMotionHumanPreparedCurve,
+    from: number,
+    to: number,
+  ): void {
+    for (
+      let lane: number = from *
+      source.width;
+      lane < to * source.width;
+      ++lane
+    )
       for (let power: number = 0; power <= degree; ++power)
         coefficients.push(
           power <= source.degree ? source.coefficients[lane * (source.degree + 1) + power]! : 0,

@@ -90,7 +90,10 @@ export function prepareStepUp(
   const climb: IAutoMovieMotionHumanLieDown.IPose = climbing(side ?? "right");
   const moves: Omit<IAutoMovieMotionHumanSupport.IStance, "duration">[] = Array.from(
     { length: count },
-    (_, i: number): Omit<IAutoMovieMotionHumanSupport.IStance, "duration">[] => {
+    (
+      _,
+      i: number,
+    ): Omit<IAutoMovieMotionHumanSupport.IStance, "duration">[] => {
       const n: number = i + 1;
       return [
         { contacts: [onto(lead), bear(trail)], prefer: climb, event: `stepOn${n}` },
@@ -116,7 +119,10 @@ export function prepareStepUp(
   if (!timing.success) return timing;
   const clock: IAutoMovieMotionHumanPhases<string> = timing.value;
   const stances: IAutoMovieMotionHumanSupport.IStance[] = moves.map(
-    (move: Omit<IAutoMovieMotionHumanSupport.IStance, "duration">, i: number): IAutoMovieMotionHumanSupport.IStance => ({
+    (
+      move: Omit<IAutoMovieMotionHumanSupport.IStance, "duration">,
+      i: number,
+    ): IAutoMovieMotionHumanSupport.IStance => ({
       ...move,
       duration: AutoMovieMotionHumanPhases.span(
         clock,
@@ -146,7 +152,10 @@ type Part = IAutoMovieMotionHumanSupport.Part;
 const INSET: number = 0.5;
 
 /** A foot bearing where it bore, or set down anew on the floor. */
-function bear(part: Part, step?: boolean): IAutoMovieMotionHumanSupport.IContact {
+function bear(
+  part: Part,
+  step?: boolean,
+): IAutoMovieMotionHumanSupport.IContact {
   return step === true
     ? { part, kind: "bear", step: true }
     : { part, kind: "bear" };
@@ -165,7 +174,9 @@ function onto(part: Part): IAutoMovieMotionHumanSupport.IContact {
  * @param side The lead side.
  * @returns The preferred posture.
  */
-function climbing(side: AutoMovieHumanSide): IAutoMovieMotionHumanLieDown.IPose {
+function climbing(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanLieDown.IPose {
   return {
     pitch: 10,
     roll: 0,

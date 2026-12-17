@@ -31,10 +31,15 @@ export function ordered(
   ]);
   const seen: Set<string> = new Set();
   const ids: readonly string[] = entities.map(
-    ({ id }: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">): string => id,
+    (
+      { id }: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">,
+    ): string => id,
   );
   entities.forEach(
-    (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
+    (
+      entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">,
+      i: number,
+    ): void => {
       if (seen.has(entity.id) || taken.has(entity.id))
         throw createHumanMotionAbort({
           structural: true,
@@ -48,7 +53,10 @@ export function ordered(
     },
   );
   entities.forEach(
-    (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
+    (
+      entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">,
+      i: number,
+    ): void => {
       for (const read of entity.reads ?? []) {
         if (placed.has(read)) continue;
         if (!seen.has(read))
@@ -69,7 +77,9 @@ export function ordered(
   );
   // Kahn's order, ties broken by input order, so it is deterministic.
   const left: number[] = entities.map(
-    (e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">): number =>
+    (
+      e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">,
+    ): number =>
       (e.reads ?? []).filter((r: string): boolean => !placed.has(r))
         .length,
   );
@@ -94,7 +104,10 @@ export function ordered(
     result.push(next);
     done[next] = true;
     entities.forEach(
-      (e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
+      (
+        e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">,
+        i: number,
+      ): void => {
         if ((e.reads ?? []).includes(ids[next]!)) --left[i]!;
       },
     );

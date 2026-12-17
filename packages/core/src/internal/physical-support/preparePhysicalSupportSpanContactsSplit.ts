@@ -42,7 +42,9 @@ export function preparePhysicalSupportSpanContactsSplit(
   const tolerance: number = 1e-9 * Math.sqrt(trace);
 
   // The points at a place, sharing evenly.
-  function at(place: IPhysicalSupportSpanContactsSplitAtPlace): number[] | undefined {
+  function at(
+    place: IPhysicalSupportSpanContactsSplitAtPlace,
+  ): number[] | undefined {
     const near: boolean[] = points.map(
       (p) => Math.hypot(p.x - place.x, p.z - place.z) <= tolerance,
     );
@@ -67,7 +69,10 @@ export function preparePhysicalSupportSpanContactsSplit(
     }));
   function prepareSolve(
     axes: readonly number[][],
-  ): (values: readonly number[], pivot: IPhysicalSupportSpanContactsSplitPivot) => number[] {
+  ): (
+    values: readonly number[],
+    pivot: IPhysicalSupportSpanContactsSplitPivot,
+  ) => number[] {
     const opposite: number[][] = axes.map((weights) => weights.map((v) => -v));
     return (values, pivot) => {
       const solved = solveXpbdDualActiveSet({
@@ -76,7 +81,10 @@ export function preparePhysicalSupportSpanContactsSplit(
         equalities: [],
         inequalities: [
           ...unit,
-          ...values.flatMap((value, i): AutoMovieCorePhysics.ISolveXpbdDualActiveSetRow[] => [
+          ...values.flatMap((
+            value,
+            i,
+          ): AutoMovieCorePhysics.ISolveXpbdDualActiveSetRow[] => [
             { indices, weights: opposite[i]!, value: -value },
             { indices, weights: axes[i]!, value },
           ]),
@@ -111,7 +119,10 @@ export function preparePhysicalSupportSpanContactsSplit(
       preparePlanarPolygonProject(polygon, within);
     const signed: (p: AutoMovieCorePhysicalPlanarPolygon.IPoint) => number =
       preparePlanarPolygonSignedDistance(polygon);
-    const edges: IPhysicalSupportSpanContactsSplitEdge[] = polygon.map((a, i): IPhysicalSupportSpanContactsSplitEdge => {
+    const edges: IPhysicalSupportSpanContactsSplitEdge[] = polygon.map((
+      a,
+      i,
+    ): IPhysicalSupportSpanContactsSplitEdge => {
       const b: AutoMovieCorePhysicalPlanarPolygon.IPoint =
         polygon[(i + 1) % polygon.length]!;
       const length: number = Math.hypot(b.x - a.x, b.y - a.y);

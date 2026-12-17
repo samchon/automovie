@@ -1,3 +1,8 @@
+import type {
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IRaise as IPickUpLiftRaise } from "../pick-up-lift/IRaise";
 import type { IStance as IPickUpPostureStance } from "../pick-up-posture/IStance";
 import type { ISearched as IPickUpSearchSearched } from "../pick-up-search/ISearched";
@@ -23,4 +28,11 @@ export interface IChosen {
    * judgement.
    */
   raise: IPickUpLiftRaise;
+
+  /**
+   * The body the pick up acts from next, read once on demand, for a plan
+   * this one's later stages refuse; only for a pick up that clears its own
+   * body (`pickUpStance`'s `clear`).
+   */
+  next?: () => IAutoMovieResult<IChosen, IAutoMovieMotionError, null>;
 }

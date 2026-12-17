@@ -18,9 +18,16 @@ import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTraj
 export function prepareHumanArmTrajectorySolved(
   c: IHumanArmTrajectoryModelContext,
   bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates>,
-): (x: number[][][], rates?: IHumanArmTrajectoryKnotRates) => IHumanArmTrajectorySolved {
-  return (x: number[][][], rates: IHumanArmTrajectoryKnotRates = bounded(x)): IHumanArmTrajectorySolved => {
+): (
+  x: number[][][],
+  rates?: IHumanArmTrajectoryKnotRates,
+) => IHumanArmTrajectorySolved {
+  return (
+    x: number[][][],
+    rates: IHumanArmTrajectoryKnotRates = bounded(x),
+  ): IHumanArmTrajectorySolved => {
     return {
+      nativeRates: rates,
       trajectories: x.map(
         (
           _: number[][],

@@ -6,7 +6,9 @@ import { AutoMovieCorePhysics } from "../../physics/dynamics/AutoMovieCorePhysic
  * Sum solid collider volumes in cubic metres. Overlaps contribute once per
  * collider.
  */
-export function hydrodynamicsVolume(segment: IAutoMoviePhysicalSegment): number {
+export function hydrodynamicsVolume(
+  segment: IAutoMoviePhysicalSegment,
+): number {
   let sum: number = 0;
   for (const shape of segment.shapes) {
     if (shape.kind === "sphere")

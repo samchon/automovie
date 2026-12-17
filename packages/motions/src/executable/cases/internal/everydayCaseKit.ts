@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBody } from "../../../primitives/human/body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
-import { preparePoseBones } from "../../../internal/body-kinematics/preparePoseBones";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
 import { requireCapturePerformance } from "./requireCapturePerformance";

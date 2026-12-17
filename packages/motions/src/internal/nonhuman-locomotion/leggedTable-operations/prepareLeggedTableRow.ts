@@ -29,7 +29,8 @@ export function prepareLeggedTableRow<Gait extends string, Effector extends stri
     reading,
     name,
   ).phases;
-  const mirrored: boolean = lead === "right" && readLeggedTableLead(reading, name);
+  const mirrored: boolean = lead === "right" &&
+    readLeggedTableLead(reading, name);
   // Each foot's touchdown and the pair whose duty it takes, in the table's
   // limb order.
   const feet: { touchdown: number; pair: number }[] =

@@ -22,7 +22,9 @@ export function prepareAuthoredHumanBalanceMeasure(
 ): (
   props: IAutoMovieMotionHumanBalance.IMeasure,
 ) => IAutoMovieMotionHumanBalance.IMeasured {
-  const read: (posture: IAutoMovieMotionHumanPosture) => IAuthoredHumanBalanceRead =
+  const read: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAuthoredHumanBalanceRead =
     prepareAuthoredHumanBalanceRead(context);
   const heading = prepareHumanBalanceReadingHeading();
   return (

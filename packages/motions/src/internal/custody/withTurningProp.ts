@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
@@ -56,7 +57,9 @@ export function withTurningProp(
       }),
     }),
     ...(before.prepareSite === undefined ? {} : {
-      prepareSite(site: string): ReturnType<NonNullable<typeof before.prepareSite>> {
+      prepareSite(
+        site: string,
+      ): ReturnType<NonNullable<typeof before.prepareSite>> {
         const read: ReturnType<NonNullable<typeof before.prepareSite>> = before.prepareSite!(site);
         return (t: number): ReturnType<typeof read> => {
           const result: ReturnType<typeof read> = read(t);
@@ -93,9 +96,9 @@ export function withTurningProp(
       },
     }),
   };
-  return {
+  return preserveHumanSettlement(under, {
     ...under,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
       subject === prop ? reader : context.prop(subject),
-  };
+  });
 }

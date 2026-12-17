@@ -28,7 +28,8 @@ export function prepareHumanSkinSlotTables(
     AutoMovieCoreText.compareCodeUnits(palette[a]!, palette[b]!),
   );
   const nameRank: Int32Array = new Int32Array(count);
-  for (let rank: number = 0; rank < count; ++rank) nameRank[order[rank]!] = rank;
+  for (let rank: number = 0; rank < count; ++rank)
+    nameRank[order[rank]!] = rank;
   const fallbackSlot: number = paletteIndex.get(fallback) ?? 0;
   return { mirrorSlot, nameRank, fallbackSlot };
 }

@@ -7,8 +7,10 @@ import type {
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanSkinWeightKernel } from "./IHumanSkinWeightKernel";
-import { prepareHumanMouthLiningBinding } from "./prepareHumanMouthLiningBinding";
+import { prepareHumanOcclusalHeight } from "./prepareHumanOcclusalHeight";
+import { prepareHumanSkinProjection } from "./prepareHumanSkinProjection";
 import { smoothstep5 } from "./smoothstep5";
+import { swapSkinJointSide } from "./swapSkinJointSide";
 
 const J_HIPS: number = 0;
 const J_SPINE: number = 1;
@@ -122,8 +124,113 @@ export function prepareHumanSkinWeightKernel(
   rig: IHumanDerivedSkinRig,
   mouth: IAutoMovieHumanOralAnatomy,
 ): IHumanSkinWeightKernel {
-  const pos = (j: AutoMovieSkinJoint): AutoMovieVector3Tuple =>
-    rig.jointPositions.get(j)!;
+  // The analytic weights only use the side of the occlusal plane.
+  // The harmonic lining pass owns tooth attachment and gum clearance.
+  const height: ReturnType<typeof prepareHumanOcclusalHeight> =
+    prepareHumanOcclusalHeight(mouth);
+  const right = prepareCanonicalSide(
+    (joint: AutoMovieSkinJoint): AutoMovieVector3Tuple => rig.jointPositions.get(joint)!,
+    height,
+  );
+  const left = rig.bilateral
+    ? prepareCanonicalSide((
+      joint: AutoMovieSkinJoint,
+    ): AutoMovieVector3Tuple => {
+        const point: AutoMovieVector3Tuple = rig.jointPositions.get(swapSkinJointSide(joint))!;
+        return [point[0], point[1], -point[2]];
+      }, height)
+    : right;
+
+  return {
+    canonicalJoints: CANONICAL_JOINTS,
+    classifyOwner: (owner: string): number => classifyOwner(owner, rig.bilateral === true),
+    evaluateIntoSlots(
+      ownerCode: number,
+      px: number,
+      py: number,
+      pz: number,
+      directSlot: Int32Array,
+      reflectedSlot: Int32Array,
+      outAccum: Float64Array,
+      outUsed: Int32Array,
+    ): number {
+      const declared: number = ownerCode & 3;
+      const kind: number = ownerCode >>> 2;
+      const midline: boolean = declared === 0 && Math.abs(pz) <= 1e-6;
+      const isLeft: boolean = declared === 1 || (declared === 0 && !midline && pz < 0);
+      const side = isLeft ? left : right;
+      const { rightAccum, rightUsed } = side;
+      const rightCount: number = side.evaluate(kind, px, py, isLeft ? -pz : pz);
+
+      let outCount: number = 0;
+      if (midline && right !== left) {
+        // Each projection contributes half. Axial joints share their output
+        // slots, even when the two limb ramps reach them at different rates.
+        const leftCount: number = left.evaluate(kind, px, py, -pz);
+        for (let pass: number = 0; pass < 2; ++pass) {
+          const source = pass === 0 ? right : left;
+          const table: Int32Array = pass === 0 ? directSlot : reflectedSlot;
+          const count: number = pass === 0 ? rightCount : leftCount;
+          for (let i: number = 0; i < count; ++i) {
+            const s: number = source.rightUsed[i]!;
+            const weight: number = 0.5 * source.rightAccum[s]!;
+            source.rightAccum[s] = 0;
+            if (weight > 1e-9) {
+              const dst: number = table[s]!;
+              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+              outAccum[dst] = outAccum[dst]! + weight;
+            }
+          }
+        }
+        return outCount;
+      }
+      if (midline) {
+        for (let i: number = 0; i < rightCount; ++i) {
+          const s: number = rightUsed[i]!;
+          const w: number = rightAccum[s]!;
+          rightAccum[s] = 0;
+          if (s < J_FIRST_SIDED) {
+            if (w > 1e-9) {
+              const dst: number = directSlot[s]!;
+              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+              outAccum[dst] = outAccum[dst]! + w;
+            }
+          } else {
+            const half: number = 0.5 * w;
+            if (half > 1e-9) {
+              const dSlot: number = directSlot[s]!;
+              if (outAccum[dSlot] === 0) outUsed[outCount++] = dSlot;
+              outAccum[dSlot] = outAccum[dSlot]! + half;
+              const rSlot: number = reflectedSlot[s]!;
+              if (outAccum[rSlot] === 0) outUsed[outCount++] = rSlot;
+              outAccum[rSlot] = outAccum[rSlot]! + half;
+            }
+          }
+        }
+        return outCount;
+      }
+
+      const table: Int32Array = isLeft ? reflectedSlot : directSlot;
+      for (let i: number = 0; i < rightCount; ++i) {
+        const s: number = rightUsed[i]!;
+        const w: number = rightAccum[s]!;
+        rightAccum[s] = 0;
+        if (w > 1e-9) {
+          const dst: number = table[s]!;
+          if (outAccum[dst] === 0) outUsed[outCount++] = dst;
+          outAccum[dst] = outAccum[dst]! + w;
+        }
+      }
+      return outCount;
+    },
+  };
+}
+
+/** Project one anatomical side into +Z once for all of its skin samples. */
+function prepareCanonicalSide(
+  pos: (joint: AutoMovieSkinJoint) => AutoMovieVector3Tuple,
+  height: ReturnType<typeof prepareHumanOcclusalHeight>,
+) {
   const pelvis: AutoMovieVector3Tuple = pos("hips");
   const chest: AutoMovieVector3Tuple = pos("chest");
   const neck: AutoMovieVector3Tuple = pos("neck");
@@ -172,33 +279,41 @@ export function prepareHumanSkinWeightKernel(
   );
   const chestRadius: number = Math.max(0.08, 0.92 * Math.abs(upperArm[2]));
   const armRadius: number = Math.max(0.032, 0.19 * humerusLen);
+  const armScale: number = humerusLen / 0.27;
   const trunkBot: AutoMovieVector3Tuple = [
     chest[0],
     chest[1] - 0.18 * trunkSpan,
     0,
   ];
-  const liningBinding: ReturnType<typeof prepareHumanMouthLiningBinding> =
-    prepareHumanMouthLiningBinding(mouth);
-  const digitJoints: readonly (AutoMovieVector3Tuple | undefined)[] =
-    DIGIT_SLOTS.flatMap(
-      ([s0, s1, s2]: readonly [number, number, number]): (
-        | AutoMovieVector3Tuple
-        | undefined
-      )[] => [
-        rig.jointPositions.get(CANONICAL_JOINTS[s0]!),
-        rig.jointPositions.get(CANONICAL_JOINTS[s1]!),
-        rig.jointPositions.get(CANONICAL_JOINTS[s2]!),
-      ],
+  const projectArm: ReturnType<typeof prepareHumanSkinProjection> =
+    prepareHumanSkinProjection(upperArm, lowerArm);
+  const projectForearm: ReturnType<typeof prepareHumanSkinProjection> =
+    prepareHumanSkinProjection(lowerArm, hand);
+  const projectTrunk: ReturnType<typeof prepareHumanSkinProjection> =
+    prepareHumanSkinProjection(trunkBot, neck);
+  const projectThigh: ReturnType<typeof prepareHumanSkinProjection> =
+    prepareHumanSkinProjection(upperLeg, lowerLeg);
+  const projectShin: ReturnType<typeof prepareHumanSkinProjection> =
+    prepareHumanSkinProjection(lowerLeg, foot);
+  const proximal: ReturnType<typeof prepareHumanSkinProjection>[] = [];
+  const distal: ReturnType<typeof prepareHumanSkinProjection>[] = [];
+  for (const [s0, s1, s2] of DIGIT_SLOTS) {
+    const middle: AutoMovieVector3Tuple = pos(CANONICAL_JOINTS[s1]!);
+    proximal.push(
+      prepareHumanSkinProjection(pos(CANONICAL_JOINTS[s0]!), middle),
     );
+    distal.push(prepareHumanSkinProjection(middle, pos(CANONICAL_JOINTS[s2]!)));
+  }
 
   // Reusable per-call scratch buffers (safe for synchronous single-thread evaluation).
   const rightAccum: Float64Array = new Float64Array(CANONICAL_JOINTS.length);
   const rightUsed: Int32Array = new Int32Array(CANONICAL_JOINTS.length);
   let rightCount: number = 0;
-  const segA: Float64Array = new Float64Array(2);
-  const segB: Float64Array = new Float64Array(2);
-  const segC: Float64Array = new Float64Array(2);
-  const liningPoint: [number, number, number] = [0, 0, 0];
+  const distance: Float64Array = new Float64Array(1);
+  // A positive shoulder pull always computes both axial fractions before
+  // the arm distribution. No other branch writes those fractions.
+  let armFraction: number = 0;
+  let forearmFraction: number = 0;
   const digitPullSlots: Int32Array = new Int32Array(5);
   const digitPullVals: Float64Array = new Float64Array(5);
 
@@ -241,10 +356,8 @@ export function prepareHumanSkinWeightKernel(
     if (wHeadTotal <= 1e-9) return;
     let share: number = 0;
     if (isLining) {
-      liningPoint[0] = px * 1000;
-      liningPoint[1] = py * 1000;
-      liningPoint[2] = pz * 1000;
-      share = liningBinding(liningPoint).share;
+      const rise: number = py * 1000 - height(px * 1000, Math.abs(pz * 1000));
+      share = rise >= 0 ? 0 : 1;
     }
     addRight(J_HEAD, scale * wHeadTotal * (1 - share));
     addRight(J_JAW, scale * wHeadTotal * share);
@@ -262,16 +375,16 @@ export function prepareHumanSkinWeightKernel(
   }
 
   function shoulderArmShare(px: number, py: number, pz: number): number {
-    projectSegmentInto(px, py, pz, upperArm, lowerArm, segA);
-    projectSegmentInto(px, py, pz, lowerArm, hand, segB);
-    const dArm: number = Math.min(segA[1]!, segB[1]!);
-    projectSegmentInto(px, py, pz, trunkBot, neck, segC);
-    const dTrunk: number = segC[1]!;
+    armFraction = projectArm(px, py, pz, distance);
+    const upperDistance: number = distance[0]!;
+    forearmFraction = projectForearm(px, py, pz, distance);
+    const dArm: number = Math.min(upperDistance, distance[0]!);
+    projectTrunk(px, py, pz, distance);
+    const dTrunk: number = distance[0]!;
 
     const dy: number = py - upperArm[1];
     const dz: number = pz - upperArm[2];
 
-    const armScale: number = humerusLen / 0.27;
     const topFrac: number = ramp(dy, 0.0, 0.045);
     const dz50: number = -0.015 * armScale + 1.05 * Math.max(0, -dy);
     const dzHalf: number = (0.028 + 0.028 * topFrac) * armScale;
@@ -292,16 +405,13 @@ export function prepareHumanSkinWeightKernel(
   }
 
   function addArmWeights(
-    px: number,
     py: number,
     pz: number,
     armShare: number,
   ): void {
     if (armShare <= 1e-9) return;
-    projectSegmentInto(px, py, pz, upperArm, lowerArm, segA);
-    projectSegmentInto(px, py, pz, lowerArm, hand, segB);
-    const uaT: number = segA[0]!;
-    const laT: number = segB[0]!;
+    const uaT: number = armFraction;
+    const laT: number = forearmFraction;
 
     const dz: number = pz - upperArm[2];
     const pastDeltoid: number = ramp(dz, 0.005, 0.048);
@@ -315,9 +425,6 @@ export function prepareHumanSkinWeightKernel(
     const elbowSigned: number = (uaT - 1) * humerusLen;
     const pastElbow: number = ramp(elbowSigned, 0, 0.15 * humerusLen);
 
-    const wristSigned: number = (laT - 1) * forearmLen;
-    const pastWrist: number = ramp(wristSigned, 0, 0.12 * forearmLen);
-
     const uaTwistDistal: number = ramp(uaT, 0.22, 0.3);
     const wUaTotal: number = distalArmShare * (1 - pastElbow);
     addRight(
@@ -325,7 +432,10 @@ export function prepareHumanSkinWeightKernel(
       armShare * wUaTotal * (1 - uaTwistDistal),
     );
     addRight(J_RIGHT_UPPER_ARM, armShare * wUaTotal * uaTwistDistal);
+    if (pastElbow === 0) return;
 
+    const wristSigned: number = (laT - 1) * forearmLen;
+    const pastWrist: number = ramp(wristSigned, 0, 0.12 * forearmLen);
     const laTwistDistal: number = ramp(laT, 0.5, 0.45);
     const wLaTotal: number = distalArmShare * pastElbow * (1 - pastWrist);
     addRight(
@@ -334,10 +444,7 @@ export function prepareHumanSkinWeightKernel(
     );
     addRight(J_RIGHT_LOWER_ARM, armShare * wLaTotal * laTwistDistal);
 
-    addRight(
-      J_RIGHT_HAND,
-      armShare * distalArmShare * pastElbow * pastWrist,
-    );
+    addRight(J_RIGHT_HAND, armShare * distalArmShare * pastElbow * pastWrist);
   }
 
   function hipLegShare(px: number, py: number, pz: number): number {
@@ -361,23 +468,14 @@ export function prepareHumanSkinWeightKernel(
     py: number,
     pz: number,
     legShare: number,
+    ulT: number,
   ): void {
     if (legShare <= 1e-9) return;
-    projectSegmentInto(px, py, pz, upperLeg, lowerLeg, segA);
-    projectSegmentInto(px, py, pz, lowerLeg, foot, segB);
-    const ulT: number = segA[0]!;
-    const llT: number = segB[0]!;
-
     const apKnee: number = ramp(px - lowerLeg[0], 0, 0.035);
     const kneeCenter: number = (0.045 + 0.03 * apKnee) * femurLen;
     const kneeHalf: number = (0.135 + 0.015 * apKnee) * femurLen;
     const kneeSigned: number = (ulT - 1) * femurLen;
     const pastKnee: number = ramp(kneeSigned, kneeCenter, kneeHalf);
-
-    const ankleSigned: number = (llT - 1) * tibiaLen;
-    const pastAnkle: number = ramp(ankleSigned, 0, 0.1 * tibiaLen);
-
-    const pastBall: number = ramp(px - toes[0], 0, 0.018);
 
     const ulTwistDistal: number = ramp(ulT, 0.3, 0.35);
     const wUlTotal: number = 1 - pastKnee;
@@ -386,10 +484,16 @@ export function prepareHumanSkinWeightKernel(
       legShare * wUlTotal * (1 - ulTwistDistal),
     );
     addRight(J_RIGHT_UPPER_LEG, legShare * wUlTotal * ulTwistDistal);
+    if (pastKnee === 0) return;
 
+    const llT: number = projectShin(px, py, pz);
+    const ankleSigned: number = (llT - 1) * tibiaLen;
+    const pastAnkle: number = ramp(ankleSigned, 0, 0.1 * tibiaLen);
     const wLl: number = pastKnee * (1 - pastAnkle);
     addRight(J_RIGHT_LOWER_LEG, legShare * wLl);
+    if (pastAnkle === 0) return;
 
+    const pastBall: number = ramp(px - toes[0], 0, 0.018);
     const wFootTotal: number = pastKnee * pastAnkle;
     addRight(J_RIGHT_FOOT, legShare * wFootTotal * (1 - pastBall));
     addRight(J_RIGHT_TOES, legShare * wFootTotal * pastBall);
@@ -402,18 +506,13 @@ export function prepareHumanSkinWeightKernel(
     digitIndex: number,
   ): void {
     const slots: readonly [number, number, number] = DIGIT_SLOTS[digitIndex]!;
-    const p0: AutoMovieVector3Tuple = digitJoints[3 * digitIndex]!;
-    const p1: AutoMovieVector3Tuple = digitJoints[3 * digitIndex + 1]!;
-    const p2: AutoMovieVector3Tuple = digitJoints[3 * digitIndex + 2]!;
-    projectSegmentInto(px, py, pz, p0, p1, segA);
-    projectSegmentInto(px, py, pz, p1, p2, segB);
-
-    const pastMcp: number = ramp(segA[0]!, 0.0, 0.24);
-    const pastPip: number = ramp(segA[0]!, 1.0, 0.22);
-    const pastDip: number = ramp(segB[0]!, 1.0, 0.22);
-
+    const base: number = proximal[digitIndex]!(px, py, pz);
+    const pastMcp: number = ramp(base, 0.0, 0.24);
+    const pastPip: number = ramp(base, 1.0, 0.22);
     addRight(J_RIGHT_HAND, 1 - pastMcp);
     addRight(slots[0], pastMcp * (1 - pastPip));
+    if (pastPip === 0) return;
+    const pastDip: number = ramp(distal[digitIndex]!(px, py, pz), 1.0, 0.22);
     addRight(slots[1], pastMcp * pastPip * (1 - pastDip));
     addRight(slots[2], pastMcp * pastPip * pastDip);
   }
@@ -438,18 +537,16 @@ export function prepareHumanSkinWeightKernel(
       return;
     }
     if (kind === KIND_HAND) {
-      projectSegmentInto(px, py, pz, lowerArm, hand, segA);
-      const wristSigned: number = (segA[0]! - 1) * forearmLen;
+      const wristSigned: number = (projectForearm(px, py, pz) - 1) * forearmLen;
       const handShare: number = ramp(wristSigned, 0, 0.12 * forearmLen);
       if (handShare < 1) addRight(J_RIGHT_LOWER_ARM, 1 - handShare);
+      if (handShare === 0) return;
       let digitTotal: number = 0;
       let digitCount: number = 0;
       for (let d: number = 0; d < 5; ++d) {
-        const p0: AutoMovieVector3Tuple = digitJoints[3 * d]!;
-        const p1: AutoMovieVector3Tuple = digitJoints[3 * d + 1]!;
-        projectSegmentInto(px, py, pz, p0, p1, segB);
+        const fraction: number = proximal[d]!(px, py, pz, distance);
         const pull: number =
-          ramp(segB[0]!, 0.0, 0.25) * (1 - ramp(segB[1]!, 0.015, 0.012));
+          ramp(fraction, 0.0, 0.25) * (1 - ramp(distance[0]!, 0.015, 0.012));
         if (pull > 1e-6) {
           digitPullSlots[digitCount] = DIGIT_SLOTS[d]![0];
           digitPullVals[digitCount] = pull;
@@ -471,7 +568,7 @@ export function prepareHumanSkinWeightKernel(
       return;
     }
     if (kind === KIND_FOOT) {
-      addLegWeights(px, py, pz, 1);
+      addLegWeights(px, py, pz, 1, projectThigh(px, py, pz));
       return;
     }
     if (kind === KIND_BREAST) {
@@ -480,27 +577,26 @@ export function prepareHumanSkinWeightKernel(
     }
     if (kind === KIND_ARM_COLLAR || kind === KIND_ARM) {
       const share: number = shoulderArmShare(px, py, pz);
-      projectSegmentInto(px, py, pz, upperArm, lowerArm, segA);
       const alongArm: number =
-        kind === KIND_ARM_COLLAR ? 0 : ramp(segA[0]!, 0.06, 0.14);
+        kind === KIND_ARM_COLLAR ? 0 : ramp(armFraction, 0.06, 0.14);
       const effectiveArm: number = Math.max(share, alongArm);
       const trunkRem: number = 1 - effectiveArm;
       const girdle: number = trunkRem * shoulderGirdleShare(py, pz);
       addAxialWeights(px, py, pz, trunkRem - girdle, false);
       addRight(J_RIGHT_SHOULDER, girdle);
-      addArmWeights(px, py, pz, effectiveArm);
+      addArmWeights(py, pz, effectiveArm);
       return;
     }
     if (kind === KIND_LEG_COLLAR || kind === KIND_LEG) {
       const share: number = hipLegShare(px, py, pz);
-      projectSegmentInto(px, py, pz, upperLeg, lowerLeg, segA);
+      const fraction: number = projectThigh(px, py, pz);
       const alongLeg: number =
         kind === KIND_LEG_COLLAR
-          ? ramp(segA[0]!, 0.42, 0.16)
-          : ramp(segA[0]!, 0.25, 0.11);
+          ? ramp(fraction, 0.42, 0.16)
+          : ramp(fraction, 0.25, 0.11);
       const effectiveLeg: number = Math.max(share, alongLeg);
       addAxialWeights(px, py, pz, 1 - effectiveLeg, false);
-      addLegWeights(px, py, pz, effectiveLeg);
+      addLegWeights(px, py, pz, effectiveLeg, fraction);
       return;
     }
     const armPull: number =
@@ -509,92 +605,35 @@ export function prepareHumanSkinWeightKernel(
         : 0;
     const legPull: number =
       py < upperLeg[1] + 0.32 * femurLen ? hipLegShare(px, py, pz) : 0;
-    const limbSum: number = Math.min(1, armPull + legPull);
+    const totalPull: number = armPull + legPull;
+    const limbSum: number = Math.min(1, totalPull);
     const armW: number =
-      armPull + legPull > 1e-9 ? (limbSum * armPull) / (armPull + legPull) : 0;
+      totalPull > 1e-9 ? (limbSum * armPull) / totalPull : 0;
     const legW: number =
-      armPull + legPull > 1e-9 ? (limbSum * legPull) / (armPull + legPull) : 0;
+      totalPull > 1e-9 ? (limbSum * legPull) / totalPull : 0;
     const trunkRem: number = 1 - limbSum;
     const girdle: number =
       py > upperArm[1] - 0.3 * humerusLen && py < neck[1] + 0.08
         ? trunkRem * shoulderGirdleShare(py, pz)
         : 0;
-    addAxialWeights(
-      px,
-      py,
-      pz,
-      trunkRem - girdle,
-      kind === KIND_TRUNK_LINING,
-    );
+    addAxialWeights(px, py, pz, trunkRem - girdle, kind === KIND_TRUNK_LINING);
     addRight(J_RIGHT_SHOULDER, girdle);
-    addArmWeights(px, py, pz, armW);
-    addLegWeights(px, py, pz, legW);
+    addArmWeights(py, pz, armW);
+    if (legW > 1e-9) addLegWeights(px, py, pz, legW, projectThigh(px, py, pz));
   }
 
   return {
-    canonicalJoints: CANONICAL_JOINTS,
-    classifyOwner,
-    evaluateIntoSlots(
-      ownerCode: number,
-      px: number,
-      py: number,
-      pz: number,
-      directSlot: Int32Array,
-      reflectedSlot: Int32Array,
-      outAccum: Float64Array,
-      outUsed: Int32Array,
-    ): number {
-      const isMirrorOwner: boolean = (ownerCode & 1) !== 0;
-      const kind: number = ownerCode >>> 1;
-      const midline: boolean = !isMirrorOwner && Math.abs(pz) <= 1e-6;
-      const isLeft: boolean = isMirrorOwner || (!midline && pz < 0);
-      evaluateCanonicalRight(kind, px, py, isLeft ? -pz : pz);
-
-      let outCount: number = 0;
-      if (midline) {
-        for (let i: number = 0; i < rightCount; ++i) {
-          const s: number = rightUsed[i]!;
-          const w: number = rightAccum[s]!;
-          rightAccum[s] = 0;
-          if (s < J_FIRST_SIDED) {
-            if (w > 1e-9) {
-              const dst: number = directSlot[s]!;
-              if (outAccum[dst] === 0) outUsed[outCount++] = dst;
-              outAccum[dst] = outAccum[dst]! + w;
-            }
-          } else {
-            const half: number = 0.5 * w;
-            if (half > 1e-9) {
-              const dSlot: number = directSlot[s]!;
-              if (outAccum[dSlot] === 0) outUsed[outCount++] = dSlot;
-              outAccum[dSlot] = outAccum[dSlot]! + half;
-              const rSlot: number = reflectedSlot[s]!;
-              if (outAccum[rSlot] === 0) outUsed[outCount++] = rSlot;
-              outAccum[rSlot] = outAccum[rSlot]! + half;
-            }
-          }
-        }
-        return outCount;
-      }
-
-      const table: Int32Array = isLeft ? reflectedSlot : directSlot;
-      for (let i: number = 0; i < rightCount; ++i) {
-        const s: number = rightUsed[i]!;
-        const w: number = rightAccum[s]!;
-        rightAccum[s] = 0;
-        if (w > 1e-9) {
-          const dst: number = table[s]!;
-          if (outAccum[dst] === 0) outUsed[outCount++] = dst;
-          outAccum[dst] = outAccum[dst]! + w;
-        }
-      }
-      return outCount;
+    rightAccum,
+    rightUsed,
+    evaluate(kind: number, px: number, py: number, pz: number): number {
+      evaluateCanonicalRight(kind, px, py, pz);
+      return rightCount;
     },
   };
 }
 
-/** Pre-classify one surface owner name into `(kind << 1) | mirrorBit`. */
-function classifyOwner(owner: string): number {
+/** Two low bits carry side provenance. Unlabelled charts use world Z. */
+function classifyOwner(owner: string, bilateral: boolean): number {
   const isMirror: boolean = owner.endsWith(".mirror");
   const baseOwner: string = isMirror ? owner.slice(0, -7) : owner;
   const low: string = baseOwner.toLowerCase();
@@ -613,8 +652,7 @@ function classifyOwner(owner: string): number {
     kind = KIND_DIGIT_INDEX;
   else if (low.includes("middle") && !low.includes("toe"))
     kind = KIND_DIGIT_MIDDLE;
-  else if (low.includes("ring") && !low.includes("toe"))
-    kind = KIND_DIGIT_RING;
+  else if (low.includes("ring") && !low.includes("toe")) kind = KIND_DIGIT_RING;
   else if (
     (low.includes("pinky") || low.includes("little")) &&
     !low.includes("toe")
@@ -646,7 +684,14 @@ function classifyOwner(owner: string): number {
         : KIND_LEG;
   else if (HUMAN_MOUTH_LINING_OWNERS.has(baseOwner)) kind = KIND_TRUNK_LINING;
   else kind = KIND_TRUNK;
-  return (kind << 1) | (isMirror ? 1 : 0);
+  // A labelled limb can cross the midsagittal plane. Keep its material
+  // attached to the same skeleton branch on either side of that plane.
+  const side: number = isMirror || (bilateral && /(?:^|\.)left(?:\.|$)/u.test(low))
+    ? 1
+    : bilateral && /(?:^|\.)right(?:\.|$)/u.test(low)
+      ? 2
+      : 0;
+  return (kind << 2) | side;
 }
 
 /** Quintic step centered at `at` with half-width `half`. */
@@ -656,32 +701,4 @@ function ramp(x: number, at: number, half: number): number {
 
 function clamp(x: number, lo: number, hi: number): number {
   return x < lo ? lo : x > hi ? hi : x;
-}
-
-/** Projection fraction `out[0]` and perpendicular distance `out[1]` to segment AB. */
-function projectSegmentInto(
-  px: number,
-  py: number,
-  pz: number,
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-  out: Float64Array,
-): void {
-  const abx: number = b[0] - a[0];
-  const aby: number = b[1] - a[1];
-  const abz: number = b[2] - a[2];
-  const lenSq: number = abx * abx + aby * aby + abz * abz;
-  const length: number = Math.sqrt(lenSq);
-  if (length <= 1e-9) {
-    out[0] = 0;
-    out[1] = Math.hypot(px - a[0], py - a[1], pz - a[2]);
-    return;
-  }
-  const apx: number = px - a[0];
-  const apy: number = py - a[1];
-  const apz: number = pz - a[2];
-  const t: number = (apx * abx + apy * aby + apz * abz) / lenSq;
-  const tc: number = t < 0 ? 0 : t > 1 ? 1 : t;
-  out[0] = t;
-  out[1] = Math.hypot(apx - tc * abx, apy - tc * aby, apz - tc * abz);
 }

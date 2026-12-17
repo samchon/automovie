@@ -15,7 +15,10 @@ import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic
  *   null for zero, overflow or inexact subnormal local representation.
  * @throws {Error} For nonpositive factors.
  */
-export function localProductArchetypeMassArithmetic(a: number, b: number): number | null {
+export function localProductArchetypeMassArithmetic(
+  a: number,
+  b: number,
+): number | null {
   if (a <= 0 || b <= 0)
     throw new Error("Local mass products need positive factors");
   const result: number = productArchetypeMassArithmetic(a, b);

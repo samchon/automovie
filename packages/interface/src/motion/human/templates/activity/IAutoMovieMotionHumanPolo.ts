@@ -43,6 +43,9 @@ export namespace IAutoMovieMotionHumanPolo {
      * The most the trunk may lean out over the side, degrees, more than 0 and
      * at most 45; the stroke leans as far as brings the right shoulder over the
      * ball's line. 45 when absent.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 45
      */
     lean?: number;
 

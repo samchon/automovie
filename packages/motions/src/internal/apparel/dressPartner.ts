@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { planDressPartner } from "./planDressPartner";
+import { prepareDressPartner } from "./prepareDressPartner";
 
 /**
  * Dress another performer: a ring onto a finger, a necklace at the nape, a
@@ -36,10 +36,11 @@ export function dressPartner(
 ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
   const planned = planDressPartner(context);
   if (!planned.success) return planned;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof prepareDressPartner> = prepareDressPartner(
     context,
     {
-      ...planned.value,
+      clocks: [planned.value.phases],
+      operands: [{ type: "custodyPlace", props: planned.value.place }],
       family: "dressPartner",
       interrupts: {},
     },

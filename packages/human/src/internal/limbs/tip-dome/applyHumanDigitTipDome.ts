@@ -31,18 +31,19 @@ export function applyHumanDigitTipDome(
   family: IAutoMovieHumanConicLoft.IFamily,
   params: IHumanTipDomeParams,
 ): IAutoMovieHumanConicLoft.IFamily {
-  if (params.lengthOverReach <= 0)
+  if (!Number.isFinite(params.lengthOverReach) || params.lengthOverReach <= 0)
     throw new Error("digit tip dome requires positive lengthOverReach");
-  if (!Number.isInteger(params.capRings) || params.capRings < 2)
+  if (!Number.isSafeInteger(params.capRings) || params.capRings < 2)
     throw new Error("digit tip dome requires an integer capRings of at least 2");
   if (
     params.leastShoulder !== undefined &&
-    (params.leastShoulder <= 0 || params.leastShoulder >= 1)
+    !(params.leastShoulder > 0 && params.leastShoulder < 1)
   )
     throw new Error("digit tip dome leastShoulder must lie in (0, 1)");
   if (
     params.corneredPhaseTurnRad !== undefined &&
-    params.corneredPhaseTurnRad <= 0
+    (!Number.isFinite(params.corneredPhaseTurnRad) ||
+      params.corneredPhaseTurnRad <= 0)
   )
     throw new Error(
       "digit tip dome corneredPhaseTurnRad must be strictly positive",

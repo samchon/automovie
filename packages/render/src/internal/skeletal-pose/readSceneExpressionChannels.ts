@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderExpressionReadiness } from "../../scene/skeletal/IAutoMovieRenderExpressionReadiness";
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import type { IAutoMovieRenderExpressionReadiness } from "../../scene/skeletal/IAutoMovieRenderExpressionReadiness";
 import { isMesh } from "../three-kinds/isMesh";
 import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
 

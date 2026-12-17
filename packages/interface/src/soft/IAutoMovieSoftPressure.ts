@@ -3,10 +3,16 @@ export interface IAutoMovieSoftPressure {
   /**
    * The amount of gas times its constant and temperature, newton metres, not
    * negative: pressure is this over the enclosed volume.
+   *
+   * @minimum 0
    */
   amount: number;
 
-  /** The pressure outside, pascals, not negative. */
+  /**
+   * The pressure outside, pascals, not negative.
+   *
+   * @minimum 0
+   */
   ambient: number;
 
   /**

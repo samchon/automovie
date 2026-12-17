@@ -4,8 +4,12 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 export function prepareFootBounceRepeat(
   times: readonly number[],
   beats: number,
-): (curve: IAutoMovieMotionHumanPreparedCurve) => IAutoMovieMotionHumanPreparedCurve {
-  return (curve: IAutoMovieMotionHumanPreparedCurve): IAutoMovieMotionHumanPreparedCurve => {
+): (
+  curve: IAutoMovieMotionHumanPreparedCurve,
+) => IAutoMovieMotionHumanPreparedCurve {
+  return (
+    curve: IAutoMovieMotionHumanPreparedCurve,
+  ): IAutoMovieMotionHumanPreparedCurve => {
     const coefficients: number[] = [];
     const origins: number[] | undefined = curve.origins === undefined
       ? undefined

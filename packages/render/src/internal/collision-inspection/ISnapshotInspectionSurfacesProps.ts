@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+
 /**
  * The scene, the camera whose layers choose what is drawn, and the filters.
  */
@@ -25,11 +27,15 @@ export interface ISnapshotInspectionSurfacesProps {
    */
   opaqueOnly: boolean;
 
-  /**
-   * Most triangles the snapshot may read.
-   */
-  triangleBudget: number;
-
-  /** Skip median partitioning when a frame pick consumes the snapshot once. */
-  singleRay?: boolean;
+  /** Budgeted snapshots never stream triangles outside the admitted count. */
+  query:
+    | { type: "budget"; triangleBudget: number }
+    | {
+        type: "pick";
+        /** A stale binding has no trustworthy box. Unbound batches use ordinary culling. */
+        consume: (
+          mesh: THREE.InstancedMesh,
+          ranges: readonly IDrawnMaterialRange[],
+        ) => "visited" | "unbound" | "stale";
+      };
 }

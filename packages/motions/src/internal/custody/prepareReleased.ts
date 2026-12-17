@@ -29,7 +29,9 @@ export function prepareReleased<Instant extends string>(
   heldFrame: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>,
   aim: IAutoMovieMotionHumanCustody.IAim<Instant>,
   restitution: number | undefined,
-): (release: IReleased) => IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> {
+): (
+  release: IReleased,
+) => IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> {
   if (aim.type === "speed") {
     const speed: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       "aim.speed",
@@ -43,7 +45,9 @@ export function prepareReleased<Instant extends string>(
       },
     );
     if (!speed.success) return () => speed;
-    return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
+    return (
+      release: IReleased,
+    ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
       const solution: IAutoMovieBallisticSolution | null =
         AutoMovieCoreAir.prepareSolveBallisticLaunch(
           release.point,
@@ -64,14 +68,18 @@ export function prepareReleased<Instant extends string>(
   }
   if (aim.type !== "rebound") {
     const aimed: ReturnType<typeof prepareAimed> = prepareAimed(context, aim);
-    return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> =>
+    return (
+      release: IReleased,
+    ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> =>
       aimed(release.time, release.point, release.shift);
   }
   const surface: typeof heldFrame | undefined =
     aim.surface === undefined
       ? undefined
       : AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.surface });
-  return (release: IReleased): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
+  return (
+    release: IReleased,
+  ): IAutoMovieResult<IPlannedAim, IAutoMovieMotionError, null> => {
     const returned: ReturnType<typeof heldFrame> = heldFrame(release.back!);
     if (!returned.success) return returned;
     const hand: IAutoMovieVector3 = returned.value.position;

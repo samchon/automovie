@@ -128,7 +128,10 @@ export function prepareHumanReachTrajectoryLeg(
       const { thigh, shank }: ReturnType<typeof readHumanLegLengths> =
         readHumanLegLengths(context.body, props.side);
       const radius: number = thigh + share * shank;
-      const material: { read: HumanReachTrajectoryRead; radius: number } = { read: pointReader(), radius };
+      const material: { read: HumanReachTrajectoryRead; radius: number } = {
+        read: pointReader(),
+        radius,
+      };
       folded.read.material = (): typeof material => material;
     }
     return { success: true, value: folded.read };

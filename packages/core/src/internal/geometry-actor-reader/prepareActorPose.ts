@@ -12,7 +12,9 @@ export function prepareActorPose(
   shots: ReadonlyMap<string, IAutoMovieCompiledShotSource>,
   actor: string,
   shotId: string | undefined,
-): (t: number) => IAutoMovieResult<Record<string, number | string | boolean>, IAutoMovieGeometryError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<Record<string, number | string | boolean>, IAutoMovieGeometryError, null> {
   const found = findCompiledActor(shots, actor, shotId);
   if (!found.success) return () => found;
   const reading = prepareActorSpatialReader(found.value);

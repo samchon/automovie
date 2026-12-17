@@ -7,7 +7,10 @@ import { peak } from "../trace-timing/human-trace-keyed/peak";
  * by monotonicity of multiplication by u and addition of nonnegative terms.
  * A loose bound still requires the usual stationary-point search.
  */
-export function pickUpPeakAbove(coefficients: readonly number[], limit: number): number | undefined {
+export function pickUpPeakAbove(
+  coefficients: readonly number[],
+  limit: number,
+): number | undefined {
   let upper: number = 0;
   for (let i: number = coefficients.length - 1; i >= 0; --i)
     upper += Math.abs(coefficients[i]!);

@@ -11,8 +11,8 @@ import {
   AutoMovieCoreMath,
   AutoMovieCoreVector3,
 } from "../../math/index";
-import { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { AutoMovieCoreMotionJet } from "../../motion/evaluation/AutoMovieCoreMotionJet";
+import { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IAxialMotion } from "./IAxialMotion";
@@ -32,8 +32,10 @@ export function jetPrepare(
   for (const axis of ["radius", "depth", "opening", "period", "mass"] as const)
     if (props[axis] <= 0)
       return refuseKernel("size", axis, props[axis], "Supply a positive value.");
-  if (drag <= 0) return refuseKernel("drag", "drag", drag, "Supply positive drag per metre.");
-  if (density <= 0) return refuseKernel("size", "density", density, "Supply positive water density.");
+  if (drag <= 0)
+    return refuseKernel("drag", "drag", drag, "Supply positive drag per metre.");
+  if (density <= 0)
+    return refuseKernel("size", "density", density, "Supply positive water density.");
   if (!Number.isSafeInteger(count) || count < 1)
     return refuseKernel("size", "count", count, "Use a positive whole number of pulses.");
   if (
@@ -62,8 +64,13 @@ export function jetPrepare(
   const refill: number = period * props.refill;
   const glide: number = period - power;
   const areaLoss: number = closing * (2 - closing);
-  const flow: number = (2 * Math.PI / 3) * props.radius ** 2 * props.depth * areaLoss / power;
-  const thrust: number = density * flow ** 2 / (Math.PI * props.opening ** 2 * props.mass);
+  const flow: number = (2 * Math.PI /
+    3) * props.radius ** 2 * props.depth * areaLoss /
+    power;
+  const thrust: number = density * flow ** 2 /
+    (Math.PI *
+    props.opening ** 2 *
+    props.mass);
   const terminal: number = Math.sqrt(thrust / drag);
   const rate: number = terminal * drag;
   const tangent: number = Math.tanh(rate * power);
@@ -205,7 +212,10 @@ export function jetPrepare(
     const fraction: number = phase < power
       ? phase / power
       : Math.max(0, 1 - (phase - power) / refill);
-    return fraction * (2 - closing) / (1 + Math.sqrt(Math.max(0, 1 - areaLoss * fraction)));
+    return fraction * (2 -
+      closing) /
+      (1 +
+      Math.sqrt(Math.max(0, 1 - areaLoss * fraction)));
   }
   function at(t: number): IAutoMovieMotionFrameSample {
     const cycles: number = turns(t);
@@ -231,7 +241,11 @@ export function jetPrepare(
     }
     return frame(distance, speed, acceleration);
   }
-  function frame(distance: number, speed: number, acceleration: number): IAutoMovieMotionFrameSample {
+  function frame(
+    distance: number,
+    speed: number,
+    acceleration: number,
+  ): IAutoMovieMotionFrameSample {
     return {
       transform: {
         position: AutoMovieCoreVector3.addScaled(origin, direction, distance),

@@ -3,6 +3,8 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+
 /** The current context with the reach's recruited parts beneath the limb. */
 export function withParts(
   context: IAutoMovieMotionHumanActionContext,
@@ -10,5 +12,5 @@ export function withParts(
 ): IAutoMovieMotionHumanActionContext {
   return parts.length === 0
     ? context
-    : { ...context, beneath: [...(context.beneath ?? []), ...parts] };
+    : extendHumanAuthoringContext(context, parts);
 }

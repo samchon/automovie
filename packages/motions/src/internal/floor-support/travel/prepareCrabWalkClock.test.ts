@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
 import { prepareCrabWalkClock } from "./prepareCrabWalkClock";
 
@@ -45,5 +46,19 @@ describe("prepareCrabWalkClock", () => {
     }
     // Symmetric about the middle of the travel.
     assert.ok(Math.abs(clock.at(2) - 3) < 4 * 2 ** -40);
+  });
+
+  test("inverts the known travel without sampling its forward reader", () => {
+    const clock: ICrabWalkClock = prepareCrabWalkClock(
+      { distance: 1.2, cycles: 4 },
+      {
+        ...timing,
+        ratio: (): number => assert.fail("unexpected forward search"),
+        inverse: AutoMovieCoreMotionSampling.prepareMinimumJerkTime(),
+      },
+    );
+    // A quarter of the duration covers 53/512 of a minimum-jerk move.
+    for (const [cycle, time] of [[0, 1], [53 / 128, 2], [2, 3], [459 / 128, 4], [4, 5]] as const)
+      assert.ok(Math.abs(clock.at(cycle) - time) < 4 * 2 ** -40);
   });
 });

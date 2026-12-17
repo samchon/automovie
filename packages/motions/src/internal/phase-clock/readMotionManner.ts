@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { MOTION_MANNER_NEUTRAL } from "./MOTION_MANNER_NEUTRAL";
 import { resolveMotionManner } from "./resolveMotionManner";
 
@@ -23,7 +24,18 @@ export function readMotionManner(
         );
   if (!own.success) return own;
   const scale: number = context.tempo ?? 1;
-  return scale === 1
-    ? own
-    : { ...own, value: { ...own.value, tempo: own.value.tempo * scale } };
+  if (scale === 1) return own;
+  const tempo: number = own.value.tempo * scale;
+  if (!(tempo > 0 && Number.isFinite(tempo)))
+    return {
+      ...refuseHumanMotion({
+        kind: "parameter",
+        axis: "tempo",
+        value: scale,
+        reason: "the performed clock needs a finite positive movement factor",
+        fix: "use a positive pace and tempo whose combined factors are representable",
+      }),
+      ...(own.warnings === undefined ? {} : { warnings: own.warnings }),
+    };
+  return { ...own, value: { ...own.value, tempo } };
 }

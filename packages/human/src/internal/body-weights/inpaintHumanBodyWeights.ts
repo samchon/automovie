@@ -49,20 +49,26 @@ export function inpaintHumanBodyWeights(
   }: IHumanBodyWeightBinding = input;
   const vertexCount: number = coincident.length;
   const paletteCount: number = palette.length;
-  const unknownOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+  // Number missing rows first. Every later one-ring index is fixed,
+  // so the same inverse map indexes the free block and the full stencil.
   const activeOf: Int32Array = new Int32Array(vertexCount).fill(-1);
   let activeCount: number = 0;
   for (let i: number = 0; i < n; ++i) {
     const v: number = missing[i]!;
-    unknownOf[v] = i;
-    if (activeOf[v] === -1) activeOf[v] = activeCount++;
+    if (coincident[v] !== v || activeOf[v] !== -1)
+      throw new Error(`Expected a unique canonical body weight row at ${v}.`);
+    activeOf[v] = activeCount++;
+  }
+  function isMissing(vertex: number): boolean {
+    const index: number = activeOf[vertex]!;
+    return index >= 0 && index < n;
   }
   // Pass 1: discover 1-ring neighbours of missing vertices using flat Int32Array lookups.
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number = coincident[indices[t]!]!;
     const b: number = coincident[indices[t + 1]!]!;
     const c: number = coincident[indices[t + 2]!]!;
-    if (unknownOf[a]! < 0 && unknownOf[b]! < 0 && unknownOf[c]! < 0) continue;
+    if (!isMissing(a) && !isMissing(b) && !isMissing(c)) continue;
     if (activeOf[a] === -1) activeOf[a] = activeCount++;
     if (activeOf[b] === -1) activeOf[b] = activeCount++;
     if (activeOf[c] === -1) activeOf[c] = activeCount++;
@@ -167,7 +173,8 @@ export function inpaintHumanBodyWeights(
   const bucketStarts: Int32Array = new Int32Array(activeCount + 1);
   for (let r: number = 0; r < activeCount; ++r)
     bucketStarts[r + 1] = bucketStarts[r]! + rowTripCount[r]!;
-  const bucketCursor: Int32Array = bucketStarts.slice(0, activeCount);
+  const bucketCursor: Int32Array = rowTripCount;
+  bucketCursor.set(bucketStarts.subarray(0, activeCount));
   const bucketCols: Int32Array = new Int32Array(tripLen);
   const bucketVals: Float64Array = new Float64Array(tripLen);
   for (let k: number = 0; k < tripLen; ++k) {
@@ -178,34 +185,37 @@ export function inpaintHumanBodyWeights(
     bucketVals[pos] = tripVal[k]!;
   }
 
-  const csrStarts: Int32Array = new Int32Array(activeCount + 1);
-  const csrCols: Int32Array = new Int32Array(tripLen);
-  const csrVals: Float64Array = new Float64Array(tripLen);
-  const colStamp: Int32Array = new Int32Array(vertexCount);
+  // Read each row's bounds before replacing its start. Each consumed triplet
+  // emits at most one entry, so compaction never writes past the current read.
+  const csrStarts: Int32Array = bucketStarts;
+  const csrCols: Int32Array = bucketCols;
+  const csrVals: Float64Array = bucketVals;
   const colSlot: Int32Array = new Int32Array(vertexCount);
   let csrLen: number = 0;
   for (let r: number = 0; r < activeCount; ++r) {
-    csrStarts[r] = csrLen;
-    const stamp: number = r + 1;
+    const begin: number = bucketStarts[r]!;
     const end: number = bucketStarts[r + 1]!;
-    for (let k: number = bucketStarts[r]!; k < end; ++k) {
+    csrStarts[r] = csrLen;
+    // Only slots in this row's output prefix can be duplicates.
+    // Store index + 1 so an unseen column decodes to -1 even in row 0.
+    const first: number = csrLen;
+    for (let k: number = begin; k < end; ++k) {
       const col: number = bucketCols[k]!;
       const val: number = bucketVals[k]!;
-      if (colStamp[col] !== stamp) {
-        colStamp[col] = stamp;
-        colSlot[col] = csrLen;
+      const at: number = colSlot[col]! - 1;
+      if (at < first) {
+        colSlot[col] = csrLen + 1;
         csrCols[csrLen] = col;
         csrVals[csrLen] = val;
         ++csrLen;
       } else {
-        const at: number = colSlot[col]!;
         csrVals[at] = csrVals[at]! + val;
       }
     }
   }
   csrStarts[activeCount] = csrLen;
 
-  // Assemble Q_uu and Q_ub using stamped flat buffers (zero per-row Maps).
+  // Assemble Q_uu and Q_ub in original first-touch order.
   const diagonal: Float64Array = new Float64Array(n);
   const edges: NonNullable<
     Parameters<typeof AutoMovieCoreMath.createQuadraticFactor>[0]["edges"]
@@ -214,10 +224,32 @@ export function inpaintHumanBodyWeights(
     Float64Array | undefined
   >(paletteCount);
   const boundarySlots: number[] = [];
-  const qStamp: Int32Array = new Int32Array(vertexCount);
-  const qVals: Float64Array = new Float64Array(vertexCount);
+  // Gustavson's row accumulator (1978, doi:10.1145/355791.355796)
+  // with a Briggs–Torczon sparse set (1993, doi:10.1145/176454.176484).
+  // Unlike SciPy e29dcb65 csr_matmat's dense sums, store a row's values
+  // alongside its touched columns. A slot is live only if the current
+  // prefix points back to its key. This also rejects stale CSR offsets.
   let qUsed: Int32Array = new Int32Array(64);
-  let qStampId: number = 0;
+  let qVals: Float64Array = new Float64Array(qUsed.length);
+  let qCount: number = 0;
+  function accumulate(col: number, value: number): void {
+    const slot: number = colSlot[col]!;
+    if (slot < qCount && qUsed[slot] === col) {
+      qVals[slot] = qVals[slot]! + value;
+      return;
+    }
+    if (qCount === qUsed.length) {
+      const columns: Int32Array = new Int32Array(qCount * 2);
+      const values: Float64Array = new Float64Array(columns.length);
+      columns.set(qUsed);
+      values.set(qVals);
+      qUsed = columns;
+      qVals = values;
+    }
+    colSlot[col] = qCount;
+    qUsed[qCount] = col;
+    qVals[qCount++] = value;
+  }
 
   function addBoundary(slot: number, rowIndex: number, delta: number): void {
     let vector: Float64Array | undefined = boundary[slot];
@@ -230,54 +262,24 @@ export function inpaintHumanBodyWeights(
   }
 
   for (let i: number = 0; i < n; ++i) {
-    const v: number = missing[i]!;
-    const rv: number = activeOf[v]!;
-    const stamp: number = ++qStampId;
-    let qCount: number = 0;
-    const rowStart: number = csrStarts[rv]!;
-    const rowEnd: number = csrStarts[rv + 1]!;
-    for (let p: number = rowStart; p < rowEnd; ++p) {
-      const col: number = csrCols[p]!;
-      if (qStamp[col] !== stamp) {
-        qStamp[col] = stamp;
-        if (qCount === qUsed.length) {
-          const grown: Int32Array = new Int32Array(qUsed.length * 2);
-          grown.set(qUsed);
-          qUsed = grown;
-        }
-        qUsed[qCount++] = col;
-        qVals[col] = csrVals[p]!;
-      } else {
-        qVals[col] = qVals[col]! + csrVals[p]!;
-      }
-    }
+    qCount = 0;
+    const rowStart: number = csrStarts[i]!;
+    const rowEnd: number = csrStarts[i + 1]!;
+    for (let p: number = rowStart; p < rowEnd; ++p)
+      accumulate(csrCols[p]!, csrVals[p]!);
     for (let p: number = rowStart; p < rowEnd; ++p) {
       const k: number = csrCols[p]!;
       const rk: number = activeOf[k]!;
       const factor: number = csrVals[p]! / mass[rk]!;
       const kEnd: number = csrStarts[rk + 1]!;
-      for (let qIdx: number = csrStarts[rk]!; qIdx < kEnd; ++qIdx) {
-        const j: number = csrCols[qIdx]!;
-        const contrib: number = factor * csrVals[qIdx]!;
-        if (qStamp[j] !== stamp) {
-          qStamp[j] = stamp;
-          if (qCount === qUsed.length) {
-            const grown: Int32Array = new Int32Array(qUsed.length * 2);
-            grown.set(qUsed);
-            qUsed = grown;
-          }
-          qUsed[qCount++] = j;
-          qVals[j] = contrib;
-        } else {
-          qVals[j] = qVals[j]! + contrib;
-        }
-      }
+      for (let qIdx: number = csrStarts[rk]!; qIdx < kEnd; ++qIdx)
+        accumulate(csrCols[qIdx]!, factor * csrVals[qIdx]!);
     }
     for (let idx: number = 0; idx < qCount; ++idx) {
       const j: number = qUsed[idx]!;
-      const q: number = qVals[j]!;
-      const position: number = unknownOf[j]!;
-      if (position >= 0) {
+      const q: number = qVals[idx]!;
+      const position: number = activeOf[j]!;
+      if (position >= 0 && position < n) {
         if (position === i) diagonal[i] = q;
         else if (position < i && q !== 0)
           edges.push({ row: position, column: i, value: q });
@@ -355,31 +357,60 @@ export function inpaintHumanBodyWeights(
     boundary[slot] = undefined;
   }
 
-  const slotTables: IHumanSkinSlotTables = prepareHumanSkinSlotTables(
-    palette,
-    paletteIndex,
-    "hips",
-  );
+  const headSlot: number = paletteIndex.get("head") ?? -1;
+  let slotTables: IHumanSkinSlotTables | undefined;
+  let entrySlots: Int32Array | undefined;
+  let entryWeights: Float64Array | undefined;
+  let largest: Float64Array | undefined;
   const rowVals: Float64Array = new Float64Array(paletteCount);
   const rowUsed: Int32Array = new Int32Array(paletteCount);
-  const entrySlots: Int32Array = new Int32Array(paletteCount);
-  const entryWeights: Float64Array = new Float64Array(paletteCount);
-  const largest: Float64Array = new Float64Array(5);
 
   for (let i: number = 0; i < n; ++i) {
     const v: number = missing[i]!;
+    // A destination head share belongs to face binding even when the body
+    // query fails. A zero mask must not pick up an adjacent facial share.
+    let head: number = 0;
+    if (headSlot >= 0)
+      for (let k: number = 4 * v; k < 4 * v + 4; ++k)
+        if (boneIndices[k] === headSlot) head += weights[k]!;
+    if (head >= 1) continue;
     let usedCount: number = 0;
     let sum: number = 0;
+    let hasHeadSupport: boolean = false;
     for (let c: number = 0; c < solvedSlots.length; ++c) {
       const value: number = solvedCols[c]![i]!;
       if (value <= 0) continue;
       const slot: number = solvedSlots[c]!;
+      if (slot === headSlot) {
+        hasHeadSupport = true;
+        continue;
+      }
       rowUsed[usedCount++] = slot;
       rowVals[slot] = value;
       sum += value;
     }
-    if (usedCount === 0)
-      throw new Error(`No boundary weight reaches vertex ${v}.`);
+    if (usedCount === 0) {
+      if (!hasHeadSupport)
+        throw new Error(`No boundary weight reaches vertex ${v}.`);
+      // A head-only boundary provides no body ratios. Keep an existing
+      // transition intact. Without a transition the sole supported column
+      // gives the constant Dirichlet extension.
+      if (head > 0) continue;
+      rowUsed[usedCount++] = headSlot;
+      rowVals[headSlot] = 1;
+      sum = 1;
+    } else if (head > 0) {
+      // Locked-group normalization (Blender 93044e1, deform.cc,
+      // BKE_defvert_normalize_ex). Preserve the solved body ratios on
+      // the same remaining simplex as a direct donor match.
+      for (let k: number = 0; k < usedCount; ++k) {
+        const slot: number = rowUsed[k]!;
+        rowVals[slot] = ((1 - head) * rowVals[slot]!) / sum;
+      }
+      rowUsed[usedCount++] = headSlot;
+      rowVals[headSlot] = head;
+      sum = 1;
+    }
     if (denseRowsCsr !== undefined) {
       appendHumanBodyWeightDenseRow(
         denseRowsCsr,
@@ -407,10 +438,10 @@ export function inpaintHumanBodyWeights(
       rowUsed,
       usedCount,
       4,
-      slotTables,
-      largest,
-      entrySlots,
-      entryWeights,
+      slotTables ??= prepareHumanSkinSlotTables(palette, paletteIndex, "hips"),
+      largest ??= new Float64Array(5),
+      entrySlots ??= new Int32Array(paletteCount),
+      entryWeights ??= new Float64Array(paletteCount),
       boneIndices,
       weights,
       4 * v,
@@ -428,6 +459,7 @@ export function inpaintHumanBodyWeights(
         csrEntries: csrLen,
         boundaryJoints: solvedSlots.length,
         factorEdges: edges.length,
+        quadraticRowBytes: qUsed.byteLength + qVals.byteLength,
       },
     });
   }

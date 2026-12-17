@@ -30,6 +30,8 @@ export interface IAutoMovieTravelMotionRevolute {
    * Highest travel in radians; at least zero, greater than `min`, and at most
    * `2 * Math.PI + 1e-6` above it under the shared full-turn admission
    * slack.
+   *
+   * @minimum 0
    */
   max: number;
 }

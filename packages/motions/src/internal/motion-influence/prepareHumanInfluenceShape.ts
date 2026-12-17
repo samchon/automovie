@@ -73,7 +73,10 @@ export function prepareHumanInfluenceShape<Instant extends string>(
   );
   const spans: readonly ((u: number) => number)[] = keys
     .slice(1)
-    .map((after: IHumanInfluenceShapeKey, i: number): ((u: number) => number) => {
+    .map((
+      after: IHumanInfluenceShapeKey,
+      i: number,
+    ): ((u: number) => number) => {
       const before: IHumanInfluenceShapeKey = keys[i]!;
       return prepareHumanInfluenceQuintic(
         before.value,

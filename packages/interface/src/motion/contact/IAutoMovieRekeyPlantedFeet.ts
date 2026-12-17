@@ -4,8 +4,8 @@ import type { IAutoMovieSkeletonTopology } from "../../pose/IAutoMovieSkeletonTo
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
 import type { IAutoMovieMotionSample } from "../schedule/IAutoMovieMotionSample";
+import type { IAutoMovieFootLeg } from "./IAutoMovieFootLeg";
 
 /** Data and callback contracts shared by the RekeyPlantedFeet operations. */
 export namespace IAutoMovieRekeyPlantedFeet {

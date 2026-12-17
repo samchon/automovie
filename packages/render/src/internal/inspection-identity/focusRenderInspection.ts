@@ -31,7 +31,8 @@ export function focusRenderInspection(
     if (prior?.pattern === focus.pattern) choose = prior.matches;
     else {
       choose = prepareInspectionPathMatcher(focus.pattern);
-      INSPECTION_FOCUS_MATCHER.current = { pattern: focus.pattern, matches: choose };
+      INSPECTION_FOCUS_MATCHER.current =
+        { pattern: focus.pattern, matches: choose };
     }
   }
   const boxes: IAutoMovieSubjectBox[] =

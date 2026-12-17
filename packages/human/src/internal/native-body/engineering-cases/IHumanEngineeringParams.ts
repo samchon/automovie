@@ -1,5 +1,4 @@
-import type { IAutoMovieHumanF1Engineering } from "@automovie/interface";
-
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
 import type { IHumanEngineeringResponseRow } from "./IHumanEngineeringResponseRow";
 
 /**
@@ -26,7 +25,12 @@ export interface IHumanEngineeringParams {
   readonly quantileZ: number;
   /** Survey site `(sd / mean)` ratios for the five trunk tape sites. */
   readonly siteCv: Record<keyof IAutoMovieHumanF1Engineering.IRatios, number>;
-  /** Conditional bust correlation `rho in [0, 1)` used in `sqrt(1 - rho^2)`. */
+  /**
+   * Conditional bust correlation `rho` used in `sqrt(1 - rho^2)`.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
   readonly bustConditionalRho: number;
   /** Predictor CVs `[hip, omphalion, underbust, bust, neck]` for conditional limb regression. */
   readonly predictorCvs: readonly [number, number, number, number, number];

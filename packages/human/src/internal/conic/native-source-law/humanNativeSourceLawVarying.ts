@@ -21,6 +21,8 @@ import type { IHumanNativeSourceLawJet3 } from "./IHumanNativeSourceLawJet3";
 import type { IHumanNativeSourceLawKnotPlace } from "./IHumanNativeSourceLawKnotPlace";
 import type { IHumanNativeSourceLawScaleJet } from "./IHumanNativeSourceLawScaleJet";
 import type { IHumanNativeSourceLawVaryingJet } from "./IHumanNativeSourceLawVaryingJet";
+import { prepareHumanNativeSourceJets } from "./prepareHumanNativeSourceJets";
+import { transformHumanNativeSourceAngle } from "./transformHumanNativeSourceAngle";
 
 /**
  * The source under a station-varying scale: every coordinate c(s)·f(s), every
@@ -37,7 +39,7 @@ export function humanNativeSourceLawVarying(
 ): IAutoMovieViewPart {
   if (original.fullness.kind !== "top")
     throw new Error(
-      "native F1 root controls require the actual complete top source",
+      "Native section controls require a complete top source",
     );
   const top: IAutoMovieViewPartTop = original.fullness;
   if (centre !== undefined && top.touch === undefined)
@@ -88,7 +90,10 @@ export function humanNativeSourceLawVarying(
 
   // T = atan2(v, u) with u = a cos θ and v = b sin θ; T' = (u v' - v u') / r² and
   // T'' = (u v'' - v u'') / r² - 2 (u u' + v v')(u v' - v u') / r⁴, r² = u² + v².
-  function angle([t, tx, txx]: IHumanNativeSourceLawJet3, c: IHumanNativeSourceLawScaleJet): IHumanNativeSourceLawJet3 {
+  function angle(
+    [t, tx, txx]: IHumanNativeSourceLawJet3,
+    c: IHumanNativeSourceLawScaleJet,
+  ): IHumanNativeSourceLawJet3 {
     const [a, b]: AutoMovieVector2Tuple = c.value;
     const [ax, bx]: AutoMovieVector2Tuple = c.first;
     const [axx, bxx]: AutoMovieVector2Tuple = c.second;
@@ -116,6 +121,16 @@ export function humanNativeSourceLawVarying(
     ...(centre?.breaks ?? []),
     ...(displacement?.breaks ?? []),
   ];
+  // A material jet belongs to the whole section. A radial and an angular
+  // outline may use different parameters at the same station, so share only
+  // the untransformed station derivatives. Snapshot borrowed callback arrays.
+  const ratios = prepareHumanNativeSourceJets(scale, true);
+  const centres = centre === undefined
+    ? undefined
+    : prepareHumanNativeSourceJets(centre, false);
+  const shifts = displacement === undefined
+    ? undefined
+    : prepareHumanNativeSourceJets(displacement, false);
   function rebuild(
     source: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
@@ -132,7 +147,8 @@ export function humanNativeSourceLawVarying(
       );
     const preparedResult: IAutoMovieViewOutline.IResult =
       AutoMovieCoreViewOutline.create(source, ends);
-    if (!preparedResult.success) throw new Error(humanResultReason(preparedResult));
+    if (!preparedResult.success)
+      throw new Error(humanResultReason(preparedResult));
     const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
     const span: number = prepared.spline.xs.at(-1)! - prepared.spline.xs[0]!;
     const [from, to]: readonly [number, number] = prepared.domain;
@@ -143,17 +159,19 @@ export function humanNativeSourceLawVarying(
     // Every knot's value is read again from the scaled law below, so a break
     // carries only its site and station.
     const breaks: IHumanNativeSourceLawKnotPlace[] = [];
-    for (const s of lineBreaks)
+    for (const s of law === angle ? scale.breaks : lineBreaks)
       if (
         s - from >= gap &&
         to - s >= gap &&
-        [...source.knots, ...breaks].every(
-          (k: IHumanNativeSourceLawKnotPlace): boolean => Math.abs(k.station - s) >= gap,
-        )
+        source.knots.every((k: IHumanNativeSourceLawKnotPlace): boolean => Math.abs(k.station - s) >= gap) &&
+        breaks.every((k: IHumanNativeSourceLawKnotPlace): boolean => Math.abs(k.station - s) >= gap)
       )
         breaks.push({ site: "scale." + s, station: s });
     const knots: IAutoMovieViewPart.IKnot[] = [...source.knots, ...breaks]
-      .sort((x: IHumanNativeSourceLawKnotPlace, y: IHumanNativeSourceLawKnotPlace): number => x.station - y.station)
+      .sort((
+        x: IHumanNativeSourceLawKnotPlace,
+        y: IHumanNativeSourceLawKnotPlace,
+      ): number => x.station - y.station)
       .map((knot: IHumanNativeSourceLawKnotPlace): IAutoMovieViewPart.IKnot => {
         const result = AutoMovieCoreViewOutlineRead.at(prepared, knot.station);
         const inverse: [number, number] | null =
@@ -165,7 +183,9 @@ export function humanNativeSourceLawVarying(
         const read = result.value;
         const [sx, sxx]: [number, number] = inverse;
         // A station jet in the outline's own parameter x: g_x = g' s_x and g_xx = g'' s_x^2 + g' s_xx.
-        function own(g: AutoMovieHumanNativeScaleProfile.IJet): IHumanNativeSourceLawScaleJet {
+        function own(
+          g: AutoMovieHumanNativeScaleProfile.IJet,
+        ): IHumanNativeSourceLawScaleJet {
           return ({
           value: g.value,
           first: [g.first[0] * sx, g.first[1] * sx],
@@ -177,11 +197,9 @@ export function humanNativeSourceLawVarying(
         }
         const [value, first, second]: IHumanNativeSourceLawJet3 = law(
           [read.value, read.parameterJet[0], read.parameterJet[1]],
-          own(scale.jet(knot.station)),
-          centre === undefined ? null : own(centre.jet(knot.station)),
-          displacement === undefined
-            ? null
-            : own(displacement.jet(knot.station)),
+          own(ratios(knot.station)),
+          centres === undefined || law === angle ? null : own(centres(knot.station)),
+          shifts === undefined || law === angle ? null : own(shifts(knot.station)),
         );
 
         // A radial outline is 0 at its closing pole, so the scaled one must be too: e·(1 - c) there.
@@ -196,7 +214,9 @@ export function humanNativeSourceLawVarying(
           first: first * span,
           second: second * span * span,
         };
-        if ([value, jet.first, jet.second].some((x: number): boolean => Math.abs(x) === Infinity))
+        if (
+          !Number.isFinite(value) || !Number.isFinite(jet.first) || !Number.isFinite(jet.second)
+        )
           throw new Error(
             "native scaled source2 is not representable at " + knot.station,
           );
@@ -210,9 +230,13 @@ export function humanNativeSourceLawVarying(
     return {
       u: rebuild(part.u, radial, coordinate(0)),
       v: rebuild(part.v, radial, coordinate(1)),
-      angle: displacement === undefined
+      angle: scale.constant === null
         ? rebuild(part.angle, {}, angle)
-        : part.angle,
+        : transformHumanNativeSourceAngle(
+            part.angle,
+            scale.constant[0],
+            scale.constant[1],
+          ),
       shoulder: part.shoulder,
     };
   }

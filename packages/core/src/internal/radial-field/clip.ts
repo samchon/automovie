@@ -4,7 +4,11 @@ import type { Point } from "./Point";
 /*
  * Sutherland-Hodgman clipping against one nearest-site half-plane.
  */
-export function clip(polygon: Point[], normal: Point, constant: number): Point[] {
+export function clip(
+  polygon: Point[],
+  normal: Point,
+  constant: number,
+): Point[] {
   const result: Point[] = [];
   for (let i: number = 0; i < polygon.length; ++i) {
     const a: Point = polygon[i]!;

@@ -15,7 +15,9 @@ import { deferPreparation } from "./deferPreparation";
  */
 export function prepareSceneComposition(
   nodes: readonly IAutoMovieNode[],
-): (locals: readonly (IAutoMovieTransform | undefined)[]) => Map<string, number[]> {
+): (
+  locals: readonly (IAutoMovieTransform | undefined)[],
+) => Map<string, number[]> {
   const byId = indexNodes(nodes);
   const entries = nodes.map((node, index) => ({
     node,

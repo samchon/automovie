@@ -12,7 +12,11 @@ import type { HandgunActionsDrawn } from "./HandgunActionsDrawn";
  * @param d The handgun's dimensions.
  * @param grip The grip's top.
  */
-export function triggerHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn, grip: number): void {
+export function triggerHandgunActions(
+  builder: HandgunActionsBuilder,
+  d: HandgunActionsDrawn,
+  grip: number,
+): void {
   const t: typeof HANDGUN_ACTIONS_ESTIMATES.trigger = HANDGUN_ACTIONS_ESTIMATES.trigger;
   builder.box(
     "trigger",

@@ -1,22 +1,22 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,
 } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareInhalerPress } from "./prepareInhalerPress";
 
 /**
  * Stage the mouthpiece and timed actuator touch on the held prop.
@@ -61,24 +61,21 @@ export function prepareHumanInhalerAction(
       ],
     },
   );
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      moved,
-      ...(moved.success ? [AutoMovieMotionHumanHand.sequence(
-        AutoMovieMotionHumanAuthoring.over(context, [moved.value]),
-        {
-          phases,
+  return withContactWarnings(prepareInhalerPress(context, {
+    clocks: [phases],
+    parts: [moved],
+    operands: [{
+      type: "handSequence",
+      get props(): IAutoMovieMotionHumanPartHandSequence<"raise" | "sealed" | "actuated" | "lower" | "start" | "end">["props"] {
+        return {
           side,
           prop: inhaler,
           start: "sealed",
           back: "lower",
           keys: [{ time: "actuated", digits: [press], stop: true }],
-        },
-      )] : []),
-    ],
-    decisive: "actuated",
+        };
+      },
+    }],
     interrupts: HOUSEHOLD_END_CUT,
   }), timing);
 }

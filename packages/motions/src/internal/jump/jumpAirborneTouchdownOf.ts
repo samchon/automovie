@@ -11,7 +11,9 @@ import { JUMP_AIRBORNE_STILL } from "./JUMP_AIRBORNE_STILL";
  * The actual touchdown attitude: the planted ground phase absorbs the
  * landing and settles this pose offset after contact.
  */
-export function jumpAirborneTouchdownOf(touch: IAutoMovieHumanPostureRotation): IJumpAirborneTouchdown {
+export function jumpAirborneTouchdownOf(
+  touch: IAutoMovieHumanPostureRotation,
+): IJumpAirborneTouchdown {
   const turn: IAutoMovieQuaternion =
     touch.turn.w < 0
       ? {

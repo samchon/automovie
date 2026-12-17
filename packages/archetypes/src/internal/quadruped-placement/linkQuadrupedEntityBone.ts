@@ -10,7 +10,12 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/Aut
 export function linkQuadrupedEntityBone(
   bone: AutoMovieArchetypeQuadrupedBody.Bone,
 ): AutoMovieQuadrupedLink {
-  if (bone === "jaw" || bone === "lip" || bone === "leftEar" || bone === "rightEar")
+  if (
+    bone === "jaw" ||
+    bone === "lip" ||
+    bone === "leftEar" ||
+    bone === "rightEar"
+  )
     return "head";
   return bone;
 }

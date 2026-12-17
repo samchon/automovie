@@ -8,23 +8,6 @@ import type {
 
 import type { ITransportedRegionIndexResult } from "./ITransportedRegionIndexResult";
 
-/** Lower clamp on bone-local region scale so degenerate axes stay invertible. */
-const MIN_LOCAL_SCALE: number = 0.1;
-
-/** Upper clamp on bone-local region scale to bound extreme edits. */
-const MAX_LOCAL_SCALE: number = 10.0;
-
-/** Minimum template half-extent in metres admitting bone-local axis scaling. */
-const MIN_EXTENT_M: number = 1e-9;
-
-type RegionSurfaceQuery = NonNullable<
-  ReturnType<AutoMovieCoreImplicitSkinning.IRegionIndex["restSurfaceOf"]>
->;
-
-type GridSampler = ReturnType<
-  AutoMovieCoreImplicitSkinning.IRegionIndex["gridOf"]
->;
-
 /**
  * Build a bone-local scaled and transported `IRegionIndex` over one template's
  * pre-sampled HRBF voxel grids without re-baking HRBF fields during a drag
@@ -46,7 +29,8 @@ type GridSampler = ReturnType<
  *   chain rule `R_new S^-1 conj(R_old) g_old`.
  * - Pure rigid carrier moves yield `S = I, t = 0` and exact rigid transport.
  *   Unchanged regions delegate directly to `baseRegionIndex.gridOf(r)`.
- * - `regionTrisOf` and `surfaceFactoryOf` delegate directly to the fixed
+ * - `membersOf` borrows the same ordered template vertices used for transport.
+ *   `regionTrisOf` and `surfaceFactoryOf` delegate directly to the fixed
  *   template topology; `restSurfaceOf` refits lazily per region on first
  *   contact demand; `geodesicToPartner` delegates lazily to a per-edit index
  *   that never touches `gridOf` or `surfaceFactoryOf`.
@@ -395,10 +379,28 @@ export function createTransportedRegionIndex(
       surfaceFactoryOf,
       restSurfaceOf,
       regionTrisOf,
+      membersOf: (r: number): Int32Array => membersByRegion[r]!,
       geodesicToPartner,
     },
   };
 }
+
+/** Lower clamp on bone-local region scale so degenerate axes stay invertible. */
+const MIN_LOCAL_SCALE: number = 0.1;
+
+/** Upper clamp on bone-local region scale to bound extreme edits. */
+const MAX_LOCAL_SCALE: number = 10.0;
+
+/** Minimum template half-extent in metres admitting bone-local axis scaling. */
+const MIN_EXTENT_M: number = 1e-9;
+
+type RegionSurfaceQuery = NonNullable<
+  ReturnType<AutoMovieCoreImplicitSkinning.IRegionIndex["restSurfaceOf"]>
+>;
+
+type GridSampler = ReturnType<
+  AutoMovieCoreImplicitSkinning.IRegionIndex["gridOf"]
+>;
 
 interface IRegionAffineTransform {
   readonly oldPosX: number;

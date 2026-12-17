@@ -4,11 +4,12 @@ import type {
   IAutoMovieConstructionSeed,
   IAutoMovieHumanConicLoft,
 } from "@automovie/interface";
+
 import type { IHumanConicLoftResolver } from "../../internal/conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanConstructionPhaseTimer } from "../../internal/construction-cache/IHumanConstructionPhaseTimer";
-import { humanRootMergeRegister } from "../../internal/root-attachment/root-merge/humanRootMergeRegister";
 import { humanRootMergeExtend } from "../../internal/root-attachment/root-merge/humanRootMergeExtend";
 import { humanRootMergeJoin } from "../../internal/root-attachment/root-merge/humanRootMergeJoin";
+import { humanRootMergeRegister } from "../../internal/root-attachment/root-merge/humanRootMergeRegister";
 import { humanRootMergeSize } from "../../internal/root-attachment/root-merge/humanRootMergeSize";
 
 /**
@@ -79,8 +80,8 @@ export namespace AutoMovieHumanRootMerge {
    * child's path, each until it stands its distance outside the parent.
    *
    * The parent is read as its own lofted wall, one ring a millimetre, cast
-   * against as triangles. Where a ray meets the parent nowhere, past its end,
-   * the section keeps its own size.
+   * against as triangles. A requested side or arc must meet the wall and
+   * retain a positive reach, or registration fails before publishing the child.
    */
   export function register(
     child: IAutoMovieHumanConicLoft.IFamily,
@@ -146,7 +147,11 @@ export namespace AutoMovieHumanRootMerge {
     /** Whether the child is the reflected one, whose phases run the other way. */
     mirrored: boolean;
 
-    /** Columns round the blend; absent, a digit's 144. A multiple of 4. */
+    /**
+     * Columns round the blend; absent, a digit's 144. A multiple of 4.
+     *
+     * @multipleOf 4
+     */
     columns?: number;
 
     /** Rows of the blend from rail to rail; absent, a digit's 8. */

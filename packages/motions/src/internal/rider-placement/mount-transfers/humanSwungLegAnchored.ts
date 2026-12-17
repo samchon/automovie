@@ -33,7 +33,9 @@ export function humanSwungLegAnchored(
   const field: IHumanSwungLegLegField = prepareHumanSwungLegLegField(side);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const fitted = (posture: IAutoMovieMotionHumanPosture): IHumanSwungLegJoints =>
+  const fitted = (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IHumanSwungLegJoints =>
     humanSwungLegAngles(
       side,
       resolve({

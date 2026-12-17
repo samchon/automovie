@@ -15,10 +15,15 @@ import type { LongGunLockDrawn } from "./LongGunLockDrawn";
  * @param builder The gun under construction.
  * @param d The gun's dimensions.
  */
-export function boltLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
+export function boltLongGunLock(
+  builder: LongGunLockBuilder,
+  d: LongGunLockDrawn,
+): void {
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const breech: number = d.length! - d.barrel!;
-  const tail: number = breech - LONG_GUN_LOCK_ESTIMATES.bolt.stroke - LONG_GUN_LOCK_ESTIMATES.bolt.body;
+  const tail: number = breech -
+    LONG_GUN_LOCK_ESTIMATES.bolt.stroke -
+    LONG_GUN_LOCK_ESTIMATES.bolt.body;
   const knob: number = tail + LONG_GUN_LOCK_ESTIMATES.bolt.knob;
   builder.rod(
     "bolt",

@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanClaspMounted } from "../carrier/IAutoMovieMotionHumanClaspMounted";
-import type { IAutoMovieMotionHumanClaspPartnerBone } from "./IAutoMovieMotionHumanClaspPartnerBone";
-import type { IAutoMovieMotionHumanClaspPropContact } from "./IAutoMovieMotionHumanClaspPropContact";
 import type { IAutoMovieMotionHumanClaspSavedMounted } from "../carrier/IAutoMovieMotionHumanClaspSavedMounted";
-import type { IAutoMovieMotionHumanClaspSavedPartnerBone } from "./IAutoMovieMotionHumanClaspSavedPartnerBone";
-import type { IAutoMovieMotionHumanClaspSavedPropContact } from "./IAutoMovieMotionHumanClaspSavedPropContact";
 import type { IAutoMovieMotionHumanClaspSavedStanding } from "../locomotion/IAutoMovieMotionHumanClaspSavedStanding";
 import type { IAutoMovieMotionHumanClaspStanding } from "../locomotion/IAutoMovieMotionHumanClaspStanding";
+import type { IAutoMovieMotionHumanClaspPartnerBone } from "./IAutoMovieMotionHumanClaspPartnerBone";
+import type { IAutoMovieMotionHumanClaspPropContact } from "./IAutoMovieMotionHumanClaspPropContact";
+import type { IAutoMovieMotionHumanClaspSavedPartnerBone } from "./IAutoMovieMotionHumanClaspSavedPartnerBone";
+import type { IAutoMovieMotionHumanClaspSavedPropContact } from "./IAutoMovieMotionHumanClaspSavedPropContact";
 
 /**
  * Hold on to a partner or another carrier with the hands while keeping one's

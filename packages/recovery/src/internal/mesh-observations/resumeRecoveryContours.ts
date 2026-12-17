@@ -66,12 +66,18 @@ export function resumeRecoveryContours<
     if (pollRecoveryCancellation(cancellation))
       return interruptedRecovery(operator, recoveryCancellation("contour-resume-admission"));
 
-    function checkpoint(phase: string = "contour-resume-cuts"): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function checkpoint(
+      phase: string = "contour-resume-cuts",
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       return pollRecoveryCancellation(cancellation)
         ? recoveryCancellation(phase)
         : undefined;
     }
-    function progress(phase: string, done: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
+    function progress(
+      phase: string,
+      done: number,
+      total: number,
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus {
       const before: ReturnType<typeof checkpoint> = checkpoint(phase);
       if (before?.success === false) return before;
       options.onProgress?.(phase, done, total);
@@ -116,7 +122,8 @@ export function resumeRecoveryContours<
       0,
       input.savedSections.length,
     );
-    if (stopped?.success === false) return interruptedRecovery(operator, stopped);
+    if (stopped?.success === false)
+      return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(input, input.verticesMm);
     const heights: number[] = input.verticesMm.map(
@@ -153,7 +160,9 @@ export function resumeRecoveryContours<
       targets: [],
     };
     const { sections, fits }: IAutoMovieRecoveryContourResume<Format> = value;
-    function publish(coverage: IAutoMovieRecoveryResult.Coverage): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
+    function publish(
+      coverage: IAutoMovieRecoveryResult.Coverage,
+    ): IAutoMovieRecoveryResult<IAutoMovieRecoveryContourResume<Format>> {
       return completeRecovery(
         operator,
         coverage,
@@ -196,7 +205,8 @@ export function resumeRecoveryContours<
           checkpoint,
         });
       if (!bound.success) return interrupted(bound);
-      if (bound.value === null) throw new Error("Saved section binding produced no section.");
+      if (bound.value === null)
+        throw new Error("Saved section binding produced no section.");
       cuts.set(saved.coordinateMm, contours);
       sections.push(bound.value);
       stopped = progress(
@@ -370,7 +380,9 @@ export function resumeRecoveryContours<
           });
         if (!observation.success) return interrupted(observation);
         const observed: IAutoMovieRecoverySectionObservation.IResult = observation.value;
-        findings.push(...(observed.report.findings ?? []).map((finding): IAutoMovieRecoveryError => ({
+        findings.push(...(observed.report.findings ?? []).map((
+          finding,
+        ): IAutoMovieRecoveryError => ({
           ...finding,
           path: finding.path.replace(/^\$input/, `$input.targets[${targetIndex}]`),
         })));

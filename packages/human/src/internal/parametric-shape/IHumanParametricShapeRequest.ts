@@ -1,5 +1,5 @@
 import type {
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
@@ -23,16 +23,26 @@ export interface IHumanParametricShapeRequest {
 
   /**
    * Optional live anatomical segment frames in millimetres. When omitted and
-   * `nativeFields` is provided, segment frames are extracted directly via
-   * `extractHumanNativeSkeleton(nativeFields)`.
+   * `nativeFields` is provided, the session uses its native adapter or the
+   * selected provider's skeleton extraction when no adapter was configured.
    */
   readonly skeletonFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 
   /**
-   * Optional complete native fields for fast skeleton chain extraction when
-   * `skeletonFrames` is not supplied explicitly.
+   * Replace only the left eye, limb and digit frames in world millimetres.
+   * Omit to reuse the neutral left measurements or, on a symmetric master,
+   * to reflect the updated right frames.
    */
-  readonly nativeFields?: IAutoMovieHumanF1NativeLaw.IFields;
+  readonly leftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
+  /**
+   * Complete native inputs for configured wall and skeleton consumers.
+   * Explicit updates take precedence for each consumer. Nose and breast
+   * root edits and changes to breast projection require full construction.
+   * A skeleton-only session without a native reference accepts a changed
+   * bind only. Omit nativeFields to return to neutral in that session.
+   */
+  readonly nativeFields?: IAutoMovieHumanNativeFields;
 
   /**
    * Optional deterministic diagnostic sink receiving per-evaluation work

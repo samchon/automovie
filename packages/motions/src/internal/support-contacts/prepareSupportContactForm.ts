@@ -46,12 +46,14 @@ export function prepareSupportContactForm(
   function quietToe(bone: ToeBone): ISide["toe"] {
     if (!normals) return undefined;
     if (toes.has(bone)) return toes.get(bone);
-    quietPose ??= prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose;
+    quietPose ??=
+      prepareResolveHumanPosture(body)(prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0)).pose;
     const demanded = demandedToes?.includes(bone) ? demandedToes : [bone];
     const bones: IAutoMovieResolvedBones = preparePoseBones(body, demanded)(
       quietPose,
     );
-    for (const name of demanded) toes.set(name, toeDown(bones[AutoMovieCoreBoneIndex[name]]));
+    for (const name of demanded)
+      toes.set(name, toeDown(bones[AutoMovieCoreBoneIndex[name]]));
     return toes.get(bone);
   }
   const left: ISide = {
@@ -96,7 +98,8 @@ export function prepareSupportContactForm(
       }
       if (!c.part.endsWith("Foot")) return hand(c);
       if (c.socket === "heel") {
-        heel ??= prepareSoleSocket(side.heel, normals ? heelOutward : undefined);
+        heel ??=
+          prepareSoleSocket(side.heel, normals ? heelOutward : undefined);
         return heel;
       }
       // A named surface holds the toe pad and leaves the heel free.
@@ -108,7 +111,12 @@ export function prepareSupportContactForm(
         return toe;
       }
       // An authored world normal belongs to the current placement alone.
-      if (normals && c.target?.kind === "point" && c.target.frame === "world" && c.target.normal !== undefined)
+      if (
+        normals &&
+        c.target?.kind === "point" &&
+        c.target.frame === "world" &&
+        c.target.normal !== undefined
+      )
         return prepareFoot(side, c, true);
       sole ??= prepareFoot(side, c, normals);
       return sole;
@@ -116,7 +124,9 @@ export function prepareSupportContactForm(
   }
   const leftForm: Select = bind(left);
   const rightForm: Select = bind(right);
-  return (c: IAutoMovieMotionHumanSupport.IContact): ReturnType<SupportContactForm> => {
+  return (
+    c: IAutoMovieMotionHumanSupport.IContact,
+  ): ReturnType<SupportContactForm> => {
     const form: Form = c.part === "seat"
         ? trunk.seat ??= prepareTrunk(
             body.surfaces.regions.seat,

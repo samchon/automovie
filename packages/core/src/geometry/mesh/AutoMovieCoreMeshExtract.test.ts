@@ -8,6 +8,40 @@ import type {
 } from "@automovie/interface";
 
 
+test("upright cuts use referenced height, all three owners and independent returned contours", (): void => {
+  const positions: number[] = [
+    0, 2, 0, 1, 2, 0, 0, 2, 1, 0, 4, 0,
+    2, 1, 0, 3, 3, 1, 2, 5, 0, 0, 99, 0,
+  ];
+  const shell: number[] = [0, 1, 3, 1, 2, 3, 2, 0, 3, 0, 2, 1];
+  const indices: number[] = [...shell, 4, 5, 6];
+  const coordinates: number[] = [0, 0, 0, 0, 0, 0, 1, 1].flatMap((owner) => [owner, 0, 0]);
+  const reader = AutoMovieCoreMeshExtract.prepareUpright({
+    positions, indices, coordinates, owners: ["shell", "tab"],
+  }, (owner) => owner === "shell");
+  assert.equal(reader.floor, 1000);
+  assert.equal(reader.crown, 5000);
+  const frame: Parameters<typeof AutoMovieCoreMeshExtract.outline>[1] = {
+    origin: [0, 1000, 0], axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  };
+  const scaled: number[] = positions.map((value) => value * 1000);
+  const all = AutoMovieCoreMeshExtract.outline({ positions: scaled, indices }, frame, [2000], 1, 0.5, 0)[0]!;
+  const part = AutoMovieCoreMeshExtract.outline({ positions: scaled, indices: shell }, frame, [2000], 1, 0.5, 0)[0]!;
+  positions.fill(0);
+  indices.fill(0);
+  coordinates.fill(0);
+  assert.deepEqual(reader.cut(2000, false), all);
+  const selected: IAutoMovieMeshSectionCut = reader.cut(2000, true);
+  assert.deepEqual(selected, part);
+  assert.equal(selected.outer.length, 1);
+  assert.ok(all.count > selected.count);
+  selected.flags.push("modified");
+  selected.loops.length = 0;
+  assert.deepEqual(reader.cut(2000, true), part);
+  assert.equal(reader.cut(4001, false).count, 0);
+  assert.deepEqual(reader.cut(2000, false), all);
+});
+
 test("AutoMovieCoreMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
   const positions: number[] = [];
   for (let c: number = 0; c < 8; c++)

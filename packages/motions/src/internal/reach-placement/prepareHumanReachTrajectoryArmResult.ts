@@ -31,7 +31,10 @@ import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame
  * goal at a second, and the stages joined into one goal over the action.
  *
  * A goal's effector frame is the target frame, composed with the goal's
- * offset, turned half a turn about its +Z for a `contact` alignment so the
+ * offset, turned a quarter turn about its +Y for a hand on a body socket's
+ * surface frame so the socket's +X forward becomes its +Z
+ * (`humanReachSocketTurn`), and half a turn about its +Z for a `contact`
+ * alignment so the
  * effector's outward +Y faces into the target's +Y and its forward +Z stays the
  * target's. A hand surface's rest normal and forward are turned onto that
  * frame's +Y and +Z (`HumanHand.align`), and the wrist placed so the surface

@@ -1,6 +1,6 @@
-import type { IAutoMovieMaterializeCompiledEffectsFilm } from "./IAutoMovieMaterializeCompiledEffectsFilm";
 import type { IAutoMovieMaterializeCompiledEffectsShot } from "../shot/IAutoMovieMaterializeCompiledEffectsShot";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
+import type { IAutoMovieMaterializeCompiledEffectsFilm } from "./IAutoMovieMaterializeCompiledEffectsFilm";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
 
 /**

@@ -33,7 +33,10 @@ export function planGroupGlances(
       fix: "list each named participant once",
     });
 
-  function admit(axis: string, member: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | null {
+  function admit(
+    axis: string,
+    member: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | null {
     if (roster.has(member)) return null;
     return refuseHumanMotion({
       kind: "participant",
@@ -50,7 +53,9 @@ export function planGroupGlances(
   if (!(eyes > 0))
     return createHumanRangeRefusal("eyes", eyes, {
       kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       refuseHumanMotion({ ...finding, performer: subject }));
   const partners: Map<IAutoMovieMotionHumanConversation.ITurn, string> = new Map();
   for (const turn of turns) {

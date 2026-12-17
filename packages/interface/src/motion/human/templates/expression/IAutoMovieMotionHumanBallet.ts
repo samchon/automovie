@@ -41,6 +41,8 @@ export namespace IAutoMovieMotionHumanBallet {
     /**
      * Each foot's turn out, the hip's external rotation, degrees, at least 0;
      * the law's own turn-out when absent. Refused beyond the hip's range.
+     *
+     * @minimum 0
      */
     turnout?: number;
 
@@ -54,6 +56,8 @@ export namespace IAutoMovieMotionHumanBallet {
      * A grand jeté's split at the apex, the front hip's flexion plus the back
      * hip's extension, degrees, positive; 150 when absent. Refused beyond the
      * hips' range.
+     *
+     * @exclusiveMinimum 0
      */
     split?: number;
 

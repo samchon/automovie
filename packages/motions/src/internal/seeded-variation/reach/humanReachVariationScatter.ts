@@ -46,7 +46,8 @@ export function humanReachVariationScatter(
     props.rotation,
     direction,
   );
-  if (room === undefined) return { success: true, value: HUMAN_REACH_VARIATION_NONE };
+  if (room === undefined)
+    return { success: true, value: HUMAN_REACH_VARIATION_NONE };
   const accurate: ReturnType<typeof AutoMovieMotionHumanVariation.accuracy> =
     AutoMovieMotionHumanVariation.accuracy(context, {
       distance,

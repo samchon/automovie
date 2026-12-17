@@ -18,11 +18,13 @@ export function gravityPhysicalWorldOrder(
     const { parent } = links[index]!;
     const carrier: number = carriers[parent]!;
     if (carrier < 0) continue;
-    passes[carrier] = Math.max(passes[carrier]!, passes[index]! + Number(index > carrier));
+    passes[carrier] =
+      Math.max(passes[carrier]!, passes[index]! + Number(index > carrier));
     remaining[parent] = remaining[parent]! - 1;
     if (remaining[parent] === 0) pending.push(carrier);
   }
   const ordered: number[][] = [];
-  for (const [index, pass] of passes.entries()) (ordered[pass] ??= []).push(index);
+  for (const [index, pass] of passes.entries())
+    (ordered[pass] ??= []).push(index);
   return ordered.flat();
 }

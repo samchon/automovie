@@ -38,7 +38,9 @@ export function probeSolidMeshCorridor(
   const edgeB: number = edge.b;
   const edgeTurn: number = edge.turn;
   const midU: number = middle[0];
-  const midV: number = first[1] === end[1] ? first[1] : first[1] / 2 + end[1] / 2;
+  const midV: number = first[1] === end[1]
+    ? first[1]
+    : first[1] / 2 + end[1] / 2;
   const stride: number = period ?? 0;
   if (index !== undefined) {
     const edgeCount: number = index.edgeCount;

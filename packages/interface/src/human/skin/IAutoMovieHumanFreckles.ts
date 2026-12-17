@@ -8,7 +8,8 @@ export interface IAutoMovieHumanFreckles {
    * strongest (face, shoulders, upper chest and back), 0 to 40; less exposed
    * skin takes a fraction of it.
    *
-   * Accepted range [0, 40].
+   * @minimum 0
+   * @maximum 40
    */
   density: number;
 
@@ -17,14 +18,16 @@ export interface IAutoMovieHumanFreckles {
    * down to a third of it, and the finite mark image softens spots near its
    * texel size.
    *
-   * Accepted range [2, 6].
+   * @minimum 2
+   * @maximum 6
    */
   diameterMm: number;
 
   /**
    * Pigment coverage from invisible (0) to full local pigment replacement (1).
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   contrast: number;
 }

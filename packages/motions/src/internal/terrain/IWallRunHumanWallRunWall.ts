@@ -32,5 +32,8 @@ export interface IWallRunHumanWallRunWall {
    * A hold at a world point whose outward normal is the given direction,
    * offset from the face's affordance.
    */
-  at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
+  at(
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanBase.IHoldTarget;
 }

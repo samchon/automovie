@@ -109,6 +109,37 @@ describe("checkWatch", () => {
     assert.deepEqual(bones((taskEnd.time + release.time) / 2), held);
   });
 
+  test("overlays only the glance's channels on a carrier and keeps atWatch once settled", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "walk",
+      posture: (t: number) => ({
+        ...context.entry.posture,
+        root: { ...context.entry.posture.root, x: t },
+      }),
+      frame: (t: number) => ({
+        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { x: 1, y: 0, z: 0 },
+        angularVelocity: still,
+        acceleration: still,
+      }),
+    };
+    const open: IAutoMovieMotionHumanActionContext = { ...context, carrier };
+    for (const placed of [open, { ...open, settled: true as const }]) {
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(checkWatch(placed));
+      assert.equal(motion.decisive, "atWatch");
+      assert.equal(motion.overlay, true);
+      const posture = motion.tracks.find((track) => track.type === "posture");
+      assert.ok(posture?.type === "posture" && posture.over);
+      // The wrist carries no contact window, yet the glance drives its arm.
+      assert.ok(posture.channels.includes("leftArm") && posture.channels.includes("leftHand"));
+      assert.ok(!posture.channels.includes("rightArm") && !posture.channels.includes("root"));
+      assert.deepEqual(posture.driven.filter((channel) => channel.startsWith("left")), ["leftHand", "leftArm"]);
+    }
+  });
+
   test("refuses an occupied left hand before presenting the wrist", async (): Promise<void> => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(

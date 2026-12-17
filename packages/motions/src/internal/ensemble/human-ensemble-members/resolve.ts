@@ -160,8 +160,10 @@ export function resolve(
     "proficiency",
     proficiency,
   );
-  if (!proficiencyDraw.success) return withContactWarnings(proficiencyDraw, { warnings });
-  if (proficiencyDraw.warnings !== undefined) warnings.push(...proficiencyDraw.warnings);
+  if (!proficiencyDraw.success)
+    return withContactWarnings(proficiencyDraw, { warnings });
+  if (proficiencyDraw.warnings !== undefined)
+    warnings.push(...proficiencyDraw.warnings);
   const origin: IAutoMovieMotionHumanFormation.IFrameResult | undefined = prepared?.frame(
     0,
   );
@@ -282,7 +284,9 @@ export function resolve(
 
   // Each member with its role, and its detail read once the role is known.
   const members: IAutoMovieMotionHumanEnsemble.IMember[] = drawn.map(
-    (m: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieMotionHumanEnsemble.IMember => {
+    (
+      m: IAutoMovieMotionHumanEnsemble.IMember,
+    ): IAutoMovieMotionHumanEnsemble.IMember => {
       const role: string | null = roled[m.index]!;
       return {
         ...m,

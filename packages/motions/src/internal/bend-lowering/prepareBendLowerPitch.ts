@@ -33,6 +33,8 @@ import { prepareBendLowerLower } from "./prepareBendLowerLower";
  * Parameter reach: How near the shoulder must come to the target, metres;
  * `BEND_LOWER_REACH` of the arm plus the palm's offset when absent, a palm
  * laid on the target.
+ * Parameter depth: The share of the strategy's deepest hip drop the key takes,
+ * 0 to 1; the full drop when absent.
  * Returns: Degrees.
  * When even `DEEPEST` degrees leaves the target out of
  * reach, with the lowest height the hand reaches above the target's floor
@@ -50,6 +52,7 @@ export function prepareBendLowerPitch(
   reach?: number,
   wristAt?: BendLowerWristAt,
   lateral?: number,
+  depth?: number,
 ) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const name: AutoMovieHumanoidBone = `${side}UpperArm`;
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
@@ -60,7 +63,8 @@ export function prepareBendLowerPitch(
   // The palm's reach, read only for a caller that gives none.
   let palmed: number | undefined;
   function palmReach(): number {
-    palmed ??= BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +
+    palmed ??= BEND_LOWER_REACH * (body.measure.upperArm +
+      body.measure.forearm) +
       AutoMovieCoreVector3.length(humanHandPrepareOffset(body, side, "palm")().point);
     return palmed;
   }
@@ -71,6 +75,7 @@ export function prepareBendLowerPitch(
     reach: number = palmReach(),
     wristAt?: BendLowerWristAt,
     lateral: number = 0,
+    depth: number = 1,
   ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
     // The wrist gap and the lowest reachable height at this inclination.
     type Reading = { gap: number; floor: number };
@@ -78,7 +83,7 @@ export function prepareBendLowerPitch(
       const lowered: IAutoMovieMotionHumanPosture = lowerAt(
         posture,
         deg,
-        1,
+        depth,
         lean * Math.sin((deg * Math.PI) / 180),
         lateral,
       );

@@ -18,6 +18,8 @@ export interface IAutoMovieSurfacePatternZone {
    * points and no interior/duplicate points. The run canonicalizes hull order
    * rather than preserving the authored ring and refuses overlap above its area
    * tolerance.
+   *
+   * @minItems 3
    */
   region: IAutoMoviePatternPoint[];
 
@@ -54,10 +56,18 @@ export interface IAutoMovieSurfacePatternZone {
 export namespace IAutoMovieSurfacePatternZone {
   /** Lattice pitch along the face's U and V axes, in metres. */
   export interface IPeriod {
-    /** Cell pitch along U, strictly above zero. */
+    /**
+     * Cell pitch along U, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     u: number;
 
-    /** Cell pitch along V, strictly above zero. */
+    /**
+     * Cell pitch along V, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     v: number;
   }
 
@@ -66,10 +76,18 @@ export namespace IAutoMovieSurfacePatternZone {
    * along the face's U and V axes, in metres.
    */
   export interface IReach {
-    /** Greatest reach along U, strictly above zero. */
+    /**
+     * Greatest reach along U, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     u: number;
 
-    /** Greatest reach along V, strictly above zero. */
+    /**
+     * Greatest reach along V, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     v: number;
   }
 }

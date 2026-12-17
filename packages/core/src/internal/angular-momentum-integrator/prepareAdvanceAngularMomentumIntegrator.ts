@@ -1,5 +1,5 @@
-import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalAngularMomentumIntegrator } from "../../physics/dynamics/AutoMovieCorePhysicalAngularMomentumIntegrator";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { ANGULAR_MOMENTUM_INTEGRATOR_ZULU } from "./ANGULAR_MOMENTUM_INTEGRATOR_ZULU";
 

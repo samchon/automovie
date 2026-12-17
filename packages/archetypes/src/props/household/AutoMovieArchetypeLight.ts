@@ -10,9 +10,9 @@ import { LIGHT_SHADE_MASS } from "../../internal/practical-lighting/LIGHT_SHADE_
 import { LIGHT_STEM } from "../../internal/practical-lighting/LIGHT_STEM";
 import { LIGHT_UNITS } from "../../internal/practical-lighting/LIGHT_UNITS";
 import { createLightArchetype } from "../../internal/seeded-parameters/createLightArchetype";
-import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLantern";
+import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
 

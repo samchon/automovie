@@ -220,7 +220,7 @@ export namespace HumanPopulationEnds {
     fix("headBreadth", d.headBreadth);
 
     const bounds: [number, number, number][] = limits(sex);
-    for (let round: number = 0; ; round++) {
+    for (let round: number = 0;; round++) {
       const x: number[] = HumanPopulationSurvey.VARIABLES.map(
         (_v: HumanPopulationSurvey.Variable, i: number): number =>
           value(i) ??

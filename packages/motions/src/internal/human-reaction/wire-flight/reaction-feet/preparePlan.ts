@@ -30,7 +30,9 @@ export function preparePlan(
       ? {}
       : {
           prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
-            mapPreparedHumanPlan(plan, (placed: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
+            mapPreparedHumanPlan(plan, (
+              placed: IAutoMovieMotionHumanActionPlan,
+            ): IAutoMovieMotionHumanActionPlan =>
               preparePlan(placed, wrap),
             ),
         }),

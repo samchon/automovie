@@ -7,7 +7,9 @@ import type { IHumanBendStrainHalfRange } from "./IHumanBendStrainHalfRange";
  *
  * @returns Half its width, or null.
  */
-export function humanBendStrainHalf(range: IHumanBendStrainHalfRange | null): number | null {
+export function humanBendStrainHalf(
+  range: IHumanBendStrainHalfRange | null,
+): number | null {
   return range === null || range.max <= range.min
     ? null
     : (range.max - range.min) / 2;

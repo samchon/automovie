@@ -1,4 +1,5 @@
 import {
+  AutoMovieCoreFilmTolerance,
   AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
@@ -109,6 +110,29 @@ export function prepareHumanGraspTargetModel(
         );
       return high - low;
     })();
+  // One fixed palm can bear on a box face while the other bears on the
+  // opposite face. Their separation is not a bar radius for either palm.
+  // Test the authored marker once in the box frame, before any world pose.
+  const palmFace: boolean = (() => {
+    const shape = shapes[0];
+    if (affordance.grip !== "two-hand" || (affordance.symmetry ?? "none") !== "none" ||
+        shapes.length !== 1 || shape?.kind !== "box") return false;
+    const inverse = AutoMovieCoreQuaternion.inverse(shape.transform.rotation);
+    const marker = AutoMovieCoreQuaternion.rotateVector(
+      inverse,
+      AutoMovieCoreVector3.subtract(affordance.frame.translation, shape.transform.position),
+    );
+    const outward = AutoMovieCoreQuaternion.rotateVector(
+      AutoMovieCoreQuaternion.multiply(inverse, affordance.frame.rotation),
+      { x: 0, y: 1, z: 0 },
+    );
+    const axes = ["x", "y", "z"] as const;
+    const tolerance = AutoMovieCoreFilmTolerance.REFINEMENT;
+    return axes.every((axis) => Math.abs(marker[axis]) <= shape.halfExtents[axis] + tolerance) &&
+      axes.some((axis) => Math.abs(outward[axis]) >=
+        Math.cos(AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180) &&
+        Math.abs(marker[axis] - Math.sign(outward[axis]) * shape.halfExtents[axis]) <= tolerance);
+  })();
   function read(frame: IAutoMovieRigidTransform): IHumanGraspFrame {
     const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       frame.rotation,
@@ -123,6 +147,7 @@ export function prepareHumanGraspTargetModel(
       }),
       axis: AutoMovieCoreQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 }),
       width,
+      ...(palmFace ? { palmFace: true } : {}),
     };
   }
   const value: IHumanGraspTargetResult = {

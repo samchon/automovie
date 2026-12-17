@@ -26,7 +26,9 @@ export function humanBodyAperturesDetail(
   phases: readonly number[],
 ): IAutoMovieResult<number[], IAutoMovieGeometryError, null> {
   if (!boxes.length) return { success: true, value: [...heights] };
-  function near(s: number): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
+  function near(
+    s: number,
+  ): IAutoMovieResult<boolean, IAutoMovieGeometryError, null> {
     const ring: ReturnType<typeof AutoMovieCoreLoftChain.ring> = AutoMovieCoreLoftChain.ring(
       target,
       s,

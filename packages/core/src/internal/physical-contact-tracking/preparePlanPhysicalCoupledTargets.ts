@@ -17,7 +17,9 @@ export function preparePlanPhysicalCoupledTargets(
   fixed: Pick<IPlanPhysicalCoupledTargetsInput, "scene" | "geometry" | "floor">,
   participating: readonly string[],
   admission: ReturnType<typeof preparePhysicalContactBindingAdmission>,
-): (moment: Pick<IPlanPhysicalCoupledTargetsInput, "members" | "actual">) => IPlanPhysicalCoupledTargetsResult {
+): (
+  moment: Pick<IPlanPhysicalCoupledTargetsInput, "members" | "actual">,
+) => IPlanPhysicalCoupledTargetsResult {
   const { repeated, profiles } = admission;
   const bodies: IPlanPhysicalCoupledTargetsPreparedBody[] = repeated
     ? []
@@ -39,7 +41,9 @@ export function preparePlanPhysicalCoupledTargets(
             floor: fixed.floor,
           }),
         }));
-  return (moment: Pick<IPlanPhysicalCoupledTargetsInput, "members" | "actual">): IPlanPhysicalCoupledTargetsResult =>
+  return (
+    moment: Pick<IPlanPhysicalCoupledTargetsInput, "members" | "actual">,
+  ): IPlanPhysicalCoupledTargetsResult =>
     planPhysicalCoupledTargets(
       { ...fixed, ...moment },
       repeated,

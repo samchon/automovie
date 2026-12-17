@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import type {
   AutoMovieMotionHumanInstrumentStroke,
 } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanInstrumentStroke";
+import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform";
 import { admitHumanEntryHeld } from "../action-entry/admitHumanEntryHeld";
@@ -54,13 +54,16 @@ export function prepareHumanBeatFigure(
       unit: "hands",
     },
   );
-  if (!holders.success) return withContactWarnings(humanValidationFailure(context, holders.errors), held);
+  if (!holders.success)
+    return withContactWarnings(humanValidationFailure(context, holders.errors), held);
   const tipSite: ReturnType<typeof AutoMovieMotionHumanObject.check> = AutoMovieMotionHumanObject.check(
     context,
     { prop: baton, sites: ["tip"] },
   );
   if (!tipSite.success) {
-    return withContactWarnings({ ...tipSite, errors: tipSite.errors.map((error: IAutoMovieMotionError): IAutoMovieMotionError =>
+    return withContactWarnings({ ...tipSite, errors: tipSite.errors.map((
+      error: IAutoMovieMotionError,
+    ): IAutoMovieMotionError =>
       ({ ...error, axis: "baton", path: "baton", source: error.source ?? error })) }, held);
   }
   const meter: number = ictuses.length;
@@ -75,7 +78,8 @@ export function prepareHumanBeatFigure(
       whole: true,
     },
   );
-  if (!barCount.success) return withContactWarnings(humanValidationFailure(context, barCount.errors), held, tipSite);
+  if (!barCount.success)
+    return withContactWarnings(humanValidationFailure(context, barCount.errors), held, tipSite);
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.beats> = AutoMovieMotionHumanPhases.beats(context, {
       source:
         lock === undefined
@@ -89,7 +93,8 @@ export function prepareHumanBeatFigure(
       count: barCount.value * meter,
       meter,
     });
-  if (clock.value === null) return withContactWarnings(noHumanMotionValue(clock), held, tipSite);
+  if (clock.value === null)
+    return withContactWarnings(noHumanMotionValue(clock), held, tipSite);
   const { beats, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
   const opening: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "first beat",
@@ -136,14 +141,16 @@ export function prepareHumanBeatFigure(
         [`beat.${beats.length}`]: "strokeEnd",
       },
     });
-  if (!placed.success) return withContactWarnings({ ...placed, errors: [...(clock.success ? [] : clock.errors), ...placed.errors] }, held, tipSite, clock);
+  if (!placed.success)
+    return withContactWarnings({ ...placed, errors: [...(clock.success ? [] : clock.errors), ...placed.errors] }, held, tipSite, clock);
   const phases: IAutoMovieMotionHumanPhases<string> = placed.value;
   const frame: IAutoMovieMotionFrameTargetRoot = { type: "root" };
   const traced: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> = AutoMovieMotionHumanFrame.prepareRelative(
     context,
     { target: { type: "site", entity: baton, site: "tip" }, in: frame },
   )(0);
-  if (!traced.success) return withContactWarnings({ ...traced, errors: [...(clock.success ? [] : clock.errors), ...traced.errors] }, held, tipSite, clock, placed);
+  if (!traced.success)
+    return withContactWarnings({ ...traced, errors: [...(clock.success ? [] : clock.errors), ...traced.errors] }, held, tipSite, clock, placed);
   const tip: IAutoMovieVector3 = traced.value.position;
   const { shoulderHalfWidth, shoulderHeight, forearm, upperArm } =
     context.body.measure;

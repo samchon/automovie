@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { nclose } from "@automovie/config";
+import { AutoMovieHumanParameters } from "@automovie/human";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 import { HumanPopulationBuild } from "./HumanPopulationBuild";
@@ -12,6 +13,16 @@ import { assertDeepClose } from "../../internal/test/motions/assertDeepClose";
 describe("executable human population", () => {
   /** How near a closed form comes, mm, kg or a share: rounding only. */
   const EXACT: number = 1e-6;
+
+  for (const end of HumanPopulationEnds.ENDS)
+    test(`admits ${end.name} without unobserved stomion distances`, (): void => {
+      const input: IAutoMovieHumanParameters = HumanPopulationBuild.params(end);
+      assert.equal(input.head.upperFacialHeight, undefined);
+      assert.equal(input.head.upperLipHeight, undefined);
+      const result: ReturnType<typeof AutoMovieHumanParameters.admit> =
+        AutoMovieHumanParameters.admit(input);
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+    });
 
   /**
    * Exercise the stock capture population from its survey model through the Human

@@ -5,15 +5,13 @@ import type {
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanUtensilTasks,
 } from "../../templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks";
-import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
+import { CHOPSTICK_PINCH } from "./CHOPSTICK_PINCH";
+import type { HumanChopstickPinchPhase } from "./HumanChopstickPinchPhase";
 
 /**
  * Stage one timed pinch with the held chopsticks.
@@ -25,7 +23,7 @@ export function prepareHumanChopstickPinch(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { chopsticks, side, indexSite, pinchSeconds, dwellSeconds, openSeconds }: AutoMovieMotionHumanUtensilTasks.IPinchChopsticks =
     context.params;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"closing" | "pinched" | "opening">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<HumanChopstickPinchPhase>> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -36,35 +34,26 @@ export function prepareHumanChopstickPinch(
     },
   );
   if (!clock.success) return clock;
-  const phases: IAutoMovieMotionHumanPhases<"start" | "closing" | "pinched" | "opening" | "end"> = clock.value;
-  const custody: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: chopsticks,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      custody,
-      ...(custody.success ? [AutoMovieMotionHumanHand.driveHeld(context, {
-        phases,
-        prop: chopsticks,
-        side,
-        by: { digit: "index", site: indexSite },
-        start: "start",
-        time: "pinched",
-        holdEnd: "opening",
-        end: "end",
-      })] : []),
+  const phases: IAutoMovieMotionHumanPhases<"start" | HumanChopstickPinchPhase | "end"> = clock.value;
+  return CHOPSTICK_PINCH(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "custodyCarry",
+        props: { prop: chopsticks, sides: [side], start: "start", end: "end" },
+      },
+      {
+        type: "handDriveHeld",
+        props: {
+          prop: chopsticks,
+          side,
+          by: { digit: "index", site: indexSite },
+          start: "start",
+          time: "pinched",
+          holdEnd: "opening",
+          end: "end",
+        },
+      },
     ],
-    decisive: "pinched",
-    family: "pinchChopsticks",
-    interrupts: prepareRepeatGripCut("pinchChopsticks"),
   });
 }

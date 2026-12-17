@@ -157,7 +157,8 @@ describe("sport butterfly template plan", () => {
    * 2. Replay the cue clock with another seed. Sample the first kick at the
    *    same phase in both cycles and reverse the sampling order.
    * 3. Admit one cycle and refuse a dry entry, either occupied hand, zero
-   *    cycles and a tempo adjacent to the admitted 1.
+   *    cycles and a tempo adjacent to the admitted 1. Report a dry entry with
+   *    both hands occupied as three ordered findings.
    */
   test("Keep the butterfly's measured arm and kick cues on the bout clock", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -258,6 +259,19 @@ describe("sport butterfly template plan", () => {
       ));
       assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `refuses ${axis}`);
     }
+    const entry: ReturnType<typeof AutoMovieMotionHumanSwimming.butterfly> = AutoMovieMotionHumanSwimming.butterfly(
+      motionActionContext(body, params, {
+        ...options,
+        base: { kind: "standing" },
+        holds: { left: "prop", right: "prop" },
+      }),
+    );
+    assert.ok(!entry.success);
+    assert.deepStrictEqual(entry.errors.map(({ kind, axis }) => [kind, axis]), [
+      ["base", "base"],
+      ["affordance", "leftHand"],
+      ["affordance", "rightHand"],
+    ], "a dry entry with both hands in use reports every entry finding in order");
   });
 });
 

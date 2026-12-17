@@ -83,7 +83,8 @@ export function footSlide<Instant extends string>(
     start,
   );
   if (entered?.success === false) return withContactWarnings(entered, bound);
-  const posture: IAutoMovieMotionHumanPosture = entered?.value ?? context.entry.posture;
+  const posture: IAutoMovieMotionHumanPosture = entered?.value ??
+    context.entry.posture;
   const assemble = beneath === undefined
     ? undefined
     : prepareAssembleHumanPosture(context.body);
@@ -131,7 +132,8 @@ export function footSlide<Instant extends string>(
     opening === undefined
       ? undefined
       : AutoMovieCoreRigidTransform.prepareLocalPoint(opening);
-  const origin: IAutoMovieVector3 = local?.(displayed.worldPosition) ?? displayed.worldPosition;
+  const origin: IAutoMovieVector3 = local?.(displayed.worldPosition) ??
+    displayed.worldPosition;
   const target: IAutoMovieVector3 = AutoMovieCoreVector3.add(origin, {
     ...along,
     y: 0,
@@ -151,7 +153,8 @@ export function footSlide<Instant extends string>(
   const exited: ReturnType<NonNullable<typeof beneath>> | undefined = beneath?.(
     end,
   );
-  if (exited?.success === false) return withContactWarnings(exited, bound, entered, closed);
+  if (exited?.success === false)
+    return withContactWarnings(exited, bound, entered, closed);
   const last: IAutoMoviePose =
     assemble === undefined || exited === undefined
       ? first
@@ -181,7 +184,8 @@ export function footSlide<Instant extends string>(
     frame.input,
     AutoMovieCoreVector3.length(along),
   );
-  if (!fitted.success) return withContactWarnings(fitted, bound, entered, closed, exited);
+  if (!fitted.success)
+    return withContactWarnings(fitted, bound, entered, closed, exited);
   const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
   const point: IAutoMovieMotionHumanContactWindow.Socket =
     bearing === "sole" ? { type: "point", point: offset } : bearing;

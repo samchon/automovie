@@ -5,7 +5,9 @@ import { readPreparedHumanPlan } from "./readPreparedHumanPlan";
 /** Transform the settled plan or its usable partial, preserving all findings. */
 export function mapPreparedHumanPlan(
   plan: IAutoMovieMotionHumanActionPlan,
-  transform: (value: IAutoMovieMotionHumanActionPlan) => IAutoMovieMotionHumanActionPlan,
+  transform: (
+    value: IAutoMovieMotionHumanActionPlan,
+  ) => IAutoMovieMotionHumanActionPlan,
 ): ReturnType<typeof readPreparedHumanPlan> {
   const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(
     plan,

@@ -8,7 +8,9 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
  * @param state The state.
  * @returns Every hoof on its anchor under the state's trunk.
  */
-export function stillEquineStanceSupport(state: IEquineStanceRowsState): IEquineBodyPoseGoal {
+export function stillEquineStanceSupport(
+  state: IEquineStanceRowsState,
+): IEquineBodyPoseGoal {
   return {
     trunk: state.trunk,
     limbs: placedEquineStanceSupport(state.anchors),

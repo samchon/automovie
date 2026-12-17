@@ -14,7 +14,7 @@ export function distalTwistPrepareSolve(
     props,
     false,
   );
-  return (request: AutoMovieCoreMotionDistalTwist.IRequest): IAutoMovieJointPose => solve(
-    request,
-  ).joint;
+  return (
+    request: AutoMovieCoreMotionDistalTwist.IRequest,
+  ): IAutoMovieJointPose => solve(request).joint;
 }

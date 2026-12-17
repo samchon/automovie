@@ -206,7 +206,9 @@ export function* buildHumanArmClearanceArcSeeds(
           ? AutoMovieCoreVector3.scale(chordRaw, 1 / chordLen)
           : { x: 0, y: 0, z: 1 };
 
-      const projectPerp = (v: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
+      const projectPerp = (
+        v: IAutoMovieVector3,
+      ): IAutoMovieVector3 | undefined => {
         const proj: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
           v,
           AutoMovieCoreVector3.scale(chord, AutoMovieCoreVector3.dot(v, chord)),

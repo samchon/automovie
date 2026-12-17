@@ -5,20 +5,14 @@ import type {
   IAutoMovieMotionHumanConditioning,
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../../internal/action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../../internal/action-entry/admitHumanEntryPlanted";
 import type { IMatRow } from "../../../internal/exercise-floor/IMatRow";
@@ -27,15 +21,15 @@ import { MAT_POSES } from "../../../internal/exercise-floor/MAT_POSES";
 import { MAT_PUSH_UP_ROWS } from "../../../internal/exercise-floor/MAT_PUSH_UP_ROWS";
 import { MAT_ROWS } from "../../../internal/exercise-floor/MAT_ROWS";
 import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
+import { compileHipThrust } from "../../../internal/exercise-floor/compileHipThrust";
 import { matSalutationPoses } from "../../../internal/exercise-floor/matSalutationPoses";
 import { matStances } from "../../../internal/exercise-floor/matStances";
 import { prepareBurpee } from "../../../internal/exercise-floor/prepareBurpee";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../../../internal/human-refusal-diagnostics/humanValidationFailure";
-import { noHumanMotionValue } from "../../../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { refuseHumanMotion } from "../../../internal/human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
 import { prepareBenchPress } from "../../../internal/workout-planning/machine/prepareBenchPress";
+import { AutoMovieMotionHumanLimits } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTerrain } from "../../locomotion/terrain/AutoMovieMotionHumanTerrain";
 
 /**
@@ -108,7 +102,11 @@ export namespace AutoMovieMotionHumanMat {
      */
     count: number;
 
-    /** Seconds each repetition's top is held still, at least zero; none when absent. */
+    /**
+     * Seconds each repetition's top is held still, at least zero; none when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Stay in the exercise's support at the end; come up and stand when absent. */
@@ -156,7 +154,9 @@ export namespace AutoMovieMotionHumanMat {
       admitHumanEntryPlanted(context),
       admitHumanNumericRange("count", count, { kind: "range", minimum: 1, maximum: null, whole: true, unit: "" }),
       ...(["enter", "rise", "lower", "recover"] as const).map(
-        (axis: "enter" | "rise" | "lower" | "recover"): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
+        (
+          axis: "enter" | "rise" | "lower" | "recover",
+        ): IAutoMovieResult<number, IAutoMovieMotionError, null> =>
           admitHumanNumericRange(axis, context.params[axis], { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" }),
       ),
       admitHumanNumericRange("loweredAngle", loweredAngle, { kind: "range", minimum: 0, maximum: 90, open: "both", unit: "deg" }),
@@ -196,7 +196,9 @@ export namespace AutoMovieMotionHumanMat {
     const { pitch, roll, joints }: IAutoMovieMotionHumanPosture = context.entry.posture;
     const stances: IAutoMovieMotionHumanSupport.IStance[] = [
       {
-        contacts: [back, ...feet.map((foot: IAutoMovieMotionHumanSupport.IContact): IAutoMovieMotionHumanSupport.IContact => ({ ...foot, step: true }))],
+        contacts: [back, ...feet.map((
+          foot: IAutoMovieMotionHumanSupport.IContact,
+        ): IAutoMovieMotionHumanSupport.IContact => ({ ...foot, step: true }))],
         prefer: down, duration: enter, event: "benchOn",
       },
       ...matStances.repeat(count, [
@@ -208,40 +210,13 @@ export namespace AutoMovieMotionHumanMat {
         duration: recover, event: "stood",
       },
     ];
-    const supported: IAutoMovieResult<
-      IAutoMovieMotionHumanPreparedPart & { end?: number },
-      IAutoMovieMotionError,
-      (IAutoMovieMotionHumanPreparedPart & { end?: number }) | null
-    > = AutoMovieMotionHumanBase.support(
+    return compileHipThrust(
       context,
-      { stances, on, ends: { kind: "standing" } },
-    );
-    if (supported.value === null) return noHumanMotionValue(supported);
-    const end: number | undefined = supported.value.end;
-    if (end === undefined) {
-      if (supported.success) throw new Error("Prepared hip thrust stances must provide their end.");
-      return { ...supported, value: null };
-    }
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<"support" | "start" | "end">,
-      IAutoMovieMotionError,
-      null
-    > =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [{ name: "support", length: end, fixed: true, event: false }],
-      });
-    if (!clock.success) return withContactWarnings({
-      ...clock,
-      errors: [...(supported.success ? [] : supported.errors), ...clock.errors],
-    }, supported);
-    return withContactWarnings(
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: clock.value,
-        base: supported,
-        parts: [],
-        ...(supported.success ? { decisive: `thrust${count}` } : {}),
-      }),
-      clock,
+      {
+        props: { stances, on, ends: { kind: "standing" } },
+        decisive: `thrust${count}`,
+      },
+      {},
     );
   }
 
@@ -293,7 +268,11 @@ export namespace AutoMovieMotionHumanMat {
 
   /** One round of the sun salutation. */
   export interface ISunSalutation {
-    /** Seconds the downward dog is held still, at least zero; none when absent. */
+    /**
+     * Seconds the downward dog is held still, at least zero; none when absent.
+     *
+     * @minimum 0
+     */
     hold?: number;
 
     /** Stay in the downward dog at the end; step in and stand when absent. */

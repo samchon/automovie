@@ -5,6 +5,16 @@ import { createDoorArchetype } from "./createDoorArchetype";
 import { readDoorHingeResistance } from "./readDoorHingeResistance";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
+test("a moving part needs its own mass even when its ID names an inherited property", (): void => {
+  const door = requireArchetypeFixture(createDoorArchetype({ mass: 25 }));
+  const leaf = door.parts.find((part) => part.id === "leaf")!;
+  door.parts.push({ ...leaf, id: "constructor" });
+  door.affordance("hinge").parts!.push("constructor");
+  const result = readDoorHingeResistance(door);
+  assert.ok(!result.success);
+  assert.equal(result.errors[0]!.axis, "mass");
+});
+
 test("refuses a sliding door, which has no hinge to turn about", (): void => {
   const sliding = requireArchetypeFixture(createDoorArchetype({ kind: "sliding", latchBackset: "2-3/4in" }, 31));
   const resistance = readDoorHingeResistance(sliding);

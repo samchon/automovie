@@ -1,3 +1,4 @@
+import { AutoMovieCoreFrameClock } from "@automovie/core";
 import type {
   IAutoMoviePlanVideoEncodingProps,
   IAutoMovieRenderSpec,
@@ -38,13 +39,11 @@ export function planVideoEncoding(
 ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
-  // The clock must hold whole frames: the nearest whole count must give back
-  // the clock exactly.
-  const frameCount: number = Math.round(props.durationSeconds * fps);
+  const frameCount: number | null = fps > 0 && Number.isFinite(fps)
+    ? AutoMovieCoreFrameClock.preparePlayback(fps).frame(props.durationSeconds)
+    : null;
   if (
-    fps <= 0 ||
-    props.durationSeconds <= 0 ||
-    frameCount / fps !== props.durationSeconds ||
+    frameCount === null ||
     frameCount < 1 ||
     frameCount > MAXIMUM_FRAMES
   )

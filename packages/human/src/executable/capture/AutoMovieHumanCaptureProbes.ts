@@ -1,7 +1,7 @@
 import { AutoMovieCoreGeometry, AutoMovieCoreViewChain } from "@automovie/core";
 import type {
   IAutoMovieHumanConicSection,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieLoftSectionFrame,
   IAutoMovieMark,
   IAutoMovieMesh,
@@ -10,9 +10,9 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
+import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanConicLoft } from "../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
-import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
 
 /**
  * Builds empty-probe inspection marks for a Human capture figure.
@@ -35,12 +35,12 @@ export namespace AutoMovieHumanCaptureProbes {
     /*
      * The authored families used to build the convex hull.
      */
-    members: readonly IAutoMovieHumanF1.IMember[];
+    members: readonly IAutoMovieHumanConstruction.IMember[];
 
     /*
      * The generated pieces, in metres in the figure's frame.
      */
-    pieces: readonly IAutoMovieHumanF1.IPiece[];
+    pieces: readonly IAutoMovieHumanConstruction.IPiece[];
   }
 
   /*
@@ -142,7 +142,7 @@ const STATES: Readonly<
  * path point alone.
  */
 function hullPoints(
-  members: readonly IAutoMovieHumanF1.IMember[],
+  members: readonly IAutoMovieHumanConstruction.IMember[],
 ): IAutoMovieVector3[] {
   const points: IAutoMovieVector3[] = [];
   for (const { family, mirrored } of members) {
@@ -179,7 +179,7 @@ function hullPoints(
  * when none has a triangle.
  */
 function union(
-  pieces: readonly IAutoMovieHumanF1.IPiece[],
+  pieces: readonly IAutoMovieHumanConstruction.IPiece[],
 ): ((point: readonly number[]) => IAutoMovieMeshWinding) | null {
   const positions: number[] = [];
   const indices: number[] = [];

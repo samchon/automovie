@@ -24,10 +24,18 @@ export interface IAutoMovieFluidSpray {
   /** Cell row the emitter sits in; `0 <= row < grid.rows`. */
   row: number;
 
-  /** Particles spawned per second; finite and strictly positive. */
+  /**
+   * Particles spawned per second; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   rate: number;
 
-  /** Particle lifetime in seconds; finite and strictly positive. */
+  /**
+   * Particle lifetime in seconds; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   lifetime: number;
 
   /** Launch speed in m/s along {@link direction}; finite and `>= 0`. */
@@ -46,7 +54,11 @@ export interface IAutoMovieFluidSpray {
    */
   spread: number;
 
-  /** World billboard size of one particle in metres; finite and positive. */
+  /**
+   * World billboard size of one particle in metres; finite and positive.
+   *
+   * @exclusiveMinimum 0
+   */
   size: number;
 
   /**

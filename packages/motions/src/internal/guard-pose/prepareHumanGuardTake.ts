@@ -20,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanGuard } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import type { AutoMovieMotionHumanGuard } from "../../primitives/human/authoring/gesture/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanGuardFoot } from "../guard-footwork/IHumanGuardFoot";
@@ -158,14 +158,18 @@ export function prepareHumanGuardTake<Instant extends string>(
     (time: number): IHumanGuardStanceKey => ({ time, posture: stoodAt(time) }),
   );
   const head: IAutoMovieMotionHumanPreparedTrack[] = HUMAN_GUARD_TURNED_JOINTS.map(
-    ({ bone, angles }: (typeof HUMAN_GUARD_TURNED_JOINTS)[number]): IAutoMovieMotionHumanPreparedTrack => {
+    (
+      { bone, angles }: (typeof HUMAN_GUARD_TURNED_JOINTS)[number],
+    ): IAutoMovieMotionHumanPreparedTrack => {
       const [f, a, w] = angles(entry.posture) ?? [0, 0, 0];
       return prepareHumanJointTrack({
         ...window,
         bone,
         blend: "add",
         angles: held.map(
-          (key: IHumanGuardStanceKey): AutoMovieCoreMotionKeyCurve.IVectorKey => {
+          (
+            key: IHumanGuardStanceKey,
+          ): AutoMovieCoreMotionKeyCurve.IVectorKey => {
             const [g, b, u] = angles(key.posture) ?? [0, 0, 0];
             return {
               type: "stop",
@@ -226,14 +230,17 @@ export function prepareHumanGuardTake<Instant extends string>(
   }
   const notices: Pick<ReturnType<typeof prepareHumanGuardFoot>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (legs.length !== planned.length) return { success: false, value: null, errors, ...notices };
+  if (legs.length !== planned.length)
+    return { success: false, value: null, errors, ...notices };
   const through: number = Math.min(
     end,
     ...legs.map((track: IAutoMovieMotionHumanPreparedLimb): number => track.end),
   );
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [root, ...head, ...legs];
   const contacts: IAutoMovieMotionHumanPreparedContact[] = planned.flatMap(
-      ({ side, step }: IHumanGuardFoot): IAutoMovieMotionHumanPreparedContact[] => [
+      (
+        { side, step }: IHumanGuardFoot,
+      ): IAutoMovieMotionHumanPreparedContact[] => [
         ...(step === undefined || side === airborne || step.start <= 0
           ? []
           : [
@@ -255,12 +262,21 @@ export function prepareHumanGuardTake<Instant extends string>(
       ],
     );
   if (errors.length > 0) {
-    if (through <= start) return { success: false, value: null, errors, ...notices };
+    if (through <= start)
+      return { success: false, value: null, errors, ...notices };
     const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-      tracks: tracks.filter((track: IAutoMovieMotionHumanPreparedTrack): boolean => track.start < through)
-        .map((track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack => ({ ...track, end: Math.min(track.end, through) })),
-      contacts: contacts.filter((contact: IAutoMovieMotionHumanPreparedContact): boolean => contact.start * duration < through)
-        .map((contact: IAutoMovieMotionHumanPreparedContact): IAutoMovieMotionHumanPreparedContact => ({ ...contact, start: contact.start * duration / through, end: Math.min(1, contact.end * duration / through) })),
+      tracks: tracks.filter((
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): boolean => track.start < through)
+        .map((
+          track: IAutoMovieMotionHumanPreparedTrack,
+        ): IAutoMovieMotionHumanPreparedTrack => ({ ...track, end: Math.min(track.end, through) })),
+      contacts: contacts.filter((
+        contact: IAutoMovieMotionHumanPreparedContact,
+      ): boolean => contact.start * duration < through)
+        .map((
+          contact: IAutoMovieMotionHumanPreparedContact,
+        ): IAutoMovieMotionHumanPreparedContact => ({ ...contact, start: contact.start * duration / through, end: Math.min(1, contact.end * duration / through) })),
       defaults: [clearance.use],
       variations,
     });

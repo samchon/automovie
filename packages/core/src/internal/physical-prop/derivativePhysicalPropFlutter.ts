@@ -7,7 +7,12 @@ export function derivativePhysicalPropFlutter(
   u: number,
   width: number,
 ): number {
-  return (6 * u * (1 - u) * (knot.endState[index]! - knot.startState[index]!)) / width +
+  return (6 *
+    u *
+    (1 -
+    u) *
+    (knot.endState[index]! -
+    knot.startState[index]!)) / width +
     (1 - u) * (1 - 3 * u) * knot.first[index]! +
     u * (3 * u - 2) * knot.last[index]!;
 }

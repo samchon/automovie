@@ -23,7 +23,10 @@ export function preparePhysicalPropFlutterRate(
   const addedY: number = (Math.PI / 4) * AIR_DENSITY * chord ** 2;
   const addedInertia: number =
     (Math.PI / 128) * AIR_DENSITY * (chord ** 2 - thickness ** 2) ** 2;
-  const inertia: number = (mass * (chord ** 2 + thickness ** 2)) / 12 + addedInertia;
+  const inertia: number = (mass *
+    (chord ** 2 +
+    thickness ** 2)) / 12 +
+    addedInertia;
   const weight: number =
     (density - AIR_DENSITY) * thickness * chord * STANDARD_GRAVITY;
   const anisotropy: number = addedY - addedX;
@@ -31,21 +34,37 @@ export function preparePhysicalPropFlutterRate(
   const rotationalLift: number = 0.55 * chord ** 2;
   const force: number = 0.5 * AIR_DENSITY * chord;
   const torque: number = AIR_DENSITY * halfChord ** 2;
-  return (x: number, y: number, pitch: number, omega: number): IPhysicalPropFlutterAcceleration => {
+  return (
+    x: number,
+    y: number,
+    pitch: number,
+    omega: number,
+  ): IPhysicalPropFlutterAcceleration => {
     const sine: number = Math.sin(pitch);
     const cosine: number = Math.cos(pitch);
     const across: number = x * cosine + y * sine;
     const face: number = y * cosine - x * sine;
     const speed: number = Math.hypot(across, face);
     const circulation: number =
-      rotationalLift * omega - (speed === 0 ? 0 : chord * across * face / speed);
+      rotationalLift * omega -
+        (speed === 0 ? 0 : chord * across * face / speed);
     const lift: number = AIR_DENSITY * circulation;
     const drag: number =
       speed === 0 ? 0 : force * (0.08 * across ** 2 + 2 * face ** 2) / speed;
     const tangentRate: number =
-      ((anisotropy * omega - lift) * face - weight * sine - drag * across) / (mass + addedX);
+      ((anisotropy * omega -
+        lift) * face -
+        weight * sine -
+        drag * across) /
+        (mass +
+        addedX);
     const faceRate: number =
-      ((anisotropy * omega + lift) * across - weight * cosine - drag * face) / (mass + addedY);
+      ((anisotropy * omega +
+        lift) * across -
+        weight * cosine -
+        drag * face) /
+        (mass +
+        addedY);
     return {
       x: tangentRate * cosine - faceRate * sine,
       y: tangentRate * sine + faceRate * cosine,

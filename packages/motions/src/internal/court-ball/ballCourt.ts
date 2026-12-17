@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
@@ -17,27 +16,13 @@ import {
   AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import {
-  AutoMovieMotionHumanCustody,
-} from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import {
   AutoMovieMotionHumanFrame,
 } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
-  AutoMovieMotionHumanLook,
-} from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import {
-  AutoMovieMotionHumanReach,
-} from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import {
-  AutoMovieMotionHumanTrunk,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareBallCourtParts } from "../motion-compiler/composition/prepareBallCourtParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { BallCourtInstant } from "./BallCourtInstant";
@@ -45,7 +30,6 @@ import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
 import type { IBallCourtSphere } from "./IBallCourtSphere";
 import type { Kind } from "./ball-court/Kind";
 import { PHRASES } from "./ball-court/PHRASES";
-import { aim } from "./ball-court/aim";
 import { facingUp } from "./ball-court/facingUp";
 import { headingTurn } from "./ball-court/headingTurn";
 import { ballCourtClock } from "./ballCourtClock";
@@ -141,7 +125,8 @@ export function ballCourt(
   if (!right.success) return withContactWarnings(right, clock, admitted, left);
   const origin: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: chest })(0);
-  if (!origin.success) return withContactWarnings(origin, clock, admitted, left, right);
+  if (!origin.success)
+    return withContactWarnings(origin, clock, admitted, left, right);
   const shoulders: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     AutoMovieCoreVector3.prepareLerp(left.value.position, right.value.position)(
       0.5,
@@ -150,8 +135,12 @@ export function ballCourt(
   );
   const heading: IAutoMovieQuaternion = headingTurn(context.entry.posture.yaw);
   // World-axis offsets still compose their rotation after the chest turn.
-  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(origin.value.rotation);
-  const inverseHeading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(heading);
+  const unturn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    origin.value.rotation,
+  );
+  const inverseHeading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.inverse(
+    heading,
+  );
   // A key in the body's frame (+X left, +Y up, +Z ahead, from the shoulders'
   // midpoint), carried with the chest.
   function key(
@@ -280,7 +269,8 @@ export function ballCourt(
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const entry: ReturnType<typeof readHumanValidation<IAutoMovieRigidTransform>> =
     readHumanValidation(context, () => ball.reader.frame(context.offset));
-  if (!entry.success) return withContactWarnings(entry, clock, admitted, left, right, origin);
+  if (!entry.success)
+    return withContactWarnings(entry, clock, admitted, left, right, origin);
   const turn: ReturnType<typeof prepareCourtBallTurn> = prepareCourtBallTurn(
     context,
     carriers.length === 1
@@ -290,76 +280,53 @@ export function ballCourt(
     ball.sphere.centre,
   );
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
-  const arms: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = hands.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome => {
-      const arm: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
-        context,
-        {
-          phases,
-          side,
-          stages: stages(side),
-          back: "end",
-          shape: "flat",
-          recourse: [],
-        },
-      );
-      return arm.success ? { ...arm, value: arm.value.part } : arm;
-    },
-  );
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [
-    // The knees give over the preparation and rise at the throw or return.
-    AutoMovieMotionHumanTrunk.crouch(context, {
-      phases,
-      start: "start",
-      end: extend ? "stroke" : "end",
-      rise: phases.time("ready"),
-      fall: extend
-        ? phases.time("stroke") - phases.time("strokeStart")
-        : phases.end - phases.time("relax"),
-      depth: row.depth * body.measure.stature,
-      pitch: row.lean,
-    }),
-    ...arms,
-  ];
-  if (target !== undefined)
-    parts.push(
-      AutoMovieMotionHumanLook.at(context, {
-        phases,
-        start: "start",
-        end: "end",
-        target: { type: "world", transform: { position: target, rotation: IDENTITY } },
-        recruit: "head",
-        track: "frozen",
-      }),
-    );
-  if (parts.every((part: IAutoMovieMotionHumanAuthoring.IPartOutcome): boolean =>
-    !("success" in part) || part.success,
-  )) {
-    const shot: ReturnType<typeof aim> = aim(context, ball, kind, row, target, entry.value);
-    parts.push(
-      shot.success
-        ? withContactWarnings(
-            AutoMovieMotionHumanCustody.prepareLaunch(context, {
-              phases,
-              prop,
-              sides: carriers,
-              time: "stroke",
-              aim: shot.value,
-            }),
-            shot,
-          )
-        : shot,
-    );
-  }
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  // The arms, the crouch and the entry read lazily: the compiled helper reads
+  // each only for the parts it prepares, in its own order.
+  const prepared: ReturnType<typeof prepareBallCourtParts> = prepareBallCourtParts(
     context,
+    phases,
+    hands,
     {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts,
-      decisive: "stroke",
+      arms: {
+        get left() {
+          return stages("left");
+        },
+        get right() {
+          return stages("right");
+        },
+      },
+      // The knees give over the preparation and rise at the throw or return.
+      get crouch() {
+        return {
+          start: "start",
+          end: extend ? "stroke" : "end",
+          rise: phases.time("ready"),
+          fall: extend
+            ? phases.time("stroke") - phases.time("strokeStart")
+            : phases.end - phases.time("relax"),
+          depth: row.depth * body.measure.stature,
+          pitch: row.lean,
+        } as const;
+      },
+      ball,
+      kind,
+      row,
+      target,
+      get entry() {
+        return entry.value;
+      },
+      prop,
+      carriers,
       interrupts: BALL_SPORT_INTERRUPTS,
     },
   );
-  return withContactWarnings(prepared, clock, admitted, left, right, origin, entry);
+  return withContactWarnings(
+    prepared,
+    clock,
+    admitted,
+    left,
+    right,
+    origin,
+    entry,
+  );
 }

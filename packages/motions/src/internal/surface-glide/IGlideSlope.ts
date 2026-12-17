@@ -20,7 +20,9 @@ export interface IGlideSlope {
   /**
    * Validate and project an entering world contact onto the plane.
    */
-  enter(position: IAutoMovieVector3): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  enter(
+    position: IAutoMovieVector3,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
   /**
    * Check a contact's entire straight or circular path against the deck.
    */

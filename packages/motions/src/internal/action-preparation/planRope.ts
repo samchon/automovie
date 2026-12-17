@@ -1,17 +1,13 @@
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanRope,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { ropeSwing } from "../human-reaction/fall/stunt-fall-pose/ropeSwing";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { upright as ropeSupportUpright } from "../rope/rope-support/upright";
-import { prepareHumanPlan } from "./prepareHumanPlan";
-import { readHumanActionPlan } from "./readHumanActionPlan";
+import type { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
+import { placeRopeSwing } from "./placeRopeSwing";
+import { prepareRopeLevel } from "./prepareRopeLevel";
+import { prepareRopeUpright } from "./prepareRopeUpright";
 
 /**
  * Prepare a rope crossing by its kind: a climb or a descent of an upright rope, a
@@ -23,52 +19,24 @@ import { readHumanActionPlan } from "./readHumanActionPlan";
  */
 export function planRope(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareHumanBaseOnly> {
   const p: IAutoMovieMotionHumanRope.IParams = context.params;
   switch (p.kind) {
     case "climb":
     case "descend":
-      return ropeSupportUpright(context, p);
-    case "traverse": {
-      const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, p);
-      const placed = course.value;
-      if (placed === null) return noHumanMotionValue(course);
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: placed.phases,
-        base: { ...course, value: placed.base },
-        yields: [],
-        parts: [],
-      });
-    }
+      // Only a hand-over-hand crossing declares that it yields no channel;
+      // a styled descent binds no yields.
+      return prepareRopeUpright(
+        context,
+        p,
+        p.kind === "descend" && p.style !== undefined ? {} : { yields: [] },
+      );
+    case "traverse":
+      return prepareRopeLevel(context, p, { yields: [] });
     case "swing": {
       const planned: ReturnType<typeof ropeSwing> = ropeSwing(context, p);
       if (!planned.success) return planned;
-      const plan: typeof planned.value = planned.value;
-      const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing">> = AutoMovieMotionHumanPhases.sequenceResult(
-        context,
-        {
-          phases: [
-            { name: "swing", length: plan.end, fixed: true, event: false },
-          ],
-        },
-      );
-      if (!clock.success) return { ...clock, warnings: [...(planned.warnings ?? []), ...(clock.warnings ?? [])] };
-      const placed: ReturnType<typeof readHumanActionPlan> = readHumanActionPlan(
-        plan,
-        context,
-      );
-      const warnings: readonly IAutoMovieMotionError[] = [
-        ...(planned.warnings ?? []),
-        ...(clock.warnings ?? []),
-        ...(placed.warnings ?? []),
-      ];
-      if (placed.value === null) return { ...noHumanMotionValue(placed), warnings };
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        yields: plan.yields ?? [],
-        phases: clock.value,
-        base: { ...placed, value: prepareHumanPlan(placed.value), warnings },
-        parts: [],
-      });
+      return placeRopeSwing(context, planned.value, { yields: [] }, planned);
     }
   }
 }

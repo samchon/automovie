@@ -82,7 +82,9 @@ export function planFootfalls<Gait extends string, Effector extends string>(
           footfalls: footfalls[stride.index]!,
           settled: stride.settled,
           pairs: pairs[stride.index]!.map(
-            (found: ILeggedTablePair<Effector>): IAutoMovieMotionLegged.IPair<Effector> =>
+            (
+              found: ILeggedTablePair<Effector>,
+            ): IAutoMovieMotionLegged.IPair<Effector> =>
               found.pair,
           ),
         }),

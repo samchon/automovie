@@ -2,10 +2,11 @@
  * Compute area-weighted unit vertex normals over indexed triangle topology
  * into a caller-owned buffer with zero heap allocations (#5154).
  *
- * Matches `three.js` `BufferGeometry.computeVertexNormals` and
- * `writeRestShapeGeometry`: sums unnormalized triangle cross products at each
- * incident corner in binary64, then normalizes each vertex sum to unit length
- * (leaving degenerate zero-area sums at zero).
+ * Accumulate triangle cross products in binary64 and normalize each vertex
+ * sum, leaving zero sums at zero. Partial edits preserve this accumulation
+ * order. Render uploads supplied normals to its Float32 attributes. When
+ * omitted, Three computes normals with Float32 partial sums, so the two
+ * paths can round differently.
  */
 export function computeHumanAreaWeightedNormals(
   positions: ArrayLike<number>,

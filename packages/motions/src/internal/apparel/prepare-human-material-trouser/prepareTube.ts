@@ -45,7 +45,8 @@ export function prepareTube(
       const point: IAutoMovieVector3 = project(vertex(positions, i));
       const previous: IAutoMovieVector3 | undefined = prior?.vertices[i];
       if (previous !== undefined)
-        travel = Math.max(travel, Math.hypot(point.x - previous.x, point.y - previous.y));
+        travel =
+          Math.max(travel, Math.hypot(point.x - previous.x, point.y - previous.y));
       vertices.push(point);
       min = Math.min(min, point.z);
       max = Math.max(max, point.z);
@@ -64,12 +65,14 @@ export function prepareTube(
       if (polygon.pointInPolygon(origin, triangle)) margin = 0;
       for (const [edge, first] of triangle.entries()) {
         const last: IAutoMovieVector3 = triangle[(edge + 1) % 3]!;
-        margin = Math.min(margin, AutoMovieCoreMath.preparePointSegmentDistance(first, last)({ x: 0, y: 0, z: 0 }));
+        margin =
+          Math.min(margin, AutoMovieCoreMath.preparePointSegmentDistance(first, last)({ x: 0, y: 0, z: 0 }));
       }
     }
     // Every projected triangle moves by at most the greatest movement of its
     // vertices. The nearer linear endpoint is at most half an interval away.
-    radius = Math.min(radius, Math.min(margin, prior?.margin ?? margin) - travel / 2);
+    radius =
+      Math.min(radius, Math.min(margin, prior?.margin ?? margin) - travel / 2);
     prior = { vertices, margin };
   }
   if (radius <= AutoMovieCoreFilmTolerance.SITE)

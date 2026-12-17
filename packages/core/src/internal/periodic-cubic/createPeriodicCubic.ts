@@ -9,7 +9,9 @@ import { periodicCubicCell } from "./periodicCubicCell";
  * Prepare the periodic cubic's cyclic curvatures by 64 Jacobi sweeps, then
  * read its value at a phase or enclose its range outward.
  */
-export function createPeriodicCubic(values: readonly number[]): IAutoMoviePeriodicCubic.IPrepared {
+export function createPeriodicCubic(
+  values: readonly number[],
+): IAutoMoviePeriodicCubic.IPrepared {
   const m: number = values.length;
   const h: number = (2 * Math.PI) / m;
   /** Read value `j`, wrapped periodically. */

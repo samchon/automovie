@@ -32,9 +32,19 @@ export interface IHumanArmRootChordsParams {
   readonly foldWindow: IHumanPhaseWindowParams;
   /** Periodic angular window centred on the upper-arm return past the fold. */
   readonly returnWindow: IHumanPhaseWindowParams;
-  /** Fractional arm-side chord reduction inside `foldWindow`, in `[0, 1)`. */
+  /**
+   * Fractional arm-side chord reduction inside `foldWindow`.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
   readonly armFoldAttenuation: number;
-  /** Fractional arm-side chord reduction inside `returnWindow`, in `[0, 1)`. */
+  /**
+   * Fractional arm-side chord reduction inside `returnWindow`.
+   *
+   * @minimum 0
+   * @exclusiveMaximum 1
+   */
   readonly armReturnAttenuation: number;
   /** Fractional trunk-side chord expansion inside `foldWindow`, `>= 0`. */
   readonly trunkFoldExpansion: number;

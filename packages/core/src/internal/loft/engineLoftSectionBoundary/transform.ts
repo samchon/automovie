@@ -9,7 +9,10 @@ export function transform(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftSectionBoundaryControls {
   const jets: IAutoMovieViewSectionField.IStationJet[] = [...inputs.extents, ...inputs.shoulders].map(
-    (jet: IAutoMovieViewSectionField.IStationJet, q: number): IAutoMovieViewSectionField.IStationJet => {
+    (
+      jet: IAutoMovieViewSectionField.IStationJet,
+      q: number,
+    ): IAutoMovieViewSectionField.IStationJet => {
       const [v, first, second]: IAutoMovieViewSectionField.IStationJet = jet;
       if (q < 4) {
         const slope: number = first / v;

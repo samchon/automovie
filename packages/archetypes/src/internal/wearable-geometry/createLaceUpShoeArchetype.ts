@@ -1,45 +1,23 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type {
-  IAutoMovieArchetypeError,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLaceUpShoe } from "../../props/equipment/AutoMovieArchetypeLaceUpShoe";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
+import { layoutLaceUpShoe } from "./layoutLaceUpShoe";
 
 /** Construct a finite shoe and the material around its lace openings. */
 export function createLaceUpShoeArchetype(
   params: AutoMovieArchetypeLaceUpShoe.IParams,
   seed?: number,
 ): AutoMovieArchetype.IConstruction<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension> {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLaceUpShoe.Dimension>(
-    "laceUpShoe",
-    { width: "m", length: "m" },
-    seed,
+  const layout: ReturnType<typeof layoutLaceUpShoe> = layoutLaceUpShoe(
     params,
-    errors,
+    seed,
   );
-  const { length, width } = draw.dimensions({
-    length: AutoMovieArchetypeBand.metres(
-      0.27,
-      0.31,
-      "Coarse stage shoe footprint",
-      true,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.104,
-      0.126,
-      "Coarse stage shoe footprint",
-      true,
-    ),
-  });
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
+  if (!layout.success) return layout;
+  const { draw, xScale, zScale, y, metal, eyelets } = layout.value;
 
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeLaceUpShoe.Affordance, AutoMovieArchetypeLaceUpShoe.Dimension>(
     {
@@ -50,8 +28,6 @@ export function createLaceUpShoeArchetype(
       draw,
     },
   );
-  const xScale = width / 0.115;
-  const zScale = length / 0.29;
   function position(x: number, y: number, z: number): IAutoMovieVector3 {
     return AutoMovieCoreVector3.create(x * xScale, y, z * zScale);
   }
@@ -108,12 +84,30 @@ export function createLaceUpShoeArchetype(
     "#58738e",
   );
 
-  const y = 0.070;
   const aperture = 0.003;
-  const metal = 0.001;
   const segments = 12;
   // The chord's closest point to the centre, less the wall radius, is the bore.
   const ringRadius = (aperture + metal) / Math.cos(Math.PI / segments);
+  // Keep the original final angle at 2π. Replacing it with zero would
+  // change the rounded position of the last chord on some footprints.
+  const rim: IAutoMovieVector3[] = Array.from(
+    { length: segments + 1 },
+    (_, index: number) => {
+      const angle: number = (2 * Math.PI * index) / segments;
+      return AutoMovieCoreVector3.create(
+        ringRadius * Math.cos(angle),
+        y,
+        ringRadius * Math.sin(angle),
+      );
+    },
+  );
+  const rows: readonly number[] = [
+    eyelets.laceLeft.z,
+    -0.0075 * zScale,
+    0.009 * zScale,
+  ];
+  const inner: number = eyelets.laceLeft.x + ringRadius - metal / 2;
+  const outer: number = 0.045 * xScale;
   for (const { side, direction, site } of [
     { side: "left", direction: 1, site: "laceLeft" },
     { side: "right", direction: -1, site: "laceRight" },
@@ -130,40 +124,39 @@ export function createLaceUpShoeArchetype(
       { x: direction * 0.045, y: 0.064, z: -0.0075 },
       upper,
     );
-    for (const [row, z] of [-0.024, -0.0075, 0.009].entries()) {
-      const centre = position(direction * 0.025, y, z);
+    const mouth: IAutoMovieVector3 = eyelets[site];
+    for (const [row, z] of rows.entries()) {
       const prefix = `${side}-eyelet-${row + 1}`;
-      const inner = Math.abs(centre.x) + ringRadius - metal / 2;
-      const outer = 0.045 * xScale;
       builder.box(
         `${prefix}-tab`,
         AutoMovieCoreVector3.create(outer - inner, 0.003, 0.010),
-        AutoMovieCoreVector3.create(
-          direction * (inner + outer) / 2,
-          y,
-          centre.z,
-        ),
+        AutoMovieCoreVector3.create(direction * (inner + outer) / 2, y, z),
         { color: upper },
       );
-      function ringPoint(index: number): IAutoMovieVector3 {
-        const angle = (2 * Math.PI * index) / segments;
-        return AutoMovieCoreVector3.create(
-          centre.x + ringRadius * Math.cos(angle),
+      let from: IAutoMovieVector3 = AutoMovieCoreVector3.create(
+        mouth.x + rim[0]!.x,
+        y,
+        z + rim[0]!.z,
+      );
+      for (let segment = 0; segment < segments; ++segment) {
+        const tip: IAutoMovieVector3 = rim[segment + 1]!;
+        const to: IAutoMovieVector3 = AutoMovieCoreVector3.create(
+          mouth.x + tip.x,
           y,
-          centre.z + ringRadius * Math.sin(angle),
+          z + tip.z,
         );
-      }
-      for (let segment = 0; segment < segments; ++segment)
-        builder.rod(`${prefix}-${segment}`, metal, ringPoint(segment), ringPoint(segment + 1), {
+        builder.rod(`${prefix}-${segment}`, metal, from, to, {
           round: true,
           color: "#ced8df",
           surface: "steel",
         });
+        from = to;
+      }
       if (row === 0)
         builder.affordance({
           id: site,
           kind: "circular-aperture",
-          frame: AutoMovieArchetypeFrame.upright({ ...centre, y: y + metal }),
+          frame: AutoMovieArchetypeFrame.upright(mouth),
           extent: null,
           radius: aperture,
         });

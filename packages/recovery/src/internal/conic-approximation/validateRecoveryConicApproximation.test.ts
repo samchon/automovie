@@ -6,6 +6,8 @@ import type {
   IAutoMoviePlanarCurveSource,
 } from "@automovie/interface";
 
+import { approximateRecoveryConicsAhn } from "./approximateRecoveryConicsAhn";
+import { approximateRecoveryConicsGhosh } from "./approximateRecoveryConicsGhosh";
 import { validateRecoveryConicApproximation } from "./validateRecoveryConicApproximation";
 
 describe("validateRecoveryConicApproximation", (): void => {
@@ -22,6 +24,33 @@ describe("validateRecoveryConicApproximation", (): void => {
     assert.deepEqual(validateRecoveryConicApproximation(line, options), []);
     assert.deepEqual(validateRecoveryConicApproximation(line, { ...options, maximumDepth: 52 }), []);
   });
+
+  test("refuses nonfinite charts and nonintegral work controls before querying the source", (): void => {
+    const faults: string[] = validateRecoveryConicApproximation(
+      { ...line, domain: { start: NaN, end: Infinity }, breaks: [NaN] },
+      { toleranceMm: Infinity, maximumArcs: 1.5, maximumDepth: NaN },
+    );
+    assert.equal(faults.length, 4);
+    for (const [i, field] of [/domain/iu, /break/iu, /tolerance/iu, /budget/iu].entries())
+      assert.match(faults[i]!, field);
+    for (const value of [NaN, Infinity, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+      assert.ok(validateRecoveryConicApproximation(line, { ...options, maximumArcs: value }).length);
+      assert.ok(validateRecoveryConicApproximation(line, { ...options, maximumDepth: value }).length);
+    }
+  });
+
+  for (const fit of [approximateRecoveryConicsAhn, approximateRecoveryConicsGhosh])
+    test(`${fit.name} discards fitted prefixes if a subsequent source position is invalid`, (): void => {
+      const broken: IAutoMoviePlanarCurveSource = {
+        ...line,
+        evaluate: (t: number): AutoMovieVector2Tuple => [t, t > 1 ? NaN : 2 * t + 3],
+      };
+      const result: IAutoMovieConicApproximation.IResult = fit(broken, { ...options, maximumDepth: 2 });
+      assert.ok(!result.success);
+      assert.equal(result.value.coverage, "unavailable");
+      assert.equal(result.value.arcs.length, 0);
+      assert.ok(result.errors.some((error): boolean => /finite/iu.test(error.reason)));
+    });
 
   test("names every violated chart and budget condition", (): void => {
     const cases: readonly [IAutoMoviePlanarCurveSource, IAutoMovieConicApproximation.IOptions, string[]][] = [

@@ -177,7 +177,8 @@ export function prepareHumanReachMeet<Instant extends string>(
     );
     const arm: ReturnType<typeof prepareArm> = prepareArm(side, fingers);
     warnings.push(...(arm.warnings ?? []));
-    if (!arm.success) return { ...arm, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!arm.success)
+      return { ...arm, ...(warnings.length === 0 ? {} : { warnings }) };
     tracks.push(arm.value);
     for (const [bone, angles] of Object.entries(fingers))
       tracks.push({
@@ -295,7 +296,8 @@ export function prepareHumanReachMeet<Instant extends string>(
         },
       };
       const fitted: ReturnType<typeof fit> = fit(key, index);
-      if (!fitted.success) return withContactWarnings(fitted, { warnings: fixed });
+      if (!fitted.success)
+        return withContactWarnings(fitted, { warnings: fixed });
       fixed.push(...(fitted.warnings ?? []));
       for (const i of indices) {
         stops[i] = { ...key, time: keys[i]!.time };
@@ -321,7 +323,8 @@ export function prepareHumanReachMeet<Instant extends string>(
         const attempted: ReturnType<typeof fit> = fit(prepared.value, index);
         if (!attempted.success) {
           const finding: IAutoMovieMotionError = attempted.errors[0]!;
-          if (finding.kind !== "reach") return withContactWarnings(attempted, { warnings: notices });
+          if (finding.kind !== "reach")
+            return withContactWarnings(attempted, { warnings: notices });
           refusal ??= finding;
           continue candidate;
         }
@@ -422,7 +425,10 @@ export function prepareHumanReachMeet<Instant extends string>(
       { warnings: fixed },
     );
 
-    function stop(key: IMeetKey, wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
+    function stop(
+      key: IMeetKey,
+      wrist: IAutoMovieMotionHumanHand.IWrist,
+    ): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
       const { pose, time, bones }: IMeetKey = key;
       const elbow: IAutoMovieVector3 = bones[elbowSlot]!.worldPosition;
       const shoulder: IAutoMovieVector3 = bones[shoulderSlot]!.worldPosition;

@@ -57,7 +57,8 @@ export function planHumanRide(
   let site: IAutoMovieRigidTransform;
   if (opening.success) site = opening.value;
   else {
-    if (opening.value === null) return withContactWarnings({ ...opening, value: null }, frame);
+    if (opening.value === null)
+      return withContactWarnings({ ...opening, value: null }, frame);
     site = opening.value;
   }
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;

@@ -24,11 +24,15 @@ export async function drawCallToEndpoint(
   let body: Blob;
   try {
     const pixels: Uint8Array = parts.rawPixels;
-    body = new Blob([
-      pixels.buffer instanceof ArrayBuffer
-        ? new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength)
-        : Uint8Array.from(pixels),
-    ]);
+    const buffer: ArrayBufferLike = pixels.buffer;
+    const bytes: Uint8Array<ArrayBuffer> = buffer instanceof ArrayBuffer
+      ? new Uint8Array<ArrayBuffer>(
+          buffer,
+          pixels.byteOffset,
+          pixels.byteLength,
+        )
+      : new Uint8Array(pixels);
+    body = new Blob([bytes]);
   } finally {
     loaded.packedBuffers.push(parts.rawPixels);
   }

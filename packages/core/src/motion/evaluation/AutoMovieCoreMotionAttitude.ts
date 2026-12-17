@@ -42,7 +42,12 @@ export namespace AutoMovieCoreMotionAttitude {
      */
     rotation: IAutoMovieQuaternion;
 
-    /** The angle of +Y from straight against gravity, degrees, 0 to 180. */
+    /**
+     * The angle of +Y from straight against gravity, degrees, 0 to 180.
+     *
+     * @minimum 0
+     * @maximum 180
+     */
     tilt: number;
 
     /**
@@ -141,7 +146,12 @@ export namespace AutoMovieCoreMotionAttitude {
     /** The film second it ends at rest. */
     end: number;
 
-    /** The angle turned, degrees, 0 to 180. */
+    /**
+     * The angle turned, degrees, 0 to 180.
+     *
+     * @minimum 0
+     * @maximum 180
+     */
     angle: number;
 
     /**

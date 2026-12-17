@@ -28,6 +28,8 @@ export interface IAutoMovieDrawingStyle {
   /**
    * Annotation text height in page millimetres, written as SVG `font-size`;
    * positive. Dimensions print no text and carry their value as `data-value`.
+   *
+   * @exclusiveMinimum 0
    */
   textHeight: number;
 }

@@ -9,7 +9,7 @@ import type {
 import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { frame } from "../../surface-frame/engineLoftFrameSource/frame";
 import { admitLayerStation } from "./admitLayerStation";
-import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
+import { locateLayerBracket } from "./locateLayerBracket";
 
 /**
  * Read a chain's section frame at a station, from its cap axis past the layers.
@@ -25,6 +25,6 @@ export function readLoftChainFrame(
   if (bracket !== undefined) return frame(chain, s, bracket[0], bracket[1]);
   const admitted = admitLayerStation(chain, s);
   if (!admitted.success) return admitted;
-  const [lo, hi] = readLoftChainLayerBracket(chain, s);
+  const [lo, hi] = locateLayerBracket(chain.layers, s);
   return frame(chain, s, lo, hi);
 }

@@ -17,6 +17,8 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
+import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
+import { AutoMovieCoreViewSectionConic } from "../../../geometry/curve/AutoMovieCoreViewSectionConic";
 import { AutoMovieCoreLoftCapSource } from "../../../geometry/loft/AutoMovieCoreLoftCapSource";
 import { AutoMovieCoreLoftCoefficientSource } from "../../../geometry/loft/AutoMovieCoreLoftCoefficientSource";
 import { AutoMovieCoreLoftContract } from "../../../geometry/loft/AutoMovieCoreLoftContract";
@@ -24,10 +26,8 @@ import { AutoMovieCoreLoftSectionNative } from "../../../geometry/loft/AutoMovie
 import { AutoMovieCoreLoftSectionSource } from "../../../geometry/loft/AutoMovieCoreLoftSectionSource";
 import { AutoMovieCoreLoftViewRead } from "../../../geometry/loft/AutoMovieCoreLoftViewRead";
 import { AutoMovieCoreLoftViewSource } from "../../../geometry/loft/AutoMovieCoreLoftViewSource";
-import { AutoMovieCoreSplineCurve } from "../../../geometry/curve/AutoMovieCoreSplineCurve";
 import { AutoMovieCoreViewChain } from "../../../geometry/surface/AutoMovieCoreViewChain";
 import { AutoMovieCoreViewSection } from "../../../geometry/surface/AutoMovieCoreViewSection";
-import { AutoMovieCoreViewSectionConic } from "../../../geometry/curve/AutoMovieCoreViewSectionConic";
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
 import { radiusValue } from "../../conic/engineViewConic/radiusValue";
 import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
@@ -268,7 +268,10 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     return Math.max(0, ...caps.map((c: (s: number) => number): number => c(s)));
   }
   /** Blend four quarter values toward the ellipse by the cap weight at `s`. */
-  function domed(r: IAutoMovieViewPart.IQuarters<number>, s: number): IAutoMovieViewPart.IQuarters<number> {
+  function domed(
+    r: IAutoMovieViewPart.IQuarters<number>,
+    s: number,
+  ): IAutoMovieViewPart.IQuarters<number> {
     const w: number = cap(s);
     return w === 0
       ? r

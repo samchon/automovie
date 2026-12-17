@@ -62,7 +62,9 @@ export function prepareHumanMeetingLinkedFollow<Instant extends string>(
       part: {
         ...part,
         tracks: part.tracks.map(
-          (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack =>
             ({ ...track, end: Infinity }),
         ),
         variations: [...part.variations, ...(response?.uses ?? [])],

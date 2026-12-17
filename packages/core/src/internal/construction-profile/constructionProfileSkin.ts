@@ -16,7 +16,12 @@ export function constructionProfileSkin(
   body: IAutoMovieSolidBody.IBody,
   ends: readonly IAutoMovieConstructionProfileBody.IEnd[],
   open: readonly (readonly IAutoMovieSolidMesh.IOpen[])[],
-  report: (node: string, contract: string, detail: string, findings?: IAutoMovieConstructionDiagnostic["findings"]) => void,
+  report: (
+    node: string,
+    contract: string,
+    detail: string,
+    findings?: IAutoMovieConstructionDiagnostic["findings"],
+  ) => void,
 ): void {
   if (ends.length === 0) return;
   const pairs: Set<string>[] = open.map(

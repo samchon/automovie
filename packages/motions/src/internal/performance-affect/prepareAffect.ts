@@ -33,7 +33,8 @@ export function prepareAffect(
     if (result.success) tracks.push(...result.value);
     else errors.push(...result.errors);
   }
-  if (errors.length !== 0 && tracks.length === 0) return { success: false, value: null, errors };
+  if (errors.length !== 0 && tracks.length === 0)
+    return { success: false, value: null, errors };
   const value: IAutoMovieMotionHumanLayer = {
     name: "affect",
     channels: ["head", "trunk"],

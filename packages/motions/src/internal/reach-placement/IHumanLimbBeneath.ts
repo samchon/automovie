@@ -23,5 +23,7 @@ export interface IHumanLimbBeneath {
   input?: IAutoMovieMotionHumanPreparedInput;
 
   /** The goal it holds the limb at, by the second. */
-  goal: (t: number) => IAutoMovieResult<IHumanLimbBeneathGoal, IAutoMovieMotionError, null>;
+  goal: (
+    t: number,
+  ) => IAutoMovieResult<IHumanLimbBeneathGoal, IAutoMovieMotionError, null>;
 }

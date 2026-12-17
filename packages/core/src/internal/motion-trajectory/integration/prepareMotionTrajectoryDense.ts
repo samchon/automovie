@@ -148,7 +148,10 @@ export function prepareMotionTrajectoryDense({
         return algebra === null ? null : { rate: read, algebra };
       };
     }
-    function fit(left: IMotionTrajectoryDenseSample, right: IMotionTrajectoryDenseSample): IMotionTrajectoryDenseStep {
+    function fit(
+      left: IMotionTrajectoryDenseSample,
+      right: IMotionTrajectoryDenseSample,
+    ): IMotionTrajectoryDenseStep {
       const vector: number[][] =
         x.length === 0
           ? terms

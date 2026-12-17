@@ -1,9 +1,9 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
+import type { IAutoMovieRecoverySourceCrease } from "../reconstruction/IAutoMovieRecoverySourceCrease";
 import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryChartInventory } from "./IAutoMovieRecoveryChartInventory";
 import type { IAutoMovieRecoveryPendingChartObservation } from "./IAutoMovieRecoveryPendingChartObservation";
-import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
-import type { IAutoMovieRecoverySourceCrease } from "../reconstruction/IAutoMovieRecoverySourceCrease";
 
 /** Register feature-prepared charts and their original shared outcome records. */
 

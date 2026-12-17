@@ -79,8 +79,10 @@ export function flightArc<Instant extends string>(
   const halfGravity: number = g / 2;
   const destination: ReturnType<typeof beneath> | undefined =
     props.velocity === undefined ? beneath(end) : undefined;
-  if (destination?.success === false) return withContactWarnings(destination, lifted);
-  const v: IAutoMovieVector3 = props.velocity ?? projected(destination!.value.root);
+  if (destination?.success === false)
+    return withContactWarnings(destination, lifted);
+  const v: IAutoMovieVector3 = props.velocity ??
+    projected(destination!.value.root);
   function projected(last: IAutoMovieVector3): IAutoMovieVector3 {
     return {
       x: (last.x - origin.x) / span,

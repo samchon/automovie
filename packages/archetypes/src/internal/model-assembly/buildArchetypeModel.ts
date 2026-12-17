@@ -10,6 +10,8 @@ import { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFrictio
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
+import type { IPreparedModelArticulation } from "../articulated-placement/IPreparedModelArticulation";
+import type { ArchetypeShapesReader } from "../path-clearance/ArchetypeShapesReader";
 import type { IResolvedArchetypeMasses } from "../physical-properties/IResolvedArchetypeMasses";
 import { resolveArchetypeMasses } from "../physical-properties/resolveArchetypeMasses";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
@@ -26,6 +28,9 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
   record: IAutoMovieArchetypeRecord | undefined,
   mass: number,
   contact?: AutoMovieArchetypeBuilder.IBuildContact,
+  prepared?: IResolvedArchetypeMasses,
+  readShapes?: ArchetypeShapesReader,
+  articulation?: IPreparedModelArticulation,
 ): AutoMovieArchetype<Id, Dimension> {
   const material: AutoMovieArchetypeMaterial.Kind =
     readArchetypeOperation(
@@ -50,7 +55,7 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
             props.draw.archetype,
           ),
         );
-  const resolvedMasses: IResolvedArchetypeMasses = resolveArchetypeMasses(
+  const resolvedMasses: IResolvedArchetypeMasses = prepared ?? resolveArchetypeMasses(
     inventory.parts,
     mass,
     inventory.density,
@@ -61,9 +66,10 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
     archetype: props.draw.archetype,
     id: props.id ?? props.draw.archetype,
     name: props.name,
-    parts: inventory.parts,
-    cells: inventory.cells,
-    affordances: affordances,
+    // A builder can append more records after this model has been published.
+    parts: inventory.parts.slice(),
+    cells: new Map(inventory.cells),
+    affordances: affordances.slice(),
     materials: [...inventory.materials.values()],
     properties: resolvedMasses.properties,
     friction:
@@ -85,17 +91,17 @@ export function buildArchetypeModel<Id extends string, Dimension extends string>
                   maximum: pair.kinetic[1],
                 },
           ),
-    surfaces: inventory.surfaces,
+    surfaces: { ...inventory.surfaces },
     material,
     ...(acoustic === null ? {} : { acoustic }),
     restitution,
     drag: contact?.drag ?? null,
     contact: contact?.outcome ?? null,
-    fractures: fractures,
+    fractures: fractures.slice(),
     masses: resolvedMasses.masses,
     dimensions: props.draw.values,
     provenance: props.draw.provenance,
-    spans: spans,
+    spans: spans.slice(),
     ...(record === undefined ? {} : { record: record }),
-  });
+  }, readShapes, articulation);
 }

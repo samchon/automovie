@@ -6,9 +6,9 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeQuadrupedGait } from "../domestic/AutoMovieArchetypeQuadrupedGait";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
-import type { AutoMovieArchetypeQuadrupedGait } from "../domestic/AutoMovieArchetypeQuadrupedGait";
 
 /**
  * The hitch places, the authored team trajectory, the per-horse draught states and
@@ -127,6 +127,8 @@ export namespace AutoMovieArchetypeEquineTeamPlan {
      */
     vehicle: AutoMovieArchetypeRide.ITowedRide<VehicleId, VehicleD>;
     /** The team at a film second, retaining independent bodies and lines if a trace is refused. */
-    at: (seconds: number) => IAutoMovieResult<ISample<VehicleId, VehicleD>, AutoMovieArchetypeEquineDraftPlan.ITraceError>;
+    at: (
+      seconds: number,
+    ) => IAutoMovieResult<ISample<VehicleId, VehicleD>, AutoMovieArchetypeEquineDraftPlan.ITraceError>;
   }
 }

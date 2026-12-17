@@ -19,6 +19,7 @@ import * as THREE from "three";
 
 import { humanHandJointsFrameOf } from "../../internal/hand/hand-joints/humanHandJointsFrameOf";
 import { captureJointPose } from "./captureJointPose";
+import { fitHumanCaptureCheek } from "./fitHumanCaptureCheek";
 import { humanCaptureSkinIntersection } from "./humanCaptureSkinIntersection";
 
 /**
@@ -150,6 +151,17 @@ export function prepareHumanCapturePalmReach(
     const rotation: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
       basis(direction, normal.negate()).multiply(inverse),
     );
+    const digits: IAutoMovieJointPose[] = face
+      ? fitHumanCaptureCheek(
+          prepared,
+          topology,
+          clamp,
+          wrist.clone().add(palm),
+          palmar,
+          rotation,
+          target,
+        )
+      : [];
     const goal: THREE.Vector3 = target.clone().sub(
       palm.clone().applyQuaternion(rotation),
     );
@@ -207,6 +219,6 @@ export function prepareHumanCapturePalmReach(
         },
         tolerance: (): number => 0,
       });
-    return joints(descend(start));
+    return [...joints(descend(start)), ...digits];
   };
 }

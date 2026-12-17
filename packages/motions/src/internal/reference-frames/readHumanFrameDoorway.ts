@@ -52,7 +52,9 @@ export function readHumanFrameDoorway(
   const rotation: IAutoMovieQuaternion = humanFrameTurn(
     (Math.atan2(along.x, along.z) * 180) / Math.PI,
   );
-  const corners: IHumanDoorwayOpeningCorner[] = footprint.map((corner: IAutoMovieVector3): IHumanDoorwayOpeningCorner => {
+  const corners: IHumanDoorwayOpeningCorner[] = footprint.map((
+    corner: IAutoMovieVector3,
+  ): IHumanDoorwayOpeningCorner => {
     // Apertures are declared in world metres. Only a moving obstacle's
     // footprint uses its local coordinates.
     const world: IAutoMovieVector3 = placeCorner?.(corner) ?? corner;

@@ -19,6 +19,7 @@ import { beforeAll, describe, test } from "vitest";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 import { prepareHumanDroppedObject } from "./prepareHumanDroppedObject";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
@@ -59,7 +60,7 @@ describe("prepareHumanDroppedObject", () => {
     assert.ok(AutoMovieCoreVector3.distance(launch!.point, fixture.origin) <= ROUNDING);
     assert.ok(AutoMovieCoreVector3.length(launch!.velocity) <= ROUNDING);
     assert.ok(Math.abs(plan.end - 0.75) <= ROUNDING);
-    assert.deepEqual(plan.interrupts.any?.[0]?.window, { start: 1, end: 1 });
+    assert.equal(plan.interrupts, HOUSEHOLD_END_CUT);
   });
 
   test("places the cue and the launch at the authored hold, whatever the opening", () => {

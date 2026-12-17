@@ -1,9 +1,9 @@
 import type * as THREE from "three";
 
+import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSnapshotOptions } from "./IAutoMovieRenderViewerSnapshotOptions";
 import type { IAutoMovieRenderViewerSnapshotRenderer } from "./IAutoMovieRenderViewerSnapshotRenderer";
 import type { IAutoMovieRenderViewerSubject } from "./IAutoMovieRenderViewerSubject";
-import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 
 /**
  * Borrowed scene, mutable camera, renderer and supplied subject/pose for

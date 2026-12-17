@@ -40,7 +40,8 @@ export function humanNeckSurfaceSamplingSection(
   ];
   if (!sampled.success) return { ...sampled, warnings };
   const byPhase: Map<number, AutoMovieVector3Tuple> = new Map();
-  for (const [index, phase] of unique.entries()) byPhase.set(phase, sampled.value[index]!);
+  for (const [index, phase] of unique.entries())
+    byPhase.set(phase, sampled.value[index]!);
   const points: AutoMovieVector3Tuple[] =
     phases.map((phase: number): AutoMovieVector3Tuple => byPhase.get(phase)!);
   const dense: AutoMovieVector3Tuple[] = HUMAN_NECK_SURFACE_SAMPLING_PHASES.map(

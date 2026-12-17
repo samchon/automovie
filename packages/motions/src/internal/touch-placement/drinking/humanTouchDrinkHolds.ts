@@ -9,6 +9,8 @@ import { humanDrinkingArmDrinks } from "./humanDrinkingArmDrinks";
  * the asked one, so an arm whose hand cannot reach the asked lean is not
  * admitted at it.
  */
-export function humanTouchDrinkHolds(arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean {
+export function humanTouchDrinkHolds(
+  arm: IAutoMovieMotionHumanDrinkingArm.IArm,
+): boolean {
   return humanDrinkingArmDrinks(arm) && arm.tilt <= HUMAN_DRINKING_LEAN_STEP;
 }

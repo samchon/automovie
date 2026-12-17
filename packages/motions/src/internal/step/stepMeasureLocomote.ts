@@ -22,7 +22,8 @@ export function stepMeasureLocomote(
   const read = readHumanValidation(context, (): IAutoMovieMotionHumanStep.ILocomoteMeasure => {
     if (props.mode === "shuffle") {
       const shuffle: ReturnType<typeof prepareStepShuffleLocomotion> = prepareStepShuffleLocomotion(context, props);
-      if (!shuffle.success && shuffle.value === null) return { ...shuffle, value: null };
+      if (!shuffle.success && shuffle.value === null)
+        return { ...shuffle, value: null };
       return { ...shuffle, value: shuffle.value!.measure() };
     }
     const stepped = prepareStepLocomotionPrepare(

@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { RUNG as CLIMB_LADDER_RUNG } from "../../internal/action-preparation/climb-ladder/RUNG";
 import { template as climbLadderTemplate } from "../../internal/action-preparation/climb-ladder/template";
 import { prepareRung as humanLadderPrepareRung } from "../../internal/climbing/human-ladder/prepareRung";
 import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";

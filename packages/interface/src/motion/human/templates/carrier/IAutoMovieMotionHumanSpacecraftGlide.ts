@@ -20,15 +20,25 @@ export interface IAutoMovieMotionHumanSpacecraftGlide {
   /** The hand facing the rail side of the cabin. */
   hand: AutoMovieHumanSide;
 
-  /** Seconds spent in each of the two contact phases, finite and positive. */
+  /**
+   * Seconds spent in each of the two contact phases, finite and positive.
+   *
+   * @exclusiveMinimum 0
+   */
   ramp: number;
 
-  /** Seconds of contact-free, constant-speed travel, finite and positive. */
+  /**
+   * Seconds of contact-free, constant-speed travel, finite and positive.
+   *
+   * @exclusiveMinimum 0
+   */
   coast: number;
 
   /**
    * Inward grip displacement from the rail line at mid-coast, metres. Finite
    * and positive.
+   *
+   * @exclusiveMinimum 0
    */
   handClearance: number;
 }

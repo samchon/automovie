@@ -17,8 +17,8 @@ import { preparePhysicalSpanPoseEntry } from "../../internal/physical-span/prepa
 import { preparePhysicalSpanPoseHand } from "../../internal/physical-span/preparePhysicalSpanPoseHand";
 import { preparePhysicalSpanPosePlay } from "../../internal/physical-span/preparePhysicalSpanPosePlay";
 import { readPhysicalSpanPosePlayed } from "../../internal/physical-span/readPhysicalSpanPosePlayed";
-import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 import type { IAutoMovieCorePhysicalBinding } from "../constraint/IAutoMovieCorePhysicalBinding";
+import type { AutoMovieCorePhysicalBalanceTypes } from "./AutoMovieCorePhysicalBalanceTypes";
 
 /** The span's play and the leg fit's budget. */
 export namespace AutoMovieCorePhysicalSpanPose {

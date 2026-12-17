@@ -1,20 +1,3 @@
-interface IPublishRenderAttemptPathsControls {
-  /**
-   * The staged folder of frames and record.
-   */
-  candidate: string;
-
-  /**
-   * Where the folder is published, `<out>/controls`.
-   */
-  installed: string;
-
-  /**
-   * Staging path the former folder waits at.
-   */
-  previous: string;
-}
-
 export interface IPublishRenderAttemptPaths {
   /**
    * The staged encoded film.
@@ -45,4 +28,21 @@ export interface IPublishRenderAttemptPaths {
    * The attempt's control folder, when it drew control channels.
    */
   controls?: IPublishRenderAttemptPathsControls;
+}
+
+interface IPublishRenderAttemptPathsControls {
+  /**
+   * The staged folder of frames and record.
+   */
+  candidate: string;
+
+  /**
+   * Where the folder is published, `<out>/controls`.
+   */
+  installed: string;
+
+  /**
+   * Staging path the former folder waits at.
+   */
+  previous: string;
 }

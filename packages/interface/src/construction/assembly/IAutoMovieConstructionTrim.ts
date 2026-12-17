@@ -35,6 +35,8 @@ export interface IAutoMovieConstructionTrim {
   /**
    * The margin's landmarks in their order round the opening, metres in the
    * construction's frame, at least four.
+   *
+   * @minItems 4
    */
   landmarks: IAutoMovieVector3[];
 

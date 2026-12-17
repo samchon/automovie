@@ -22,7 +22,10 @@ export function preparePhysicalSettledMembership(
         (a: number, b: number): number => a - b,
       ));
     },
-    write(at: number, held: IAutoMovieCorePhysicalBinding["settled"][number]): void {
+    write(
+      at: number,
+      held: IAutoMovieCorePhysicalBinding["settled"][number],
+    ): void {
       bound.settled[at] = held;
       if (held === undefined) {
         if (settled.delete(at)) ordered = undefined;

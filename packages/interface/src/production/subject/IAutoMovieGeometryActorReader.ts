@@ -3,9 +3,9 @@ import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieTransform } from "../../geometry/primitive/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
-import type { IAutoMovieCompiledShotSource } from "../shot/IAutoMovieCompiledShotSource";
 import type { IAutoMovieGeometrySelector } from "../scene/IAutoMovieGeometrySelector";
 import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieCompiledShotSource } from "../shot/IAutoMovieCompiledShotSource";
 
 /**
  * Geometry-query operations over a borrowed map of compiled shots, retained for
@@ -30,7 +30,9 @@ export interface IAutoMovieGeometryActorReader {
     selector: IAutoMovieGeometrySelector,
     world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
     shot?: string,
-  ) => (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null>;
+  ) => (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null>;
 
   /** Read both selectors in order, sharing object channels for one shot. */
   prepareSelectorPair: (
@@ -38,7 +40,9 @@ export interface IAutoMovieGeometryActorReader {
     to: IAutoMovieGeometrySelector,
     world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
     shot?: string,
-  ) => (t: number) => IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieGeometryError, null>;
+  ) => (
+    t: number,
+  ) => IAutoMovieResult<[IAutoMovieVector3, IAutoMovieVector3], IAutoMovieGeometryError, null>;
 
   /**
    * Return a fresh wrapper borrowing the matching shot, node and resident
@@ -59,7 +63,9 @@ export interface IAutoMovieGeometryActorReader {
    */
   prepareSpatial: (
     actor: IAutoMovieGeometryActorReader.ICompiledActor,
-  ) => (t: number) => IAutoMovieResult<IAutoMovieGeometryActorReader.ISpatialSample, IAutoMovieGeometryError, null>;
+  ) => (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieGeometryActorReader.ISpatialSample, IAutoMovieGeometryError, null>;
 
   /**
    * Resolve the actor and model within this compiled shot, then return its
@@ -70,7 +76,9 @@ export interface IAutoMovieGeometryActorReader {
   preparePositions: (
     compiled: IAutoMovieCompiledShotSource,
     actors: readonly string[],
-  ) => (t: number) => IAutoMovieResult<IAutoMovieVector3[], IAutoMovieGeometryError, null>;
+  ) => (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieVector3[], IAutoMovieGeometryError, null>;
 
   /**
    * Return a fresh scalar summary at finite shot-local seconds in [0,
@@ -82,7 +90,9 @@ export interface IAutoMovieGeometryActorReader {
   preparePose: (
     actor: string,
     shot: string | undefined,
-  ) => (t: number) => IAutoMovieResult<Record<string, number | string | boolean>, IAutoMovieGeometryError, null>;
+  ) => (
+    t: number,
+  ) => IAutoMovieResult<Record<string, number | string | boolean>, IAutoMovieGeometryError, null>;
 }
 
 /**

@@ -22,7 +22,12 @@ export function admitKeys<Instant extends string>(
   const keys: IKey[] = [];
   for (const [index, key] of props.keys.entries()) {
     const time: number = props.phases.time(key.time);
-    if (time < start || time > props.phases.end || time <= (keys.at(-1)?.time ?? -Infinity))
+    if (
+      time < start ||
+      time > props.phases.end ||
+      time <= (keys.at(-1)?.time ??
+      -Infinity)
+    )
       return sequenceRefusal(`keys[${index}].time`, key.time, "digit keys must increase within the sequence", "order the keys after start and within the phases", context.offset + time);
     const given: ISequenceDigit[] = [];
     for (const [slot, authored] of key.digits.entries()) {
@@ -41,7 +46,11 @@ export function admitKeys<Instant extends string>(
         }, context.offset + time);
       if (given.some((item: ISequenceDigit): boolean => item.digit === digit))
         return sequenceRefusal(axis, name, "the key states the same digit twice", "state each digit once at the key", context.offset + time);
-      if (authored.type === "contact" && authored.freedom !== undefined && authored.freedom.type !== "fixed")
+      if (
+        authored.type === "contact" &&
+        authored.freedom !== undefined &&
+        authored.freedom.type !== "fixed"
+      )
         return sequenceRefusal(`${axis}.freedom`, authored.freedom.type, "digit fitting requires a fixed point and normal", "name a fixed contact", context.offset + time);
       given.push({ digit, authored, axis });
     }
@@ -52,7 +61,11 @@ export function admitKeys<Instant extends string>(
       ...(key.event === undefined ? {} : { event: key.event }),
     });
   }
-  if (back !== undefined && (back <= keys.at(-1)!.time || back > props.phases.end))
+  if (
+    back !== undefined &&
+    (back <= keys.at(-1)!.time ||
+    back > props.phases.end)
+  )
     return sequenceRefusal("back", back, "the return must follow the last key within the phases", "move back after the last key", context.offset + back);
   return { success: true, value: keys };
 }

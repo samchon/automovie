@@ -53,7 +53,11 @@ export namespace IAutoMovieMotionHumanTypeText {
     /** The preceding character's one-based index, before the final character. */
     key: number;
 
-    /** Seconds added to the natural gap, at least zero. */
+    /**
+     * Seconds added to the natural gap, at least zero.
+     *
+     * @minimum 0
+     */
     duration: number;
   }
 

@@ -44,6 +44,16 @@ describe("planHumanLaugh", () => {
     ]);
   });
 
+  test("subdivides the seeded notes in action seconds", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      planHumanLaugh(motionActionContext(body, {}, { seed: "3", offset: 8 })),
+    );
+    // Shifting this seed's zero-based peaks by the 0.125 s lead changes the
+    // second note by one binary64 step. Exact event times drive later cuts.
+    assert.equal(time(plan, "note2"), 0.4404753410001644);
+  });
+
   test("touches nothing", async () => {
     assert.deepEqual((await laugh()).contacts.filter(({ part }): boolean => part !== "leftFoot" && part !== "rightFoot"), []);
   });

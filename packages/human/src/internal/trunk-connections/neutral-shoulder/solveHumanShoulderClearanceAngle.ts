@@ -28,9 +28,10 @@ export function solveHumanShoulderClearanceAngle(
   bodySamples: readonly IHumanClearanceSample[],
   params: IHumanNeutralShoulderParams,
 ): number {
-  if (params.depthBinMm <= 0 || params.forwardBinMm <= 0)
+  if (!Number.isFinite(params.depthBinMm) || params.depthBinMm <= 0 ||
+      !Number.isFinite(params.forwardBinMm) || params.forwardBinMm <= 0)
     throw new Error("neutral shoulder bin dimensions must be positive");
-  if (params.clearanceGapMm < 0)
+  if (!Number.isFinite(params.clearanceGapMm) || params.clearanceGapMm < 0)
     throw new Error("neutral shoulder clearance gap must be non-negative");
 
   function binKey(depth: number, forward: number): string {

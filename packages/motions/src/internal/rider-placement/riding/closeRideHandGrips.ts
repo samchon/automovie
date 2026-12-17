@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
@@ -84,11 +85,24 @@ export function closeRideHandGrips(
         axis: AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
       };
     }
+    // Rest clearance stays valid only for material moving with this handle.
+    // The sleeve next to a grip can stop a finger. A second oar moves
+    // independently and must be checked at the actual crossing instead.
+    const parts: readonly string[] | undefined =
+      handle?.kind === "handle" && handle.symmetry === "round" && handle.rides !== undefined
+        ? support.prop.affordances?.find((site) => site.id === handle.rides)?.parts
+        : undefined;
+    const shapes: readonly IAutoMoviePhysicalShape[] = support.prop.shapes!;
+    const carried: IAutoMoviePhysicalShape[] | undefined =
+      parts === undefined
+        ? undefined
+        : shapes.filter((shape) => parts.includes(shape.id));
     const closed: IAutoMovieMotionHumanPosture["joints"] =
       prepareHumanMountRiderClosed(
         body,
         side,
-        support.prop.shapes!,
+        carried !== undefined && carried.length !== 0 ? carried : shapes,
+        carried !== undefined && carried.length > 1,
       )(posture, closureGrip, origin);
     if (side === "left") closures.left = closed;
     else closures.right = closed;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieArchetypeError, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -88,8 +88,8 @@ test("refuses a repeated line, a line without its cylinder part, and a cycle of 
   for (const rest of [[], [box]])
     assertArchetypeRefused(prepareResolveArchetypeSpanParts("rig", [line("cord", "post")], rest), { axis: "cord" });
   const cyclic: IAutoMovieModelPart[] = [cylinder("a"), cylinder("b")];
-  const resolve = requireArchetypeFixture(prepareResolveArchetypeSpanParts("rig", [line("a", "b"), line("b", "a")], cyclic));
-  assertArchetypeRefused(resolve(cyclic, () => state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })), { axis: "span" });
+  assertArchetypeRefused(prepareResolveArchetypeSpanParts("rig", [line("a", "b"), line("b", "a")], cyclic),
+    { axis: "span", path: "$input.spans[1].from.part", value: "a" });
 });
 
 test("compiles topological span order once in O(N) without re-reading rest parts or mutating caller arrays", (): void => {
@@ -142,4 +142,124 @@ test("compiles topological span order once in O(N) without re-reading rest parts
   }
   // Work-count guard: rest parts are read zero times during repeated resolves.
   assert.equal(restReads, preparedReads);
+});
+
+test("only unique, admitted cylinders may close an attachment cycle", (): void => {
+  const pair: AutoMovieArchetypeSpan.ISpan[] = [line("a", "b"), line("b", "a")];
+  const box: IAutoMovieModelPart = {
+    ...cylinder("a"),
+    geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+  };
+  for (const [spans, parts, expected] of [
+    [pair, [cylinder("b")], [["spans[0].id", "a"], ["spans[1].from.part", "a"]]],
+    [pair, [box, cylinder("b")], [["spans[0].id", "a"]]],
+    [pair, ["a", "b", "a"].map(cylinder), [["parts[2].id", "a"]]],
+    [[...pair, line("a", "b")], ["a", "b"].map(cylinder), [["spans[2].id", "a"]]],
+  ] as const) {
+    const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+      prepareResolveArchetypeSpanParts("rig", spans, parts);
+    assert.ok(!plan.success);
+    assert.deepEqual(plan.errors.map(({ path, value }: IAutoMovieArchetypeError): readonly unknown[] =>
+      [path, value]), expected.map(([path, value]: readonly [string, string]): string[] =>
+      [`$input.${path}`, value]));
+  }
+});
+
+test("independent cycles refuse preparation at the closing carriers in endpoint order", (): void => {
+  const rest: IAutoMovieModelPart[] = ["a", "b", "post", "free", "loop"].map(cylinder);
+  // The first component starts at 0 but closes at 3, after the self-loop.
+  for (const mixed of [false, true]) {
+    const b: AutoMovieArchetypeSpan.ISpan = line("b", mixed ? "missing" : "post");
+    b.to = { type: "part", part: "a", at: { x: 0, y: 1, z: 0 } };
+    const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+      prepareResolveArchetypeSpanParts("rig", [
+        line("a", "b"), line("loop", "loop"), line("free", "post"), b,
+      ], rest);
+    let reads: number = 0;
+    if (plan.success)
+      plan.value(rest, (): ReturnType<typeof state> => {
+        ++reads;
+        return state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+      });
+    assert.equal(reads, 0);
+    assert.ok(!plan.success);
+    assert.deepEqual(plan.errors.map(({ axis, path, value }: IAutoMovieArchetypeError): readonly unknown[] =>
+      [axis, path, value]), [
+      ["span", "$input.spans[1].from.part", "loop"],
+      ...(mixed ? [["span", "$input.spans[3].from.part", "missing"]] : []),
+      ["span", "$input.spans[3].to.part", "a"],
+    ]);
+  }
+});
+
+test("ready lines run before a newly released lower ordinal even on a repeated attachment", (): void => {
+  const child: AutoMovieArchetypeSpan.ISpan = line("child", "first");
+  child.to = { type: "part", part: "first", at: { x: 0, y: 1, z: 0 } };
+  const rest: IAutoMovieModelPart[] = ["post", "first", "child", "second"].map(cylinder);
+  const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts("rig", [child, line("first", "post"), line("second", "post")], rest);
+  assert.ok(plan.success);
+  const visited: string[] = [];
+  const result: ReturnType<typeof plan.value> = plan.value(rest,
+    (span: AutoMovieArchetypeSpan.ISpan): ReturnType<typeof state> => {
+      visited.push(span.id);
+      return state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+    });
+  assert.ok(result.success);
+  assert.deepEqual(visited, ["first", "second", "child"]);
+});
+
+test("line outputs follow the current part ids even when every part is a cylinder", (): void => {
+  const post: IAutoMovieModelPart = cylinder("post");
+  const cord: IAutoMovieModelPart = cylinder("cord");
+  const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts("rig", [line("cord", "post")], [post, cord]);
+  assert.ok(plan.success);
+  function read(): ReturnType<typeof state> {
+    return state({ x: 0, y: 0, z: 0 }, { x: 0, y: 3, z: 4 });
+  }
+  const swapped: ReturnType<typeof plan.value> = plan.value([cord, post], read);
+  assert.ok(swapped.success);
+  assert.equal(swapped.value.parts[1], post);
+  const rebuilt: IAutoMovieModelPart = swapped.value.parts[0]!;
+  assert.ok(rebuilt.geometry.type === "primitive" && rebuilt.geometry.shape.type === "cylinder");
+  // Exact 3-4-5 right triangle, in metres.
+  assert.ok(Object.is(rebuilt.geometry.shape.height, 5));
+  assertArchetypeRefused(plan.value([post], read), { axis: "cord" });
+  assert.ok(plan.value([post, cord], read).success);
+});
+
+test("live carrier swaps rebind the retained index and ambiguous names fail before a span read", (): void => {
+  const post: IAutoMovieModelPart = cylinder("post");
+  const cord: IAutoMovieModelPart = cylinder("cord");
+  const base: IAutoMovieModelPart = cylinder("base");
+  const plan: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts("rig", [line("cord", "post")], [post, cord, base]);
+  assert.ok(plan.success);
+  const slots: (number | undefined)[] = [];
+  function read(
+    span: AutoMovieArchetypeSpan.ISpan,
+    parts: readonly IAutoMovieModelPart[],
+    indices: ReadonlyMap<string, number>,
+  ): ReturnType<typeof state> {
+    assert.equal(span.id, "cord");
+    slots.push(indices.get("post"));
+    assert.equal(parts[indices.get("post")!], post);
+    return state({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  }
+  assert.ok(plan.value([base, cord, post], read).success);
+  assertArchetypeRefused(plan.value([post, cord, cylinder("post")], read), { axis: "post" });
+  assertArchetypeRefused(plan.value([post, cord, base, cylinder("cord")], read), { axis: "cord" });
+  assert.ok(plan.value([post, cord, base], read).success);
+  assert.deepEqual(slots, [2, 0]);
+});
+
+test("reports independent cylinder and carrier errors in declaration order", (): void => {
+  const result: ReturnType<typeof prepareResolveArchetypeSpanParts> =
+    prepareResolveArchetypeSpanParts("rig", [
+      line("a", "post"), line("a", "post"), line("b", "missing"), line("c", "post"),
+    ], ["a", "b", "post"].map(cylinder));
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ path }: IAutoMovieArchetypeError): string => path),
+    ["$input.spans[1].id", "$input.spans[2].from.part", "$input.spans[3].id"]);
 });

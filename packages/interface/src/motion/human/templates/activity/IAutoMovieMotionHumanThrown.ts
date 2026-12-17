@@ -36,6 +36,8 @@ export namespace IAutoMovieMotionHumanThrown {
      * How far the body's root travels over the ground, metres; positive. The
      * ground speed is this over the flight time, which `height` fixes: a 0.5 m
      * height is airborne about 0.64 s.
+     *
+     * @exclusiveMinimum 0
      */
     distance: number;
 
@@ -43,6 +45,8 @@ export namespace IAutoMovieMotionHumanThrown {
      * How high the root rises above its take-off height, metres; positive. The
      * root rises and falls under standard gravity, so the flight lasts about `2
      * sqrt(2 h / g)`: 0.64 s at 0.5 m, 0.9 s at 1 m.
+     *
+     * @exclusiveMinimum 0
      */
     height: number;
 

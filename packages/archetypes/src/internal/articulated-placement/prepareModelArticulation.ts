@@ -26,7 +26,7 @@ import { prepareMotionArticulation } from "./prepareMotionArticulation";
  */
 export function prepareModelArticulation(
   archetype: string,
-  rest: AutoMovieArchetypeArticulation.IPosed,
+  rest: Pick<AutoMovieArchetypeArticulation.IPosed, "affordances">,
 ): IPreparedModelArticulation {
   const byId: Map<string, number> = new Map();
   const restById: Map<string, IAutoMovieAffordance> = new Map();
@@ -87,7 +87,9 @@ export function prepareModelArticulation(
           };
     return { a, own, carrier, spindle, follows };
   });
-  const project = (state: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArticulationPosedState> => {
+  const project = (
+    state: ReadonlyMap<string, number>,
+  ): AutoMovieArchetype.IAdmission<IArticulationPosedState> => {
     // Input refusals precede the follower traversal, which keeps drive order.
     const admitted = admit(state);
     if (!admitted.success) return admitted;
@@ -138,6 +140,7 @@ export function prepareModelArticulation(
       const followed: number = follows.drive.read(lead);
       const { minimum, maximum } = follows.range;
       if (
+        !Number.isFinite(followed) ||
         (minimum !== null && followed < minimum) ||
         (maximum !== null && followed > maximum)
       ) {

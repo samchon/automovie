@@ -1,3 +1,4 @@
+import { AutoMovieCoreRenderMaterial } from "@automovie/core";
 import {
   IAutoMovieMaterial,
   type IAutoMovieColor,
@@ -5,8 +6,8 @@ import {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
+import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMovieRenderTextureResolver";
 import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
@@ -30,7 +31,7 @@ export function buildRenderMaterial(
     ): THREE.MeshPhysicalMaterial => {
       const c: IAutoMovieColor = material.baseColor;
       const alphaMode: string =
-        material.alphaMode ?? (material.opacity < 1 ? "blend" : "opaque");
+        AutoMovieCoreRenderMaterial.alphaMode(material);
       const std: THREE.MeshPhysicalMaterial = own(
         new THREE.MeshPhysicalMaterial({
           name: material.name ?? material.id,

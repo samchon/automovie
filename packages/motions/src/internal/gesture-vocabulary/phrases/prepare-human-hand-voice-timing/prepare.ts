@@ -47,7 +47,11 @@ export function prepare(
     const at: number = beat.value;
     const { duration, keyTiming, fretTiming } = note;
     const release: number = at + duration;
-    if (keyTiming !== undefined && (instrument.type !== "keys" || fretTiming !== undefined))
+    if (
+      keyTiming !== undefined &&
+      (instrument.type !== "keys" ||
+      fretTiming !== undefined)
+    )
       return prepareHumanHandVoiceTimingBadTiming(`${path}.keyTiming`, [keyTiming.attack, keyTiming.released],
         "the explicit attack and return keys require a keyboard note");
     if (fretTiming !== undefined && instrument.type !== "fretted")
@@ -90,7 +94,10 @@ export function prepare(
     if (fretTiming !== undefined) {
       const { stop, sound, site } = fretTiming;
       if (stop < 0 || stop > at || (sound !== undefined &&
-          (instrument.type !== "fretted" || instrument.sound === "none" || sound < at || sound >= release)))
+          (instrument.type !== "fretted" ||
+            instrument.sound === "none" ||
+            sound < at ||
+            sound >= release)))
         return prepareHumanHandVoiceTimingBadTiming(`${path}.fretTiming`, [stop, at, sound ?? at, release],
           "fret the string by the beat and sound it before the stopping finger releases");
       return {

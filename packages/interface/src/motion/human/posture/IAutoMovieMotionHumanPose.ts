@@ -2,9 +2,12 @@ import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAuto
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 import type { IAutoMovieMotionHumanBase } from "../authoring/IAutoMovieMotionHumanBase";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
+import type { AutoMovieMotionHumanChannel } from "../performance/AutoMovieMotionHumanChannel";
 import type {
   IAutoMovieMotionHumanEffectorFoot,
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorFoot";
@@ -15,11 +18,8 @@ import type {
   IAutoMovieMotionHumanEffectorKnee,
 } from "../templates/interaction/IAutoMovieMotionHumanEffectorKnee";
 import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
-import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 
 /**
  * Pose commands: whole-body key postures on the act's clock, angles added over the
@@ -74,6 +74,8 @@ export namespace IAutoMovieMotionHumanPose {
     /**
      * The keys, at least two, in increasing time. Repeat a posture at two
      * different instants to hold it between them.
+     *
+     * @minItems 2
      */
     keys: readonly IKey<Instant>[];
 
@@ -250,7 +252,11 @@ export namespace IAutoMovieMotionHumanPose {
     /** The act's phases, whose instants the keys name. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
-    /** The keys, at least two, their instants rising. */
+    /**
+     * The keys, at least two, their instants rising.
+     *
+     * @minItems 2
+     */
     keys: readonly IRootKey<Instant>[];
 
     /**
@@ -274,6 +280,8 @@ export namespace IAutoMovieMotionHumanPose {
      * origin is the contact point and whose +Y is the surface's outward normal. A foot
      * lays its sole along the frame and takes its heading (+Z); a hand lays its surface
      * on the frame, facing into it.
+     *
+     * @minItems 1
      */
     holds: readonly IAutoMovieMotionHumanPose.IFitHold[];
 

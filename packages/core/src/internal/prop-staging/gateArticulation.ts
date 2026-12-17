@@ -225,7 +225,10 @@ export function gateArticulation(
 
   const values: IAutoMovieValueDriver[] = [];
   const indices: number[] = [];
-  for (const [index, driver] of bindProfile({ profile, binding }).drivers.entries()) {
+  for (
+    const [index, driver] of
+    bindProfile({ profile, binding }).drivers.entries()
+  ) {
     if (driver.type !== "copy" && driver.type !== "driven") continue;
     indices.push(index);
     values.push(driver);

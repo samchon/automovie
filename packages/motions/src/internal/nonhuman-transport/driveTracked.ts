@@ -17,8 +17,8 @@ import type {
   IAutoMovieVehicleTracked,
 } from "@automovie/interface";
 
-import { refuseVehicleDrive } from "./refuseVehicleDrive";
 import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
+import { refuseVehicleDrive } from "./refuseVehicleDrive";
 import type { ITrackedBelt } from "./tracked-drive/ITrackedBelt";
 import type { ITrackedLink } from "./tracked-drive/ITrackedLink";
 import type { ITrackedSpin } from "./tracked-drive/ITrackedSpin";
@@ -201,7 +201,8 @@ export function driveTracked<Link extends string>(
       const travels: Partial<Record<Link, number>> = {};
       const sample: IVehicleRollSample = grid.sample(t, state);
       const displacement: readonly [number, number] = rolls.rollAtSample(sample);
-      for (const [i, band] of bands.entries()) band.write(displacement[i]!, travels);
+      for (const [i, band] of bands.entries())
+        band.write(displacement[i]!, travels);
       for (const spin of spins)
         travels[spin.link] = spin.travel(
           spin.degreesPerMetre * displacement[spin.side]!,

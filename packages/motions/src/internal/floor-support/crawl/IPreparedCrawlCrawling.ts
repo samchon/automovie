@@ -26,7 +26,9 @@ export interface IPreparedCrawlCrawling {
   /**
    * The `place` `crawl.plan` prepared.
    */
-  places: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, (t: number) => IAutoMovieVector3>>;
+  places: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, (
+    t: number,
+  ) => IAutoMovieVector3>>;
 
   /**
    * The `speed` `crawl.plan` prepared.

@@ -41,15 +41,13 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   };
   const composition = PlaygroundAddress.decode(PlaygroundAddress.encode(input));
   assert(composition);
-  const request = { kind: "take", id: 41, composition, fps: 12 } as const;
+  const request = { kind: "take", composition, fps: 12 } as const;
   const strict = TakeCompute.answer(request);
-  assert(strict.response.kind === "refusal" && strict.response.value === null);
-  assert.deepEqual(strict.transfer, []);
+  assert(strict.kind === "refusal" && strict.value === null);
 
-  const preview = TakeCompute.answer({ ...request, preview: true });
-  const { response } = preview;
+  const response = TakeCompute.answer({ ...request, preview: true });
   assert(response.kind === "refusal" && response.value !== null);
-  assert.deepEqual(response.refusal.errors, strict.response.refusal.errors);
+  assert.deepEqual(response.refusal.errors, strict.refusal.errors);
   const [finding] = response.refusal.errors ?? [];
   assert(finding?.domain === "motion");
   assert.equal(response.refusal.performer, finding.performer);
@@ -58,7 +56,6 @@ test("a saved route previews a moving prefix with its blocking witness", (): voi
   assert(response.refusal.message.includes(finding.reason));
   assert(response.refusal.message.includes(finding.fix));
   assert(response.refusal.errors?.some(({ location }) => location?.subject === "walker" && location.point !== undefined));
-  assert.equal(preview.transfer[0], response.value.track.values.buffer);
   const { track, duration } = response.value;
   assert(track.frames > 1 && duration > 0);
   const reader = SceneTrack.prepare(track);
@@ -89,7 +86,7 @@ test("preview sampling retains the admitted prop track after an unrelated model 
       object("chair", "createSeat", "dining", 2, 0),
     ],
   };
-  const { response } = TakeCompute.answer({ kind: "take", id: 45, composition, fps: 12, preview: true });
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12, preview: true });
   assert(response.kind === "refusal" && response.value !== null);
   assert.deepEqual(response.value.props, ["chair"]);
   assert.equal(response.value.track.orders.length, 2);
@@ -98,9 +95,9 @@ test("preview sampling retains the admitted prop track after an unrelated model 
     error.domain === "archetype" && error.location?.subject === "unknown-seat"));
 
   const alone = TakeCompute.answer({
-    kind: "take", id: 46, fps: 12, preview: true,
+    kind: "take", fps: 12, preview: true,
     composition: { ...composition, objects: [composition.objects![0]!] },
-  }).response;
+  });
   assert(alone.kind === "refusal" && alone.value !== null);
   assert.deepEqual(alone.value.props, []);
   assert.equal(alone.value.track.orders.length, 1);
@@ -118,23 +115,22 @@ test("verdict answers retain a partial report and the original preparation refus
     performers: [missing],
     mutuals: [],
   };
-  const refused = TakeCompute.answer({ kind: "verdicts", id: 50, composition });
-  assert(refused.response.kind === "verdicts" && !refused.response.verdicts.success);
-  assert.equal(refused.response.verdicts.value, null);
-  const error = refused.response.verdicts.errors[0];
+  const refused = TakeCompute.answer({ kind: "verdicts", composition });
+  assert(refused.kind === "verdicts" && !refused.verdicts.success);
+  assert.equal(refused.verdicts.value, null);
+  const error = refused.verdicts.errors[0];
   assert(error !== undefined);
   assert.equal(error.path, "performers.body");
   assert.equal(error.location?.subject, "missing");
 
   const partial = TakeCompute.answer({
-    kind: "verdicts", id: 51,
+    kind: "verdicts",
     composition: { ...composition, performers: [missing, admitted] },
   });
-  assert(partial.response.kind === "verdicts" && !partial.response.verdicts.success);
-  assert(partial.response.verdicts.value !== null);
-  assert.equal(partial.response.verdicts.value.clean, false);
-  assert.deepEqual(partial.response.verdicts.errors[0], error);
-  assert.deepEqual(partial.transfer, []);
+  assert(partial.kind === "verdicts" && !partial.verdicts.success);
+  assert(partial.verdicts.value !== null);
+  assert.equal(partial.verdicts.value.clean, false);
+  assert.deepEqual(partial.verdicts.errors[0], error);
 });
 
 test("an admitted take keeps its warning witness through baking", (): void => {
@@ -145,7 +141,7 @@ test("an admitted take keeps its warning witness through baking", (): void => {
     performers: [person("walker", "m1", 0, 0, 0, [act("stand", { hold: 0.5, sway: 0.4 })])],
     mutuals: [],
   };
-  const { response } = TakeCompute.answer({ kind: "take", id: 42, composition, fps: 12 });
+  const response = TakeCompute.answer({ kind: "take", composition, fps: 12 });
   assert(response.kind === "take");
   assert.equal(response.take.duration, 0.5);
   for (const take of [response.take, BakedTake.decode(BakedTake.encode(response.take))]) {

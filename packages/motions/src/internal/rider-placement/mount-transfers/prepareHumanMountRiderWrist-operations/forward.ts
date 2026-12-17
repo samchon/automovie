@@ -11,7 +11,9 @@ import { FORWARD } from "../../../reference-frames/FORWARD";
  * The rider's forward direction when the grip has yet to establish its finger
  * side.
  */
-export function forward(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
+export function forward(
+  posture: IAutoMovieMotionHumanPosture,
+): IAutoMovieVector3 {
   return AutoMovieCoreQuaternion.rotateVector(
     humanPostureHeading(posture),
     FORWARD,

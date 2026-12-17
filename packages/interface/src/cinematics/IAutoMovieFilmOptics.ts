@@ -112,12 +112,18 @@ export namespace IAutoMovieFilmOptics {
 
   /** The lens stop and the focused distance of one second. */
   export interface ILens {
-    /** The f-number, finite and above zero. */
+    /**
+     * The f-number, finite and above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     fNumber: number;
 
     /**
      * The focused depth in metres along the camera's forward axis, finite and
      * above zero.
+     *
+     * @exclusiveMinimum 0
      */
     focusDistance: number;
   }

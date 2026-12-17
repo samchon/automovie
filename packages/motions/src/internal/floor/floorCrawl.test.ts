@@ -1,11 +1,12 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { floorCrawl } from "./floorCrawl";
 import { AutoMovieMotionHumanFloor } from "../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 
 /** Read a required event at its action-relative second. */
@@ -49,5 +50,37 @@ describe("floorCrawl", () => {
     assert.equal(refusal.value, null);
     assert.equal(refusal.errors[0]?.kind, "parameter");
     assert.equal(refusal.errors[0]?.axis, "count");
+  });
+
+  test("leaves an inchworm without the decisive down cue", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      floorCrawl(motionActionContext(body, { count: 1, kind: "inchworm" })),
+    );
+    assert.equal(plan.decisive, undefined);
+    assert.ok(plan.end > 0);
+  });
+
+  test("refuses zero cycles without reading the crawl kind after the count refusal", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    // The gait selection and the diagonal fit each read the kind once before
+    // the count refusal; the decisive cue's kind read follows only a fit.
+    const reads: (keyof IAutoMovieMotionHumanCrawl.IParams)[] = [];
+    const params: IAutoMovieMotionHumanCrawl.IParams = {
+      get count(): number {
+        reads.push("count");
+        return 0;
+      },
+      get kind(): IAutoMovieMotionHumanCrawl.Kind {
+        reads.push("kind");
+        return "knees";
+      },
+    };
+    const refusal: ReturnType<typeof floorCrawl> = floorCrawl(motionActionContext(body, params));
+    assert.equal(refusal.success, false);
+    assert.equal(refusal.value, null);
+    assert.equal(refusal.errors[0]?.kind, "parameter");
+    assert.equal(refusal.errors[0]?.axis, "count");
+    assert.deepEqual(reads, ["kind", "kind", "count"]);
   });
 });

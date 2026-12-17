@@ -96,7 +96,8 @@ export function measureCustodyJuggle(
   const leastVacancy: number = 0.12;
   if (vacancy * beat < leastVacancy) {
     const leastFlight: number = leastVacancy * air(longest, dwell) / vacancy;
-    const leastHeight: number = AutoMovieCoreGravity.STANDARD * leastFlight ** 2 / 8;
+    const leastHeight: number = AutoMovieCoreGravity.STANDARD * leastFlight ** 2 /
+      8;
     return humanValidationFailure(context, [{
       ...invalid("height", height, "raise the highest throw to give each hand time to reach its next catch"),
       feasible: {

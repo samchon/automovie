@@ -9,7 +9,8 @@ export function readWarmLevel(
     const patch = /^([npt])(\d+)\.(\d+):(-?\d+(?:-\d+)?)$/.exec(key);
     if (patch !== null) {
       const [kind, owner, group, row] = patch.slice(1);
-      if (kind === "n") active.push([0, Number(owner), Number(group), Number(row)]);
+      if (kind === "n")
+        active.push([0, Number(owner), Number(group), Number(row)]);
       else if (kind === "p") {
         const place = ["-1-1", "-11", "1-1", "11"].indexOf(row!);
         if (place >= 0) active.push([1, Number(owner), Number(group), place]);
@@ -18,7 +19,8 @@ export function readWarmLevel(
       continue;
     }
     const cap = /^c(\d+):(\d+)([-+])$/.exec(key);
-    if (cap !== null) active.push([3, Number(cap[1]), Number(cap[2]), cap[3] === "-" ? 0 : 1]);
+    if (cap !== null)
+      active.push([3, Number(cap[1]), Number(cap[2]), cap[3] === "-" ? 0 : 1]);
     const bound = /^b(\d+)$/.exec(key);
     if (bound !== null) active.push([4, Number(bound[1]), 0, 0]);
   }

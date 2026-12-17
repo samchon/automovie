@@ -53,7 +53,11 @@ export namespace IAutoMoviePatternInstanceTransforms {
     /** Panels the folded or curved zones return onto; the rest use `frame`. */
     facets?: readonly IAutoMoviePatternFacet[];
 
-    /** Module thickness along the face normal in metres, strictly above zero. */
+    /**
+     * Module thickness along the face normal in metres, strictly above zero.
+     *
+     * @exclusiveMinimum 0
+     */
     thickness: number;
 
     /** Prototype ids indexed by variant; omitted leaves the set default. */

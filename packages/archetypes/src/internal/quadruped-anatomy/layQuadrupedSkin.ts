@@ -113,7 +113,10 @@ export function layQuadrupedSkin<Affordance extends string, D extends string>(
     const stations: IQuadrupedSkinStation[] = stationsQuadrupedSkin(
       nodes,
       AutoMovieArchetypeQuadrupedBody.BONES[limb].map(
-        (bone: AutoMovieArchetypeQuadrupedBody.Bone, k: number): IQuadrupedSkinBar => ({
+        (
+          bone: AutoMovieArchetypeQuadrupedBody.Bone,
+          k: number,
+        ): IQuadrupedSkinBar => ({
           joint: place(bone),
           across: radii[k]!,
           along: radii[k]!,

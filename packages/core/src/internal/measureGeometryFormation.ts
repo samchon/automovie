@@ -18,9 +18,9 @@ import {
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBeat } from "../film/grammar/AutoMovieCoreBeat";
 import { AutoMovieCoreCamera } from "../film/camera/AutoMovieCoreCamera";
 import { AutoMovieCoreProjection } from "../film/camera/AutoMovieCoreProjection";
+import { AutoMovieCoreBeat } from "../film/grammar/AutoMovieCoreBeat";
 import { AutoMovieCorePopulationFormation } from "../populationRuntime/AutoMovieCorePopulationFormation";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { refuseGeometry } from "./geometry-result/refuseGeometry";

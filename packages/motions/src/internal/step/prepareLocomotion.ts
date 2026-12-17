@@ -33,7 +33,8 @@ export function prepareLocomotion(
   const prepared = read.value;
   if (!prepared.success)
     return { ...prepared, value: prepared.value === null ? null : steps(prepared.value) };
-  if (prepared.value !== undefined) return { ...prepared, value: steps(prepared.value) };
+  if (prepared.value !== undefined)
+    return { ...prepared, value: steps(prepared.value) };
   const readWalk: IAutoMovieResult<ReturnType<typeof planHumanWalk>, IAutoMovieMotionError, null> = readHumanValidation(
     context,
     () => planHumanWalk(context, props, opening),
@@ -55,7 +56,9 @@ export function prepareLocomotion(
   };
   return { ...walk, value };
 
-  function steps(stepped: IPrepareStepLocomotionStepLocomotion): IAutoMovieMotionHumanStep.IPreparedLocomotion {
+  function steps(
+    stepped: IPrepareStepLocomotionStepLocomotion,
+  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     return {
       end: stepped.end,
       place: (window) =>

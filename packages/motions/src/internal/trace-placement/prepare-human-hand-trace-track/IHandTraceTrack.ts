@@ -22,6 +22,8 @@ export interface IHandTraceTrack {
   beats?: readonly number[];
   touch: number;
   point: (time: number) => IAutoMovieVector3;
-  observe: (time: number) => IAutoMovieResult<IHandTraceObservation, IAutoMovieMotionError, null>;
+  observe: (
+    time: number,
+  ) => IAutoMovieResult<IHandTraceObservation, IAutoMovieMotionError, null>;
   pose: (time: number, posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose;
 }

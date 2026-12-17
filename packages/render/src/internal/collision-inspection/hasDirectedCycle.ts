@@ -7,7 +7,9 @@ import { safeCoordinates } from "./safeCoordinates";
  * Whether the welded surface has a closed, consistently directed boundary, so
  * it encloses a solid.
  */
-export function hasDirectedCycle({ triangles, values }: ICollisionTriangleSurface): boolean {
+export function hasDirectedCycle(
+  { triangles, values }: ICollisionTriangleSurface,
+): boolean {
   if (triangles.length < 12) return false;
   const stride: number = values.length + 1;
   const numeric: boolean = stride <= 67_108_864;

@@ -116,7 +116,9 @@ export function prepareCarriedHandPlan(
       };
     };
   }
-  function wrap(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+  function wrap(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
     const { prepare: _prepare, ...prepared } = source;
     return {
       ...prepared,

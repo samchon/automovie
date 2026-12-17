@@ -67,7 +67,9 @@ export function deriveConstructionSplitCompose(
     result.value;
 
   // Each seam's forks on the host's ring: where its plane crosses the ring.
-  function ring(phi: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+  function ring(
+    phi: number,
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
     const sampled = host.surface.jet(host.station, phi);
     return sampled.success ? { ...sampled, value: sampled.value.p } : sampled;
   }
@@ -236,7 +238,9 @@ export function deriveConstructionSplitCompose(
     function depth(
       i: number,
       which: 0 | 1,
-    ): IAutoMovieResult<(along: number) => IAutoMovieResult<number, IAutoMovieGeometryError, null>, IAutoMovieGeometryError, null> {
+    ): IAutoMovieResult<(
+      along: number,
+    ) => IAutoMovieResult<number, IAutoMovieGeometryError, null>, IAutoMovieGeometryError, null> {
       const child: IAutoMovieConstructionSplitCompose.IChild = children[i]!;
       const [pa, pb]: [number, number] = [
         seam.forks[0].phases[which],
@@ -253,7 +257,9 @@ export function deriveConstructionSplitCompose(
       // The arc from fork 0 to fork 1 that no lobe holds, by increasing or by decreasing phase.
       const up: number = pa + ((((pb - pa) % turn) + turn) % turn);
       const to: number = free((pa + up) / 2) ? up - turn : up;
-      function at(psi: number): IAutoMovieResult<ReturnType<typeof place>, IAutoMovieGeometryError, null> {
+      function at(
+        psi: number,
+      ): IAutoMovieResult<ReturnType<typeof place>, IAutoMovieGeometryError, null> {
         const root = bounds[i]!.at(psi);
         if (!root.success) return root;
         const sampled = child.surface.jet(root.value.station, psi);
@@ -266,9 +272,14 @@ export function deriveConstructionSplitCompose(
       const end = at(to);
       if (!end.success) return end;
       const forward = ends[0] < ends[1];
-      if (Math.sign(end.value[0] - start.value[0]) !== Math.sign(ends[1] - ends[0]))
+      if (
+        Math.sign(end.value[0] - start.value[0]) !==
+        Math.sign(ends[1] - ends[0])
+      )
         return refuseGeometry("construction", `the child face ${child.name}'s cut by seam ${j}'s plane does not run from fork to fork`);
-      function read(along: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+      function read(
+        along: number,
+      ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
         let lo: number = pa;
         let hi: number = to;
         for (let step: number = 0; step < 200; ++step) {

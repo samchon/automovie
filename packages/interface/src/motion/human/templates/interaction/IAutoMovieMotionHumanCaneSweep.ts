@@ -21,6 +21,8 @@ export interface IAutoMovieMotionHumanCaneSweep {
    * How long the sweep is performed over the walk, seconds; positive. The arm
    * takes 0.5 s to reach the cane pose and leaves it 0.3 s before the span ends
    * (`HumanCaneSweep` constants, provisional).
+   *
+   * @exclusiveMinimum 0
    */
   duration: number;
 }

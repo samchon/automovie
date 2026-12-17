@@ -22,7 +22,8 @@ export function measureBaseKneel(
   );
   if (!manner.success) return manner;
   const first: number = KNEEL_PHASE_SECONDS.step + KNEEL_PHASE_SECONDS.lower;
-  const duration: number = first + (props.knees === "both" ? KNEEL_PHASE_SECONDS.second : 0);
+  const duration: number = first +
+    (props.knees === "both" ? KNEEL_PHASE_SECONDS.second : 0);
   const scale: number =
     Math.sqrt(context.body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP) *
     manner.value.tempo;

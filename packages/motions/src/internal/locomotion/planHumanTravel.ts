@@ -9,6 +9,8 @@ import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";
+import type { IHumanTravelOpening } from "./IHumanTravelOpening";
+import { newTravelFindings } from "./newTravelFindings";
 import { placeHumanTravelLeg } from "./placeHumanTravelLeg";
 import { planHumanTravelPassing as passing } from "./planHumanTravelPassing";
 
@@ -18,15 +20,38 @@ import { planHumanTravelPassing as passing } from "./planHumanTravelPassing";
 export function planHumanTravel<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
+  opening?: IHumanTravelOpening,
 ): IAutoMovieResult<IHumanPlan, IAutoMovieMotionError, IHumanPlan | null> {
   if (props.pass !== undefined) return passing(context, props, props.pass);
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(
-    start,
-  );
-  if (!walked.success && walked.value === null) return { ...walked, value: null };
-  const plan: IHumanPlan = walked.value!;
+  // The bound route was measured at the action's opening. A later departure
+  // reads all target and support frames again at the actual step time.
+  const prior: IHumanTravelOpening | undefined = start === 0
+    ? opening
+    : undefined;
+  let errors: readonly IAutoMovieMotionError[] | undefined;
+  let warnings: readonly IAutoMovieMotionError[] | undefined;
+  let plan: IHumanPlan;
+  let complete: boolean;
+  if (prior?.fixed !== undefined) {
+    plan = prior.fixed.plan;
+    complete = prior.fixed.complete;
+  } else {
+    const walked: ReturnType<ReturnType<typeof prepareRouted>> = prepareRouted(context, props)(
+      start,
+    );
+    if (walked.warnings?.length)
+      warnings = newTravelFindings(walked.warnings, prior?.measured.warnings);
+    if (!walked.success) {
+      errors =
+        newTravelFindings(walked.errors, prior?.measured.success === false ? prior.measured.errors : undefined);
+      if (walked.value === null)
+        return { success: false, value: null, errors, ...(warnings?.length && { warnings }) };
+    }
+    plan = walked.value!;
+    complete = walked.success;
+  }
   const seconds: number = plan.end;
   if (end - start < seconds - 1e-9) {
     const timing: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> = humanValidationFailure(context, [{
@@ -42,10 +67,8 @@ export function planHumanTravel<Instant extends string>(
     }], start, context.entry.posture.root);
     return {
       ...timing,
-      errors: walked.success
-        ? timing.errors
-        : [...walked.errors, ...timing.errors],
-      ...(walked.warnings === undefined ? {} : { warnings: walked.warnings }),
+      errors: errors?.length ? [...errors, ...timing.errors] : timing.errors,
+      ...(warnings?.length && { warnings }),
     };
   }
   const placed: ReturnType<typeof placeHumanTravelLeg> = placeHumanTravelLeg(
@@ -53,22 +76,17 @@ export function planHumanTravel<Instant extends string>(
     plan,
     start,
     props.phases.end,
-    walked.success,
+    complete,
   );
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(walked.warnings ?? []),
-    ...(placed.warnings ?? []),
-  ];
-  const notes: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> = warnings.length === 0
-    ? {}
-    : { warnings };
-  if (walked.success) return { ...placed, ...notes };
+  // Measurement retains the opening leg's findings, including a refusal
+  // with a playable prefix. Report only findings introduced by placement.
+  const result: typeof placed = warnings?.length
+    ? { ...placed, warnings: [...warnings, ...(placed.warnings ?? [])] }
+    : placed;
+  if (!errors?.length) return result;
   return {
-    ...walked,
-    value: placed.value,
-    errors: placed.success
-      ? walked.errors
-      : [...walked.errors, ...placed.errors],
-    ...notes,
+    ...result,
+    success: false,
+    errors: placed.success ? errors : [...errors, ...placed.errors],
   };
 }

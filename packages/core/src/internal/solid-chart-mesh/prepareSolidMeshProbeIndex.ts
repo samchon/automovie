@@ -5,8 +5,6 @@ import type {
 
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 
-const PROBE_INDEX_BLOCK_SIZE: number = 32;
-
 /**
  * Build a flat `u`-sorted probe index for `edges` against `vertices`.
  *
@@ -122,3 +120,5 @@ export function prepareSolidMeshProbeIndex(
     blockMaxU,
   };
 }
+
+const PROBE_INDEX_BLOCK_SIZE: number = 32;

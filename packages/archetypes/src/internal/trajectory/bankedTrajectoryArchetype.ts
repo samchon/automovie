@@ -8,7 +8,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
  * A trajectory placement rolled about the direction the vehicle faces, for a
  * vehicle that leans.
  */
-export function bankedTrajectoryArchetype(state: AutoMovieArchetypeTrajectory.IState, degrees: number): IAutoMovieTransform {
+export function bankedTrajectoryArchetype(
+  state: AutoMovieArchetypeTrajectory.IState,
+  degrees: number,
+): IAutoMovieTransform {
   return {
     translation: { ...state.placement.translation },
     rotation: AutoMovieCoreQuaternion.normalize(

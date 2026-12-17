@@ -9,7 +9,10 @@ import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTraj
 export function prepareStrokeGoal(
   observe: NonNullable<HumanReachTrajectoryRead["observe"]>,
 ): HumanReachTrajectoryRead {
-  function read(posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieHumanLimbGoal {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieHumanLimbGoal {
     const result: ReturnType<typeof observe> = observe(posture, time);
     if (!result.success)
       throw new Error("An admitted stroke lost its goal during playback.", { cause: result });

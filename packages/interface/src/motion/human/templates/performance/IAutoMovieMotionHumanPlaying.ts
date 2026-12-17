@@ -3,6 +3,7 @@ import type { AutoMovieMotionHumanActionKey } from "../../action/AutoMovieMotion
 import type { IAutoMovieMotionHumanActionContext } from "../../action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanTemplate } from "../../action/IAutoMovieMotionHumanTemplate";
 import type { IAutoMovieMotionHumanVariation } from "../../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanHandToFace } from "../../hand/IAutoMovieMotionHumanHandToFace";
 
 /**
  * One playing of a template in a chain: the template function itself, its
@@ -31,6 +32,9 @@ export interface IAutoMovieMotionHumanPlaying<P extends object = object> {
   /** What it needs of the grasp taken before it; nothing when absent. */
   demands?: readonly IAutoMovieMotionHumanPlaying.IDemand[];
 
+  /** The held point and aim this action will require of an earlier grasp. */
+  presentation?: IAutoMovieMotionHumanPlaying.IPresentation;
+
   /** What it plants on a surface as it is entered; nothing when absent. */
   plant?: IAutoMovieMotionHumanActionContext.IPlant;
 
@@ -49,6 +53,27 @@ export interface IAutoMovieMotionHumanPlaying<P extends object = object> {
 
 /** The parts of a playing. */
 export namespace IAutoMovieMotionHumanPlaying {
+  /** A future presentation of a prop. Target frames remain live references. */
+  export interface IPresentation {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The holding hand, defaulting to the performer's dominant hand. */
+    side?: AutoMovieHumanSide;
+
+    /** The primary handle already held at presentation. */
+    handle: string;
+
+    /** The affordance brought to the face. */
+    point: string;
+
+    /** The facing site and the target it must frame. */
+    aim: IAutoMovieMotionHumanHandToFace.IAim;
+
+    /** The handle the free hand takes for support, if any. */
+    other?: string;
+  }
+
   /** What one hand's grip of a prop must be able to place or operate. */
   export interface IDemand {
     /** The held prop. */

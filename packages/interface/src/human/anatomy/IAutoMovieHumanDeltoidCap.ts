@@ -5,7 +5,12 @@ import type { IAutoMovieHumanShoulderOutline } from "../limb/IAutoMovieHumanShou
  * remains in Human.
  */
 export namespace IAutoMovieHumanDeltoidCap {
-  /** An ellipse in a horizontal plane. */
+  /**
+   * Horizontal ellipse in millimetres, with +X anterior and +Z lateral.
+   *
+   * At phase t, the offsets from the centre are
+   * (halfChord cos t + skew sin t, rz sin t).
+   */
   export interface IOval {
     /** Forward place of the centre, mm. */
     x: number;
@@ -13,15 +18,36 @@ export namespace IAutoMovieHumanDeltoidCap {
     /** Lateral place of the centre, mm. */
     z: number;
 
-    /** Forward half size, mm. */
+    /**
+     * Forward support radius, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     rx: number;
 
-    /** Lateral half size, mm. */
+    /**
+     * Lateral support radius, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     rz: number;
+
+    /** Signed forward offset of the outermost point from the centre, mm. */
+    skew: number;
+
+    /**
+     * Half the forward chord through the centre, mm.
+     *
+     * @exclusiveMinimum 0
+     */
+    halfChord: number;
   }
 
   /** What the cap reads. */
   export interface IInput {
+    /** Shoulder-to-elbow direction in the section frame, with negative Y. */
+    humerus: readonly [number, number, number];
+
     /** The glenohumeral centre `[x, y, z]`, mm. */
     glenohumeral: readonly [number, number, number];
 

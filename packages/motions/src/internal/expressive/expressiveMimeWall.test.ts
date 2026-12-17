@@ -45,6 +45,23 @@ describe("expressiveMimeWall", () => {
     const far = await context(2);
     assert.equal(readMotionFinding(expressiveMimeWall(far)).kind, "reach");
   });
+
+  test("refuses a negative approach before the arm is prepared", async (): Promise<void> => {
+    const wall: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall> = await context(0);
+    const refused: ReturnType<typeof expressiveMimeWall> = expressiveMimeWall({ ...wall, params: { ...wall.params, approach: -1 } });
+    assert.equal(readMotionFinding(refused).kind, "parameter");
+    assert.equal(refused.value, null);
+  });
+
+  test("binds each occurrence's own lengths on the shared compiled plan", async (): Promise<void> => {
+    const held: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanExpressive.IMimeWall> = await context(0);
+    const longer: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      expressiveMimeWall({ ...held, params: { ...held.params, hold: 1 } }),
+    );
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(expressiveMimeWall(await context(0)));
+    assert.ok(nclose(longer.end, 0.75 + 1 + 0.75));
+    assert.ok(nclose(plan.end, 0.75 + 0.5 + 0.75));
+  });
 });
 
 /** The wall context, pushed `beyond` metres further forward. */

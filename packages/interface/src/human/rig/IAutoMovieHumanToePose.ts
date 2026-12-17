@@ -7,7 +7,8 @@ export interface IAutoMovieHumanToePose {
   /**
    * Metatarsophalangeal flexion 40, extension 40.
    *
-   * Accepted range [-40, 40].
+   * @minimum -40
+   * @maximum 40
    */
   mtpFlexion?: number;
 
@@ -15,21 +16,24 @@ export interface IAutoMovieHumanToePose {
    * Metatarsophalangeal abduction away from the second toe's line (the second
    * toe: toward the fifth), 10 each way.
    *
-   * Accepted range [-10, 10].
+   * @minimum -10
+   * @maximum 10
    */
   mtpAbduction?: number;
 
   /**
    * Proximal interphalangeal flexion, 0 to 35.
    *
-   * Accepted range [0, 35].
+   * @minimum 0
+   * @maximum 35
    */
   pipFlexion?: number;
 
   /**
    * Distal interphalangeal flexion, 0 to 60.
    *
-   * Accepted range [0, 60].
+   * @minimum 0
+   * @maximum 60
    */
   dipFlexion?: number;
 }

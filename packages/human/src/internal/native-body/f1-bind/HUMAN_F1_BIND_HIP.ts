@@ -1,14 +1,8 @@
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
-
-/** The arms' chains, the stored side's and the twin's, as rivals of the legs. */
-const ARMS: string[][] = [
-  ["upperarm", "lowerarm", "hand", "middle1"],
-  ["upperarm'", "lowerarm'", "hand'", "middle1'"],
-];
-
-/** Every owner but the head's. */
-const BODY: RegExp =
-  /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/;
+import { HUMAN_F1_BIND_ARM_CHAINS } from "./HUMAN_F1_BIND_ARM_CHAINS";
+import { HUMAN_F1_BIND_FOOT_CHAIN } from "./HUMAN_F1_BIND_FOOT_CHAIN";
+import { HUMAN_F1_BIND_LEG_CHAINS } from "./HUMAN_F1_BIND_LEG_CHAINS";
 
 /**
  * The hip: the leg's chain against the trunk's axis, the other leg and both
@@ -18,9 +12,14 @@ const BODY: RegExp =
  */
 export const HUMAN_F1_BIND_HIP: AutoMovieHumanF1Bind.IJoint = {
   name: "femur",
-  chain: ["thigh", "calf", "foot", "footBall"],
-  rivals: [["axisFloor", "axisCrown"], ["thigh'", "calf'", "foot'"], ...ARMS],
-  owners: BODY,
+  chain: [...HUMAN_F1_BIND_LEG_CHAINS[0], HUMAN_F1_BIND_FOOT_CHAIN[1]!],
+  rivals: [
+    [...HUMAN_F1_PLACING_PATHS.trunk!],
+    [...HUMAN_F1_BIND_LEG_CHAINS[1]],
+    [...HUMAN_F1_BIND_ARM_CHAINS[0]],
+    [...HUMAN_F1_BIND_ARM_CHAINS[1]],
+  ],
+  owners: /^(?!(head|nose|auricle|nostril|cut\.nostril|band\.(nose|auricle)))/,
   contest: { at: -0.38, half: 1.77 },
   along: { at: 0.15, half: 2.66 },
 };

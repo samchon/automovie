@@ -53,7 +53,8 @@ export function swing<Link extends string>(
       "",
       props.pumps >= 0 && props.pumps <= props.halves,
     );
-  if (refused !== null) return refuseFixture(props, "swing", props.epoch, refused);
+  if (refused !== null)
+    return refuseFixture(props, "swing", props.epoch, refused);
   const omega: number = Math.sqrt(AutoMovieCoreGravity.STANDARD / props.length);
   const half: number = Math.PI / omega;
   const end: number = props.epoch + props.halves * half;
@@ -66,7 +67,9 @@ export function swing<Link extends string>(
         frequency: 1 / (2 * half),
       });
   if (cycle?.success === false)
-    return refuseFixture(props, "swing", props.epoch, cycle.errors.map((source) => ({
+    return refuseFixture(props, "swing", props.epoch, cycle.errors.map((
+      source,
+    ) => ({
       axis: source.axis,
       value: { epoch: props.epoch, length: props.length, halves: props.halves, observed: source.value },
       feasible: source.feasible,

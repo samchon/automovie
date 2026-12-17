@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
+import type { IAutoMovieGeometryError, IAutoMovieSolidMesh, IAutoMovieSolidSurface } from "@automovie/interface";
 import { test } from "vitest";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -26,22 +26,26 @@ test("a surface refusal after one completed seam column restores the mesh", (): 
     }),
   };
   const part: IAutoMovieSolidSurface = { ...host, name: "part" };
-  const failure = refuseGeometry("surface", "The blend midpoint has no source jet.", {
+  const failure: ReturnType<typeof refuseGeometry> = refuseGeometry("surface", "The blend midpoint has no source jet.", {
     path: "blend.jet", value: { u: 0.5, v: Math.PI / 2 },
   });
+  const first: IAutoMovieGeometryError = { ...failure.errors[0]!, severity: "warning", reason: "first" };
+  const last: IAutoMovieGeometryError = { ...first, reason: "last" };
   const blend: IAutoMovieSolidSurface = {
     ...host, name: "blend",
-    jet: (u, v) => v === Math.PI / 2 ? failure : host.jet(u, v),
+    jet: (u, v) => v === Math.PI / 2
+      ? { ...failure, warnings: [last] }
+      : { ...host.jet(u, v), warnings: [first] },
   };
   const phases: number[] = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
   const mesh: IAutoMovieSolidMesh.IMesh = solidMeshCreate();
   solidMeshWriteVertex(mesh, [1, 0, 0], solidMeshWriteOwner(mesh, host), 0, 0);
-  const result = solidMeshTessellateSeam(mesh, {
+  const result: ReturnType<typeof solidMeshTessellateSeam> = solidMeshTessellateSeam(mesh, {
     host, part, blend, phases, length: 1, rows: 2,
     hostLoop: { kind: "end", chart: phases.map((v) => [0, v]) },
     partLoop: { kind: "start", chart: phases.map((v) => [1, v]) },
   });
-  assert.deepEqual(result, failure);
+  assert.deepEqual(result, { ...failure, warnings: [first, last] });
   assert.deepEqual(mesh.positions, [1, 0, 0]);
   assert.deepEqual(mesh.coordinates, [0, 0, 0]);
   assert.deepEqual(mesh.indices, []);

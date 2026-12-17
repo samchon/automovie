@@ -29,7 +29,9 @@ import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
  * event bounds include the preliminary foot placements while the lowering's
  * evaluator reads descent-local seconds.
  */
-export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTrajectory, IAutoMovieMotionError, null> {
+export function prepareSitBalance(
+  props: ISeatDescent,
+): IAutoMovieResult<ISeatTrajectory, IAutoMovieMotionError, null> {
   const {
     context,
     start,
@@ -95,7 +97,11 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
   function freeTravel(t: number): number {
     return share(t / across);
   }
-  if (window === null || window.start >= prefix + contact || window.end <= prefix)
+  if (
+    window === null ||
+    window.start >= prefix + contact ||
+    window.end <= prefix
+  )
     return { success: true, value: { clock, window, travel: freeTravel } };
   const fall: number = Math.min(
     contact,
@@ -107,7 +113,8 @@ export function prepareSitBalance(props: ISeatDescent): IAutoMovieResult<ISeatTr
       ),
   );
   const held: number = contact - fall;
-  if (held <= 0) return { success: true, value: { clock, window, travel: freeTravel } };
+  if (held <= 0)
+    return { success: true, value: { clock, window, travel: freeTravel } };
   const trajectory: (t: number) => number[] = ((): ((
     t: number,
   ) => number[]) => {

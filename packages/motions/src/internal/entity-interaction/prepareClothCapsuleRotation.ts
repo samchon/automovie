@@ -92,7 +92,8 @@ export function prepareClothCapsuleRotation(
             // revolution in one step can have identical stored attitudes.
             const elapsed: number = (initialDelta * fraction) % REVOLUTION;
             const at: number = (phase + elapsed) % REVOLUTION;
-            if (at === 0) return { position: origin, rotation: { ...initial.rotation } };
+            if (at === 0)
+              return { position: origin, rotation: { ...initial.rotation } };
             const { rotation, offset }: IClothCapsuleOrientation = orient(
               turnAt(at),
             );

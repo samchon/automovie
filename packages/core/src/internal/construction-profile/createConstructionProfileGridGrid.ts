@@ -47,7 +47,9 @@ export function createConstructionProfileGridGrid(
     const start: number = piece.direction === 1
       ? piece.clock.start
       : piece.clock.end;
-    const scale: number = piece.direction * (piece.clock.end - piece.clock.start);
+    const scale: number = piece.direction *
+      (piece.clock.end -
+      piece.clock.start);
     const marks: Set<number> = new Set(
       prepared.surfaces.get(piece.id)!.period === undefined
         ? [0, 1]
@@ -63,7 +65,11 @@ export function createConstructionProfileGridGrid(
   const cache: Map<number, Map<string, Map<number, AutoMovieVector3Tuple>>> = new Map();
 
   /** Read a piece's world point, caching copies of successful readings. */
-  function sample(piece: string, station: number, phase: number): IAutoMovieResult<null, IAutoMovieGeometryError> {
+  function sample(
+    piece: string,
+    station: number,
+    phase: number,
+  ): IAutoMovieResult<null, IAutoMovieGeometryError> {
     let row: Map<string, Map<number, AutoMovieVector3Tuple>> | undefined = cache.get(
       station,
     );
@@ -91,11 +97,19 @@ export function createConstructionProfileGridGrid(
   }
 
   /** Read a point admitted in the current grid's sample pass. */
-  function at(piece: string, station: number, phase: number): AutoMovieVector3Tuple {
+  function at(
+    piece: string,
+    station: number,
+    phase: number,
+  ): AutoMovieVector3Tuple {
     return cache.get(station)!.get(piece)!.get(phase)!;
   }
 
-  for (let level: number = 0; level <= CREATE_CONSTRUCTION_PROFILE_GRID_DEPTH; level++) {
+  for (
+    let level: number = 0;
+    level <= CREATE_CONSTRUCTION_PROFILE_GRID_DEPTH;
+    level++
+  ) {
     const stationSamples = createConstructionProfileGridInterleave(stations);
     if (!stationSamples.success) return stationSamples;
     const sampleStations: number[] = stationSamples.value;
@@ -141,7 +155,9 @@ export function createConstructionProfileGridGrid(
         const point: AutoMovieVector3Tuple = at(loop.pieces[0]!.id, station, 0);
         for (const piece of loop.pieces)
           for (const phase of samples.get(piece.id)!)
-            if (!createConstructionProfileGridSame(point, at(piece.id, station, phase)))
+            if (
+              !createConstructionProfileGridSame(point, at(piece.id, station, phase))
+            )
               return refuseGeometry(
                 "construction",
                 "Declared profile pole is not an actual point collapse at a queried original clock.",

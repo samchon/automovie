@@ -1,7 +1,7 @@
 import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
 import type {
-  IAutoMovieMesh,
   IAutoMovieRecoveryMetaball as Artifact,
+  IAutoMovieMesh,
   IAutoMovieRecoveryResult,
 } from "@automovie/interface";
 
@@ -25,13 +25,23 @@ export function compareMetaballs(
   const { artifact } = replay;
   const { exactCoordinateAliases, sourceOrientationSign } = artifact.policy;
   const components: Map<string, Artifact.IComponent> =
-    new Map(source.components.map(c => [c.id, c]));
-  const outputs: Map<string, Artifact.ISurface> = new Map(replay.parts.map(p => [p.id, p]));
+    new Map(source.components.map((c) => [c.id, c]));
+  const outputs: Map<string, Artifact.ISurface> = new Map(
+    replay.parts.map((p) => [p.id, p]),
+  );
   try {
     const registration: ReturnType<typeof admitMetaballRegistration> =
-      admitMetaballRegistration(source.source, source.registration, source.components.map(c => c.id));
+      admitMetaballRegistration(
+        source.source,
+        source.registration,
+        source.components.map((c) => c.id),
+      );
     const expected: ReturnType<typeof admitMetaballRegistration> =
-      admitMetaballRegistration(artifact.source, artifact.registration, artifact.parts.map(p => p.id));
+      admitMetaballRegistration(
+        artifact.source,
+        artifact.registration,
+        artifact.parts.map((p) => p.id),
+      );
     if (source.source !== artifact.source || JSON.stringify(registration) !== JSON.stringify(expected) ||
         toleranceMm <= 0 || outputs.size !== replay.parts.length)
       return terminateRecovery(operator, "refused", ["Registration, tolerance or output IDs disagree."]);
@@ -44,13 +54,18 @@ export function compareMetaballs(
     }
     function apart(a: IGeometry, b: IGeometry): boolean {
       for (let axis: number = 0; axis < 3; ++axis)
-        if (a.high[axis]! < b.low[axis]! || b.high[axis]! < a.low[axis]!) return true;
+        if (a.high[axis]! < b.low[axis]! || b.high[axis]! < a.low[axis]!)
+          return true;
       return false;
     }
     const geometries: IGeometry[] = [];
     const saved: Map<string, Artifact.IPart> = new Map();
     for (const part of artifact.parts) saved.set(part.id, part);
-    const ids: Set<string> = new Set([...components.keys(), ...outputs.keys(), ...saved.keys()]);
+    const ids: Set<string> = new Set([
+      ...components.keys(),
+      ...outputs.keys(),
+      ...saved.keys(),
+    ]);
     for (const id of ids) {
       const component: Artifact.IComponent | undefined = components.get(id);
       const part: Artifact.IPart | undefined = saved.get(id);
@@ -65,7 +80,7 @@ export function compareMetaballs(
         try {
           original = prepareMetaballSurface(component.verticesMm, component.triangles,
             exactCoordinateAliases, sourceOrientationSign, 0.001);
-          topology.push(...original.diagnostics.map(s => "Source: " + s));
+          topology.push(...original.diagnostics.map((s) => "Source: " + s));
         } catch (error) {
           topology.push("Source: " + String(error));
         }
@@ -83,7 +98,8 @@ export function compareMetaballs(
         }
       }
       const row: Artifact.IComparison = {
-        id, topology,
+        id,
+        topology,
         sourceToMesh: measureMetaballDeviation(original, generated, toleranceMm),
         meshToSource: measureMetaballDeviation(generated, original, toleranceMm),
       };
@@ -91,13 +107,16 @@ export function compareMetaballs(
         // Bounds belong to this comparison only. Re-read mutable replays on
         // the next call. Equal endpoints still require the strict predicate.
         const current: IGeometry = {
-          row, mesh: output.mesh, low: generated.low, high: generated.high,
+          row,
+          mesh: output.mesh,
+          low: generated.low,
+          high: generated.high,
         };
         for (const other of geometries) {
-          if (apart(other, current))
-            continue;
+          if (apart(other, current)) continue;
           other.query ??= AutoMovieCoreMeshCrossingQuery.prepare(other.mesh);
-          current.query ??= AutoMovieCoreMeshCrossingQuery.prepare(current.mesh);
+          current.query ??=
+            AutoMovieCoreMeshCrossingQuery.prepare(current.mesh);
           if (other.query.crosses(current.query)) {
             other.row.topology.push("Intersects " + id);
             topology.push("Intersects " + other.row.id);
@@ -108,10 +127,17 @@ export function compareMetaballs(
       rows.push(row);
       if (row.sourceToMesh?.uncoveredMm2 || row.meshToSource?.uncoveredMm2)
         diagnostics.push(id + ": sampled deviation exceeds tolerance.");
-      if (output?.extraction.length) diagnostics.push(id + ": incomplete extraction.");
+      if (output?.extraction.length)
+        diagnostics.push(id + ": incomplete extraction.");
     }
-    for (const row of rows) for (const s of row.topology) diagnostics.push(row.id + ": " + s);
-    return completeRecovery(operator, diagnostics.length ? "partial" : "complete", rows, diagnostics);
+    for (const row of rows)
+      for (const s of row.topology) diagnostics.push(row.id + ": " + s);
+    return completeRecovery(
+      operator,
+      diagnostics.length ? "partial" : "complete",
+      rows,
+      diagnostics,
+    );
   } catch (error) {
     return terminateRecovery(operator, "refused", [String(error)]);
   }

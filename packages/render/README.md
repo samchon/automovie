@@ -38,6 +38,17 @@ Each pass a production hands to a control adapter is drawn with the convention b
 | `albedo` | Base colour without lighting |
 | `graphics` | Straight-alpha overlay graphics |
 
+## Prepare a portable scene or film
+
+Use `AutoMovieRenderExport` from `@automovie/render` to bind the same playback state you use for drawing. Add prepared clips to the corresponding source generation. Pass the source and request to `AutoMovieExport.admit` from `@automovie/exchange` for glTF or GLB delivery.
+
+- `prepareMotion` binds one cycle of a generated model's motion to a detached playback instance. Give it the original joint axes, rest frames and joint limit settings. Reserve that instance exclusively until release. Use `times` to include contacts, handoffs and extrema between keys.
+- `prepareOptics` takes a non-looping shot's camera motion and punctual light tracks with the resolved opening scene. Keep inherited settings on that scene. Use the resulting clip directly on the stage or include it in `prepareClip` through `additional`. For changes to punctual light properties such as intensity, the recipient needs both `KHR_lights_punctual` and `KHR_animation_pointer` to play the tracks.
+- `prepareClip` converts resolved world transforms to local channels under fixed parents. Provide each node's exported parent, its final motion after constraints and handoffs, and all required times in output seconds. Its `clock` maps output seconds to source seconds for `read`. Any `additional` clips must already use the output clock and duration.
+- `prepareProduction` binds an entire hard-cut timeline and its exact frame rate. Pin the revision in `acquire`. Advance inherited state from `opening` through preceding entries, including those outside the requested range. Use `stage` to bind each retained occurrence at its original opening. A `null` clip declares that the stage holds still.
+
+Check each result's `success` before using its value. Preserve `timeline.json` with the individual shot files so the recipient can recover the selected cameras and cut times. The Exchange package includes `docs/export.md` with the request, fidelity limits and recipient checks.
+
 ## Learn more
 
 [Rendering directly](https://automovie.dev/docs/video/rendering/) explains the render and its checks. The [API documents](https://automovie.dev/api/modules/_automovie_render.html) list every export.

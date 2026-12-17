@@ -25,7 +25,9 @@ export namespace AutoMovieCorePhysicalGlitchFilter {
    *   count of updates.
    * @returns The state after the update, a new one; the input is never written.
    */
-  export function advance(input: IInput): AutoMovieCorePhysicalGlitchFilter.IState {
+  export function advance(
+    input: IInput,
+  ): AutoMovieCorePhysicalGlitchFilter.IState {
     return advanceGlitchFilter(input);
   }
 

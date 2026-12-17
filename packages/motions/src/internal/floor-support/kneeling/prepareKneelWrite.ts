@@ -158,7 +158,8 @@ export function prepareKneelWrite(
       ankle.x - (flat.x + hip.x),
       ankle.z - (flat.z + hip.z),
     );
-    return ankle.y + Math.sqrt(Math.max(0, reach * reach - distance * distance)) - hip.y;
+    return ankle.y + Math.sqrt(Math.max(0, reach * reach - distance * distance)) -
+      hip.y;
   }
   return (
     landing: IKneelLanding,

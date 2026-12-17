@@ -173,7 +173,8 @@ export function plan(
     terminal === undefined
       ? undefined
       : named!.bearing(terminal, context.offset + slide);
-  if (reading?.success === false) return withContactWarnings(reading, { warnings });
+  if (reading?.success === false)
+    return withContactWarnings(reading, { warnings });
   warnings.push(...(reading?.warnings ?? []));
   const end: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
     reading?.value;

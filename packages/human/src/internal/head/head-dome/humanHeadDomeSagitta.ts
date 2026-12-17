@@ -9,7 +9,9 @@ import { humanHeadDomeHostRadius } from "../head-dome-host/humanHeadDomeHostRadi
  * @param dome The dome.
  * @returns Depth, mm.
  */
-export function humanHeadDomeSagitta(dome: IAutoMovieHumanHeadDome.IDome): number {
+export function humanHeadDomeSagitta(
+  dome: IAutoMovieHumanHeadDome.IDome,
+): number {
   const e: number = Math.max(...dome.extents);
   const R: number =
     typeof dome.host === "object"

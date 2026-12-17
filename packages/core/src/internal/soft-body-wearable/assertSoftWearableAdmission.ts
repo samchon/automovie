@@ -2,7 +2,10 @@
  * Admit nonnegative safe subject/budget integers and refuse a slot at or beyond
  * its declared live-subject ceiling.
  */
-export function assertSoftWearableAdmission(subjectIndex: number, maxSubjects: number): void {
+export function assertSoftWearableAdmission(
+  subjectIndex: number,
+  maxSubjects: number,
+): void {
   if (maxSubjects < 0)
     throw new Error(
       "wearable soft max subjects must be a non-negative integer",

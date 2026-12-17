@@ -2,12 +2,14 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanScheduledInstant,
+  IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanObstacle,
   IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
@@ -16,6 +18,7 @@ import type {
 import { countPlacedHumanActionOccurrences } from "../action-placement";
 import { HUMAN_PROP_ADMISSION } from "../action-placement/HUMAN_PROP_ADMISSION";
 import type { IHumanAdmissionReader } from "../action-placement/IHumanAdmissionReader";
+import { prepareCarrier } from "../action-placement/prepareCarrier";
 import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
@@ -25,7 +28,11 @@ import { HumanPerformancePlaceAction } from "../human-performance-reading/HumanP
 import { HumanPerformancePlacePerformer } from "../human-performance-reading/HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
+import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
 import { skill as humanPerformanceStyleSkill } from "../human-performance-reading/human-performance-style/skill";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
@@ -38,12 +45,15 @@ import type { IHumanPerformancePropFlightReader } from "../prop-flight/IHumanPer
 import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
 import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IHumanReadJournal } from "./prepare-human-context/IHumanReadJournal";
 import type { IPropRead } from "./prepare-human-context/IPropRead";
 import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
 import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
 import { beneath } from "./prepare-human-context/beneath";
 import { prepareCarrierBones } from "./prepare-human-context/prepareCarrierBones";
 import { prepareEntity } from "./prepare-human-context/prepareEntity";
+import { prepareHumanReadJournal } from "./prepare-human-context/prepareHumanReadJournal";
+import { prepareLaidOnBones } from "./prepare-human-context/prepareLaidOnBones";
 import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
 import { waiting } from "./prepare-human-context/waiting";
 import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
@@ -61,7 +71,14 @@ export function prepareHumanContext(
   const { intent, person, playing, params, entry, previous, over } = props;
   const dependency: IHumanPlacementDependency | undefined =
     self.placement?.active;
-  let needsSettle: boolean = false;
+  let needsSettle: ReturnType<IPrepareHumanContextResult["settlementDependency"]>;
+  // The live reads a placement can check again in settlement. An overlay's
+  // settlement reads its props on another display, so it journals none.
+  let journal: IHumanReadJournal | undefined;
+  function depend(cause: NonNullable<typeof needsSettle>): void {
+    needsSettle ??= cause;
+    if (cause !== "performer") journal?.forgo();
+  }
   let collecting: boolean = !over;
   const propReads: Map<string, IPropRead> = new Map();
   if (dependency !== undefined && (over || person.layers.length !== 0))
@@ -107,8 +124,11 @@ export function prepareHumanContext(
   function prepareForces(
     offset: number,
   ): NonNullable<IAutoMovieMotionHumanActionContext["forces"]> {
-    return (start: number, end: number): readonly IAutoMovieMotionHumanForce[] => {
-      needsSettle = true;
+    return (
+      start: number,
+      end: number,
+    ): readonly IAutoMovieMotionHumanForce[] => {
+      depend("forces");
       if (dependency !== undefined) dependency.readForces = true;
       return within(offset + start, offset + end);
     };
@@ -257,7 +277,9 @@ export function prepareHumanContext(
     // reader's proof. Keep it off spreads and off overlay-specific readers.
     if (collecting)
       Object.defineProperty(tracked, HUMAN_PROP_ADMISSION, {
-        value: (check: Parameters<NonNullable<IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION]>>[0]): number | undefined => {
+        value: (
+          check: Parameters<NonNullable<IHumanAdmissionReader[typeof HUMAN_PROP_ADMISSION]>>[0],
+        ): number | undefined => {
           const failure: number | undefined = check(reader);
           if (!collecting) return failure;
           if (failure === undefined)
@@ -278,6 +300,7 @@ export function prepareHumanContext(
       named,
       entry,
       prepareOwnBones,
+      over ? undefined : prepareLaidOnBones(person),
       playing.catching,
     );
   }
@@ -307,6 +330,7 @@ export function prepareHumanContext(
   const rawProp: IAutoMovieMotionHumanActionContext["prop"] = prop(
     carrier?.composed,
   );
+  if (!over) journal = prepareHumanReadJournal(self, rawPerformer, rawProp);
   const rawMeeting: ReturnType<typeof humanPerformanceMeetingReader> =
     humanPerformanceMeetingReader(
       self,
@@ -319,7 +343,46 @@ export function prepareHumanContext(
       intent.anchor,
     );
   const rawTiming: ReturnType<typeof humanPerformanceJointReader> =
-    humanPerformanceJointReader(self, intent.subject, origin);
+    humanPerformanceJointReader(self, intent.subject, origin, (
+      partner,
+      start,
+      measure,
+    ) => {
+      if (partner.subject === intent.subject)
+        return { success: true, value: context };
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        readHumanPerformancePerson(self, partner.subject);
+      const next: IAutoMovieIntent | undefined = person.intended[person.segments.length];
+      const expected: AutoMovieMotionHumanActionKey = measure.action(partner);
+      if (next === undefined || next.capability !== expected)
+        return refuseHumanMotion({
+          performer: partner.subject,
+          kind: "participant",
+          axis: "roles",
+          value: partner.subject,
+          reason: `${partner.subject} must enter ${expected} as ${partner.role}, but its next action is ${next?.capability ?? "absent"}`,
+          fix: "place earlier actions before the shared act and give each partner its expected part",
+        }, start);
+      const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(next);
+      const over: boolean = next.parameters?.over === true;
+      const carried = prepareCarrier(self, person, next, props.entries, over)(start);
+      if (!carried.success) return carried;
+      const admitted = carried.value.admit(start);
+      if (!admitted.success) return admitted;
+      const pending: IPrepareHumanContextResult = prepareHumanContext(self, {
+        intent: next,
+        person,
+        playing,
+        params: humanPerformanceStyleParams(next.capability, playing.params, person.performer.style),
+        entry: carried.value.entry(start, undefined),
+        start,
+        entries: props.entries,
+        previous: carried.value.previous,
+        over,
+        meetings: props.meetings,
+      });
+      return { success: true, value: pending.context };
+    });
   const rawAction: ReturnType<typeof HumanPerformancePlaceAction> =
     HumanPerformancePlaceAction(self, named);
   const own: IAutoMovieMotionHumanActionContext = {
@@ -344,7 +407,7 @@ export function prepareHumanContext(
       : {}),
     time: (at: AutoMovieMotionHumanScheduledInstant) => {
       if (typeof at !== "number") {
-        needsSettle = true;
+        depend("scheduledTime");
         if (dependency !== undefined) dependency.readOpaque = true;
       }
       return readHumanPerformanceInstant(self, at, props.entries);
@@ -352,11 +415,9 @@ export function prepareHumanContext(
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
-      if (
-        target.kind === "prop" ||
-        (target.kind === "person" && target.subject !== intent.subject)
-      )
-        needsSettle = true;
+      if (target.kind === "prop") depend("propAim");
+      else if (target.kind === "person" && target.subject !== intent.subject)
+        depend("personAim");
       if (dependency !== undefined) dependency.readOpaque = true;
       const read: ReturnType<typeof prepareHumanAimTarget> =
         prepareHumanAimTarget(self, target, aiming, meetings);
@@ -392,16 +453,21 @@ export function prepareHumanContext(
             ...args: Parameters<typeof rawTravelPeers>
           ): ReturnType<typeof rawTravelPeers> => {
             const peers = rawTravelPeers(...args);
-            if (peers.length !== 0) needsSettle = true;
+            // Peers absent here can be placed into the path by settlement.
+            journal?.forgo();
+            if (peers.length !== 0) depend("travelPeers");
             return peers;
           },
         }),
-    performer(this: IAutoMovieMotionHumanActionContext | undefined, subject: string): ReturnType<typeof rawPerformer> {
+    performer(
+      this: IAutoMovieMotionHumanActionContext | undefined,
+      subject: string,
+    ): ReturnType<typeof rawPerformer> {
       const reader: ReturnType<typeof rawPerformer> = rawPerformer(subject, this?.notice);
       if (subject !== intent.subject) {
-        needsSettle = true;
+        depend("performer");
         dependency?.readPerformers.add(subject);
-        return reader;
+        return journal?.performer(subject, reader) ?? reader;
       }
       // For the performer itself, `body`, `dominance`, and `prepareBones` read
       // only the immutable entry state; only live `root`/`posture` reads depend
@@ -409,14 +475,14 @@ export function prepareHumanContext(
       return {
         ...reader,
         root: (t: number) => {
-          needsSettle = true;
+          depend("ownRoot");
           return reader.root(t);
         },
         ...(reader.posture === undefined
           ? {}
           : {
               posture: (t: number) => {
-                needsSettle = true;
+                depend("ownPosture");
                 return reader.posture!(t);
               },
             }),
@@ -424,9 +490,10 @@ export function prepareHumanContext(
     },
     prop: (subject: string): ReturnType<typeof rawProp> => {
       if (dependency !== undefined) dependency.readOpaque = true;
+      const reader: ReturnType<typeof rawProp> = rawProp(subject);
       return trackPropReader(
         subject,
-        rawProp(subject) as IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
+        (journal?.prop(subject, reader) ?? reader) as IHumanPerformancePropMaterialReader & IHumanPerformancePropFlightReader,
       );
     },
     meeting: (
@@ -436,26 +503,29 @@ export function prepareHumanContext(
       const hasPartners: boolean =
         partner !== undefined && ("subject" in partner || partner.length > 0);
       const result: ReturnType<typeof rawMeeting> = rawMeeting(...args);
+      // A meeting reads its partners' records, which the journal cannot
+      // read again.
+      journal?.forgo();
       if (
         !hasPartners ||
         !result.success ||
         (result.warnings !== undefined && result.warnings.length > 0)
       )
-        needsSettle = true;
+        depend("meeting");
       if (dependency !== undefined) dependency.readOpaque = true;
       return result;
     },
     timing: (
       ...args: Parameters<typeof rawTiming>
     ): ReturnType<typeof rawTiming> => {
-      needsSettle = true;
+      depend("jointTiming");
       if (dependency !== undefined) dependency.readOpaque = true;
       return rawTiming(...args);
     },
     action: (
       ...args: Parameters<typeof rawAction>
     ): ReturnType<typeof rawAction> => {
-      needsSettle = true;
+      depend("action");
       if (dependency !== undefined) dependency.readOpaque = true;
       return rawAction(...args);
     },
@@ -470,34 +540,48 @@ export function prepareHumanContext(
   const rawDemands: ReturnType<typeof prepareHumanAheadDemands> | undefined =
     over
       ? undefined
-      : prepareHumanAheadDemands(self, riding, person.segments.length, (): void => {
-          needsSettle = true;
-          if (dependency !== undefined) dependency.readOpaque = true;
-        });
-  const rawEntity: ReturnType<typeof prepareEntity> = prepareEntity(
-    self,
-    playing,
-    riding,
-  );
+      : prepareHumanAheadDemands(
+          self,
+          riding,
+          person.segments.length,
+          (): void => {
+            depend("aheadDemand");
+            if (dependency !== undefined) dependency.readOpaque = true;
+          },
+        );
   const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
-    ...(rawDemands === undefined ? {} : { prepareDemands: rawDemands }),
+    // The declaration is fixed. Only a live target read through this
+    // context's aim, performer or prop reader can invalidate its frame.
+    ...(rawDemands === undefined ? {} : {
+      prepareDemands: rawDemands,
+      presentation: rawDemands.presentation,
+    }),
     ...(cut === undefined ? {} : { cut }),
-    entity: (id: string): ReturnType<typeof rawEntity> => {
-      needsSettle = true;
-      dependency?.readEntities.add(id);
-      return rawEntity(id);
-    },
+    entity: prepareEntity(self, playing, riding, (
+      id: string,
+      planned: boolean,
+    ): void => {
+      // A declared plan is pure over film time for this build. Replanning
+      // propagates its cue changes before the next placement pass. A frame
+      // resolved from live people or props has no such guarantee.
+      if (planned) dependency?.readEntities.add(id);
+      else {
+        depend("entity");
+        if (dependency !== undefined) dependency.readOpaque = true;
+      }
+    }),
   };
   return {
     context,
     rebase,
     settle,
-    settlementDependent: (): boolean => needsSettle,
+    settlementDependency: (): typeof needsSettle => needsSettle,
     readProps: (): readonly IPropRead[] => {
       collecting = false;
       return [...propReads.values()];
     },
+    recheckReads: (): (() => boolean) | undefined => journal?.recheck(),
   };
 
   // A cut can start an action after its time zero. Forces follow that clock.
@@ -510,7 +594,18 @@ export function prepareHumanContext(
       : { ...placed, offset, forces: prepareForces(offset) };
   }
 
-  function settle(
+  function settle<T>(
+    placed: IAutoMovieMotionHumanActionContext,
+    read: (context: IAutoMovieMotionHumanActionContext) => T,
+  ): T {
+    try {
+      return read(settledContext(placed));
+    } finally {
+      journal?.forgo();
+    }
+  }
+
+  function settledContext(
     placed: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanActionContext {
     const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(

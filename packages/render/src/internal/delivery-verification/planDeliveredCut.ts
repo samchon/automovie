@@ -10,8 +10,8 @@ import type { IPlanDeliveredCutProps } from "./IPlanDeliveredCutProps";
  * Map a film's cut onto the frames a render drew: one row per timeline entry,
  * in entry order, with the output frames that entry is live in.
  *
- * `times` are the drawn frames' instants in output seconds, `frameTimes`' `i /
- * fps`, in increasing order. Frame `i` is live in the entry with the highest
+ * `times` are the actual drawn seconds in increasing order, including
+ * original openings restored by the whole-frame playback schedule. Frame `i` is live in the entry with the highest
  * index whose `start` is at or before `times[i]`, the rule `playbackCursor`
  * samples by, compared on the same floating-point instants the render drew at,
  * so a start that falls on a frame instant is never rounded to the neighbouring

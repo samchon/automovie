@@ -16,10 +16,9 @@ import { prepareNear } from "./prepareNear";
 import { rectangle } from "./rectangle";
 
 /**
- * Check dock alignment at the transfer's keys: its entry and its trailing
- * touchdown, where the crossing foot's support changes. Admission reads the
- * props' frames at those keys only, as every check of a law runs at its keys
- * (`.agents/skills/motion/primitives/evaluation.md`); the film audit reads the
+ * Check dock alignment at entry and trailing touchdown.
+ *
+ * Admission reads these two support changes. The film audit checks the
  * displayed frames between them.
  *
  * Each check reads what a camera would show of the feet standing on the two

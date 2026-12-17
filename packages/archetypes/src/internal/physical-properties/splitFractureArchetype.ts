@@ -64,7 +64,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
     );
     const masses: number[] = [];
     for (const p of parts) {
-      const value: number | undefined = rest.masses[p.id];
+      const value: number | undefined = Object.hasOwn(rest.masses, p.id)
+        ? rest.masses[p.id]
+        : undefined;
       if (value === undefined || !Number.isFinite(value) || value < 0)
         return massRefusal(
           rest.archetype,
@@ -102,7 +104,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
         parts
           .filter(
             (p: IAutoMovieModelPart): boolean =>
-              rest.surfaces[p.id] !== undefined,
+              Object.hasOwn(rest.surfaces, p.id) && rest.surfaces[p.id] !== undefined,
           )
           .map(
             (
@@ -222,7 +224,9 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
   const value: AutoMovieArchetypeFracture.IBroken<Id, Dimension> = {
     remainder: remainder?.value ?? null,
     fragments: fragments.map(
-      (f: FragmentRecord): AutoMovieArchetypeFracture.IFragment<Dimension, Id> => ({
+      (
+        f: FragmentRecord,
+      ): AutoMovieArchetypeFracture.IFragment<Dimension, Id> => ({
         ...f,
         velocity: { ...velocity },
       }),

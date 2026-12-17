@@ -11,7 +11,10 @@ import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 export function preparePhysicalGeometryProjection(
   geometry: IAutoMoviePreparePhysicalGeometry.IQueries,
   shape: IPreparedPhysicalGeometryShape,
-): (pose: IAutoMovieRigidTransform, point: IAutoMovieVector3) => IAutoMovieVector3 {
+): (
+  pose: IAutoMovieRigidTransform,
+  point: IAutoMovieVector3,
+) => IAutoMovieVector3 {
   const nearest = shape.native?.nearest;
   if (
     nearest === undefined ||

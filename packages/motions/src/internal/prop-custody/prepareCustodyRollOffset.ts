@@ -90,7 +90,11 @@ export function prepareCustodyRollOffset(
     }, film, wrist.position), observed);
   // The engine's rolling constraint translates by radius times the arc
   // in AutoMovieCorePhysicalProp.roll. Here the pad path supplies that arc.
-  const angle: number = (Math.sign(travel) * distance * 180) / (Math.PI * radius);
+  const angle: number = (Math.sign(travel) *
+    distance *
+    180) /
+    (Math.PI *
+    radius);
   const turn: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieCoreQuaternion.prepareAxisAngle(normal);
   function value(progress: number): IAutoMovieRigidTransform {

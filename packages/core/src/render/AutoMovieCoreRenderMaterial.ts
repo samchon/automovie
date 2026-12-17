@@ -5,11 +5,25 @@ import type {
   IAutoMovieResolveMaterial,
 } from "@automovie/interface";
 
+import { defaultRenderMaterial } from "../internal/render-material/defaultRenderMaterial";
+import { renderAlphaMode } from "../internal/render-material/renderAlphaMode";
 import { requiredRenderTexturePurposes } from "../internal/render-material/requiredRenderTexturePurposes";
 import { resolveRenderMaterial } from "../internal/render-material/resolveRenderMaterial";
 
 /** Public operations for Auto Movie Engine Render Material. */
 export namespace AutoMovieCoreRenderMaterial {
+  /** Use authored coverage when present. Lower opacity otherwise selects blending. */
+  export function alphaMode(
+    material: Pick<IAutoMovieMaterial, "alphaMode" | "opacity">,
+  ): NonNullable<IAutoMovieMaterial["alphaMode"]> {
+    return renderAlphaMode(material);
+  }
+
+  /** Linear surface coefficients for a part with no assigned material. */
+  export function defaultMaterial(): Pick<IAutoMovieMaterial, "baseColor" | "metallic" | "roughness"> {
+    return defaultRenderMaterial();
+  }
+
   /**
    * Resolve one cross-model material id to one complete material definition.
    *

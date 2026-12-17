@@ -23,7 +23,10 @@ export function prepareHumanKeyedSupportContactSurface(
   const side: "Left" | "Right" = "side" in effector && effector.side === "right"
     ? "Right"
     : "Left";
-  function named(region: AutoMovieHumanoidRegion, part: ISurface["part"]): IAutoMovieResult.ISuccess<ISurface, IAutoMovieMotionError> {
+  function named(
+    region: AutoMovieHumanoidRegion,
+    part: ISurface["part"],
+  ): IAutoMovieResult.ISuccess<ISurface, IAutoMovieMotionError> {
     return { success: true, value: { region, part, frame: regions[region] } };
   }
   switch (effector.type) {
@@ -36,7 +39,8 @@ export function prepareHumanKeyedSupportContactSurface(
         },
       };
     case "hand": {
-      const name: IAutoMovieMotionHumanHand.Surface = effector.surface ?? "palm";
+      const name: IAutoMovieMotionHumanHand.Surface = effector.surface ??
+        "palm";
       if (name === "grip" || name === "fist")
         return {
           success: true,

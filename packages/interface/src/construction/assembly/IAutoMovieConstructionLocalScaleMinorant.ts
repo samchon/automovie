@@ -16,7 +16,11 @@ export namespace IAutoMovieConstructionLocalScaleMinorant {
      */
     readonly factor: number;
 
-    /** Existing finite nonpositive upper bound in natural-log scale. */
+    /**
+     * Existing finite nonpositive upper bound in natural-log scale.
+     *
+     * @maximum 0
+     */
     readonly logarithm: number;
   }
 

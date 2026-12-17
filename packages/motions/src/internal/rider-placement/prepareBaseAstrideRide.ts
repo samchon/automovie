@@ -44,7 +44,9 @@ export function prepareBaseAstrideRide(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRide<string>,
   feet: IAutoMovieMotionHumanBase.IFeet,
-  entered: (carried: IPrepareBaseAstrideRideCarriedEntry) => IAutoMovieMotionHumanPreparedPart,
+  entered: (
+    carried: IPrepareBaseAstrideRideCarriedEntry,
+  ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (context.entry.base.kind !== "seated")
     return refuseHumanMotion({
@@ -52,7 +54,13 @@ export function prepareBaseAstrideRide(
       reason: "the pegs carry an already seated astride entry",
       fix: "mount the seat and set both feet on its pegs before riding",
     }, context.offset);
-  if ((props.share ?? 0) !== 0 || (props.attitude ?? 0) !== 0 || props.average === true)
+  if (
+    (props.share ??
+    0) !== 0 ||
+    (props.attitude ??
+    0) !== 0 ||
+    props.average === true
+  )
     return refuseHumanMotion({
       kind: "parameter", axis: "feet", value: feet,
       reason: "the seat, thighs and both pegs need one rigid carry frame",
@@ -118,7 +126,8 @@ export function prepareBaseAstrideRide(
     target: IAutoMovieMotionFrameTargetSite,
     axis: string,
   ): IAutoMovieResult<ISite, IAutoMovieMotionError, null> {
-    if (target.entity !== subject) return noRigidSite(axis, target, context.offset);
+    if (target.entity !== subject)
+      return noRigidSite(axis, target, context.offset);
     const affordance: IAutoMovieAffordance | undefined = prop.affordances?.find(
       ({ id }: IAutoMovieAffordance): boolean => id === target.site,
     );

@@ -2,9 +2,9 @@ import type { IAutoMovieResult } from "@automovie/interface";
 
 import { prepareMotionTraffic } from "../../internal/traffic-motion/prepareMotionTraffic";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
-import type { AutoMovieCoreMotionPath } from "../trajectory/AutoMovieCoreMotionPath";
 import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKernelError";
 import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
+import type { AutoMovieCoreMotionPath } from "../trajectory/AutoMovieCoreMotionPath";
 
 /**
  * Vehicles on a street that follow the one ahead, change lanes and obey
@@ -58,7 +58,11 @@ export namespace AutoMovieCoreMotionTraffic {
     /** The distance of its front along the lane at the start, metres. */
     distance: number;
 
-    /** Its speed at the start, metres per second, not negative. */
+    /**
+     * Its speed at the start, metres per second, not negative.
+     *
+     * @minimum 0
+     */
     speed: number;
 
     /** The film second it enters. */
@@ -118,7 +122,12 @@ export namespace AutoMovieCoreMotionTraffic {
      */
     braking: number;
 
-    /** How much the others' slowing weighs in a lane change, 0 to 1. */
+    /**
+     * How much the others' slowing weighs in a lane change, 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     politeness: number;
 
     /** The gain that makes a change worth it, metres per second squared. */
@@ -188,7 +197,11 @@ export namespace AutoMovieCoreMotionTraffic {
 
   /** A street to run. */
   export interface IProps {
-    /** The lanes, at least one. */
+    /**
+     * The lanes, at least one.
+     *
+     * @minItems 1
+     */
     lanes: readonly ILane[];
 
     /** The vehicles. */

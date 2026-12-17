@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { CLI_USAGE } from "./CLI_USAGE";
 import { loadProductionHost } from "./loadProductionHost";
 
 test("loads only the production executable once", async (): Promise<void> => {
@@ -37,10 +38,19 @@ test("reports missing host once and preserves failures inside an installed host"
   const fail: () => never = (): never => {
     throw fault;
   };
-  await assert.rejects(
-    loadProductionHost("film", fail, fail),
-    /pnpm add -D @automovie\/host/u,
-  );
+  await assert.rejects(loadProductionHost("film", fail, fail), (error: unknown): boolean => {
+    assert.ok(error instanceof Error);
+    assert.equal(error.cause, fault);
+    assert.match(error.message, /film/u);
+    for (const guidance of [error.message, CLI_USAGE]) {
+      assert.match(guidance, /"@automovie\/host": "catalog:automovie"/u);
+      assert.match(guidance, /devDependencies/u);
+      assert.match(guidance, /pnpm install/u);
+      assert.match(guidance, /pnpm add -D @automovie\/host@<version>/u);
+      assert.match(guidance, /automovie --version/u);
+    }
+    return true;
+  });
   await assert.rejects(
     loadProductionHost("film", () => "film/executable", fail),
     (error: unknown): boolean => error === fault,

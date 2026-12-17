@@ -8,7 +8,10 @@ import type { ProjectileRoundContactQuadraticPath } from "./ProjectileRoundConta
 import { dotProjectileRoundContact } from "./dotProjectileRoundContact";
 
 /** Write the squared separation minus radius squared in ascending powers. */
-export function squaredProjectileRoundContactGap(path: ProjectileRoundContactQuadraticPath, radius: IMotionKeyFraction): readonly IMotionKeyFraction[] {
+export function squaredProjectileRoundContactGap(
+  path: ProjectileRoundContactQuadraticPath,
+  radius: IMotionKeyFraction,
+): readonly IMotionKeyFraction[] {
   const [p, v, a]: ProjectileRoundContactQuadraticPath = path;
   return [
     subtractMotionKeyFractions(dotProjectileRoundContact(p, p), radius),

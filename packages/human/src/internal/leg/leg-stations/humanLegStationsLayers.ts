@@ -10,7 +10,9 @@ import { HUMAN_LEG_STATIONS_ROW_TURN } from "./HUMAN_LEG_STATIONS_ROW_TURN";
  * @returns Strictly increasing stations from the ankle ring to the crotch
  *   ring, both included.
  */
-export function humanLegStationsLayers(input: IAutoMovieHumanLegStations.IInput): number[] {
+export function humanLegStationsLayers(
+  input: IAutoMovieHumanLegStations.IInput,
+): number[] {
   const bottom: number = input.bottom;
   const top: number = input.top;
   const bends: readonly IAutoMovieHumanLegStations.IBend[] = input.bends;

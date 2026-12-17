@@ -6,21 +6,24 @@ export interface IAutoMovieHumanCervicalPose {
   /**
    * Forward bend 35, backward bend 30.
    *
-   * Accepted range [-30, 35].
+   * @minimum -30
+   * @maximum 35
    */
   flexion?: number;
 
   /**
    * Side bend, 40 each way; positive toward the person's left.
    *
-   * Accepted range [-40, 40].
+   * @minimum -40
+   * @maximum 40
    */
   lateralFlexion?: number;
 
   /**
    * Axial rotation, 20 each way; positive turns the face toward the left.
    *
-   * Accepted range [-20, 20].
+   * @minimum -20
+   * @maximum 20
    */
   rotation?: number;
 }

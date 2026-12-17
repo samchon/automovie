@@ -3,11 +3,11 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
-  IAutoMovieHumanF1Placement,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
 import { HUMAN_F1_PLACEMENT_BOUND } from "../f1-placement/HUMAN_F1_PLACEMENT_BOUND";
 import { HUMAN_F1_PLACEMENT_NEUTRAL } from "../f1-placement/HUMAN_F1_PLACEMENT_NEUTRAL";
@@ -78,11 +78,11 @@ export namespace AutoMovieHumanF1Placement {
    * The stored chain without a pose retains the shared reference frames exactly.
    *
    * @param pose Joint rotations replacing the supplied chain's reference rotations.
-   * @param chain Relative segment frames; absent, the stored f1 chain.
+   * @param chain Relative segment frames from the same bind as the landmarks.
    */
   export function frames(
-    pose?: IAutoMovieHumanF1Placement.IPose,
-    chain: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
+    pose: IAutoMovieHumanF1Placement.IPose | undefined,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
   ): IAutoMovieHumanF1Placement.IFrames {
     return humanF1PlacementFrames(pose, chain);
   }
@@ -96,12 +96,19 @@ export namespace AutoMovieHumanF1Placement {
   }
 
   /** A stored point in the figure's frame, mm: `o + A q` in its segment's frame, `q` the stored coordinates or the person's (`locals`). */
-  export function point(name: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple {
+  export function point(
+    name: string,
+    at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
+    locals?: IAutoMovieHumanF1Placement.ILocals,
+  ): AutoMovieVector3Tuple {
     return humanF1PlacementPoint(name, at, locals);
   }
 
   /** A stored polyline in the figure's frame: the points `<name>.0`, `<name>.1` and so on. */
-  export function points(name: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined): AutoMovieVector3Tuple[] {
+  export function points(
+    name: string,
+    at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
+  ): AutoMovieVector3Tuple[] {
     return humanF1PlacementPoints(name, at);
   }
 
@@ -114,7 +121,11 @@ export namespace AutoMovieHumanF1Placement {
   }
 
   /** A family's path in the figure's frame: the centres `AutoMovieHumanF1Placing.PATHS` names for it, at the person's coordinates when `locals` is given. */
-  export function path(family: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple[] {
+  export function path(
+    family: string,
+    at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
+    locals?: IAutoMovieHumanF1Placement.ILocals,
+  ): AutoMovieVector3Tuple[] {
     return humanF1PlacementPath(family, at, locals);
   }
 

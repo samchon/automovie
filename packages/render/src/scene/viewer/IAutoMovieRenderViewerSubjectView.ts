@@ -1,6 +1,6 @@
+import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSnapshot } from "./IAutoMovieRenderViewerSnapshot";
 import type { IAutoMovieRenderViewerSubject } from "./IAutoMovieRenderViewerSubject";
-import type { IAutoMovieRenderViewerSubjectPose } from "../skeletal/IAutoMovieRenderViewerSubjectPose";
 
 /**
  * Metadata and encoded image returned by one inspection capture, explicitly

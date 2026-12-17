@@ -1,38 +1,29 @@
 import type {
   IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanLegConstruction,
-  IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyLawSlider } from "./humanBodyLawSlider";
-import { humanBodyLawStatureOf } from "./humanBodyLawStatureOf";
+import { humanBodyAnatomyAdiposity } from "../body-anatomy/humanBodyAnatomyAdiposity";
+import { humanBodyAnatomySexCoordinate } from "../body-anatomy/humanBodyAnatomySexCoordinate";
 
 /**
- * The person's leg tapes in calibration millimetres: the world tape over the
- * stature scale the generator applies afterwards. An unknown tape or height
- * takes its default from `AutoMovieHumanBodyAnatomy.resolve`, an unknown slider
- * its neutral (AutoMovieHumanBodyLaw.slider).
+ * Leg dimensions at the person's own stature, in millimetres.
+ *
+ * Both consumers construct at measured stature, so calibration scale is one.
+ * The shape prior takes neutral muscularity in the absence of a lean mass input.
  */
 export function humanBodyLawTapes(
-  params: IAutoMovieHumanParameters,
-  stature: number,
+  measures: IAutoMovieHumanBodyMeasures,
 ): IAutoMovieHumanLegConstruction.IInputs {
-  const scale: number = stature / humanBodyLawStatureOf(params);
-  const measures: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
-  function free(name: "fat" | "muscularity" | "masculineFeminine"): number {
-    return humanBodyLawSlider(params, name);
-  }
   return {
-    calf: measures.calfCircumference * scale,
-    knee: measures.kneeCircumference * scale,
-    thigh: measures.thighCircumference * scale,
-    hip: measures.hipCircumference * scale,
-    sex: free("masculineFeminine"),
-    fat: free("fat"),
-    muscularity: free("muscularity"),
-    scale,
-    furrow: measures.glutealFurrowHeight * scale,
+    calf: measures.calfCircumference,
+    knee: measures.kneeCircumference,
+    thigh: measures.thighCircumference,
+    hip: measures.hipCircumference,
+    sex: humanBodyAnatomySexCoordinate(measures),
+    fat: humanBodyAnatomyAdiposity(measures),
+    muscularity: 0,
+    scale: 1,
+    furrow: measures.glutealFurrowHeight,
   };
 }

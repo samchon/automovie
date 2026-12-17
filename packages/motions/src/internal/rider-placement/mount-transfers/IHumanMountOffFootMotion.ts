@@ -18,5 +18,7 @@ export interface IHumanMountOffFootMotion extends IHumanMountOffSupportsRate {
   /**
    * The goal at an action second.
    */
-  at(t: number): IAutoMovieResult<IHumanMountOffFootTarget, IAutoMovieMotionError, IHumanMountOffFootTarget | null>;
+  at(
+    t: number,
+  ): IAutoMovieResult<IHumanMountOffFootTarget, IAutoMovieMotionError, IHumanMountOffFootTarget | null>;
 }

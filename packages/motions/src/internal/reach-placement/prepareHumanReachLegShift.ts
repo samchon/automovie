@@ -51,8 +51,14 @@ export function prepareHumanReachLegShift(
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
     context.body,
   );
-  const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(context.body, side);
-  const planted: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(context.body, standing);
+  const moving: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(
+    context.body,
+    side,
+  );
+  const planted: ReturnType<typeof readHumanLegLengths> = readHumanLegLengths(
+    context.body,
+    standing,
+  );
   const reach: number = moving.thigh + moving.shank;
   const supportRadius: number = planted.thigh + planted.shank;
   const times: number[] = [trajectory.start];
@@ -138,7 +144,8 @@ export function prepareHumanReachLegShift(
   const notes: Pick<ReturnType<typeof prepareHumanReachLegShift>, "warnings"> = warnings.length
     ? { warnings }
     : {};
-  if (!shifted || plant === undefined) return { ...notes, success: true, value: undefined };
+  if (!shifted || plant === undefined)
+    return { ...notes, success: true, value: undefined };
   const stand: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
     context.body,
     standing,

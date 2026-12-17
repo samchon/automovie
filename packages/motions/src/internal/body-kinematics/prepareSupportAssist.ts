@@ -30,7 +30,8 @@ export function prepareSupportAssist(
 > {
   const assist: IAutoMovieMotionHumanSupport.IAssist | undefined =
     context.params.assist;
-  if (assist === undefined) return { success: true, value: { read: undefined, phases: Infinity } };
+  if (assist === undefined)
+    return { success: true, value: { read: undefined, phases: Infinity } };
   const meeting: ReturnType<typeof context.meeting> = context.meeting(
     kind(assist.hand),
     assist.role,
@@ -39,7 +40,8 @@ export function prepareSupportAssist(
       subject: assist.partner,
     },
   );
-  if (!meeting.success && meeting.value === null) return { ...meeting, value: null };
+  if (!meeting.success && meeting.value === null)
+    return { ...meeting, value: null };
   const placed: NonNullable<typeof meeting.value> = meeting.value!;
   const hand: IAutoMovieMotionHumanSupport.Part = `${assist.hand}Hand`;
   const keys: IAutoMovieVector3[] = [];

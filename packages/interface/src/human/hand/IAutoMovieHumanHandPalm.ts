@@ -1,11 +1,19 @@
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCubicBezierCurve64 } from "../../geometry/curve/IAutoMovieCubicBezierCurve64";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHandPalm; runtime evaluation
  * remains in Human.
  */
 export namespace IAutoMovieHumanHandPalm {
+  /** Mutable triangle buffer shared by palm and forearm construction. */
+  export interface IFixedMesh {
+    /** Vertex XYZ in world millimetres. */
+    positions: number[];
+    /** Three zero-based vertex indices per triangle. */
+    indices: number[];
+  }
+
   /** JSON coefficient layout before restoring the engine's fixed tuple widths. */
   export interface IFixedCurveInput {
     /** Declared cubic representation and physical units. */

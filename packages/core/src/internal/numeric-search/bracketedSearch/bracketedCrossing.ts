@@ -24,6 +24,7 @@ export function bracketedCrossing(
       }),
     },
   );
-  if (!result.success) throw new Error("A total crossing function cannot refuse a sample.");
+  if (!result.success)
+    throw new Error("A total crossing function cannot refuse a sample.");
   return result.value;
 }

@@ -9,6 +9,7 @@ import type { IHumanModeBEvaluator } from "./IHumanModeBEvaluator";
 import type { IHumanModeBResult } from "./IHumanModeBResult";
 import type { IHumanNativeModeAAdaptResult } from "./IHumanNativeModeAAdaptResult";
 import type { IHumanNativeModeAAdapter } from "./IHumanNativeModeAAdapter";
+import type { IHumanNativeShapeProvider } from "./IHumanNativeShapeProvider";
 import type { IHumanParametricShapeDiagnostics } from "./IHumanParametricShapeDiagnostics";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
@@ -47,7 +48,16 @@ import { syncHumanParametricSkeleton } from "./syncHumanParametricSkeleton";
  */
 export function prepareHumanParametricShape(
   input: IHumanParametricShapeInput,
+  provider?: IHumanNativeShapeProvider,
 ): IHumanParametricShapeEvaluator {
+  function requiredProvider(): IHumanNativeShapeProvider {
+    if (provider === undefined)
+      throw new Error("Native fields require the master topology's shape provider");
+    return provider;
+  }
+  const nativeProvider = input.native === undefined
+    ? undefined
+    : requiredProvider();
   if (input.master.positions.length % 3 !== 0)
     throw new Error("parametric master positions must pack complete xyz triples");
   const vertexCount: number = input.master.positions.length / 3;
@@ -56,16 +66,21 @@ export function prepareHumanParametricShape(
   if (input.master.indices.length % 3 !== 0)
     throw new Error("parametric master indices must pack triangles");
 
-  const masterPositions: Float64Array = Float64Array.from(input.master.positions);
+  const masterPositions: Float64Array = Float64Array.from(
+    input.master.positions,
+  );
   const masterNormals: Float64Array = Float64Array.from(input.master.normals);
   const indices: Uint32Array = Uint32Array.from(input.master.indices);
 
   const nativeAdapter: IHumanNativeModeAAdapter | null =
-    input.native !== undefined
-      ? prepareHumanNativeModeAAdapter({
-          ...input.native,
-          servedOwners: input.native.servedOwners ?? input.master.owners,
-        })
+    input.native !== undefined && nativeProvider !== undefined
+      ? prepareHumanNativeModeAAdapter(
+          {
+            ...input.native,
+            servedOwners: input.native.servedOwners ?? input.master.owners,
+          },
+          nativeProvider,
+        )
       : null;
 
   let effectiveModeAOwners: ReadonlyMap<string, IHumanModeAOwnerSpec> | undefined =
@@ -117,12 +132,17 @@ export function prepareHumanParametricShape(
           skeletonConfig.jaw,
           skeletonConfig.baseFrames,
           skeletonConfig.skeletonId,
+          skeletonConfig.baseLeftFrames,
         )
       : null;
 
   // Reusable per-frame buffers (zero allocations during interactive drags).
   const outPositions: Float64Array = new Float64Array(masterPositions);
   const outNormals: Float64Array = new Float64Array(masterNormals);
+  const positions: Float64Array = new Float64Array(masterPositions);
+  const normals: Float64Array = new Float64Array(masterNormals);
+  let publishedShapeNeutral: boolean = true;
+  let morphWritten: boolean = false;
   const modeAScratch: Float64Array | null =
     modeA !== null && modeA.evaluateActive === undefined
       ? new Float64Array(3 * modeA.covered)
@@ -192,6 +212,57 @@ export function prepareHumanParametricShape(
   function evaluate(
     request: IHumanParametricShapeRequest,
   ): IHumanParametricShapeFrame {
+    // The previous and current lists exchange storage during evaluation.
+    // Publish their union only after all consumers accept the new frame.
+    const oldPositions: Uint32Array = prevDirtyPosList;
+    const oldNormals: Uint32Array = prevDirtyNormList;
+    const oldPosCount: number = prevDirtyPosCount;
+    const oldNormCount: number = prevDirtyNormCount;
+    const fullPositions: boolean = prevAllPosDirty;
+    const fullNormals: boolean = prevAllNormDirty;
+    morphWritten = false;
+    try {
+      const frame: IHumanParametricShapeFrame = evaluateCandidate(request);
+      if (fullPositions || prevAllPosDirty) positions.set(outPositions);
+      else {
+        publish(positions, outPositions, oldPositions, oldPosCount);
+        publish(positions, outPositions, prevDirtyPosList, prevDirtyPosCount);
+      }
+      if (fullNormals || prevAllNormDirty || normalsDifferFromComputed)
+        normals.set(outNormals);
+      else {
+        publish(normals, outNormals, oldNormals, oldNormCount);
+        publish(normals, outNormals, prevDirtyNormList, prevDirtyNormCount);
+      }
+      return frame;
+    } catch (error) {
+      prevAllPosDirty = true;
+      // Keep the published normal support for another rollback. Rebuilding
+      // every morph would round-trip even untouched neutral entries through TBN.
+      outNormals.set(normals);
+      outNormalsIsMaster = publishedShapeNeutral || !normalsDifferFromComputed;
+      if (prevDirtyNormList !== oldNormals) {
+        dirtyNormList = prevDirtyNormList;
+        prevDirtyNormList = oldNormals;
+      }
+      prevDirtyNormCount = oldNormCount;
+      prevAllNormDirty = fullNormals;
+      if (morphWritten) {
+        if (
+          !publishedShapeNeutral &&
+          !fullNormals &&
+          morphTransfer?.transferActive
+        )
+          morphTransfer.transferActive(positions, normals, oldNormals, oldNormCount);
+        else morphTransfer?.transfer(positions, normals, publishedShapeNeutral);
+      }
+      throw error;
+    }
+  }
+
+  function evaluateCandidate(
+    request: IHumanParametricShapeRequest,
+  ): IHumanParametricShapeFrame {
     if (request.modeA !== undefined && modeA === null)
       throw new Error("parametric session has no Mode-A owners configured");
     if (request.modeB !== undefined && modeB === null)
@@ -221,10 +292,24 @@ export function prepareHumanParametricShape(
             entriesReconstructed: 0,
           };
 
-    // Adapt native fields once when the native Mode-A adapter is configured.
+    // An explicit owner update and explicit frames supersede the corresponding
+    // native inputs. Read a live field supplier at most once and only on demand.
+    const needsOwners: boolean =
+      nativeAdapter !== null && request.modeA === undefined;
+    const needsFrames: boolean =
+      skeletonConfig !== undefined && request.skeletonFrames === undefined;
+    const nativeFields: IHumanParametricShapeRequest["nativeFields"] =
+      needsOwners || needsFrames ||
+      (request.modeA === undefined && request.skeletonFrames === undefined)
+        ? request.nativeFields : undefined;
+    if (nativeFields !== undefined && nativeAdapter === null && !needsFrames)
+      throw new Error("native fields require a native adapter or full construction");
+    const extractedFrames = nativeFields !== undefined && nativeAdapter === null
+      ? extractHumanNativeSkeleton(nativeFields, undefined, requiredProvider()).frames
+      : undefined;
     const adaptedNative: IHumanNativeModeAAdaptResult | null =
-      request.nativeFields !== undefined && nativeAdapter !== null
-        ? nativeAdapter.adapt(request.nativeFields)
+      nativeFields !== undefined && nativeAdapter !== null
+        ? nativeAdapter.adapt(nativeFields)
         : null;
 
     // Restore only vertices modified on the previous frame back to neutral.
@@ -378,7 +463,9 @@ export function prepareHumanParametricShape(
     let explicitFrames:
       | ReadonlyMap<string, IAutoMovieHumanSegmentFrame>
       | undefined;
-    if (request.skeletonFrames !== undefined) {
+    if (skeletonConfig === undefined) {
+      explicitFrames = undefined;
+    } else if (request.skeletonFrames !== undefined) {
       explicitFrames =
         skeletonConfig !== undefined &&
         request.skeletonFrames === skeletonConfig.baseFrames
@@ -388,14 +475,23 @@ export function prepareHumanParametricShape(
       explicitFrames = adaptedNative.skeletonIdentity
         ? undefined
         : adaptedNative.frames;
-    } else if (request.nativeFields !== undefined) {
-      explicitFrames = extractHumanNativeSkeleton(request.nativeFields).frames;
+    } else if (extractedFrames !== undefined) {
+      explicitFrames = extractedFrames;
+      if (sameRestFrames(explicitFrames, skeletonConfig.baseFrames))
+        throw new Error(
+          "Unchanged bind without a native reference. Omit nativeFields for neutral or supply a calibrated adapter for tissue edits.",
+        );
     }
 
+    const leftFrames = skeletonConfig === undefined
+      ? undefined
+      : (request.leftFrames ?? skeletonConfig.baseLeftFrames);
     const hasJointOffsets: boolean =
       modeBResult !== null && modeBResult.jointOffsets.size > 0;
     const skeletonChanged: boolean =
-      explicitFrames !== undefined || hasJointOffsets;
+      explicitFrames !== undefined ||
+        leftFrames !== skeletonConfig?.baseLeftFrames ||
+        hasJointOffsets;
 
     let skeletonUpdate: IHumanParametricSkeletonUpdate | null = null;
     let skeletonResynced: boolean = false;
@@ -412,6 +508,7 @@ export function prepareHumanParametricShape(
           skeletonConfig.jaw,
           skeletonConfig.baseFrames,
           skeletonConfig.skeletonId,
+          leftFrames,
         );
         skeletonResynced = true;
       } else {
@@ -420,6 +517,11 @@ export function prepareHumanParametricShape(
     }
 
     const identity: boolean = !shapeChanged && !skeletonChanged;
+    if (identity && adaptedNative !== null && !adaptedNative.identity)
+      throw new Error(
+        Array.from(adaptedNative.edits.keys()).join(", ") +
+        " have no effect on this master and require full construction",
+      );
     let normalTrianglesAccumulated: number = 0;
     let normalVerticesNormalized: number = 0;
     let usedFullNormals: boolean = false;
@@ -500,7 +602,11 @@ export function prepareHumanParametricShape(
         outNormalsIsMaster = !normalsDifferFromComputed;
         usedFullNormals = true;
       } else {
-        if (prevAllNormDirty || (normalsDifferFromComputed && outNormalsIsMaster)) {
+        if (
+          prevAllNormDirty ||
+          (normalsDifferFromComputed &&
+          outNormalsIsMaster)
+        ) {
           outNormals.set(baseEditedNormals);
           prevAllNormDirty = false;
           prevDirtyNormCount = 0;
@@ -532,6 +638,7 @@ export function prepareHumanParametricShape(
       }
     }
 
+    morphWritten = morphTransfer !== null;
     const morphDeltas: readonly IHumanTangentFrameTargetDelta[] | undefined =
       morphTransfer !== null
         ? !shapeChanged
@@ -568,9 +675,11 @@ export function prepareHumanParametricShape(
       });
     }
 
+    publishedShapeNeutral = !shapeChanged;
     return {
-      positions: outPositions,
-      normals: outNormals,
+      positions,
+      normals,
+      ...(adaptedNative === null ? {} : { nativeEdits: adaptedNative.edits }),
       ...(skeletonUpdate === null
         ? {}
         : {
@@ -590,4 +699,36 @@ export function prepareHumanParametricShape(
     morphTransfer,
     evaluate,
   };
+}
+
+function sameRestFrames(
+  frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+  base: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
+): boolean {
+  if (frames.size !== base.size) return false;
+  for (const [name, frame] of frames) {
+    const other: IAutoMovieHumanSegmentFrame | undefined = base.get(name);
+    if (other === undefined) return false;
+    if (frame === other) continue;
+    for (let i: number = 0; i < 3; ++i) {
+      if (frame.origin[i] !== other.origin[i]) return false;
+      for (let j: number = 0; j < 3; ++j)
+        if (frame.axes[i]![j] !== other.axes[i]![j]) return false;
+    }
+  }
+  return true;
+}
+
+function publish(
+  target: Float64Array,
+  source: Float64Array,
+  vertices: Uint32Array,
+  count: number,
+): void {
+  for (let i: number = 0; i < count; ++i) {
+    const offset: number = 3 * vertices[i]!;
+    target[offset] = source[offset]!;
+    target[offset + 1] = source[offset + 1]!;
+    target[offset + 2] = source[offset + 2]!;
+  }
 }

@@ -26,6 +26,27 @@ export namespace IAutoMovieHumanLegBones {
 
   /** What the bones are placed from. */
   export interface IInput {
+    /**
+     * Observed hip centre height in calibration mm, above the knee.
+     *
+     * @exclusiveMinimum 0
+     */
+    hipHeight?: number;
+
+    /**
+     * Observed knee centre height in calibration mm, above the ankle.
+     *
+     * @exclusiveMinimum 0
+     */
+    kneeHeight?: number;
+
+    /**
+     * Distance between ankle centres in calibration mm.
+     *
+     * @exclusiveMinimum 0
+     */
+    stanceBreadth?: number;
+
     /** Stature, calibration mm. */
     stature: number;
 

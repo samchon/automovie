@@ -13,6 +13,8 @@ export interface IAutoMovieSweepSectionBSpline {
   /**
    * At least three finite section-plane controls in cyclic order, with the
    * closing connection implicit.
+   *
+   * @minItems 3
    */
   points: IAutoMovieSweepSection.IPoint[];
 }

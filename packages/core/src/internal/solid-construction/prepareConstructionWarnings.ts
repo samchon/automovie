@@ -13,8 +13,12 @@ export function prepareConstructionWarnings(
     detail: string,
     findings?: readonly IAutoMovieGeometryError[],
   ) => void,
-): (result: IAutoMovieResult<unknown, IAutoMovieGeometryError> | null | undefined) => void {
-  return (result: IAutoMovieResult<unknown, IAutoMovieGeometryError> | null | undefined): void => {
+): (
+  result: IAutoMovieResult<unknown, IAutoMovieGeometryError> | null | undefined,
+) => void {
+  return (
+    result: IAutoMovieResult<unknown, IAutoMovieGeometryError> | null | undefined,
+  ): void => {
     if (result?.warnings !== undefined)
       for (const warning of result.warnings)
         report(node, contract, warning.reason, [warning]);

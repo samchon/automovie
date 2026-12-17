@@ -3,28 +3,29 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanHeader,
+  IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartCustodyStrike,
+  IAutoMovieMotionHumanPartTrunkHead,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { UPRIGHT } from "../kick-ball/UPRIGHT";
 import { readBallStrikeDirection } from "../readBallStrikeDirection";
+import type { HeaderPhase } from "./HeaderPhase";
+import { prepareHeader } from "./prepareHeader";
+import { prepareHeaderLaunch } from "./prepareHeaderLaunch";
 
 /**
  * Plan a football header: the forehead is driven through the back of the
@@ -124,7 +125,9 @@ export function planHeader(
   );
   if (!direction.success) return withContactWarnings(direction, read, clock);
   const line: IAutoMovieVector3 = direction.value;
-  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (distance: number): IAutoMovieMotionFrameTarget => ({
+  const behind: (distance: number) => IAutoMovieMotionFrameTarget = (
+    distance: number,
+  ): IAutoMovieMotionFrameTarget => ({
     type: "offset",
     of: centre,
     transform: {
@@ -145,46 +148,49 @@ export function planHeader(
     type: "head",
     point: "forehead",
   };
-  const base: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
-  const motion: ReturnType<typeof AutoMovieMotionHumanTrunk.head> =
-    AutoMovieMotionHumanTrunk.head(context, {
-      phases,
-      goal: { effector, target: contact, track: "live" },
-      lean: true,
-      recourse: ["lower"],
-      start: "start",
-      time: "stroke",
-      end: "end",
-    });
-  const parts: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = [motion];
-  if (motion.success && p.speed !== undefined)
-    parts.push(
-      AutoMovieMotionHumanCustody.strike(context, {
-        phases,
-        prop: p.ball,
-        effector,
-        time: "stroke",
-        aim: {
-          type: "velocity",
-          velocity: {
-            x: line.x * p.speed,
-            y: p.lift ?? 0,
-            z: line.z * p.speed,
-          },
-        },
-      }),
-    );
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
+  type HeaderInstant = HeaderPhase | "ready" | "relax" | "start" | "end";
+  // Each operand is read only when the composition reaches it.
+  const operands: IAutoMovieMotionHumanOperand<HeaderInstant>[] = [
     {
-      phases,
-      base,
-      parts,
-      family: "header",
-      decisive: "stroke",
-      interrupts: {},
-    },
-  );
+      type: "trunkHead",
+      get props(): IAutoMovieMotionHumanPartTrunkHead<HeaderInstant>["props"] {
+        return {
+          goal: { effector, target: contact, track: "live" },
+          lean: true,
+          recourse: ["lower"],
+          start: "start",
+          time: "stroke",
+          end: "end",
+        };
+      },
+    } satisfies IAutoMovieMotionHumanPartTrunkHead<HeaderInstant>,
+  ];
+  const { speed }: IAutoMovieMotionHumanHeader.IParams = p;
+  if (speed !== undefined)
+    operands.push({
+      type: "custodyStrike",
+      // The ball leaves the forehead only after an admitted head strike.
+      get props(): IAutoMovieMotionHumanPartCustodyStrike<HeaderInstant>["props"] {
+        return {
+          prop: p.ball,
+          effector,
+          time: "stroke",
+          aim: {
+            type: "velocity",
+            velocity: {
+              x: line.x * speed,
+              y: p.lift ?? 0,
+              z: line.z * speed,
+            },
+          },
+        };
+      },
+    } satisfies IAutoMovieMotionHumanPartCustodyStrike<HeaderInstant>);
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = (
+    speed === undefined ? prepareHeader : prepareHeaderLaunch
+  )(context, {
+    clocks: [phases],
+    operands,
+  });
   return withContactWarnings(prepared, read, clock, direction);
 }

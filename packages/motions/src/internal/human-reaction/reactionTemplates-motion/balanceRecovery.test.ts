@@ -2,7 +2,7 @@ import type { IAutoMovieMotionError } from "@automovie/interface";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -56,5 +56,44 @@ describe("balanceRecovery", () => {
             recover: 0.8,
           }),
         )).domain, "motion");
+  });
+
+  test("binds a fresh interruption table to each captured occurrence", async (): Promise<void> => {
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const params: AutoMovieMotionHumanReaction.IBalanceRecovery = {
+      impulse: { x: 4, y: 0, z: 4 },
+      wait: 0.25,
+      recover: 0.85,
+    };
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(balanceRecovery(
+      motionActionContext<AutoMovieMotionHumanReaction.IBalanceRecovery>(body, params),
+    ));
+    const second: IAutoMovieMotionHumanPrepared = requireMotionValue(balanceRecovery(
+      motionActionContext<AutoMovieMotionHumanReaction.IBalanceRecovery>(body, params),
+    ));
+    assert.ok(first.interrupts.any !== undefined);
+    assert.deepEqual(second.interrupts, first.interrupts);
+    assert.notEqual(second.interrupts, first.interrupts);
+  });
+
+  test("a refused recovery time draws nothing and reads no skill", async (): Promise<void> => {
+    const body: Awaited<ReturnType<typeof humanFixtureBody>> = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanReaction.IBalanceRecovery> =
+      motionActionContext<AutoMovieMotionHumanReaction.IBalanceRecovery>(body, {
+        impulse: { x: 4, y: 0, z: 0 },
+        wait: 0.2,
+        recover: -1,
+      });
+    const guarded: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanReaction.IBalanceRecovery> = {
+      ...context,
+      get skill(): never {
+        throw new Error("a refused recovery must not read the skill");
+      },
+      random: (): never => {
+        throw new Error("a refused recovery must not draw");
+      },
+    };
+    const finding: IAutoMovieMotionError = readMotionFinding(balanceRecovery(guarded));
+    assert.ok(finding.kind === "parameter" && finding.axis === "recover");
   });
 });

@@ -53,7 +53,12 @@ export namespace AutoMovieCoreMotionJet {
      */
     refill: number;
 
-    /** The share of the bell's radius closed at full contraction, 0 to 1. */
+    /**
+     * The share of the bell's radius closed at full contraction, 0 to 1.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     closing: number;
 
     /**

@@ -73,7 +73,8 @@ export function prepareHumanSoftBoundarySeed(
     ...(rest?.warnings ?? []),
   ];
   const spans: IAutoMovieMotionHumanObject.ISpanEnds[] = [initial];
-  if (rest?.success === false) return { ...rest, value: { seed: domain, spans }, ...notices() };
+  if (rest?.success === false)
+    return { ...rest, value: { seed: domain, spans }, ...notices() };
   const seed: IAutoMovieSoftBodyDomain = rest === undefined
     ? domain
     : { ...domain, rest: rest.value };
@@ -81,7 +82,8 @@ export function prepareHumanSoftBoundarySeed(
   for (let step: number = 1; step <= count; ++step) {
     const sampled: ReturnType<typeof placed> = placed(step * dt);
     warnings.push(...(sampled.warnings ?? []));
-    if (!sampled.success) return { ...sampled, value: { seed, spans }, ...notices() };
+    if (!sampled.success)
+      return { ...sampled, value: { seed, spans }, ...notices() };
     spans.push(sampled.value);
   }
   return { success: true, value: { seed, spans }, ...notices() };
@@ -108,7 +110,9 @@ function prepareHumanSoftPlacedSpan(
   domain: IAutoMovieSoftBodyDomain,
   binding: IAutoMovieMotionHumanProp.ISoftSpan,
   owner: IAutoMovieMotionHumanProp,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanObject.ISpanEnds, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanObject.ISpanEnds, IAutoMovieMotionError, null> {
   const from: IAutoMovieSoftAnchorBinding | undefined =
     domain.anchors[0]?.binding;
   const to: IAutoMovieSoftAnchorBinding | undefined =
@@ -119,7 +123,9 @@ function prepareHumanSoftPlacedSpan(
     state,
     owner,
   );
-  return (t: number): IAutoMovieResult<IAutoMovieMotionHumanObject.ISpanEnds, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanObject.ISpanEnds, IAutoMovieMotionError, null> => {
     const frame: IAutoMovieRigidTransform = displayed(t);
     const posed: IAutoMovieMotionHumanProp.IPosed | undefined = driven(t);
     const point: (local: IAutoMovieVector3) => IAutoMovieVector3 =

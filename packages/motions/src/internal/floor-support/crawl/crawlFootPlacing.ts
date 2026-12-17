@@ -14,7 +14,9 @@ import { prepareHumanFootAt } from "./prepareHumanFootAt";
  */
 export function crawlFootPlacing(
   prepared: IPreparedCrawlFootPlacement,
-): (side: AutoMovieHumanSide) => ReturnType<ReturnType<typeof prepareHumanFootAt>> {
+): (
+  side: AutoMovieHumanSide,
+) => ReturnType<ReturnType<typeof prepareHumanFootAt>> {
   const { body, tucks }: IPreparedCrawlFootPlacement = prepared;
   return (side: AutoMovieHumanSide) => {
     const { heading, pitch } = tucks[side].foot;

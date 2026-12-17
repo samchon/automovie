@@ -13,7 +13,11 @@ import { subtractOutwardIntervals } from "../outward-interval/subtractOutwardInt
  * the clamped last cell only needs q>=j. These are inverted outward before
  * subtracting the literal RN(j*h), covering boundary rounding.
  */
-export function periodicCubicCell(j: number, m: number, h: number): IOutwardInterval {
+export function periodicCubicCell(
+  j: number,
+  m: number,
+  h: number,
+): IOutwardInterval {
   const u: IOutwardInterval = pointOutwardInterval(Number.EPSILON / 2);
   const eta: IOutwardInterval = pointOutwardInterval(Number.MIN_VALUE);
   const lower: IOutwardInterval = divideOutwardIntervals(

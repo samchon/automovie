@@ -3,7 +3,9 @@ import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 /**
  * Find the nearest frame to a sample on the ascending frame grid.
  */
-export function prepareNearest(times: readonly number[]): (t: number) => number {
+export function prepareNearest(
+  times: readonly number[],
+): (t: number) => number {
   const last: number = times.length - 1;
   const atOrAfter: (t: number) => number =
     AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(

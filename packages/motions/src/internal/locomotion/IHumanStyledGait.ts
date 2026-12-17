@@ -10,5 +10,7 @@ import type { planHumanGait } from "../gait-admission/planHumanGait";
 export interface IHumanStyledGait<
   P extends IAutoMovieMotionHumanGait.IParams,
 > extends Omit<IAutoMovieMotionHumanActionLaw<P>, "plan"> {
-  plan(context: IAutoMovieMotionHumanActionContext<P>): ReturnType<typeof planHumanGait>;
+  plan(
+    context: IAutoMovieMotionHumanActionContext<P>,
+  ): ReturnType<typeof planHumanGait>;
 }

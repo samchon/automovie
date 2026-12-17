@@ -46,11 +46,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
       AutoMovieVector3Tuple,
       IAutoMovieGeometryError,
       null
-    > = humanBodySurfacePolePoint(
-      context,
-      target,
-      end,
-    );
+    > = humanBodySurfacePolePoint(context, target, end);
     if (!point.success) return point;
     humanBodySurfacePolesPole(context, target, end, ring, domes, point.value);
     return { ...point, value: null };

@@ -3,9 +3,9 @@ import {
   AutoMovieCoreSolidVector as V,
 } from "@automovie/core";
 import type {
-  AutoMovieVector3Tuple as Point,
   IAutoMovieMesh,
   IAutoMovieRecoveryMeshIncidencePreparation,
+  AutoMovieVector3Tuple as Point,
 } from "@automovie/interface";
 
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
@@ -29,9 +29,12 @@ export function prepareMetaballSurface(
         !Number.isSafeInteger(i) || i < 0 || i >= vertices.length)))
     throw new RangeError("Expected indexed faces with valid vertex indices.");
   const incidence: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
-    prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases }, vertices);
+    prepareRecoveryMeshIncidence(
+      { triangles, exactCoordinateAliases },
+      vertices,
+    );
   const { canon, faceEdges, vertexFaces, edgeKey } = incidence;
-  const points: Point[] = vertices.map(p => V.scale(p, scale));
+  const points: Point[] = vertices.map((p) => V.scale(p, scale));
   const origin: Point = points[triangles[0]![0]]!;
   const indices: number[] = [];
   const faces: IMetaballFace[] = [];
@@ -41,7 +44,11 @@ export function prepareMetaballSurface(
   let moment: Point = [0, 0, 0];
   const directed: Set<string> = new Set();
   for (const [i, t] of triangles.entries()) {
-    const ids: Point = [canon[t[0]]!, canon[t[sign === 1 ? 1 : 2]]!, canon[t[sign === 1 ? 2 : 1]]!];
+    const ids: Point = [
+      canon[t[0]]!,
+      canon[t[sign === 1 ? 1 : 2]]!,
+      canon[t[sign === 1 ? 2 : 1]]!,
+    ];
     indices.push(...ids);
     const a: Point = points[ids[0]]!;
     const b: Point = points[ids[1]]!;
@@ -51,7 +58,14 @@ export function prepareMetaballSurface(
     const weight: number = V.norm(cross) / 2;
     if (!normal || !Number.isFinite(weight) || weight <= 0)
       throw new RangeError("Degenerate triangle " + i);
-    faces.push({ a, b, c, area: weight, normal, centroid: V.scale(V.sum(a, b, c), 1 / 3) });
+    faces.push({
+      a,
+      b,
+      c,
+      area: weight,
+      normal,
+      centroid: V.scale(V.sum(a, b, c), 1 / 3),
+    });
     area += weight;
     const x: Point = V.sub(a, origin);
     const y: Point = V.sub(b, origin);
@@ -64,9 +78,11 @@ export function prepareMetaballSurface(
       const u: number = ids[j]!;
       const v: number = ids[(j + 1) % 3]!;
       const link: Set<number> = faceEdges.get(edgeKey(u, v))!;
-      if (link.size !== 2) throw new RangeError("Open or non-manifold edge " + edgeKey(u, v));
+      if (link.size !== 2)
+        throw new RangeError("Open or non-manifold edge " + edgeKey(u, v));
       const key: string = u + ":" + v;
-      if (directed.has(key)) throw new RangeError("Inconsistent winding at " + key);
+      if (directed.has(key))
+        throw new RangeError("Inconsistent winding at " + key);
       directed.add(key);
       for (const k of link) if (k !== i) adjacent.push(k);
     }
@@ -89,16 +105,26 @@ export function prepareMetaballSurface(
     if (count(ring) !== 1) throw new RangeError("Disconnected vertex fan.");
   const shells: number = count(new Set(faces.keys()));
   const diagnostics: string[] = [];
-  if (shells !== 1) diagnostics.push("Expected one closed shell per ID, found " + shells);
+  if (shells !== 1)
+    diagnostics.push("Expected one closed shell per ID, found " + shells);
   if (!(volume6 > 0) || !Number.isFinite(volume6) || !Number.isFinite(area))
     diagnostics.push("Invalid volume or inward orientation.");
   const mesh: IAutoMovieMesh = {
-    positions: points.flat(), indices, normals: null, uvs: null, skin: null,
+    positions: points.flat(),
+    indices,
+    normals: null,
+    uvs: null,
+    skin: null,
   };
-  if (AutoMovieCoreMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length)
+  if (
+    AutoMovieCoreMeshCrossingQuery.prepareSelf(mesh)(mesh.positions).crossings.length
+  )
     diagnostics.push("Self-crossing surface.");
   return {
-    faces, area, shells, diagnostics,
+    faces,
+    area,
+    shells,
+    diagnostics,
     euler: vertexFaces.size - faceEdges.size + faces.length,
     center: V.add(origin, V.scale(moment, 1 / (volume6 || 1))),
     ...prepareMetaballQueries(faces),

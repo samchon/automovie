@@ -1,7 +1,19 @@
-import type { IAutoMovieHumanArmPrior } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanArmPrior,
+} from "@automovie/interface";
 
 import { HUMAN_HAND_POSTURE_FINGERS } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
 import { HUMAN_HAND_POSTURE_THUMB } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
+
+// Rig convention in the half-body frame (+X forward, +Y up, +Z outward).
+// Bisect plumb and lateral to maximize the smaller of the downward and
+// outward projections. This opens the axilla while keeping the elbow low.
+// Bisect that axis and forward for equal extension and flexion components,
+// giving the straightening solve a regular forward bend plane. The skin
+// clearance solve derives clinical neutral separately for each person.
+const UPPER: AutoMovieVector3Tuple = [0, -Math.SQRT1_2, Math.SQRT1_2];
+const LOWER: AutoMovieVector3Tuple = [Math.SQRT1_2, -0.5, 0.5];
 
 /** The law's constants. */
 export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
@@ -13,8 +25,8 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
       0.22, 0.28606, 0.35971, 0.43261, 0.50439, 0.53982, 0.57412, 0.6401,
       0.70726, 0.77637, 0.84648, 0.93958, 1,
     ],
-    upper: [0.05234, -0.79451, 0.60499],
-    lower: [0.63338, -0.58863, 0.50234],
+    upper: UPPER,
+    lower: LOWER,
     bias: [-2.38, -1.63, -1.94],
     upperLength: [9.4635, 0.527, 5.5908],
     lowerLength: [-41.1157, 1.1059, 2.393],
@@ -44,9 +56,11 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
     external: [0.872, 1, 0.927, 0.716],
     thumbProximal: 0.536,
     posture: HUMAN_HAND_POSTURE_FINGERS,
-    along: [0.54377, -0.77447, 0.32329],
-    across: [0.8379, 0.52272, -0.15713],
-    through: [0.0473, -0.35633, -0.93316],
+    // A straight wrist extends the forearm. The radial axis is anterior
+    // projected perpendicular to it. Radial × distal faces the other palm.
+    along: LOWER,
+    across: [Math.SQRT1_2, 0.5, -0.5],
+    through: [0, -Math.SQRT1_2, -Math.SQRT1_2],
     whole: {
       stations: [-75, -60, -45, -30, -15, 0, 10],
       series: [

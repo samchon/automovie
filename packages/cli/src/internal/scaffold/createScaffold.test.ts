@@ -18,12 +18,12 @@ describe("createScaffold", (): void => {
     "package.json": `{"version":"1.2.3"}`,
     "generated/pnpm-workspace.json": `{"automovie":[],"catalogs":{},"allowBuilds":{}}`,
     "generated/skills/guide.md": "guide {{name}}\n",
-    "generated/skills/motion/SKILL.md": "motion\n",
-    "generated/skills/motion/sub/page.md": "page\n",
+    "generated/skills/prompting/SKILL.md": "prompting\n",
+    "generated/skills/prompting/sub/page.md": "page\n",
     "scaffold/instructions/AGENTS.md":
       "# {{name}}\r\n\r\n<!-- @reference source -->\r\n\r\nSee {{skills}}/guide.md.\r\n",
     "scaffold/instructions/.agents/skills/$guide.md": "",
-    "scaffold/instructions/.agents/skills/$motion": "",
+    "scaffold/instructions/.agents/skills/$prompting": "",
     "scaffold/production/_gitignore": "node_modules\n",
     "scaffold/production/README.md": "<!-- @reference kept -->\n{{skills}}\n",
     "scaffold/production/package.json": `{"name":"{{name}}"}\r\n`,
@@ -61,8 +61,8 @@ describe("createScaffold", (): void => {
       // "README.md" < "_gitignore" < "package.json".
       assert.deepEqual(Object.keys(files), [
         ".agents/skills/guide.md",
-        ".agents/skills/motion/SKILL.md",
-        ".agents/skills/motion/sub/page.md",
+        ".agents/skills/prompting/SKILL.md",
+        ".agents/skills/prompting/sub/page.md",
         "AGENTS.md",
         "README.md",
         ".gitignore",
@@ -108,8 +108,8 @@ describe("createScaffold", (): void => {
       );
       assert.deepEqual(Object.keys(files), [
         ".agents/skills/guide.md",
-        ".agents/skills/motion/SKILL.md",
-        ".agents/skills/motion/sub/page.md",
+        ".agents/skills/prompting/SKILL.md",
+        ".agents/skills/prompting/sub/page.md",
         "AGENTS.md",
         ".gitignore",
         "package.json",

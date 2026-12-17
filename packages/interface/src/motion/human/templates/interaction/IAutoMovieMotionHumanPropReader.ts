@@ -3,8 +3,8 @@ import type { IAutoMovieMotionError } from "../../../../errors/IAutoMovieMotionE
 import type { IAutoMovieResult } from "../../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionPropLaunch } from "../../../entity/prop/IAutoMovieMotionPropLaunch";
+import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 
 /**
  * A capability for reading a performance prop and its world frame at film

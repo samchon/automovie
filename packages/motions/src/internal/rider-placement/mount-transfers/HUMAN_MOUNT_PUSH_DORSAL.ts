@@ -13,4 +13,5 @@ import { AutoMovieCoreAnkleDorsiflexion } from "@automovie/core";
  * degrees: a weightless ankle's range less a margin, so the foot stays within
  * it (`AutoMovieCoreAnkleDorsiflexion.unloaded`, provisional margin).
  */
-export const HUMAN_MOUNT_PUSH_DORSAL: number = AutoMovieCoreAnkleDorsiflexion.unloaded - 3;
+export const HUMAN_MOUNT_PUSH_DORSAL: number = AutoMovieCoreAnkleDorsiflexion.unloaded -
+  3;

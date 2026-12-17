@@ -47,7 +47,10 @@ export function prepareSlideGroundArrival(
   const warnings: IAutoMovieMotionError[] = [...(prepared.warnings ?? [])];
   const incoming = prepared.value;
   const material = floor(incoming.posture, height);
-  if (material === undefined || Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE)
+  if (
+    material === undefined ||
+    Math.abs(material.clearance) > AutoMovieCoreFilmTolerance.SITE
+  )
     return refuse("approach", through, "the airborne exterior must meet the ground at the slide start", through);
   const bearing = bearingAt(material.bone);
   if (bearing === undefined) return refuse(
@@ -71,7 +74,8 @@ export function prepareSlideGroundArrival(
       return refuse("approach", time, "an exterior body part crosses the plane before the named landing", time, posture.root);
   }
   const velocity = incoming.motion?.((posture) => posture.root);
-  if (velocity === undefined) return refuse("approach", through, "the landing must follow a prepared moving display", through);
+  if (velocity === undefined)
+    return refuse("approach", through, "the landing must follow a prepared moving display", through);
   const value: IGroundSlideArrival = {
     contact: {
       ...bearing,
@@ -83,12 +87,20 @@ export function prepareSlideGroundArrival(
   };
   return withContactWarnings({ success: true, value }, { warnings });
 
-  function bearingAt(bone: AutoMovieHumanoidBone): Pick<Bearing, "part" | "region"> | undefined {
+  function bearingAt(
+    bone: AutoMovieHumanoidBone,
+  ): Pick<Bearing, "part" | "region"> | undefined {
     const torso = bone === "spine" || bone === "chest" || bone === "upperChest";
-    if (part === "seat" && bone === "hips") return { part: "seat", region: "seat" };
+    if (part === "seat" && bone === "hips")
+      return { part: "seat", region: "seat" };
     if (part === "back" && (torso || bone === "hips")) return { part: "back" };
     if (part === "front" && torso) return { part: "chest" };
-    if (part === "leftHip" || part === "rightHip" || part === "leftSide" || part === "rightSide") {
+    if (
+      part === "leftHip" ||
+      part === "rightHip" ||
+      part === "leftSide" ||
+      part === "rightSide"
+    ) {
       const left = part === "leftHip" || part === "leftSide";
       const side = left ? "left" : "right";
       const outside = AutoMovieCoreQuaternion.rotateVectorY(
@@ -96,7 +108,8 @@ export function prepareSlideGroundArrival(
         { x: left ? 1 : -1, y: 0, z: 0 },
       );
       if (outside < 0) {
-        if (bone === "hips") return { part: "seat", region: left ? "hipLeft" : "hipRight" };
+        if (bone === "hips")
+          return { part: "seat", region: left ? "hipLeft" : "hipRight" };
         if (bone === `${side}UpperLeg`) return { part: `${side}UpperLeg` };
         if (part === "leftSide" || part === "rightSide") {
           if (torso) return { part: "chest" };
@@ -109,7 +122,13 @@ export function prepareSlideGroundArrival(
     return undefined;
   }
 
-  function refuse(axis: string, value: unknown, reason: string, time: number, point: IAutoMovieVector3 = incoming.posture.root): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    time: number,
+    point: IAutoMovieVector3 = incoming.posture.root,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return withContactWarnings(refuseHumanMotion({
       kind: "reach", axis, value, reason,
       fix: "match the incoming posture to the named support at the slide start",

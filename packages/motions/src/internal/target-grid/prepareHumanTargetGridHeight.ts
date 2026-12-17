@@ -48,7 +48,10 @@ export function prepareHumanTargetGridHeight(
         return 1;
       case "overhead":
         return (
-          (m.shoulderHeight + HUMAN_TARGET_GRID_OVERHEAD * (m.upperArm + m.forearm)) / m.stature
+          (m.shoulderHeight +
+            HUMAN_TARGET_GRID_OVERHEAD * (m.upperArm +
+            m.forearm)) /
+            m.stature
         );
     }
   };

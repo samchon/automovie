@@ -27,7 +27,9 @@ export function prepareAimedFrameTarget(
   roll: EntityStage,
 ): EntityStage {
   const allWorld: boolean =
-    isWorldTree(target.at) && isWorldTree(target.toward) && isWorldTree(target.roll);
+    isWorldTree(target.at) &&
+      isWorldTree(target.toward) &&
+      isWorldTree(target.roll);
   return (binding: IEntityBinding): IEntityReader => {
     const source: IEntityReader = at(binding);
     const destination: IEntityReader = toward(binding);
@@ -48,7 +50,10 @@ export function prepareAimedFrameTarget(
       binding.scope,
       rollSource,
     );
-    return readWorldFrameTarget((film, input): ReturnType<HumanFrameAtResult> => {
+    return readWorldFrameTarget((
+      film,
+      input,
+    ): ReturnType<HumanFrameAtResult> => {
       const start: ReturnType<HumanFrameAtResult> = origin(film, input);
       if (!start.success) return start;
       const end: ReturnType<HumanFrameAtResult> = aim(film, input);

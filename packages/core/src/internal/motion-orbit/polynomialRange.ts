@@ -2,7 +2,9 @@ import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import type { IRange } from "./IRange";
 
 /** Evaluate both endpoints and all interior stationary points. */
-export function polynomialRange(coefficients: readonly number[]): IRange | null {
+export function polynomialRange(
+  coefficients: readonly number[],
+): IRange | null {
   const derivative: number[] = coefficients
     .slice(1)
     .map((value: number, index: number): number => (index + 1) * value);

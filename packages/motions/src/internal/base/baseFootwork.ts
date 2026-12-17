@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { prepareMotionDemand } from "../motion-compiler/demand/prepareMotionDemand";
 import { prepareHumanFootwork } from "../prepared-tracks/prepareHumanFootwork";
 
 /**
@@ -16,9 +17,15 @@ export function baseFootwork<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
 ): ReturnType<typeof prepareHumanFootwork<Instant>> {
-  return prepareHumanFootwork(
-    context,
-    props,
-    AutoMovieMotionHumanBase.entered(context, props),
-  );
+  const demand: ReturnType<typeof prepareMotionDemand> = prepareMotionDemand();
+  try {
+    return prepareHumanFootwork(
+      context,
+      props,
+      AutoMovieMotionHumanBase.entered(context, props),
+      demand,
+    );
+  } finally {
+    demand.close();
+  }
 }

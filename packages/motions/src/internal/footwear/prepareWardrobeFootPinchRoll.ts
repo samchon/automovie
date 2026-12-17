@@ -123,7 +123,8 @@ export function prepareWardrobeFootPinchRoll(
     const floor: number = groundY + floorClearance;
     function clearsFloor(degrees: number): boolean {
       const candidate: IAutoMovieMotionHumanHand.IWrist = turnedAt(degrees);
-      return candidate.point.y + handEnvelope.lowest(candidate.rotation) >= floor;
+      return candidate.point.y + handEnvelope.lowest(candidate.rotation) >=
+        floor;
     }
     if (clearsFloor(desired)) return turnedAt(desired);
     if (!clearsFloor(0)) return wrist;

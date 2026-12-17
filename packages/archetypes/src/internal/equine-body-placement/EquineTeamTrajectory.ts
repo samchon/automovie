@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/equine/AutoMovieArchetypeEquineTeamPlan";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/equine/AutoMovieArchetypeEquineTeamPlan";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
 /**
@@ -34,7 +34,10 @@ export function EquineTeamTrajectory(
   const legs: AutoMovieArchetypeQuadruped.IRideLeg[] = [];
   const speeds: number[] = [];
   let previous: number = team.cruise;
-  team.legs.forEach((leg: AutoMovieArchetypeTrajectory.Leg, k: number): void => {
+  team.legs.forEach((
+    leg: AutoMovieArchetypeTrajectory.Leg,
+    k: number,
+  ): void => {
     const scaled: AutoMovieArchetypeQuadruped.IRideLeg =
       leg.kind === "turn"
         ? { ...leg, radius: leg.radius - place.lateral * Math.sign(leg.angle) }

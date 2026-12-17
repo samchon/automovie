@@ -74,7 +74,9 @@ export function humanHeadNeckBaseCreate(
    * Reuse only the identical radius and all its actual dependent
    * declarations.
    */
-  function at(base: number): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
+  function at(
+    base: number,
+  ): IAutoMovieResult<IAutoMovieHumanHeadNeckBaseTrial.IOutput, IAutoMovieGeometryError, null> {
     if (base <= domain.start || base >= domain.end)
       return humanResultFailure(
         "The neck base trial is outside the native-side domain.",
@@ -140,7 +142,8 @@ export function humanHeadNeckBaseCreate(
           Math.sign(retained.get(other)!.measured.lengthMm - target) !==
             Math.sign(residual)
         ) {
-          bracket = { start: Math.min(candidate, other), end: Math.max(candidate, other) };
+          bracket =
+            { start: Math.min(candidate, other), end: Math.max(candidate, other) };
           break;
         }
       }

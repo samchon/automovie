@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 
 /**
  * Bracing for an expected impact, push or a falling body: the stance widens and

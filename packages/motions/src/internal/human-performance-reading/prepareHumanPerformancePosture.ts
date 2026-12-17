@@ -25,7 +25,8 @@ export function prepareHumanPerformancePosture(
 ) => IAutoMovieMotionHumanPosture {
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, subject);
-  if (person === undefined) return prepareMissingHumanPerformanceRead(self, subject);
+  if (person === undefined)
+    return prepareMissingHumanPerformanceRead(self, subject);
   const frame: HumanPerformanceFrameReader = prepareReadHumanFrame(person);
   return (
     t: number,

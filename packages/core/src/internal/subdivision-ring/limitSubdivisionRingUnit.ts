@@ -3,7 +3,10 @@ import { length } from "./length";
 /*
  * The unit vector along `a`, refusing a vanishing one.
  */
-export function limitSubdivisionRingUnit(a: readonly number[], vertex: number): number[] {
+export function limitSubdivisionRingUnit(
+  a: readonly number[],
+  vertex: number,
+): number[] {
   const size: number = length(a);
   if (size <= 0)
     throw new Error(

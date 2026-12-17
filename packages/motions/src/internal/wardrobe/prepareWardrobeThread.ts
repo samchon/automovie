@@ -5,10 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWardrobe } from "../../templates/everyday/dressing/AutoMovieMotionHumanWardrobe";
 import type { HumanThreadInput } from "../apparel/overhead/HumanThreadInput";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -16,6 +14,7 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
 import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
 import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
+import { prepareWardrobeThreadPassages } from "./prepare-wardrobe-thread/prepareWardrobeThreadPassages";
 
 /** Retain the authored opening and recovery stops when the limb threads the garment. */
 export function prepareWardrobeThread(
@@ -41,8 +40,10 @@ export function prepareWardrobeThread(
   if (natural !== undefined && !natural.success) return natural;
   const measured = natural?.value;
   const approach: number = context.params.approach ?? measured!.opening;
-  const passage: number = context.params.passage ?? measured!.clear - measured!.opening;
-  const recover: number = context.params.recover ?? measured!.end - measured!.clear;
+  const passage: number = context.params.passage ??
+    measured!.clear - measured!.opening;
+  const recover: number = context.params.recover ??
+    measured!.end - measured!.clear;
   const recovery = admitHumanNumericRange("recover", recover, {
     kind: "range",
     minimum: 0,
@@ -72,26 +73,24 @@ export function prepareWardrobeThread(
     },
   );
   if (!timing.success) return withContactWarnings(timing, natural, recovery);
-  const phases: typeof timing.value = timing.value;
-  const written = AutoMovieMotionHumanReach.thread(context, {
-    ...passing,
-    phases,
-    times: { opening: "crossing", clear: "recovery" },
-  });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(natural?.warnings ?? []),
     ...(recovery.warnings ?? []),
     ...(timing.warnings ?? []),
   ];
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<(typeof prepareWardrobeThreadPassages)[number]> = prepareWardrobeThreadPassages[sleeve ? 1 : 0]!(
     context,
     {
-      family: "wardrobe",
-      phases,
-      base: sleeve
-        ? AutoMovieMotionHumanBase.entered(context, { phases })
-        : written,
-      parts: sleeve ? [written] : [],
+      clocks: [timing.value],
+      operands: [
+        {
+          type: "reachThread",
+          props: {
+            ...passing,
+            times: { opening: "crossing", clear: "recovery" },
+          },
+        },
+      ],
       decisive: row.clearEvent,
       interrupts: WARDROBE_RECOVERY_CUTS,
     },

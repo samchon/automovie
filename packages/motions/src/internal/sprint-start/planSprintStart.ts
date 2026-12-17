@@ -22,7 +22,6 @@ import type {
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
 import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
@@ -34,6 +33,7 @@ import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import { readMotionManner } from "../phase-clock/readMotionManner";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
@@ -178,7 +178,8 @@ export function planSprintStart(
     modifiers,
     context.offset,
   );
-  if (!timing.success) return withContactWarnings(timing, manner, placed, fitted);
+  if (!timing.success)
+    return withContactWarnings(timing, manner, placed, fitted);
   const clock: IAutoMovieMotionClock = timing.value;
   const end: number = clock.end;
   const release: number =
@@ -405,7 +406,8 @@ export function planSprintStart(
     },
   );
   const action: typeof composed.value = composed.value;
-  if (action === null) return withContactWarnings(noHumanMotionValue(composed), manner, placed, fitted, timing);
+  if (action === null)
+    return withContactWarnings(noHumanMotionValue(composed), manner, placed, fitted, timing);
   const value: ISprintStartPlan = {
     plan: {
       ...action,

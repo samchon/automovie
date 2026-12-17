@@ -1,5 +1,10 @@
 import type {
   IAutoMovieMotionInterval,
+  IAutoMovieMotionScalarKey,
+  IAutoMovieMotionScalarKeyBase,
+  IAutoMovieMotionScalarKeyPass,
+  IAutoMovieMotionScalarKeyStop,
+  IAutoMovieMotionScalarKeyVelocity,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
@@ -21,70 +26,20 @@ import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKern
  * clock hold the adjacent value with zero rate. Reads are order independent.
  */
 export namespace AutoMovieCoreMotionKeyCurve {
-  /**
-   * One key of a channel, by the tangent the curve takes there.
-   */
-  export type IKey = IPassKey | IStopKey | IVelocityKey;
+  /** One key of a scalar channel with its tangent policy. */
+  export type IKey = IAutoMovieMotionScalarKey;
 
-  /**
-   * A key the curve passes through with the modified Akima tangent of its
-   * neighbours' values: an intermediate pose of a movement that does not rest.
-   */
-  export interface IPassKey extends IKeyBase {
-    /** Discriminant. */
-    type: "pass";
-  }
+  /** Time in seconds and value in the channel unit. */
+  export type IKeyBase = IAutoMovieMotionScalarKeyBase;
 
-  /**
-   * A key where the curve rests, with a zero tangent: a hold's start or end, a
-   * resting contact's onset or release, or an act's end.
-   */
-  export interface IStopKey extends IKeyBase {
-    /** Discriminant. */
-    type: "stop";
-  }
+  /** A pass-through key with a tangent derived from neighbouring values. */
+  export type IPassKey = IAutoMovieMotionScalarKeyPass;
 
-  /**
-   * A key the curve passes at a declared rate: a contact made at speed, whose
-   * velocity the act takes from its study.
-   */
-  export interface IVelocityKey extends IKeyBase {
-    /** Discriminant. */
-    type: "velocity";
+  /** A key at rest. */
+  export type IStopKey = IAutoMovieMotionScalarKeyStop;
 
-    /**
-     * The channel's rate at the key, the caller's unit per second (degrees
-     * per second for an angular channel): the curve's tangent arriving at the
-     * key, and leaving it unless `after` says otherwise. It must keep both of
-     * its segments monotone.
-     */
-    velocity: number;
-
-    /**
-     * The rate leaving the key, where an impact or a release changes it, the
-     * caller's unit per second; `velocity` is then the rate arriving, as a
-     * glTF 2.0 cubic-spline key's in- and out-tangents are (Godot
-     * `gltf_document.cpp`, lines 5086-5088). Absent, the curve leaves at
-     * `velocity`.
-     */
-    after?: number;
-  }
-
-  /**
-   * The time and value every key holds.
-   */
-  export interface IKeyBase {
-    /**
-     * Seconds, finite; strictly increasing along the keys.
-     */
-    time: number;
-
-    /**
-     * The channel's value at the key, finite, in the caller's unit (degrees for
-     * an angular channel).
-     */
-    value: number;
-  }
+  /** A key with an explicit incoming and optionally outgoing tangent. */
+  export type IVelocityKey = IAutoMovieMotionScalarKeyVelocity;
 
   /** Optional estimates for the prepared curve. */
   export interface IPeakOptions {

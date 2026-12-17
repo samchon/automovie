@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { type IProfileEntityPlan, profileEntityFixtures } from "../../build/profileEntityFixtures";
 import { profileMotionTracks } from "../../build/profileMotionTracks";
+import { profileCompilerFixtures } from "../../build/profileCompilerFixtures";
 
 /** Snapshot numbers immediately so a mutable result cannot mask a stale read. */
 function channels(value: unknown): number[] {
@@ -14,6 +15,8 @@ function channels(value: unknown): number[] {
 }
 
 const fixtures = profileEntityFixtures();
+const compiler = new Map(profileCompilerFixtures.flatMap(({ motions, prepare }) =>
+  motions.map((name) => [name, prepare] as const)));
 
 // Both archive operations share one baked and hydrated walk, as in the profile.
 const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotionTracks.hydrate"];
@@ -21,6 +24,7 @@ const TRACKS: readonly string[] = ["AutoMovieMotionTracks.bake", "AutoMovieMotio
 for (const name of new Set([
   ...Object.keys(UNSTAGED_ENTITY_LAWS),
   ...fixtures.keys(),
+  ...compiler.keys(),
   "AutoMovieMotionMachine.stroke:piston",
   "AutoMovieMotionMachine.stroke:bridge",
   "AutoMovieMotionMachine.stroke:wheel",
@@ -28,7 +32,7 @@ for (const name of new Set([
 ]))
   if (!TRACKS.includes(name))
     test(name + " produces motion and replays after out-of-order seeks", async () => {
-      const prepare = fixtures.get(name);
+      const prepare = fixtures.get(name) ?? compiler.get(name);
       assert.ok(prepare, "Missing native input for " + name);
       await replays(name, prepare);
     });
@@ -84,5 +88,16 @@ async function replays(
   if (name === "AutoMovieMotionProp.goals") {
     assert.ok(start && typeof start === "object" && "scored" in start && start.scored === false);
     assert.ok(late && typeof late === "object" && "scored" in late && late.scored === true);
+  }
+  if (name === "AutoMovieMotionGarmentClosures.prepare") {
+    assert.ok(start && typeof start === "object" && "contacts" in start && start.contacts === 0);
+    assert.ok(late && typeof late === "object" && "contacts" in late && late.contacts === 3);
+  }
+  if (name === "AutoMovieMotionGarmentDressing.prepare") {
+    for (const [time, owners] of [[5, ["grip", "wearer"]], [6, ["wearer"]], [12, ["hanger"]]] as const) {
+      const sample = plan.read(time);
+      assert.ok(sample && typeof sample === "object" && "owners" in sample);
+      assert.deepEqual(sample.owners, owners);
+    }
   }
 }

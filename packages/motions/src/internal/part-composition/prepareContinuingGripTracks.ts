@@ -1,11 +1,10 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHeldDigitTracks } from "./prepareHeldDigitTracks";
 
 /**
  * A hand that takes over its prop at entry no longer rides the previous
@@ -28,20 +27,7 @@ export function prepareContinuingGripTracks(
         contact.support.subject === hold.prop && contact.support.carries !== false,
     );
     if (grip === undefined) continue;
-    const end: number = grip.end * duration;
-    for (const bone of Object.keys(hold.fingers) as AutoMovieHumanoidBone[]) {
-      const [x, y, z] = hold.fingers[bone]!;
-      tracks.push({
-        ...prepareHumanJointTrack({
-          bone,
-          start: 0,
-          end,
-          angles: [{ type: "stop", time: 0, value: { x, y, z } }],
-          blend: "replace",
-        }),
-        entered: true,
-      });
-    }
+    tracks.push(...prepareHeldDigitTracks(hold.fingers, grip.end * duration));
   }
   return tracks;
 }

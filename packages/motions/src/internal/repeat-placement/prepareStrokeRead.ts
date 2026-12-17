@@ -59,14 +59,18 @@ export function prepareStrokeRead(
   const blend: ReturnType<typeof prepareHumanReachTrajectoryBlend> =
     prepareHumanReachTrajectoryBlend();
   const warnings: IAutoMovieMotionError[] = [];
-  function goal(spec: IAutoMovieMotionHumanEffectorGoal): ReturnType<IHumanStrokeArm["reader"]> {
+  function goal(
+    spec: IAutoMovieMotionHumanEffectorGoal,
+  ): ReturnType<IHumanStrokeArm["reader"]> {
     const prepared: ReturnType<IHumanStrokeArm["reader"]> = props.reader(spec);
     warnings.push(...(prepared.warnings ?? []));
     return prepared.success || warnings.length === 0
       ? prepared
       : { ...prepared, warnings };
   }
-  function still(read: HumanReachTrajectoryRead): IAutoMovieResult.ISuccess<IStrokeRead, IAutoMovieMotionError> {
+  function still(
+    read: HumanReachTrajectoryRead,
+  ): IAutoMovieResult.ISuccess<IStrokeRead, IAutoMovieMotionError> {
     return {
       success: true,
       value: { read, uses: [] },
@@ -85,8 +89,14 @@ export function prepareStrokeRead(
   }
   type Observation = ReturnType<typeof observeStrokeGoal>;
   type Frame = ReturnType<typeof prepareExternalHumanFrame>["at"];
-  function combined(from: HumanReachTrajectoryRead, to: HumanReachTrajectoryRead): HumanReachTrajectoryRead {
-    return prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+  function combined(
+    from: HumanReachTrajectoryRead,
+    to: HumanReachTrajectoryRead,
+  ): HumanReachTrajectoryRead {
+    return prepareStrokeGoal((
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): Observation => {
       const first: Observation = observeStrokeGoal(from, posture, t);
       const last: Observation = observeStrokeGoal(to, posture, t);
       if (!first.success || !last.success)
@@ -97,14 +107,17 @@ export function prepareStrokeRead(
       return withContactWarnings({ ...last, value: blend(first.value, last.value, cycle(t).swing) }, first);
     });
   }
-  function bindFrame(target: IAutoMovieMotionFrameTarget): IAutoMovieResult<Frame, IAutoMovieMotionError, null> {
+  function bindFrame(
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieResult<Frame, IAutoMovieMotionError, null> {
     const frame: ReturnType<typeof prepareExternalHumanFrame> = prepareExternalHumanFrame(
       context,
       target,
     );
     const opening: ReturnType<typeof frame.at> = frame.at(props.start);
     warnings.push(...(opening.warnings ?? []));
-    if (!opening.success) return { ...opening, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!opening.success)
+      return { ...opening, ...(warnings.length === 0 ? {} : { warnings }) };
     return {
       success: true,
       value: (t: number): ReturnType<Frame> =>
@@ -173,7 +186,10 @@ export function prepareStrokeRead(
       const face: ReturnType<typeof bindFrame> = bindFrame(stroke.goal);
       if (!face.success) return face;
       const faceAt: Frame = face.value;
-      return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+      return still(prepareStrokeGoal((
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): Observation => {
         const observed: Observation = observeStrokeGoal(landing.value, posture, t);
         if (!observed.success) return observed;
         const goal: IAutoMovieHumanLimbGoal = observed.value;
@@ -225,7 +241,10 @@ export function prepareStrokeRead(
       if (point.warnings !== undefined) warnings.push(...point.warnings);
       const carried: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieRigidTransform =
         prepareCarried(point.value);
-      return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+      return still(prepareStrokeGoal((
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): Observation => {
         const observed: Observation = observeStrokeGoal(base, posture, t);
         if (!observed.success) return observed;
         const goal: IAutoMovieHumanLimbGoal = observed.value;
@@ -264,10 +283,24 @@ export function prepareStrokeRead(
       );
       if (!point.success) return point;
       if (point.warnings !== undefined) warnings.push(...point.warnings);
-      const axis: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        stroke.axis,
-      );
-      const aim: ReturnType<typeof prepareAim> = prepareAim(point.value, axis);
+      const orient = prepareAim(point.value, stroke.axis);
+      const aim = (
+        goal: IAutoMovieHumanLimbGoal,
+        target: IAutoMovieVector3,
+        t: number,
+      ): Observation => {
+        const value = orient(goal, target);
+        return value === undefined
+          ? refuseHumanMotion({
+              performer: context.subject,
+              kind: "reach",
+              axis: "stroke.target",
+              value: target,
+              reason: "no turn about the wrist places the target ahead of the effector",
+              fix: "move the target beyond the effector's offset from the wrist",
+            }, context.offset + t, target)
+          : { success: true, value };
+      };
       if (stroke.mode === "centered") {
         if (stroke.span <= 0 || stroke.span >= 180)
           return refuseHumanMotion({
@@ -278,22 +311,28 @@ export function prepareStrokeRead(
             reason: "a centered sweep spans less than a half turn",
             fix: "give a span between 0 and 180 degrees",
           }, context.offset + props.start);
-        const fixed: IAutoMovieHumanLimbGoal | undefined =
+        const fixed: Observation | undefined =
           props.base === undefined && stroke.target.type === "world"
             ? aim(
                 base(context.entry.posture, props.start),
                 stroke.target.transform.position,
+                props.start,
               )
             : undefined;
+        if (fixed?.success === false)
+          return withContactWarnings(fixed, { warnings });
         const centred: HumanReachTrajectoryRead =
           fixed === undefined
             ? prepareCentred(context, stroke.target, base, aim)
-            : (): IAutoMovieHumanLimbGoal => fixed;
+            : (): IAutoMovieHumanLimbGoal => fixed.value;
         const up: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         const half: number = stroke.span / 2;
         const swing: (ratio: number) => number = prepareHumanStrokeSwing();
-        return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+        return still(prepareStrokeGoal((
+          posture: IAutoMovieMotionHumanPosture,
+          t: number,
+        ): Observation => {
           const observed: Observation = observeStrokeGoal(centred, posture, t);
           if (!observed.success) return observed;
           const center: IAutoMovieHumanLimbGoal = observed.value;
@@ -313,7 +352,10 @@ export function prepareStrokeRead(
       if (!from.success) return from;
       const to: ReturnType<typeof bindFrame> = bindFrame(toTarget);
       if (!to.success) return to;
-      return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+      return still(prepareStrokeGoal((
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): Observation => {
         const observed: Observation = observeStrokeGoal(base, posture, t);
         if (!observed.success) return observed;
         const first: ReturnType<Frame> = from.value(t);
@@ -323,11 +365,14 @@ export function prepareStrokeRead(
             success: false, value: null,
             errors: [...(first.success ? [] : first.errors), ...(last.success ? [] : last.errors)],
           }, observed, first, last);
-        return withContactWarnings({ ...last, value: blend(
-          aim(observed.value, first.value.position),
-          aim(observed.value, last.value.position),
-          cycle(t).swing,
-        ) }, observed, first);
+        const a = aim(observed.value, first.value.position, t);
+        const b = aim(observed.value, last.value.position, t);
+        if (!a.success || !b.success)
+          return withContactWarnings<Observation>({
+            success: false, value: null,
+            errors: [...(a.success ? [] : a.errors), ...(b.success ? [] : b.errors)],
+          }, observed, first, last);
+        return withContactWarnings({ ...last, value: blend(a.value, b.value, cycle(t).swing) }, observed, first);
       }));
     }
     case "trace": {
@@ -439,7 +484,10 @@ export function prepareStrokeRead(
         },
       });
       if (!contact.success) return contact;
-      return still(prepareStrokeGoal((posture: IAutoMovieMotionHumanPosture, t: number): Observation => {
+      return still(prepareStrokeGoal((
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): Observation => {
         const observed: Observation = observeStrokeGoal(contact.value, posture, t);
         if (!observed.success) return observed;
         const goal: IAutoMovieHumanLimbGoal = observed.value;

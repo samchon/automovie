@@ -8,10 +8,8 @@ import type { ISawPoseFit } from "./ISawPoseFit";
 
 /** Prepared inputs for comparing tool poses on the entry trunk. */
 export interface IToolPoseInput {
-  /**
-   * The `kind` `the tool planner` prepared.
-   */
-  kind: IAutoMovieMotionHumanToolWork.Kind;
+  /** A stir chooses its orientation from the complete circle. */
+  kind: Exclude<IAutoMovieMotionHumanToolWork.Kind, "stir">;
 
   /**
    * The `posed` `the tool planner` prepared.
@@ -22,11 +20,6 @@ export interface IToolPoseInput {
    * The `forward` `the tool planner` prepared.
    */
   forward: IAutoMovieVector3;
-
-  /**
-   * The `down` `the tool planner` prepared.
-   */
-  down: IAutoMovieVector3;
 
   /**
    * The `up` `the tool planner` prepared.

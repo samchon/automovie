@@ -8,8 +8,8 @@ import type {
 
 import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
+import { createHumanRangeRefusal } from "../human-refusal-diagnostics/createHumanRangeRefusal";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -26,7 +26,9 @@ export function prepareSwayStand(
   if (stand.sway < 0)
     return createHumanRangeRefusal("sway", stand.sway, {
       kind: "range", minimum: 0, maximum: null, unit: "m",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       humanValidationFailure(context, [finding]));
   const place: ReturnType<typeof prepareHumanFramePoint> =
     prepareHumanFramePoint({

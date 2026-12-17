@@ -62,6 +62,20 @@ describe("createHumanSkinMemoryStore", () => {
     assert.equal(store.read("v1/b"), b);
   });
 
+  test("a late disk read cannot refill a replaced or cleared entry", () => {
+    const store = createHumanSkinMemoryStore(100);
+    const stale = store.beginFill("a");
+    store.delete("a");
+    const current: Uint8Array = bytes(40, 2);
+    store.beginFill("a")(current);
+    stale(bytes(40, 1));
+    assert.equal(store.read("a"), current);
+    const pending = store.beginFill("b");
+    store.clear();
+    pending(bytes(40, 3));
+    assert.equal(store.read("b"), undefined);
+  });
+
   test("clear releases every retained archive", () => {
     const store = createHumanSkinMemoryStore(100);
     store.write("v1/a", bytes(40, 1));

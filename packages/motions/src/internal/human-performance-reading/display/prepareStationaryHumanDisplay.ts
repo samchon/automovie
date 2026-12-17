@@ -34,7 +34,10 @@ export function prepareStationaryHumanDisplay(
     (bone: AutoMovieHumanoidBone): boolean => {
       let link: AutoMovieHumanoidBone | null = bone;
       while (link !== null) {
-        if (TIDAL.some(([joint]: (typeof TIDAL)[number]): boolean => joint === link)) return true;
+        if (
+          TIDAL.some(([joint]: (typeof TIDAL)[number]): boolean => joint === link)
+        )
+          return true;
         link = readHumanBone(person.performer.body, link)?.parent ?? null;
       }
       return false;

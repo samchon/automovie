@@ -49,7 +49,8 @@ export function readHumanFrameBar(
   const film: number = context.offset + props.time;
   const checked: ReturnType<ReturnType<NonNullable<typeof reader.prepareSite>>> | undefined =
     reader.prepareSite?.(target.site)(film);
-  if (checked !== undefined && !checked.success) return { ...checked, value: null };
+  if (checked !== undefined && !checked.success)
+    return { ...checked, value: null };
   const site: IAutoMovieRigidTransform =
     checked?.value ??
     AutoMovieCoreRigidTransform.prepareCompose(reader.frame(film))({

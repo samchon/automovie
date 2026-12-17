@@ -12,7 +12,11 @@ export function prepareRecoveryImageChart(
   view: Pick<IAutoMovieRecoveryImageInput["views"][number], "width" | "height" | "camera">,
   path: string = "$input",
 ): IAutoMovieResult<IAutoMovieRecoveryImageChartPreparation.IResult, IAutoMovieRecoveryError.IAdmission, null> {
-  function refuse(address: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    address: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       address,
       value,
@@ -43,7 +47,11 @@ export function prepareRecoveryImageChart(
   if (limits[0] >= limits[1] || limits[2] >= limits[3])
     return refuse(path, limits, "invalid-pixel-chart: image edges need distinct metric coordinates");
   const epsilon: number = 64 * Number.EPSILON * scale;
-  const checkRow: IAutoMovieRecoveryImageChartPreparation.IResult["checkRow"] = (row, previous, sourceRow) => {
+  const checkRow: IAutoMovieRecoveryImageChartPreparation.IResult["checkRow"] = (
+    row,
+    previous,
+    sourceRow,
+  ) => {
     const r: number = v0 - row.yMm / pitch - 0.5,
       left: number = u0 + row.lowerMm / pitch,
       right: number = u0 + row.upperMm / pitch;

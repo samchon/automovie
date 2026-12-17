@@ -1,5 +1,5 @@
-import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdCollider } from "../../physics/collision/AutoMovieCoreXpbdCollider";
+import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { length } from "../vectors/vector3/length";
@@ -41,7 +41,9 @@ export function prepareXpbdWorldStep(
     prepareDeriveXpbdVelocity(h);
   const predict: (body: AutoMovieCoreXpbdBody) => void =
     preparePredictXpbdBody(world.gravity, h, derive);
-  const detect: (boxes: readonly XpbdWorldStepBounds[]) => AutoMovieCoreXpbdWorld.IContact[] =
+  const detect: (
+    boxes: readonly XpbdWorldStepBounds[],
+  ) => AutoMovieCoreXpbdWorld.IContact[] =
     prepareDetectXpbdContacts(
       world.filter,
       world.allowedError,

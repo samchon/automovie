@@ -17,9 +17,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
@@ -29,6 +29,7 @@ import { humanValidationFailure } from "../../human-refusal-diagnostics/humanVal
 import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { readHumanObjectArticulation } from "../../object-articulation/readHumanObjectArticulation";
+import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
@@ -75,19 +76,20 @@ export function HumanStageProp(
     errors: placed.success ? timed.errors : [...placed.errors, ...timed.errors],
     ...(warnings.length === 0 ? {} : { warnings }),
   };
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof prepareHumanBaseOnly> = prepareHumanBaseOnly(
     context,
     {
       interrupts: readStrikingHeldInterrupts("stroke"),
-      phases: timed.value,
-      base: placed.success
-        ? prepareHumanPlan(motion)
-        : {
-            success: false,
-            value: prepareHumanPlan(motion),
-            errors: placed.errors,
-          },
-      parts: [],
+      clocks: [timed.value],
+      parts: [
+        placed.success
+          ? prepareHumanPlan(motion)
+          : {
+              success: false,
+              value: prepareHumanPlan(motion),
+              errors: placed.errors,
+            },
+      ],
     },
   );
   warnings.push(...(prepared.warnings ?? []));

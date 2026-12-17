@@ -17,5 +17,7 @@ export function prepareSimple(
     goal.rests === undefined &&
     goal.restsOwn === undefined &&
     goal.clearanceOn === undefined &&
-    (allowContact || (goal.contact === undefined && goal.planted === undefined));
+    (allowContact ||
+      (goal.contact === undefined &&
+      goal.planted === undefined));
 }

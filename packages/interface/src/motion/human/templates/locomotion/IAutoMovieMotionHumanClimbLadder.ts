@@ -1,6 +1,6 @@
-import type { IAutoMovieMotionHumanLadder } from "./IAutoMovieMotionHumanLadder";
-import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanPrepared } from "../../performance/IAutoMovieMotionHumanPrepared";
+import type { IAutoMovieMotionHumanLadder } from "./IAutoMovieMotionHumanLadder";
 
 /**
  * Climbing a vertical fixed ladder from the floor before it, in the four-beat

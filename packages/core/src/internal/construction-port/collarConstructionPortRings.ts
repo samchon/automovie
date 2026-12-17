@@ -231,7 +231,9 @@ export function collarConstructionPortRings(
     function line(t: number): ReturnType<typeof host.jet> {
       return host.jet(c.s + t * c.du, c.p + t * c.dv);
     }
-    function bend(t: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+    function bend(
+      t: number,
+    ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
       const sampled: ReturnType<typeof host.jet> = line(t);
       if (!sampled.success) return sampled;
       const j: IAutoMovieSolidSurface.IJet = sampled.value;
@@ -323,12 +325,15 @@ export function collarConstructionPortRings(
           ],
         )
       : pair.map((m: number): AutoMovieVector3Tuple[] => [turns[m]!.along]);
-    const matrix: AutoMovieVector3Tuple[] = [0, 1, 2].map((i: number): AutoMovieVector3Tuple => {
+    const matrix: AutoMovieVector3Tuple[] = [0, 1, 2].map((
+      i: number,
+    ): AutoMovieVector3Tuple => {
       const column: AutoMovieVector3Tuple = [0, 0, 0];
       column[i] = HOLD * HOLD;
       for (const directions of removed) {
         column[i] += 1;
-        for (const d of directions) for (let r: number = 0; r < 3; ++r) column[r] -= d[r]! * d[i]!;
+        for (const d of directions)
+          for (let r: number = 0; r < 3; ++r) column[r] -= d[r]! * d[i]!;
       }
       return column;
     });
@@ -442,7 +447,8 @@ export function collarConstructionPortRings(
       for (let r: number = 0; r + 1 < points.length; ++r) {
         const ring: AutoMovieVector3Tuple[] = points[r]!;
         const distance: number = V.dot(V.sub(ring[k]!, tip), forward);
-        ring[k] = V.add(ring[k]!, V.scale(slope, distance * (1 - distance / span) ** 2));
+        ring[k] =
+          V.add(ring[k]!, V.scale(slope, distance * (1 - distance / span) ** 2));
       }
     }
   return { success: true, value: { charts, points, rims } };

@@ -12,7 +12,12 @@ export function classifySelfContactBoxes(
   for (let axis: number = 0; axis < 3; ++axis) {
     const a: number = p + axis;
     const b: number = q + axis;
-    if (bounds[a]! - margin > bounds[b + 3]! || bounds[b]! - margin > bounds[a + 3]!)
+    if (
+      bounds[a]! - margin > bounds[b +
+      3]! ||
+      bounds[b]! - margin > bounds[a +
+      3]!
+    )
       return "apart";
     if (
       bounds[a]! - COPLANAR_AXIS_GAP > bounds[b + 3]! ||

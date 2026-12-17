@@ -72,7 +72,9 @@ export function insertSolidMeshPoints(
      * A named refusal with the inserted point and the triangles that located
      * it.
      */
-    function refuse(failure: string | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+    function refuse(
+      failure: string | IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
       const describe = (detail: string): string => insertSolidMeshPointsDescribe(
         detail,
         vertices,

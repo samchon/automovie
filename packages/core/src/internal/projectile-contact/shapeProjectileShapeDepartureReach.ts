@@ -6,7 +6,9 @@ import { upperProjectileShapeDeparture } from "./upperProjectileShapeDeparture";
 /**
  * Upper Euclidean reach of the whole shape about its parent origin.
  */
-export function shapeProjectileShapeDepartureReach(shape: IAutoMoviePhysicalShape): number {
+export function shapeProjectileShapeDepartureReach(
+  shape: IAutoMoviePhysicalShape,
+): number {
   const offset: number = oneProjectileShapeDepartureNorm(
     shape.transform.position,
   );

@@ -8,7 +8,10 @@ import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
  * @param lateral The offset from the median plane, metres; either sign.
  * @returns The half-depth there, zero beyond either flank.
  */
-export function chordQuadrupedBarrel(section: IQuadrupedBarrelSection, lateral: number): number {
+export function chordQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  lateral: number,
+): number {
   const share: number = lateral / section.halfWidth;
   return share * share >= 1
     ? 0

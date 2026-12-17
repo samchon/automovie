@@ -8,7 +8,7 @@ import { humanDigitSpanShape } from "../../internal/digit/digit-span/humanDigitS
 
 /**
  * A phalanx's span: how a digit's section shape runs along one bone, in
- * normalised coordinates of that bone, the same for every person.
+ * normalised coordinates of that bone, with optional measurements for each ray.
  *
  * A digit has three spans, each on its own bone with its own axis: the
  * proximal phalanx from the web to the PIP, the middle phalanx from the PIP
@@ -17,22 +17,15 @@ import { humanDigitSpanShape } from "../../internal/digit/digit-span/humanDigitS
  * `w0` (the skin's half width where the finger parts from its neighbours):
  * one share each for the half width, the palmar depth and the dorsal depth,
  * given at four stations along the finger, the web, the PIP, the DIP and the
- * start of the tip's cap. Inside a phalanx the shares run by the cubic
- * Hermite of its two end values, with each end's slope the mean of the two
- * secants meeting there, so the shape's slope is continuous through every
- * joint (a Catmull-Rom of the four stations).
+ * start of the tip's cap. Measured profiles use a shape-preserving cubic with
+ * shared slopes through the joints. In this reader the phalanges have unit
+ * length. AutoMovieHumanDigitProfile.span uses measured station distances.
  *
- * The four stations' shares are OBSERVED, not fitted to any person: the
- * means of f1's four fingers read on its bone-normal digit sections
- * (`limbs/<finger>_l-v3`) at the joint stations of Buryanov and Kotiuk 2010
- * (PIP at 0.41, DIP at 0.72 of the web-to-tip length), each checked against
- * the reference mesh cut at the same plane. Only f1 has bone-normal sections
- * (the references' README), so no person was held out; the shares are a
- * first reading whose generality the quality phase must test on the other
- * references' mesh cuts.
+ * Without readings the provisional mean taper uses Catmull-Rom interpolation
+ * in normalized bone coordinates for compatibility.
  */
 export namespace AutoMovieHumanDigitSpan {
-  /** The four stations' shares: web, PIP, DIP and the tip cap's start: OBSERVED means of f1's four fingers. */
+  /** Provisional mean taper at the web, PIP, DIP and cap start. */
   export const KNOTS = HUMAN_DIGIT_SPAN_KNOTS;
 
   /**

@@ -212,7 +212,15 @@ export function trajectoryLimbSwivelsSwivels(
     const input: ArmFitInput | undefined = props.legFits === undefined
       ? undefined
       : captureHumanArmFitInput(
-          [t, posture, from?.placed, from?.holds, near === nearPrescribed, steps, planned],
+          [
+            t,
+            posture,
+            from?.placed,
+            from?.holds,
+            near === nearPrescribed,
+            steps,
+            planned,
+          ],
           prior?.input,
         );
     if (prior !== undefined && prior.body === body && input === prior.input)
@@ -240,7 +248,11 @@ export function trajectoryLimbSwivelsSwivels(
     if (legSeeds !== undefined) {
       const preLegs = legSeeds(t);
       for (let place: number = 0; place < others.length; ++place) {
-        if (!others[place]! || continued[place] !== undefined || goal[place] === undefined)
+        if (
+          !others[place]! ||
+          continued[place] !== undefined ||
+          goal[place] === undefined
+        )
           continue;
         const legLimb: AutoMovieHumanLimb = HUMAN_POSTURE_LIMBS[place]!;
         const seed: IAutoMovieSwivelSeed | undefined =
@@ -350,7 +362,11 @@ export function trajectoryLimbSwivelsSwivels(
       held: traced,
       holds,
     };
-    if (props.legFits !== undefined && input !== undefined && solved.admission === undefined)
+    if (
+      props.legFits !== undefined &&
+      input !== undefined &&
+      solved.admission === undefined
+    )
       props.legFits[trial] = { body, input, placed: fitted.placed };
     return fitted;
   }
@@ -522,7 +538,8 @@ export function trajectoryLimbSwivelsSwivels(
     )
       return before.refused;
     // A held posture is the dense trajectory's copy, no fit to save.
-    if (sameSwivelFitSnapshot(now.input, last.knot.input)) return before.refused;
+    if (sameSwivelFitSnapshot(now.input, last.knot.input))
+      return before.refused;
     const prior: IFitted | undefined = before.fitted.at(-2);
     let limit: number = k;
     while (limit < times.length - 1 && !stops[limit]!) ++limit;

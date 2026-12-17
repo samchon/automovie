@@ -20,7 +20,10 @@ import type { IStand } from "./prepareFixedSeatGrounded-operations/IStand";
 /** Check the actual ankle and material sole at the rig's angular resolution. */
 export function prepareFixedSeatGrounded(
   body: IAutoMovieMotionHumanBody,
-): (limbs: IAutoMovieMotionHumanPosture["limbs"], pose: IAutoMoviePose) => boolean {
+): (
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+  pose: IAutoMoviePose,
+) => boolean {
   const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
   const leg: number = body.measure.thigh + body.measure.shank;
   return (
@@ -33,7 +36,11 @@ export function prepareFixedSeatGrounded(
       { foot: bones[AutoMovieCoreBoneIndex.rightFoot]!, goal: limbs.rightLeg },
     ];
     for (const { foot, goal } of stands) {
-      if (!goal?.planted || goal.contact === undefined || goal.rotation === undefined)
+      if (
+        !goal?.planted ||
+        goal.contact === undefined ||
+        goal.rotation === undefined
+      )
         return false;
       const ankle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
         foot.worldPosition,

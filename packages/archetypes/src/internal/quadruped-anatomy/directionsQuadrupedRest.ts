@@ -8,7 +8,12 @@ export function directionsQuadrupedRest(
 ): AutoMovieCorePlanarSupport.IPreferredDistal {
   const a: number = value.thirdDegrees;
   const b: number = value.fourthDegrees;
-  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 180 || Math.abs(b) > 180)
+  if (
+    !Number.isFinite(a) ||
+    !Number.isFinite(b) ||
+    Math.abs(a) > 180 ||
+    Math.abs(b) > 180
+  )
     throw new RangeError(
       "Rest distal directions require finite angles between -180 and 180 degrees",
     );

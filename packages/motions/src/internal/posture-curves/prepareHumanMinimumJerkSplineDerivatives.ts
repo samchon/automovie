@@ -51,7 +51,9 @@ export function prepareHumanMinimumJerkSplineDerivatives(
     left.map((hl: number, i: number) => [hl ** 3, right[i]! ** 3] as const);
   const fourths: readonly (readonly [number, number])[] =
     left.map((hl: number, i: number) => [hl ** 4, right[i]! ** 4] as const);
-  return (x: readonly (readonly number[])[]): IHumanMinimumJerkSplineDerivatives[] => {
+  return (
+    x: readonly (readonly number[])[],
+  ): IHumanMinimumJerkSplineDerivatives[] => {
     const d: number = x[0]?.length ?? 0;
     const velocities: number[][] = Array.from({ length: n }, (): number[] =>
       new Array<number>(d).fill(0),

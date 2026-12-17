@@ -20,6 +20,6 @@ export function prepareHumanDisplayedPerformer(
     readHumanPerformancePerson(state, subject);
   return {
     body: person.performer.body,
-    prepareBones: prepareHumanPlaybackBoneDemand(person, windows),
+    prepareBones: prepareHumanPlaybackBoneDemand(state, person, windows),
   };
 }

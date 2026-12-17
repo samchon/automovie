@@ -18,7 +18,10 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function readHumanHeldPoint(
   held: IAutoMovieMotionHumanHeld.IHeld,
-): (id: string, filmTime?: number) => IAutoMovieResult<IAutoMovieMotionHumanHeld.IPointResult, IAutoMovieMotionError, null> {
+): (
+  id: string,
+  filmTime?: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanHeld.IPointResult, IAutoMovieMotionError, null> {
   return (id, filmTime) => {
     const found: IAutoMovieAffordance | undefined = held.affordances.find(
       (affordance: IAutoMovieAffordance): boolean => affordance.id === id,

@@ -39,7 +39,9 @@ export function prepareSurfaceStroke(
   if (!Number.isInteger(cycles) || cycles < 1)
     return createHumanRangeRefusal("count", requested, {
       kind: "range", minimum: 1, maximum: null, whole: true, unit: "",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       refuseHumanMotion({ ...finding, performer: context.subject }, context.offset, context.entry.posture.root),
     );
   if (!stationary && kind === "falter") {

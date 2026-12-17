@@ -69,7 +69,8 @@ export function prepareCustodyAxialTurn(
     if (observed.success) bases.push(observed.value);
     else errors.push(...observed.errors);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const initial: IAutoMovieMotionHumanPosture = bases[0]!;
   const hand: IAutoMovieRigidTransform = wrist(initial);
   const item: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> = prepareHumanFrame(

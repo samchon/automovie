@@ -4,15 +4,20 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { IAutoMovieCurlChainUntilContact } from "../../../pose/IAutoMovieCurlChainUntilContact";
-import type {
-  AutoMovieMotionHumanHandAxis,
-} from "./AutoMovieMotionHumanHandAxis";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetOffset } from "../../frame/IAutoMovieMotionFrameTargetOffset";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
+import type { IAutoMovieMotionHumanTypeText } from "../templates/interaction/IAutoMovieMotionHumanTypeText";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type {
+  AutoMovieMotionHumanHandAxis,
+} from "./AutoMovieMotionHumanHandAxis";
 import type {
   IAutoMovieMotionHumanHandDirectionSource,
 } from "./IAutoMovieMotionHumanHandDirectionSource";
@@ -40,11 +45,6 @@ import type {
 import type { IAutoMovieMotionHumanHandVoiceFretted } from "./IAutoMovieMotionHumanHandVoiceFretted";
 import type { IAutoMovieMotionHumanHandVoiceKeys } from "./IAutoMovieMotionHumanHandVoiceKeys";
 import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHumanHandVoiceStrings";
-import type { IAutoMovieMotionHumanHeldWork } from "../templates/interaction/IAutoMovieMotionHumanHeldWork";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanTypeText } from "../templates/interaction/IAutoMovieMotionHumanTypeText";
 
 /**
  * Hand shapes, contact goals and surface frames.
@@ -277,7 +277,11 @@ export namespace IAutoMovieMotionHumanHand {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The hand. */
     side: AutoMovieHumanSide;
-    /** The keys, at least one, each pressed by a different digit. */
+    /**
+     * The keys, at least one, each pressed by a different digit.
+     *
+     * @minItems 1
+     */
     keys: readonly IChordKey[];
     /** The instant the tips, resting on their keys, start down. */
     start: Instant;
@@ -775,7 +779,11 @@ export namespace IAutoMovieMotionHumanHand {
     /** The hand. */
     side: AutoMovieHumanSide;
 
-    /** The keys in clock order, at least one. */
+    /**
+     * The keys in clock order, at least one.
+     *
+     * @minItems 1
+     */
     keys: readonly ISequenceKey<Instant>[];
 
     /** The digits leave their entry angles; the act's start when absent. */
@@ -955,6 +963,8 @@ export namespace IAutoMovieMotionHumanHand {
     /**
      * Seconds from onset to the stopping finger's release or the key's rise.
      * Positive, or zero for an explicitly timed key without a hold.
+     *
+     * @minimum 0
      */
     duration: number;
 

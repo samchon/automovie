@@ -1,8 +1,8 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placing,
   IAutoMovieHumanSegmentJoint,
+  IAutoMovieHumanSegmentLengthSpec,
 } from "@automovie/interface";
 
 import { humanSegmentFramePerpendicular } from "../../kinematics/segment-frame/humanSegmentFramePerpendicular";
@@ -24,8 +24,8 @@ import type { IHumanExtremityAxes } from "./IHumanExtremityAxes";
  */
 export function readHumanExtremityAxes(
   chain: readonly IAutoMovieHumanSegmentJoint[],
-  points: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
-  directions: Readonly<Record<string, IAutoMovieHumanF1Placing.IPlaced>>,
+  points: Readonly<Record<string, IAutoMovieHumanSegmentLengthSpec.IPlaced>>,
+  directions: Readonly<Record<string, IAutoMovieHumanSegmentLengthSpec.IPlaced>>,
 ): IHumanExtremityAxes {
   function jointOffset(name: string): AutoMovieVector3Tuple {
     const found: IAutoMovieHumanSegmentJoint | undefined = chain.find(
@@ -35,11 +35,11 @@ export function readHumanExtremityAxes(
       throw new Error("segment lengths: missing joint " + name);
     return found.offset;
   }
-  const footUpEntry: IAutoMovieHumanF1Placing.IPlaced | undefined =
+  const footUpEntry: IAutoMovieHumanSegmentLengthSpec.IPlaced | undefined =
     directions["leg.fan.up"];
   if (footUpEntry === undefined)
     throw new Error("segment lengths: missing direction leg.fan.up");
-  const footEndEntry: IAutoMovieHumanF1Placing.IPlaced | undefined =
+  const footEndEntry: IAutoMovieHumanSegmentLengthSpec.IPlaced | undefined =
     points["footEnd"];
   if (footEndEntry === undefined)
     throw new Error("segment lengths: missing point footEnd");

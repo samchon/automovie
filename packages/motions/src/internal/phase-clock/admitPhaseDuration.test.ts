@@ -11,8 +11,8 @@ test("returns a length of 0 or more seconds as given, an unbounded one included"
     assert.equal(requireMotionValue(admitPhaseDuration("hold", length)), length);
 });
 
-test("refuses a negative length on its axis with the range from 0 seconds", () => {
-  for (const length of [-Number.MIN_VALUE, -0.5])
+test("refuses a negative or unordered length on its own axis", (): void => {
+  for (const length of [-Number.MIN_VALUE, -0.5, -Infinity, NaN])
     {
       const finding: IAutoMovieMotionError = readMotionFinding(admitPhaseDuration("phases.hold", length));
       assert.ok(finding.kind === "parameter" &&

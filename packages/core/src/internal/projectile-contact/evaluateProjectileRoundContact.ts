@@ -5,7 +5,10 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import type { ProjectileRoundContactQuadratic } from "./ProjectileRoundContactQuadratic";
 
-export function evaluateProjectileRoundContact(path: ProjectileRoundContactQuadratic, t: IMotionKeyFraction): IMotionKeyFraction {
+export function evaluateProjectileRoundContact(
+  path: ProjectileRoundContactQuadratic,
+  t: IMotionKeyFraction,
+): IMotionKeyFraction {
   return addMotionKeyFractions(
     path[0],
     multiplyMotionKeyFractions(

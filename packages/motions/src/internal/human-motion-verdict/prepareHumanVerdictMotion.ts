@@ -43,7 +43,8 @@ export function prepareHumanVerdictMotion(
       // A contact on a moving part rides the part's frame, not the prop's.
       if (support.kind === "prop") {
         const { subject, point }: typeof support = support;
-        if (point === undefined || performance.site === undefined) return performance.prop(subject);
+        if (point === undefined || performance.site === undefined)
+          return performance.prop(subject);
         const read: ReturnType<typeof performance.site> = performance.site(subject, point);
         return (t: number): IAutoMovieRigidTransform => {
           const observed: ReturnType<typeof read> = read(t);

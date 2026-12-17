@@ -13,5 +13,7 @@ export interface ITravelCoupling {
   /**
    * The leader's value from the follower's; null for a one-way coupling.
    */
-  invert: ((follower: number) => IAutoMovieResult<number, IAutoMovieConstraintError, null>) | null;
+  invert: ((
+    follower: number,
+  ) => IAutoMovieResult<number, IAutoMovieConstraintError, null>) | null;
 }

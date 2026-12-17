@@ -11,9 +11,17 @@ export interface IAutoMovieEnvelopeBridge {
   /** Assembly the bridge runs along; must be declared by the same request. */
   assembly: string;
 
-  /** Linear thermal transmittance in W/(m*K); finite, at or above zero. */
+  /**
+   * Linear thermal transmittance in W/(m*K); finite, at or above zero.
+   *
+   * @minimum 0
+   */
   linearTransmittance: number;
 
-  /** Length in metres; finite and strictly positive. */
+  /**
+   * Length in metres; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   length: number;
 }

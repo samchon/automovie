@@ -558,6 +558,8 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
    * 2. Every skin vertex the host owns stands outside the cutter within that bound.
    * 3. With one host vertex moved to the cutter's centre the same check reports a
    *    vertex inside, so it is not vacuous.
+   * 4. The directed skin faces outward from the host and into the cutter.
+   *    Across the blend the corners retain their own source declarations.
    */
   test("a diff join realizes the part cut from the host", (): void => {
     type V3 = [number, number, number];
@@ -606,12 +608,46 @@ describe("AutoMovieCoreConstruction.realize", (): void => {
         reference: { x: 0, y: 0, z: 1 },
       },
     );
+    assert.ok(tree.type === "join");
+    const readers: IAutoMovieConstructionRealization.ITriangleReader[] = [];
     const real: IAutoMovieConstructionRealization.IRealization =
       AutoMovieCoreConstruction.realize(
         { name: "made", root: tree },
-        { chord: 1e-4 },
+        { chord: 1e-4, onMesh(_mesh, read): void { readers.push(read); } },
       );
     assert.equal(real.diagnostics.length, 0, "diagnostics");
+    assert.equal(readers.length, 1);
+    const read: IAutoMovieConstructionRealization.ITriangleReader = readers[0]!;
+    const covered: Set<string> = new Set();
+    for (let i: number = 0; i < real.mesh.indices.length; i += 3) {
+      const triangle: ReturnType<typeof read> = read(i / 3);
+      assert.ok(triangle.success);
+      for (const [corner, row] of triangle.value.entries()) {
+        assert.equal(row.raw, real.mesh.indices[i + corner]);
+        const name: string = real.mesh.owners[row.owner]!;
+        assert.equal(real.body.faces[row.face]!.chain, name);
+        assert.equal(row.declaration, name === ball.name ? ball : name === cutter.name ? cutter : tree);
+      }
+      const [a, b, c] = triangle.value;
+      if (a.owner !== b.owner || a.owner !== c.owner) {
+        covered.add("shared");
+        continue;
+      }
+      const name: string = real.mesh.owners[a.owner]!;
+      covered.add(name);
+      if (name === tree.name) continue;
+      // The scalar triple product has the sign of the radial normal.
+      // Strict sign rejects degenerate faces, independently of the chart.
+      const origin: V3 = [name === cutter.name ? d : 0, 0, 0];
+      const normal: V3 = Vector.cross(
+        Vector.sub(b.position, a.position),
+        Vector.sub(c.position, a.position),
+      );
+      const sign: number = Math.sign(Vector.dot(normal, Vector.sub(a.position, origin)));
+      assert.equal(sign, name === cutter.name ? -1 : 1);
+      assert.equal(a.orientation, sign);
+    }
+    assert.deepEqual(covered, new Set([ball.name, cutter.name, tree.name, "shared"]));
     const joined: IAutoMovieConstructionRealization.IJoin | undefined =
       real.joins.find(
         (j: IAutoMovieConstructionRealization.IJoin): boolean =>

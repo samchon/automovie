@@ -59,7 +59,9 @@ export function placeBoard(
     }, offset);
   return {
     success: true,
-    value: (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanTypeText.IBoard => {
+    value: (
+      frame: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionHumanTypeText.IBoard => {
       const away: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
         frame.rotation,
         {

@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanHeadInputs,
-  IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
 import { humanHeadInputsOf } from "../../head/head-inputs/humanHeadInputsOf";
-import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyLawSlider } from "./humanBodyLawSlider";
+import type { IHumanBodyDefinition } from "../body-anatomy/IHumanBodyDefinition";
+import { humanBodyAnatomyAdiposity } from "../body-anatomy/humanBodyAnatomyAdiposity";
+import { humanBodyAnatomySexCoordinate } from "../body-anatomy/humanBodyAnatomySexCoordinate";
 
 /**
  * The head's inputs of a person, as {@link calibrate} builds the head: the
@@ -18,18 +18,18 @@ import { humanBodyLawSlider } from "./humanBodyLawSlider";
  * maximum. Named heights do not assert a horizontal base section. The
  * standalone head and body consume this same generating input boundary.
  *
- * @param params Public input.
+ * @param definition Resolved body for this head.
  * @returns The head construction's inputs, world mm.
  */
 export function humanBodyLawHeadInputs(
-  params: IAutoMovieHumanParameters,
+  definition: IHumanBodyDefinition,
 ): IAutoMovieHumanHeadInputs {
-  const anatomy: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
+  const { params, measures: anatomy } = definition;
   return humanHeadInputsOf(
     params,
     anatomy,
-    humanBodyLawSlider(params, "masculineFeminine"),
-    humanBodyLawSlider(params, "fat"),
+    humanBodyAnatomySexCoordinate(anatomy),
+    humanBodyAnatomyAdiposity(anatomy),
+    humanHeadAnatomyResolve(params, anatomy),
   );
 }

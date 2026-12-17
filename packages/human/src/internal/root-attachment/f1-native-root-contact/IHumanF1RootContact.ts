@@ -1,7 +1,8 @@
+import type { IAutoMovieConstructionSeed } from "@automovie/interface";
+
 import type {
-  IAutoMovieConstructionSeed,
   IAutoMovieHumanF1NativeRoot,
-} from "@automovie/interface";
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 
 /*
  * The seeds of the native path's dependent cutters (the nostrils, cut from the nose) once their root or source has changed. A literal

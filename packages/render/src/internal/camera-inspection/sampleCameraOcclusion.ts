@@ -53,7 +53,8 @@ export function sampleCameraOcclusion(
   }
   if (props.cameraScene !== undefined) {
     for (const candidate of props.cameraScene.candidates) {
-      if (candidate.projected !== undefined && !overlaps(candidate.projected)) continue;
+      if (candidate.projected !== undefined && !overlaps(candidate.projected))
+        continue;
       const onTarget: boolean = targetMeshes.has(candidate.object);
       if (candidate.mesh === undefined) {
         if (onTarget) supportedTarget = false;
@@ -106,7 +107,8 @@ export function sampleCameraOcclusion(
 
   const raycaster: Raycaster = new Raycaster();
   raycaster.layers.mask = camera.layers.mask;
-  const inverse: Matrix4 = props.cameraScene?.inverse ?? new Matrix4().copy(projection).invert();
+  const inverse: Matrix4 = props.cameraScene?.inverse ??
+    new Matrix4().copy(projection).invert();
   const nearDepth: number = camera.reversedDepth
     ? 1
     : camera.coordinateSystem === WebGLCoordinateSystem
@@ -159,7 +161,8 @@ export function sampleCameraOcclusion(
             y: blocker.point.y,
             z: blocker.point.z,
           };
-          witnesses.blockerPath = readRenderInspectionEntityPath({ root: scene, object: blocker.object });
+          witnesses.blockerPath =
+            readRenderInspectionEntityPath({ root: scene, object: blocker.object });
         }
       } else if (
         !unsupportedBlocker &&

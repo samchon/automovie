@@ -47,7 +47,9 @@ export function createConstructionSeedsAlong(
   let guess: [number, number] | null = null;
   let failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> | null = null;
   const warnings: IAutoMovieGeometryError[] = [];
-  function observe(result: IAutoMovieResult<unknown, IAutoMovieGeometryError, null>): void {
+  function observe(
+    result: IAutoMovieResult<unknown, IAutoMovieGeometryError, null>,
+  ): void {
     if (result.warnings !== undefined) warnings.push(...result.warnings);
     if (!result.success) failure ??= result;
   }

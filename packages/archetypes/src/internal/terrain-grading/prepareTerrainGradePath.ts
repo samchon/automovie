@@ -34,7 +34,12 @@ export function prepareTerrainGradePath(
   const id: string = `${context.id}/paths/${name}`;
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  function refuse(axis: string, value: unknown, reason: string, fix: string): void {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         archetype: context.id,
@@ -96,7 +101,8 @@ export function prepareTerrainGradePath(
     fixed.push(anchored !== undefined || pad !== undefined);
     points.push({ x, y, z });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const segments: ITerrainGradeSegment[] = [];
   for (const [index, from] of points.entries()) {
     const to: IAutoMovieVector3 | undefined = points[index + 1];
@@ -120,7 +126,8 @@ export function prepareTerrainGradePath(
       refuse("maxSlope", maxSlope, `Terrain path "${id}" segment ${index} requires slope ${required} between its waypoint constraints (limit ${maxSlope}).`, "Lengthen the run or reduce the elevation change.");
     segments.push({ from, to, length, fromLanding, toLanding });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   return {
     success: true,
     value: { id, name, points, fixed, segments, radius, shoulder, maxSlope },

@@ -190,7 +190,10 @@ export function* colliderCases(
           segment.shapes[index]!.kind === "hull" ? distance : undefined,
         );
       for (const [index, shape] of segment.shapes.entries())
-        for (const p of samples(segment.neutral, shape, (point, normal): boolean =>
+        for (const p of samples(segment.neutral, shape, (
+          point,
+          normal,
+        ): boolean =>
           colliderCaseExterior(hulls, index, point, normal, PRECISION)))
           if (shape.kind === "hull")
             note(worst.face, colliderCaseNearest(p, own), shape.id);

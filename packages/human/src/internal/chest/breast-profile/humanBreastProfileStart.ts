@@ -7,6 +7,9 @@
  * @param underbust The underbust tape at the fold, mm.
  * @returns The projection, mm; 0 when the chest is not larger than the underbust.
  */
-export function humanBreastProfileStart(chest: number, underbust: number): number {
+export function humanBreastProfileStart(
+  chest: number,
+  underbust: number,
+): number {
   return Math.max(0, chest - underbust) / Math.PI;
 }

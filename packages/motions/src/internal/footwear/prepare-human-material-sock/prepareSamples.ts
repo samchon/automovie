@@ -16,7 +16,12 @@ export function prepareSamples(
   const end: number = cues[cues.length - 1]!;
   const step: number = domain.solver.fixedStepDuration;
   const times: Set<number> = new Set(cues);
-  for (let k: number = Math.floor(offset / step) + 1; k * step < offset + end; ++k)
+  for (
+    let k: number = Math.floor(offset / step) +
+    1;
+    k * step < offset + end;
+    ++k
+  )
     if (k * step > offset) times.add(k * step - offset);
   return [...times].sort((a, b): number => a - b).map((time): ISockSample => {
     const packed: readonly number[] = read(offset + time);

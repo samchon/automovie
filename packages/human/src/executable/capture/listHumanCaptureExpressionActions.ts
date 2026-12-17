@@ -67,7 +67,9 @@ export function listHumanCaptureExpressionActions(
     "relaxed",
     "surprised",
   ];
-  function channels(preset: AutoMovieExpressionPreset): IAutoMovieBlendshapeChannel[] {
+  function channels(
+    preset: AutoMovieExpressionPreset,
+  ): IAutoMovieBlendshapeChannel[] {
     const overrides: IAutoMovieBlendshapeChannel[] = [];
     for (const [name, weight] of AutoMovieCoreKinematics.expressionChannelWeights(
       {

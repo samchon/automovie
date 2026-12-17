@@ -4,6 +4,8 @@ import {
 } from "../../exact-polynomials/motionKeyFraction";
 
 /** Square an exact fraction. */
-export function squareMotionKeyFraction(value: IMotionKeyFraction): IMotionKeyFraction {
+export function squareMotionKeyFraction(
+  value: IMotionKeyFraction,
+): IMotionKeyFraction {
   return multiplyMotionKeyFractions(value, value);
 }

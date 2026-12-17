@@ -15,12 +15,16 @@ import {
 export function prepareHumanBendSolve(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
-): (moment: IMoment) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  moment: IMoment,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const solve: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(
     props,
     preparePreset,
   );
-  return (moment: IMoment): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => solve(moment, false)(
+  return (
+    moment: IMoment,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => solve(moment, false)(
     moment,
   );
 }

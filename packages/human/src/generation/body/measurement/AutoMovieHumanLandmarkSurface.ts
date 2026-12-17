@@ -36,7 +36,11 @@ export namespace AutoMovieHumanLandmarkSurface {
    * @param landmarks At least three points of the surface, mm, not collinear and at distinct phases about the centre.
    * @param toward A point on the far side, mm.
    */
-  export function create(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): ISurface {
+  export function create(
+    centre: HumanLandmarkSurfaceV,
+    landmarks: readonly HumanLandmarkSurfaceV[],
+    toward: HumanLandmarkSurfaceV,
+  ): ISurface {
     return humanLandmarkSurfaceCreate(centre, landmarks, toward);
   }
 }

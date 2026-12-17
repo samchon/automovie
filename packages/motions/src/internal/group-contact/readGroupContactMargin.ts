@@ -109,7 +109,11 @@ export function readGroupContactMargin(
   }
   return { success: true, value: { distance: margin, angle: facing } };
 
-  function readRange(x: IHumanGroupShape, start: number, end: number): ReturnType<typeof refuse> | undefined {
+  function readRange(
+    x: IHumanGroupShape,
+    start: number,
+    end: number,
+  ): ReturnType<typeof refuse> | undefined {
     for (let i: number = start; i < end; ++i) {
       const y: IHumanGroupShape = right.shapes[i]!;
       const yBounds: IAutoMoviePhysicalShapeBounds.IResult = offset === undefined
@@ -123,8 +127,10 @@ export function readGroupContactMargin(
         margin = Math.min(margin, gap + skin);
         continue;
       }
-      const shapeA: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = x.query.prepared ??= AutoMovieCorePhysics.prepareShapeContact(x.query.shape);
-      const shapeB: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = y.query.prepared ??= AutoMovieCorePhysics.prepareShapeContact(y.query.shape);
+      const shapeA: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = x.query.prepared ??=
+        AutoMovieCorePhysics.prepareShapeContact(x.query.shape);
+      const shapeB: ReturnType<typeof AutoMovieCorePhysics.prepareShapeContact> = y.query.prepared ??=
+        AutoMovieCorePhysics.prepareShapeContact(y.query.shape);
       const distance = AutoMovieCorePhysics.readShapePairContact(
         shapeA,
         shapeB,
@@ -154,13 +160,20 @@ export function readGroupContactMargin(
         for (const edge of matching) {
           const p = edge.a.subject === a ? edge.aSite : edge.bSite;
           const q = edge.a.subject === a ? edge.bSite : edge.aSite;
-          if (isOnHumanGroupSurface(p, x.pose, shapeA) && isOnHumanGroupSurface(q, y.pose, shapeB))
+          if (
+            isOnHumanGroupSurface(p, x.pose, shapeA) &&
+            isOnHumanGroupSurface(q, y.pose, shapeB)
+          )
             material.set(edge, Math.max(material.get(edge) ?? 0, site - distance));
         }
     }
   }
 
-  function matches(edge: IHumanGroupEdge, x: IHumanGroupShape, y: IHumanGroupShape): boolean {
+  function matches(
+    edge: IHumanGroupEdge,
+    x: IHumanGroupShape,
+    y: IHumanGroupShape,
+  ): boolean {
     return edge.a.subject === a
       ? edge.a.bone === x.bone && edge.b.bone === y.bone
       : edge.b.bone === x.bone && edge.a.bone === y.bone;

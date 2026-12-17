@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import type { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
@@ -25,6 +24,8 @@ export interface IShared {
    * The floor bound.
    */
   floor: Floor;
+  /** Floor bound with the retained goals applied to the displayed limbs. */
+  heldFloor?: (posture: IAutoMovieMotionHumanPosture) => number;
 
   /**
    * A posture whose hip the raised feet's reach limits.
@@ -34,10 +35,10 @@ export interface IShared {
   ) => IAutoMovieMotionHumanPosture;
   bind: PrepareSupportIntervalMaterial | undefined;
   framesOf: ReturnType<typeof prepareSupportHeldFrames>;
-  legsOf: (frames: readonly IPrepareSupportHeldFramesHeldFrames[]) => IPrepareSupportHeldLegsReader | null;
+  legsOf: (
+    frames: readonly IPrepareSupportHeldFramesHeldFrames[],
+  ) => IPrepareSupportHeldLegsReader | null;
   pinFloor: ReturnType<typeof prepareSupportPinFloor>;
-  /** Lightweight hip-joint FK reader for closed-form knee-clearance gating. */
-  hipBones: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones;
   /** Plan-local endpoint `pinFloor` cache keyed by pin/aim signature and posture. */
   pinFloorCache?: Map<string, Map<IAutoMovieMotionHumanPosture, ISupportPinFloor>>;
   /** Plan-local per-reader deduplication of held-leg endpoint lowest readings. */

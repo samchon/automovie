@@ -59,7 +59,8 @@ export function yokeQuadrupedEquipmentBearing(
     AutoMovieCoreVector3.add(from, to),
     0.5,
   );
-  if (!plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance)) return;
+  if (!plan.rod("yoke-bearing", yoke.radius, from, to, color, yoke.clearance))
+    return;
   joinQuadrupedEquipmentBearing(
     plan,
     "yoke-bearing-link",

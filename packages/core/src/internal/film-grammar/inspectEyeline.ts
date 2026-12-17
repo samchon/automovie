@@ -44,7 +44,10 @@ export function inspectEyeline(
     incomingLooker.eyeline.start,
   );
   const expectedMultiplier: number = reverse ? -1 : 1;
-  function matches(outgoingValue: ScreenSign, incomingValue: ScreenSign): boolean {
+  function matches(
+    outgoingValue: ScreenSign,
+    incomingValue: ScreenSign,
+  ): boolean {
     return (
       outgoingValue === 0 ||
       incomingValue === 0 ||

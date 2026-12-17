@@ -5,7 +5,11 @@
  * over a segment of `h` seconds at `u`, or its first or second derivative in
  * `u`.
  */
-export function prepareHumanArmKnotBasis(order: 0 | 1 | 2): (u: number) => number[] {
+export function prepareHumanArmKnotBasis(
+  order: 0 | 1 | 2,
+): (
+  u: number,
+) => number[] {
   if (order === 0)
     return (u: number): number[] => {
     const u2: number = u * u;

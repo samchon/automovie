@@ -45,7 +45,9 @@ export function fractureFall(
     };
   const { instant, scope, shards, floor, frame }: IFractureSupport = prepared.value;
   const { start, end }: typeof scope = scope;
-  function held(capture: IFractureCapture): AutoMovieMotionProp.IFractureFallPlan {
+  function held(
+    capture: IFractureCapture,
+  ): AutoMovieMotionProp.IFractureFallPlan {
     const { instant, frame, shards } = capture;
     return {
       instant,
@@ -59,7 +61,9 @@ export function fractureFall(
     ZERO,
   );
   if (!flight.success)
-    return { success: false, value: held(prepared.value), errors: flight.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: flight.errors.map((
+      error,
+    ) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
   const leg = flight.value;
   if (leg === null) return { success: true, value: held(prepared.value) };
@@ -68,7 +72,9 @@ export function fractureFall(
     floor,
   );
   if (!clear.success)
-    return { success: false, value: held(prepared.value), errors: clear.errors.map((error) =>
+    return { success: false, value: held(prepared.value), errors: clear.errors.map((
+      error,
+    ) =>
       describePropMotionFinding("", "fractureFall", error.cause, error, { filmTime: start, point: frame.position })) };
   const stop: number = clear.value === null ? end : start + clear.value.time;
   const elapsedLimit: number = clear.value?.time ?? leg.interval.end;

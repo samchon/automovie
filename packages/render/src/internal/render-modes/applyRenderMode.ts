@@ -9,7 +9,6 @@ import { createAlbedoMaterial } from "../material-textures/createAlbedoMaterial"
 import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { applyGraphicsMode } from "../surface-graphics/applyGraphicsMode";
 import { hideSurfaceGraphic } from "../surface-graphics/hideSurfaceGraphic";
-import { isMaterial } from "../three-kinds/isMaterial";
 import { DEPTH_NORMALIZATION_RANGE } from "./DEPTH_NORMALIZATION_RANGE";
 import { EDGE_WIDTH } from "./EDGE_WIDTH";
 import type { IApplyRenderModeOptions } from "./IApplyRenderModeOptions";
@@ -139,12 +138,7 @@ export function applyRenderMode(
             overrideRenderModeMaterials(
               scene,
               mode,
-              (
-                original: THREE.Material | THREE.Material[],
-              ): THREE.Material | THREE.Material[] =>
-                isMaterial(original)
-                  ? createAlbedoMaterial(original)
-                  : original.map(createAlbedoMaterial),
+              createAlbedoMaterial,
             );
         default:
           throw new Error(`unknown render mode "${String(mode)}"`);

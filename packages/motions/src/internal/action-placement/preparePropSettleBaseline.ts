@@ -88,7 +88,8 @@ export function preparePropSettleBaseline(
     ): boolean => {
       const read: (typeof interactors)[number] = interactors[i]!;
       // After entry this performer's hand can move the prop it already held.
-      if (person === ownPerson && read.maxFrameTime > ownEntryTime) return false;
+      if (person === ownPerson && read.maxFrameTime > ownEntryTime)
+        return false;
       read.segments.push({
         segment,
         motion: segment.motion,
@@ -97,7 +98,8 @@ export function preparePropSettleBaseline(
       });
       const maxTime: number = Math.max(read.maxFrameTime, read.maxStateTime);
       const prior: number | undefined = trackedPeople.get(person);
-      if (prior === undefined || maxTime > prior) trackedPeople.set(person, maxTime);
+      if (prior === undefined || maxTime > prior)
+        trackedPeople.set(person, maxTime);
       return true;
     },
     { entryTime: ownEntryTime, offset: ownOffset, motion: ownMotion },

@@ -51,7 +51,9 @@ export function admitStageCast(
   actors.forEach((actor: IAutoMovieStageActor, index: number): void => {
     const path: string = `$input.actors[${index}]`;
     claim(actor.node, `${path}.node`);
-    if (!cast.some((member: IStageCastMember): boolean => member.node === actor.node))
+    if (
+      !cast.some((member: IStageCastMember): boolean => member.node === actor.node)
+    )
       out.push(
         "type",
         `${path}.node`,

@@ -12,9 +12,9 @@ import type { AutoMovieCorePhysicalRootDemand } from "../../physics/dynamics/Aut
 import type { AutoMovieCorePhysicalStanceBalance } from "../../physics/dynamics/AutoMovieCorePhysicalStanceBalance";
 import type { AutoMovieCorePhysicalStanceDemand } from "../../physics/dynamics/AutoMovieCorePhysicalStanceDemand";
 import type { AutoMovieCorePhysicalStanceSwing } from "../../physics/dynamics/AutoMovieCorePhysicalStanceSwing";
+import type { IAutoMovieCorePhysicalBalanceTrace } from "../../physics/dynamics/IAutoMovieCorePhysicalBalanceTrace";
 import type { AutoMovieCoreXpbdBody } from "../../physics/solver/AutoMovieCoreXpbdBody";
 import type { AutoMovieCoreXpbdWorld } from "../../physics/solver/AutoMovieCoreXpbdWorld";
-import type { IAutoMovieCorePhysicalBalanceTrace } from "../../physics/dynamics/IAutoMovieCorePhysicalBalanceTrace";
 import { preparePhysicalBalanceCentroidalTask } from "../physical-balance/preparePhysicalBalanceCentroidalTask";
 import { preparePhysicalSupportFootprint } from "../physical-balance/preparePhysicalSupportFootprint";
 import { readNativePhysicalSupportPose } from "../physical-balance/readNativePhysicalSupportPose";
@@ -33,7 +33,9 @@ import { preparePhysicalRootDemandIntegrate } from "./preparePhysicalRootDemandI
 /** Prepare the root's momentum demand under internal actuation and the centre-of-pressure integral after it. */
 export function preparePhysicalRootDemand(
   prepared: AutoMovieCorePhysicalRootDemand.IPrepareInput,
-): (input: AutoMovieCorePhysicalRootDemand.IInput) => AutoMovieCorePhysicalRootDemand.IResult {
+): (
+  input: AutoMovieCorePhysicalRootDemand.IInput,
+) => AutoMovieCorePhysicalRootDemand.IResult {
   const { settings, body, segments, base, limbs } = prepared;
   const nativeSupport = readNativePhysicalSupportPose(body.profile, segments);
   const edge = limbs.map((limb) =>
@@ -101,7 +103,9 @@ export function preparePhysicalRootDemand(
     body.rootTorque && body.rootTorque.damping > 0
       ? body.rootTorque.stiffness / body.rootTorque.damping
       : 0;
-  return (input: AutoMovieCorePhysicalRootDemand.IInput): AutoMovieCorePhysicalRootDemand.IResult => {
+  return (
+    input: AutoMovieCorePhysicalRootDemand.IInput,
+  ): AutoMovieCorePhysicalRootDemand.IResult => {
     const { rootIntent, seating, integral } = input;
     const origin: IAutoMovieVector3 = base.worldCom();
     const feet: readonly AutoMovieCorePhysicalStanceDemand.IInputFoot[] =

@@ -19,7 +19,9 @@ import { leUint24 } from "./leUint24";
  *
  * No decoder/byte buffer is retained after returning scalar facts.
  */
-export function readWebp(bytes: Uint8Array): IAutoMovieTextureImageFacts | null {
+export function readWebp(
+  bytes: Uint8Array,
+): IAutoMovieTextureImageFacts | null {
   if (bytes.length < 30) return null;
   if (ascii(bytes, 0, 4) !== "RIFF" || ascii(bytes, 8, 4) !== "WEBP")
     return null;

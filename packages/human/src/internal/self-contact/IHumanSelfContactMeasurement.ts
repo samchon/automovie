@@ -1,3 +1,4 @@
+import type { IHumanContactFaceEvidence } from "./IHumanContactFaceEvidence";
 import type { IHumanSelfContactPair } from "./IHumanSelfContactPair";
 
 /** One pose's self-contact over a surface split into regions. */
@@ -10,4 +11,7 @@ export interface IHumanSelfContactMeasurement {
 
   /** Wall-clock time the measurement took, milliseconds. */
   milliseconds: number;
+
+  /** Read local edge evidence while the measured position buffer is immutable. */
+  inspect(triangle: number): IHumanContactFaceEvidence;
 }

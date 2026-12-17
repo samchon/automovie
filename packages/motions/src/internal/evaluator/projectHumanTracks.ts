@@ -41,7 +41,9 @@ export function projectHumanTracks(
     ...motion,
     inputs,
     tracks: selected.reverse().map(
-      (track: IAutoMovieMotionHumanPreparedTrack): IAutoMovieMotionHumanPreparedTrack =>
+      (
+        track: IAutoMovieMotionHumanPreparedTrack,
+      ): IAutoMovieMotionHumanPreparedTrack =>
         track.source === undefined
           ? track
           : { ...track, source: indices[track.source] ?? track.source },

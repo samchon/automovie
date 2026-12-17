@@ -118,7 +118,10 @@ export function solidIntersectionWalkCreate(
   /*
    * The original affine plane equation for a pseudo-arclength correction.
    */
-  function across(c: AutoMovieVector3Tuple, m: AutoMovieVector3Tuple): IAutoMovieSolidTraceLaw.ILaw {
+  function across(
+    c: AutoMovieVector3Tuple,
+    m: AutoMovieVector3Tuple,
+  ): IAutoMovieSolidTraceLaw.ILaw {
     return {
       g: (p: AutoMovieVector3Tuple): number =>
         AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(p, c), m),
@@ -296,7 +299,10 @@ export function solidIntersectionWalkCreate(
    * halvings.
    */
   const n: number = walkPoints * count;
-  const stride: number = (AutoMovieCoreSolidVector.norm(a0.v) * 2 * Math.PI) / count;
+  const stride: number = (AutoMovieCoreSolidVector.norm(a0.v) *
+    2 *
+    Math.PI) /
+    count;
 
   /*
    * The walk round the loop from the seed, along `T0` times `sense`: its
@@ -307,7 +313,9 @@ export function solidIntersectionWalkCreate(
    * its twin passes, the twin walking it the other way round.
    */
   const directions: AutoMovieCoreSolidTraceSolve.IDirection[] = [];
-  function around(sense: 1 | -1): IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> {
+  function around(
+    sense: 1 | -1,
+  ): IAutoMovieResult<ISolidIntersectionWalkAdaptiveWalk, IAutoMovieGeometryError, null> {
     let h: number = stride;
     const points: AutoMovieVector3Tuple[] = [start.point];
     const distances: number[] = [0];
@@ -408,7 +416,8 @@ export function solidIntersectionWalkCreate(
           `lost after ${length} mm of the walk, at [${p.point.map((x: number): string => x.toFixed(1)).join(", ")}] mm on host face ${p.face}`,
         );
       }
-      length += AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(next.point, p.point));
+      length +=
+        AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(next.point, p.point));
       points.push(next.point);
       distances.push(length);
       previous = p;

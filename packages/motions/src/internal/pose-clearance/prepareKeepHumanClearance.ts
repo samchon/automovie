@@ -222,7 +222,9 @@ export function prepareKeepHumanClearance<Instant extends string>(
   const sampled: ReturnType<typeof prepareHumanAdaptiveKnotsResult> = prepareHumanAdaptiveKnotsResult({
     start,
     end,
-    evaluate: (t: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+    evaluate: (
+      t: number,
+    ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
       const held: ReturnType<typeof kept> = kept(entry, t);
       if (!held.success) return held;
       return {

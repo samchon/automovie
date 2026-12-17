@@ -29,7 +29,9 @@ export function planTurnGlances(
   before: number,
   startFloor: number,
 ): IAutoMovieResult<IGlancesPlanned, IAutoMovieMotionError, null> {
-  function decline(finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function decline(
+    finding: IHumanMotionAbortProps,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({ ...finding, performer: props.subject });
   }
   // A span must end: its glances are drawn until its end.

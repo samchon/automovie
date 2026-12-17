@@ -47,7 +47,10 @@ export function humanLegReliefWindowCreate(
   for (let i: number = 0; i < HUMAN_LEG_RELIEF_WINDOW_COUNT; i++)
     for (let j: number = 0; j < HUMAN_LEG_RELIEF_WINDOW_COUNT; j++) {
       const inner: boolean =
-        i >= 3 && i <= HUMAN_LEG_RELIEF_WINDOW_COUNT - 4 && j >= 3 && j <= HUMAN_LEG_RELIEF_WINDOW_COUNT - 4;
+        i >= 3 &&
+          i <= HUMAN_LEG_RELIEF_WINDOW_COUNT - 4 &&
+          j >= 3 &&
+          j <= HUMAN_LEG_RELIEF_WINDOW_COUNT - 4;
       heights.push(
         inner
           ? humanLegReliefWindowBump((i - 1) / (HUMAN_LEG_RELIEF_WINDOW_COUNT - 3), 0.5) *

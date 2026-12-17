@@ -126,7 +126,11 @@ export namespace IAutoMovieAuditPhysicalOutcomes {
     /** Nonblank scene body key looked up in observedFalls. */
     body: string;
 
-    /** Expected first fall on the shared film clock, finite nonnegative seconds. */
+    /**
+     * Expected first fall on the shared film clock, finite nonnegative seconds.
+     *
+     * @minimum 0
+     */
     time: number;
 
     /**

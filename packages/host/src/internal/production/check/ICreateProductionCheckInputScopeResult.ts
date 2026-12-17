@@ -1,4 +1,8 @@
-import type { IAutoMovieProductionCheckCapture, IAutoMovieProductionCheckMeasurement, IAutoMovieProductionCheckValidation } from "@automovie/interface";
+import type {
+  IAutoMovieProductionCheckCapture,
+  IAutoMovieProductionCheckMeasurement,
+  IAutoMovieProductionCheckValidation,
+} from "@automovie/interface";
 
 export interface ICreateProductionCheckInputScopeResult {
   /**

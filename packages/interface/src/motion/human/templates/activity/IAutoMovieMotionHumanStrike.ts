@@ -1,7 +1,7 @@
-import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
 import type { IAutoMovieMotionHumanFootStrike } from "../../foot/IAutoMovieMotionHumanFootStrike";
-import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
 import type { IAutoMovieMotionHumanKnee } from "../interaction/IAutoMovieMotionHumanKnee";
+import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
+import type { IAutoMovieMotionHumanKick } from "./IAutoMovieMotionHumanKick";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 
 /** The parameter types of the Strike methods. */

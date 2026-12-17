@@ -6,11 +6,11 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
 import { UP } from "../world-axes/UP";
 import { CAR_DOOR_PAINT } from "./CAR_DOOR_PAINT";
 import { CAR_RECIPE_HUB_PROJECTION } from "./CAR_RECIPE_HUB_PROJECTION";
-import { CAR_RECIPE_PARTITION } from "./CAR_RECIPE_PARTITION";
 import { CAR_RECIPE_VAN_WALL } from "./CAR_RECIPE_VAN_WALL";
+import type { CarEmission } from "./CarEmission";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
-import { addCarCabinDoor } from "./addCarCabinDoor";
 import { bulkheadCarBody } from "./bulkheadCarBody";
+import { hingedCarDoors } from "./hingedCarDoors";
 
 /**
  * The doors: the front pair; the rear pair on a sedan, a hatchback and a
@@ -26,18 +26,14 @@ export function doorsCarCabin(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "kind" | "d" | "half" | "back" | "rear" | "floor" | "belt" | "top" | "side" | "pillar" | "window" | "door" | "front">,
+  emission: CarEmission = "both",
 ): void {
-  // The cab partition itself is the rear jamb of the last row.
-  const frontEnd: number = l.kind === "van" ? l.pillar + CAR_RECIPE_PARTITION : l.pillar;
-  addCarCabinDoor(builder, l, "driver", l.side, l.door, frontEnd, l.kind !== "van");
-  addCarCabinDoor(builder, l, "passenger", -l.side, l.door, frontEnd, l.kind !== "van");
-  if (l.kind !== "van") {
-    const rearEnd: number = l.kind === "pickup" ? l.back + CAR_RECIPE_PARTITION : l.back;
-    addCarCabinDoor(builder, l, "rearLeft", 1, l.pillar, rearEnd, false);
-    addCarCabinDoor(builder, l, "rearRight", -1, l.pillar, rearEnd, false);
-    return;
-  }
+  hingedCarDoors(builder, l, emission);
+  if (l.kind !== "van") return;
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
   const kerb: number = -l.side;
   const width: number = l.d.sideDoorWidth!;
   const height: number = l.d.sideDoorHeight!;
@@ -57,25 +53,33 @@ export function doorsCarCabin(
     ["sliding-jamb-front", start + trim / 2],
     ["sliding-jamb-rear", start - width - trim / 2],
   ] as const)
-    builder.box(
+    parts?.box(
       name,
       AutoMovieCoreVector3.create(offset, height, trim),
       AutoMovieCoreVector3.create(kerb * (l.half + offset / 2), l.floor + height / 2, station),
       { color: CAR_DOOR_PAINT },
     );
-  builder.box(
+  parts?.box(
     "sliding-sill",
     AutoMovieCoreVector3.create(offset, panel, width),
-    AutoMovieCoreVector3.create(kerb * (l.half + offset / 2), l.floor - panel / 2, middle),
+    AutoMovieCoreVector3.create(
+      kerb * (l.half + offset / 2),
+      l.floor - panel / 2,
+      middle,
+    ),
     { color: CAR_DOOR_PAINT },
   );
-  builder.box(
+  parts?.box(
     "sliding-header",
     AutoMovieCoreVector3.create(CAR_RECIPE_VAN_WALL, l.top - head, width),
-    AutoMovieCoreVector3.create(kerb * (l.half - CAR_RECIPE_VAN_WALL / 2), (l.top + head) / 2, middle),
+    AutoMovieCoreVector3.create(
+      kerb * (l.half - CAR_RECIPE_VAN_WALL / 2),
+      (l.top + head) / 2,
+      middle,
+    ),
     { color: CAR_DOOR_PAINT },
   );
-  builder.box(
+  parts?.box(
     "sliding-track",
     AutoMovieCoreVector3.create(offset + panel, panel, 2 * width),
     AutoMovieCoreVector3.create(
@@ -85,7 +89,7 @@ export function doorsCarCabin(
     ),
     { color: CAR_DOOR_PAINT },
   );
-  builder.box(
+  parts?.box(
     "door-sliding",
     AutoMovieCoreVector3.create(panel, height, width),
     AutoMovieCoreVector3.create(x, l.floor + height / 2, middle),
@@ -93,6 +97,7 @@ export function doorsCarCabin(
       color: CAR_DOOR_PAINT,
     },
   );
+  if (emission === "parts") return;
   builder.affordance({
     id: "slidingDoor",
     kind: "slider",

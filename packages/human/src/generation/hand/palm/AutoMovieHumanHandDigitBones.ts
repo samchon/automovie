@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHandDigitBonesOnBones } from "../../../internal/digit/hand-digit-bones/humanHandDigitBonesOnBones";
+import type { IHumanNailPlateParams } from "../../../internal/limbs/nails/IHumanNailPlateParams";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar
@@ -28,6 +29,10 @@ export namespace AutoMovieHumanHandDigitBones {
    *
    * @param rootAt Length along the line of the digit's root, where the form's sections start; 0 for the thumb, whose line starts at its root.
    * @param joints Lengths of its joints along the line, proximal first.
+   * @param across Transverse hand direction in the bones' frame. Its cross
+   *   product with the distal direction points toward the palm. Omit it for
+   *   the reference hand orientation.
+   * @param nail Local plate proportions for this digit.
    */
   export function onBones(
     d: IAutoMovieHumanHandDigit,
@@ -36,7 +41,18 @@ export namespace AutoMovieHumanHandDigitBones {
     rootAt: number,
     joints: readonly number[],
     hand: IAutoMovieHumanHandScales,
+    across?: AutoMovieVector3Tuple,
+    nail?: IHumanNailPlateParams,
   ): IAutoMovieHumanHandFinger {
-    return humanHandDigitBonesOnBones(d, start, legs, rootAt, joints, hand);
+    return humanHandDigitBonesOnBones(
+      d,
+      start,
+      legs,
+      rootAt,
+      joints,
+      hand,
+      across,
+      nail,
+    );
   }
 }

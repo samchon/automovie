@@ -10,13 +10,13 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -52,7 +52,9 @@ export function clinch(
   const half: number = context.performer(
     p.partner,
   ).body.measure.shoulderHalfWidth;
-  const offset = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTargetSurfacePatch.IOffset => ({
+  const offset = (
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionFrameTargetSurfacePatch.IOffset => ({
     type: "offset",
     up: 0,
     out: -table[side].across * half,
@@ -109,7 +111,9 @@ export function clinch(
         value: AutoMovieMotionHumanBase.entered(context, { phases }),
       }
     : sunk(context, phases, p.partner, p.under);
-  return prepareHumanSupportedAction(context, phases, withContactWarnings(support, { warnings }, clock), (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
+  return prepareHumanSupportedAction(context, phases, withContactWarnings(support, { warnings }, clock), (
+    base: IAutoMovieMotionHumanPreparedPart,
+  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
   const hands = (["left", "right"] as const).map(
     (side: AutoMovieHumanSide) =>
       AutoMovieMotionHumanGrip.on(context, {

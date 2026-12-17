@@ -29,7 +29,13 @@ export function prepareImplicitGrid(
   return prepareImplicitGridLookup(
     field.bounds,
     (x: number, y: number, z: number, normal: Float64Array): number => {
-      const distance: number = evaluateHermiteField(coefficients, x, y, z, normal);
+      const distance: number = evaluateHermiteField(
+        coefficients,
+        x,
+        y,
+        z,
+        normal,
+      );
       const value: number = compactField(distance, radius, slope);
       normal[0]! *= slope[0]!;
       normal[1]! *= slope[0]!;

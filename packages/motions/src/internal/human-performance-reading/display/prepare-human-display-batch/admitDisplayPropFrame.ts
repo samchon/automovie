@@ -7,7 +7,9 @@ import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHuma
 import type { Prop } from "../../Prop";
 
 /** A requested prop frame needs a producer in the display batch. */
-export function admitDisplayPropFrame(state: Prop): IAutoMovieResult<true, IAutoMovieMotionError, null> {
+export function admitDisplayPropFrame(
+  state: Prop,
+): IAutoMovieResult<true, IAutoMovieMotionError, null> {
   if (
     state.tethered.length !== 0 ||
     (state.prop.motion === undefined &&

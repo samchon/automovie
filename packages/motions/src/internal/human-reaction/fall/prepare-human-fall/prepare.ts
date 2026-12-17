@@ -186,7 +186,8 @@ export function prepare(
       return t < until ? fill(t - open) : under.at(t - until);
     };
     relayWarnings(inflatedFall, until, under.at);
-    if (!inflatedFall.success) return stopped(inflatedFall, end, at, until, open, inflated);
+    if (!inflatedFall.success)
+      return stopped(inflatedFall, end, at, until, open, inflated);
 
     function duringFill(t: number): IState {
       return t < open ? descent.at(t) : fill(t - open);
@@ -281,7 +282,9 @@ export function prepare(
             at: read,
           },
       errors: failure.errors.map(
-        (finding: IAutoMovieTrajectoryIntegrationError): IAutoMovieMotionError =>
+        (
+          finding: IAutoMovieTrajectoryIntegrationError,
+        ): IAutoMovieMotionError =>
           report(finding, stage, read(stage + finding.time).position),
       ),
       ...notices(),

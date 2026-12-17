@@ -30,7 +30,10 @@ export function prepareHumanArmSwingEntry(
       ): IAutoMovieMotionHumanPosture =>
         cleared.write(posture, resolved, undefined, hinted, baseline).value;
     },
-    read(posture: IAutoMovieMotionHumanPosture, entered: HumanArmSwingEntered): IAutoMovieMotionHumanPosture {
+    read(
+      posture: IAutoMovieMotionHumanPosture,
+      entered: HumanArmSwingEntered,
+    ): IAutoMovieMotionHumanPosture {
       return cleared.write(
         posture,
         undefined,
@@ -51,5 +54,8 @@ type IPreparedSwing = (
 
 interface IPreparedSwingEntry {
   bind(entered?: HumanArmSwingEntered): IPreparedSwing;
-  read(posture: IAutoMovieMotionHumanPosture, entered: HumanArmSwingEntered): IAutoMovieMotionHumanPosture;
+  read(
+    posture: IAutoMovieMotionHumanPosture,
+    entered: HumanArmSwingEntered,
+  ): IAutoMovieMotionHumanPosture;
 }

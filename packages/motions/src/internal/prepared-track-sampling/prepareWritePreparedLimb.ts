@@ -31,11 +31,12 @@ export function prepareWritePreparedLimb(
   inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
   posture: IAutoMovieMotionHumanPosture,
 ) => void {
-  // A prescribed wrist supplies the clinical angles directly. Without
-  // a pivot, attachment or live input its world attitude is never consumed.
+  // A rigid carrier places a point without the local wrist's attitude.
+  // A pivot needs that attitude, and weighted follow uses a full frame.
+  const source: number | undefined = track.source;
   const point: ReturnType<typeof prepareReadPreparedVector> | undefined =
     track.wrist !== undefined && track.pivot === undefined &&
-    track.source === undefined && track.on === undefined
+    (source === undefined || track.inputFollow === undefined)
       ? prepareReadPreparedVector(track.position)
       : undefined;
   const read: ReturnType<typeof prepareReadPreparedLimbFrame> | undefined =
@@ -60,8 +61,11 @@ export function prepareWritePreparedLimb(
   const lowerBone: IAutoMoviePlantChain["lower"] = chain.lower;
   const endBone: IAutoMoviePlantChain["effector"] = chain.effector;
   const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
-  const world: boolean = track.source === undefined && track.on === undefined;
-  function closeWorld(t: number, posture: IAutoMovieMotionHumanPosture): IPreparedLimbJoints {
+  const world: boolean = source === undefined && track.on === undefined;
+  function closeWorld(
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+  ): IPreparedLimbJoints {
     if (point !== undefined)
       return close(parent(posture), {
         position: point(t),
@@ -104,12 +108,14 @@ export function prepareWritePreparedLimb(
     };
   }
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  const carry: ReturnType<typeof prepareCarryPreparedFrame> =
-    prepareCarryPreparedFrame(track.source);
+  const carry: ReturnType<typeof prepareCarryPreparedFrame> | undefined =
+    point === undefined && source !== undefined && track.inputFollow === undefined
+      ? prepareCarryPreparedFrame(source)
+      : undefined;
   const follow: ReturnType<typeof prepareFollowInput> | undefined =
-    track.inputFollow === undefined || track.source === undefined
+    track.inputFollow === undefined || source === undefined
       ? undefined
-      : prepareFollowInput(track.source, track.inputFollow);
+      : prepareFollowInput(source, track.inputFollow);
   const on: ReturnType<typeof preparePlacePreparedBone> | undefined =
     track.on === undefined
       ? undefined
@@ -164,12 +170,26 @@ export function prepareWritePreparedLimb(
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
     posture: IAutoMovieMotionHumanPosture,
   ): IPreparedLimbJoints {
+    if (point !== undefined) {
+      const local: IAutoMovieVector3 = point(t);
+      const frame: IAutoMovieRigidTransform =
+        on === undefined ? inputs[source!]!.transform : on(posture);
+      const position: IAutoMovieVector3 = AutoMovieCoreRigidTransform.preparePoint(frame)(
+        local,
+      );
+      return close(parent(posture), {
+        position,
+        wrist: wrist!(t),
+        swivel: swivel(t),
+        twist: twist(t),
+      });
+    }
     const local: IAutoMovieRigidTransform = read!(t);
     const goal: IAutoMovieRigidTransform =
       follow !== undefined
         ? follow(t, inputs, local)
         : on === undefined
-          ? carry(inputs, local)
+          ? carry!(inputs, local)
           : AutoMovieCoreRigidTransform.prepareCompose(on(posture))(local);
     return close(
       parent(posture),

@@ -7,7 +7,9 @@ import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
  */
 export function vehiclePrepareTracked(
   props: Pick<AutoMovieCoreMotionVehicle.ITracked, "track" | "slip">,
-): (path: Omit<AutoMovieCoreMotionVehicle.ITracked, "track" | "slip">) => AutoMovieCoreMotionVehicle.IBelts {
+): (
+  path: Omit<AutoMovieCoreMotionVehicle.ITracked, "track" | "slip">,
+) => AutoMovieCoreMotionVehicle.IBelts {
   const { track } = props;
   const scale: number = 1 / (1 - (props.slip ?? 0));
   return ({

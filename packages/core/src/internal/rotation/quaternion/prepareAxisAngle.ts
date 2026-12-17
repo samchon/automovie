@@ -33,7 +33,8 @@ export function prepareAxisAngle(
   const zy: number = dy * 0;
   const zz: number = dz * 0;
   return (angleDeg: number): IAutoMovieQuaternion => {
-    if (angleDeg === 0 && 1 / angleDeg > 0) return { x: zx, y: zy, z: zz, w: 1 };
+    if (angleDeg === 0 && 1 / angleDeg > 0)
+      return { x: zx, y: zy, z: zz, w: 1 };
     const half: number = (angleDeg * DEG2RAD) / 2;
     const s: number = unit ? Math.sin(half) : Math.sin(half) / length;
     return {

@@ -1,8 +1,9 @@
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
 } from "@automovie/interface";
+
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 
 /**
  * Measures silence at exact sample frame boundaries in f32le PCM. Every channel

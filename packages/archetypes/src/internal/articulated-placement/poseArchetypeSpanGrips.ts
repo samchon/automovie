@@ -82,6 +82,7 @@ export function poseArchetypeSpanGrips(
           );
         if (
           held === undefined ||
+          !Number.isFinite(held) ||
           held <= 0 ||
           before < held / 2 - roundoff ||
           after < held / 2 - roundoff
@@ -107,7 +108,7 @@ export function poseArchetypeSpanGrips(
         contact.frame.rotation;
     const norm: number = Math.hypot(q.x, q.y, q.z, q.w);
     if (
-        Math.abs(norm - 1) > 64 * Number.EPSILON ||
+        !Number.isFinite(norm) || Math.abs(norm - 1) > 64 * Number.EPSILON ||
         ![
           contact.frame.scale.x,
           contact.frame.scale.y,
@@ -147,7 +148,11 @@ export function poseArchetypeSpanGrips(
    * The original request identifies an unsupported physical held-line
    * condition.
    */
-  function refuse(id: string, value: unknown, reason: string): ReturnType<typeof refuseArchetypeOperation> {
+  function refuse(
+    id: string,
+    value: unknown,
+    reason: string,
+  ): ReturnType<typeof refuseArchetypeOperation> {
     return refuseArchetypeOperation({
       kind: "parameter",
       archetype,

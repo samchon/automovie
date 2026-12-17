@@ -4,7 +4,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { ITrouserTube } from "./ITrouserTube";
 
 /** Bound the collider box after clipping away the parts outside the cloth's span. */
-export function withinTube(corners: readonly IAutoMovieVector3[], tube: ITrouserTube): boolean {
+export function withinTube(
+  corners: readonly IAutoMovieVector3[],
+  tube: ITrouserTube,
+): boolean {
   let radius: number = 0;
   for (const [index, start] of corners.entries()) {
     if (start.z >= tube.min && start.z <= tube.max)

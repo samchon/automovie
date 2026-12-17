@@ -25,7 +25,9 @@ export function prepareHumanPropSite(
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   frame: IAutoMovieMotionHumanPropReader["frame"],
   id: string,
-  fallback?: (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>,
+  fallback?: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>,
 ): (
   t: number,
   sampled?: IHumanPerformancePropSnapshot,
@@ -50,7 +52,9 @@ export function prepareHumanPropSite(
     carrier?: IAutoMovieRigidTransform,
   ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> => {
     // The carrier alone supplies no articulation or named material.
-    const world: IAutoMovieRigidTransform = sampled?.frame ?? carrier ?? frame(t);
+    const world: IAutoMovieRigidTransform = sampled?.frame ??
+      carrier ??
+      frame(t);
     const travel: Readonly<Record<string, number>> | undefined =
       sampled?.traveled === true
         ? sampled.travel
@@ -71,7 +75,9 @@ export function prepareHumanPropSite(
       );
     }
     for (const diagnostic of sampled?.diagnostics ?? []) report(diagnostic);
-    function realized(value: IAutoMovieRigidTransform): ReturnType<NonNullable<typeof fallback>> {
+    function realized(
+      value: IAutoMovieRigidTransform,
+    ): ReturnType<NonNullable<typeof fallback>> {
       return errors.length > 0
         ? { success: false, value, errors, warnings }
         : warnings.length > 0

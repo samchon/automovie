@@ -1,9 +1,10 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
+  IAutoMovieHumanNativeFields,
 } from "@automovie/interface";
 
 import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/humanSegmentScalingSpread";
+import { humanSegmentLengthRatio } from "./humanSegmentLengthRatio";
 
 /**
  * Compute the directional stretch factor `||S_foot(d)||_2` induced on a unit
@@ -21,23 +22,26 @@ import { humanSegmentScalingSpread } from "../../kinematics/segment-scaling/huma
  */
 export function stretchHumanFootDirection(
   fields: Pick<
-    IAutoMovieHumanF1SegmentLengths.IFields,
+    IAutoMovieHumanNativeFields.ILengths,
     "footLength" | "footBreadth"
   >,
   reference: Pick<
-    IAutoMovieHumanF1SegmentLengths.IFields,
+    IAutoMovieHumanNativeFields.ILengths,
     "footLength" | "footBreadth"
   >,
   footAxes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple],
   direction: AutoMovieVector3Tuple,
 ): number {
-  if (
-    !(fields.footLength > 0 && fields.footBreadth > 0) ||
-    !(reference.footLength > 0 && reference.footBreadth > 0)
-  )
-    throw new Error("foot stretch requires positive foot lengths and breadths");
-  const kLength: number = fields.footLength / reference.footLength;
-  const kBreadth: number = fields.footBreadth / reference.footBreadth;
+  const kLength: number = humanSegmentLengthRatio(
+    fields.footLength,
+    reference.footLength,
+    "footLength",
+  );
+  const kBreadth: number = humanSegmentLengthRatio(
+    fields.footBreadth,
+    reference.footBreadth,
+    "footBreadth",
+  );
   if (kLength === 1 && kBreadth === 1) return 1;
   return Math.hypot(
     ...humanSegmentScalingSpread(

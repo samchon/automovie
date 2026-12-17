@@ -29,7 +29,9 @@ export function humanNativeProjectionPathPrepare(
   const tip: number = original.stations.at(-1)!;
   const length: number = tip - rail;
   if (
-    length <= 0 || rail < original.stations[0]! || original.pole !== "top" && original.pole !== "both"
+    length <= 0 ||
+      rail < original.stations[0]! ||
+      original.pole !== "top" && original.pole !== "both"
   )
     throw new Error(
       "Native projection original needs an interior material rail and native top cap",

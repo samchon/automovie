@@ -51,7 +51,8 @@ export function plants(
       start: phase.start === 0
         ? 0
         : Math.min(1, (start + phase.start) / duration),
-      end: Math.min(1, (start + phase.end) / duration),
+      // Both final heels bear through the action's exact closing instant.
+      end: phase.end >= plan.end ? 1 : Math.min(1, (start + phase.end) / duration),
       support: opening ? support : { kind: "ground" },
     });
   }

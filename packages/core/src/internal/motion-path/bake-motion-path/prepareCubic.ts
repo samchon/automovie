@@ -12,7 +12,9 @@ import { prepareAxis } from "./prepareAxis";
  * The readers of a cubic: its value, its first and second derivative, its unit
  * tangent, its speed and the arc length between two places.
  */
-export function prepareCubic(cubic: ICatmullRomSegmentPathCubic): IBakeMotionPathPreparedCubic {
+export function prepareCubic(
+  cubic: ICatmullRomSegmentPathCubic,
+): IBakeMotionPathPreparedCubic {
   const x: IPreparedAxis = prepareAxis(cubic.x);
   const y: IPreparedAxis = prepareAxis(cubic.y);
   const z: IPreparedAxis = prepareAxis(cubic.z);

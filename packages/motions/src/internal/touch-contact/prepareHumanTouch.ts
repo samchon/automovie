@@ -3,9 +3,8 @@ import type {
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanTouchAction } from "./prepareHumanTouchAction";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { compileHumanTouch } from "./compileHumanTouch";
 
 /**
  * Touch a named region or affordance with one or both hands. The approach,
@@ -21,17 +20,5 @@ export function prepareHumanTouch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   repetition?: number,
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-  const prepared: ReturnType<typeof prepareHumanTouchAction> = prepareHumanTouchAction(
-    context,
-    repetition,
-  );
-  if (!prepared.success) return prepared;
-  const value: typeof prepared.value = prepared.value;
-  return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      ...value,
-      family: "touch",
-    }),
-    prepared,
-  );
+  return compileHumanTouch(context, { repetition });
 }

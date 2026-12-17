@@ -8,7 +8,10 @@ import type { VesselConstructionDishGripGrip } from "./VesselConstructionDishGri
 /**
  * Define a grip from below the bottom floor of a shallow vessel.
  */
-export function dishGripVesselConstruction(builder: IVesselConstructionDishGripBuilder, grip: VesselConstructionDishGripGrip): void {
+export function dishGripVesselConstruction(
+  builder: IVesselConstructionDishGripBuilder,
+  grip: VesselConstructionDishGripGrip,
+): void {
   builder.affordance({
     id: "body",
     kind: "handle",

@@ -1,6 +1,6 @@
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
-/** A message the page sends the take worker; `id` pairs it with its answer. */
+/** Compute a take or inspect a prepared performance. */
 export type ITakeRequest =
   | IComputeTakeRequest
   | IVerdictsRequest;
@@ -8,8 +8,6 @@ export type ITakeRequest =
 export interface IComputeTakeRequest {
   /** Compute a composition's take. */
   kind: "take";
-  /** The pairing id. */
-  id: number;
   /** The composition. */
   composition: IPlaygroundComposition;
   /** Frames a second of its track. */
@@ -21,8 +19,6 @@ export interface IComputeTakeRequest {
 export interface IVerdictsRequest {
   /** Read every physical bound on a composition's performance. */
   kind: "verdicts";
-  /** The pairing id. */
-  id: number;
-  /** The composition, which the worker builds again unless it built it last. */
+  /** The composition to inspect. */
   composition: IPlaygroundComposition;
 }

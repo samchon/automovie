@@ -23,6 +23,8 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/equine/Aut
  * @param air The air.
  * @returns Its pitch, degrees.
  */
-export function pitchEquineAirs(air: AutoMovieArchetypeEquineStanceCue.Air): number {
+export function pitchEquineAirs(
+  air: AutoMovieArchetypeEquineStanceCue.Air,
+): number {
   return air === "pesade" ? 45 : 32.5;
 }

@@ -4,14 +4,14 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSwimming } from "../../templates/activity/sport/AutoMovieMotionHumanSwimming";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 import { admitSurfaceSwimEntry } from "../surface-swim/admitSurfaceSwimEntry";
+import { compileSwimmingButterfly } from "./compileSwimmingButterfly";
 
 /**
  * Perform whole bilateral butterfly cycles in place on a level water plane.
@@ -32,27 +32,15 @@ export function swimmingButterfly(
     request,
   );
   if (!measured.success) return withContactWarnings(measured, entered);
-  const { duration }: typeof measured.value = measured.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"stroke">> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
-      phases: [{ name: "stroke", length: duration, fixed: true, event: false }],
-    });
-  if (!clock.success) return withContactWarnings(clock, entered, measured);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: clock.value,
-      base: AutoMovieMotionHumanBase.swim(context, {
-        ...request,
-        phases: clock.value,
-        start: "start",
-        end: "end",
-      }),
-      parts: [],
-      family: "swim",
+    compileSwimmingButterfly(context, {
+      lengths: { stroke: measured.value.duration },
+      operands: [
+        { type: "swim", props: { ...request, start: "start", end: "end" } },
+      ],
       interrupts: SURFACE_SWIM_CUTS,
     }),
     entered,
     measured,
-    clock,
   );
 }

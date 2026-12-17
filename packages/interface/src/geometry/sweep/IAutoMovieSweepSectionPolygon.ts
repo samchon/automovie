@@ -8,6 +8,8 @@ export interface IAutoMovieSweepSectionPolygon {
   /**
    * At least three finite corners in boundary order. Supply a simple loop
    * with implicit closure.
+   *
+   * @minItems 3
    */
   points: IAutoMovieSweepSection.IPoint[];
 }

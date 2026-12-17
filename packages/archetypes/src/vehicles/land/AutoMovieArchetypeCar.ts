@@ -31,6 +31,7 @@ import type { CarDimension } from "../../internal/road-vehicle-geometry/CarDimen
 import { ackermannCarRecipe } from "../../internal/road-vehicle-geometry/ackermannCarRecipe";
 import { createCarArchetype } from "../../internal/road-vehicle-geometry/createCarArchetype";
 import { pedalPlaneCarRecipe } from "../../internal/road-vehicle-geometry/pedalPlaneCarRecipe";
+import { prepareCarArchetype } from "../../internal/road-vehicle-geometry/prepareCarArchetype";
 import { seatAftCarRecipe } from "../../internal/road-vehicle-geometry/seatAftCarRecipe";
 import { vehicleCarArchetype } from "../../internal/road-vehicle-geometry/vehicleCarArchetype";
 
@@ -68,6 +69,41 @@ export namespace AutoMovieArchetypeCar {
   > {
     return createCarArchetype(params, seed);
   }
+
+  /**
+   * Prepare selected reads for one car across edits. Each edit captures kind,
+   * drive, model, tyre, the dimensions in unit declaration order, then ID.
+   * Use the existing spin contacts for wheel axes. Front wheel contacts also
+   * include the signed steering table.
+   *
+   * Use `create` for a complete car in one call. A reader retains the latest
+   * accepted construction for reuse. A part mass or centre needs the rest
+   * solids but skips the inertia tensor. Each model request returns a fresh
+   * publication. Release older views to free their construction data.
+   *
+   * @example
+   *   const reader = AutoMovieArchetypeCar.prepare();
+   *   const edit = reader.edit({ kind: "sedan", model: "corolla" }, 42);
+   *   const axis = edit.read({ type: "affordance", id: "frontLeftSpin" });
+   *
+   * @returns An independent reader without an accepted edit.
+   */
+  export function prepare(): IReader {
+    return prepareCarArchetype();
+  }
+
+  /** Results available from this producer. */
+  export type IOutputs = AutoMovieArchetype.IOutputs<Affordance, Dimension>;
+
+  /** Select a typed result by its discriminant. */
+  export type IRequest<K extends keyof IOutputs = keyof IOutputs> =
+    AutoMovieArchetype.IRequest<Affordance, K>;
+
+  /** Immutable parameters for subsequent reads. */
+  export type IView = AutoMovieArchetype.IView<Affordance, Dimension>;
+
+  /** One instance's accepted edit. */
+  export type IReader = AutoMovieArchetype.IReader<IParams, Affordance, Dimension>;
 
   /**
    * The classes of car: a `sedan`, a `hatchback`, a `van` with a sliding side

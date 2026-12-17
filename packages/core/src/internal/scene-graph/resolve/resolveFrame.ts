@@ -14,6 +14,8 @@ import { prepareResolveFrame } from "./prepareResolveFrame";
  * drivers precede direct inputs. World drivers then update matrices. A later
  * failure can follow earlier matrix writes.
  */
-export function resolveFrame(input: IAutoMovieResolveInput): IAutoMovieResolveOutput {
+export function resolveFrame(
+  input: IAutoMovieResolveInput,
+): IAutoMovieResolveOutput {
   return prepareResolveFrame(input)(input.seconds);
 }

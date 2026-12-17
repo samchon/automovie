@@ -7,4 +7,6 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 /**
  * The full named frame at an action second.
  */
-export type PrepareSupportIntervalSite = (t: number) => IAutoMovieRigidTransform;
+export type PrepareSupportIntervalSite = (
+  t: number,
+) => IAutoMovieRigidTransform;

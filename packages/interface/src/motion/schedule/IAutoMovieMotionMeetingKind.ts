@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionHumanTarget } from "../human/templates/interaction/IAutoMovieMotionHumanTarget";
+import type { IAutoMovieMotionCoupling } from "./IAutoMovieMotionCoupling";
 import type { IAutoMovieMotionMeeting } from "./IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingRole } from "./IAutoMovieMotionMeetingRole";
 import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTiming";
@@ -49,7 +49,9 @@ export interface IAutoMovieMotionMeetingKind {
    * A placement whose geometry can refuse a shared contact. A failure may hold
    * already prepared contact points. Timing must accept those partial points.
    */
-  placeResult?(roles: readonly IAutoMovieMotionMeetingRole[]): IAutoMovieMotionMeetingKind.IPlacementResult;
+  placeResult?(
+    roles: readonly IAutoMovieMotionMeetingRole[],
+  ): IAutoMovieMotionMeetingKind.IPlacementResult;
 
   /**
    * Place oriented anatomical contacts once from the complete pair, giving

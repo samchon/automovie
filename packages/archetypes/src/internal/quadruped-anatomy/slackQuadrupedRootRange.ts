@@ -6,7 +6,10 @@ import { loadedQuadrupedRootRange } from "./loadedQuadrupedRootRange";
  * reach: exact while the hoof bears, none in effect mid-swing, continuous
  * between.
  */
-export function slackQuadrupedRootRange(high: number, constraint: IQuadrupedRootRangeConstraint): number {
+export function slackQuadrupedRootRange(
+  high: number,
+  constraint: IQuadrupedRootRangeConstraint,
+): number {
   const free: number = 1 - loadedQuadrupedRootRange(constraint);
   return free === 0 || high === -Infinity
     ? high

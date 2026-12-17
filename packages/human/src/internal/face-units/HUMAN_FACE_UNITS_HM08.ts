@@ -63,9 +63,9 @@ export const HUMAN_FACE_UNITS_HM08: IHumanFaceUnitsSource = {
     },
     {
       name: "labraleInferius",
-      definition: "Farkas li: the midpoint of the lower vermilion line",
-      vertices: [495],
-      point: [0.15657, 0.65563, 0],
+      definition: "Farkas li: the midpoint of the lower vermilion line, where the lower lip's median profile turns from its forward face back into the labiomental fold",
+      vertices: [492],
+      point: [0.15565, 0.64885, 0],
     },
     {
       name: "sublabiale",

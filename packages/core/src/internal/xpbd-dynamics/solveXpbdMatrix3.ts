@@ -1,6 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-export function solveXpbdMatrix3(k: number[], b: IAutoMovieVector3): IAutoMovieVector3 | null {
+export function solveXpbdMatrix3(
+  k: number[],
+  b: IAutoMovieVector3,
+): IAutoMovieVector3 | null {
   const a: number = k[0]!;
   const bb: number = k[1]!;
   const c: number = k[2]!;

@@ -83,7 +83,11 @@ export function prepareWalkPace(
   let nearExcess: number = first;
   let far: number = props.longest;
   let farExcess: number = first;
-  for (let i: number = 0; i < WALK_PACE_DOUBLINGS && farExcess > 0 === grows; i++) {
+  for (
+    let i: number = 0;
+    i < WALK_PACE_DOUBLINGS && farExcess > 0 === grows;
+    i++
+  ) {
     near = far;
     nearExcess = farExcess;
     far = grows ? far * 2 : far / 2;
@@ -152,7 +156,8 @@ function paceAt(
     const lifts: number = first + T;
     const limit: number = trail * T;
     function over(a: number): number {
-      return a * walkPaceIntegral(Math.min(1, lifts / a)) + Math.max(0, lifts - a) - limit;
+      return a * walkPaceIntegral(Math.min(1, lifts / a)) + Math.max(0, lifts - a) -
+        limit;
     }
     const beyond: number = over(formula);
     if (beyond <= 0) return { formula, accel: formula };
@@ -194,7 +199,8 @@ function paceAt(
   // its upper side, whose period never quickens the cruise. A fixed-cadence
   // way keeps the asked period, and a ramp no longer than its formula leaves
   // the base period.
-  const fixedCadence: boolean = props.travel !== undefined || props.called === true;
+  const fixedCadence: boolean = props.travel !== undefined ||
+    props.called === true;
   const opened: { formula: number; accel: number } = rampAt(base);
   const surplus: number = opened.accel - opened.formula;
   // Each period read keeps its ramp, so the chosen one is not read again.
@@ -239,8 +245,14 @@ function paceAt(
   // Both speed ramps integrate to half their duration. Solve the
   // remaining departure duration from D = v (last - (accel + decel)/2)
   // with v = step/T, respecting the opening leg's existing reach bound.
-  if (props.travel === undefined && props.ratio < 1 && props.distance > floor && n > 2)
-    accel = Math.max(accel, 2 * (last - (props.distance * T) / props.longest) - decel);
+  if (
+    props.travel === undefined &&
+    props.ratio < 1 &&
+    props.distance > floor &&
+    n > 2
+  )
+    accel =
+      Math.max(accel, 2 * (last - (props.distance * T) / props.longest) - decel);
   const ramps: number = Math.min(1, last / (accel + decel));
   const up: number = ramps * accel;
   const down: number = ramps * decel;
@@ -254,7 +266,10 @@ function paceAt(
       ? 0
       : Math.max(0, props.entrySpeed ?? 0);
   const speed: number =
-    (props.distance - (entry * up) / 2) / Math.max(1e-6, last - (up + down) / 2);
+    (props.distance -
+      (entry *
+      up) / 2) /
+      Math.max(1e-6, last - (up + down) / 2);
   const distance: number = props.distance;
   const travel: ((t: number) => number) | undefined = props.travel;
   function progress(t: number): number {

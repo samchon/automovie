@@ -22,6 +22,8 @@ import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated
 
 /**
  * Stand up from a fixed seat over the feet, keeping the entry heading.
+ * Upright stabilization keeps the rise's own seconds after `standing`, and
+ * any time left before the end holds standing.
  */
 export function baseStandUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -100,6 +102,7 @@ export function baseStandUp<Instant extends string>(
       { name: "standing", time: standing },
     ],
     phases.end,
+    { lead: false },
   );
   return withContactWarnings(transition, planned);
 }

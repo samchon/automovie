@@ -79,7 +79,9 @@ export function prepareBuiltRouteFloor(
     edges,
     props.radius,
   );
-  const minimumClearance: number = props.radius * (1 - BUILT_ROUTE_CLEARANCE_SLACK);
+  const minimumClearance: number = props.radius *
+    (1 -
+    BUILT_ROUTE_CLEARANCE_SLACK);
   const floor: IBuiltRouteFloor = {
     space: props.space,
     surface: props.surface,

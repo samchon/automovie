@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
+import { prepareOverlayLook } from "../part-composition/prepareOverlayLook";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
@@ -19,7 +19,7 @@ export function sceneResponseLook(
   context: IAutoMovieMotionHumanActionContext<
     Pick<IAutoMovieMotionHumanLook.IParams, "target">
   >,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareOverlayLook.enteredStanding> {
   const focus: IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> =
     AutoMovieMotionHumanFrame.of(context, context.params);
   if (!focus.success) return focus;
@@ -35,25 +35,24 @@ export function sceneResponseLook(
   );
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
-  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.enteredStanding(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanLook.at(context, {
-          phases,
-          target,
-          recruit: "head",
-          cue: "signal",
-          track: "live",
-          start: "turn",
-          end: "end",
-          fall: 0,
-        }),
-        timing,
-      ],
-      interrupts: {
+  const action: ReturnType<typeof prepareOverlayLook.enteredStanding> = prepareOverlayLook.enteredStanding(context, {
+    clocks: [phases],
+    parts: [timing],
+    operands: [{
+      type: "lookAt",
+      props: {
+        target,
+        recruit: "head",
+        cue: "signal",
+        track: "live",
+        start: "turn",
+        end: "end",
+        fall: 0,
+      },
+    }],
+    // Only a complete response needs cuts, after the live gaze has been prepared.
+    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+      return {
         stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
         walk: [
           {
@@ -64,9 +63,8 @@ export function sceneResponseLook(
           },
         ],
         look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      overlay: true,
+      };
     },
-  );
+  });
   return withContactWarnings(action, focus, oriented);
 }

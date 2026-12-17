@@ -1,11 +1,12 @@
+import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionContactFreedom } from "../../../contact/IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../../frame/IAutoMovieMotionFrameTargetSite";
-import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanTraceCircle } from "./IAutoMovieMotionHumanTraceCircle";
 import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHumanTracePolyline";
 
@@ -14,6 +15,38 @@ import type { IAutoMovieMotionHumanTracePolyline } from "./IAutoMovieMotionHuman
  * writing, wiping, sawing, stirring, a sleeve drawn along an arm.
  */
 export namespace IAutoMovieMotionHumanTrace {
+  /** A straight index-pad swipe over a named screen. */
+  export interface ISwipe<Instant extends string> {
+    /** The action's phase clock. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** Contact opening and closing instants, in that order. */
+    at: readonly [start: Instant, end: Instant];
+
+    /** Optional instants to begin the approach and finish withdrawing. */
+    travel?: readonly [approach: Instant, withdrawn: Instant];
+
+    /** The free hand that swipes. */
+    side: AutoMovieHumanSide;
+
+    /** A named surface affordance on a fixed prop. */
+    screen: IAutoMovieMotionFrameTargetSite & { entity: string };
+
+    /**
+     * Opening position as a share of screen width from its centre.
+     * @minimum -0.5
+     * @maximum 0.5
+     */
+    from: number;
+
+    /**
+     * Closing position as a share of screen width from its centre.
+     * @minimum -0.5
+     * @maximum 0.5
+     */
+    to: number;
+  }
+
   /** A path: points joined in order, or a circle. */
   export type IPath = IAutoMovieMotionHumanTracePolyline | IAutoMovieMotionHumanTraceCircle;
 

@@ -22,8 +22,12 @@ export function admitHumanLimits(
         for (const bone of Object.keys(limit.joints) as AutoMovieHumanoidBone[])
           for (const axis of ["flexion", "abduction", "twist"] as const) {
             const mine: IAutoMovieMotionHumanLimits.IRange = limit.joints[bone]![axis];
-            const theirs: IAutoMovieMotionHumanLimits.IRange = other.joints[bone]?.[axis] ?? mine;
-            if (Math.max(mine.minimum, theirs.minimum) > Math.min(mine.maximum, theirs.maximum))
+            const theirs: IAutoMovieMotionHumanLimits.IRange = other.joints[bone]?.[axis] ??
+              mine;
+            if (
+              Math.max(mine.minimum, theirs.minimum) >
+              Math.min(mine.maximum, theirs.maximum)
+            )
               return { part, finding: toHumanMotionError({
                 kind: "parameter",
                 axis: `limits[${admitted.length}].joints.${bone}.${axis}`,

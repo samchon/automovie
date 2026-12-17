@@ -1,0 +1,19 @@
+# Delivery view
+
+## Frame the action
+
+<!-- @reference AutoMovieRenderInspectionCamera.precheckFilm and production camera checks. -->
+
+Check the approach, closest overlap and separation in the delivery crop. For a handoff, keep both wrists and the prop distinguishable against the background. If one body hides the change of grip, move the camera or stagger the actors. Light the contact from a source the set explains.
+
+## Preserve the cue
+
+<!-- @reference Production diffusion hints and request inputs. -->
+
+Choose the lightest control the receiver supports that preserves the cue. Use tracks for travel, pose for articulation and depth for ordering. Compare a short take with and without dense guidance if it copies the coarse silhouette into the result.
+
+## Align the controls
+
+<!-- @reference Production diffusion requests and image conditioning. -->
+
+Render each control with the hint's camera, crop, frame range and rate. Check the receiver's units, depth direction and mask polarity. Overlay the first frame, decisive contact and last frame on the hint before submitting the interval.

@@ -3,7 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieCoreMotionRotorcraft } from "../../motion/evaluation/AutoMovieCoreMotionRotorcraft";
 
 /** Checks centred, opposite-spin arm pairs for the hover equilibrium. */
-export function isBalancedQuad(rotors: readonly AutoMovieCoreMotionRotorcraft.IRotor[]): boolean {
+export function isBalancedQuad(
+  rotors: readonly AutoMovieCoreMotionRotorcraft.IRotor[],
+): boolean {
   if (rotors.length !== 4) return false;
   const reference: AutoMovieCoreMotionRotorcraft.IRotor = rotors[0]!;
   if (reference.thrust <= 0 || reference.moment <= 0) return false;

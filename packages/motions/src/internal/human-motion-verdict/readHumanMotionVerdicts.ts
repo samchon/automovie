@@ -49,7 +49,9 @@ export function readHumanMotionVerdicts(
   performance: IAutoMovieMotionHumanVerdicts.IPerformance,
   rate: number,
   span?: IAutoMovieMotionHumanVerdicts.IOfSpan,
-  sampled?: (bones: IAutoMovieMotionHumanVerdicts.IActingRhythmView["bones"]) => void,
+  sampled?: (
+    bones: IAutoMovieMotionHumanVerdicts.IActingRhythmView["bones"],
+  ) => void,
 ): IAutoMovieMotionHumanVerdicts.IReport {
   const start: number = span?.start ?? 0;
   const end: number = span?.end ?? performance.end;
@@ -59,7 +61,9 @@ export function readHumanMotionVerdicts(
     performance.simulations?.() ?? [];
   const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
     performance.performers;
-  const played: readonly IHumanVerdictPlayed[] = people.map((person): IHumanVerdictPlayed => {
+  const played: readonly IHumanVerdictPlayed[] = people.map((
+    person,
+  ): IHumanVerdictPlayed => {
     const { subject, body } = person;
     const segments: readonly IAutoMovieMotionHumanVerdicts.ISegment[] =
       performance.segments(subject);

@@ -109,7 +109,8 @@ export function refineRecoveryCameraMapFeasible(
       )
     : null;
   if (curvatureRequest?.success === false) return curvatureRequest;
-  const curvatureAdmission: IAutoMovieRecoveryCurvatureAdmission | null = curvatureRequest?.value ?? null;
+  const curvatureAdmission: IAutoMovieRecoveryCurvatureAdmission | null = curvatureRequest?.value ??
+    null;
   const curvature: IAutoMovieRecoveryCurvatureReport | null =
     curvatureAdmission === null
       ? null
@@ -177,7 +178,9 @@ export function refineRecoveryCameraMapFeasible(
     refineRecoveryFeasibleState(
       {
         initial,
-        evaluate: (state: IAutoMovieRecoveryMapState): ReturnType<Problem["evaluate"]> => {
+        evaluate: (
+          state: IAutoMovieRecoveryMapState,
+        ): ReturnType<Problem["evaluate"]> => {
           const charged: ReturnType<typeof charge> = charge(evaluationWork);
           if (charged?.success === false) return charged;
           if (Math.abs(Math.hypot(...state.poses[1]!.translation) - 1) > 1e-10)

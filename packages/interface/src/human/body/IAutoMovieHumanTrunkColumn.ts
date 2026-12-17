@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanTrunkKey } from "./IAutoMovieHumanTrunkKey";
 import type { IAutoMovieHumanTrunkSection } from "../lofting/IAutoMovieHumanTrunkSection";
+import type { IAutoMovieHumanTrunkKey } from "./IAutoMovieHumanTrunkKey";
 
 /**
  * Ordered trunk keys and the millimetre-height section evaluator they define.

@@ -160,8 +160,10 @@ export function prepareStepCross<Instant extends string>(
       },
     };
   }
-  const transferDrop: number = lower(posture(transfer, stepping, true)).root.y - entry.root.y;
-  const landingDrop: number = lower(posture(approach, target, true)).root.y - entry.root.y;
+  const transferDrop: number = lower(posture(transfer, stepping, true)).root.y -
+    entry.root.y;
+  const landingDrop: number = lower(posture(approach, target, true)).root.y -
+    entry.root.y;
   return prepareStepFootworkPrepare(context, {
     end: phases.end,
     required: [0, leave, land, phases.end],

@@ -84,6 +84,8 @@ export namespace IAutoMovieHingedArmArticulation {
     /**
      * Nonnegative total range-of-motion excess in degrees. Zero is strictly
      * preferred over every positive value.
+     *
+     * @minimum 0
      */
     overshoot: number;
 

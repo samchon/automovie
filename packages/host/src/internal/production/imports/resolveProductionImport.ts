@@ -1,5 +1,5 @@
 import { realpathSync, statSync } from "node:fs";
-import type { ResolveHookContext, ResolveFnOutput } from "node:module";
+import type { ResolveFnOutput, ResolveHookContext } from "node:module";
 import * as path from "node:path";
 
 import { readErrorCode } from "../../file/readErrorCode";

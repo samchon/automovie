@@ -25,8 +25,16 @@ export function createSphericalBallArchetype(
     params.kind === undefined ? "football" : params.kind;
   const { restitution, rolling } = params;
   const errors: IAutoMovieArchetypeError[] = [];
-  for (const [axis, value] of [["rolling", rolling], ["restitution", restitution]] as const)
-    if (value !== undefined && (value < 0 || value > 1 || (axis === "rolling" && !Number.isFinite(value))))
+  for (
+    const [axis, value] of
+    [["rolling", rolling], ["restitution", restitution]] as const
+  )
+    if (
+      value !== undefined &&
+      (!Number.isFinite(value) ||
+      value < 0 ||
+      value > 1)
+    )
       errors.push(createArchetypeError({
         kind: "parameter", archetype: "sphericalBall", axis, value,
         feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },

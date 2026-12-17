@@ -10,7 +10,10 @@ import type { PhysicalCoupledTargetScheduleTarget } from "./PhysicalCoupledTarge
  * and depend on body order. A contact-triggered release would withdraw a member
  * in the middle of the group.
  */
-export function unsupportedPhysicalCoupledTargetScheduleMember(body: PhysicalCoupledTargetScheduleBody, target: PhysicalCoupledTargetScheduleTarget): string | undefined {
+export function unsupportedPhysicalCoupledTargetScheduleMember(
+  body: PhysicalCoupledTargetScheduleBody,
+  target: PhysicalCoupledTargetScheduleTarget,
+): string | undefined {
   if (body.releaseOnContact !== undefined)
     return "a coupled member cannot declare a contact-triggered release.";
   if (body.mode.kind === "kinematic") return undefined;

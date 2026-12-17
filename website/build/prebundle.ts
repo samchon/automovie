@@ -1,6 +1,6 @@
 // Pre-bundle the workspace packages into single ESM modules under
-// `.next-workspace/` before `next build`, so webpack compiles ten modules
-// instead of tens of thousands of TypeScript leaves across both the server
+// `.next-workspace/` before `next build`, so webpack compiles one module per
+// entry instead of tens of thousands of TypeScript leaves across both the server
 // and client graphs.
 //
 //   pnpm run build:prebundle
@@ -33,9 +33,9 @@ const ENTRIES: readonly {
     entry: "packages/core/src/index.ts",
   },
   {
-    specifier: "@automovie/ingest",
-    file: "ingest.mjs",
-    entry: "packages/ingest/src/index.ts",
+    specifier: "@automovie/exchange",
+    file: "exchange.mjs",
+    entry: "packages/exchange/src/index.ts",
   },
   {
     specifier: "@automovie/human",
@@ -51,6 +51,16 @@ const ENTRIES: readonly {
     specifier: "@automovie/motions",
     file: "motions.mjs",
     entry: "packages/motions/src/index.ts",
+  },
+  {
+    specifier: "@automovie/recovery",
+    file: "recovery.mjs",
+    entry: "packages/recovery/src/index.ts",
+  },
+  {
+    specifier: "@automovie/recovery/photo",
+    file: "recovery-photo.mjs",
+    entry: "packages/recovery/src/photo/index.ts",
   },
   {
     specifier: "@automovie/render",

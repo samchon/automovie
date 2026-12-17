@@ -18,7 +18,9 @@ export interface IHingedRotationModel {
   readonly restInverse: IAutoMovieQuaternion;
   readonly clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
   readonly project: IAutoMoviePrepareJointRotationProjection.IProjector;
-  readonly decomposeLower: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles;
+  readonly decomposeLower: (
+    q: IAutoMovieQuaternion,
+  ) => IAutoMovieResolvedJointAngles;
   readonly composeLower: AutoMovieCoreKinematicsJointRotation.IComposer;
   readonly untwisted: number | null;
   readonly twist:

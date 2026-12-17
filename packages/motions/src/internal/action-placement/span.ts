@@ -6,7 +6,9 @@ import type { ISpan } from "./ISpan";
  * The span a speed refusal had and the span it needs, seconds; none for any
  * other refusal.
  */
-export function span(error: IAutoMovieMotionError | undefined): ISpan | undefined {
+export function span(
+  error: IAutoMovieMotionError | undefined,
+): ISpan | undefined {
   if (
     error === undefined ||
     error.kind !== "reach" ||

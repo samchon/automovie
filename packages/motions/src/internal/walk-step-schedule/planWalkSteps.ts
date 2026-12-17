@@ -93,7 +93,9 @@ export function planWalkSteps(
   const yaw0: number = input.entry.posture.yaw;
   const raised: number = input.gait?.heels ?? 0;
   const forefoot: boolean = raised > 0 && (input.swing ?? 0.8) <= 1;
-  function flatten(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPlacement {
+  function flatten(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanFoot.IPlacement {
     const entered: IAutoMovieMotionHumanFoot.IPlacement = input.entry.feet[side];
     const { ankle, rotation } = entered;
     const flat: IAutoMovieMotionHumanFoot.IPlacement = {

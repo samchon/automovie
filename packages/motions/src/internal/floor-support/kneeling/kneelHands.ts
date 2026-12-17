@@ -12,11 +12,11 @@ import {
   humanArmPlannedTogether,
 } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { prepareBendFloorHand } from "../../bend-lowering/prepareBendFloorHand";
+import { prepareMotionClock } from "../../phase-clock/prepareMotionClock";
 import { braceOnThigh } from "../bracing/braceOnThigh";
 import type { IKneelHandScope } from "./IKneelHandScope";
 import type { IKneelHands } from "./IKneelHands";
 import type { IKneelPhase } from "./IKneelPhase";
-import { prepareMotionClock } from "./prepareMotionClock";
 
 /**
  * A kneel's hands (`kneel.plan`): onto the thighs while the hips lower and off

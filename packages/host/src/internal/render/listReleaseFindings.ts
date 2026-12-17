@@ -31,7 +31,8 @@ export function listReleaseFindings(
       const group: IBlockingGroup = groups.get(code) ??
         { count: 0, earliest: sample, paths: new Set<string>() };
       if (group.count++ === 0) groups.set(code, group);
-      if (sample.time.filmTime < group.earliest.time.filmTime) group.earliest = sample;
+      if (sample.time.filmTime < group.earliest.time.filmTime)
+        group.earliest = sample;
       for (const path of sample.finding.paths) group.paths.add(path);
       for (const path of worst.finding.paths) group.paths.add(path);
     }

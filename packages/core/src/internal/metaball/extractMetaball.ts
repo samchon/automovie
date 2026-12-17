@@ -36,16 +36,25 @@ export function extractMetaball(
     maxTriangles = 500_000,
     maxBytes = 512 * 1024 * 1024,
   } = options;
-  if (spacing <= 0)
+  if (!Number.isFinite(spacing) || spacing <= 0)
     throw new RangeError("Metaball spacing must be positive.");
-  for (const count of [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes])
+  for (
+    const count of
+    [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes]
+  )
     if (!Number.isSafeInteger(count) || count < 0)
       throw new RangeError("Metaball budgets require nonnegative safe integers.");
 
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
-  const mesh: IAutoMovieMesh = { positions, normals, indices, uvs: null, skin: null };
+  const mesh: IAutoMovieMesh = {
+    positions,
+    normals,
+    indices,
+    uvs: null,
+    skin: null,
+  };
   const lattice: Map<number, IMetaballCorner> = new Map();
   const edges: Map<number, number> = new Map();
   let evaluations: number = 0;
@@ -57,7 +66,10 @@ export function extractMetaball(
   // corner and its interval certificate so adjacent cells agree.
   const endpoint: number = 16 * Number.EPSILON;
   const findings: AutoMovieCoreMetaball.IError[] = [];
-  function report(type: AutoMovieCoreMetaball.IError["type"], message: string): void {
+  function report(
+    type: AutoMovieCoreMetaball.IError["type"],
+    message: string,
+  ): void {
     findings.push({
       domain: "geometry",
       kind: "surface",
@@ -77,7 +89,10 @@ export function extractMetaball(
   }
   // Unwind nested visitation without allocating an incomplete public mesh.
   const stop: Error = new Error("Metaball extraction stopped.");
-  function abort(type: AutoMovieCoreMetaball.IError["type"], message: string): never {
+  function abort(
+    type: AutoMovieCoreMetaball.IError["type"],
+    message: string,
+  ): never {
     report(type, message);
     throw stop;
   }
@@ -97,7 +112,9 @@ export function extractMetaball(
       abort("singular", "A stationary point lies on the density threshold.");
     return value;
   }
-  function evaluate(point: AutoMovieVector3Tuple): AutoMovieCoreMetaball.ISample {
+  function evaluate(
+    point: AutoMovieVector3Tuple,
+  ): AutoMovieCoreMetaball.ISample {
     chargePoint();
     const sample: AutoMovieCoreMetaball.ISample = sampleMetaball(root, point);
     if (sample.stationaryThreshold)
@@ -118,7 +135,11 @@ export function extractMetaball(
     // difference bits distinguish the seven outgoing edges from the point.
     const lo: IMetaballCorner = a.id < b.id ? a : b;
     const hi: IMetaballCorner = a.id < b.id ? b : a;
-    const exact: IMetaballCorner | null = !lo.level ? lo : !hi.level ? hi : null;
+    const exact: IMetaballCorner | null = !lo.level
+      ? lo
+      : !hi.level
+        ? hi
+        : null;
     const key: number = exact
       ? exact.id * 8
       : lo.id * 8 +
@@ -135,7 +156,9 @@ export function extractMetaball(
     if (!exact) {
       const fraction: number = lo.level / (lo.level - hi.level);
       for (let axis: number = 0; axis < 3; ++axis)
-        p[axis] = lo.point[axis]! + fraction * (hi.point[axis]! - lo.point[axis]!);
+        p[axis] =
+          lo.point[axis]! + fraction * (hi.point[axis]! -
+          lo.point[axis]!);
     }
     const { normal } = evaluate(p);
     // evaluate rejects stationary points on the level set. A linear edge
@@ -235,14 +258,24 @@ export function extractMetaball(
       if (min > 1 || max < 1) return;
       let inside: number = 0;
       for (let k: number = 0; k < 8; ++k) {
-        const c: IMetaballCorner = corner(x + (k & 1), y + ((k >> 1) & 1), z + (k >> 2));
+        const c: IMetaballCorner = corner(
+          x + (k & 1),
+          y + ((k >> 1) & 1),
+          z + (k >> 2),
+        );
         if (c.level > 0) ++inside;
         corners[k] = c;
       }
       if (inside === 0 || inside === 8) {
-        if (inside === 0 && max <= 1 + endpoint && corners.some((c) => c.level === 0))
+        if (
+          inside === 0 &&
+          max <= 1 + endpoint &&
+          corners.some((c) => c.level === 0)
+        )
           return;
-        if (!certifyMetaballCell(low, high, inside === 8 ? "inside" : "outside", bounds, 0, interval))
+        if (
+          !certifyMetaballCell(low, high, inside === 8 ? "inside" : "outside", bounds, 0, interval)
+        )
           ++unresolved;
       } else {
         // The Freudenthal split joins every nonzero bit mask to corner 0.
@@ -258,7 +291,10 @@ export function extractMetaball(
         // closed components. Later cells can still reveal hidden gaps.
         if (meshComplete && !marchMetaballCell(corners, vertex, face)) {
           meshComplete = false;
-          report("unresolved", "An interpolated crossing has no surface normal.");
+          report(
+            "unresolved",
+            "An interpolated crossing has no surface normal.",
+          );
         }
       }
     }
@@ -288,7 +324,10 @@ export function extractMetaball(
           Math.round((center[axis]! - anchor[axis]!) / spacing) * spacing;
       const nearestValue: number = peakDensity(nearest);
       if (nearestValue <= 1 + endpoint) {
-        report("unresolved", "A peak has no interior sample at its nearest lattice point.");
+        report(
+          "unresolved",
+          "A peak has no interior sample at its nearest lattice point.",
+        );
         break;
       }
     }
@@ -317,7 +356,8 @@ export function extractMetaball(
   }
   if (unresolved)
     report("unresolved", `${unresolved} cells or edges cannot exclude a hidden crossing.`);
-  if (output === null && !findings.length) report("empty", "No surface crosses the grid.");
+  if (output === null && !findings.length)
+    report("empty", "No surface crosses the grid.");
   return output === null || findings.length
     ? { success: false, value: output, errors: findings }
     : { success: true, value: output };

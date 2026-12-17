@@ -13,5 +13,8 @@ export interface IPushCourse {
   times: readonly number[];
   /** Lower posture already used to express the entry relative to the root. */
   opening?: IAutoMovieMotionHumanPosture;
-  at(t: number, posture?: IAutoMovieMotionHumanPosture): ReturnType<IHumanFrameReader["at"]>;
+  at(
+    t: number,
+    posture?: IAutoMovieMotionHumanPosture,
+  ): ReturnType<IHumanFrameReader["at"]>;
 }

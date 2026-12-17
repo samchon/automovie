@@ -15,13 +15,14 @@ import type {
   IAutoMovieViewLoft,
   IAutoMovieViewPart,
 } from "@automovie/interface";
-import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
-import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
+
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
-import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanSplineRingSampler } from "../../conic/conic-loft/IHumanSplineRingSampler";
+import { humanConicLoftResolver } from "../../conic/conic-loft/humanConicLoftResolver";
 import { prepareHumanSplineRingSampler } from "../../conic/conic-loft/prepareHumanSplineRingSampler";
 import { sampleHumanConicRing } from "../../conic/conic-loft/sampleHumanConicRing";
+import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
 import type { HumanRootCast } from "./HumanRootCast";
 
 /** The parent's wall about some points, cast against as triangles. */
@@ -573,8 +574,7 @@ export function prepareHumanRootCast(
       let tNear: number = 0;
       let tFar: number = Infinity;
       if (dx === 0) {
-        if (ox < stripBoundMinX[sIdx]! || ox > stripBoundMaxX[sIdx]!)
-          continue;
+        if (ox < stripBoundMinX[sIdx]! || ox > stripBoundMaxX[sIdx]!) continue;
       } else {
         const tx1: number = (stripBoundMinX[sIdx]! - ox) * invX;
         const tx2: number = (stripBoundMaxX[sIdx]! - ox) * invX;
@@ -585,8 +585,7 @@ export function prepareHumanRootCast(
         if (tNear > tFar) continue;
       }
       if (dy === 0) {
-        if (oy < stripBoundMinY[sIdx]! || oy > stripBoundMaxY[sIdx]!)
-          continue;
+        if (oy < stripBoundMinY[sIdx]! || oy > stripBoundMaxY[sIdx]!) continue;
       } else {
         const ty1: number = (stripBoundMinY[sIdx]! - oy) * invY;
         const ty2: number = (stripBoundMaxY[sIdx]! - oy) * invY;
@@ -597,8 +596,7 @@ export function prepareHumanRootCast(
         if (tNear > tFar) continue;
       }
       if (dz === 0) {
-        if (oz < stripBoundMinZ[sIdx]! || oz > stripBoundMaxZ[sIdx]!)
-          continue;
+        if (oz < stripBoundMinZ[sIdx]! || oz > stripBoundMaxZ[sIdx]!) continue;
       } else {
         const tz1: number = (stripBoundMinZ[sIdx]! - oz) * invZ;
         const tz2: number = (stripBoundMaxZ[sIdx]! - oz) * invZ;

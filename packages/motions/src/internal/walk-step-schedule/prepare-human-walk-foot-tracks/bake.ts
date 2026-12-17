@@ -27,6 +27,7 @@ export function bake(
   spans: readonly IWalkFootSpan[],
   start: number,
   lever: number,
+  closing: number,
 ): Pick<IHumanWalkFootTracks, "position" | "rotation" | "angles"> {
   const toeLever: number = (lever * Math.PI) / 180;
   const times: number[] = [start];
@@ -68,7 +69,11 @@ export function bake(
     for (let i: number = 1; i < breaks.length; ++i) {
       const a: number = breaks[i - 1]!;
       const b: number = breaks[i]!;
-      const end: number = start + (b === 1 ? span.end : span.start + b * duration);
+      // A terminal hold owns the supplied action endpoint. Moving its
+      // local time back to the action clock can lose the last instant.
+      const end: number = knots === undefined && span === spans.at(-1)
+        ? closing
+        : start + (b === 1 ? span.end : span.start + b * duration);
       const length: number = end - times.at(-1)!;
       times.push(end);
       if (knots === undefined) {

@@ -29,7 +29,8 @@ export function declareHumanPolygonFace(
     if ((oldA && (oldB || b === head)) || (oldB && a === head)) continue;
     const first: THREE.Object3D | undefined = oldA ? newMarks.get(a.name) : a;
     const second: THREE.Object3D | undefined = oldB ? newMarks.get(b.name) : b;
-    if (first !== undefined && second !== undefined) exclusions.push([first, second]);
+    if (first !== undefined && second !== undefined)
+      exclusions.push([first, second]);
   }
   if (!parts.includes(head)) parts.push(head);
   for (const [index, mark] of face.children.entries()) {

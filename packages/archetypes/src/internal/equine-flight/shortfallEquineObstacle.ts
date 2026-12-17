@@ -93,7 +93,11 @@ export function shortfallEquineObstacle(
       )
         continue;
       let entry = floorByPart.get(part.id);
-      if (entry === undefined || entry.geometry !== part.geometry || entry.cells !== current.cells) {
+      if (
+        entry === undefined ||
+        entry.geometry !== part.geometry ||
+        entry.cells !== current.cells
+      ) {
         entry = {
           geometry: part.geometry,
           cells: current.cells,

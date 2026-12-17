@@ -19,7 +19,11 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
   pieces: readonly (IAutoMovieMeasureCurveLength64.IPiece | IAutoMovieMeasureCurveLength64.ICheckedPiece<ErrorT>)[],
   subdivisions: number = 1,
 ): IAutoMovieResult<IAutoMovieCurveLengthMeasurement64, ErrorT | IAutoMovieGeometryError, null> {
-  if (!Number.isInteger(subdivisions) || subdivisions < 1 || subdivisions > 1024)
+  if (
+    !Number.isInteger(subdivisions) ||
+    subdivisions < 1 ||
+    subdivisions > 1024
+  )
     return reject("Curve length subdivisions must be an integer in [1,1024]", "$input.subdivisions", subdivisions);
   if (pieces.length === 0)
     return reject("Curve length needs an original piece", "$input.pieces", pieces.length);
@@ -31,7 +35,12 @@ export function measureCurveLength64<ErrorT extends IAutoMovieError = never>(
       end: b,
     }: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"] = piece.domain;
     // A finite domain can still overflow its own width.
-    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a || b - a === Infinity)
+    if (
+      !Number.isFinite(a) ||
+      !Number.isFinite(b) ||
+      b <= a ||
+      b - a === Infinity
+    )
       return reject("Curve length needs increasing representable domains", "$input.pieces.domain", piece.domain);
   }
   const estimate = measureCurveLengthQuadrature64(

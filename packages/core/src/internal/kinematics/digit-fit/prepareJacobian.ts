@@ -63,7 +63,9 @@ export function prepareJacobian(
             : higher - lower;
         const length: number = a.length;
         const column: number[] = new Array<number>(length);
-        for (let k: number = 0; k < length; ++k) column[k] = (a[k]! - b[k]!) / span;
+        for (let k: number = 0; k < length; ++k)
+          column[k] = (a[k]! -
+          b[k]!) / span;
         return column;
       }
       up[i] = xi + step;
@@ -114,7 +116,9 @@ export function prepareJacobian(
       down[i] = xi;
       const length: number = a.length;
       const column: number[] = new Array<number>(length);
-      for (let k: number = 0; k < length; ++k) column[k] = (a[k]! - b[k]!) / span;
+      for (let k: number = 0; k < length; ++k)
+        column[k] = (a[k]! -
+        b[k]!) / span;
       return column;
     }
 

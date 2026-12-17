@@ -17,7 +17,10 @@ import { facesStorageConstruction } from "./facesStorageConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function wardrobeStorageConstruction(builder: StorageConstructionBuilder, d: StorageConstructionDrawn): void {
+export function wardrobeStorageConstruction(
+  builder: StorageConstructionBuilder,
+  d: StorageConstructionDrawn,
+): void {
   const width: number = d.width!;
   const height: number = d.height!;
   const depth: number = d.depth!;

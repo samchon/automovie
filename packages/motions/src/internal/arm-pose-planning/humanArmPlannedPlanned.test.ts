@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { queryObjects } from "node:v8";
 import { test } from "vitest";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
@@ -91,6 +92,38 @@ test("hands the original pace refusal to a slower retry when the other goal is u
   assert.equal(last[0]!.group, refusal.group);
   assert.equal(last[0]!.span, span);
   assert.ok(last[0]!.state.times.length >= 2);
+
+  // The next clock still cannot cover 25 cm at 1 cm/s. A clear layout
+  // decides the pace refusal before any earlier spline is needed.
+  const earlier: IAutoMovieMotionHumanArmPlanned.IWarm = last[0]!;
+  let reads: number = 0;
+  const retry: IAutoMovieMotionHumanArmPlanned.ISpan = { start: 0, ready: 1.25, relax: 1.25, end: 1.25 };
+  const outcome: ReturnType<typeof humanArmPlannedPlanned> = humanArmPlannedPlanned(
+    body, retry, [{
+      side: "right",
+      rest: prepareHumanArmAnglesAngles("right")(pose),
+      goal: (): IAutoMovieHumanLimbGoal => target,
+      weight: (t: number): number => t / retry.ready,
+    }],
+    (): IAutoMovieMotionHumanPosture => standing,
+    {
+      ordinal: 3,
+      stretches: true,
+      warm: [{
+        group: earlier.group, span: earlier.span,
+        get state(): IAutoMovieMotionHumanArmTrajectory.IState {
+          ++reads;
+          return earlier.state;
+        },
+      }],
+      last,
+    },
+    (): number => 0.01,
+  );
+  assert.ok(!outcome.success);
+  assert.equal(outcome.errors[0]!.axis, "duration");
+  assert.equal(last[0]!.span, retry);
+  assert.equal(reads, 0);
 });
 
 for (const side of ["left", "right"] as const)
@@ -142,9 +175,19 @@ for (const side of ["left", "right"] as const)
       goal: (): IAutoMovieHumanLimbGoal => ({ ...target, family }),
       weight: (t: number): number => t,
     };
+    // Count only this plan's temporary postures, with the selected reader
+    // still live. A wrapper closing over the trial retains every one.
+    class Placement {}
+    let reads: number = 0;
     const play: IAutoMovieMotionHumanArmTrajectory.Played = requireMotionValue(
-      humanArmPlannedPlanned(measured, span, [carry], (): IAutoMovieMotionHumanPosture => standing),
+      humanArmPlannedPlanned(measured, span, [carry], (): IAutoMovieMotionHumanPosture => {
+        ++reads;
+        return Object.assign(new Placement(), standing);
+      }),
     )[0]!;
+    assert.ok(reads > 0);
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(queryObjects(Placement, { format: "count" }), 0);
     assert.equal(play.choice?.values[0], 1);
     const place: ReturnType<typeof preparePosedHumanArmClearance> = preparePosedHumanArmClearance(side);
     for (const t of [1, 0, 1]) {

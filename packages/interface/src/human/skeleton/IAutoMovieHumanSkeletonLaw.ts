@@ -1,13 +1,13 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
-import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
 import type { IAutoMovieHumanCalibrationBone } from "../anthropometry/IAutoMovieHumanCalibrationBone";
-import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
-import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
-import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
-import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 import type { IAutoMovieHumanTrunkLandmarks } from "../anthropometry/IAutoMovieHumanTrunkLandmarks";
+import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
+import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
+import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
+import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
+import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
+import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
+import type { IAutoMovieHumanHandBones } from "./IAutoMovieHumanHandBones";
 
 /**
  * Parent-before-child bind bone records and the shared anatomical inputs used

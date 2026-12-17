@@ -6,6 +6,8 @@ import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
  * squared over four less the breadth squared, as the human figure's digit box
  * takes it, so the loop admits the finger.
  */
-export function fingerLoopDepth(finger: IAutoMovieHandAnthropometry.IJoint): number {
+export function fingerLoopDepth(
+  finger: IAutoMovieHandAnthropometry.IJoint,
+): number {
   return Math.sqrt(finger.girth ** 2 / 4 - finger.breadth ** 2);
 }

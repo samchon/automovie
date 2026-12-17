@@ -75,7 +75,8 @@ export function fitSeatedAnkleCross(
     return refuse(
       "the raised hip needs a calibrated flexion-abduction-twist chart",
     );
-  if (lowerAxes === undefined) return refuse("the raised knee has no joint axes");
+  if (lowerAxes === undefined)
+    return refuse("the raised knee has no joint axes");
 
   const before = preparePoseBones(body)(entry.pose);
   const bearing = before[AutoMovieCoreBoneIndex[otherLower]]!.worldPosition;
@@ -184,7 +185,8 @@ export function fitSeatedAnkleCross(
       );
     });
   }
-  if (!admits(start)) return refuse("the entered hip or knee exceeds its range");
+  if (!admits(start))
+    return refuse("the entered hip or knee exceeds its range");
   // A reading places the moving leg alone: its shapes, its knee and its
   // ankle are all it reads, and a requested bone's frame is the full pose's.
   const framesOf: ReturnType<typeof prepareSeatedAnkleCrossFrames> =
@@ -304,7 +306,9 @@ export function fitSeatedAnkleCross(
     AutoMovieCoreHumanoidRestFrame[lower],
     chain.lowerDomain,
   );
-  function prepareAt(target: IAutoMovieVector3): IAutoMovieHingedArmSwivel.IPoseResult | undefined {
+  function prepareAt(
+    target: IAutoMovieVector3,
+  ): IAutoMovieHingedArmSwivel.IPoseResult | undefined {
     const aimed: IAutoMovieHingedArmSwivel.IPreparedTarget = swivelOf.target(
       target,
       geometry.range,
@@ -385,7 +389,12 @@ export function fitSeatedAnkleCross(
   // same state admission. Lower bounds on swept geometry certify intervals
   // between those samples as well.
   // https://ompl.kavrakilab.org/DiscreteMotionValidator_8cpp_source.html#l00093
-  function certify(a: ISeatedAnkleCrossLegPose, b: ISeatedAnkleCrossLegPose, stage: number, motion: string): boolean {
+  function certify(
+    a: ISeatedAnkleCrossLegPose,
+    b: ISeatedAnkleCrossLegPose,
+    stage: number,
+    motion: string,
+  ): boolean {
     const bound =
       RADIANS *
       (hipRadius * angleTravel(a.hip, b.hip) +
@@ -451,11 +460,15 @@ export function fitSeatedAnkleCross(
       if (close === undefined) continue;
       const sample: number = AutoMovieCoreHingedArmSwivel.STEP;
       for (let step = 0; step < 360 / sample; ++step) {
-        const turn: number = swivel + Math.ceil(step / 2) * (step % 2 === 0 ? -sample : sample);
+        const turn: number = swivel +
+          Math.ceil(step / 2) * (step % 2 === 0 ? -sample : sample);
         const over: ISeatedAnkleCrossLegPose = at(close, turn);
         if (!admits(over)) continue;
         const placed: IReading = read(over);
-        if (placed.order > 0 && AutoMovieCoreVector3.distance(placed.ankle, target) <= fitGap)
+        if (
+          placed.order > 0 &&
+          AutoMovieCoreVector3.distance(placed.ankle, target) <= fitGap
+        )
           yield over;
       }
     }
@@ -472,7 +485,11 @@ export function fitSeatedAnkleCross(
       AutoMovieCoreHingedArmSwivel.STEP;
     let target = geometry.target;
     let close: ReturnType<typeof prepareAt> = initial;
-    for (let correction = 0; correction < 12 && close !== undefined; ++correction) {
+    for (
+      let correction = 0;
+      correction < 12 && close !== undefined;
+      ++correction
+    ) {
       // The first height only estimates the turned foot’s bearing from its
       // standing outline. Correct the actual material gap before admitting
       // a joint pose. No intermediate estimate is part of the sweep.

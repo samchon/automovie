@@ -42,7 +42,10 @@ export function cutHumanEyeOrbit(
   function measureIf<T>(name: string, fn: () => T): T {
     return phaseTimer === undefined ? fn() : phaseTimer.measure(name, fn);
   }
-  if (!(params.conjunctivalGapMm > 0))
+  if (
+    !(params.conjunctivalGapMm > 0 &&
+    Number.isFinite(params.conjunctivalGapMm))
+  )
     throw new Error("orbital pocket requires positive conjunctivalGapMm");
   const trunk: IAutoMovieViewPart | undefined = sources.get(hostFace);
   if (trunk === undefined)
@@ -86,17 +89,15 @@ export function cutHumanEyeOrbit(
   );
   sources.set(positive.name, positive);
   sources.set(negative.name, negative);
-  return measureIf(
-    "eye.cut.eyelidPort",
-    (): IAutoMovieConstructionNode =>
-      attachHumanEyelidPort(
-        placed,
-        host,
-        trunk,
-        [positive, negative],
-        params.eyelidPort,
-        hostSurface,
-        lofts,
-      ),
+  return measureIf("eye.cut.eyelidPort", (): IAutoMovieConstructionNode =>
+    attachHumanEyelidPort(
+      placed,
+      host,
+      trunk,
+      [positive, negative],
+      params.eyelidPort,
+      hostSurface,
+      lofts,
+    ),
   );
 }

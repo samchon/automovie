@@ -29,14 +29,27 @@ export function preparePickUpChecks(instants: readonly number[]) {
       if (a < mid && mid < b) times.splice(i, 0, mid);
     }
   }
-  function approach(track: IAutoMovieMotionHumanPreparedLimb, closed: number, time: number) {
+  function approach(
+    track: IAutoMovieMotionHumanPreparedLimb,
+    closed: number,
+    time: number,
+  ) {
     subdivide();
     if (approachGrid === undefined) {
-      const knots: Set<number> = new Set([0, ...times.filter((t: number): boolean => t <= closed)]);
-      for (const curve of [track.swivel, track.twist, track.position, track.rotation, track.wrist])
+      const knots: Set<number> = new Set([
+        0,
+        ...times.filter((t: number): boolean => t <= closed),
+      ]);
+      for (
+        const curve of
+        [track.swivel, track.twist, track.position, track.rotation, track.wrist]
+      )
         for (const key of curve?.times ?? [])
           if (0 < key && key < closed) knots.add(key);
-      for (const key of readHumanArmFrameGrid(...[...knots].sort((a, b) => a - b)))
+      for (
+        const key of
+        readHumanArmFrameGrid(...[...knots].sort((a, b) => a - b))
+      )
         knots.add(key);
       approachGrid = [...knots].filter((t: number): boolean => t > 0 && t < closed)
         .sort((a, b) => a - b);
@@ -79,12 +92,13 @@ export function preparePickUpChecks(instants: readonly number[]) {
     if (pending !== undefined || promoted || probes.size === 0) return pending;
     promoted = true;
     const sites: Set<number> = new Set(times);
-    for (const time of probes)
-      if (0 < time && time < closed) sites.add(time);
+    for (const time of probes) if (0 < time && time < closed) sites.add(time);
     if (sites.size === times.length) return undefined;
     const stop: number = times.indexOf(closed);
     closure ??= { time: closed, start: times[stop - 1] ?? 0 };
-    const ordered: number[] = [...sites].sort((a: number, b: number): number => a - b);
+    const ordered: number[] = [...sites].sort(
+      (a: number, b: number): number => a - b,
+    );
     times.splice(0, times.length, ...ordered);
     if (approachGrid !== undefined)
       approachGrid = ordered.filter((time: number): boolean => time < closed);
@@ -92,7 +106,9 @@ export function preparePickUpChecks(instants: readonly number[]) {
     return next();
   }
   function interior(start: number, end: number): number[] {
-    return [...repaired].filter((at: number): boolean => start < at && at < end);
+    return [...repaired].filter(
+      (at: number): boolean => start < at && at < end,
+    );
   }
   function changed(
     start: number,
@@ -106,10 +122,15 @@ export function preparePickUpChecks(instants: readonly number[]) {
     index = 0;
     repaired.add(time);
     const knots: Set<number> = new Set([start, time, end]);
-    for (const curve of [track.swivel, track.twist, track.position, track.rotation, track.wrist])
+    for (
+      const curve of
+      [track.swivel, track.twist, track.position, track.rotation, track.wrist]
+    )
       for (const key of curve?.times ?? [])
         if (start < key && key < end) knots.add(key);
-    const ordered: number[] = [...knots].sort((a: number, b: number): number => a - b);
+    const ordered: number[] = [...knots].sort(
+      (a: number, b: number): number => a - b,
+    );
     for (const at of readHumanArmFrameGrid(...ordered)) probes.add(at);
     for (const at of ordered) probes.add(at);
     // Include the peak rate of each excursion even on a sub-frame flank.

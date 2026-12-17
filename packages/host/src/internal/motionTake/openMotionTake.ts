@@ -1,11 +1,11 @@
-import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import type {
+  IAutoMovieConstraintError,
   IAutoMovieMotionError,
   IAutoMovieResult,
-  IAutoMovieConstraintError,
 } from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
+import type { IPreparedMotionTake } from "./IPreparedMotionTake";
 import { prepareMotionTake } from "./prepareMotionTake";
 import { replayMotionTake } from "./replayMotionTake";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";

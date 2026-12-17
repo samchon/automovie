@@ -16,7 +16,9 @@ import { towards } from "./towards";
 export function chainPhase(
   read: Reader,
 ): IAutoMovieLoftSectionNative.Reader<IAutoMovieLoftSectionPhase> {
-  return (phi: number): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
+  return (
+    phi: number,
+  ): IAutoMovieResult<IAutoMovieLoftSectionPhase, IAutoMovieGeometryError, null> => {
     const at: IAutoMovieResult<IAutoMovieViewChain.IReading, IAutoMovieGeometryError, null> = met(
       read,
       phi,

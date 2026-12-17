@@ -105,7 +105,9 @@ export function conveyor<Link extends string>(
     },
     band: {
       tread,
-      rail: (name: string): ReturnType<IAutoMovieMotionFixture.IConveyorBand["rail"]> => {
+      rail: (
+        name: string,
+      ): ReturnType<IAutoMovieMotionFixture.IConveyorBand["rail"]> => {
         const rail: IRailReader | undefined = readers.find(
           (one: IRailReader): boolean => one.name === name,
         );

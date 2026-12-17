@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieHumanCanonicalBody,
   IAutoMovieError,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResult,
@@ -17,10 +16,7 @@ import { playgroundObjectInstants } from "./playgroundObjectInstants";
 import { playgroundWaterLaw } from "./playgroundWaterLaw";
 
 /**
- * Builds the `AutoMovieMotionHumanPerformance` of a composition, which
- * `TakeCompute` calls in the take worker for the playground and every scene
- * alike, so a scene is the performance the playground shows for the same
- * composition.
+ * Builds the same performance for a composition in a scene and the playground.
  */
 export namespace PlaygroundPerformance {
   /** One performer to draw. */
@@ -31,8 +27,8 @@ export namespace PlaygroundPerformance {
     /** The id of the performer's body among the site's bodies. */
     body: string;
 
-    /** The performer's canonical body. */
-    canonical: IAutoMovieHumanCanonicalBody.IBody;
+    /** Request the display only when a take will record this performer. */
+    display: PlaygroundBodies.IPrepared["display"];
   }
 
   /** A built performance and what drawing it needs. */
@@ -170,7 +166,7 @@ export namespace PlaygroundPerformance {
           figures.push({
             subject: performer.subject,
             body: performer.body,
-            canonical: prepared.canonical,
+            display: prepared.display,
           });
           return {
             subject: performer.subject,

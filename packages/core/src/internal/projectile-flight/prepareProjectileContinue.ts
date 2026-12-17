@@ -132,7 +132,8 @@ export function prepareProjectileContinue(
             outcome.roll.resistance,
           );
         }
-        const surface: IAutoMovieVector3 = outcome.surface ?? PROJECTILE_CONTINUE_STILL;
+        const surface: IAutoMovieVector3 = outcome.surface ??
+          PROJECTILE_CONTINUE_STILL;
         const ball: IAutoMovieProjectileContinue.IBall | undefined =
           outcome.ball;
         if (ball !== undefined) {

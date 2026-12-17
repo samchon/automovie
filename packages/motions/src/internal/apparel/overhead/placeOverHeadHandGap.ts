@@ -1,5 +1,4 @@
 import {
-  AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
   AutoMovieCorePhysics,
   AutoMovieCoreRigidTransform,
@@ -15,11 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
-import {
-  prepareAssembleHumanPosture,
-} from "../../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import { prepareDirectPostureBones } from "../../body-kinematics/prepareDirectPostureBones";
+import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
@@ -30,7 +26,6 @@ import type { IObstacle } from "./place-over-head-hand-gap/IObstacle";
 import type { IShapeReading } from "./place-over-head-hand-gap/IShapeReading";
 import { SHAPE_ROUNDING } from "./place-over-head-hand-gap/SHAPE_ROUNDING";
 import { SHOULDERS } from "./place-over-head-hand-gap/SHOULDERS";
-import { UPPER } from "./place-over-head-hand-gap/UPPER";
 import { nearest } from "./place-over-head-hand-gap/nearest";
 import { prepareShape } from "./place-over-head-hand-gap/prepareShape";
 import { probes } from "./place-over-head-hand-gap/probes";
@@ -41,42 +36,34 @@ import { probes } from "./place-over-head-hand-gap/probes";
 export function placeOverHeadHandGap(
   props: IOverheadHandGapProps,
 ): IOverheadHandGap {
-  const { body, partner, side, other }: IOverheadHandGapProps = props;
-  const otherBones: IAutoMovieResolvedBones = props.assistingFromEntry === true
-    ? props.pose
-    : preparePoseBones(body)(
-        prepareAssembleHumanPosture(body)({
-          ...props.posture,
-          limbs: {},
-          joints: {
-            ...props.posture.joints,
-            ...(props.assistingFingers ??
-              prepareHumanHandFingers(other, "relaxed", 0)(1)),
-          },
-        }).pose,
-      );
+  const { body, partner, side, other, dresser }: IOverheadHandGapProps = props;
+  const otherBones: IAutoMovieResolvedBones = dresser.adjusted.length === 0
+    ? dresser.pose
+    : prepareDirectPostureBones(body, dresser.adjusted)({
+        ...props.posture,
+        limbs: {},
+        joints: {
+          ...props.posture.joints,
+          ...(props.assistingFingers ??
+            prepareHumanHandFingers(other, "relaxed", 0)(1)),
+        },
+      });
   const holding: readonly IAutoMovieVector3[] = probes(
     body,
-    props.pose,
-    side === "left" ? "leftHand" : "rightHand",
-    side === "left"
-      ? AutoMovieCoreBoneIndex.leftHand
-      : AutoMovieCoreBoneIndex.rightHand,
+    dresser.pose,
+    dresser.hands[side],
   );
   const grasping: readonly IAutoMovieVector3[] = probes(
     body,
     otherBones,
-    other === "left" ? "leftHand" : "rightHand",
-    other === "left"
-      ? AutoMovieCoreBoneIndex.leftHand
-      : AutoMovieCoreBoneIndex.rightHand,
+    dresser.hands[other],
   );
   const holdGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
     prepareHumanArmTargetGoal(body, side);
   const graspGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
     prepareHumanArmTargetGoal(body, other);
   const upper: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    prepareHumanCollidersPlaced(partner.body, UPPER)(partner.bones);
+    prepareHumanColliderPlacementPlace(partner.upper)(partner.bones);
   const shapes: readonly IAutoMoviePhysicalShape[] = props.shapes;
   const shoulders: IShapeReading[] = [];
   const clear: IShapeReading[] = [];

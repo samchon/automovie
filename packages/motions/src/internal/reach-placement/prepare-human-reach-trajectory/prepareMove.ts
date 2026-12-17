@@ -23,13 +23,18 @@ export function prepareMove(
   const start: number = from.end;
   const span: number = to.start - start;
   const progress: (u: number) => number = to.progress ?? share;
-  const axis: IAutoMovieVector3 | undefined = from.approaching ?? to.withdrawing;
+  const axis: IAutoMovieVector3 | undefined = from.approaching ??
+    to.withdrawing;
   const approaching: boolean = from.approaching !== undefined;
   // The same progress controls normal distance and available inclination.
   // Exact endpoints use their own readers, including the held palm plane.
   const interpolate: typeof blend = axis === undefined
     ? blend
-    : (a: IAutoMovieHumanLimbGoal, b: IAutoMovieHumanLimbGoal, weight: number): IAutoMovieHumanLimbGoal => ({
+    : (
+      a: IAutoMovieHumanLimbGoal,
+      b: IAutoMovieHumanLimbGoal,
+      weight: number,
+    ): IAutoMovieHumanLimbGoal => ({
         ...blend(a, b, weight),
         freedom: {
           type: "cone",

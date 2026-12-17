@@ -2,18 +2,18 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanoidRegion } from "../../../../skeleton/AutoMovieHumanoidRegion";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionGoal } from "../../../target/IAutoMovieMotionGoal";
+import type { IAutoMovieMotionHumanDefault } from "../../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanBearingDownStand } from "../locomotion/IAutoMovieMotionHumanBearingDownStand";
 import type { IAutoMovieMotionHumanBearingBearerGrip } from "./IAutoMovieMotionHumanBearingBearerGrip";
 import type { IAutoMovieMotionHumanBearingBorneGrip } from "./IAutoMovieMotionHumanBearingBorneGrip";
 import type { IAutoMovieMotionHumanBearingDownLie } from "./IAutoMovieMotionHumanBearingDownLie";
-import type { IAutoMovieMotionHumanBearingDownStand } from "../locomotion/IAutoMovieMotionHumanBearingDownStand";
 import type { IAutoMovieMotionHumanBearingLeanLoad } from "./IAutoMovieMotionHumanBearingLeanLoad";
 import type { IAutoMovieMotionHumanBearingOwnGrip } from "./IAutoMovieMotionHumanBearingOwnGrip";
 import type { IAutoMovieMotionHumanBearingSegmentLoad } from "./IAutoMovieMotionHumanBearingSegmentLoad";
-import type { IAutoMovieMotionHumanDefault } from "../../authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanEffector } from "./IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionHumanPhases } from "../../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanReach } from "../../reach/IAutoMovieMotionHumanReach";
 
 /**
  * The props of a bearing: a body part bearing on a surface, and a body borne on

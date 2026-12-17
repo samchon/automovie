@@ -3,7 +3,9 @@ import type { QuadraticData } from "./QuadraticData";
 import { createQuadraticDirection } from "./createQuadraticDirection";
 
 /** Allocate the reusable buffers of one step. */
-export function createQuadraticStepWorkspace(data: QuadraticData): IQuadraticStepWorkspace {
+export function createQuadraticStepWorkspace(
+  data: QuadraticData,
+): IQuadraticStepWorkspace {
   const { n, m } = data;
   return {
     rhs: new Float64Array(n + m),

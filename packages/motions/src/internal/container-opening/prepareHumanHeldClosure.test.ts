@@ -72,6 +72,34 @@ describe("prepareHumanHeldClosure", () => {
     assert.ok(prepared.contacts.some((c) => c.part === "rightHand" && c.kind === "grip"));
   });
 
+  test("a refused clock reads no prop and a repeated occurrence returns the same plan", async () => {
+    const body = await humanFixtureBody("m-average");
+    const frame: IAutoMovieRigidTransform = { position: { x: 0, y: 1.0, z: 0.3 }, rotation: IDENTITY };
+    const params: AutoMovieMotionHumanUtensilTasks.IClosureCourse = {
+      side: "right",
+      steady: "left",
+      frame: { type: "world", transform: frame },
+      loosened: frame,
+      lifted: frame,
+      turnSeconds: -0.1,
+      liftSeconds: 0.3,
+    };
+    const base = motionActionContext(body, params);
+    const reads: string[] = [];
+    const counted: typeof base = {
+      ...base,
+      prop: (name: string) => {
+        reads.push(name);
+        return base.prop(name);
+      },
+    };
+    const first = prepareHumanHeldClosure(counted, "jar", "lid", "openJar");
+    assert.equal(readMotionFinding(first).kind, "parameter");
+    assert.deepEqual(reads, []);
+    assert.deepEqual(prepareHumanHeldClosure(counted, "jar", "lid", "openJar"), first);
+    assert.deepEqual(reads, []);
+  });
+
   test("refuses absent vessel or closure custody and negative turn seconds", async () => {
     const body = await humanFixtureBody("m-average");
     const frame: IAutoMovieRigidTransform = { position: { x: 0, y: 1.0, z: 0.3 }, rotation: IDENTITY };

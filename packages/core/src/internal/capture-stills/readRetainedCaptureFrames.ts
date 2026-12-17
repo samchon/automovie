@@ -18,7 +18,9 @@ import { hasCellAddress } from "./hasCellAddress";
  * @param value Parsed bytes of a capture record.
  * @returns The retained stills and source, or null.
  */
-export function readRetainedCaptureFrames(value: unknown): AutoMovieCoreCaptureRecord.IRetainedFrames | null {
+export function readRetainedCaptureFrames(
+  value: unknown,
+): AutoMovieCoreCaptureRecord.IRetainedFrames | null {
   const record: IRecord | null = readRecord(fieldsOf(value));
   if (record?.type !== "complete") return null;
   const { subject, rows, video }: IFields = record.fields;

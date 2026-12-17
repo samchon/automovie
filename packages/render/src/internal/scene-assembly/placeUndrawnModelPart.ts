@@ -23,8 +23,10 @@ export function placeUndrawnModelPart(
     throw new Error(`part "${part.id}" attachedBone references missing bone "${part.attachedBone}"`, { cause: findings });
   const placement: THREE.Group = new THREE.Group();
   placement.name = part.name ?? part.id;
-  if (placement.name !== part.id) placement.userData[INSPECTION_IDENTITY_KEY] = part.id;
-  if (part.transform !== null) applySceneObjectTransform(placement, part.transform);
+  if (placement.name !== part.id)
+    placement.userData[INSPECTION_IDENTITY_KEY] = part.id;
+  if (part.transform !== null)
+    applySceneObjectTransform(placement, part.transform);
   parent.add(placement);
   parts.set(part.id, placement);
 }

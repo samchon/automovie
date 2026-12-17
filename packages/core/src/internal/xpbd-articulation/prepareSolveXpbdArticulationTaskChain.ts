@@ -41,7 +41,10 @@ export function prepareSolveXpbdArticulationTaskChain(
       )
         carried[edge] = true;
     return tree.edges.flatMap(
-      ({ axes }: AutoMovieCoreXpbdArticulation.IEdge, edge: number): ISolveXpbdArticulationTaskActuator[] =>
+      (
+        { axes }: AutoMovieCoreXpbdArticulation.IEdge,
+        edge: number,
+      ): ISolveXpbdArticulationTaskActuator[] =>
         carried[edge] !== true ? [] : axes.flatMap(
           (
             axis: AutoMovieCoreXpbdArticulation.IAxis,

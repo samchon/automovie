@@ -1,8 +1,8 @@
 import { AutoMovieCoreQuaternion as Quaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 as Vector } from "../../math/algebra/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionFlight } from "../../motion/trajectory/AutoMovieCoreMotionFlight";
 import { AutoMovieCoreMotionVehicle } from "../../motion/evaluation/AutoMovieCoreMotionVehicle";
 import type { IAutoMovieCoreKernelError } from "../../motion/evaluation/IAutoMovieCoreKernelError";
+import type { AutoMovieCoreMotionFlight } from "../../motion/trajectory/AutoMovieCoreMotionFlight";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";

@@ -147,7 +147,9 @@ const CROUCH: IAutoMovieMotionHumanLieDown.IPose = {
  * other leg still tucked in the crouch, its thigh kept at the crouch's angle
  * to the floor (the hip's flexion raised by the plank's extra pitch).
  */
-function halfPlank(back: AutoMovieHumanSide): IAutoMovieMotionHumanLieDown.IPose {
+function halfPlank(
+  back: AutoMovieHumanSide,
+): IAutoMovieMotionHumanLieDown.IPose {
   const tucked: AutoMovieHumanSide = back === "left" ? "right" : "left";
   return {
     ...PLANK,
@@ -258,7 +260,9 @@ const LEAN: IAutoMovieMotionHumanLieDown.IPose = {
  * floor, the bearing arm abducted plumb under its shoulder, the other arm
  * resting along the trunk and the legs stacked.
  */
-function sidePlank(side: AutoMovieHumanSide): IAutoMovieMotionHumanLieDown.IPose {
+function sidePlank(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanLieDown.IPose {
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   // A right-side plank tilts toward the right, a left one toward the left.
   const roll: number = side === "right" ? PLANK.pitch : -PLANK.pitch;

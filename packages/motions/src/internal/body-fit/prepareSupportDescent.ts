@@ -56,7 +56,8 @@ export function prepareSupportDescent(
     for (let i: number = 0; i < units.length; ++i)
       if (limits[i]!.l < limits[i]!.u) activeIndices.push(i);
     if (activeIndices.length === 0) {
-      const check: IHumanBodyFitMeritEvaluation = opening ?? merit.evaluate(seed);
+      const check: IHumanBodyFitMeritEvaluation = opening ??
+        merit.evaluate(seed);
       return merit.holds(check.misses) ? check : undefined;
     }
     const active: readonly number[] | undefined =
@@ -110,9 +111,13 @@ export function prepareSupportDescent(
         skipFinalJacobian: true,
         maxIterations: 50,
         functionTolerance: 1e-6,
-        admitted: (_x: readonly number[], reading: IAutoMovieFitDigitDescent.IReading): boolean => {
+        admitted: (
+          _x: readonly number[],
+          reading: IAutoMovieFitDigitDescent.IReading,
+        ): boolean => {
           const evaluation: IHumanBodyFitMeritEvaluation | undefined = evaluations.get(reading);
-          if (evaluation === undefined || !merit.holds(evaluation.misses)) return false;
+          if (evaluation === undefined || !merit.holds(evaluation.misses))
+            return false;
           admittedEvaluation = evaluation;
           return true;
         },
@@ -138,7 +143,8 @@ export function prepareSupportDescent(
           // humanFitTargetSlopesRotation differentiates -Log(goal current^-1).
           for (let ri: number = 0; ri < rotations.length; ++ri) {
             const first: number = rotations[ri]!;
-            for (let i: number = first; i < first + 3; ++i) primary[i] = -primary[i]!;
+            for (let i: number = first; i < first + 3; ++i)
+              primary[i] = -primary[i]!;
           }
           const gaps: readonly (typeof evaluation.gaps)[number][] = evaluation.gaps;
           const activeGaps: number[] = [];

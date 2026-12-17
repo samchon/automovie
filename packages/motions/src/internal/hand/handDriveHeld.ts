@@ -14,7 +14,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanDriveCurve } from "../prepared-tracks/prepareHumanDriveCurve";
 import type { IDigitKey } from "./IDigitKey";
 import { digitTracks } from "./digitTracks";
 
@@ -72,11 +72,11 @@ export function handDriveHeld<Instant extends string>(
   const declared: number = joint.travel;
   // The joint rests at `from` and `to` and stands at its travel from `at`
   // to `until`, stops all, so it moves minimum-jerk between.
-  const stops: { time: number; value: number }[] = [
-    { time: start, value: rest },
-    { time: driven, value: declared },
-    ...(release === driven ? [] : [{ time: release, value: declared }]),
-    { time: end, value: rest },
+  const stops: AutoMovieCoreMotionKeyCurve.IStopKey[] = [
+    { type: "stop", time: start, value: rest },
+    { type: "stop", time: driven, value: declared },
+    ...(release === driven ? [] : [{ type: "stop" as const, time: release, value: declared }]),
+    { type: "stop", time: end, value: rest },
   ];
   // The pad's goal on the hand at each stop: the contact ridden at that
   // stop's travel.
@@ -115,19 +115,7 @@ export function handDriveHeld<Instant extends string>(
       {
         prop,
         articulation: joint.id,
-        travel: prepareHumanCurve({
-          type: "scalar",
-          keys: stops.map(
-            (stop: {
-              time: number;
-              value: number;
-            }): AutoMovieCoreMotionKeyCurve.IKey => ({
-              type: "stop",
-              time: stop.time,
-              value: stop.value,
-            }),
-          ),
-        }),
+        travel: prepareHumanDriveCurve(stops),
       },
     ],
   });

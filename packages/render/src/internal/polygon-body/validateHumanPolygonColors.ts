@@ -4,7 +4,9 @@
  * in [0, 0xffffff]. Undefined admits the default clay; invalid values throw.
  * Keys are not interpreted as anatomy or required to match an emitted mesh.
  */
-export function validateHumanPolygonColors(colors?: Readonly<Record<string, number>>): void {
+export function validateHumanPolygonColors(
+  colors?: Readonly<Record<string, number>>,
+): void {
   if (
     colors !== undefined &&
     Object.values(colors).some(

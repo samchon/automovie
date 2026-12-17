@@ -1,20 +1,13 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanJump,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import type { IHumanPlan } from "../../../internal/action-preparation/IHumanPlan";
-import { placeHumanActionResult } from "../../../internal/action-preparation/placeHumanActionResult";
-import { prepareHumanPlan } from "../../../internal/action-preparation/prepareHumanPlan";
+import { compileJump } from "../../../internal/jump/compileJump";
 import { planJump } from "../../../internal/jump/planJump";
-import { withContactWarnings } from "../../../internal/partner-contact/withContactWarnings";
 
 /**
  * Jumps from the feet: a ballistic flight from one take-off to a landing.
@@ -55,34 +48,6 @@ export namespace AutoMovieMotionHumanJumping {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const planned: IAutoMovieResult<
-      IAutoMovieMotionHumanActionPlan,
-      IAutoMovieMotionError,
-      null
-    > = planJump(context);
-    if (!planned.success) return planned;
-    const placed: IAutoMovieResult<
-      IHumanPlan,
-      IAutoMovieMotionError,
-      IHumanPlan | null
-    > = placeHumanActionResult(planned, context);
-    if (!placed.success && placed.value === null) return { ...placed, value: null };
-    const motion: IHumanPlan = placed.value!;
-    const clock: IAutoMovieResult<
-      IAutoMovieMotionHumanPhases<"jump" | "start" | "end">,
-      IAutoMovieMotionError,
-      null
-    > = AutoMovieMotionHumanPhases.sequenceResult(context, {
-        phases: [
-          { name: "jump", length: motion.end, fixed: true, event: false },
-        ],
-      });
-    if (!clock.success) return withContactWarnings(placed.success ? clock : { ...clock, errors: [...placed.errors, ...clock.errors] }, placed);
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { ...clock.value, events: (): never[] => [] },
-      base: { ...placed, value: prepareHumanPlan(motion) },
-      parts: [],
-      ...(!placed.success || motion.decisive === undefined ? {} : { decisive: motion.decisive }),
-    }), clock);
+    return compileJump(context, planJump(context));
   }
 }

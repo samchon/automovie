@@ -36,7 +36,9 @@ export function readHumanGuardDeliverySecond(
     );
     return { success: true, value };
   }
-  function way(side: AutoMovieHumanSide): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
+  function way(
+    side: AutoMovieHumanSide,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> {
     return AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: `${side}Arm`,
       side,
@@ -50,7 +52,8 @@ export function readHumanGuardDeliverySecond(
   const lone: number = AutoMovieMotionHumanVariation.quantity(context, {
     range: props.lone,
   }).value;
-  if (rear.value.distance <= 0 || side === props.side) return { ...rear, value: lone };
+  if (rear.value.distance <= 0 || side === props.side)
+    return { ...rear, value: lone };
   const active: ReturnType<typeof way> = way(props.side);
   if (!active.success) return withContactWarnings(active, rear);
   return withContactWarnings(

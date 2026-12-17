@@ -28,6 +28,8 @@ export interface IAutoMovieClip {
    * Total seconds: finite and nonnegative for sampleClip, strictly positive for
    * committed artifacts. Positive duration bounds key times; the low-level
    * zero-duration case skips their upper bound and samples at time zero.
+   *
+   * @minimum 0
    */
   duration: number;
 

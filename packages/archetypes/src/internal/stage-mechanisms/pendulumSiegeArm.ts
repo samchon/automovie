@@ -10,7 +10,9 @@ import type { SiegeArmDrawn } from "./SiegeArmDrawn";
  * @param d The engine's dimensions.
  * @returns The pendulum.
  */
-export function pendulumSiegeArm(d: SiegeArmDrawn): IAutoMovieMotionProfile.IBody {
+export function pendulumSiegeArm(
+  d: SiegeArmDrawn,
+): IAutoMovieMotionProfile.IBody {
   const long: number = d.armLength!;
   const short: number = d.shortArm!;
   const beam: number = d.armMass!;

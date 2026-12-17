@@ -9,7 +9,11 @@ import { MACHEP } from "./MACHEP";
  * returned reader runs only the backward recurrence. Throws for `m` outside [0,
  * 1] or a mean that does not converge in nine terms.
  */
-export function prepareJacobi(m: number): (u: number) => AutoMovieCoreEllipticFunctions.IJacobi {
+export function prepareJacobi(
+  m: number,
+): (
+  u: number,
+) => AutoMovieCoreEllipticFunctions.IJacobi {
   if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
   if (m < 1e-9)
     return (u: number): AutoMovieCoreEllipticFunctions.IJacobi => {

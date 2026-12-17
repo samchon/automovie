@@ -19,6 +19,7 @@ describe("prepareWrist", () => {
         forward: { x: 0, y: 0, z: 1 },
       },
       radius: 0.05,
+      forearm: 0.04,
     };
     const read = prepareWrist(arm);
     const identity = AutoMovieCoreQuaternion.identity();

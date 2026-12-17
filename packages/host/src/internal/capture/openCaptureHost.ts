@@ -1,9 +1,10 @@
-import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type * as Playwright from "playwright-core";
 
+import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { serveProductionDrawPage } from "../page/serveProductionDrawPage";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
@@ -13,6 +14,7 @@ import { launchCaptureChromium } from "./launchCaptureChromium";
 /** Acquire the production draw page and browser for a capture host. */
 export async function openCaptureHost(
   props: AutoMovieHostCaptureSession.IOpenProps,
+  slot?: IFrameBufferSlot,
 ): Promise<IOpenedCaptureHost> {
   const { observe }: AutoMovieHostCaptureSession.IOpenProps = props;
   const timeout: number = (props.timeout ?? 120_000);
@@ -34,7 +36,7 @@ export async function openCaptureHost(
     ...(observe === undefined
       ? {}
       : { begin: beginCaptureStage.bind(undefined, observe) }),
-  });
+  }, slot);
   try {
     const launchedChromium: (() => void) | undefined = beginCaptureStage(
       observe,
@@ -49,7 +51,9 @@ export async function openCaptureHost(
     launchedChromium?.();
     return {
       render,
-      backend: props.supersample === 1 ? `${launched.backend}; supersample 1` : launched.backend,
+      backend: props.supersample === 1
+        ? `${launched.backend}; supersample 1`
+        : launched.backend,
       ...(props.supersample === undefined ? {} : { supersample: props.supersample }),
       root: props.root,
       timeout,

@@ -1,6 +1,7 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { IArchetypeMassArithmeticNormalizationResult } from "./IArchetypeMassArithmeticNormalizationResult";
 import type { IMassLocal } from "./IMassLocal";
 import { localMassArchetype } from "./localMassArchetype";
 import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
@@ -33,26 +34,18 @@ export function partsMassArchetype(
       ];
     },
   );
-  if (solids === 0)
-    return Object.fromEntries(
-      weights.map(([id]: [string, number]): [string, number] => [id, 0]),
-    );
-  const normalized: IPartsNormalized = normalizationArchetypeMassArithmetic(
-    weights.map(([, value]: [string, number]): number => value),
-  );
-  return Object.fromEntries(
-    weights.map(([id, w]: [string, number]): [string, number] => [
-      id,
-      ratioArchetypeMassArithmetic(mass, w, normalized.scale, normalized.total),
-    ]),
-  );
-}
-
-/** The parts' weights, normalized before they are summed. */
-interface IPartsNormalized {
-  /** The largest weight, which every weight is divided by. */
-  scale: number;
-
-  /** The sum of each weight divided by `scale`, dimensionless. */
-  total: number;
+  if (solids !== 0) {
+    const normalized: IArchetypeMassArithmeticNormalizationResult =
+      normalizationArchetypeMassArithmetic(
+        weights.map(([, value]: [string, number]): number => value),
+      );
+    for (const entry of weights)
+      entry[1] = ratioArchetypeMassArithmetic(
+        mass,
+        entry[1],
+        normalized.scale,
+        normalized.total,
+      );
+  }
+  return Object.fromEntries(weights);
 }

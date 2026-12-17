@@ -28,6 +28,8 @@ export interface IPress {
   /**
    * Seconds from `start` to the press, positive since the press times strictly
    * increase.
+   *
+   * @exclusiveMinimum 0
    */
   span: number;
 

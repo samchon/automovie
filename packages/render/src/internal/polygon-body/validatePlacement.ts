@@ -1,7 +1,9 @@
 import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 
 /** Check named placement components using the drawing's squared-quaternion tolerance. */
-export function validatePlacement(placement: IAutoMovieHumanBonePlacement): void {
+export function validatePlacement(
+  placement: IAutoMovieHumanBonePlacement,
+): void {
   const p: IAutoMovieHumanBonePlacement["position"] = placement.position;
   const q: IAutoMovieHumanBonePlacement["rotation"] = placement.rotation;
   if (

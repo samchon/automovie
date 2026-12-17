@@ -14,7 +14,7 @@ export function observations(
     throw new Error("A strike's contact comes after its launch");
   const last: number = timing.impact - timing.delay - timing.shortest;
   const out: number[] = [timing.launch];
-  for (let k: number = 1; ; k++) {
+  for (let k: number = 1;; k++) {
     const t: number = timing.launch + k * timing.step;
     if (t > last + 1e-9) break;
     out.push(t);

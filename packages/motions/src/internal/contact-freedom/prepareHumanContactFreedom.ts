@@ -58,7 +58,11 @@ export function prepareHumanContactFreedom(
         of.transform.rotation,
         normal,
       );
-      return (_t: number, _contact: IAutoMovieVector3, hand: IAutoMovieQuaternion): ReturnType<AutoMovieMotionHumanContactFreedom.Read> =>
+      return (
+        _t: number,
+        _contact: IAutoMovieVector3,
+        hand: IAutoMovieQuaternion,
+      ): ReturnType<AutoMovieMotionHumanContactFreedom.Read> =>
         ({ success: true, value: inHand(world, hand) });
     }
     const frame: ReturnType<typeof prepareExternalHumanFrame> =

@@ -2,11 +2,11 @@ import type { IAutoMovieConstraintError } from "../../errors/IAutoMovieConstrain
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMovieLoudnessIntent } from "../../production/delivery/IAutoMovieLoudnessIntent";
-import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 import type { IAutoMovieProductionSoundAnalysis } from "../../production/delivery/IAutoMovieProductionSoundAnalysis";
 import type { IAutoMovieProductionSoundPlan } from "../../production/delivery/IAutoMovieProductionSoundPlan";
-import type { IAutoMovieProductionTtsReceipt } from "../../production/scene/IAutoMovieProductionTtsReceipt";
 import type { IAutoMovieRenderedProductionSound } from "../../production/delivery/IAutoMovieRenderedProductionSound";
+import type { IAutoMovieProductionTtsReceipt } from "../../production/scene/IAutoMovieProductionTtsReceipt";
+import type { IAutoMovieProductionFrameRate } from "../../production/timeline/IAutoMovieProductionFrameRate";
 
 /**
  * Inputs and result of mixing a film's sound list into its delivered
@@ -72,7 +72,11 @@ export namespace IAutoMovieMixFilmSound {
     /** 48 kHz stereo 16-bit PCM WAVE file of the master. */
     wav: Uint8Array;
 
-    /** `sha256:` digest of `wav`. */
+    /**
+     * `sha256:` digest of `wav`.
+     *
+     * @pattern ^sha256:[0-9a-f]{64}$
+     */
     sha256: string;
 
     /** The sound plan built from the list on the film clock. */

@@ -8,10 +8,31 @@ import type {
 
 import { solidMeshTessellateBridge } from "../../internal/solid-mesh/solidMeshTessellateBridge";
 import { solidMeshTessellateClose } from "../../internal/solid-mesh/solidMeshTessellateClose";
+import { solidMeshTessellatePoint } from "../../internal/solid-mesh/solidMeshTessellatePoint";
 import { solidMeshTessellateSeam } from "../../internal/solid-mesh/solidMeshTessellateSeam";
 
 /** Published seam strips, pole fans and explicit external-ring bridges. */
 export namespace AutoMovieCoreSolidMeshTessellate {
+  /**
+   * Read one boundary position in the surface's native frame and units.
+   * A loft uses station in millimetres and phase in radians. Read its
+   * position directly when available, including at collapsed ends. Only a
+   * missing point reader calls the jet. A refused sample stays refused.
+   *
+   * @param surface The committed face's evaluator.
+   * @param u First chart coordinate.
+   * @param v Second chart coordinate.
+   * @returns The evaluator's findings and borrowed position. Copy a retained
+   *   tuple before the next callback, which may reuse its storage.
+   */
+  export function point(
+    surface: IAutoMovieSolidSurface,
+    u: number,
+    v: number,
+  ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+    return solidMeshTessellatePoint(surface, u, v);
+  }
+
   /** Evaluate both source rails and the published blend's interior rows. */
   export function seam(
     mesh: IAutoMovieSolidMesh.IMesh,

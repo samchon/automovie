@@ -81,7 +81,8 @@ export function prepareAuthoredHumanForceResponse<Instant extends string>(
       changed: answered.move(beneath, key.time - start),
     });
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(context, keys, start, end),
     events: [

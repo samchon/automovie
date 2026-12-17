@@ -67,22 +67,28 @@ export function humanMouthArchCrownSpan(
   const [last, width, labial, lingual] = rows.at(-1)!;
   let half: number = Infinity;
   for (const [share, w, l, g] of rows)
-    if (share >= law.contact) half = Math.min(half, bound(share * tooth.height, l, g) / w);
+    if (share >= law.contact)
+      half = Math.min(half, bound(share * tooth.height, l, g) / w);
   for (const [share, reach] of HUMAN_MOUTH_ROUNDED_END) {
     const above: number = tooth.height - share * (1 - last) * tooth.height;
-    half = Math.min(half, bound(above, labial * reach, lingual * reach) / (width * reach));
+    half =
+      Math.min(half, bound(above, labial * reach, lingual * reach) / (width * reach));
   }
   let neck: number = tooth.neck / 2;
   for (const [share, , l, g] of rows)
     if (share < law.contact) {
       const t: number = share / law.contact;
-      neck = Math.min(neck, (bound(share * tooth.height, l, g) - t * half) / (1 - t));
+      neck =
+        Math.min(neck, (bound(share * tooth.height, l, g) - t * half) / (1 - t));
     }
   const [, , cervicalLabial, cervicalLingual] = rows[0]!;
   for (const [share, reach] of HUMAN_MOUTH_ROUNDED_END) {
     const above: number = -(1 - share) * (HUMAN_MOUTH_PRIOR_GINGIVA / 2);
-    neck = Math.min(neck, bound(above, cervicalLabial * reach, cervicalLingual * reach) / reach);
+    neck =
+      Math.min(neck, bound(above, cervicalLabial * reach, cervicalLingual * reach) / reach);
   }
-  if (!(neck > 0 && half > 0)) throw new Error(`${tooth.name} has no width behind its neighbours' planes`);
+  if (!(neck > 0 &&
+    half > 0))
+    throw new Error(`${tooth.name} has no width behind its neighbours' planes`);
   return { width: 2 * half, neck: 2 * neck };
 }

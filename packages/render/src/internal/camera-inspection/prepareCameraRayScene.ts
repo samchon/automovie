@@ -74,12 +74,14 @@ export function prepareCameraRayScene(
       return;
     }
     if (object.frustumCulled && !frustum.intersectsObject(object)) return;
-    if (object.geometry.boundingBox === null) object.geometry.computeBoundingBox();
+    if (object.geometry.boundingBox === null)
+      object.geometry.computeBoundingBox();
     const local: Box3 | null = object.geometry.boundingBox;
     if (local === null || local.isEmpty()) return;
     const bounds: Box3 = local.clone().applyMatrix4(object.matrixWorld);
     if (!frustum.intersectsBox(bounds)) return;
-    const count: number = object.geometry.index?.count ?? object.geometry.getAttribute("position").count;
+    const count: number = object.geometry.index?.count ??
+      object.geometry.getAttribute("position").count;
     candidates.push({
       object,
       bounds,

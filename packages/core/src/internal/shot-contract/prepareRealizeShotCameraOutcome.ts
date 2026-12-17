@@ -32,7 +32,9 @@ import { shotContractDiagnostic } from "./shotContractDiagnostic";
 export function prepareRealizeShotCameraOutcome(
   input: IShotCameraOutcomeInput,
   prepareSubjects: () => ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]>,
-): (t: number) => IAutoMovieResult<ICameraOutcome, IAutoMovieAuthoringDiagnostic> {
+): (
+  t: number,
+) => IAutoMovieResult<ICameraOutcome, IAutoMovieAuthoringDiagnostic> {
   const required: readonly string[] = input.requiredSubjects;
   const camera: IAutoMovieCamera | undefined = input.cameras.find(
     (candidate: IAutoMovieCamera): boolean => candidate.id === input.camera,

@@ -20,7 +20,9 @@ export function prepareSitedFrame(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   placement: IAutoMovieMotionHumanTouchSiteSite | undefined,
 ): IAutoMovieResult<
-  (side: AutoMovieHumanSide) => IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null>,
+  (
+    side: AutoMovieHumanSide,
+  ) => IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
 > {
@@ -66,7 +68,9 @@ export function prepareSitedFrame(
       ? target
       : AutoMovieMotionHumanFrame.relativePoint(context, target);
   if (placement.type === "reach")
-    return { success: true, value: (side: AutoMovieHumanSide): ReturnType<typeof AutoMovieMotionHumanFrame.surfacePatch> =>
+    return { success: true, value: (
+      side: AutoMovieHumanSide,
+    ): ReturnType<typeof AutoMovieMotionHumanFrame.surfacePatch> =>
       AutoMovieMotionHumanFrame.surfacePatch(context, {
         of,
         placement: {
@@ -90,7 +94,9 @@ export function prepareSitedFrame(
 }
 
 /** Keep a hand-independent site in one frame for all reach candidates. */
-function fixed(frame: IAutoMovieMotionFrameTarget): () => IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+function fixed(
+  frame: IAutoMovieMotionFrameTarget,
+): () => IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
   return (): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> => ({
     success: true,
     value: frame,

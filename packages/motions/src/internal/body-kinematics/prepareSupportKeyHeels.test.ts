@@ -111,6 +111,30 @@ test("sets a new foot down on the stated stance heading and keeps a planted foot
       ), "a planted foot keeps its own heading, the preferred one turned 40 degrees");
 });
 
+test("an assisted rise keeps the material ball on the floor, a new step does not", () => {
+  const body = motionHumanBody("m-average");
+  const from = prepareStandPosture(body)({ x: 1, y: 0, z: -2 }, 37);
+  const bones = body.poseResolution.resolveMap(prepareResolveHumanPosture(body)(from).pose);
+  const toes = bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
+  const socket = body.surfaces.sockets.ballLeft;
+  const ball = AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(socket)(
+    bones[AutoMovieCoreBoneIndex[socket.bone]]!,
+  );
+  const aim = prepareSupportKeyHeels(body, 10, true);
+  const pins = (advance: number) => aim(from, from, [{
+    contact: { part: "leftFoot", kind: "bear" },
+    point: { x: toes.x, y: 0, z: toes.z + advance },
+  }], true).filter(({ required }) => required);
+  const fixed = pins(0);
+  assert.equal(fixed.length, 1);
+  assert.equal(fixed[0]!.bone, socket.bone);
+  assert.deepEqual(fixed[0]!.point, socket.point);
+  assert.deepEqual(fixed[0]!.axes, ["x", "y", "z"]);
+  assert.ok(nclose(fixed[0]!.goal.x, ball.x) && nclose(fixed[0]!.goal.z, ball.z));
+  assert.equal(fixed[0]!.goal.y, 0);
+  assert.deepEqual(pins(0.3), []);
+});
+
 /** The left heel target's goal for one floor target and posture statement. */
 function goal(
   body: IAutoMovieMotionHumanBody,

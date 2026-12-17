@@ -48,6 +48,8 @@ export namespace IAutoMovieMotionHumanRest {
     /**
      * How long the hands stay at their places once they arrive, seconds,
      * positive; 2 when absent.
+     *
+     * @exclusiveMinimum 0
      */
     hold?: number;
   }

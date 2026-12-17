@@ -1,8 +1,6 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Placement,
-  IAutoMovieHumanF1SegmentLengths,
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
@@ -13,6 +11,10 @@ import { humanF1CentresLocal } from "../f1-centres/humanF1CentresLocal";
 import { humanF1CentresOffsets } from "../f1-centres/humanF1CentresOffsets";
 import { humanF1CentresPath } from "../f1-centres/humanF1CentresPath";
 import { humanF1CentresTurns } from "../f1-centres/humanF1CentresTurns";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 
 /**
  * f1's centres before her curves (the Human skill's Centres Before Curves): which points every part is lofted about, what kind each is,
@@ -112,19 +114,23 @@ export namespace AutoMovieHumanF1Centres {
    * an anchored datum (`ANCHORS`), moved by its joint centre's own move in the frame they share. Any other datum of the thorax rides the
    * trunk's wall (`AutoMovieHumanF1TrunkLength.local`). At f1's lengths and chain the stored coordinates themselves are returned.
    */
-  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
+  export function local(
+    name: string,
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
+  ): AutoMovieVector3Tuple {
     return humanF1CentresLocal(name, fields, chain);
   }
 
   /**
    * A family's path centres at a person, figure frame, mm: each centre of `AutoMovieHumanF1Placing.PATHS` through the person's chain
-   * (`AutoMovieHumanF1SegmentLengths.chain`, or the given chain) and pose. With f1's lengths, the stored chain and no pose the stored
+   * and pose. With f1's lengths, the stored chain and no pose the stored
    * centres are reproduced bit for bit.
    */
   export function path(
     family: string,
-    fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined,
-    chain?: readonly IAutoMovieHumanSegmentJoint[],
+    fields: IAutoMovieHumanF1SegmentLengths.IFields,
+    chain: readonly IAutoMovieHumanSegmentJoint[],
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
     return humanF1CentresPath(family, fields, chain, pose);

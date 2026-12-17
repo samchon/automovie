@@ -30,7 +30,11 @@ export function prepareNeutralChildDirection(
   const childRow: number = rig.rows[BONE_INDEX[child]]!;
   const { parents, names, rests, offsets } = rig.tables;
   const parentRow: number | undefined = parents[jointRow];
-  if (parentRow === undefined || parentRow < 0 || parents[childRow] !== jointRow)
+  if (
+    parentRow === undefined ||
+    parentRow < 0 ||
+    parents[childRow] !== jointRow
+  )
     return undefined;
 
   const parent: AutoMovieHumanoidBone = names[parentRow]!;

@@ -16,7 +16,8 @@ export function traceElbowRefusal(
   problem: string | readonly IAutoMovieMotionError[],
   point: IAutoMovieVector3,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  if (typeof problem !== "string") return { success: false, value: null, errors: problem };
+  if (typeof problem !== "string")
+    return { success: false, value: null, errors: problem };
   return refuseHumanMotion({
     performer: context.subject,
     kind: "reach",

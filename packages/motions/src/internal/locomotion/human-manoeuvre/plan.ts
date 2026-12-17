@@ -92,7 +92,8 @@ export function plan(
   const target: ReturnType<typeof admitFormation> = admitFormation(
     manoeuvre.to,
   );
-  if (!target.success) return withContactWarnings({ ...target, value: null }, source);
+  if (!target.success)
+    return withContactWarnings({ ...target, value: null }, source);
   const column: IHumanFormationPrepared = source.value;
   const line: IHumanFormationPrepared = target.value;
   const capacity: number = formationCount(column.formation);
@@ -135,7 +136,10 @@ export function plan(
   // One record per member: where it stands, the slot it takes and where that
   // lies, and its travel's speed.
   const walks: IHumanManoeuvreWalk[] = members.map(
-    (member: IAutoMovieMotionHumanEnsemble.IMember, i: number): IHumanManoeuvreWalk => ({
+    (
+      member: IAutoMovieMotionHumanEnsemble.IMember,
+      i: number,
+    ): IHumanManoeuvreWalk => ({
       member,
       start: starts[i]!,
       slot: slots[i]!,
@@ -149,13 +153,16 @@ export function plan(
     rule.path === "arc"
       ? manoeuvreWheel(ensemble, manoeuvre, walks, column, line)
       : undefined;
-  if (wheeled?.success === false) return withContactWarnings(wheeled, { warnings });
-  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null = wheeled?.value ?? null;
+  if (wheeled?.success === false)
+    return withContactWarnings(wheeled, { warnings });
+  const wheel: IAutoMovieMotionHumanManoeuvreWheel.IWheel | null = wheeled?.value ??
+    null;
   const steered: ReturnType<typeof manoeuvreSteered> | undefined =
     rule.path === "steered"
       ? manoeuvreSteered(ensemble, manoeuvre, walks)
       : undefined;
-  if (steered?.success === false) return withContactWarnings(steered, { warnings }, wheeled);
+  if (steered?.success === false)
+    return withContactWarnings(steered, { warnings }, wheeled);
   const flankHeading: number | undefined =
     rule.path === "flank" ? line.frame(at).heading : undefined;
   const ways: IAutoMovieVector3[][] =
@@ -256,7 +263,8 @@ export function plan(
     rule.path !== "steered" && wheel === null
       ? manoeuvreCrossings(ensemble, parts, speeds, at)
       : undefined;
-  if (clearance?.success === false) return withContactWarnings(clearance, { warnings }, wheeled, steered);
+  if (clearance?.success === false)
+    return withContactWarnings(clearance, { warnings }, wheeled, steered);
   warnings.push(
     ...(wheeled?.warnings ?? []),
     ...(steered?.warnings ?? []),

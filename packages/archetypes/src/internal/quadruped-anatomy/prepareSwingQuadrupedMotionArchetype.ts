@@ -3,7 +3,9 @@ import { AutoMovieCoreMotionSampling } from "@automovie/core";
 import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedMotion";
 
 /** Prepare a foot's normalized progress between lift-off and landing. */
-export function prepareSwingQuadrupedMotionArchetype(): (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult {
+export function prepareSwingQuadrupedMotionArchetype(): (
+  u: number,
+) => AutoMovieArchetypeQuadrupedMotion.ISwingResult {
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Sample the existing quintic by its first-half value and exact time symmetry.

@@ -15,7 +15,8 @@ export function prepareWardrobeFootSeat(
 ): IAutoMovieResult<IAutoMovieMotionHumanColliders.IExternal | undefined, IAutoMovieMotionError, null> {
   const bearing: IAutoMovieMotionHumanEntryState.ISupport | undefined =
     context.entry.supports.find(({ kind }): boolean => kind === "seat");
-  if (bearing?.support.kind !== "prop") return { success: true, value: undefined };
+  if (bearing?.support.kind !== "prop")
+    return { success: true, value: undefined };
   const bound: ReturnType<typeof readHumanPropBinding> = readHumanPropBinding(
     context,
     bearing.support.subject,

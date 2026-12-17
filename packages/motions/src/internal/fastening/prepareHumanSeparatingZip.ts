@@ -32,7 +32,13 @@ export function prepareHumanSeparatingZip<Instant extends string>(
   const contact: number = phases.time(first);
   const change: number = phases.time(transfer);
   const done: number = phases.time(finish);
-  if (before < 0 || before >= contact || contact >= change || change >= done || done > phases.end)
+  if (
+    before < 0 ||
+    before >= contact ||
+    contact >= change ||
+    change >= done ||
+    done > phases.end
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "times",
@@ -40,13 +46,19 @@ export function prepareHumanSeparatingZip<Instant extends string>(
       reason: "the two zipper strokes require ordered contacts and positive time",
       fix: "order start, first, transfer and finish within the action",
     }, context.offset + contact);
-  if (context.entry.holds.left !== undefined || context.entry.holds.right !== undefined)
+  if (
+    context.entry.holds.left !== undefined ||
+    context.entry.holds.right !== undefined
+  )
     return refuseHumanMotion({
       kind: "affordance", axis: "side", value: context.entry.holds,
       reason: "both hands must be free", fix: "free the pin and pull hands",
     }, context.offset + before);
   const subject: string | undefined = pull.pull[0].entity;
-  if (subject === undefined || [...pin.pull, ...pull.pull].some(({ entity }) => entity !== subject))
+  if (
+    subject === undefined ||
+    [...pin.pull, ...pull.pull].some(({ entity }) => entity !== subject)
+  )
     return refuseHumanMotion({
       kind: "affordance", axis: "pull", value: subject,
       reason: "the pin and pull must belong to one fixture", fix: "name the same fixed prop on all four faces",

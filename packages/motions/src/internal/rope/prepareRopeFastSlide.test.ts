@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -15,6 +16,7 @@ import { readMotionFinding } from "../test/motions/readMotionFinding";
 
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
+import { prepareHumanBaseOnly } from "../part-composition/prepareHumanBaseOnly";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { upright } from "./rope-support/upright";
 
@@ -43,6 +45,14 @@ describe("prepareRopeFastSlide", () => {
     };
   }
 
+  /** Compose the course on its own clock, as any caller of the mechanic does. */
+  function compose(
+    context: IAutoMovieMotionHumanActionContext,
+    { phases, base }: IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  ): IAutoMovieMotionHumanPrepared {
+    return requireMotionValue(prepareHumanBaseOnly(context, { clocks: [phases], parts: [base] }));
+  }
+
   function withRestingRope<P extends object>(
     ctx: IAutoMovieMotionHumanActionContext<P>,
     resting: boolean = true,
@@ -64,7 +74,7 @@ describe("prepareRopeFastSlide", () => {
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
-    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
+    const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const lockPose = display(
       AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
@@ -101,9 +111,14 @@ describe("prepareRopeFastSlide", () => {
       ),
     );
 
-    const slide: IAutoMovieMotionHumanPrepared = requireMotionValue(
-      prepareRopeFastSlide(slideCtx, slideCtx.params),
-    );
+    const course = requireMotionValue(prepareRopeFastSlide(slideCtx, slideCtx.params));
+    assert.equal(course.base.ends?.kind, "hanging");
+    // A stated speed reads no default.
+    assert.deepEqual(course.base.defaults, []);
+    // The slide stops at the end of its own clock.
+    assert.deepEqual(course.base.events.at(-1), { name: "stopped", time: course.phases.end });
+    const slide: IAutoMovieMotionHumanPrepared = compose(slideCtx, course);
+    assert.equal(slide.end, course.phases.end);
     assert.ok(nclose(slide.end, (0.06 / 0.4) * (15 / 8), 1e-12));
     assert.equal(slide.ends?.kind, "hanging");
     assert.deepEqual(
@@ -114,6 +129,19 @@ describe("prepareRopeFastSlide", () => {
     const startRoot = display(readSlide(0, [])).root!;
     const endRoot = display(readSlide(slide.end, [])).root!;
     assert.ok(nclose(startRoot.translation.y - endRoot.translation.y, 0.06, 1e-6));
+
+    // Without a stated speed the slide reports the descent default it timed by.
+    const defaulted = requireMotionValue(prepareRopeFastSlide(slideCtx, {
+      kind: "descend",
+      style: "fastRope",
+      rope: "rope",
+      line: "line",
+      distance: 0.06,
+    }));
+    const [use] = defaulted.base.defaults;
+    assert.equal(defaulted.base.defaults.length, 1);
+    assert.equal(use?.key, "rope.descent");
+    assert.ok(nclose(defaulted.phases.end, (0.06 / Number(use!.value)) * (15 / 8), 1e-12));
   });
 
   test("refuses standing entry, non-positive distance, moving bar, or floor-piercing slide distance", async () => {
@@ -130,17 +158,17 @@ describe("prepareRopeFastSlide", () => {
       },
       { props: [rope] },
     );
-    assert.equal(
-      readMotionFinding(prepareRopeFastSlide(standingCtx, standingCtx.params)).axis,
-      "base",
-    );
+    const standing = prepareRopeFastSlide(standingCtx, standingCtx.params);
+    assert.equal(readMotionFinding(standing).axis, "base");
+    // A refused approach leaves no course for the composer to publish.
+    assert.equal(standing.value, null);
 
     const climbCtx = motionActionContext(
       body,
       { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
-    const climbed = requireMotionValue(upright(climbCtx, climbCtx.params));
+    const climbed = compose(climbCtx, requireMotionValue(upright(climbCtx, climbCtx.params)));
     const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
       AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
     );

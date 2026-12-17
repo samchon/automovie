@@ -1340,12 +1340,13 @@ describe("AutoMovieCoreKinematicsChains digit curl to contact", (): void => {
         },
       ],
     })[distalIndex!]!.worldPosition;
-    function curled(radii: readonly number[]): readonly number[] {
+    function curled(radii: readonly number[], clearance?: number): readonly number[] {
       return AutoMovieCoreKinematicsChains.prepareCurlChainUntilContact({
         ...curlInput,
         chains: [{ ...chain, radii }],
       })(rest, [
         {
+          ...(clearance === undefined ? {} : { clearance }),
           shape: {
             id: "pin",
             material: "default",
@@ -1366,6 +1367,12 @@ describe("AutoMovieCoreKinematicsChains digit curl to contact", (): void => {
     const thin: readonly number[] = curled([0.008, 0.008, 0.008]);
     const thick: readonly number[] = curled([0.012, 0.012, 0.012]);
     assert.ok(thick[0]! < thin[0]!, "a thicker chain stops earlier");
+    // Reserving 4 mm around the same pin must produce the same tangency
+    // as adding 4 mm to each moving capsule, including broad-phase pruning.
+    const guarded: readonly number[] = curled([0.008, 0.008, 0.008], 0.004);
+    assert.ok(guarded.every((angle, index) => Math.abs(angle - thick[index]!) <= 1e-10));
+    for (const invalid of [-0.001, Infinity, NaN])
+      assert.throws(() => curled([0.008, 0.008, 0.008], invalid), /clearance/);
 
     // 7. A step is skipped unread only where the gap already read clears it, so
     // a thin pin far along the fingertip's path still stops the finger.

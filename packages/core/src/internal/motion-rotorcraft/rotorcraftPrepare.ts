@@ -145,7 +145,8 @@ export function rotorcraftPrepare(
     ...acceleration,
     y: acceleration.y + STANDARD_GRAVITY,
   };
-  const actualTilt = Math.atan2(Math.hypot(lift.x, lift.z), lift.y) * 180 / Math.PI;
+  const actualTilt = Math.atan2(Math.hypot(lift.x, lift.z), lift.y) * 180 /
+    Math.PI;
   if (lift.y <= 0 || actualTilt > tilt)
     return refuseKernel("tilt", "tilt", actualTilt, "Reduce acceleration or raise the tilt limit.");
   const force = mass * vector.length(lift) / 4;

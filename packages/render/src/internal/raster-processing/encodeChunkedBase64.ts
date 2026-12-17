@@ -10,7 +10,11 @@ import { BASE64_CHUNK_BYTES } from "./BASE64_CHUNK_BYTES";
  */
 export function encodeChunkedBase64(bytes: Uint8Array): string {
   let text: string = "";
-  for (let offset: number = 0; offset < bytes.length; offset += BASE64_CHUNK_BYTES)
+  for (
+    let offset: number = 0;
+    offset < bytes.length;
+    offset += BASE64_CHUNK_BYTES
+  )
     text += String.fromCharCode(
       ...bytes.subarray(offset, offset + BASE64_CHUNK_BYTES),
     );

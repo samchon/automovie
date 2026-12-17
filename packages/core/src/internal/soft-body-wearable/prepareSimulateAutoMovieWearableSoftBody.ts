@@ -65,7 +65,9 @@ export function prepareSimulateAutoMovieWearableSoftBody(
   const nodes: string[] = [];
   const actors: string[] = [];
   const anchors: ReturnType<typeof prepareSoftWearableAnchor>[] = movingAnchors.map(
-    (anchor: IAutoMovieSoftAnchor): ReturnType<typeof prepareSoftWearableAnchor> => {
+    (
+      anchor: IAutoMovieSoftAnchor,
+    ): ReturnType<typeof prepareSoftWearableAnchor> => {
       const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
       const place: number = binding.kind === "node"
         ? admitSoftWearablePlace(nodes, binding.node)
@@ -74,7 +76,9 @@ export function prepareSimulateAutoMovieWearableSoftBody(
     },
   );
   const capsules: ReturnType<typeof prepareSoftWearableCapsule>[] = bodyCapsules.map(
-    (collider: IAutoMovieSoftColliderBodyCapsule): ReturnType<typeof prepareSoftWearableCapsule> =>
+    (
+      collider: IAutoMovieSoftColliderBodyCapsule,
+    ): ReturnType<typeof prepareSoftWearableCapsule> =>
       prepareSoftWearableCapsule(
         collider,
         admitSoftWearablePlace(actors, collider.actor),
@@ -138,7 +142,9 @@ export function prepareSimulateAutoMovieWearableSoftBody(
         const supplied: ISoftWearableFrame = {
           nodes: bindNodes(frame.nodes, index),
           actors: bindActors(frame.actors, index).map(
-            (actor: IAutoMovieWearableSoftActorPose | undefined): ISoftWearableActor | undefined => {
+            (
+              actor: IAutoMovieWearableSoftActorPose | undefined,
+            ): ISoftWearableActor | undefined => {
             if (actor === undefined) return undefined;
             const records: (IAutoMovieResolvedBone | undefined)[] = [];
             const repeated: boolean[] = [];

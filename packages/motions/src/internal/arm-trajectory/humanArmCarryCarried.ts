@@ -65,7 +65,7 @@ import {
  * constraints, when its action is composed.
  */
 export function humanArmCarryCarried(
-  props: IAutoMovieMotionHumanArmCarry.ICarry,
+  props: ICarry,
   decision?: IHumanArmPlannedDecision,
   prepareGoal?: (
     base: IAutoMovieMotionHumanActionPlan,
@@ -298,6 +298,10 @@ export function humanArmCarryCarried(
   };
   const hasHangingWindow: boolean =
     span === undefined || props.start < span.start || props.end > planEnd;
+  // Only local goals are fixed before placement. A gap outside the plan
+  // still needs the placed prefix to prepare the hanging arm.
+  const fixed: boolean = props.goalBasis === "posture" &&
+    !hasHangingWindow && props.tracked !== true && prepareGoal === undefined;
   const hanging = hasHangingWindow
     ? prepareHumanArmSwingEntry(props.body, sides)
     : undefined;
@@ -318,14 +322,18 @@ export function humanArmCarryCarried(
         : { armChoice: choice }),
       // Plan the group on the posture before its first member writes.
       ...(armPlan === undefined || played !== undefined ? {} : { armPlan }),
-      ready: (
-        before: IAutoMovieMotionHumanPrimitive.Reader,
-        base: IAutoMovieMotionHumanActionPlan,
-      ): ReturnType<typeof prepareReady> => prepareReady(
-        before,
-        played,
-        prepareGoal?.(base) ?? readGoal,
-      ),
+      ...(fixed && (played !== undefined || armPlan?.stage !== undefined)
+        ? {}
+        : {
+            ready: (
+              before: IAutoMovieMotionHumanPrimitive.Reader,
+              base: IAutoMovieMotionHumanActionPlan,
+            ): ReturnType<typeof prepareReady> => prepareReady(
+              before,
+              played,
+              prepareGoal?.(base) ?? readGoal,
+            ),
+          }),
       write: prepareWriter(played, readGoal),
     };
   }
@@ -511,6 +519,11 @@ function prepareShown(
     const arm: IAutoMovieMotionHumanArmTrajectory.IPlayed = played(t);
     return written(posture, arm, arm.digits);
   };
+}
+
+interface ICarry extends IAutoMovieMotionHumanArmCarry.ICarry {
+  /** The goal reads only the action's posture, clock and fixed inputs. */
+  goalBasis?: "posture";
 }
 
 type ArmGroupResult = ReturnType<

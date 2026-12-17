@@ -126,15 +126,16 @@ describe("prepareQuadrupedSwingGoal", (): void => {
     near(goal.z, 0.5, "z");
     near(goal.lift, 0.2, "lift");
     near(goal.fold, 0.3, "fold");
-    // At even speed the load is 1 - s (2 - s) with s = sin(pi along): none at mid-swing.
+    // The supporting load reaches zero at the apex.
     near(goal.load ?? Number.NaN, 0, "load");
   });
 
   test("unloads the swinging hoof by the chord weight of its progress", (): void => {
-    // A quarter of the way through the swing the hoof carries part of its weight: (1 - s)^2 with 0 < s < 1.
+    // At constant speed the quarter-swing carries half the load.
     const goal: IQuadrupedRidePoseGoal = read(1.5 + 0.125);
     const load: number = goal.load ?? Number.NaN;
     assert.ok(load > 0 && load < 1, String(load));
+    near(load, 0.5, "quarter-swing load");
   });
 
   test("lands where the next stance plants the hoof", (): void => {

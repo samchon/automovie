@@ -1,8 +1,9 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
+import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type {
   IAutoMovieMotionHumanTrunkHeading,
 } from "./IAutoMovieMotionHumanTrunkHeading";
@@ -15,7 +16,6 @@ import type {
 import type {
   IAutoMovieMotionHumanTrunkYaw,
 } from "./IAutoMovieMotionHumanTrunkYaw";
-import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
 
 /**
  * Trunk commands and their results: a lean, a turn about the vertical, a crouch
@@ -89,6 +89,8 @@ export namespace IAutoMovieMotionHumanTrunk {
      * The stated lean at the influence's full weight, degrees; positive; with
      * `toward`. Absent with `toward` and `shift`, the hips travel along `toward`
      * with the trunk upright, a weight shift over planted feet.
+     *
+     * @exclusiveMinimum 0
      */
     angle?: number | IForceAngle;
 
@@ -253,7 +255,9 @@ export namespace IAutoMovieMotionHumanTrunk {
 
     /**
      * How far the hips move back along the facing at the influence's full weight,
-     * metres; negative moves them forward. None when absent.
+     * metres; negative moves them forward. When absent, a depth in metres moves
+     * them back by the least distance that keeps each planted ankle within its
+     * dorsiflexion range over the flat feet, none while it already is.
      */
     back?: number;
 

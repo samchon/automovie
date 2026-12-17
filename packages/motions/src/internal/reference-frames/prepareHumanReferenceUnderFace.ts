@@ -27,8 +27,12 @@ export function prepareHumanReferenceUnderFace(
     IAutoMovieMotionHumanFrame.IUnderProps,
     "link" | "share" | "entity"
   >,
-): (t: number) => IAutoMovieResult<NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>, IAutoMovieMotionError, null> {
-  type Read = (t: number) => IAutoMovieResult<NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>, IAutoMovieMotionError, null>;
+): (
+  t: number,
+) => IAutoMovieResult<NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>, IAutoMovieMotionError, null> {
+  type Read = (
+    t: number,
+  ) => IAutoMovieResult<NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>, IAutoMovieMotionError, null>;
   const bind: () => Read = prepareFirstHumanBinding((): Read => {
     const entity: string = props.entity ?? context.subject;
     const bound: ReturnType<typeof readHumanPerformerBinding> | undefined =

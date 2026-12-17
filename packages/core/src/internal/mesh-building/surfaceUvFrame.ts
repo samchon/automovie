@@ -28,7 +28,9 @@ import { inPlaneAxis } from "./inPlaneAxis";
  * orientation seam: faces on opposite sides of it do not claim grain continuity
  * merely because their normals are close.
  */
-export function surfaceUvFrame(normal: IAutoMovieVector3): ISurfaceUvFrameResult {
+export function surfaceUvFrame(
+  normal: IAutoMovieVector3,
+): ISurfaceUvFrameResult {
   if (Math.abs(normal.y) < LEVEL_FACE_LIMIT) {
     const v: IAutoMovieVector3 = inPlaneAxis({ x: 0, y: 1, z: 0 }, normal);
     return { u: cross(v, normal), v };

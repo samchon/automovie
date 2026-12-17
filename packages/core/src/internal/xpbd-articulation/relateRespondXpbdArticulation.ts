@@ -6,7 +6,9 @@ import { readXpbdJointAnchor } from "../xpbd-joint/readXpbdJointAnchor";
 /**
  * A joint's relation at the present poses.
  */
-export function relateRespondXpbdArticulation(joint: AutoMovieCoreXpbdJoint): IXpbdJointRelation {
+export function relateRespondXpbdArticulation(
+  joint: AutoMovieCoreXpbdJoint,
+): IXpbdJointRelation {
   return {
     relative: joint.relation(),
     gap: subtractVector3(

@@ -3,7 +3,10 @@ import { AutoMovieCoreCanonicalJsonError } from "../../text/AutoMovieCoreCanonic
 /*
  * Refuse cycles while permitting repeated, non-recursive references.
  */
-export function enterCanonicalContainer(active: Set<object>, value: object): void {
+export function enterCanonicalContainer(
+  active: Set<object>,
+  value: object,
+): void {
   if (active.has(value))
     throw new AutoMovieCoreCanonicalJsonError(
       "cyclic-value",

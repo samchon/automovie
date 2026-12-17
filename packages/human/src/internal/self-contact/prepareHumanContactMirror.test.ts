@@ -9,12 +9,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import {
-  AutoMovieCoreImplicitSkinning,
-  AutoMovieCoreKinematics,
-} from "@automovie/core";
-import type { IHumanContactRunner } from "./IHumanContactRunner";
-import { createHumanContactWorkerDispatch } from "./createHumanContactWorkerDispatch";
+import { AutoMovieCoreKinematics } from "@automovie/core";
 import { prepareHumanImplicitContact } from "./prepareHumanImplicitContact";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
@@ -313,7 +308,7 @@ test("verified bilateral joints copy the mirrored bake bit-exactly", (): void =>
 
 test("reversed batch execution reproduces the synchronous bake bitwise", (): void => {
   // Unequal flexion limits force two independent joint bakes, so the
-  // reversal exercises a genuinely parallel reduction.
+  // reversal changes the order of the two evaluations.
   const world: IBilateralFixture = bilateralArm({ rightFlexionMax: LIMIT - 5 });
   const forward = runContact(world, false);
   assert.equal(forward.jobCounts[0], 2);
@@ -368,91 +363,4 @@ test("asymmetric skin weights fail the probe and bake both sides", (): void => {
         rp[i] === lp[i] && rp[i + 1] === lp[i + 1] && rp[i + 2] === -lp[i + 2]!;
   }
   assert.equal(copyHolds, false);
-});
-
-test("partitioned contact executor reproduces synchronous contact bitwise across 1 and N workers", (): void => {
-  /** Build an in-process N-worker simulator reducing reversed chunks in input index order. */
-  const createPartitionedRunner = (workers: number): IHumanContactRunner =>
-    <T>(run: Parameters<IHumanContactRunner>[0]): T => {
-      const dispatchers = Array.from(
-        { length: workers },
-        () => createHumanContactWorkerDispatch(),
-      );
-      return run({
-        fitRegions(input) {
-          const ranges = AutoMovieCoreImplicitSkinning.partitionRange(
-            input.tasks.length,
-            workers,
-          );
-          const out = new Array(input.tasks.length).fill(null);
-          for (let w: number = ranges.length - 1; w >= 0; --w) {
-            const range = ranges[w]!;
-            const fields = dispatchers[w]!.fitRegions({
-              positions: input.positions,
-              normals: input.normals,
-              tasks: input.tasks.slice(range.start, range.end),
-            });
-            for (let i: number = 0; i < fields.length; ++i)
-              out[range.start + i] = fields[i]!;
-          }
-          return out;
-        },
-        withBakeContext(context, body) {
-          for (const dispatcher of dispatchers) dispatcher.initBake(context);
-          try {
-            return body((requests) => {
-              const ranges = AutoMovieCoreImplicitSkinning.partitionRange(
-                requests.length,
-                workers,
-              );
-              const out = new Array(requests.length).fill(undefined);
-              for (let w: number = ranges.length - 1; w >= 0; --w) {
-                const range = ranges[w]!;
-                const results = dispatchers[w]!.sampleWave(
-                  requests.slice(range.start, range.end),
-                );
-                for (let i: number = 0; i < results.length; ++i)
-                  out[range.start + i] = results[i]!;
-              }
-              return out;
-            });
-          } finally {
-            for (const dispatcher of dispatchers) dispatcher.clearBake();
-          }
-        },
-      }) as T;
-    };
-
-  for (const variant of [
-    undefined,
-    { rightFlexionMax: LIMIT - 5 },
-    { asymmetricWeights: true },
-  ]) {
-    const world: IBilateralFixture = bilateralArm(variant);
-    const syncResult = prepareHumanImplicitContact({
-      mesh: world.mesh,
-      skeleton: world.skeleton,
-      restBones: world.restBones,
-      jointAxes: {},
-      restFrames: {},
-      coordinates: new Float64Array(world.mesh.positions.length),
-      owners: ["arm"],
-      lining: new Set(),
-    });
-    for (const workers of [1, 2, 4]) {
-      const parallelResult = prepareHumanImplicitContact({
-        mesh: world.mesh,
-        skeleton: world.skeleton,
-        restBones: world.restBones,
-        jointAxes: {},
-        restFrames: {},
-        coordinates: new Float64Array(world.mesh.positions.length),
-        owners: ["arm"],
-        lining: new Set(),
-        runContact: createPartitionedRunner(workers),
-      });
-      assertSameTargets(syncResult.targets, parallelResult.targets);
-      assert.deepEqual(parallelResult.contact, syncResult.contact);
-    }
-  }
 });

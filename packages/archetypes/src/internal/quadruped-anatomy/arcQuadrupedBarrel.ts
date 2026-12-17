@@ -14,7 +14,10 @@ import { QUADRUPED_BARREL_PANELS } from "./QUADRUPED_BARREL_PANELS";
  * @param angle The parametric angle from the dorsal line, radians.
  * @returns Metres along the surface.
  */
-export function arcQuadrupedBarrel(section: IQuadrupedBarrelSection, angle: number): number {
+export function arcQuadrupedBarrel(
+  section: IQuadrupedBarrelSection,
+  angle: number,
+): number {
   const a: number = section.halfWidth;
   const b: number = section.halfDepth;
   const width: number = angle / QUADRUPED_BARREL_PANELS;

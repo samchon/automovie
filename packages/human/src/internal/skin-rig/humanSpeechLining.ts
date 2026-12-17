@@ -30,14 +30,22 @@ export function humanSpeechLining(
     for (let i: number = 0; i < vertices.length; ++i) {
       const src: number = stride * vertices[i]!;
       const dst: number = stride * i;
-      for (let k: number = 0; k < stride; ++k) result[dst + k] = values[src + k]!;
+      for (let k: number = 0; k < stride; ++k)
+        result[dst +
+        k] = values[src +
+        k]!;
     }
     return result;
   }
   const targets: IAutoMovieMeshMorphTarget[] = [];
   for (const target of body.targets ?? []) {
-    if (target.name !== "jaw_open_corrective" && !target.name.startsWith("viseme_")) continue;
-    const sparse: readonly number[] | Uint32Array | undefined = target.indices ?? undefined;
+    if (
+      target.name !== "jaw_open_corrective" &&
+      !target.name.startsWith("viseme_")
+    )
+      continue;
+    const sparse: readonly number[] | Uint32Array | undefined = target.indices ??
+      undefined;
     let positions: number[];
     if (sparse === undefined) positions = gather(target.positions, 3);
     else {

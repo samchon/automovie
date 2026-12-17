@@ -1,6 +1,6 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieMark,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,6 +10,7 @@ import { AutoMovieHumanCaptureCurves } from "./AutoMovieHumanCaptureCurves";
 import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 import { AutoMovieHumanCaptureSubject } from "./AutoMovieHumanCaptureSubject";
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
+import { markHumanConicInputs } from "./markHumanConicInputs";
 
 /**
  * Builds the inspection figure and marks for one capture subject.
@@ -68,11 +69,11 @@ export namespace AutoMovieHumanCaptureFigure {
    * Returns: The figure's object, its marks, and the call that releases its
    * geometry and material.
    */
-  export function build(input: IInput): IAutoMovieResult<IOutput, IAutoMovieGeometryError> {
+  export function build(
+    input: IInput,
+  ): IAutoMovieResult<IOutput, IAutoMovieGeometryError> {
     const { name } = input;
-    const person: string = AutoMovieHumanCaptureSubject.resolve({
-      name: name,
-    }).person;
+    const { person, pose } = AutoMovieHumanCaptureSubject.resolve({ name });
     const offered: (typeof HUMAN_CAPTURE_PEOPLE)[string] =
       HUMAN_CAPTURE_PEOPLE[person]!;
     const object: THREE.Group = new THREE.Group();
@@ -86,7 +87,7 @@ export namespace AutoMovieHumanCaptureFigure {
       },
     );
     const geometries: THREE.BufferGeometry[] = [];
-    const pieces: IAutoMovieHumanF1.IPiece[] = offered.create();
+    const pieces: IAutoMovieHumanConstruction.IPiece[] = offered.create();
     for (const piece of pieces) {
       if (piece.indices.length === 0) continue;
       const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
@@ -102,9 +103,13 @@ export namespace AutoMovieHumanCaptureFigure {
       object.add(mesh);
     }
     object.updateMatrixWorld(true);
-    const curves: AutoMovieHumanCaptureCurves.IOutput = AutoMovieHumanCaptureCurves.mark(
-      { person, members: offered.members },
-    );
+    const source: AutoMovieHumanCaptureCurves.IInput = {
+      person,
+      members: offered.members,
+    };
+    const curves: AutoMovieHumanCaptureCurves.IOutput = pose === "conic-inputs"
+      ? markHumanConicInputs(source)
+      : AutoMovieHumanCaptureCurves.mark(source, pose === "loft-grid");
     const value: IOutput = {
       object,
       marks: [

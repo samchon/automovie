@@ -43,9 +43,17 @@ export function certifyLegs(
     const track: IAutoMovieMotionHumanPreparedTrack = base.tracks[i]!;
     if (track.start !== offset.start) continue;
     if (track.type === "root") root ??= track;
-    else if (track.type === "limb" && (track.limb === "leftLeg" || track.limb === "rightLeg"))
+    else if (
+      track.type === "limb" &&
+      (track.limb === "leftLeg" ||
+      track.limb === "rightLeg")
+    )
       legs[track.limb] ??= track;
-    if (root !== undefined && legs.leftLeg !== undefined && legs.rightLeg !== undefined)
+    if (
+      root !== undefined &&
+      legs.leftLeg !== undefined &&
+      legs.rightLeg !== undefined
+    )
       break;
   }
   if (root === undefined)
@@ -71,10 +79,14 @@ export function certifyLegs(
       opening.root,
     );
     const ankleAt = prepareReadPreparedVector(track.position);
-    const reach = AutoMovieCoreVector3.length(chain.lowerOffset) + AutoMovieCoreVector3.length(chain.effectorOffset);
+    const reach = AutoMovieCoreVector3.length(chain.lowerOffset) +
+      AutoMovieCoreVector3.length(chain.effectorOffset);
     const admitted = reach + AutoMovieCoreFilmTolerance.SITE;
     const times = [...new Set([offset.start, end, ...root.position.times, ...track.position.times, ...offset.position.times])]
-      .filter((t): boolean => t >= offset.start && t <= end).sort((a, b): number => a - b);
+      .filter((t): boolean => t >= offset.start && t <= end).sort((
+        a,
+        b,
+      ): number => a - b);
     const degree = Math.max(
       root.position.degree,
       offset.position.degree,
@@ -120,7 +132,10 @@ export function certifyLegs(
         );
       }
       const excursion: number = bound(0, 1);
-      if (excursion <= admitted || Math.max(bound(0, 0.5), bound(0.5, 1)) <= admitted)
+      if (
+        excursion <= admitted ||
+        Math.max(bound(0, 0.5), bound(0.5, 1)) <= admitted
+      )
         continue;
       return withContactWarnings(refuseHumanMotion({
         kind: "reach",

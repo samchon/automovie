@@ -33,7 +33,12 @@ export function preparePlaneFirstContact(
     -1,
   );
   const crossings: ((start: number, end: number) => number)[] = planes.map(
-    ({ plane }: IFirstProjectileContactPlaneCollider): ((start: number, end: number) => number) =>
+    (
+      { plane }: IFirstProjectileContactPlaneCollider,
+    ): ((
+      start: number,
+      end: number,
+    ) => number) =>
       preparePlaneCrossing(projectile, plane, radius, doubleAbove, doubleBelow),
   );
   const at: (t: number) => IAutoMovieProjectileState =

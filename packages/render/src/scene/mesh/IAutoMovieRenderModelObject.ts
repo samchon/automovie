@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
 import type { IAutoMovieRenderRollHelper } from "../animation/IAutoMovieRenderRollHelper";
+import type { IAutoMovieRenderExpressionTarget } from "../skeletal/IAutoMovieRenderExpressionTarget";
 import type { IAutoMovieRenderViewerFrame } from "../viewer/IAutoMovieRenderViewerFrame";
 
 /** A built model: its `three.js` root object and a lookup of its bones. */

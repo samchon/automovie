@@ -10,14 +10,15 @@ import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { chainEndpointCurvature } from "./chainEndpointCurvature";
 import { cross } from "./cross";
 
-type PackedResult = IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null>;
-
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(
   input: IAutoMovieViewChain.IInput,
 ): IAutoMovieViewChain.ISection;
 /** Pack a private station directly for phase reads without materializing joins. */
-export function of(input: IAutoMovieViewChain.IInput, packed: true): PackedResult;
+export function of(
+  input: IAutoMovieViewChain.IInput,
+  packed: true,
+): PackedResult;
 export function of(
   input: IAutoMovieViewChain.IInput,
   packed: boolean = false,
@@ -48,8 +49,12 @@ export function of(
   }
 
   // Phases unwrapped from the first point; each must advance and the whole stay within one turn.
-  const data: Float64Array | undefined = packed ? new Float64Array(9 * K) : undefined;
-  const phases: Float64Array = data === undefined ? new Float64Array(K) : data.subarray(-K);
+  const data: Float64Array | undefined = packed
+    ? new Float64Array(9 * K)
+    : undefined;
+  const phases: Float64Array = data === undefined
+    ? new Float64Array(K)
+    : data.subarray(-K);
   phases[0] = Math.atan2(input.points[0]![1], input.points[0]![0]);
   for (let j: number = 1; j < K; ++j) {
     let phi: number = Math.atan2(input.points[j]![1], input.points[j]![0]);
@@ -162,3 +167,5 @@ export function of(
     fault: null,
   };
 }
+
+type PackedResult = IAutoMovieResult<ICompiledChainSection, IAutoMovieGeometryError, null>;

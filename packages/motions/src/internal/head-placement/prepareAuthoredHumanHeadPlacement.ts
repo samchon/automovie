@@ -164,13 +164,15 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       context,
       (): number => start - props.phases.time(props.start),
     );
-  if (!rise.success) return withContactWarnings(rise, opening, closing === opening ? undefined : closing);
+  if (!rise.success)
+    return withContactWarnings(rise, opening, closing === opening ? undefined : closing);
   const fall: ReturnType<typeof readHumanValidation<number>> =
     readHumanValidation(
       context,
       (): number => props.phases.time(props.end) - end,
     );
-  if (!fall.success) return withContactWarnings(fall, opening, closing === opening ? undefined : closing, rise);
+  if (!fall.success)
+    return withContactWarnings(fall, opening, closing === opening ? undefined : closing, rise);
   const timed: ReturnType<typeof props.phases.influence> = withContactWarnings(
     props.phases.influence({
       start: props.start,
@@ -219,7 +221,10 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     ? frame
     : prepareHumanFrame(context, target, goal.delay)().at;
   const offset: IAutoMovieVector3 | undefined = goal.offset?.position;
-  function targetAt(t: number, shown?: IAutoMovieResolvedBones): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function targetAt(
+    t: number,
+    shown?: IAutoMovieResolvedBones,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     const targetFrame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> = clearance === undefined
       ? (t < start ? delayed! : frame!)(t)
       : {
@@ -244,7 +249,8 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
   const frozen: ReturnType<typeof targetAt> | undefined = live
     ? undefined
     : targetAt(influence.start);
-  if (frozen !== undefined && !frozen.success) return withContactWarnings(frozen, timed);
+  if (frozen !== undefined && !frozen.success)
+    return withContactWarnings(frozen, timed);
   const warnings: IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),
     ...(frozen?.warnings ?? []),
@@ -301,7 +307,9 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       point: region.point,
       solver: HUMAN_HEAD_TARGET_CHAIN_KEY,
     });
-  function fit(goal: AutoMovieCoreMotionChain.IReachGoal): IAutoMovieMotionChain.IReachResult {
+  function fit(
+    goal: AutoMovieCoreMotionChain.IReachGoal,
+  ): IAutoMovieMotionChain.IReachResult {
     context.work?.({
       kind: "solve",
       operation: "AutoMovieCoreMotionChain.reach",
@@ -360,7 +368,10 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     | ReturnType<typeof AutoMovieCoreKinematics.prepareFitDigitToTarget>
     | undefined;
   let authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> | undefined;
-  function display(solved: ISolvedHumanHeadPlacement, weight: number): IAutoMovieMotionHumanPosture {
+  function display(
+    solved: ISolvedHumanHeadPlacement,
+    weight: number,
+  ): IAutoMovieMotionHumanPosture {
     return write(
       solved.opened,
       solved.placed,
@@ -390,8 +401,14 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
     ),
     { type: "stop" as const, time: end },
     { type: "stop" as const, time: influence.end },
-  ].filter((key: IInfluenceKeyTime, i: number, all: readonly IInfluenceKeyTime[]): boolean => i === 0 || key.time > all[i - 1]!.time);
-  function fitKey(key: IInfluenceKeyTime): IAutoMovieResult<IHumanChangeKey, IAutoMovieMotionError, null> {
+  ].filter((
+    key: IInfluenceKeyTime,
+    i: number,
+    all: readonly IInfluenceKeyTime[],
+  ): boolean => i === 0 || key.time > all[i - 1]!.time);
+  function fitKey(
+    key: IInfluenceKeyTime,
+  ): IAutoMovieResult<IHumanChangeKey, IAutoMovieMotionError, null> {
     const observed: ReturnType<typeof stance> = stance(key.time);
     if (!observed.success) return observed;
     warnings.push(...(observed.warnings ?? []));
@@ -406,11 +423,15 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       live && key.time >= start
         ? clearance?.read(context.offset + key.time)
         : undefined;
-    const sample: ReturnType<typeof targetAt> = frozen ?? targetAt(key.time, shown);
+    const sample: ReturnType<typeof targetAt> = frozen ??
+      targetAt(key.time, shown);
     if (!sample.success) return sample;
-    if (frozen === undefined && sample.warnings !== undefined) warnings.push(...sample.warnings);
+    if (frozen === undefined && sample.warnings !== undefined)
+      warnings.push(...sample.warnings);
     const goalFrame: IAutoMovieRigidTransform = sample.value;
-    function from(posture: IAutoMovieMotionHumanPosture): ISolvedHumanHeadPlacement {
+    function from(
+      posture: IAutoMovieMotionHumanPosture,
+    ): ISolvedHumanHeadPlacement {
       return solve(posture, goalFrame.position, contact ? 1 : weight);
     }
     const first: ISolvedHumanHeadPlacement = from(beneath);
@@ -432,7 +453,8 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
         reason: `at ${key.time.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
         fix: "bring the target nearer the head, or step or lean closer first",
       }, context.offset + key.time, goalFrame.position);
-    if (weight === 0) return { success: true, value: { ...key, beneath, changed: beneath } };
+    if (weight === 0)
+      return { success: true, value: { ...key, beneath, changed: beneath } };
     const changed: IAutoMovieMotionHumanPosture = display(solved, weight);
     if (clearance === undefined || key.time < start || key.time > end)
       return { success: true, value: { ...key, beneath, changed } };
@@ -562,7 +584,8 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
       );
       if (missAfterClearance <= tolerance.value) {
         const separation: number = gap(separated);
-        if (separation >= minimum) return { posture: separated, gap: separation };
+        if (separation >= minimum)
+          return { posture: separated, gap: separation };
         if (separation > best) {
           best = separation;
           nearest = separated;
@@ -610,7 +633,8 @@ export function prepareAuthoredHumanHeadPlacement<Instant extends string>(
           success: true,
           value: { ...key, beneath, changed: clearedRecourse.cleared.posture },
         };
-      if (clearedRecourse.cleared.gap > best) best = clearedRecourse.cleared.gap;
+      if (clearedRecourse.cleared.gap > best)
+        best = clearedRecourse.cleared.gap;
     }
     return refuseHumanMotion({
       kind: "reach",

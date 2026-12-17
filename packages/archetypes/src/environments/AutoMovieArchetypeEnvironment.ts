@@ -319,7 +319,11 @@ export namespace AutoMovieArchetypeEnvironment {
      */
     stops: Readonly<Record<string, ILiftStop>>;
 
-    /** At least two keys from time zero, in strictly increasing seconds. */
+    /**
+     * At least two keys from time zero, in strictly increasing seconds.
+     *
+     * @minItems 2
+     */
     schedule: readonly ILiftKey[];
 
     /**
@@ -389,7 +393,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * occurrence. The support-transfer law checks the actor's motion.
    */
   export interface ILiftDefinition {
-    (context: IAutoMovieEnvironmentModule.IContext): IAutoMovieEnvironmentModule.IResult;
+    (
+      context: IAutoMovieEnvironmentModule.IContext,
+    ): IAutoMovieEnvironmentModule.IResult;
 
     /**
      * Turn an authored crossing into an existing support-transfer input.
@@ -398,7 +404,9 @@ export namespace AutoMovieArchetypeEnvironment {
      * @returns The support selectors and transfer parameters, or findings
      *   when the named stop is not docked throughout the interval.
      */
-    transfer(crossing: ILiftCrossing): AutoMovieArchetype.IAdmission<ILiftTransfer>;
+    transfer(
+      crossing: ILiftCrossing,
+    ): AutoMovieArchetype.IAdmission<ILiftTransfer>;
   }
 
   /** A generated opening anchor carrying clear section frames. */
@@ -507,7 +515,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * @returns A reusable environment module. Placement reports plan, opening
    *   and orientation findings.
    */
-  export function building(props: IBuildingProps): IAutoMovieEnvironmentItem["use"] {
+  export function building(
+    props: IBuildingProps,
+  ): IAutoMovieEnvironmentItem["use"] {
     return createBuilding(props);
   }
 
@@ -531,7 +541,9 @@ export namespace AutoMovieArchetypeEnvironment {
    * @returns A reusable definition with a boarding query, or findings on
    *   the dimensions and clock. Placement checks the shaft and its stops.
    */
-  export function lift(input: ILiftProps): AutoMovieArchetype.IAdmission<ILiftDefinition> {
+  export function lift(
+    input: ILiftProps,
+  ): AutoMovieArchetype.IAdmission<ILiftDefinition> {
     return createLift(input);
   }
 
@@ -550,7 +562,9 @@ export namespace AutoMovieArchetypeEnvironment {
    *   cannot connect the endpoints, placement reports anchor, landing,
    *   alignment or flight dimension findings.
    */
-  export function passage(props: IPassageProps): IAutoMovieEnvironmentItem["use"] {
+  export function passage(
+    props: IPassageProps,
+  ): IAutoMovieEnvironmentItem["use"] {
     return createPassage(props);
   }
 

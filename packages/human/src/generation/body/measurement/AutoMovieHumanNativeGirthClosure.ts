@@ -5,22 +5,21 @@ import { humanNativeGirthClosureSolve } from "../../../internal/calibration/nati
 import { humanNativeGirthClosureTape } from "../../../internal/calibration/native-girth-closure/humanNativeGirthClosureTape";
 
 /**
- * A girth closed by fullness: the section whose extremes are given takes the one fullness at which its taut tape measures a published
- * girth.
+ * Match a section's taut tape to a measured girth by changing its fullness.
  *
- * A measurement site gives three numbers of one section: a breadth, a depth and a girth (ISO 8559-1, ANSUR II). The breadth and the depth
- * place the section's extremes. Between two extremes the conic chain still has its fullness free: each median's share `f` and each arc's
- * shoulder `rho = w / (1 + w)` for the arc's middle weight `w` (a quarter of an ellipse has `rho = sqrt(2) - 1`; Sanchez-Reyes 2011,
- * Characteristics of conic segments in Bezier form). The girth is the measure that fixes it. With the extremes held, a section of larger
- * shares contains the section of smaller ones, and of two convex curves the outer is the longer, so the tape rises with the fullness and
- * one scalar has one answer.
+ * Supply measurements taken in the same plane and posture. For four
+ * cardinal contacts, optionally split by nested medians, increasing a
+ * shoulder or a median share expands the convex envelope until the layout
+ * limits saturate. Plateaus can give several shifts for the same girth.
  *
- * The scalar moves every fullness share of the section together on its logit, `logit(share') = logit(share) + fullness`: a share stays
- * a share, two shares keep their order, and zero leaves the section as given. A conic's perimeter has no closed form, so the answer is
- * found by bisection on the tape, read as the perimeter of the convex hull of the section sampled round its path point.
+ * The shift acts on the log odds of each bounded median share and conic
+ * shoulder. The convex family uses native conic speed. The inverse
+ * checks the resulting perimeter against the requested girth with chord
+ * and tangent bounds at relative precision `sqrt(Number.EPSILON)`.
  *
- * Limits: the tape is a hull, so a section with a groove is measured as a tape measures it, bridged; an inflection's share and a
- * feature's place are not fullness and stay; the section must contain its path point.
+ * Other layouts retain the sampled convex hull, bridging grooves.
+ * Inflections and free features carry no monotonicity or precision guarantee.
+ * Every section must contain its path point.
  */
 export namespace AutoMovieHumanNativeGirthClosure {
   /** A section closed on a girth. */
@@ -41,7 +40,10 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param values The section's field vector.
    * @param layout Its layout.
    */
-  export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
+  export function tape(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+  ): number {
     return humanNativeGirthClosureTape(values, layout);
   }
 
@@ -52,7 +54,11 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @param layout Its layout.
    * @param fullness The scalar added to each share's logit; zero returns a copy of the given numbers.
    */
-  export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
+  export function shift(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    fullness: number,
+  ): number[] {
     return humanNativeGirthClosureShift(values, layout, fullness);
   }
 
@@ -61,9 +67,15 @@ export namespace AutoMovieHumanNativeGirthClosure {
    *
    * @param values The section's field vector, its extremes already at the site's breadth and depth.
    * @param layout Its layout.
-   * @param girth The published girth at the site, a taut tape's length, mm.
+   * @param girth The finite positive length of the taut tape in mm.
+   * @throws Error for invalid geometry, an unreachable girth or failure to
+   *   verify the convex solution.
    */
-  export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
+  export function solve(
+    values: readonly number[],
+    layout: IAutoMovieHumanConicSection.ILayout,
+    girth: number,
+  ): IClosed {
     return humanNativeGirthClosureSolve(values, layout, girth);
   }
 }

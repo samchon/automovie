@@ -17,7 +17,10 @@ export function finishImprintPreparation(
     for (const error of result.errors)
       errors.push({
         ...error,
-        path: error.path.replace(/^\$input\.contacts\[(\d+)\]/, (_path, index: string) =>
+        path: error.path.replace(/^\$input\.contacts\[(\d+)\]/, (
+          _path,
+          index: string,
+        ) =>
           `$input.contacts[${contacts[Number(index)]!.index}]`,
         ),
       });

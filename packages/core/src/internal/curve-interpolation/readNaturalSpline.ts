@@ -42,6 +42,12 @@ export function readNaturalSpline(
   // Exact knot values and the two straight end tangents use the boundary rules.
   const slope: number = naturalSplineSpanSlope(spline, k, h);
   const value: number = readNaturalSplineValue(spline, x, k, h, slope);
-  const jet: [number, number] = readNaturalSplineDerivative(spline, x, k, h, slope);
+  const jet: [number, number] = readNaturalSplineDerivative(
+    spline,
+    x,
+    k,
+    h,
+    slope,
+  );
   return [value, jet[0], jet[1]];
 }

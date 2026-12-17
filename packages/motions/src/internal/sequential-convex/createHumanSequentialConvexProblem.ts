@@ -278,7 +278,9 @@ function prepareModel(
       }
     }
     const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] =
-      constraints.flatMap(({ g, equality, own, jacobian, key }: IConstraint) => {
+      constraints.flatMap((
+        { g, equality, own, jacobian, key }: IConstraint,
+      ) => {
         const value: readonly number[] = g(x);
         const slopes: number[][] = jacobian(x);
         return value.map(

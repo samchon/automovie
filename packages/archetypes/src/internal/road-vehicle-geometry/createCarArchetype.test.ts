@@ -10,6 +10,22 @@ import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createCarArchetype } from "./createCarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
+test("a returned steering table and wheel parts cannot change another pose", (): void => {
+  const car: AutoMovieArchetypeCar.IOutputs["model"] =
+    requireArchetypeFixture(createCarArchetype({ kind: "sedan", model: "corolla" }, 42));
+  const wheel: AutoMovieArchetypeCar.IOutputs["affordance"]["follows"] =
+    car.affordance("frontLeftWheel").follows;
+  assert.ok(wheel?.type === "table");
+  const expected: typeof wheel = structuredClone(wheel);
+  const other: typeof car = requireArchetypeFixture(car.articulate({ wheel: 30 }));
+  wheel.table[0]!.follower = 42;
+  car.affordance("frontLeftSpin").parts!.pop();
+  for (const pose of [other, requireArchetypeFixture(car.articulate({ wheel: 30 }))]) {
+    assert.deepEqual(pose.affordance("frontLeftWheel").follows, expected);
+    assert.deepEqual(pose.affordance("frontLeftSpin").parts, ["wheel-front-left", "hub-front-left"]);
+  }
+});
+
 test("fits a Transit the requested tyre and records it", (): void => {
   // A tyre's outer diameter: the rim plus twice the section height, metres.
   for (const [tyre, diameter] of [

@@ -23,7 +23,9 @@ export function prepareCompletedPhysicalOwnership(
     if (last === undefined || time < last.time)
       transitions.push({ time, kind });
   }
-  const readers = new Map<string, Map<string, (t: number) => ITransition | undefined>>();
+  const readers = new Map<string, Map<string, (
+    t: number,
+  ) => ITransition | undefined>>();
   for (const [body, bones] of segments) {
     readers.set(
       body,

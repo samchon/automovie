@@ -69,10 +69,6 @@ import { orientSolidChart as orientSolidChartImplementation } from "../../intern
 import { probeSolidMesh as probeSolidMeshImplementation } from "../../internal/solid-chart-mesh/probeSolidMesh";
 import { triangulateSolidBoundary as triangulateSolidBoundaryImplementation } from "../../internal/solid-chart-mesh/triangulateSolidBoundary";
 import { witnessSolidChartTriangle as witnessSolidChartTriangleImplementation } from "../../internal/solid-chart-mesh/witnessSolidChartTriangle";
-import { constructionBoundary as constructionBoundaryImplementation } from "../../internal/solid-construction/constructionBoundary";
-import { constructionBridgeRealize as constructionBridgeRealizeImplementation } from "../../internal/solid-construction/constructionBridgeRealize";
-import { constructionContinuationRealize as constructionContinuationRealizeImplementation } from "../../internal/solid-construction/constructionContinuationRealize";
-import { createConstructionRealizationProfile } from "../../internal/solid-construction/createConstructionRealizationProfile";
 import type { IRealizationCounters as IConstructionRealizationCounters } from "../../internal/solid-construction/IRealizationCounters";
 import type { IRealizationFamilyProfile as IConstructionRealizationFamilyProfile } from "../../internal/solid-construction/IRealizationFamilyProfile";
 import type { IRealizationPhaseProfile as IConstructionRealizationPhaseProfile } from "../../internal/solid-construction/IRealizationPhaseProfile";
@@ -80,6 +76,10 @@ import type { IRealizationProfile as IConstructionRealizationProfile } from "../
 import type { IRealizeConstructionProps } from "../../internal/solid-construction/IRealizeConstructionProps";
 import type { IRealizeConstructionWithSkinProps } from "../../internal/solid-construction/IRealizeConstructionWithSkinProps";
 import type { IRealizeConstructionWithoutSkinProps } from "../../internal/solid-construction/IRealizeConstructionWithoutSkinProps";
+import { constructionBoundary as constructionBoundaryImplementation } from "../../internal/solid-construction/constructionBoundary";
+import { constructionBridgeRealize as constructionBridgeRealizeImplementation } from "../../internal/solid-construction/constructionBridgeRealize";
+import { constructionContinuationRealize as constructionContinuationRealizeImplementation } from "../../internal/solid-construction/constructionContinuationRealize";
+import { createConstructionRealizationProfile } from "../../internal/solid-construction/createConstructionRealizationProfile";
 import { markConstructionCurves as markConstructionCurvesImplementation } from "../../internal/solid-construction/markConstructionCurves";
 import { readOriginalViewJet } from "../../internal/solid-construction/readOriginalViewJet";
 import { realizeConstruction } from "../../internal/solid-construction/realizeConstruction";
@@ -1133,7 +1133,9 @@ export namespace AutoMovieCoreConstruction {
    *   ten; empty or constant rows return no isolated roots. Invalid rows throw
    *   RangeError.
    */
-  export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
+  export function rootsViewPolynomial(
+    coefficients: readonly number[],
+  ): number[] {
     return rootsViewPolynomialImplementation(coefficients);
   }
 

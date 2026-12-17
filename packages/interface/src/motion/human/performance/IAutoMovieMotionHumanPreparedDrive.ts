@@ -8,6 +8,6 @@ export interface IAutoMovieMotionHumanPreparedDrive {
   /** Its articulation. */
   articulation: string;
 
-  /** The travel, radians or metres as the articulation declares, width 1. */
+  /** Width-one travel in unwrapped degrees for turns or metres for translations. */
   travel: IAutoMovieMotionHumanPreparedCurve;
 }

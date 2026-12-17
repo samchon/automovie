@@ -45,6 +45,25 @@ describe("digit root parameterization", () => {
 
   test("refuses non-positive reaches, bury lengths, chords, scales, or negative place knots", () => {
     const valid: IHumanDigitRootSpec = SYNTHETIC_SET.arm[0]!;
+    for (const station of [NaN, Infinity, -Infinity])
+      assert.ok(
+        throwsError(
+          () => validateHumanDigitRootSpec({
+            ...valid,
+            root: { ...valid.root, station },
+          }),
+          "station",
+        ),
+      );
+    assert.ok(
+      throwsError(
+        () => validateHumanDigitRootSpec({
+          ...valid,
+          root: { ...valid.root, station: Number.MAX_VALUE, bury: 1 },
+        }),
+        "buried pole",
+      ),
+    );
     assert.ok(
       throwsError(
         () => validateHumanDigitRootSpec({ ...valid, digit: "" }),
@@ -96,5 +115,12 @@ describe("digit root parameterization", () => {
     assert.ok(
       throwsError(() => scaleHumanDigitRootChords([1, 2], 0, false), "scale"),
     );
+    for (const scale of [Infinity, NaN])
+      assert.ok(throwsError(() => scaleHumanDigitRootChords([1], scale, false), "scale"));
+    for (const chord of [Infinity, NaN, Number.MAX_VALUE])
+      assert.ok(throwsError(() => scaleHumanDigitRootChords([1, chord], 2, true), "chord"));
+    assert.ok(throwsError(
+      () => scaleHumanDigitRootChords([Number.MIN_VALUE], 0.25, false), "chord",
+    ));
   });
 });

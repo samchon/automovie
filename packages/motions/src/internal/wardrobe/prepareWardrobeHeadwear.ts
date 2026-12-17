@@ -5,21 +5,23 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDress,
+  IAutoMovieMotionHumanPartCustodyPlace,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { WardrobeHeadwearInstant } from "./WardrobeHeadwearInstant";
+import type { WardrobeHeadwearPhase } from "./WardrobeHeadwearPhase";
+import { prepareWardrobeHeadwearPlacement } from "./prepareWardrobeHeadwearPlacement";
 import { readWardrobeHoldingHand } from "./readWardrobeHoldingHand";
 
 /** Place a held hat or glasses while the free hand steadies the prop. */
@@ -74,41 +76,33 @@ export function prepareWardrobeHeadwear(
   })(0);
   if (!measured.success) return withContactWarnings(measured, held);
   const reach: number = measured.value.travel;
-  type Phase = "approach" | "strokeStart" | "stroke" | "relax";
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, "ready">> =
-    AutoMovieMotionHumanPhases.sequenceResult<Phase, "ready">(context, {
-      ...(manner === undefined ? {} : { manner }),
-      phases: [
-        {
-          name: "approach",
-          length: { type: "transport", reach },
-          event: false,
-        },
-        {
-          name: "strokeStart",
-          length: AutoMovieMotionHumanPhases.pause("beat"),
-        },
-        { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
-        { name: "relax", length: { type: "transport", reach } },
-      ],
-      names: { strokeStart: "ready" },
-    });
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<WardrobeHeadwearPhase, "ready">> =
+    AutoMovieMotionHumanPhases.sequenceResult<WardrobeHeadwearPhase, "ready">(
+      context,
+      {
+        ...(manner === undefined ? {} : { manner }),
+        phases: [
+          {
+            name: "approach",
+            length: { type: "transport", reach },
+            event: false,
+          },
+          {
+            name: "strokeStart",
+            length: AutoMovieMotionHumanPhases.pause("beat"),
+          },
+          { name: "stroke", length: AutoMovieMotionHumanPhases.pause("brief") },
+          { name: "relax", length: { type: "transport", reach } },
+        ],
+        names: { strokeStart: "ready" },
+      },
+    );
   if (!timed.success) return withContactWarnings(timed, held, measured);
-  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end" | "ready"> = timed.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "dress",
-    interrupts: defineHumanCuts({
-      rows: [
-        { target: "stand", window: "fromRelax", blend: "deliberate" },
-        { target: "walk", window: "fromRelax", blend: "deliberate" },
-      ],
-    }),
-    overlay: true,
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
+  const phases: IAutoMovieMotionHumanPhases<WardrobeHeadwearInstant> = timed.value;
+  const place: IAutoMovieMotionHumanPartCustodyPlace<WardrobeHeadwearInstant> = {
+    type: "custodyPlace",
+    get props(): IAutoMovieMotionHumanPartCustodyPlace<WardrobeHeadwearInstant>["props"] {
+      return {
         prop,
         side,
         target: {
@@ -138,9 +132,13 @@ export function prepareWardrobeHeadwear(
         start: "start",
         time: "stroke",
         end: "end",
-      }),
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
+      };
+    },
+  };
+  const steadying: IAutoMovieMotionHumanPartReachArm<WardrobeHeadwearInstant> = {
+    type: "reachArm",
+    get props(): IAutoMovieMotionHumanPartReachArm<WardrobeHeadwearInstant>["props"] {
+      return {
         side: other,
         shape: hat ? "flat" : "point",
         stages: [
@@ -161,9 +159,21 @@ export function prepareWardrobeHeadwear(
         ],
         start: "start",
         back: "end",
-      }),
-    ],
-    decisive: "stroke",
+      };
+    },
+  };
+  const prepared: ReturnType<typeof prepareWardrobeHeadwearPlacement> = prepareWardrobeHeadwearPlacement(context, {
+    clocks: [phases],
+    operands: [place, steadying],
+    // A fresh null-prototype table per occurrence; a copied policy would lose both.
+    get interrupts(): IAutoMovieMotionHumanPrepared["interrupts"] {
+      return defineHumanCuts({
+        rows: [
+          { target: "stand", window: "fromRelax", blend: "deliberate" },
+          { target: "walk", window: "fromRelax", blend: "deliberate" },
+        ],
+      });
+    },
   });
   const warnings: readonly IAutoMovieMotionError[] = [
     ...(held.warnings ?? []),

@@ -149,11 +149,13 @@ export function gesturePlanned(
   const errors: IAutoMovieMotionError[] = [];
   const opened: ReturnType<NonNullable<typeof base.observe>> | undefined =
     base.observe?.(0);
-  if (opened?.success === false) return withContactWarnings(opened, bow, terminal);
+  if (opened?.success === false)
+    return withContactWarnings(opened, bow, terminal);
   warnings.push(...(opened?.warnings ?? []));
   const closed: ReturnType<NonNullable<typeof base.observe>> | undefined =
     base.observe?.(duration);
-  if (closed?.success === false) return withContactWarnings(closed, bow, terminal, opened);
+  if (closed?.success === false)
+    return withContactWarnings(closed, bow, terminal, opened);
   warnings.push(...(closed?.warnings ?? []));
   function target(t: number): IAutoMovieVector3 | undefined {
     if (scope.aim === undefined || t === 0) return undefined;
@@ -266,7 +268,8 @@ export function gesturePlanned(
 
   if (errors.length !== 0)
     return withContactWarnings({ success: false, value: null, errors }, { warnings }, motion);
-  if (motion?.success === false) return withContactWarnings(motion, { warnings });
+  if (motion?.success === false)
+    return withContactWarnings(motion, { warnings });
   const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
     analytic ?? motion?.value;
   const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =

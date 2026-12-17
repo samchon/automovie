@@ -44,7 +44,9 @@ export function chooseHumanTouchStance<Candidate, Stance>(
         : { ...tried, warnings: [...warnings, ...(tried.warnings ?? [])] };
     errors.push(...tried.errors);
     if (tried.warnings !== undefined) warnings.push(...tried.warnings);
-    if (tried.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach"))
+    if (
+      tried.errors.some((error: IAutoMovieMotionError): boolean => error.kind !== "reach")
+    )
       break;
   }
   return {

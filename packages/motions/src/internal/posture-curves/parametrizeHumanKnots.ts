@@ -120,7 +120,7 @@ export function parametrizeHumanKnots(
   // excess between them (`humanKnotTimingExcess`) passes the requirement and
   // whose halves stay above the floor, and solve again, until none does.
   const least: number = floorHumanKnotTiming(stations[stations.length - 1]!);
-  for (let pass: number = 0; ; ++pass) {
+  for (let pass: number = 0;; ++pass) {
     const timed: IHumanPathParameterizationTimed = solve(gridpoints);
     const split: number[] = [];
     for (let i: number = 0; i + 1 < gridpoints.length; ++i) {

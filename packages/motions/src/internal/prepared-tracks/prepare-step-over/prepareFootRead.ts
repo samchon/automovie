@@ -26,7 +26,11 @@ import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
 export function prepareFootRead(
   keys: readonly IPrepareStepOverKey[],
   side: AutoMovieHumanSide,
-): (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IPrepareStepOverFitError[]) => number {
+): (
+  t: number,
+  posture: IAutoMovieMotionHumanPosture,
+  terms?: IPrepareStepOverFitError[],
+) => number {
   const position: (t: number) => IAutoMovieVector3 =
     prepareStepOverPrepareVector(
       keys,
@@ -46,10 +50,15 @@ export function prepareFootRead(
     keys,
     (p) => prepareStepOverAngles(p, bone),
   );
-  return (t: number, posture: IAutoMovieMotionHumanPosture, terms?: IPrepareStepOverFitError[]): number => {
+  return (
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+    terms?: IPrepareStepOverFitError[],
+  ): number => {
     const limb: IPrepareStepOverGoal = prepareStepOverGoal(posture, side);
     const ankle: number = prepareStepOverPositionError(position(t), limb.point);
-    const attitude: number = (AutoMovieCoreQuaternion.angle(rotation(t), limb.rotation) * 180) /
+    const attitude: number = (AutoMovieCoreQuaternion.angle(rotation(t), limb.rotation) *
+      180) /
       Math.PI / AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
     const authored: IAutoMovieVector3 = prepareStepOverAngles(posture, bone);
     const fitted: IAutoMovieVector3 = toes(t);

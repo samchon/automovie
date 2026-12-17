@@ -11,6 +11,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieCoreHumanoidJointAxes } from "../../kinematics/joint/AutoMovieCoreHumanoidJointAxes";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMotionRetargeting } from "../../motion/retarget/AutoMovieCoreMotionRetargeting";
 import { AutoMovieCoreHumanoidRestFrame } from "../../rom/AutoMovieCoreHumanoidRestFrame";
 import { AutoMovieCoreMotionValidation } from "../../validation/AutoMovieCoreMotionValidation";
@@ -107,6 +108,29 @@ export function retargetingRetargetHumanoidMotion(
     props.motion.duration,
     collector,
   );
+  if (
+    sourceValidation.success &&
+    props.contacts?.enabled !== false &&
+    props.contacts?.plants?.length
+  ) {
+    const first: (time: number) => number =
+      AutoMovieCoreKeyframeSearch.prepareFirstAtOrAfter(
+        props.motion.keyframes.length,
+        (index: number): number => props.motion.keyframes[index]!.time,
+      );
+    for (const [index, { start }] of props.contacts.plants.entries())
+      if (
+        start >= 0 &&
+        start <= props.motion.duration &&
+        props.motion.keyframes[first(start)]?.time !== start
+      )
+        collector.push(
+          "temporal",
+          `$input.contacts.plants[${index}].start`,
+          "a planted foot needs an authored key at its start",
+          start,
+        );
+  }
 
   const sourceSpan: IRetargetHumanoidMotionSourceSpan | null = sourceAdmitted
     ? restVerticalSpan(props.source)

@@ -18,7 +18,8 @@ export function side(
   for (let i: number = lead; i <= trail; ++i) {
     edges.push(...limitSubdivisionRingPoint(ring.edges, i));
     sharpness.push(i === lead || i === trail ? 10 : 0);
-    if (i < trail) diagonals.push(...limitSubdivisionRingPoint(ring.diagonals, i));
+    if (i < trail)
+      diagonals.push(...limitSubdivisionRingPoint(ring.diagonals, i));
   }
   return { centre: ring.centre.slice(), edges, diagonals, sharpness };
 }

@@ -50,7 +50,8 @@ export function groupApplause(
   const claps: IAutoMovieMotionHumanGroup.IClaps[] = [];
   for (const [index, member] of ensemble.members.entries()) {
     if (locked[index]) {
-      if (beat?.success) claps.push({ member: member.index, claps: beat.value });
+      if (beat?.success)
+        claps.push({ member: member.index, claps: beat.value });
     } else {
       const draw: IAutoMovieRandom = applauseDraw(ensemble, member, "solo");
       // Neda et al., Fig. 3, centre near 4 Hz. The spread is provisional.

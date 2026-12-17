@@ -35,7 +35,8 @@ export function indexSharedCarry(
     );
     let accepted: number = 0;
     for (const episode of episodes) {
-      const previous: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = episodes[accepted - 1];
+      const previous: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = episodes[accepted -
+        1];
       if (previous === undefined || previous.end < episode.start) {
         episodes[accepted++] = episode;
         continue;
@@ -47,14 +48,19 @@ export function indexSharedCarry(
     episodes.length = accepted;
   }
 
-  function index(episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  function index(
+    episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, episode.prop);
     const axis: string = `sharedCarry.${episode.prop}`;
     if (state === undefined)
-      throw refuseHumanMissing("prop", episode.prop, self.props.map(({ prop }: typeof self.props[number]): string => prop.subject), axis);
+      throw refuseHumanMissing("prop", episode.prop, self.props.map((
+        { prop }: typeof self.props[number],
+      ): string => prop.subject), axis);
     for (const role of episode.roles)
-      if (!cast.includes(role.subject)) throw refuseHumanMissing("performer", role.subject, cast, axis);
+      if (!cast.includes(role.subject))
+        throw refuseHumanMissing("performer", role.subject, cast, axis);
     const prop: IAutoMovieMotionHumanProp = state.prop;
     if (
       prop.fixed ||
@@ -111,7 +117,8 @@ export function indexSharedCarry(
           return { position: { ...settledFrame.position }, rotation: { ...settledFrame.rotation } };
         const sample: ReturnType<typeof copy> = copy(t);
         if (sample.success) return sample.value;
-        for (const finding of sample.errors) recordHumanMotionFinding(self, finding);
+        for (const finding of sample.errors)
+          recordHumanMotionFinding(self, finding);
         return { position: { ...prop.frame.position }, rotation: { ...prop.frame.rotation } };
       },
     };

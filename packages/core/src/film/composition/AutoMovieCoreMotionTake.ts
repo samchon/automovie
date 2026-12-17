@@ -143,7 +143,8 @@ export namespace AutoMovieCoreMotionTake {
     );
     const transition: IAutoMovieSequenceEntry["transition"] =
       sequence.shots[live.entry]!.transition;
-    const previous: IAutoMoviePlaybackEntry | undefined = entries[live.entry - 1];
+    const previous: IAutoMoviePlaybackEntry | undefined = entries[live.entry -
+      1];
     const atEnd: boolean = seconds === runtime;
     const hardCut: boolean =
       previous !== undefined && seconds === live.start && transition === null;

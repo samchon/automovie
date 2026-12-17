@@ -41,7 +41,9 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
     | ((q: IAutoMovieQuaternion) => IJointRotation)
     | undefined
   )[] = binding.sheet.map(
-    (index: number): ((q: IAutoMovieQuaternion) => IJointRotation) | undefined => {
+    (
+      index: number,
+    ): ((q: IAutoMovieQuaternion) => IJointRotation) | undefined => {
       const joint: IAutoMovieJoint = sheet[index]!.joint;
       return joint.type === "spherical"
         ? prepareReadPlacedJointRotation(joint)

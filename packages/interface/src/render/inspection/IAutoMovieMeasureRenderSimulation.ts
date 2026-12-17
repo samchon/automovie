@@ -1,8 +1,8 @@
-import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 import type { IAutoMovieRenderAnalysisGap } from "../scene/IAutoMovieRenderAnalysisGap";
 import type { IAutoMovieRenderOwnerCost } from "../scene/IAutoMovieRenderOwnerCost";
 import type { IAutoMovieRenderSubject } from "../scene/IAutoMovieRenderSubject";
 import type { IAutoMovieRenderWaterBody } from "../scene/IAutoMovieRenderWaterBody";
+import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 
 /**
  * Synchronous inventory extension for effects, cloth, planting and water.

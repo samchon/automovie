@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionObstacleAperture } from "../../../schedule/IAutoMovieMotionObstacleAperture";
+import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
 
 /**
  * Parameters of the opt-in get-out-of-a-car law for a stationary car
@@ -34,21 +34,31 @@ export namespace IAutoMovieMotionHumanTravelCarExit {
      * Seconds for the seated turn and both foot passages before the rise,
      * before tempo scaling. Positive. No natural value is defined: choose it
      * for the beat (provisional, missing).
+     *
+     * @exclusiveMinimum 0
      */
     turnDuration: number;
 
-    /** Gap from the sill and jambs, metres. Nonnegative. */
+    /**
+     * Gap from the sill and jambs, metres. Nonnegative.
+     *
+     * @minimum 0
+     */
     clearance: number;
 
     /**
      * Distance outside the aperture plane to position the ankles, metres.
      * Positive.
+     *
+     * @exclusiveMinimum 0
      */
     landingDistance: number;
 
     /**
      * Additional spinal flexion at the end of the turn and at seat-off,
      * degrees. Nonnegative.
+     *
+     * @minimum 0
      */
     duckDegrees: number;
 

@@ -10,7 +10,9 @@ import type { ILeggedLeadRegion } from "./ILeggedLeadRegion";
  * merged: a turn bends to the side of its angle, and a clothoid to the side
  * of the larger of its end curvature and the curvature it starts from.
  */
-export function readLeggedLeadRegions(plan: IAutoMovieMotionTrajectory.IPlan): ILeggedLeadRegion[] {
+export function readLeggedLeadRegions(
+  plan: IAutoMovieMotionTrajectory.IPlan,
+): ILeggedLeadRegion[] {
   // A trajectory of legs: the caller refuses a timed trajectory before reading leads.
   const legs: readonly IAutoMovieMotionTrajectory.ILeg[] = (
     plan.trajectory as IAutoMovieMotionTrajectory.ITrajectory

@@ -32,7 +32,10 @@ import { prepareHumanMountPushPole } from "./prepareHumanMountPushPole";
  */
 export function prepareHumanMountFlight(
   props: IHumanMountFlightProps,
-): Record<AutoMovieHumanSide, (t: number, pelvis?: IHumanMountOnFrameFrame) => IHumanMountFlightFlown> {
+): Record<AutoMovieHumanSide, (
+  t: number,
+  pelvis?: IHumanMountOnFrameFrame,
+) => IHumanMountFlightFlown> {
   const { body, hips, places, push }: IHumanMountFlightProps = props;
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const roll: IHumanMountPushRoll | undefined = props.onFloor[push]

@@ -32,7 +32,8 @@ export function prepareSelectedPrototype(
     const selected = select(slot, explicit);
     let result = selectedRows.get(selected);
     if (result === undefined) {
-      const model = ("lod" in selected ? selected.lod : set.lod)[0]?.runtimeModel ?? null;
+      const model = ("lod" in selected ? selected.lod : set.lod)[0]?.runtimeModel ??
+        null;
       result = { key: JSON.stringify(["selected", selected.id, model]), model };
       selectedRows.set(selected, result);
     }

@@ -14,6 +14,9 @@ import type { IShotSynthesisTable } from "./IShotSynthesisTable";
 export function readShotSynthesis(
   table: IShotSynthesisTable,
 ): IAutoMovieActionSynthesizer {
-  return (action: IAutoMovieActionCall, actor: string): IAutoMovieMotion | null =>
+  return (
+    action: IAutoMovieActionCall,
+    actor: string,
+  ): IAutoMovieMotion | null =>
     table.get(action)?.get(actor) ?? null;
 }

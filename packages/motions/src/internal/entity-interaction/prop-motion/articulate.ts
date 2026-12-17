@@ -60,7 +60,9 @@ export function articulate<Link extends string>(
       success: false,
       value,
       errors: sources.map(
-        (source: IAutoMovieConstraintError): IAutoMovieMotionProp.IError<Cause> => {
+        (
+          source: IAutoMovieConstraintError,
+        ): IAutoMovieMotionProp.IError<Cause> => {
           const field: string = source.path.replace(/^\$input\.?/, "");
           const axis: string = cause === "pose" || field === ""
             ? prefix
@@ -98,7 +100,9 @@ export function articulate<Link extends string>(
   for (const { bone, joint } of props.entity.rig.bones) {
     joints.set(bone, joint);
     if (joint.type !== "fixed" && joint.type !== "spherical" &&
-        (joint.coupling !== undefined || joint.interlock !== undefined)) bounded = false;
+        (joint.coupling !== undefined ||
+          joint.interlock !== undefined)) bounded =
+          false;
   }
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
   const cycles: IAutoMovieMotionCycle[] = [];
@@ -204,7 +208,8 @@ export function articulate<Link extends string>(
   const values: ((t: number) => number)[] = moved.map(
     ({ list }: IMoved<Link>): ((t: number) => number) => {
       const first: IPlanned = list[0]!;
-      if (list.length === 1) return (t: number): number => first.plan.at(t).value;
+      if (list.length === 1)
+        return (t: number): number => first.plan.at(t).value;
       const after: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         list.length,
         (index: number): number => list[index]!.start,
@@ -282,7 +287,10 @@ export function articulate<Link extends string>(
   }
   return { success: true, value: entityPlan(endTime, false) };
 
-  function entityPlan(end: number, partial: boolean): IAutoMovieMotionEntityPlan<Link> {
+  function entityPlan(
+    end: number,
+    partial: boolean,
+  ): IAutoMovieMotionEntityPlan<Link> {
     return {
       entity: props.entity,
       start: startTime,

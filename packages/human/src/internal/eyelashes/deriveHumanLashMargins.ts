@@ -1,0 +1,242 @@
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import type { IHumanLidBoundaries } from "../eye-rig/IHumanLidBoundaries";
+import { deriveHumanLidMargins } from "../eye-rig/deriveHumanLidMargins";
+import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import type { IHumanLashDiagnostic } from "./IHumanLashDiagnostic";
+import type { IHumanLashMargin } from "./IHumanLashMargin";
+import type { IHumanLashMargins } from "./IHumanLashMargins";
+import type { IHumanLashSurface } from "./IHumanLashSurface";
+
+/**
+ * Recover each lid's ciliary line and posterior edge from the eyelid ports.
+ *
+ * The port strip runs from the outer skin to the orbital lining. An edge of a
+ * strip triangle whose two corners both belong to neither the strip nor the
+ * lining lies on the strip's skin side; together those edges close one cycle
+ * round each eye, the anterior lid margin. Split it at the canthi, its
+ * lateral extrema, as `deriveHumanLidMargins` splits the posterior cycle it
+ * recovers from the lining's side. The path crossing the eye centre's
+ * sagittal plane higher is the upper lid's.
+ *
+ * A generated lid is one continuous chart without strip or lining names. Its
+ * published stations stand in for them: the skin reaches up to the anterior
+ * station, the lining starts at the posterior one and the strip lies between.
+ *
+ * @param surface Rest skin and its charts.
+ * @param centres Rest globe centre of each eye, or undefined without an eye.
+ * @returns Each eye's margins, medial to lateral, or its located faults.
+ */
+export function deriveHumanLashMargins(
+  surface: IHumanLashSurface,
+  centres: Readonly<Record<"left" | "right", AutoMovieVector3Tuple | undefined>>,
+): IHumanLashMargins {
+  const { positions, indices, coordinates, owners, lidMargins }: IHumanLashSurface = surface;
+  const pockets: ReadonlySet<string> = new Set([
+    "eye.pocket",
+    "eye.pocket.mirror",
+  ]);
+  const strips: ReadonlySet<string> = new Set(
+    [...pockets].map((pocket: string): string => humanEyelidPortBand(pocket)),
+  );
+  // Owner kind: 0 outer skin, 1 lining, 2 strip.
+  const kinds: Uint8Array = Uint8Array.from(owners, (owner: string): number =>
+    strips.has(owner) ? 2 : pockets.has(owner) ? 1 : 0,
+  );
+  const stations: ({ readonly anterior: number; readonly posterior: number } | undefined)[] = owners.map(
+    (owner: string): (typeof stations)[number] => lidMargins?.[owner],
+  );
+  const count: number = positions.length / 3;
+  function kind(vertex: number): number {
+    const owner: number = coordinates[3 * vertex]!;
+    const margin: (typeof stations)[number] = stations[owner];
+    if (margin === undefined) return kinds[owner]!;
+    const station: number = coordinates[3 * vertex + 1]!;
+    return station >= margin.posterior ? 1 : station > margin.anterior ? 2 : 0;
+  }
+  function key(a: number, b: number): number {
+    return a < b ? a * count + b : b * count + a;
+  }
+  // The strip triangle on each ciliary edge and the edge's neighbours.
+  const shelves: Map<number, [number, number, number]> = new Map();
+  const links: Map<number, number[]> = new Map();
+  const doubled: Set<number> = new Set();
+  for (let offset: number = 0; offset + 2 < indices.length; offset += 3) {
+    const corners: [number, number, number] = [
+      indices[offset]!,
+      indices[offset + 1]!,
+      indices[offset + 2]!,
+    ];
+    if (corners.every((vertex: number): boolean => kind(vertex) !== 2))
+      continue;
+    for (let corner: number = 0; corner < 3; ++corner) {
+      const a: number = corners[corner]!;
+      const b: number = corners[(corner + 1) % 3]!;
+      if (kind(a) !== 0 || kind(b) !== 0) continue;
+      const edge: number = key(a, b);
+      if (shelves.has(edge)) {
+        doubled.add(Math.min(a, b));
+        continue;
+      }
+      shelves.set(edge, [a, b, corners[(corner + 2) % 3]!]);
+      for (const [from, to] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const neighbours: number[] = links.get(from) ?? [];
+        neighbours.push(to);
+        links.set(from, neighbours);
+      }
+    }
+  }
+  const boundaries: IHumanLidBoundaries = deriveHumanLidMargins(
+    surface,
+    lidMargins,
+  );
+  return {
+    left: side("left", -1),
+    right: side("right", 1),
+  };
+
+  function side(name: "left" | "right", sign: number): IHumanLashMargins.ISide {
+    const diagnostics: IHumanLashDiagnostic[] = [];
+    function fault(
+      row: "upper" | "lower" | null,
+      path: string,
+      vertex: number | null,
+      reason: string,
+    ): IHumanLashMargins.IFailure {
+      diagnostics.push({ side: name, row, path, vertex, reason });
+      return { success: false, diagnostics };
+    }
+    const centre: AutoMovieVector3Tuple | undefined = centres[name];
+    if (centre === undefined)
+      return fault(null, `$skin.restBones.${name}Eye`, null, "the eye has no rest frame");
+    const cycle: number[] = [...links.keys()]
+      .filter((vertex: number): boolean => Math.sign(positions[3 * vertex + 2]!) === sign)
+      .sort((a: number, b: number): number => a - b);
+    const anteriorPath: string = `$skin.eyelid.${name}.anterior`;
+    if (cycle.length === 0)
+      return fault(null, anteriorPath, null, "the eye has no eyelid port");
+    for (const vertex of cycle) {
+      if (doubled.has(vertex))
+        return fault(null, anteriorPath, vertex, "a ciliary edge borders two strip triangles");
+      if (links.get(vertex)!.length !== 2)
+        return fault(null, anteriorPath, vertex, "the ciliary line branches or ends");
+    }
+    function z(vertex: number): number {
+      return positions[3 * vertex + 2]!;
+    }
+    const start: number = cycle.reduce(
+      (a: number, b: number): number => (z(b) < z(a) ? b : a),
+    );
+    const end: number = cycle.reduce(
+      (a: number, b: number): number => (z(b) > z(a) ? b : a),
+    );
+    function walk(next: number): number[] | number {
+      const path: number[] = [start, next];
+      while (next !== end) {
+        if (path.length > cycle.length) return next;
+        const pair: number[] = links.get(next)!;
+        next = pair[0] === path.at(-2) ? pair[1]! : pair[0]!;
+        path.push(next);
+      }
+      return path;
+    }
+    const first: number[] | number = walk(links.get(start)![0]!);
+    const second: number[] | number = walk(links.get(start)![1]!);
+    if (typeof first === "number")
+      return fault(null, anteriorPath, first, "the ciliary line does not join its canthi");
+    if (typeof second === "number")
+      return fault(null, anteriorPath, second, "the ciliary line does not join its canthi");
+    if (first.length + second.length !== cycle.length + 2)
+      return fault(null, anteriorPath, start, "the ciliary line is disconnected");
+    const anterior: [number[], number[]] | null = order(first, second);
+    if (anterior === null)
+      return fault(null, anteriorPath, start, "the ciliary line misses the eye's sagittal plane");
+    const pair: [number[], number[]] | undefined = boundaries.margins.get(sign);
+    const posteriorPath: string = `$skin.eyelid.${name}.posterior`;
+    if (pair === undefined)
+      return fault(null, posteriorPath, null, "the eye has no posterior lid margin");
+    const posterior: [number[], number[]] | null = order(pair[0], pair[1]);
+    if (posterior === null)
+      return fault(null, posteriorPath, pair[0][0] ?? null, "the posterior margin misses the eye's sagittal plane");
+    const upper: IHumanLashMargin | null = margin(
+      "upper",
+      anterior[0],
+      posterior[0],
+    );
+    const lower: IHumanLashMargin | null = margin(
+      "lower",
+      anterior[1],
+      posterior[1],
+    );
+    if (upper === null || lower === null)
+      return { success: false, diagnostics };
+    return { success: true, upper, lower };
+
+    // The path crossing the sagittal plane through the centre higher first.
+    function order(a: number[], b: number[]): [number[], number[]] | null {
+      const ya: number | null = height(a);
+      const yb: number | null = height(b);
+      if (ya === null || yb === null || ya === yb) return null;
+      return ya > yb ? [a, b] : [b, a];
+    }
+    function height(path: readonly number[]): number | null {
+      for (let i: number = 1; i < path.length; ++i) {
+        const a: number = 3 * path[i - 1]!;
+        const b: number = 3 * path[i]!;
+        const from: number = positions[a + 2]! - centre![2];
+        const to: number = positions[b + 2]! - centre![2];
+        if (from === to || from * to > 0) continue;
+        const t: number = from / (from - to);
+        return positions[a + 1]! + t * (positions[b + 1]! - positions[a + 1]!);
+      }
+      return null;
+    }
+    function margin(
+      row: "upper" | "lower",
+      front: number[],
+      back: number[],
+    ): IHumanLashMargin | null {
+      // Both walks run towards +Z; the medial canthus is nearer the midline.
+      function medial(path: number[]): number[] {
+        return sign < 0 ? path.slice().reverse() : path;
+      }
+      const ciliary: number[] = medial(front);
+      const arc: Float64Array = new Float64Array(ciliary.length);
+      const shelf: Uint32Array = new Uint32Array(3 * (ciliary.length - 1));
+      for (let i: number = 1; i < ciliary.length; ++i) {
+        const a: number = ciliary[i - 1]!;
+        const b: number = ciliary[i]!;
+        arc[i] = arc[i - 1]! + Math.hypot(
+          positions[3 * b]! - positions[3 * a]!,
+          positions[3 * b + 1]! - positions[3 * a + 1]!,
+          positions[3 * b + 2]! - positions[3 * a + 2]!,
+        );
+        const triangle: [number, number, number] = shelves.get(key(a, b))!;
+        shelf[3 * i - 3] = a;
+        shelf[3 * i - 2] = b;
+        shelf[3 * i - 1] = triangle[2];
+      }
+      const length: number = arc[arc.length - 1]!;
+      if (!(length > 0 && Number.isFinite(length))) {
+        fault(
+          row,
+          `$skin.eyelid.${name}.${row}.anterior`,
+          ciliary[0]!,
+          "the ciliary line has no finite length",
+        );
+        return null;
+      }
+      return {
+        side: name,
+        row,
+        anterior: Uint32Array.from(ciliary),
+        arc,
+        posterior: Uint32Array.from(medial(back)),
+        shelf,
+      };
+    }
+  }
+}

@@ -18,12 +18,16 @@ export interface IAutoMovieMedium {
   /**
    * Scattering coefficient σs per metre, finite and at least zero: the share of
    * light per metre redirected by the medium.
+   *
+   * @minimum 0
    */
   scattering: number;
 
   /**
    * Absorption coefficient σa per metre, finite and at least zero: the share of
    * light per metre the medium absorbs.
+   *
+   * @minimum 0
    */
   absorption: number;
 
@@ -33,6 +37,9 @@ export interface IAutoMovieMedium {
    * 93): 0 scatters equally in every direction, positive values scatter
    * forward, so a light behind the haze glows toward the camera, and negative
    * values scatter back.
+   *
+   * @exclusiveMinimum -1
+   * @exclusiveMaximum 1
    */
   anisotropy: number;
 }

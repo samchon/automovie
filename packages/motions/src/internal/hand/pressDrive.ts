@@ -11,7 +11,7 @@ import type {
 
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { prepareHumanDriveCurve } from "../prepared-tracks/prepareHumanDriveCurve";
 import type { IPressStop } from "./IPressStop";
 
 /**
@@ -59,16 +59,15 @@ export function pressDrive(
   const value: IAutoMovieMotionHumanPreparedDrive = {
     prop: subject,
     articulation,
-    travel: prepareHumanCurve({
-      type: "scalar",
-      keys: stops.map(
+    travel: prepareHumanDriveCurve(
+      stops.map(
         (stop: IPressStop): AutoMovieCoreMotionKeyCurve.IKey => ({
           type: "stop",
           time: stop.time,
           value: rest * (1 - stop.depth) + declared * stop.depth,
         }),
       ),
-    }),
+    ),
   };
   return { ...bound, value };
 }

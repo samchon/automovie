@@ -29,10 +29,19 @@ export function prepareHumanCurve(
   const times: number[] = keys.map(({ time }: IKey): number => time);
   const width: 1 | 3 | 4 =
     channel.type === "scalar" ? 1 : channel.type === "vector" ? 3 : 4;
-  if (width !== 4 && read.rate !== undefined)
-    return encodeHumanPolynomial(
-      times, keys, width, read.at, read.rate, rootStops,
+  if (width !== 4 && read.rate !== undefined) {
+    const curve: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanPolynomial(
+      times,
+      keys,
+      width,
+      read.at,
+      read.rate,
+      rootStops,
     );
+    if (curve === null)
+      throw new Error(`Unrepresentable generated ${channel.type} polynomial`);
+    return curve;
+  }
   const values: number = width === 4 ? 3 : width;
   const segments: readonly ISegment[] =
     keys.length === 1

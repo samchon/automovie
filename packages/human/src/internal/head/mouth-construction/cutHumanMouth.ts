@@ -127,7 +127,8 @@ export function cutHumanMouth(
     lofts?.set(trunk, trunkLoft);
     surface = trunkLoft.surface;
   }
-  if (surface === null) throw new Error("mouth port requires the host's surface");
+  if (surface === null)
+    throw new Error("mouth port requires the host's surface");
   const activeSurface: IAutoMovieSolidSurface = surface;
   const { inputs, valley }: {
     inputs: IAutoMovieHumanMouthConstruction.IInputs;
@@ -146,9 +147,7 @@ export function cutHumanMouth(
     ():
       | IAutoMovieHumanMouthConstruction.IOutput
       | { readonly mouth: IAutoMovieHumanOralAnatomy } =>
-      includeAperture
-        ? humanMouthCreate(inputs)
-        : humanMouthCreate(inputs, { aperture: false }),
+      humanMouthCreate(inputs, { aperture: includeAperture, sac: params.sac }),
   );
 
   const sac: ReturnType<typeof humanOralSac> = measureIf(
@@ -161,18 +160,17 @@ export function cutHumanMouth(
   );
   lofts?.set(sac.part, sacLoft);
   const sacSurface: IAutoMovieSolidSurface | null = sacLoft.surface;
-  if (sacSurface === null) throw new Error("mouth port requires the sac's surface");
+  if (sacSurface === null)
+    throw new Error("mouth port requires the sac's surface");
   const activeSacSurface: IAutoMovieSolidSurface = sacSurface;
-  const rails: number[] = measureIf(
-    "mouth.cut.sacRails",
-    (): number[] =>
-      humanOralSacRails(
-        activeSacSurface,
-        mouth.mouth,
-        sac.back,
-        sac.front,
-        params.port.rails,
-      ),
+  const rails: number[] = measureIf("mouth.cut.sacRails", (): number[] =>
+    humanOralSacRails(
+      activeSacSurface,
+      mouth.mouth,
+      sac.back,
+      sac.front,
+      params.port.rails,
+    ),
   );
   // The band runs from the lips' front back to the vestibule wall's sides,
   // where its deepest rail meets the sac (`humanOralSacRails`): its rows

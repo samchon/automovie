@@ -50,7 +50,9 @@ export function assembleRecoveryChartLeaf(
     const offset: number = controlsMm.length;
     for (const point of chart.controlsMm) controlsMm.push(point);
     for (const [index, patch] of chart.patches.entries()) {
-      if (patch.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length))
+      if (
+        patch.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length)
+      )
         return refuse(`${chartPath}.patches[${index}].controlIds`, patch.controlIds, "A leaf patch addresses an unknown fitted coefficient");
       patches.push({
         id: patch.id,
@@ -60,7 +62,9 @@ export function assembleRecoveryChartLeaf(
     const local: Map<string, IRecoveryChartLeafAssemblyLocalEntry> = new Map();
     for (const [index, edge] of chart.leafLayout.edges.entries()) {
       const edgePath: string = `${chartPath}.leafLayout.edges[${index}]`;
-      if (edge.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length))
+      if (
+        edge.controlIds.some((id: number): boolean => !Number.isSafeInteger(id) || id < 0 || id >= chart.controlsMm.length)
+      )
         return refuse(`${edgePath}.controlIds`, edge.controlIds, "A leaf edge addresses an unknown fitted coefficient");
       let authority: string = `${chart.name}.master.${edge.id}`,
         start: number = 0,
@@ -97,7 +101,8 @@ export function assembleRecoveryChartLeaf(
           );
         const boundary: (typeof chart.boundaries)[number] =
           piece?.boundary ?? whole;
-        normalFan = `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
+        normalFan =
+          `${chart.name}.arc.${boundary.id}.walk.${(side < 2 ? 1 : -1) * (boundary.reversed ? -1 : 1)}`;
         function parameter(value: number): number {
           const knot: number = (piece?.knots ?? boundary.knots).indexOf(value);
           const local: number = piece
@@ -123,7 +128,12 @@ export function assembleRecoveryChartLeaf(
           boundary.canonicalKnots.findIndex(
             (x: number, i: number): boolean => i > 0 && lower < x,
           ) - 1;
-        if (span < 0 || !(upper > lower && upper <= boundary.canonicalKnots[span + 1]!))
+        if (
+          span < 0 ||
+          !(upper > lower &&
+          upper <= boundary.canonicalKnots[span +
+          1]!)
+        )
           return refuse(
             edgePath,
             { edge, boundary: boundary.id, start: a, end: b },

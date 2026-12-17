@@ -109,7 +109,9 @@ export function humanSwungLegWindow(
     // An immobile axis holds no range to leave, and a straight knee
     // is the leg at its reach, not past its range.
     if (high <= low) return false;
-    return (value <= low + HUMAN_SWUNG_LEG_EDGE && !knee) || value >= high - HUMAN_SWUNG_LEG_EDGE;
+    return (value <= low + HUMAN_SWUNG_LEG_EDGE &&
+      !knee) ||
+      value >= high - HUMAN_SWUNG_LEG_EDGE;
   }
   const pins: ((joints: IHumanSwungLegJoints) => boolean)[] = [];
   for (const leg of HUMAN_SWUNG_LEG_LEGS[side]) {
@@ -144,7 +146,7 @@ export function humanSwungLegWindow(
   const end: number = swing[1];
   let landing: IAutoMovieMotionHumanPosture;
   let last: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
-  for (let t: number = start; ; t = Math.min(end, t + HUMAN_ARM_PLANNED_STEP)) {
+  for (let t: number = start;; t = Math.min(end, t + HUMAN_ARM_PLANNED_STEP)) {
     const posture: IAutoMovieMotionHumanPosture = asked(t);
     const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       fitted(posture, seeds);

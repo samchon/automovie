@@ -12,6 +12,7 @@ import type {
 
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
+import { BUILDER_INVENTORY } from "../internal/model-assembly/BUILDER_INVENTORY";
 import type { IArchetypeBuilderParts } from "../internal/model-assembly/IArchetypeBuilderParts";
 import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
@@ -71,6 +72,17 @@ export class AutoMovieArchetypeBuilder<
 
   /** What the producer builds the model from, when it publishes it. */
   #record: IAutoMovieArchetypeRecord | undefined;
+
+  static {
+    BUILDER_INVENTORY.read = (builder) => ({
+      inventory: builder.#inventory,
+      affordances: builder.#affordances,
+      spans: builder.#spans,
+      fractures: builder.#fractures,
+      record: builder.#record,
+    });
+    Object.freeze(BUILDER_INVENTORY);
+  }
 
   /**
    * An empty archetype under construction.
@@ -301,7 +313,10 @@ export class AutoMovieArchetypeBuilder<
   }
 
   /** Bind an authored span endpoint and report the available carriers if it declines. */
-  public anchorResult(id: string, point: IAutoMovieVector3): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> {
+  public anchorResult(
+    id: string,
+    point: IAutoMovieVector3,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeSpan.IPartEnd> {
     return archetypeSpanAnchor(
       this.#props.draw.archetype,
       this.#inventory.parts,
@@ -358,7 +373,7 @@ export class AutoMovieArchetypeBuilder<
    *   sounds as the constructor's declared acoustic class, or as the class its
    *   homogeneous material gives; a composite without one has none.
    * @returns The archetype at rest.
-   * @throws {Error} As `AutoMovieArchetypeMass.of` does when no part has mass.
+   * @throws {Error} When no part has mass or two contacts share an ID.
    * @throws {IAutoMovieArchetypeError} When the physical material is missing
    *   or unknown, an explicit restitution is invalid, or no source measured a
    *   declared resting pair.

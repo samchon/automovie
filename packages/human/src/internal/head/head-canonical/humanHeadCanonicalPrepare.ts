@@ -117,7 +117,8 @@ export function humanHeadCanonicalPrepare(
   }
   function closed(): IAutoMovieHumanHeadCanonical.IOutput {
     if (completed !== undefined) return completed;
-    if ("success" in attempt && !attempt.success) throw attempt.errors[0]!.value;
+    if ("success" in attempt && !attempt.success)
+      throw attempt.errors[0]!.value;
     try {
       const earStart: number = performance.now();
       const attachments: [number, number][] = (
@@ -161,6 +162,8 @@ export function humanHeadCanonicalPrepare(
             };
           },
           attachments,
+          // The mass has paired lateral extents and mirrored quarter departures.
+          "sagittal",
         );
       completed = {
         tape,

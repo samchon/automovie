@@ -55,7 +55,8 @@ export function prepareLaid(
       value: { goal: { ...goal, freedom }, use: setback.use },
     });
   }
-  if (!flat) return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({ success: true, value: { goal, use: setback.use } });
+  if (!flat)
+    return (): IAutoMovieResult<ILaid, IAutoMovieMotionError, null> => ({ success: true, value: { goal, use: setback.use } });
   const point: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
     AutoMovieMotionHumanFrame.prepareAt(context, {
       target:

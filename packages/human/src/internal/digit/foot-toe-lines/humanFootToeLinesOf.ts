@@ -25,6 +25,8 @@ export function humanFootToeLinesOf(
       t: IAutoMovieHumanFootPrior.IToe,
       k: number,
     ): IAutoMovieHumanFootToeLines.ILine => {
+      const profile: IAutoMovieHumanFootFrame.IToeProfile | undefined =
+        frame.toeProfiles?.[k];
       const shaft: number = 0.5 * t.breadth * frame.B;
       const half: number = shaft * t.pulp;
       const head: AutoMovieVector3Tuple = heads[k]!;
@@ -47,13 +49,13 @@ export function humanFootToeLinesOf(
         half *
         t.depth *
         (1 - HUMAN_FOOT_PRIOR_PRIOR.toeDorsal) *
-        humanFootToeTaperPrepareTaper(k, length, shaft)(PAD * length)[1];
+        humanFootToeTaperPrepareTaper(k, length, shaft, profile?.knots)(PAD * length)[1];
       const joint: number = t.joints[t.joints.length - 1]! * length;
       const middle: number = (joint + length) / 2;
       const plantar: number =
         plantar0 +
         humanHandWindowMass(
-          HUMAN_HAND_WINDOW_PULP,
+          profile?.pulp ?? HUMAN_HAND_WINDOW_PULP,
           { length: length - joint, width: half, depth: plantar0 },
           PAD * length - middle,
           0,

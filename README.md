@@ -83,7 +83,12 @@ You need:
 
 `dev` opens a page that plays your films. New to the terminal? [Setup](https://automovie.dev/docs/setup/) walks through each step.
 
-New productions install `@automovie/host` with the SDK. When upgrading an older production, run `pnpm add -D @automovie/host@<version>` in its root. Replace `<version>` with the release printed by `pnpm exec automovie --version`.
+New productions install `@automovie/host` with the SDK. For an older production, check the release with `pnpm exec automovie --version`.
+
+- With an `automovie` catalog, add `@automovie/host` to that catalog in `pnpm-workspace.yaml` at the matching SDK version. Add `"@automovie/host": "catalog:automovie"` to the production's `devDependencies` and run `pnpm install` at the workspace root.
+- Without a catalog, run `pnpm add -D @automovie/host@<version>` in the production folder, replacing `<version>` with that release.
+
+To preview a glTF or GLB delivery, create the [export module](packages/exchange/docs/export.md#run-the-production-command) and run `pnpm exec automovie export --module model.ts --preview` in the production folder. Review the reported losses before writing to a new directory.
 
 ## Guide Documents
 

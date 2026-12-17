@@ -2,13 +2,13 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../../pose/IAutoMoviePose";
-import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionHumanActionPlan } from "../action/IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanFollow } from "../templates/interaction/IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
-import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
+import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 
 /**
  * A body's posture by the action second, for a motion that is a function of

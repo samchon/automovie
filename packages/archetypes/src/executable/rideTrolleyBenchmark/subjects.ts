@@ -1,15 +1,15 @@
 import { subjects as archetypeSubjects } from "../subjects";
 
-type ISubject = ReturnType<typeof archetypeSubjects>[string];
-type IScene = Awaited<ReturnType<ISubject["create"]>>;
-
-const START: number = 2;
-const END: number = 3;
-
 /** Expose the same one-second trolley interval for opaque and alpha publication. */
 export function subjects(): Readonly<Record<string, ISubject>> {
   return { "ride-trolley": { create } };
 }
+type ISubject = ReturnType<typeof archetypeSubjects>[string];
+
+type IScene = Awaited<ReturnType<ISubject["create"]>>;
+const START: number = 2;
+
+const END: number = 3;
 
 /** Keep the stock camera framed over the entire ride. */
 async function create(): Promise<IScene> {

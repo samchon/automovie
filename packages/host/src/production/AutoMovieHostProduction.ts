@@ -1,8 +1,8 @@
-import { importProductionModule } from "../internal/production/imports/importProductionModule";
-import { loadProductionCheckModule } from "../internal/production/imports/loadProductionCheckModule";
 import type { IAutoMovieProductionCheck } from "@automovie/interface";
 
 import { runProductionCheck } from "../internal/production/check/runProductionCheck";
+import { importProductionModule } from "../internal/production/imports/importProductionModule";
+import { loadProductionCheckModule } from "../internal/production/imports/loadProductionCheckModule";
 import { loadProductionDependency } from "../internal/production/imports/loadProductionDependency";
 import { readProductionRevision } from "../internal/production/readProductionRevision";
 

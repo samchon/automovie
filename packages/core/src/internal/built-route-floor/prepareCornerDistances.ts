@@ -8,7 +8,10 @@ import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
 export function prepareCornerDistances(
   floor: IBuiltRouteFloor,
 ): readonly Float64Array[] {
-  return floor.corners.map((to: IAutoMovieVector3, index: number): Float64Array => {
+  return floor.corners.map((
+    to: IAutoMovieVector3,
+    index: number,
+  ): Float64Array => {
     const row: Float64Array = new Float64Array(index);
     for (let prior: number = 0; prior < index; ++prior) {
       const from: IAutoMovieVector3 = floor.corners[prior]!;

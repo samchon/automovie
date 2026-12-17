@@ -88,6 +88,7 @@ import { prepareBaseRopeTraverse } from "../../../../internal/jump-rope/prepareB
 import { fitHeight as humanSeatingFitHeight } from "../../../../internal/locomotion/human-seating/fitHeight";
 import { measure as humanSeatingMeasure } from "../../../../internal/locomotion/human-seating/measure";
 import { standEntry as readStandEntry } from "../../../../internal/locomotion/standEntry";
+import { prepareEnteredStandingBase } from "../../../../internal/motion-compiler/composition/prepareEnteredStandingBase";
 import { prepareBaseSeatedRide } from "../../../../internal/rider-placement/riding/prepareBaseSeatedRide";
 import { point as seatedPoint } from "../../../../internal/seated-placement/seated/point";
 import { measureBaseSwim } from "../../../../internal/surface-swim/measureBaseSwim";
@@ -263,11 +264,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IEntered,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const admitted: IAutoMovieResult<undefined, IAutoMovieMotionError, null> = context.carrier === undefined
-      ? admitStandingEntry(context)
-      : { success: true, value: undefined };
-    if (!admitted.success) return admitted;
-    return { ...admitted, value: prepareEnteredBase(context, props) };
+    return prepareEnteredStandingBase(context, props);
   }
 
   /**
@@ -372,8 +369,9 @@ export namespace AutoMovieMotionHumanBase {
    * The feet draw back as needed. The palms push on the thighs by default,
    * or on both armrests with `push: "armrests"`. Seat bearing ends at
    * `times.seatOff`. The pelvis reaches its standing place at
-   * `times.standing`, with the remaining time for upright stabilization.
-   * The part ends standing.
+   * `times.standing`. The trunk then stabilizes upright over the rise's own
+   * last 15 % (`measureRise`), and any later time holds standing. A shorter
+   * span compresses the stabilization. The part ends standing.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, push and facing.
@@ -500,8 +498,10 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Positive `by` moves toward `side`, right by default. The pelvis
    * unweights at `times.seatOff` and loads again at `times.seatContact`.
-   * The seat bears continuously. The slide completes at the phases' end,
-   * on the entered seat.
+   * The slide's first and last shares (`measureScoot`) keep their own
+   * seconds before `times.seatOff` and after `times.seatContact`. Earlier
+   * time holds the entry, and later time holds the pelvis still until the
+   * phases' end. The seat bears continuously, on the entered seat.
    *
    * @param context The occurrence's context.
    * @param props The phases, instants, distance and side.
@@ -1984,11 +1984,7 @@ export namespace AutoMovieMotionHumanBase {
       IBaseHangingSwingPlan,
       IAutoMovieMotionError,
       null
-    > = prepareBaseHangingSwingPlan(
-      context,
-      props,
-      0,
-    );
+    > = prepareBaseHangingSwingPlan(context, props, 0);
     if (!swing.success) return swing;
     const planned: IBaseHangingSwingPlan = swing.value;
     return {

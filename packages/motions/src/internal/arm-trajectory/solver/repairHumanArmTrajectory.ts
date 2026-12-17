@@ -22,7 +22,9 @@ import { readHumanArmTrajectoryChanges } from "./readHumanArmTrajectoryChanges";
  * Parameter trajectory: The laid trajectory the model refused, with its
  *   reading.
  * Parameter pace: Include speeding intervals when the layout is free to change.
- * Returns: The repaired path when all placement constraints hold.
+ * Returns: The repaired path when all placement constraints hold; else the
+ *   solver's termination and the reader of the nearest refused trial, apart
+ *   from the refused path itself.
  */
 export function repairHumanArmTrajectory(
   fine: IHumanArmTrajectoryModelContext,
@@ -32,6 +34,25 @@ export function repairHumanArmTrajectory(
   const initialEvaluation: IEvaluation | undefined = trajectory.read.evaluation;
   if (initialEvaluation === undefined || fine.still || fine.n < 3) return {};
   let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
+  // Each refused trial on the whole path, read only where the repair refuses
+  // and its caller asks for the nearest (`IRepairOutcome.nearest`).
+  const trials: ITrial[] = [];
+  const nearest = (): IHumanArmTrajectoryReading | undefined => {
+    let found: IHumanArmTrajectoryReading | undefined;
+    for (const trial of trials) {
+      const evaluation: IEvaluation = trial.read();
+      if (
+        evaluation.placement.value <
+        (found?.evaluation ?? initialEvaluation).placement.value
+      )
+        found = { x: trial.x, evaluation };
+    }
+    return found;
+  };
+  const refused = (): IRepairOutcome => ({
+    ...(quadratic === undefined ? {} : { quadratic }),
+    ...(trials.length === 0 ? {} : { nearest }),
+  });
 
   const clearanceViolation = (ev: IEvaluation): number => {
     let worst: number = 0;
@@ -83,7 +104,11 @@ export function repairHumanArmTrajectory(
       ? startEval.failing
       : startEval.placementFailing;
     for (const mode of modes) {
-      if (startEval === initialEvaluation && (fullAttempted || attempted.has(mode)))
+      if (
+        startEval === initialEvaluation &&
+        (fullAttempted ||
+        attempted.has(mode))
+      )
         continue;
       const windows: IWindow[] = [];
       if (mode === "span") {
@@ -99,7 +124,7 @@ export function repairHumanArmTrajectory(
           else previous.to = to;
         }
       }
-      if (windows.length === 0) return {};
+      if (windows.length === 0) return refused();
       if (
         windows.some(
           ({ from, to }: IWindow): boolean => to - from + 1 > maxWindowStations,
@@ -184,15 +209,21 @@ export function repairHumanArmTrajectory(
           if (tried.evaluation.worst.value < answer.evaluation.worst.value)
             answer = tried;
         }
-        if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-          quadratic ??= originalQuadratic ?? answer.quadratic;
-          complete = false;
-          break;
-        }
         for (let k: number = from + 1; k < (open ? to + 1 : to); ++k) {
           changed[k] = true;
           for (let a: number = 0; a < x.length; ++a)
             x[a]![k] = answer.x[a]![k - from]!;
+        }
+        if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+          quadratic ??= originalQuadratic ?? answer.quadratic;
+          // The window's last iterate on the whole path is a refused trial.
+          trials.push({
+            x,
+            read: (): IEvaluation =>
+              trajectory.read.evaluate(x, { reading: startEval, laid: changed }),
+          });
+          complete = false;
+          break;
         }
       }
       // Widening a window that already covers the whole action would
@@ -210,6 +241,7 @@ export function repairHumanArmTrajectory(
         HUMAN_ARM_TRAJECTORY_TOLERANCE
       )
         return { reading: { x, evaluation: checked } };
+      trials.push({ x, read: (): IEvaluation => checked });
       if (full) break;
     }
     return undefined;
@@ -260,7 +292,8 @@ export function repairHumanArmTrajectory(
     }
     if (spanWindows.length > 0) {
       const candidateX: number[][][] = trajectory.read.x.map(
-        (arm: number[][]): number[][] => arm.map((q: number[]): number[] => [...q]),
+        (arm: number[][]): number[][] =>
+          arm.map((q: number[]): number[] => [...q]),
       );
       const changed: boolean[] = new Array<boolean>(fine.n).fill(false);
       let anyImproved: boolean = false;
@@ -363,7 +396,10 @@ export function repairHumanArmTrajectory(
         for (const arc of candidates()) {
           // A detour changes the interior of one or more spans. The seed
           // already owns both endpoint placements and any untouched joins.
-          const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(seed, arc);
+          const laid: boolean[] | undefined = readHumanArmTrajectoryChanges(
+            seed,
+            arc,
+          );
           const ev: IEvaluation = laid === undefined
             ? evalLocal(arc)
             : laid.some(Boolean)
@@ -417,12 +453,23 @@ export function repairHumanArmTrajectory(
                   ? seed
                   : undefined;
             if (primarySeed !== undefined) {
-              const optimiseSpan = prepareOptimise(local, undefined, undefined, false, evalLocal);
+              const optimiseSpan = prepareOptimise(
+                local,
+                undefined,
+                undefined,
+                false,
+                evalLocal,
+              );
               const tried = optimiseSpan(
-                primarySeed, undefined, undefined,
+                primarySeed,
+                undefined,
+                undefined,
                 primarySeed === seed ? seedEval : first!.evaluation,
               );
-              if (tried.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+              if (
+                tried.evaluation.worst.value <=
+                HUMAN_ARM_TRAJECTORY_TOLERANCE
+              ) {
                 chosen = tried.x;
               } else {
                 quadratic ??= tried.quadratic;
@@ -433,20 +480,31 @@ export function repairHumanArmTrajectory(
                   (fallback.clearance <= HUMAN_ARM_TRAJECTORY_TOLERANCE ||
                     fallback.clearance < baseSpanClearance + 5)
                 ) {
-                  const tried2 = optimiseSpan(fallback.arc, undefined, undefined, fallback.evaluation);
-                  if (tried2.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+                  const tried2 = optimiseSpan(
+                    fallback.arc,
+                    undefined,
+                    undefined,
+                    fallback.evaluation,
+                  );
+                  if (
+                    tried2.evaluation.worst.value <=
+                    HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  ) {
                     chosen = tried2.x;
                   } else if (
-                    tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                    tried.evaluation.placement.value <=
+                      HUMAN_ARM_TRAJECTORY_TOLERANCE
                   ) {
                     chosen = tried.x;
                   } else if (
-                    tried2.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                    tried2.evaluation.placement.value <=
+                      HUMAN_ARM_TRAJECTORY_TOLERANCE
                   ) {
                     chosen = tried2.x;
                   }
                 } else if (
-                  tried.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE
+                  tried.evaluation.placement.value <=
+                    HUMAN_ARM_TRAJECTORY_TOLERANCE
                 ) {
                   chosen = tried.x;
                 }
@@ -473,6 +531,7 @@ export function repairHumanArmTrajectory(
         });
         if (checked.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
           return { reading: { x: candidateX, evaluation: checked } };
+        trials.push({ x: candidateX, read: (): IEvaluation => checked });
         if (
           allSpansCleared ||
           checked.placement.value < initialEvaluation.placement.value
@@ -493,7 +552,7 @@ export function repairHumanArmTrajectory(
     Infinity,
   );
   if (fallback !== undefined) return fallback;
-  return quadratic === undefined ? {} : { quadratic };
+  return refused();
 }
 
 /** The original coordinates and the reader that verifies both joins. */
@@ -505,4 +564,20 @@ interface IRepairSource {
 interface IRepairOutcome {
   readonly reading?: IHumanArmTrajectoryReading;
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
+
+  /**
+   * The reader of the refused trial nearest admission by its placement on
+   * the whole path; none where no trial came nearer than the path handed to
+   * the repair. Present only on a refusal with a trial.
+   */
+  readonly nearest?: () => IHumanArmTrajectoryReading | undefined;
+}
+
+/** A refused trial: its whole path and the reader of its evaluation. */
+interface ITrial {
+  /** Each arm's coordinates at each grid instant. */
+  readonly x: number[][][];
+
+  /** The evaluation of the whole path, read where a caller asks. */
+  readonly read: () => IEvaluation;
 }

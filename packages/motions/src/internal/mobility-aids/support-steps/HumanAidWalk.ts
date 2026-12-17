@@ -21,7 +21,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
+import { prepareFixedHumanPlan } from "../../action-preparation/prepareFixedHumanPlan";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import { UP } from "../../reference-frames/UP";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
@@ -39,8 +42,10 @@ import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
 import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
+import { prepareHumanAidWalkCuff } from "./prepareHumanAidWalkCuff";
 import { prepareHumanAidWalkGripContacts } from "./prepareHumanAidWalkGripContacts";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
+import { prepareHumanAidWalkLean } from "./prepareHumanAidWalkLean";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
 
@@ -59,8 +64,9 @@ import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
  * Each station's `seconds` is the author's, so the speed is its distance over
  * them; no natural value is defined (provisional, missing a study of aided
  * walking speed): choose 0.6 m/s or slower for a frail walker (Studenski et al.
- * 2011, the speed below which an older adult is frail). The opening stance
- * takes a quarter of the first station's time.
+ * 2011, the speed below which an older adult is frail). For a fitted forearm
+ * cuff, measure the opening before staging the prop. Other tracks retain
+ * their quarter-station entry.
  *
  * The stations' seconds and the aid's track are the author's at every skill.
  * Within a cane or crutch station a novice stands on both feet while the aid
@@ -77,9 +83,28 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     start: IAutoMovieRigidTransform,
     params: IAutoMovieMotionHumanAidWalk,
     offset: number = 0,
+    entry?: IAutoMovieMotionHumanAidWalk.IEntry,
   ): IAutoMovieResult<IAutoMovieMotionHumanAidWalk.Track, IAutoMovieMotionError, IAutoMovieMotionHumanAidWalk.Track | null> => {
-    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
-    if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+    let opening: number | undefined;
+    if (
+      params.kind === "crutch" && entry !== undefined && params.stations.length > 0
+    ) {
+      const sites = entry.model.affordances ?? [];
+      const cuff = sites.find((a) => a.id === "cuff" && a.kind === "circular-aperture");
+      const grip = sites.find((a) => a.id === "grip" && a.kind === "handle");
+      if (cuff && grip) {
+        const standing = prepareStandPosture(entry.body)(entry.at, entry.yaw);
+        opening = prepareHumanAidWalkCuff(
+          entry.body, params.hand ?? "right", grip, cuff, entry.model.shapes?.() ?? [],
+          { body: standing, frame: start },
+        );
+        if (opening === undefined)
+          return refuse("cuff", params.prop, "no standing insertion clears the grip and cuff");
+      }
+    }
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params, opening);
+    if (!prepared.success && prepared.value === null)
+      return { ...prepared, value: null };
     const { moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
@@ -87,7 +112,10 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     );
     return {
       ...prepared,
-      value: (t: number): IAutoMovieRigidTransform => frameAt(t - offset),
+      value: Object.assign(
+        (t: number): IAutoMovieRigidTransform => frameAt(t - offset),
+        opening === undefined ? {} : { aidReady: opening },
+      ),
     };
   },
   plan: (
@@ -126,8 +154,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const sides: readonly AutoMovieHumanSide[] = walker
       ? ["left", "right"]
       : [side];
-    const prepared: ReturnType<typeof trajectory> = trajectory(start, params);
-    if (!prepared.success && prepared.value === null) return { ...prepared, value: null };
+    const prepared: ReturnType<typeof trajectory> = trajectory(start, params, prop.prop.motion?.aidReady);
+    if (!prepared.success && prepared.value === null)
+      return { ...prepared, value: null };
     const { ready, moves }: ITrajectory = prepared.value!;
     const frameAt: (t: number) => IAutoMovieRigidTransform = prepareFrameAt(
       moves,
@@ -274,9 +303,13 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
     const events: IAutoMovieMotionEvent[] = [...plan.events];
     for (const [index, move] of moves.entries()) {
       if (move.start > end) break;
-      if (move.end <= end) events.push({ name: `aidPlant${index + 1}`, time: move.end });
+      if (move.end <= end)
+        events.push({ name: `aidPlant${index + 1}`, time: move.end });
       if (move.brace !== undefined)
-        for (const [name, time] of [["aidLoad", move.brace.start], ["aidUnload", move.brace.end]] as const)
+        for (
+          const [name, time] of
+          [["aidLoad", move.brace.start], ["aidUnload", move.brace.end]] as const
+        )
           if (time <= end) events.push({ name: `${name}${index + 1}`, time });
       for (const u of [0, 0.25, 0.5, 0.75, 1])
         sample(move.start + u * (move.end - move.start));
@@ -310,7 +343,7 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       }
       return marked;
     }
-    const stations: IHumanAidWalkGripStation[] = [];
+    const stations: (IHumanAidWalkGripStation & { time: number })[] = [];
     for (const t of samples) {
       const intended: IAutoMovieRigidTransform = frameAt(t);
       const actual: IAutoMovieRigidTransform = placed(t);
@@ -326,22 +359,60 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         ).errors);
       if (t >= ready)
         stations.push({
+          time: t,
           frame: actual,
           body: plan.posture(t),
         });
     }
 
-    const fit: ReturnType<typeof humanAidWalkGripFit> = humanAidWalkGripFit(
-      body,
-      entry,
-      params.prop,
-      prop.prop.shapes ?? [],
-      affordances,
-      start,
-      params.kind,
-      sides,
-      stations,
-    );
+    const handover: IFixedHumanHandover | undefined = context.handover;
+    const fixed = handover?.fixed;
+    const fitAt = (
+      observations: readonly IHumanAidWalkGripStation[],
+    ): ReturnType<typeof humanAidWalkGripFit> => {
+      const shapes = prop.prop.shapes ?? [];
+      return prepareFixedHumanPlan(
+        context,
+        fixed === undefined ? undefined : (fixed.aidGrip ??= {}),
+        { subject: params.prop, shapes, affordances, start, kind: params.kind, sides, observations },
+        () => humanAidWalkGripFit(
+          body, entry, params.prop, shapes, affordances, start, params.kind, sides, observations,
+        ),
+      );
+    };
+    const cuff = params.kind === "crutch"
+      ? affordances.find((a) => a.id === "cuff" && a.kind === "circular-aperture")
+      : undefined;
+    let fittedCuff: ReturnType<typeof prepareHumanAidWalkCuff>;
+    if (cuff !== undefined && stations.length >= 2) {
+      const handle = affordances.find((a) => a.id === "grip" && a.kind === "handle");
+      if (handle !== undefined)
+        fittedCuff = prepareHumanAidWalkCuff(
+          body, side, handle, cuff, prop.prop.shapes ?? [], stations,
+          (time) => ({ time, frame: placed(time), body: plan.posture(time) }),
+        );
+      if (fittedCuff === undefined)
+        return failed(refuse("cuff", params.prop, "no fitted grip kept the forearm through the cuff").errors);
+    }
+    let fit: ReturnType<typeof humanAidWalkGripFit> = fittedCuff === undefined
+      ? fitAt(stations)
+      : { success: true, value: [fittedCuff.hand] };
+    let lean: ReturnType<typeof prepareHumanAidWalkLean>;
+    if (!fit.success && params.kind === "cane") {
+      const handle = affordances.find((a) => a.kind === "handle" && a.id === "grip");
+      if (handle !== undefined) {
+        const candidate = prepareHumanAidWalkLean(body, side, params.prop, handle, stations);
+        if (candidate !== undefined) {
+          const retry = fitAt(stations.map(({ frame, body: base }) => ({
+            frame, body: candidate(base, 1),
+          })));
+          if (retry.success) {
+            fit = retry;
+            lean = candidate;
+          }
+        }
+      }
+    }
     warnings.push(...(fit.warnings ?? []));
     if (!fit.success) return failed(fit.errors);
     const hands: readonly IHumanAidWalkGripHand[] = fit.value;
@@ -351,7 +422,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       hand: IHumanAidWalkGripHand;
       hold: ReturnType<typeof prepareHumanMountRiderHold>;
       target: ReturnType<typeof prepareHumanAidWalkGripTarget>;
-    }[] = hands.map((hand: IHumanAidWalkGripHand) => ({
+    }[] = fittedCuff !== undefined ? [] : hands.map((
+      hand: IHumanAidWalkGripHand,
+    ) => ({
       hand,
       hold: prepareHumanMountRiderHold(body, hand.side),
       target: prepareHumanAidWalkGripTarget(
@@ -359,22 +432,28 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         hand.offset,
         hand.angle,
         hand.palm,
+        hand.side,
       ),
     }));
-    const stage = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
+    const stage = (
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read => (
       t,
       projection,
       evaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const base: IAutoMovieMotionHumanPosture = read(
+      const beneath: IAutoMovieMotionHumanPosture = read(
         t,
         projection,
         evaluation,
       );
+      if (fittedCuff !== undefined)
+        return fittedCuff.apply(t, beneath, placed(t));
+      const weight: number = share(Math.min(1, Math.max(0, t / ready)));
+      const base = lean === undefined ? beneath : lean(beneath, weight);
       const frame: IAutoMovieRigidTransform = placed(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
       const joints: IAutoMovieMotionHumanPosture["joints"] = { ...base.joints };
-      const weight: number = share(Math.min(1, Math.max(0, t / ready)));
       for (const { hand, hold, target } of grips) {
         const held: IAutoMovieMotionHumanMountRider.IHoldResult = hold(
           base,
@@ -413,7 +492,9 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
       ? { success: true, value, ...notices() }
       : { success: false, value, errors, ...notices() };
 
-    function failed(additional: readonly IAutoMovieMotionError[]): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    function failed(
+      additional: readonly IAutoMovieMotionError[],
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return { success: false, value: null, errors: [...errors, ...additional], ...notices() };
     }
 

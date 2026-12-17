@@ -1,14 +1,16 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartFootPlant,
+} from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { compileVehicleUnicycle } from "./compileVehicleUnicycle";
 import { plants } from "./plants";
 
 /**
@@ -49,25 +51,12 @@ export function vehicleRidingUnicycle(
     },
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const support: ReturnType<typeof AutoMovieMotionHumanBase.ride> = AutoMovieMotionHumanBase.ride(
-    context,
-    {
-      ...seat,
-      phases,
-      posture: "seat",
+  return compileVehicleUnicycle(context, {
+    clocks: [clock.value],
+    operands: [{ type: "ride", props: { ...seat, posture: "seat" } }],
+    // Only an admitted saddle reads its pedal row.
+    get groups(): readonly (readonly IAutoMovieMotionHumanPartFootPlant<"start" | "pedal" | "end">[])[] {
+      return [plants(pedals, "ball")];
     },
-  );
-  return prepareHumanSupportedAction(context, phases, support, (base) => {
-    const riding: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
-      context,
-      [base],
-    );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: plants(riding, phases, pedals, "ball"),
-      decisive: "pedal",
-    });
   });
 }

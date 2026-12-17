@@ -9,11 +9,11 @@ import type {
   IAutoMovieVehicleAckermann,
 } from "@automovie/interface";
 
+import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
 import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
 import { refuseVehicleDrive } from "./refuseVehicleDrive";
-import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import {
   sampleVehicleRollGrid,
   type IVehicleRollGridInput,
@@ -184,7 +184,7 @@ export function prepareVehicleSlides<Link extends string>(
         if (frame.angle === 0) return rolling(s);
         const turn = s.reverse ? -s.curvature : s.curvature;
         const longitudinal = frame.rolling - centre.x * turn;
-        let rate = Math.abs(longitudinal);
+        let rate = longitudinal;
         if (!rear) {
           const admitted = ideal(s);
           if (!admitted.success)
@@ -194,9 +194,10 @@ export function prepareVehicleSlides<Link extends string>(
             centre.x > 0
               ? base.left + frame.left
               : base.right + frame.right;
-          rate = Math.abs(longitudinal / Math.cos((steer * Math.PI) / 180));
+          rate = longitudinal / Math.cos((steer * Math.PI) / 180);
         }
-        return Math.hypot(rate, s.grade) / Math.hypot(1, s.grade);
+        const length: number = Math.hypot(rate, s.grade) / Math.hypot(1, s.grade);
+        return rate < 0 ? -length : length;
       };
     },
   };

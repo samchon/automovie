@@ -54,7 +54,10 @@ export function prepareViaPoints(
   }
   const reader: ReturnType<typeof admitHumanKeyCurve<IViaPoints["at"]>> = admitHumanKeyCurve(
     prepared.prepareRead(curves.map(
-      (_: AutoMovieCoreMotionKeyCurve.IPrepared, channel: number): IValueSelection =>
+      (
+        _: AutoMovieCoreMotionKeyCurve.IPrepared,
+        channel: number,
+      ): IValueSelection =>
         ({ channel, demand: "value" }),
     )), context,
   );

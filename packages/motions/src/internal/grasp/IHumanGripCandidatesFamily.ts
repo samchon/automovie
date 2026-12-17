@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanGrip,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
 
 import type { IHumanGripCandidatesClosed } from "./IHumanGripCandidatesClosed";
 
@@ -16,10 +19,14 @@ export interface IHumanGripCandidatesFamily {
   /** Test closure without constructing the grip line in wrist space. */
   accepts(wrist: IAutoMovieMotionHumanHand.IWrist): boolean;
   /** Keep the digit result of the same screen for the receiving hand. */
-  admitted(wrist: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrip.ICloseResult | null;
+  admitted(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ): IAutoMovieMotionHumanGrip.ICloseResult | null;
   /**
    * The hand closed at a candidate's wrist, or `null` where it ends inside
    * the object.
    */
-  closed(wrist: IAutoMovieMotionHumanHand.IWrist): IHumanGripCandidatesClosed | null;
+  closed(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+  ): IHumanGripCandidatesClosed | null;
 }

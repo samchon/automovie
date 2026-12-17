@@ -27,7 +27,9 @@ export function preparePhysicalRecoverySupportGoalsCompute(
 ) => Record<string, IAutoMovieVector3> {
   const { balance } = body;
   const limbs: readonly IPhysicalRecoverySupportGoalsRecovered[] = pattern.limbs.map(
-    (limb: IAutoMovieFootfallPattern.ILimb): IPhysicalRecoverySupportGoalsRecovered => {
+    (
+      limb: IAutoMovieFootfallPattern.ILimb,
+    ): IPhysicalRecoverySupportGoalsRecovered => {
       const owner = balance?.pattern.limbs.find(
         (candidate: IAutoMovieFootfallPattern.ILimb): boolean =>
           candidate.bone === limb.bone,
@@ -55,7 +57,9 @@ export function preparePhysicalRecoverySupportGoalsCompute(
     )[1];
     return Object.fromEntries(
     limbs.map(
-      ({ bone, point: pointOf, ownerPoint, swingOf }: IPhysicalRecoverySupportGoalsRecovered): [string, IAutoMovieVector3] => {
+      (
+        { bone, point: pointOf, ownerPoint, swingOf }: IPhysicalRecoverySupportGoalsRecovered,
+      ): [string, IAutoMovieVector3] => {
         const pose: IAutoMovieRigidTransform = target.segments[bone]!;
         const point: IAutoMovieVector3 = pointOf(pose);
         // A limb keeps its planted goal until it lifts.

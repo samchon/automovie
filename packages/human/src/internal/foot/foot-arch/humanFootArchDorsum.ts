@@ -8,6 +8,8 @@ import { HUMAN_FOOT_ARCH_ARCH_HEIGHT_INDEX } from "./HUMAN_FOOT_ARCH_ARCH_HEIGHT
  * @param measures A person's resolved measures, for the ball-of-foot length.
  * @returns Height above the floor, mm.
  */
-export function humanFootArchDorsum(measures: IAutoMovieHumanBodyMeasures): number {
+export function humanFootArchDorsum(
+  measures: IAutoMovieHumanBodyMeasures,
+): number {
   return HUMAN_FOOT_ARCH_ARCH_HEIGHT_INDEX * measures.ballOfFootLength;
 }

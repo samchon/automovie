@@ -1,8 +1,10 @@
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IImplicitRegionIndexInput } from "./IImplicitRegionIndexInput";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
+import { collectImplicitMembers } from "./collectImplicitMembers";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
 import { prepareRegionSurface } from "./prepareRegionSurface";
+import { weldImplicitRegionVertices } from "./weldImplicitRegionVertices";
 
 /**
  * Prepare the shared pair-independent region index of one mesh.
@@ -22,35 +24,15 @@ export function prepareImplicitRegionIndex(
   const regionCount: number = regions.length;
   const indices: ArrayLike<number> | null | undefined = input.indices;
 
-  // Every vertex's region bucket in ascending vertex order, built in one
-  // count-and-fill pass on first demand.
   let memberLists: Int32Array[] | undefined;
   function membersOf(r: number): Int32Array {
-    if (memberLists === undefined) {
-      const counts: Int32Array = new Int32Array(regionCount);
-      for (let v: number = 0; v < vertexRegions.length; ++v) {
-        const region: number = vertexRegions[v]!;
-        if (region >= 0) counts[region] = counts[region]! + 1;
-      }
-      const lists: Int32Array[] = Array.from(
-        { length: regionCount },
-        (_: unknown, r: number): Int32Array => new Int32Array(counts[r]!),
-      );
-      const cursors: Int32Array = new Int32Array(regionCount);
-      for (let v: number = 0; v < vertexRegions.length; ++v) {
-        const region: number = vertexRegions[v]!;
-        if (region >= 0) lists[region]![cursors[region]!++] = v;
-      }
-      memberLists = lists;
-    }
+    memberLists ??= collectImplicitMembers(vertexRegions, regionCount);
     return memberLists[r]!;
   }
 
   // Rest field samplers, lazily once per region.
   type Grid = ReturnType<typeof prepareImplicitGrid>;
-  const grids: (Grid | null)[] = new Array<Grid | null>(regionCount).fill(
-    null,
-  );
+  const grids: (Grid | null)[] = new Array<Grid | null>(regionCount).fill(null);
   function gridOf(r: number): Grid {
     let grid: Grid | null = grids[r]!;
     if (grid === null) {
@@ -165,47 +147,6 @@ export function prepareImplicitRegionIndex(
   // is opaque to every consumer.
   let vToPhys: Int32Array | undefined;
   let physCount: number = 0;
-  function weldAll(): void {
-    const count: number = vertexRegions.length;
-    const pos: ArrayLike<number> = restPositions;
-    let pCap: number = 16;
-    while (pCap < count * 2) pCap <<= 1;
-    const pMask: number = pCap - 1;
-    const pSlots: Int32Array = new Int32Array(pCap).fill(-1);
-    const physQX: Int32Array = new Int32Array(count);
-    const physQY: Int32Array = new Int32Array(count);
-    const physQZ: Int32Array = new Int32Array(count);
-    const table: Int32Array = new Int32Array(count);
-    let next: number = 0;
-    for (let v: number = 0; v < count; ++v) {
-      const qx: number = Math.round(pos[3 * v]! * 1e6);
-      const qy: number = Math.round(pos[3 * v + 1]! * 1e6);
-      const qz: number = Math.round(pos[3 * v + 2]! * 1e6);
-      let slot: number =
-        (Math.imul(qx, 73856093) ^
-          Math.imul(qy, 19349663) ^
-          Math.imul(qz, 83492791)) &
-        pMask;
-      for (;;) {
-        const cur: number = pSlots[slot]!;
-        if (cur === -1) {
-          physQX[next] = qx;
-          physQY[next] = qy;
-          physQZ[next] = qz;
-          pSlots[slot] = next;
-          table[v] = next++;
-          break;
-        }
-        if (physQX[cur] === qx && physQY[cur] === qy && physQZ[cur] === qz) {
-          table[v] = cur;
-          break;
-        }
-        slot = (slot + 1) & pMask;
-      }
-    }
-    vToPhys = table;
-    physCount = next;
-  }
 
   // Region-scoped welded-vertex bounded multi-source Dijkstra geodesic
   // distance from shared region seams (SciPy csgraph._shortest_path, BSD
@@ -265,7 +206,8 @@ export function prepareImplicitRegionIndex(
 
     // Weld through the shared whole-mesh table; phys ids are opaque labels
     // the relaxation order never compares.
-    if (vToPhys === undefined) weldAll();
+    if (vToPhys === undefined)
+      [vToPhys, physCount] = weldImplicitRegionVertices(restPositions, vertexRegions.length);
     const weld: Int32Array = vToPhys!;
 
     // Build adjacency only over triangles inside `selfR`.
@@ -403,6 +345,7 @@ export function prepareImplicitRegionIndex(
   }
 
   return {
+    membersOf,
     gridOf,
     surfaceFactoryOf,
     restSurfaceOf,

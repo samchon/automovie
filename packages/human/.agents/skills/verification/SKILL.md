@@ -9,27 +9,49 @@ This skill adds anatomical test and skin inspection rules for `packages/human` t
 
 ## Automated tests
 
-Keep F1-specific constants, fixtures, presets, helper logic and references out of `test/` and every `packages/*/src/**/*.test.ts` suite. F1 is an experimental visual-debugging specimen and must not appear in automated tests.
+Use synthetic or analytic inputs for [unit tests](../../../../../.agents/skills/development/testing/unit.md). Keep F1 and all specimen-specific fixtures, helpers and references out of tests, including E2E and visual snapshots.
 
-Write unit tests beside general builders (`packages/human/src/**/*.test.ts` and `packages/core/src/**/*.test.ts`) to check universal mathematical, geometric and anatomical invariants: bilateral symmetry, continuity, monotonicity, clearance bounds, coordinate-frame maps, inverse round trips, domain refusals and polygon-man checks using synthetic or closed-form inputs independent of any single specimen. [Unit tests](../../../../../.agents/skills/development/testing/unit.md).
+Test general builders beside their implementations. Check continuity, monotonicity, clearance, frame maps, inverse round trips and refusals. Require bilateral symmetry only under symmetric inputs.
 
-Add no unit or E2E tests that assert realistic skin geometry against specimen fixtures or captured images. Keep realistic skin shape verification in the viewer and tracked capture tools, shared core operator tests in `core` and polygon-man checks with their own owners.
+Test shared operators in Core and the rigid polygon figure with its owner. Inspect realistic skin in the viewer and tracked capture tools.
 
-Run affected unit suites with `pnpm test <path>` from `packages/human` or `pnpm --filter @automovie/human test <path>` from the root. Verify canonical skeleton, placement or contact changes in affected `packages/motions/src` unit suites.
+Run affected suites with `pnpm --filter @automovie/human test <path>`. For skeleton, placement or contact changes, include the affected motion suites.
+
+## Compare construction stages
+
+Measure the same anatomical sections on the original curves, assembled surface, bound neutral and posed mesh. Locate the first stage that changes the detail. At each delivered resolution, check unused vertices, winding, boundary incidence and self-intersections on the complete assembly. Report the vertex and archive budgets separately for each resolution.
+
+## Verify independence
+
+Generate and edit an independent person with the reference presets unavailable. Inspect both the public import graph and the packed source, declarations and compiled files. Check the provenance of measurements in generically named tables and comments. As a negative control, exclude a file that the public entry imports through an intermediate module. Require the package check to report that broken import.
 
 ## Visual debugging and capture
 
-Verify realistic skin changes directly through `pnpm inspect` and `pnpm capture` (`src/executable/subjects.ts`). Open matched clay, curve-overlay (`--marks "curve/*"`) and close views of each changed part, its neighbours and the assembled figure yourself. Locate visible defects with anatomical-site readings and capture diagnostics, and record revision, subject, camera and reason for each decision. [Inspecting a form](../../../../../.agents/skills/3d-modeling/inspection.md) · [Correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md) · [Inspection commands](../../../docs/inspection.md#commands).
+Use [inspection commands](../../../docs/inspection.md#commands) from the Human package. Open clay, curve overlays (`--marks "curve/*"`) and close views of the part, its neighbours and the assembled figure.
+
+Locate defects using anatomical readings and capture diagnostics. Record revision, subject, camera and the evidence for each [correction](../../../../../.agents/skills/visual-debugging/correction-rounds.md).
 
 Compare before and after captures from matched cameras, lighting and pose. Capture neutral separately when a change affects a joint or placement.
 
 For intermediate iterations, capture only the affected regions and unaffected neighbouring controls with `--at` selectors. Run the full affected pose or expression matrix before marking a change ready for merge.
 
-Judge the shape by anatomy, silhouette, surface continuity, fold flow, clearances and shared boundaries; differences from an exemplar are diagnostic only. Adopt a replacement law only when it has a clearer scientific or geometric basis and visibly improves the target region without degrading its neighbours. Between equivalent replacements, prefer conic lofts where star-shaped sections hold and fewer control curves. [Anatomical consistency](../../../docs/testing/consistency.md).
+## Profile skin preparation
+
+Set `$env:AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1"` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
+
+Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the [cache line](../../../docs/inspection.md#reusing-a-prepared-skin) reads `prepared: host`, because a cache hit or a preparation in the page reports no profile.
+
+## Choose a replacement
+
+Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and shared boundaries. Treat exemplar differences as diagnostic evidence.
+
+Require a stronger basis and visible improvement without regression in adjacent regions. For equivalent results, prefer fewer control curves and conic lofts on star-shaped sections. [Anatomical consistency](../../../docs/testing/consistency.md)
 
 ## Shared connections
 
-Inspect boundary curves, transverse derivatives, clearances and core admission diagnostics on both sides of a changed connection before running full-figure captures. For a parameterized connection, verify both nominal inputs and boundary perturbations across the affected parameter range through matched views of the connection and its neighbours. [Connections](../construction/SKILL.md#connections).
+Before full-figure captures, inspect curves, transverse derivatives, clearances and Core findings on both sides of the [connection](../construction/SKILL.md#connections).
+
+Compare matched views at nominal inputs and at perturbations near each boundary of the supported range.
 
 ## Sources and capture hygiene
 

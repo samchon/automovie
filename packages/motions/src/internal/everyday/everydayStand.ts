@@ -1,18 +1,20 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartStand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanStand,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { STAND_SECONDS } from "../locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareEverydayStand } from "./prepareEverydayStand";
 
 /**
  * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
@@ -48,20 +50,27 @@ export function everydayStand(
     });
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    // Every action can cut into the stand at any point in its duration.
-    interrupts: {
-      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-    },
-    // Parts a simultaneous action can move while the stance holds.
+  return withContactWarnings(prepareEverydayStand(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "stand",
+        // The stood-on prop is read only when the stand binds.
+        get props(): IAutoMovieMotionHumanPartStand<"start" | "settling" | "settled" | "end">["props"] {
+          return {
+            side,
+            ...(sway === undefined ? {} : { sway }),
+            ...(on === undefined ? {} : { on: on.prop }),
+          };
+        },
+      },
+    ],
     yields: UPPER_BODY_YIELDS,
-    phases,
-    base: AutoMovieMotionHumanBase.stand(context, {
-      phases,
-      side,
-      ...(sway === undefined ? {} : { sway }),
-      ...(on === undefined ? {} : { on: on.prop }),
-    }),
-    parts: [],
+    // Every action can cut into the stand at any point in its duration.
+    get interrupts(): IAutoMovieMotionHumanPreparedCuts {
+      return {
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      };
+    },
   }), clock);
 }

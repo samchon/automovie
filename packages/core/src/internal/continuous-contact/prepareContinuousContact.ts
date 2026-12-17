@@ -85,7 +85,10 @@ export function prepareContinuousContact(
   // seconds instead of AABB coordinates, and keep caller slots for the result.
   // https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/broadphase/broadphase_SSaP-inl.h#L166
   activity.sort(
-    (a: IContinuousContactActiveWindow, b: IContinuousContactActiveWindow): number =>
+    (
+      a: IContinuousContactActiveWindow,
+      b: IContinuousContactActiveWindow,
+    ): number =>
       a.start - b.start || a.slot - b.slot,
   );
   const fixed: readonly IContinuousContactFixedPair[] = pairs.map(

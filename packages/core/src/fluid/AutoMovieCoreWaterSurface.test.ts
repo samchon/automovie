@@ -74,6 +74,31 @@ describe("AutoMovieCoreWaterSurface.prepare", (): void => {
     assert.deepEqual(replay.velocity, sample.velocity);
   });
 
+  test("interleaves frames of a displaced wave and an orthogonal vertical wave", (): void => {
+    const surface = prepared({
+      ...SEA,
+      waves: [
+        { ...WAVE, direction: { x: 1, y: 0, z: 0 }, phase: 0 },
+        { ...WAVE, direction: { x: 0, y: 0, z: 1 }, amplitude: 0.25, steepness: 0, phase: 90 },
+      ],
+    });
+    const first = surface.frame(0);
+    const later = surface.frame(Math.PI / (2 * OMEGA));
+    // At the origin the x wave crests, the z wave crosses its mean level.
+    const crest = first(0, 0);
+    assert.equal(crest.height, 2.75);
+    assert.ok(vclose(crest.normal, { x: 0, y: 4 / Math.sqrt(17), z: 1 / Math.sqrt(17) }, 1e-12));
+    assert.ok(vclose(crest.velocity, { x: OMEGA / 2, y: OMEGA / 4, z: 0 }, 1e-12));
+    // A quarter period later the particle is half a metre along x.
+    const troughSide = later(0.5, 0);
+    assert.ok(nclose(troughSide.height, 2.25, 0.001));
+    assert.ok(vclose(troughSide.velocity, { x: 0, y: -0.75 * OMEGA, z: 0 }, 0.001));
+    assert.equal(surface.ground(0).height(0, 0), 2.75);
+    assert.deepEqual(later(0.5, 0), troughSide);
+    assert.deepEqual(first(0, 0), crest);
+    assert.throws(() => surface.frame(Number.MAX_VALUE), RangeError);
+  });
+
   test("binds a later crest's ground at full height with an upward normal", (): void => {
     const surface = prepared(SEA);
     const ground = surface.ground(Math.PI / (6 * OMEGA));

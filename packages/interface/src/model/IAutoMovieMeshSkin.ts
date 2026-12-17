@@ -81,6 +81,8 @@ export namespace IAutoMovieMeshSkin {
     /**
      * Target upper bound on the principal stretch ratio, at least one.
      * Fixed anchors can prevent the surface from reaching the target.
+     *
+     * @minimum 1
      */
     maximum: number;
 

@@ -39,7 +39,8 @@ export function readKeyboardMaterial(
     else warnings.push(motion);
   }
   if (snapshot === undefined) {
-    if (prop.poseAt === undefined && prop.articulate === undefined) shapes = prop.shapes;
+    if (prop.poseAt === undefined && prop.articulate === undefined)
+      shapes = prop.shapes;
     else {
       const state: Readonly<Record<string, number>> = read.state?.(time) ?? {};
       const posed: IAutoMovieMotionHumanProp.IPosed | undefined = prop.poseAt?.(
@@ -60,7 +61,8 @@ export function readKeyboardMaterial(
   }
   const notices: Pick<ReturnType<typeof readKeyboardMaterial>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (errors.length > 0) return { success: false, value: null, errors, ...notices };
+  if (errors.length > 0)
+    return { success: false, value: null, errors, ...notices };
   const covers: IAutoMoviePhysicalShape[] = (shapes ?? []).filter(
     (shape: IAutoMoviePhysicalShape): boolean => driven.has(shape.id),
   );

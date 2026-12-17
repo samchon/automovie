@@ -134,6 +134,10 @@ export function reachableRoot(
     prepareHumanAdaptiveKnots({
       start,
       end,
+      // A bearing endpoint and the ankle key at that same instant can differ
+      // by one binary64 step after adding the action offset. Such a span
+      // makes the minimum-jerk fit singular at neighbouring keys.
+      generatedTimes: true,
       requiredTimes: [
         ...root.position.times,
         // The ankle can reach its extension limit between bearing changes.

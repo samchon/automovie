@@ -22,6 +22,7 @@ import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
 import { fromClock as humanPhysicsFromClock } from "../../law/human-physics/fromClock";
@@ -190,7 +191,7 @@ export function motionHumanCrawl(
   // Each foot tucked on its toes behind its knee, solved once and carried
   // with the knee, the crawl standing where the tucked balls are the
   // standing ones, so the feet stay where they stood as the body gets down.
-  const { frame, tucks }: ReturnType<typeof resolvePlantedCrawlFoot> =
+  const planted: ReturnType<typeof resolvePlantedCrawlFoot> =
     resolvePlantedCrawlFoot(
       body,
       standing,
@@ -198,6 +199,8 @@ export function motionHumanCrawl(
       { left: nominal.leftKnee, right: nominal.rightKnee },
       stride * landed,
     );
+  if (!planted.success) return planted;
+  const { frame, tucks } = planted.value;
 
   // Only the contact point changes as each tucked foot follows its knee.
   const placing: (
@@ -263,7 +266,7 @@ export function motionHumanCrawl(
   // From standing the supports take the body in turn, each foot rolling
   // onto its tucked place; the sit lowers the hips onto the knees and back
   // over the heels, the kneel's lowering and sitting back.
-  const down: ICrawlDescentInput | null = crawlWayDown({
+  const down: ICrawlDescentInput | null | undefined = crawlWayDown({
     entered,
     body,
     standing,
@@ -275,6 +278,14 @@ export function motionHumanCrawl(
     tucks,
     bear,
   });
+  if (down === undefined)
+    return humanValidationFailure(context, [{
+      kind: "reach",
+      axis: "palms",
+      value: first,
+      reason: "no supported lean brings the shoulders within reach of the wrists",
+      fix: "choose an entry stance that brings the hips closer to the palms",
+    }], 0, standing.root);
   const downAt: number = down?.end ?? CRAWL_DOWN;
   const handsDown: number = down?.handsTime ?? CRAWL_DOWN;
 

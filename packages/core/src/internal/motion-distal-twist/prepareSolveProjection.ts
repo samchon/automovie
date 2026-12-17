@@ -14,9 +14,9 @@ import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/Aut
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreMotionDistalTwist } from "../../motion/evaluation/AutoMovieCoreMotionDistalTwist";
+import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionJointProjectionReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionReader";
-import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import type { IClamp } from "../joint-rom/IClamp";
 import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
 import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
@@ -644,7 +644,8 @@ export function prepareSolveProjection(
       if (index === 0) twist = low;
       else if (index === 1) twist = high;
       else {
-        const clinical: number = toClinical((zeros[index - 2]! * 180) / Math.PI) ?? 0;
+        const clinical: number = toClinical((zeros[index - 2]! * 180) / Math.PI) ??
+          0;
         twist = clinical - 360 * Math.round((clinical - middle) / 360);
       }
       const joint: IAutoMovieJointPose = clampedAt(twist);

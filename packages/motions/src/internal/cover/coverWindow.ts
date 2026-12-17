@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ICoverFace } from "./ICoverFace";
@@ -56,7 +56,8 @@ export function coverWindow(
       },
     },
   })(0);
-  if (!sillHeightFrame.success) return withContactWarnings(sillHeightFrame, wall);
+  if (!sillHeightFrame.success)
+    return withContactWarnings(sillHeightFrame, wall);
   const sillHeight: number = sillHeightFrame.value.position.y;
   const margin: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "cover.sillMargin" });

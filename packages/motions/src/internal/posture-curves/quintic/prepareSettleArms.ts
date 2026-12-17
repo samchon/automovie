@@ -53,7 +53,10 @@ export function prepareSettleArms(
       const goal: IAutoMovieHumanLimbGoal = {
         point: world(track.point(weight)),
         bend: world(track.bend(weight)),
-        rotation: AutoMovieCoreQuaternion.multiply(heading, track.rotation(weight)),
+        rotation: AutoMovieCoreQuaternion.multiply(
+          heading,
+          track.rotation(weight),
+        ),
         elbow: "placed",
       };
       arms[track.limb] = goal;
@@ -62,14 +65,17 @@ export function prepareSettleArms(
 
     function world(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieCoreVector3.add(
-        root, AutoMovieCoreQuaternion.rotateVector(heading, point),
+        root,
+        AutoMovieCoreQuaternion.rotateVector(heading, point),
       );
     }
   };
 
   function local(posture: IAutoMovieMotionHumanPosture) {
     const bones = read(resolve(posture).pose);
-    const inverse = AutoMovieCoreQuaternion.inverse(humanPostureHeading(posture));
+    const inverse = AutoMovieCoreQuaternion.inverse(
+      humanPostureHeading(posture),
+    );
     return (side: "left" | "right") => {
       const hand = bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!;
       const elbow = bones[AutoMovieCoreBoneIndex[`${side}LowerArm`]]!;
@@ -81,7 +87,8 @@ export function prepareSettleArms(
     };
     function offset(point: IAutoMovieVector3): IAutoMovieVector3 {
       return AutoMovieCoreQuaternion.rotateVector(
-        inverse, AutoMovieCoreVector3.subtract(point, posture.root),
+        inverse,
+        AutoMovieCoreVector3.subtract(point, posture.root),
       );
     }
   }

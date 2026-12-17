@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMesh,
   IAutoMovieDetailedMeshRayCaster,
+  IAutoMovieMesh,
 } from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
@@ -15,5 +15,7 @@ export function createMeshRayCaster(
     mesh,
     "Ray casting (complete triangle buffers)",
   );
-  return castRayHierarchy(buildRayHierarchy(mesh.positions, indices, strategy === "linear"));
+  return castRayHierarchy(
+    buildRayHierarchy(mesh.positions, indices, strategy === "linear"),
+  );
 }

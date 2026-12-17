@@ -128,7 +128,8 @@ export function prepareRailCatch<Instant extends string>(
     AutoMovieCoreVector3.subtract(root, pivot),
   );
   const radius: number = AutoMovieCoreVector3.length(tangent);
-  if (radius <= AutoMovieCoreFilmTolerance.REFINEMENT) return withContactWarnings(refuseHold(), placed);
+  if (radius <= AutoMovieCoreFilmTolerance.REFINEMENT)
+    return withContactWarnings(refuseHold(), placed);
   const radiansPerSecond: number =
     AutoMovieCoreVector3.dot(velocity, tangent) / (radius * radius);
   const duration: number = stop - start;
@@ -138,7 +139,10 @@ export function prepareRailCatch<Instant extends string>(
       AutoMovieCoreVector3.scale(tangent, radiansPerSecond),
     ),
   );
-  if (radiansPerSecond === 0 || residual * duration > AutoMovieCoreFilmTolerance.REFINEMENT)
+  if (
+    radiansPerSecond === 0 ||
+    residual * duration > AutoMovieCoreFilmTolerance.REFINEMENT
+  )
     return withContactWarnings(withDrift(humanValidationFailure(context, [{
       kind: "parameter", axis: "catch.velocity", value: velocity,
       reason: "the incoming root motion must be tangent to the rail hinge",
@@ -197,7 +201,9 @@ export function prepareRailCatch<Instant extends string>(
   });
   return { success: true, value, ...notices };
 
-  function locate(source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>): IAutoMovieMotionError {
+  function locate(
+    source: IAutoMovieCoreKernelError<AutoMovieCoreMotionProfile.ProfileRefusal>,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "parameter",
@@ -226,7 +232,9 @@ export function prepareRailCatch<Instant extends string>(
     };
   }
 
-  function withDrift(failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>): IRailResult {
+  function withDrift(
+    failure: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+  ): IRailResult {
     if (start === 0) return failure;
     const drift: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
       end: start,

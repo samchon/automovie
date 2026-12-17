@@ -1,7 +1,7 @@
+import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 import type { IAutoMovieHumanEye } from "./IAutoMovieHumanEye";
 import type { IAutoMovieHumanMouth } from "./IAutoMovieHumanMouth";
 import type { IAutoMovieHumanNose } from "./IAutoMovieHumanNose";
-import type { IAutoMovieHumanPair } from "../anatomy/IAutoMovieHumanPair";
 
 /** Resting eye, nose and mouth measurements between the Farkas landmarks. */
 export interface IAutoMovieHumanFace {
@@ -12,7 +12,8 @@ export interface IAutoMovieHumanFace {
    * Euclidean three-dimensional distance between the two endocanthia,
    * millimetres.
    *
-   * Accepted range [10, 60].
+   * @minimum 10
+   * @maximum 60
    */
   intercanthalWidth: number;
 

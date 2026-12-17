@@ -5,15 +5,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanVehicleRiding } from "../../templates/carrier/AutoMovieMotionHumanVehicleRiding";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { approachClock } from "./approachClock";
-import { gripPair } from "./gripPair";
+import { prepareWaterGlide } from "./prepareWaterGlide";
 
 /** Use the same deck law for the three supplied sources of pull. */
 export function waterGlide(
@@ -35,34 +30,29 @@ export function waterGlide(
     cue,
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanBase.glide> = AutoMovieMotionHumanBase.glide(
-    context,
-    {
-      phases,
-      on: { type: "deck", feet, pull },
-      ...(crouch === undefined ? {} : { crouch }),
-    },
-  );
-  if (!prepared.success) return withContactWarnings(prepared.value === null
-    ? { ...prepared, value: null }
-    : AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases: { end: prepared.value.end, events: () => [] }, base: prepared, parts: [],
-      }), clock);
-  const base: typeof prepared.value = prepared.value;
-  return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: prepared,
-      parts: gripPair(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        phases,
-        grips,
-        cue,
-        base,
-      ),
-      decisive: cue,
-    }),
-    clock,
-  );
+  // Each grip judges its reach on the glide beneath it.
+  return prepareWaterGlide(context, {
+    clocks: [clock.value],
+    operands: [
+      {
+        type: "glide",
+        timing: clock,
+        props: {
+          on: { type: "deck", feet, pull },
+          ...(crouch === undefined ? {} : { crouch }),
+        },
+      },
+      {
+        type: "gripOn",
+        beneath: true,
+        props: { target: grips.left, side: "left", time: cue, take: false },
+      },
+      {
+        type: "gripOn",
+        beneath: true,
+        props: { target: grips.right, side: "right", time: cue, take: false },
+      },
+    ],
+    decisive: cue,
+  });
 }

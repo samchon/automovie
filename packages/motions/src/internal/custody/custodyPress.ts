@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBearing } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
@@ -52,7 +52,10 @@ export function custodyPress(
   );
   if (!measured.success) return withContactWarnings(measured, entered, planted);
   const effort: NonNullable<typeof measured.value> = measured.value;
-  if (load.handles.length === 2 && load.handles[0]!.site === load.handles[1]!.site)
+  if (
+    load.handles.length === 2 &&
+    load.handles[0]!.site === load.handles[1]!.site
+  )
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "parameter",
       axis: "handles",
@@ -113,7 +116,8 @@ export function custodyPress(
   const findings: { warnings?: typeof warnings } = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...findings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...findings };
   const aim: IAutoMovieMotionHumanPhasesAimed = {
     type: "aimed",
     reach: Math.max(...palms.map(({ travel }) => travel)),
@@ -261,7 +265,8 @@ function admitRestingSupports(
   for (const foot of ["leftFoot", "rightFoot"] as const) {
     const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
       AutoMovieMotionHumanEntry.support(context, foot);
-    if (contact?.kind === "plant" && contact.support.kind === "ground") continue;
+    if (contact?.kind === "plant" && contact.support.kind === "ground")
+      continue;
     if (contact?.kind === "plant" && contact.support.kind === "prop") {
       const subject: string = contact.support.subject;
       let fixed: boolean | undefined = supports.get(subject);

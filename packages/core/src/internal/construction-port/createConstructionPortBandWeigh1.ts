@@ -10,7 +10,9 @@ export function createConstructionPortBandWeigh1(
   t: number,
   sign: 1 | -1,
 ): IConstructionPortBandJet1 {
-  const [W, W1]: [number, number, number] = createConstructionPortBandHermite(t);
+  const [W, W1]: [number, number, number] = createConstructionPortBandHermite(
+    t,
+  );
   const [, g1]: [number, number, number] = constructionPortBandSigma(t);
   return {
     p: constructionPortBandScale(E.p, W),

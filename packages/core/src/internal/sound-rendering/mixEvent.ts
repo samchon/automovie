@@ -9,9 +9,9 @@ import { productionContactVoice } from "../contact-foley/productionContactVoice"
 import { sampleProductionContactTone } from "../contact-foley/sampleProductionContactTone";
 import { soundEventTone } from "../contact-foley/soundEventTone";
 import type { IMixEventPropagation } from "./IMixEventPropagation";
+import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { accumulateMixSample } from "./accumulateMixSample";
 import { noiseStream } from "./noiseStream";
-import type { ISoundSampleClock } from "./ISoundSampleClock";
 import { seededNoise } from "./seededNoise";
 
 /**

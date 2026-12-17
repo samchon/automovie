@@ -111,8 +111,8 @@ test("keeps a left-handed phone overlay on its acting arm and hand", async () =>
   assert.equal(phone.overlay, true);
   const posture = phone.tracks.find((track) => track.type === "posture");
   assert.equal(posture?.over, true);
-  assert.deepEqual(posture?.channels, ["leftArm", "leftHand"]);
-  assert.deepEqual(posture?.driven, ["leftArm", "leftHand"]);
+  assert.deepEqual(posture?.channels, ["leftHand", "leftArm"]);
+  assert.deepEqual(posture?.driven, ["leftHand", "leftArm"]);
   assert.ok(Math.abs(time(phone, "relax") - time(phone, "taskEnd") - 1.5) < 1e-9);
   assert.deepEqual(phone.holds, []);
 });

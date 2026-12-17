@@ -57,7 +57,11 @@ export namespace AutoMovieCorePhysicalOneStepCaptureRegion {
     prepared: IPrepareInput,
   ): (
     foot: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
-  ) => (input: ICapture) => (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
+  ) => (
+    input: ICapture,
+  ) => (
+    remaining: number,
+  ) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
     return preparePhysicalCaptureRegionComputeAt(prepared);
   }
 

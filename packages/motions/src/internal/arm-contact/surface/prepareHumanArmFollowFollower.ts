@@ -166,7 +166,10 @@ function prepareFrame(
 ): (t: number, previous: IFrame) => IFrame {
   const { start, ready, relax, end }: IAutoMovieMotionHumanArmPlanned.ISpan =
     span;
-  const contextOf: (problem: IHumanArmTrajectoryContextProblem, previous?: IHumanArmTrajectoryModelContext) => IHumanArmTrajectoryModelContext =
+  const contextOf: (
+    problem: IHumanArmTrajectoryContextProblem,
+    previous?: IHumanArmTrajectoryModelContext,
+  ) => IHumanArmTrajectoryModelContext =
     prepareHumanArmTrajectoryContext(body, [carry.side]);
   const moved: ReturnType<typeof prepareHumanArmObservationMoved> =
     prepareHumanArmObservationMoved(body, carry);

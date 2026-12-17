@@ -236,12 +236,14 @@ export function bindRoundShapes(
             t: number,
           ): Result {
             // Exact rational arithmetic reads only finite seconds.
-            if (Math.abs(t) === Infinity) return invalidContinuousContactTime(t);
+            if (Math.abs(t) === Infinity)
+              return invalidContinuousContactTime(t);
             const window: IAutoMovieMotionInterval = { start: t, end: t };
             if (t < start || t > end) return unresolved(window, "coverage");
             const state: IRoundState | undefined = read(t);
             if (state === undefined) return unresolved(window, "resolution");
-            if (state.sign > 0) return { success: true, value: { type: "clear" } };
+            if (state.sign > 0)
+              return { success: true, value: { type: "clear" } };
             return hit(
               t,
               state,
@@ -254,7 +256,9 @@ export function bindRoundShapes(
             maximumBracket?: number,
           ): Result {
             const { start: from, end: to }: IAutoMovieMotionInterval = window;
-            if (Math.abs(from) === Infinity || Math.abs(to) === Infinity || to < from)
+            if (
+              Math.abs(from) === Infinity || Math.abs(to) === Infinity || to < from
+            )
               return invalidContinuousContactTime(window);
             if (
               maximumBracket !== undefined &&

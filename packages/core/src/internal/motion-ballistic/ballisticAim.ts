@@ -16,7 +16,8 @@ export function ballisticAim(
 ):
   | IAutoMovieResult.ISuccess<AutoMovieCoreMotionBallistic.ILaunch, never>
   | IKernelRefusal<AutoMovieCoreMotionBallistic.AimRefusal> {
-  const speed: number = launchSpeed ?? (input as AutoMovieCoreMotionBallistic.IAim).speed;
+  const speed: number = launchSpeed ??
+    (input as AutoMovieCoreMotionBallistic.IAim).speed;
   if (speed <= 0)
     return refuseAim("speed", speed, "Supply a positive launch speed.");
   const data: ISceneFlightData | undefined =

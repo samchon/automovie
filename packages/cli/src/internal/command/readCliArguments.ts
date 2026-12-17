@@ -25,6 +25,7 @@ export function readCliArguments(args: readonly string[]): IAutoMovieCommand {
   if (command === "render") return { command: "render", args: [...rest] };
   if (command === "review") return { command: "review", args: [...rest] };
   if (command === "doctor") return { command, args: rest };
+  if (command === "export") return { command, args: rest };
   if (command === "check" && rest[0] === "--preflight")
     return { command: "doctor", args: rest.slice(1) };
   if (command === "check") return { command: "check", args: [...rest] };
@@ -51,6 +52,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
   "review",
   "check",
   "doctor",
+  "export",
   "physics",
   "candidate",
   "test",

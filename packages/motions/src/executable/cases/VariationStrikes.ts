@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import { humanVariationStrike } from "../../internal/seeded-variation/humanVariationStrike";
@@ -28,6 +27,7 @@ import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrik
 import { readStrikingRegionRadius } from "../../internal/striking-body/readStrikingRegionRadius";
 import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
 import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
+import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanStrike } from "../../templates/activity/striking/AutoMovieMotionHumanStrike";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
@@ -267,7 +267,9 @@ function aimed(
 function prepareStrikes(
   struck: IAutoMovieMotionHumanBody,
   performance: IAutoMovieMotionHumanPerformance.IView,
-): (proficiency: number) => IAutoMovieResult<IStruck[], IAutoMovieMotionError, IStruck[] | null> {
+): (
+  proficiency: number,
+) => IAutoMovieResult<IStruck[], IAutoMovieMotionError, IStruck[] | null> {
   const bones = performance.bones("b")(0.4);
   const placed = prepareHumanColliderPlacement(struck)(bones);
   // Each placed collider's distance reader to a world point, prepared once.
@@ -296,7 +298,9 @@ function prepareStrikes(
       frame.point,
     );
   }
-  return (proficiency: number): IAutoMovieResult<IStruck[], IAutoMovieMotionError, IStruck[] | null> => {
+  return (
+    proficiency: number,
+  ): IAutoMovieResult<IStruck[], IAutoMovieMotionError, IStruck[] | null> => {
     const out: IStruck[] = [];
     for (let i: number = 0; i < VariationSeries.REPEATS; i++) {
       const planned: ReturnType<typeof aimed> = aimed(
@@ -305,7 +309,8 @@ function prepareStrikes(
         i,
         proficiency,
       );
-      if (!planned.success) return { ...planned, value: out.length === 0 ? null : out };
+      if (!planned.success)
+        return { ...planned, value: out.length === 0 ? null : out };
       const tangent: IAutoMovieHumanoidSurfaces.ITangent = planned.value;
       const point: IAutoMovieVector3 = prepareStrikingRegion(
       struck,
@@ -367,7 +372,9 @@ function defended(
     at: ABDOMEN,
     manner: { variation: 1, aimSkill: 0 },
   } as const;
-  function read(manner: boolean): IAutoMovieResult<IDefendedReadResult, IAutoMovieMotionError, null> {
+  function read(
+    manner: boolean,
+  ): IAutoMovieResult<IDefendedReadResult, IAutoMovieMotionError, null> {
     const planned = VariationSeries.perform(
         body,
         ready(2)

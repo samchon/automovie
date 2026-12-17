@@ -52,6 +52,9 @@ export interface IHumanParametricShapeInput {
     /** Neutral segment rest frames in millimetres. */
     readonly baseFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
 
+    /** Independent neutral left frames, in the prepared skin's world millimetres. */
+    readonly baseLeftFrames?: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+
     /** Neutral jaw rig (pivot and incisor in metres). */
     readonly jaw: IHumanJawRig;
 

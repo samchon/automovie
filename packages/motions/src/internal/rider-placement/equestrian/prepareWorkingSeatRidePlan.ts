@@ -32,7 +32,9 @@ export function prepareWorkingSeatRidePlan(
   fixedStart: number | undefined,
 ): IWorkingSeatRidePlanPlan {
   const choose: ReturnType<typeof prepareWorkingSeatRideSelect> | undefined =
-    design === undefined ? undefined : prepareWorkingSeatRideSelect(body, design);
+    design === undefined
+      ? undefined
+      : prepareWorkingSeatRideSelect(body, design);
   const select: Frame = choose === undefined
     ? frame
     : (t: number): IWorkingSeatRidePlanWritten => choose(frame(t));

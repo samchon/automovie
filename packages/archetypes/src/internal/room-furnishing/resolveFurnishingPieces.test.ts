@@ -7,7 +7,7 @@ import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import type { IResolveFurnishingPiecesProps } from "./IResolveFurnishingPiecesProps";
 import { resolveFurnishingPieces } from "./resolveFurnishingPieces";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 
 const ROOM: IFurnishingRectRect = { minX: -5, maxX: 5, minZ: -3, maxZ: 3 };
 const MODEL: IAutoMovieModel = {

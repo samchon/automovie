@@ -51,7 +51,7 @@ export function humanTrunkFeaturesGlutealDome(
     frame,
     width: s.width,
     lower: sites.buttock - sites.crotch,
-    upper: Math.max(10, sites.iliocristale - sites.buttock),
+    upper: sites.iliocristale - sites.buttock,
     projection: sites.buttockProjection,
   });
 }

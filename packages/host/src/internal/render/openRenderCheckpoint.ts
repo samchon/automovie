@@ -1,4 +1,3 @@
-import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type {
   AutoMovieInspectionShade,
   IAutoMovieCaptureSubject,
@@ -12,6 +11,7 @@ import * as path from "node:path";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
+import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
 

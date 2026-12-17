@@ -133,7 +133,13 @@ export function terrainTrees(
         errors,
       };
 
-  function reject(name: string, field: string, value: unknown, reason: string, fix: string): void {
+  function reject(
+    name: string,
+    field: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         kind: "parameter",

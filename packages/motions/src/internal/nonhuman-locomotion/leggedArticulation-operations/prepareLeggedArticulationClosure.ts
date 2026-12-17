@@ -84,7 +84,8 @@ export function prepareLeggedArticulationClosure(
     const base: IAutoMovieRigidTransform =
       first === 0 ? parent : frames[first - 1]!;
     const root: IAutoMovieVector3 = frames[first]!.position;
-    let attitude: IAutoMovieQuaternion = guide?.distal ?? frames[bent]!.rotation;
+    let attitude: IAutoMovieQuaternion = guide?.distal ??
+      frames[bent]!.rotation;
     let target: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       tip,
       AutoMovieCoreQuaternion.rotateVector(attitude, offset),

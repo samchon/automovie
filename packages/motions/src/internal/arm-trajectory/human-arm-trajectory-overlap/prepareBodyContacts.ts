@@ -8,7 +8,6 @@ import type { HumanArmTrajectoryBox } from "../clearance/HumanArmTrajectoryBox";
 import type { IHumanArmPartContact } from "../clearance/IHumanArmPartContact";
 import { emptyHumanArmTrajectoryBox } from "../clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "../clearance/humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "../clearance/humanArmTrajectoryShapeBox";
 import { isHumanArmTrajectoryBoxSeparated as separated } from "../clearance/isHumanArmTrajectoryBoxSeparated";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { humanArmContactSkin } from "../solver/humanArmContactSkin";
@@ -66,7 +65,7 @@ export function prepareBodyContacts(
         box: emptyHumanArmTrajectoryBox(),
         shapeBoxes: [],
       });
-      const box: HumanArmTrajectoryBox = humanArmTrajectoryShapeBox(shape);
+      const box: HumanArmTrajectoryBox = context.fixedBounds.world(shape);
       part.shapeBoxes.push(box);
       includeBodyBox(part.box, box);
     });
@@ -130,9 +129,13 @@ export function prepareBodyContacts(
           ? emptyHumanArmTrajectoryBox()
           : undefined;
       if (whole !== undefined)
-        for (const index of activeShapes) includeBodyBox(whole, shapeBounds(index));
+        for (const index of activeShapes)
+          includeBodyBox(whole, shapeBounds(index));
       for (const row of rows) {
-        if (whole !== undefined && humanArmTrajectoryBoxGap(whole, row[0]!.fixed.box) > 0)
+        if (
+          whole !== undefined &&
+          humanArmTrajectoryBoxGap(whole, row[0]!.fixed.box) > 0
+        )
           continue;
         for (const { fixed, moving, pair, bucket, allowance } of row) {
           const index: number = moving[0]!;
@@ -143,7 +146,9 @@ export function prepareBodyContacts(
               shapeBounds,
             );
             const box: HumanArmTrajectoryBox =
-              shapeBoxes.length === 1 ? shapeBoxes[0]! : emptyHumanArmTrajectoryBox();
+              shapeBoxes.length === 1
+                ? shapeBoxes[0]!
+                : emptyHumanArmTrajectoryBox();
             if (shapeBoxes.length > 1)
               for (const bound of shapeBoxes) includeBodyBox(box, bound);
             placed = { box, shapeBoxes };

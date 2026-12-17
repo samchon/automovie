@@ -1,7 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-const LEAF_LIMIT: number = 8;
-
 /**
  * Flat iterative typed-array bucketed k-d tree (`LEAF_LIMIT = 8`) with
  * `O(n log n)` deterministic quickselect construction and Wendland C2 compact
@@ -180,7 +178,9 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
   // Tight 3D AABB per node computed bottom-up in reverse preorder (pbrt-v3 BVH),
   // pruning far subtrees by exact 3-axis squared box distance rather than a
   // single split plane while preserving exact `(squared, vertex)` tie-breaking.
-  const nodeBounds: Float64Array = new Float64Array(6 * Math.max(1, totalNodes));
+  const nodeBounds: Float64Array = new Float64Array(
+    6 * Math.max(1, totalNodes),
+  );
   for (let id: number = totalNodes - 1; id >= 0; --id) {
     const bo: number = 6 * id;
     const leafLen: number = nodeCount[id]!;
@@ -239,7 +239,12 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     }
   }
 
-  function boxDist2(nodeId: number, px: number, py: number, pz: number): number {
+  function boxDist2(
+    nodeId: number,
+    px: number,
+    py: number,
+    pz: number,
+  ): number {
     const bo: number = 6 * nodeId;
     let d2: number = 0;
     const lx: number = nodeBounds[bo]!;
@@ -397,3 +402,5 @@ export function prepareHumanBodyWeightSampleKernel<TRow>(
     }
   };
 }
+
+const LEAF_LIMIT: number = 8;

@@ -37,7 +37,10 @@ export function bindHumanFrameSelector(
   const read: ReturnType<typeof provider.link> = provider.link(
     selector.value.bone,
   );
-  return (film: number, input?: HumanPostureAt): ReturnType<HumanFrameAtResult> => {
+  return (
+    film: number,
+    input?: HumanPostureAt,
+  ): ReturnType<HumanFrameAtResult> => {
     const bone: IAutoMovieRigidTransform = read(film, input);
     return { success: true, value: selector.value.place(bone) };
   };

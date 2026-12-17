@@ -35,7 +35,8 @@ export function prepareSplitRailVertices(
       ),
     );
   }
-  const phase: number = phases[0]! + Math.sign(phases.at(-1)! - phases[0]!) * turn;
+  const phase: number = phases[0]! +
+    Math.sign(phases.at(-1)! - phases[0]!) * turn;
   const closing = child.rail.at(phase);
   if (!closing.success) return closing;
   return {

@@ -1,38 +1,29 @@
 import type {
-  IAutoMovieCaptureInstant,
-  IAutoMovieHumanOralAnatomy,
+  IAutoMovieConstructionRealization,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinPreparationStage,
   IAutoMovieMark,
-  IAutoMovieMesh,
 } from "@automovie/interface";
-import {
-  AutoMovieRenderPreparedModel,
-  type IAutoMovieRenderDrawScene,
-  type IAutoMovieRenderDrawSubject,
-  type IAutoMovieRenderModelInstance,
-  type IAutoMovieRenderPreparedModel,
+import type {
+  IAutoMovieRenderDrawScene,
+  IAutoMovieRenderDrawSubject,
 } from "@automovie/render";
 import * as THREE from "three";
 
+import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
+import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
+import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
+import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
 import { AutoMovieHumanCaptureSubjects } from "./capture/AutoMovieHumanCaptureSubjects";
-import { HUMAN_CAPTURE_CLOSEUPS } from "./capture/HUMAN_CAPTURE_CLOSEUPS";
-import { HUMAN_CAPTURE_POSE_MATRIX } from "./capture/HUMAN_CAPTURE_POSE_MATRIX";
-import type { IHumanCaptureCloseupEntry } from "./capture/IHumanCaptureCloseupEntry";
-import type { IHumanCapturePieceReport } from "./capture/IHumanCapturePieceReport";
-import { buildHumanCaptureActionMatrix } from "./capture/buildHumanCaptureActionMatrix";
-import { buildHumanCaptureBodyMatrix } from "./capture/buildHumanCaptureBodyMatrix";
-import { buildHumanCaptureContactMatrix } from "./capture/buildHumanCaptureContactMatrix";
-import { buildHumanCaptureVisemeMatrix } from "./capture/buildHumanCaptureVisemeMatrix";
-import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
+import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import type { IHumanCaptureSkinFallback } from "./capture/IHumanCaptureSkinFallback";
+import { humanCaptureSphereDistance } from "./capture/humanCaptureSphereDistance";
 import { loadHumanCaptureSkin } from "./capture/loadHumanCaptureSkin";
-import { poseFromCaptureMatrix } from "./capture/poseFromCaptureMatrix";
-import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { readPreparedMeshBuffers } from "../internal/skin-rig/archive/readPreparedMeshBuffers";
+import { readHumanCapturePerson } from "./capture/readHumanCapturePerson";
 import { constructHumanSkinArchiveInputs } from "./constructHumanSkinArchiveInputs";
+import { createHumanDressedSubject } from "./createHumanDressedSubject";
 import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
 
 /*
@@ -40,7 +31,13 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * package defines, by name, in each pose it is drawn in, for
  * `automovie capture --module src/executable/subjects.ts` and the inspector.
  *
- * `f1` draws the static reference realization. Each posed subject binds
+ * `f1` draws the static reference realization. `f1@conic-inputs` reads
+ * the authored sections before conversion to view lofts. `f1@loft-grid`
+ * draws every sampled ring and longitudinal rail. `f1@report`
+ * presents body poses, hand details and facial expressions.
+ * `f1@underwear` draws a fitted sports set on a matte mannequin in
+ * neutral, seated and sprint poses. Use the beauty pass for garment colour.
+ * Each posed subject binds
  * its skin once. `f1@pose-matrix` and `f1@pose-closeups` use the driven
  * body for the ROM sweep and joint close-ups. `f1@pose-matrix-corrective`
  * is the earlier rig's DQ baseline for `f1@pose-matrix-lbs` and
@@ -60,10 +57,29 @@ import { humanCaptureSkinSpec } from "./humanCaptureSkinSpec";
  * marking each pose's crossing triangles and reporting its region pairs.
  * `f1@contact-matrix-before` draws the same poses without skin contact.
  * `f1@viseme-matrix` draws each viseme and a spoken phrase (#5092).
+ * `f1@hair-matrix` compares scalp coverage, tints and brow paint on the same head.
  */
-export function subjects(): Readonly<
+export function subjects(props?: unknown): Readonly<
   Record<string, IAutoMovieRenderDrawSubject>
 > {
+  // A commissioned subject has its own namespace. It must never resolve a
+  // reference person, even when admission or construction fails.
+  if (
+    typeof props === "object" &&
+    props !== null &&
+    Object.hasOwn(props, "human")
+  ) {
+    const { human } = props as { human: unknown };
+    const admission = AutoMovieHumanParameters.decode(
+      JSON.stringify(human),
+      "auto",
+    );
+    if (!admission.success)
+      throw new Error("Invalid capture parameters.", { cause: admission.errors });
+    return {
+      "human@dressed": createHumanDressedSubject(admission.value.parameters),
+    };
+  }
   return Object.fromEntries(
     AutoMovieHumanCaptureSubjects.list().map(
       (name: string): [string, IAutoMovieRenderDrawSubject] => [
@@ -74,24 +90,23 @@ export function subjects(): Readonly<
   );
 }
 
-const RASTER: number = 960;
-
 /**
  * Start the skin load from its pre-realization spec alone, so a warm cache
- * hit runs no construction or realization in the page at all. The fallback
- * closure holds the only reference to the construction inputs, and it dies
- * with the loader: a hit never pays for them.
+ * hit runs no construction or realization in the page at all.
  */
 function loadMatrixInputs(
   person: string,
   pose: string,
   phase: (name: string) => void,
+  inspect?: (source: IHumanContactSource) => void,
 ): Promise<IAutoMovieHumanPreparedSkin> {
-  const spec: IHumanSkinPreparationSpec = humanCaptureSkinSpec(person, pose);
-  return loadHumanCaptureSkin(spec, {
+  return loadHumanCaptureSkin(humanCaptureSkinSpec(person, pose), {
     entry: "src/executable/prepareHumanSkinArchive.ts",
-    fallback: (): IHumanCaptureSkinFallback =>
-      constructSkinInputs(spec, phase),
+    inspect,
+    fallback: (
+      captured: IHumanSkinPreparationSpec,
+      onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
+    ): IHumanCaptureSkinFallback => constructSkinInputs(captured, phase, onMesh),
   });
 }
 
@@ -99,50 +114,18 @@ function loadMatrixInputs(
 function constructSkinInputs(
   spec: IHumanSkinPreparationSpec,
   phase: (name: string) => void,
+  onMesh?: IAutoMovieConstructionRealization.IProps["onMesh"],
 ): IHumanCaptureSkinFallback {
-  return constructHumanSkinArchiveInputs(spec, {
-    phase,
-    onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
-      console.info("human.skin.stage " + JSON.stringify(stage)),
-  });
-}
-
-/**
- * Report the construction the resolved skin came from: the realization's
- * geometry diagnostics and each declared piece's admission. A failed source
- * can leave a drawable host without the missing anatomy, and a cache hit
- * must report the same omissions as a cold preparation.
- */
-function reportSkinGeometry(prepared: IAutoMovieHumanPreparedSkin): void {
-  console.info("human.skin.stage " + JSON.stringify({
-    phase: "geometry",
-    diagnostics: prepared.constructionDiagnostics,
-    pieces: [
-      ...prepared.eyeMeshes.map(
-        (eye): IHumanCapturePieceReport => pieceReport(prepared, eye.name, eye.mesh),
-      ),
-      ...prepared.mouthMeshes.map(
-        (part): IHumanCapturePieceReport => pieceReport(prepared, part.name, part.mesh),
-      ),
-    ],
-  }));
-}
-
-/** One piece's report line: name, triangle count and admission diagnostics. */
-function pieceReport(
-  prepared: IAutoMovieHumanPreparedSkin,
-  name: string,
-  mesh: IAutoMovieMesh,
-): IHumanCapturePieceReport {
-  // Preparation always indexes the declared pieces; read private typed
-  // buffers first so warm cache loads never box triangle indices here.
-  const indices: ArrayLike<number> | null =
-    readPreparedMeshBuffers(mesh)?.indices ?? mesh.indices;
-  return {
-    name,
-    triangles: indices!.length / 3,
-    diagnostics: prepared.pieceDiagnostics[name] ?? [],
-  };
+  return constructHumanSkinArchiveInputs(
+    readHumanCapturePerson(spec.revision).assembly,
+    spec,
+    {
+      phase,
+      onMesh,
+      onStage: (stage: IAutoMovieHumanSkinPreparationStage): void =>
+        console.info("human.skin.stage " + JSON.stringify(stage)),
+    },
+  );
 }
 
 async function buildPoseMatrix(
@@ -159,153 +142,28 @@ async function buildPoseMatrix(
       subjectElapsedMs: performance.now() - start,
     }));
   }
+  let source: IHumanContactSource | undefined;
   const prepared: IAutoMovieHumanPreparedSkin = await loadMatrixInputs(
     person,
     pose,
     phase,
+    pose === "contact-matrix" || pose === "contact-matrix-before"
+      ? (live: IHumanContactSource): void => {
+          source = live;
+        }
+      : undefined,
   );
-  // The skin carries the construction's provenance, so a cache hit reports
-  // the same geometry diagnostics a cold preparation would.
-  reportSkinGeometry(prepared);
-  const mouth: IAutoMovieHumanOralAnatomy = prepared.mouth;
-  phase("render");
-  const template: IAutoMovieRenderPreparedModel =
-    AutoMovieRenderPreparedModel.prepare(prepared.model);
-  phase("instance");
-  const instance: IAutoMovieRenderModelInstance = template.instantiate(
-    prepared.jointAxes,
-    prepared.restFrames,
-  );
-  function dispose(): void {
-    instance.dispose();
-    template.dispose();
-  }
-
-  const rootGroup: THREE.Group = new THREE.Group();
-  rootGroup.name = person;
-  rootGroup.rotation.y = -Math.PI / 2;
-  rootGroup.add(instance.model.object);
-
-  const scene: THREE.Scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xeef1f5);
-  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-  const key: THREE.DirectionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    1.65,
-  );
-  key.position.set(1.5, 3, 2.5);
-  const rearFill: THREE.DirectionalLight = new THREE.DirectionalLight(
-    0xffffff,
-    1.25,
-  );
-  rearFill.position.set(-1.5, 2.5, -2.5);
-  scene.add(key, key.target, rearFill, rearFill.target, rootGroup);
-
-  rootGroup.updateMatrixWorld(true);
-  phase("bounds");
-  const box: THREE.Box3 = new THREE.Box3().setFromObject(rootGroup);
-  const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
-  const size: number = box.getSize(new THREE.Vector3()).length();
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    35,
-    1,
-    0.05,
-    size * 10,
-  );
-
-  phase("matrix");
-  if (
-    pose === "body-matrix" ||
-    pose === "body-closeups" ||
-    pose === "contact-matrix" ||
-    pose === "contact-matrix-before" ||
-    pose === "tongue-matrix" ||
-    pose === "expression-matrix" ||
-    pose === "mouth-matrix" ||
-    pose === "combined-matrix" ||
-    pose === "viseme-matrix"
-  ) {
-    const input: Omit<
-      Parameters<typeof buildHumanCaptureContactMatrix>[0],
-      "centre" | "neutralDistance"
-    > = {
-      person,
-      prepared,
-      instance,
-      root: rootGroup,
-      scene,
-      camera,
-      raster: RASTER,
-      dispose,
-    };
-    try {
-      if (pose === "body-matrix" || pose === "body-closeups")
-        return buildHumanCaptureBodyMatrix(
-          input, pose === "body-matrix" ? "matrix" : "closeups", centre, size,
-        );
-      if (pose === "tongue-matrix" || pose === "expression-matrix" || pose === "mouth-matrix" || pose === "combined-matrix")
-        return buildHumanCaptureActionMatrix({ ...input, mouth }, pose, centre, size);
-      const neutralDistance: number = humanCaptureSphereDistance(size / 2);
-      return pose === "viseme-matrix"
-        ? buildHumanCaptureVisemeMatrix(
-            { ...input, mouth },
-            { centre, distance: neutralDistance },
-          )
-        : buildHumanCaptureContactMatrix({ ...input, centre, neutralDistance });
-    } catch (error) {
-      dispose();
-      throw error;
-    }
-  }
-
-  const isCloseups: boolean = pose === "pose-closeups";
-  if (!isCloseups) {
-    camera.position
-      .set(0.6, 0.1, 1)
-      .normalize()
-      .multiplyScalar(humanCaptureSphereDistance(size / 2))
-      .add(centre);
-    camera.lookAt(centre);
-    camera.updateMatrixWorld(true);
-  }
-  const selection: typeof HUMAN_CAPTURE_CLOSEUPS | typeof HUMAN_CAPTURE_POSE_MATRIX =
-    isCloseups ? HUMAN_CAPTURE_CLOSEUPS : HUMAN_CAPTURE_POSE_MATRIX;
-  let placed: number = -1;
-  return {
-    scene,
-    camera,
-    durationSeconds: selection.length,
-    instants: selection.map(
-      ({ name }: (typeof selection)[number], seconds: number): IAutoMovieCaptureInstant => ({ label: name, seconds }),
-    ),
-    fps: 1,
-    width: RASTER,
-    height: RASTER,
-    marks: (): readonly IAutoMovieMark[] => [],
-    seek: async (seconds: number): Promise<void> => {
-      const index: number = Math.max(0, Math.min(selection.length - 1, Math.round(seconds)));
-      const shot: IHumanCaptureCloseupEntry | undefined =
-        isCloseups ? HUMAN_CAPTURE_CLOSEUPS[index]! : undefined;
-      const poseIndex: number = shot?.poseIndex ?? index;
-      if (placed !== poseIndex) {
-        instance.applyPose(poseFromCaptureMatrix(prepared.skeleton.id, poseIndex));
-        rootGroup.updateMatrixWorld(true);
-        placed = poseIndex;
-      }
-      if (shot !== undefined) {
-        camera.position.set(shot.eye[0], shot.eye[1], shot.eye[2]);
-        camera.lookAt(shot.target[0], shot.target[1], shot.target[2]);
-        camera.updateMatrixWorld(true);
-      }
-    },
-    dispose,
-  };
+  return buildPreparedPoseMatrix(person, pose, prepared, phase, source);
 }
 
 async function build(name: string): Promise<IAutoMovieRenderDrawScene> {
   const resolved: ReturnType<typeof AutoMovieHumanCaptureSubject.resolve> =
     AutoMovieHumanCaptureSubject.resolve({ name });
-  if (resolved.pose !== "reference")
+  if (
+    resolved.pose !== "reference" &&
+    resolved.pose !== "conic-inputs" &&
+    resolved.pose !== "loft-grid"
+  )
     return buildPoseMatrix(resolved.person, resolved.pose);
 
   const built: ReturnType<typeof AutoMovieHumanCaptureFigure.build> =

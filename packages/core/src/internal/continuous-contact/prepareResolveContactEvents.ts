@@ -73,7 +73,10 @@ export function prepareResolveContactEvents(
   const byId: Map<string, IContactStriking> = new Map();
   const bodyPlaces: Map<string, number> = new Map(
     input.bodies.map(
-      (body: IAutoMovieResolveContactEvents.IBody, place: number): [string, number] => [
+      (
+        body: IAutoMovieResolveContactEvents.IBody,
+        place: number,
+      ): [string, number] => [
         body.id,
         place,
       ],

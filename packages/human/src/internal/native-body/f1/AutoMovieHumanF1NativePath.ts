@@ -1,13 +1,13 @@
 import type {
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1Placement,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import { humanF1NativePathCreate } from "../f1-native-path/humanF1NativePathCreate";
+import type { AutoMovieHumanMaterialPath } from "../../../generation/body/surface/AutoMovieHumanMaterialPath";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import { humanF1NativePathTrunk } from "../f1-native-path/humanF1NativePathTrunk";
 import { humanF1NativePathUnchanged } from "../f1-native-path/humanF1NativePathUnchanged";
-import type { AutoMovieHumanMaterialPath } from "../../../generation/body/surface/AutoMovieHumanMaterialPath";
+import { mapHumanMaterialAxis } from "../native-scaling/mapHumanMaterialAxis";
 
 /**
  * How a person's segment lengths enter the native path's families: through each family's path, never through its stations.
@@ -26,14 +26,21 @@ export namespace AutoMovieHumanF1NativePath {
    * @param placed The same family placed on the person's chain: its centres at the person, its turns' half lengths keeping their set-backs.
    * @param hold The root its host owns (`AutoMovieHumanMaterialPath.IHold`); absent, the first run stretches from its first centre.
    */
-  export function create(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily, hold?: AutoMovieHumanMaterialPath.IHold): IAutoMovieViewAxis.IAxis {
-    return humanF1NativePathCreate(prior, placed, hold);
+  export function create(
+    prior: IAutoMovieHumanConicLoft.IFamily,
+    placed: IAutoMovieHumanConicLoft.IFamily,
+    hold?: AutoMovieHumanMaterialPath.IHold,
+  ): IAutoMovieViewAxis.IAxis {
+    return mapHumanMaterialAxis(prior, placed, hold);
   }
 
   /**
    * Whether a family's runs at the person are the reference's, number for number: its path is then the placed path itself.
    */
-  export function unchanged(prior: IAutoMovieHumanConicLoft.IFamily, placed: IAutoMovieHumanConicLoft.IFamily): boolean {
+  export function unchanged(
+    prior: IAutoMovieHumanConicLoft.IFamily,
+    placed: IAutoMovieHumanConicLoft.IFamily,
+  ): boolean {
     return humanF1NativePathUnchanged(prior, placed);
   }
 
@@ -47,7 +54,10 @@ export namespace AutoMovieHumanF1NativePath {
    * @param frames The person's segment frames.
    * @returns The path in material stations; the placed path itself at f1's trunk.
    */
-  export function trunk(placed: IAutoMovieHumanConicLoft.IFamily, frames: IAutoMovieHumanF1Placement.IFrames): IAutoMovieViewAxis.IAxis {
+  export function trunk(
+    placed: IAutoMovieHumanConicLoft.IFamily,
+    frames: IAutoMovieHumanF1Placement.IFrames,
+  ): IAutoMovieViewAxis.IAxis {
     return humanF1NativePathTrunk(placed, frames);
   }
 }

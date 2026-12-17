@@ -2,6 +2,9 @@ import type { AutoMovieCorePhysicalIcpPlannerCmps } from "../../physics/solver/A
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
 import { preparePhysicalIcpPlannerCmpsPivots } from "./preparePhysicalIcpPlannerCmpsPivots";
 
-export function entryPhysicalIcpPlannerCmps(foot: AutoMovieCorePhysicalIcpPlannerCmps.IFoot, parameters: AutoMovieCorePhysicalIcpPlannerCmps.IParameters): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+export function entryPhysicalIcpPlannerCmps(
+  foot: AutoMovieCorePhysicalIcpPlannerCmps.IFoot,
+  parameters: AutoMovieCorePhysicalIcpPlannerCmps.IParameters,
+): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
   return preparePhysicalIcpPlannerCmpsPivots(foot, parameters).entry();
 }

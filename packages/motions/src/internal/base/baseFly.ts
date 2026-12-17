@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
 import { prepareHumanBaseFly } from "../prepared-tracks/prepareHumanBaseFly";
 
 /**
@@ -16,6 +16,6 @@ export function baseFly<Instant extends string>(
   return prepareHumanBaseFly(
     context,
     props,
-    AutoMovieMotionHumanBase.entered(context, props),
+    prepareEnteredBase(context, props),
   );
 }

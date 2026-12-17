@@ -5,8 +5,8 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderModelInstance } from "./IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderMorphUploadStats } from "../skeletal/IAutoMovieRenderMorphUploadStats";
+import type { IAutoMovieRenderModelInstance } from "./IAutoMovieRenderModelInstance";
 
 /**
  * Immutable prepared render model sharing geometries and materials across any

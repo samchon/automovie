@@ -1,4 +1,4 @@
-import { SceneTrack } from "@automovie/gallery";
+import { BakedGarment, SceneTrack } from "@automovie/gallery";
 import type { IScene, ITake } from "@automovie/gallery";
 import type { IAutoMovieFluidSprayParticle } from "@automovie/interface";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
@@ -146,7 +146,8 @@ export namespace FigureProjection {
   /** Bind the skeleton and camera once for all stills and playback seeks. */
   export function prepare(take: ITake, view: ICamera): (seconds: number) => IFrame {
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(take.track);
-    return (seconds: number): IFrame => projectFrame(take, view, seconds, reader.sample(seconds));
+    const garment = take.garment && BakedGarment.positions(take.garment);
+    return (seconds: number): IFrame => projectFrame(take, view, seconds, reader.sample(seconds), garment?.(seconds));
   }
 
   function projectFrame(
@@ -154,6 +155,7 @@ export namespace FigureProjection {
     view: ICamera,
     seconds: number,
     groups: SceneTrack.IPlacement[][],
+    garment?: number[],
   ): IFrame {
     const m: number[] = take.reflection;
     const hips: [number, number, number][] = [];
@@ -200,7 +202,7 @@ export namespace FigureProjection {
       water: surfaces.map((water) =>
         water.surfaces[water.surfaces.length === 1 ? 0 : frame]!.mesh.positions),
       spray: surfaces.flatMap((water) => water.spray?.[frame]?.particles ?? []),
-      cloth: take.cloth?.frames[frame]?.mesh.positions,
+      cloth: garment ?? take.cloth?.frames[frame]?.mesh.positions,
       textiles: (take.textiles ?? []).flatMap(({ frames }) => {
         const positions = frames[frame]?.mesh.positions;
         return positions === undefined ? [] : [positions];

@@ -45,6 +45,16 @@ describe("prepareTargetQuadrupedHoofTrack", (): void => {
     assert.ok(Math.abs(aim(at(2.05), 0.5, 0).z - (2.25 - 2.05)) <= 1e-12);
   });
 
+  test("the straight chord weights eased distance unless the swing supplies a clock weight", (): void => {
+    const aim = requireArchetypeFixture(prepareTargetQuadrupedHoofTrack(planted, next, undefined));
+    // Halfway in time but a quarter along the chord. The ground point
+    // is 1.875 m, 0.175 m behind the body. The local point is 0.05 m.
+    const state = at(2.05);
+    const eased: number = -0.175 + 0.225 * (Math.SQRT2 - 0.5);
+    assert.ok(Math.abs(aim(state, 0.25).z - eased) <= 1e-12);
+    assert.ok(Math.abs(aim(state, 0.25, 1).z - 0.05) <= 1e-12);
+  });
+
   test("retains the missing foothold's original finding at either end", (): void => {
     const refusal = createArchetypeError({
       kind: "parameter",

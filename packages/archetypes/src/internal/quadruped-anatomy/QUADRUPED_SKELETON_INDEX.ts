@@ -7,7 +7,10 @@ import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
 export const QUADRUPED_SKELETON_INDEX: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Bone, number>> =
   Object.fromEntries(
     QUADRUPED_SKELETON_BONES.map(
-      (bone: AutoMovieArchetypeQuadrupedBody.Bone, index: number): [AutoMovieArchetypeQuadrupedBody.Bone, number] => [
+      (
+        bone: AutoMovieArchetypeQuadrupedBody.Bone,
+        index: number,
+      ): [AutoMovieArchetypeQuadrupedBody.Bone, number] => [
         bone,
         index,
       ],

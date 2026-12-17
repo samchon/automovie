@@ -20,7 +20,8 @@ export function craftJumpRopeSwing(
   // An inscribed circular chord's sagitta is r (1 − cos(half its angle)).
   // Use an even count to keep the crown site on the actual central vertex.
   const limit: number = Math.min(r, AutoMovieCoreFilmTolerance.REFINEMENT);
-  const count: number = 2 * Math.ceil(Math.PI / (4 * Math.acos(1 - Math.min(1, limit / half))));
+  const count: number = 2 *
+    Math.ceil(Math.PI / (4 * Math.acos(1 - Math.min(1, limit / half))));
   const parts: string[] = [];
   function cord(id: string, a: IAutoMovieVector3, b: IAutoMovieVector3): void {
     builder.rod(id, r, a, b, { color: "#d4a017" });

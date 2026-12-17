@@ -20,7 +20,8 @@ export function readBound(
   target: IAutoMovieMotionFrameTarget,
   t: number,
 ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
-  if (target.type === "world") return { success: true, value: target.transform };
+  if (target.type === "world")
+    return { success: true, value: target.transform };
   const segments: readonly IAutoMovieMotionHumanSegment[] =
     readHumanPerformancePerson(self, wearer).segments;
   let segment: IAutoMovieMotionHumanSegment | undefined = segments.find(

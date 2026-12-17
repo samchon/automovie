@@ -32,7 +32,8 @@ export function humanFootMalleolusWindowOf(
     input.which,
     Math.min(body.fan.end, station + 1),
   );
-  const perMm: number = 1 / Math.max(1e-3, Math.hypot(...AutoMovieCoreSolidVector.sub(near, at)));
+  const perMm: number = 1 /
+    Math.max(1e-3, Math.hypot(...AutoMovieCoreSolidVector.sub(near, at)));
 
   // The reach round the section, in phase, from the section's perimeter.
   const section: IAutoMovieHumanFootBody.ISection = body.section(station);

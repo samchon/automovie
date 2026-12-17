@@ -101,6 +101,7 @@ export async function readDrawResultParts(
       ...(props.diagnostics === undefined
         ? {}
         : { diagnostics: props.diagnostics }),
+      ...(props.instanceInspection === undefined ? {} : { instanceInspection: props.instanceInspection }),
       ...(props.picks === undefined ? {} : { picks: props.picks }),
       ...(props.motionTrails === undefined
         ? {}

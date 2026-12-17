@@ -133,7 +133,8 @@ export function measureCameraFrameEdgeSurface(
       }
     }
   }
-  if (cut === undefined) return { success: true, value: { type: "clear", triangles } };
+  if (cut === undefined)
+    return { success: true, value: { type: "clear", triangles } };
   return {
     success: true,
     value: {

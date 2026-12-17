@@ -2,19 +2,16 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanRepeat } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
+import { prepareCoveredSob } from "./prepareCoveredSob";
 
 /**
  * Cover the face with the right palm while the shoulders heave with sobs.
@@ -66,47 +63,20 @@ export function planHumanCry(
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "prepare" | "cover" | "release" | "end"
     > = timed.value;
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const sobs: ReturnType<typeof AutoMovieMotionHumanRepeat.of> = AutoMovieMotionHumanRepeat.of(
-      context,
-      {
-        phases,
-        start: "cover",
-        end: "release",
-        count: 8,
-        envelope: "sine2",
-        events: "sob",
-        stroke: {
-          type: "joint",
-          angles: {
-            chest: [-4, 0, 0],
-            leftShoulder: [0, 6, 0],
-            rightShoulder: [0, 6, 0],
-          },
+    return withContactWarnings(prepareCoveredSob(context, {
+      clocks: [phases],
+      operands: [{
+        type: "reachFace",
+        props: {
+          side,
+          region: "cheekRight",
+          contact: "cover",
+          start: "cover",
+          end: "release",
         },
-      },
-    );
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      family: "cry",
-      decisive: "cover",
+      }],
+      // The shared table keeps its identity in every occurrence.
       interrupts: RELEASE_CUTS,
-      parts: [
-        sobs,
-        ...(sobs.success ? [AutoMovieMotionHumanReach.face(
-          AutoMovieMotionHumanAuthoring.over(context, [base, sobs.value]),
-          {
-            phases,
-            side,
-            region: "cheekRight",
-            contact: "cover",
-            start: "cover",
-            end: "release",
-          },
-        )] : []),
-      ],
     }), hand, timed);
   }
 }

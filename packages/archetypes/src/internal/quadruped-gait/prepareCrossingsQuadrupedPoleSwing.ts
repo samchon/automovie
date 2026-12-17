@@ -30,7 +30,10 @@ export function prepareCrossingsQuadrupedPoleSwing(
   ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
   parts: readonly IAutoMovieModelPart[],
   shown: (seconds: number) => AutoMovieArchetypeTrajectory.IState,
-): ((limb: AutoMovieArchetypeQuadrupedBody.Limb, chain: readonly IAutoMovieVector3[]) => QuadrupedPoleSwingCrossings) | undefined {
+): ((
+  limb: AutoMovieArchetypeQuadrupedBody.Limb,
+  chain: readonly IAutoMovieVector3[],
+) => QuadrupedPoleSwingCrossings) | undefined {
   if (ground === undefined || ground.poles.length === 0) return undefined;
   const poles: readonly IQuadrupedPoleSwingAxis[] = ground.poles.map(
     (pole: AutoMovieArchetypeQuadrupedFooting.IPole): IQuadrupedPoleSwingAxis => ({
@@ -45,7 +48,7 @@ export function prepareCrossingsQuadrupedPoleSwing(
     (_unused: unknown, index: number): IQuadrupedPoleSwingKnot => {
       const share: number = (index + 1) / QUADRUPED_POLE_SWING_SHARES;
       const row: AutoMovieArchetypeQuadrupedMotion.ISwingResult = swing(share);
-      return { share, ...row, weight: weightQuadrupedSwingChord(row.along) };
+      return { share, ...row, weight: weightQuadrupedSwingChord(share, "elapsed") };
     },
   ).filter((knot: IQuadrupedPoleSwingKnot): boolean => knot.rise > 0);
   return (
@@ -58,13 +61,19 @@ export function prepareCrossingsQuadrupedPoleSwing(
     );
     const radius: number = roundQuadrupedPoleSwing(limb, parts);
     const clearances: readonly IQuadrupedPoleSwingClearance[] = poles.map(
-      ({ radius: poleRadius, across }: IQuadrupedPoleSwingAxis): IQuadrupedPoleSwingClearance => {
+      (
+        { radius: poleRadius, across }: IQuadrupedPoleSwingAxis,
+      ): IQuadrupedPoleSwingClearance => {
         const reach: number = poleRadius + radius;
         return { reach, reachSquared: reach * reach, across };
       },
     );
     const neutralX: number = chain[0]!.x;
-    return (aim: QuadrupedPoleSwingAim, off: number, on: number): (() => number) => {
+    return (
+      aim: QuadrupedPoleSwingAim,
+      off: number,
+      on: number,
+    ): (() => number) => {
       const duration: number = on - off;
       const samples: readonly IQuadrupedPoleSwingProbe[] = knots.map(
         (knot: IQuadrupedPoleSwingKnot): IQuadrupedPoleSwingProbe => ({

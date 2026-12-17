@@ -55,13 +55,16 @@ export function readHumanActingRhythm(
     const segments: readonly IAutoMovieMotionHumanVerdicts.ISegment[] =
       performance.segments(subject);
     const at = prepareFindSettledHumanSegment(segments);
-    const travels: Set<IAutoMovieMotionHumanVerdicts.ISegment> = new Set(segments.filter((segment): boolean => {
+    const travels: Set<IAutoMovieMotionHumanVerdicts.ISegment> = new Set(segments.filter((
+      segment,
+    ): boolean => {
       const family: string = segment.motion.family ?? segment.name;
       return family === "walk" || family === "run" ||
         segment.motion.events.some(({ name }) => name === "lastFootfall");
     }));
     const bearing: ReturnType<typeof prepareHumanRhythmBearing> =
-      performance.prepareRhythmBearing?.(subject) ?? prepareHumanRhythmBearing(segments);
+      performance.prepareRhythmBearing?.(subject) ??
+        prepareHumanRhythmBearing(segments);
     const holds: readonly IAutoMovieMotionHumanVerdicts.IActingSpan[] =
       (options.holds ?? []).filter((span) => span.subject === subject)
         .sort((a, b) => a.start - b.start);
@@ -95,7 +98,10 @@ export function readHumanActingRhythm(
       const middle: number = (previousTime + time) / 2;
       while (holds[holdIndex] !== undefined && holds[holdIndex]!.end <= middle)
         ++holdIndex;
-      while (focus[focusIndex] !== undefined && focus[focusIndex]!.end <= previousTime)
+      while (
+        focus[focusIndex] !== undefined &&
+        focus[focusIndex]!.end <= previousTime
+      )
         ++focusIndex;
       const held: boolean = (holds[holdIndex]?.start ?? Infinity) <= middle;
       const root: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex.hips]!;
@@ -113,7 +119,8 @@ export function readHumanActingRhythm(
       } else if (speed < stopSpeed) {
         if (burst !== undefined) {
           if (previousTime - burst < burstLength) {
-            series ??= { start: burst, end: previousTime, value: speed, point: root.worldPosition };
+            series ??=
+              { start: burst, end: previousTime, value: speed, point: root.worldPosition };
             series.end = previousTime;
             series.value = speed;
             series.point = root.worldPosition;
@@ -123,7 +130,12 @@ export function readHumanActingRhythm(
         }
         if (rest !== undefined && time - rest >= burstLength) closeStops();
       } else if (burst === undefined) {
-        if (rest !== undefined && series !== undefined && previousTime - rest < burstLength) ++shortStops;
+        if (
+          rest !== undefined &&
+          series !== undefined &&
+          previousTime - rest < burstLength
+        )
+          ++shortStops;
         burst = previousTime;
         rest = undefined;
       }
@@ -169,7 +181,10 @@ export function readHumanActingRhythm(
         }
       }
 
-      for (let watch = focus[focusIndex]; watch !== undefined && watch.start < time;) {
+      for (
+        let watch = focus[focusIndex];
+        watch !== undefined && watch.start < time;
+      ) {
         if (away !== undefined && away.focus !== watch) closeFocus();
         const begin: number = Math.max(previousTime, watch.start);
         const end: number = Math.min(time, watch.end);
@@ -192,7 +207,8 @@ export function readHumanActingRhythm(
       previous = shown;
     }
     closeStops();
-    for (const region of ["leftArm", "rightArm", "trunk"] as const) closeHold(region);
+    for (const region of ["leftArm", "rightArm", "trunk"] as const)
+      closeHold(region);
     closeFocus();
 
     function readFocus(
@@ -220,8 +236,10 @@ export function readHumanActingRhythm(
         ),
       );
       if (agreement >= attention) return closeFocus();
-      const separation: number = Math.acos(Math.max(-1, agreement)) * 180 / Math.PI;
-      away ??= { focus: watch, start: begin, end, value: separation, point: head.worldPosition };
+      const separation: number = Math.acos(Math.max(-1, agreement)) * 180 /
+        Math.PI;
+      away ??=
+        { focus: watch, start: begin, end, value: separation, point: head.worldPosition };
       away.end = end;
       away.value = Math.max(away.value, separation);
       away.point = head.worldPosition;
@@ -236,7 +254,9 @@ export function readHumanActingRhythm(
       shortStops = 0;
     }
 
-    function closeHold(region: keyof IAutoMovieMotionHumanPerformance.IRhythmBearing): void {
+    function closeHold(
+      region: keyof IAutoMovieMotionHumanPerformance.IRhythmBearing,
+    ): void {
       const span: IMeasuredRhythmSpan | undefined = frozen[region];
       if (span !== undefined && span.value > frozenLength)
         warn("frozen-hold", span,
@@ -297,7 +317,11 @@ function raisedStill(
 ): boolean {
   const hand = shown[AutoMovieCoreBoneIndex[`${side}Hand`]];
   const shoulder = shown[AutoMovieCoreBoneIndex[`${side}UpperArm`]];
-  if (hand === undefined || shoulder === undefined || hand.worldPosition.y <= shoulder.worldPosition.y)
+  if (
+    hand === undefined ||
+    shoulder === undefined ||
+    hand.worldPosition.y <= shoulder.worldPosition.y
+  )
     return false;
   return (["UpperArm", "LowerArm", "Hand"] as const).every((part): boolean => {
     const index: number = AutoMovieCoreBoneIndex[`${side}${part}`];

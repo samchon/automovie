@@ -93,6 +93,8 @@ export function humanCanonicalSolidsBuild(
         position: tuple(joint.position),
         tip: joint.tip === null ? null : tuple(joint.tip),
         radius: joint.radius,
+        ...(joint.section === undefined ? {} : { section: joint.section }),
+        ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
         ...(joint.heel === undefined ? {} : { heel: tuple(joint.heel) }),
       }),
     ),
@@ -127,7 +129,10 @@ export function humanCanonicalSolidsBuild(
       runs.push(accepted ?? { points: layers.slice(start, end + 1).flat() });
       start = end;
     }
-    runs.forEach(({ points, hull }: IHumanCanonicalSolidsRun, index: number): void => {
+    runs.forEach((
+      { points, hull }: IHumanCanonicalSolidsRun,
+      index: number,
+    ): void => {
       const built: IAutoMoviePhysicalHullFaces.IHull =
         hull ?? AutoMovieCorePhysicalHullFaces.build(points, false);
       const solid: ReturnType<typeof AutoMovieCorePhysics.hullFacesMass> =

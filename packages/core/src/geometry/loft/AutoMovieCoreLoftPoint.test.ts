@@ -3,13 +3,76 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieLoftChain,
   IAutoMovieLoftSectionFrame,
+  IAutoMovieSolidSurface,
+  IAutoMovieViewLoft,
 } from "@automovie/interface";
 
-import { AutoMovieCoreLoftPoint } from "../../index";
+import { AutoMovieCoreLoftChain, AutoMovieCoreLoftPoint, AutoMovieCoreViewLoft } from "../../index";
+import { partConstructionViews } from "../../internal/solid-construction/partConstructionViews";
+import { ConstructionShapes } from "../../internal/test/engine/construction/ConstructionShapes";
 import { requireGeometryValue as admitted } from "../../internal/test/engine/geometry/requireGeometryValue";
 import { requireLoftSample } from "../../internal/test/engine/geometry/requireLoftSample";
 
 type V3 = [number, number, number];
+
+test("loft stations and phases must be finite before reading solid callbacks or spline controls", (): void => {
+  let calls: number = 0;
+  const surface: IAutoMovieSolidSurface = {
+    name: "plane", orientation: 1,
+    jet(s: number, t: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+      ++calls;
+      return { success: true, value: {
+        p: [s, t, 0], u: [1, 0, 0], v: [0, 1, 0],
+        uu: [0, 0, 0], uv: [0, 0, 0], vv: [0, 0, 0],
+      } };
+    },
+  };
+  const spline: IAutoMovieLoftChain = {
+    name: "column", order: 4, basis: "spline", rule: "polar", samples: 4,
+    layers: [0, 10].map((y: number): IAutoMovieLoftChain.ILayer => ({
+      y, coefficients: [1, 0, -1, 0, 0, 1, 0, -1], slopes: new Array<number>(8).fill(0),
+    })),
+  };
+  const solid: IAutoMovieLoftChain = { ...spline, solid: { surface, stations: [0, 10] } };
+  for (const chain of [solid, spline]) {
+    const point: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(chain, 2);
+    const phase: ReturnType<typeof AutoMovieCoreLoftPoint.phaseSampler> = AutoMovieCoreLoftPoint.phaseSampler(chain, 2);
+    assert.ok(point.success && phase.success);
+    for (const bad of [NaN, Infinity, -Infinity]) {
+      assert.ok(!AutoMovieCoreLoftPoint.sampler(chain, bad).success);
+      assert.ok(!AutoMovieCoreLoftPoint.phaseSampler(chain, bad).success);
+      assert.ok(!AutoMovieCoreLoftPoint.point(chain, 2, bad).success);
+      assert.ok(!AutoMovieCoreLoftChain.ring(chain, 2, [bad]).success);
+      assert.ok(!point.value(bad).success);
+      assert.ok(!phase.value(bad).success);
+    }
+  }
+  assert.equal(calls, 0);
+  const after: V3 = admitted(AutoMovieCoreLoftPoint.point(solid, 2, -8));
+  assert.equal(calls, 1);
+  assert.ok(Object.is(after[0], 2) && Object.is(after[1], -8));
+});
+
+test("retained poles support finite chart samples but never fabricate a coefficient centroid", (): void => {
+  const loft: IAutoMovieViewLoft.IResult = AutoMovieCoreViewLoft.create(admitted(partConstructionViews(
+    ConstructionShapes.ellipsoid("column", ConstructionShapes.DOWN, 0.02, 0.015, 0.05),
+  )));
+  const chain: IAutoMovieLoftChain | null = loft.chain;
+  assert.ok(chain?.pole?.source && chain.opposite?.source);
+  for (const s of [-50, 50]) {
+    const placed: ReturnType<typeof AutoMovieCoreLoftChain.placement> = AutoMovieCoreLoftChain.placement(chain, s);
+    assert.ok(!placed.success);
+    assert.equal(placed.errors[0]!.path, "$input.station");
+  }
+  for (const s of [-50, -49, 0, 49, 50]) {
+    const point: ReturnType<typeof AutoMovieCoreLoftPoint.sampler> = AutoMovieCoreLoftPoint.sampler(chain, s);
+    const phase: ReturnType<typeof AutoMovieCoreLoftPoint.phaseSampler> = AutoMovieCoreLoftPoint.phaseSampler(chain, s);
+    assert.ok(point.success && phase.success);
+    assert.ok(!point.value(NaN).success && !phase.value(Infinity).success);
+    // The axis points down -Z. Plane placement allows 1e-9 mm for frame arithmetic.
+    assert.ok(Math.abs(admitted(point.value(0))[2] + s) <= 1e-9);
+  }
+});
 
 describe("AutoMovieCoreLoftPoint.point", (): void => {
   /**

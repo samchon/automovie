@@ -22,11 +22,14 @@ export function turntable<Link extends string>(
   const root: IAutoMovieRigidTransform = props.placement;
   const refused: IFixtureFinding | null =
     admitFixtureJoint(props.entity, props.spindle, "spindle", ["continuous"]);
-  if (refused !== null) return refuseFixture(props, "turntable", props.push.start, refused);
+  if (refused !== null)
+    return refuseFixture(props, "turntable", props.push.start, refused);
   const prepared: ReturnType<typeof AutoMovieCoreMotionProfile.prepare> =
     AutoMovieCoreMotionProfile.prepare(props.push);
   if (!prepared.success)
-    return refuseFixture(props, "turntable", props.push.start, prepared.errors.map((source): IFixtureFinding => ({
+    return refuseFixture(props, "turntable", props.push.start, prepared.errors.map((
+      source,
+    ): IFixtureFinding => ({
       ...source, axis: `push.${source.axis}`, source,
     })));
   const push: IAutoMovieMotionProfile.IPlan = prepared.value;

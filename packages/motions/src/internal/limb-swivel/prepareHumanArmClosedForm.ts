@@ -59,7 +59,9 @@ export function prepareHumanArmClosedForm(
         posed: aimed.pose(stop.theta),
       };
     };
-    const admissibleOf = (posed: IBranch["posed"]): IAutoMovieSwivelArcs.IArc[] | "all" =>
+    const admissibleOf = (
+      posed: IBranch["posed"],
+    ): IAutoMovieSwivelArcs.IArc[] | "all" =>
       feasible((swivel: number): IAutoMovieQuaternion => posed(swivel).upper);
     return {
       admissible: (

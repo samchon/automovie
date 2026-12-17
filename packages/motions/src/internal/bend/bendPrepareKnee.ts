@@ -30,7 +30,8 @@ export function bendPrepareKnee(
     const aim: number = (heading ?? yaw) + opened;
     const basis: IAutoMovieVector3 = AutoMovieCoreVector3.fromHeading(yaw);
     const front: IAutoMovieVector3 = Object.is(aim, yaw)
-      ? basis : AutoMovieCoreVector3.fromHeading(aim);
+      ? basis
+      : AutoMovieCoreVector3.fromHeading(aim);
     // Apply the two local points in world-frame order, including signed
     // zero at the forward axis's zero lateral coordinate.
     return {

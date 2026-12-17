@@ -105,7 +105,9 @@ export namespace AutoMovieCoreCompositionPose {
           fix: "place both shoulders at finite, distinct positions",
         });
       const gap: number = Math.hypot(span.x, span.z);
-      function refuse(closable: number): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+      function refuse(
+        closable: number,
+      ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
         return fail({
           kind: "range",
           path: "$input.shoulders.gap",
@@ -122,7 +124,9 @@ export namespace AutoMovieCoreCompositionPose {
           location: { point: AutoMovieCoreVector3.mean([from, to]) },
         });
       }
-      function done(point: IAutoMovieVector3): IAutoMovieResult.ISuccess<IAutoMovieResolveMutualGoal.IGoal, IAutoMovieConstraintError> {
+      function done(
+        point: IAutoMovieVector3,
+      ): IAutoMovieResult.ISuccess<IAutoMovieResolveMutualGoal.IGoal, IAutoMovieConstraintError> {
         return {
           success: true,
           value: {
@@ -383,7 +387,8 @@ export namespace AutoMovieCoreCompositionPose {
                 },
           )],
         };
-      const point: IAutoMovieVector3 = frozenPoint ?? readRegion(target, region, t);
+      const point: IAutoMovieVector3 = frozenPoint ??
+        readRegion(target, region, t);
       const support: IAutoMovieResolveRelationalGoal.ISupport =
         performer.support(t);
       const held: IAutoMovieRigidTransform = prior[support.bone]!;
@@ -509,7 +514,8 @@ export namespace AutoMovieCoreCompositionPose {
               fix: "Supply this subject's bounds or reference a subject in the scene.",
             }));
         });
-        if (bounds.length === 0) return { success: false, value: null, errors: refused };
+        if (bounds.length === 0)
+          return { success: false, value: null, errors: refused };
 
         const target: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
         for (const sphere of bounds) {

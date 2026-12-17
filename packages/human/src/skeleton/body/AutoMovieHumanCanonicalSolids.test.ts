@@ -68,6 +68,8 @@ describe("AutoMovieHumanCanonicalSolids", (): void => {
             position: reflect(bone.position),
             tip: bone.tip === null ? null : reflect(bone.tip),
             radius: bone.radius,
+            ...(bone.wristRadius === undefined ? {} : { wristRadius: bone.wristRadius }),
+            ...(bone.section === undefined ? {} : { section: bone.section }),
             ...(bone.heel === undefined ? {} : { heel: reflect(bone.heel) }),
           },
         ],

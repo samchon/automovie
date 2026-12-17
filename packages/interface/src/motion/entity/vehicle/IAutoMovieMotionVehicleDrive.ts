@@ -3,10 +3,10 @@ import type { IAutoMovieVehicle } from "../../../entity/IAutoMovieVehicle";
 import type { IAutoMovieConstraintError } from "../../../errors/IAutoMovieConstraintError";
 import type { IAutoMovieErrorRange } from "../../../errors/IAutoMovieErrorRange";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
-import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
-import type { IAutoMovieMotionEntityReader } from "../prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionGround } from "../../trajectory/IAutoMovieMotionGround";
 import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieMotionEntityPlan } from "../prop/IAutoMovieMotionEntityPlan";
+import type { IAutoMovieMotionEntityReader } from "../prop/IAutoMovieMotionEntityReader";
 
 /**
  * Data and callback contracts of a vehicle's planned ride: what
@@ -132,7 +132,11 @@ export namespace IAutoMovieMotionVehicleDrive {
     /** The body's angle from the path at its greatest, degrees, left positive. */
     angle: number;
 
-    /** Metres the angle takes to grow and to fade, not negative. */
+    /**
+     * Metres the angle takes to grow and to fade, not negative.
+     *
+     * @minimum 0
+     */
     ramp: number;
 
     /** Whether the handbrake locks the rear wheels; false when absent. */

@@ -1,6 +1,6 @@
-import type { IAutoMovieHumanBindingLips } from "./IAutoMovieHumanBindingLips";
 import type { IAutoMovieHumanChainRings } from "../anatomy/IAutoMovieHumanChainRings";
 import type { IAutoMovieHumanJointCentres } from "../construction/IAutoMovieHumanJointCentres";
+import type { IAutoMovieHumanBindingLips } from "./IAutoMovieHumanBindingLips";
 import type { IAutoMovieHumanNeutral } from "./IAutoMovieHumanNeutral";
 
 /**

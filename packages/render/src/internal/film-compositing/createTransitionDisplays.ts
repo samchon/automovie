@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { createScreenPlane } from "../raster-processing/createScreenPlane";
 import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
@@ -22,7 +23,7 @@ export function createTransitionDisplays(): ITransitionDisplays {
     blending: THREE.NoBlending,
   });
   const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
-    new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+    new THREE.Mesh(createScreenPlane("uv"), material);
   const frame: THREE.Scene = new THREE.Scene();
   const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera(
     -1,

@@ -13,5 +13,6 @@ export function admits(
   member: MannerPreference,
 ): boolean {
   if (!Object.hasOwn(HUMAN_STYLE_MANNER, family)) return false;
-  return HUMAN_STYLE_MANNER[family as keyof IStyleActionParams][member] === true;
+  return HUMAN_STYLE_MANNER[family as keyof IStyleActionParams][member] ===
+    true;
 }

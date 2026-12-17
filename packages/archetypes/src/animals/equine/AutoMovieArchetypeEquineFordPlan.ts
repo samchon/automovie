@@ -47,7 +47,11 @@ export namespace AutoMovieArchetypeEquineFordPlan {
 
   /** A grounded trajectory on the footing whose swim-side speed the crossing owns. */
   export interface IGrounded {
-    /** The legs in order, at least one; a leg's rise follows a graded bed. */
+    /**
+     * The legs in order, at least one; a leg's rise follows a graded bed.
+     *
+     * @minItems 1
+     */
     legs: readonly AutoMovieArchetypeQuadruped.IRideLeg[];
     /** The cruising speed, metres per second. */
     cruise: number;
@@ -152,7 +156,9 @@ export namespace AutoMovieArchetypeEquineFordPlan {
      * end the climbing's end. A refused contact or clearance can carry the
      * displayed pose together with its findings.
      */
-    sample: (seconds: number) => IAutoMovieResult<ISample<Id, D>, IAutoMovieArchetypeError>;
+    sample: (
+      seconds: number,
+    ) => IAutoMovieResult<ISample<Id, D>, IAutoMovieArchetypeError>;
   }
 
   /**

@@ -12,6 +12,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanBodyAnatomyPrepare } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyPreparationBodyInput } from "../../internal/body-anatomy/body-preparation/humanBodyPreparationBodyInput";
 import { humanBodyPreparationComplete } from "../../internal/body-anatomy/body-preparation/humanBodyPreparationComplete";
 import { humanBodyPreparationLoft } from "../../internal/body-anatomy/body-preparation/humanBodyPreparationLoft";
@@ -32,7 +33,10 @@ export namespace AutoMovieHumanBodyPreparation {
   export function prepareSources(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return humanBodyPreparationPrepareSources(input);
+    return humanBodyPreparationPrepareSources(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    );
   }
 
   /** Explicit production preparation adds actual head/eye and whole bind records, before tree assembly. */

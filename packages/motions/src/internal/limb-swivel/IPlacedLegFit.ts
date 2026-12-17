@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody, IAutoMovieSwivelSeed } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieSwivelSeed,
+} from "@automovie/interface";
 
 import type { ArmFitInput } from "../arm-pose-planning/ArmFitInput";
 

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPartGripOn,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
@@ -12,14 +12,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareHatGrip } from "./prepareHatGrip";
 import { requireHatHand } from "./requireHatHand";
 
 /**
@@ -92,7 +91,8 @@ export function tipHat(
     side,
     target: brim,
   })(0);
-  if (!measured.success) return withContactWarnings(measured, admitted, opening);
+  if (!measured.success)
+    return withContactWarnings(measured, admitted, opening);
   const reach: number = measured.value.travel;
   const width: ReturnType<typeof AutoMovieMotionHumanGrip.width> = AutoMovieMotionHumanGrip.width(
     context,
@@ -101,16 +101,8 @@ export function tipHat(
       side,
     },
   );
-  const warnings: readonly IAutoMovieMotionError[] = [
-    ...(admitted.warnings ?? []),
-    ...(opening.warnings ?? []),
-    ...(measured.warnings ?? []),
-    ...(width.warnings ?? []),
-  ];
-  const findings: { warnings?: typeof warnings } = warnings.length === 0
-    ? {}
-    : { warnings };
-  if (!width.success) return { ...width, ...findings };
+  if (!width.success)
+    return withContactWarnings(width, admitted, opening, measured);
   const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       phases: [
@@ -127,10 +119,10 @@ export function tipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  if (!timed.success) return withContactWarnings(timed, admitted, opening, measured, width);
-  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "tipHat",
+  if (!timed.success)
+    return withContactWarnings(timed, admitted, opening, measured, width);
+  const prepared: ReturnType<typeof prepareHatGrip> = prepareHatGrip(context, {
+    clocks: [timed.value],
     interrupts: {
       stand: [
         {
@@ -149,37 +141,45 @@ export function tipHat(
         },
       ],
     },
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target: brim,
-        side,
-        time: "strokeStart",
-        stages: [
-          {
-            type: "goal",
-            goal: {
-              effector: { type: "held", prop: params.prop },
-              target: lifted,
+    operands: [
+      {
+        type: "gripOn",
+        // Read the held prop and seated offset only after preparing the entry.
+        get props(): IAutoMovieMotionHumanPartGripOn["props"] {
+          return {
+            target: brim,
+            side,
+            time: "strokeStart",
+            stages: [
+              {
+                type: "goal",
+                goal: {
+                  effector: { type: "held", prop: params.prop },
+                  target: lifted,
+                },
+                start: "stroke",
+              },
+            ],
+            release: "relax",
+            back: "end",
+            place: {
+              target: {
+                type: "wear",
+                on: { type: "link", link: "head" },
+                offset: worn.offset,
+              },
             },
-            start: "stroke",
-          },
-        ],
-        // The reseat is the grip's place, laid on the head at the release.
-        release: "relax",
-        back: "end",
-        place: {
-          target: {
-            type: "wear",
-            on: { type: "link", link: "head" },
-            offset: worn.offset,
-          },
+          };
         },
-      }),
+      },
     ],
-    decisive: "stroke",
   });
-  return withContactWarnings(prepared, { warnings }, timed);
+  return withContactWarnings(
+    prepared,
+    admitted,
+    opening,
+    measured,
+    width,
+    timed,
+  );
 }

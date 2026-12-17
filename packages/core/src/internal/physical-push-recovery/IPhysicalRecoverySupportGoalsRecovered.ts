@@ -17,5 +17,7 @@ export interface IPhysicalRecoverySupportGoalsRecovered {
   ownerPoint: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3) | undefined;
 
   /** Read the limb's lifted recovery swing, if any. */
-  swingOf: (state: IAutoMoviePhysicalRecoveryState | undefined) => IAutoMovieStepPlanner.IStep | undefined;
+  swingOf: (
+    state: IAutoMoviePhysicalRecoveryState | undefined,
+  ) => IAutoMovieStepPlanner.IStep | undefined;
 }

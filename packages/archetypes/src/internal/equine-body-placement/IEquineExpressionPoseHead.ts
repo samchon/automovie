@@ -11,6 +11,9 @@ export interface IEquineExpressionPoseHead {
 
   /**
    * The share shown, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
    */
   share: number;
 }

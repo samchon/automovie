@@ -75,7 +75,9 @@ export function preparePlanPhysicalFloorSupportTargets(
     return lowest;
   }
   const fits = limbs.map((entry) => {
-    function prepare(planted: boolean): ReturnType<typeof preparePhysicalFloorChainFit> {
+    function prepare(
+      planted: boolean,
+    ): ReturnType<typeof preparePhysicalFloorChainFit> {
       const { limb } = entry;
       return preparePhysicalFloorChainFit({
           profile: fixed.profile,
@@ -137,10 +139,12 @@ export function preparePlanPhysicalFloorSupportTargets(
   // without its cost.
     let targets: Record<string, IAutoMovieRigidTransform> = Object.create(null);
     for (const [bone, pose] of Object.entries(input.targets))
-      targets[bone] = { position: { ...pose.position }, rotation: { ...pose.rotation } };
+      targets[bone] =
+        { position: { ...pose.position }, rotation: { ...pose.rotation } };
     const goals: Record<string, IAutoMovieVector3> = Object.create(null);
     for (const { limb, point } of limbs)
-      goals[limb.bone] = { ...(input.goals[limb.bone] ?? point(targets[limb.bone]!)) };
+      goals[limb.bone] =
+        { ...(input.goals[limb.bone] ?? point(targets[limb.bone]!)) };
     const stances: readonly IPlanPhysicalFloorSupportTargetsStance[] =
     limbs.map((entry, index): IPlanPhysicalFloorSupportTargetsStance => {
       const planted: boolean = input.planted.includes(entry.limb.bone);

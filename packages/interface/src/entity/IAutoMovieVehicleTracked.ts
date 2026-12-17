@@ -12,7 +12,11 @@ export interface IAutoMovieVehicleTracked<Link extends string = string> {
   /** Selects a vehicle steered by the speed difference of its belts. */
   type: "tracked";
 
-  /** From the root back to the belts' middle, metres, not negative. */
+  /**
+   * From the root back to the belts' middle, metres, not negative.
+   *
+   * @minimum 0
+   */
   rear: number;
 
   /**

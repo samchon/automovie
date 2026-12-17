@@ -1,5 +1,5 @@
-import type { IAutoMovieFormCheck } from "./IAutoMovieFormCheck";
 import type { IAutoMovieMeshWinding } from "../mesh/IAutoMovieMeshWinding";
+import type { IAutoMovieFormCheck } from "./IAutoMovieFormCheck";
 import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /** A point that is not solid, or not empty, as expected. */

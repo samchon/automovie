@@ -16,11 +16,23 @@ import type { IHumanBreastFanFillParams } from "./IHumanBreastFanFillParams";
  *   spacing `(netStationMm, netPhaseRad)` (`Derived` quasi-interpolation).
  */
 export interface IHumanBreastProjectionParams {
-  /** Outer radial fade width outside the port loop as a share of loop radius (positive). */
+  /**
+   * Outer radial fade width outside the port loop as a share of loop radius (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly margin: number;
-  /** Control-grid spacing along trunk station, mm (positive). */
+  /**
+   * Control-grid spacing along trunk station, mm (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly netStationMm: number;
-  /** Control-grid spacing along trunk phase, radians (positive). */
+  /**
+   * Control-grid spacing along trunk phase, radians (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly netPhaseRad: number;
   /** Chest-wall / mound attachment load-sharing controls. */
   readonly attachment: IHumanBreastAttachmentParams;

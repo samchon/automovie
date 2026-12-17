@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftViewSource } from "../../construction/chart/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieCurveLengthMeasurement64 } from "../../geometry/curve/IAutoMovieCurveLengthMeasurement64";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 
 /**
  * Type contracts exchanged by AutoMovieHumanHeadTapeSource; runtime evaluation

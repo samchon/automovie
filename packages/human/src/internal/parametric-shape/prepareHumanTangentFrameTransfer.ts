@@ -5,18 +5,6 @@ import type { IHumanTangentFrameTargetDelta } from "./IHumanTangentFrameTargetDe
 import type { IHumanTangentFrameTargetInput } from "./IHumanTangentFrameTargetInput";
 import type { IHumanTangentFrameTransfer } from "./IHumanTangentFrameTransfer";
 
-/** Lower clamp on local surface metric stretch to prevent degenerate collapse. */
-const MIN_METRIC_SCALE: number = 0.1;
-
-/** Upper clamp on local surface metric stretch to bound extreme edits. */
-const MAX_METRIC_SCALE: number = 10.0;
-
-/** Minimum projected tangent edge or frame length in metres. */
-const MIN_EDGE_LENGTH_M: number = 1e-9;
-
-/** Minimum normalized determinant ratio of the 2x2 neutral 1-ring Gram matrix. */
-const MIN_GRADIENT_DET_RATIO: number = 1e-12;
-
 /**
  * Prepare a fixed-topology tangent-frame morph-delta transporter (#5154).
  *
@@ -94,7 +82,10 @@ export function prepareHumanTangentFrameTransfer(
         throw new Error(
           `tangent-frame sparse target "${target.name}" position length mismatch`,
         );
-      if (target.normals !== null && target.normals.length !== 3 * indices.length)
+      if (
+        target.normals !== null &&
+        target.normals.length !== 3 * indices.length
+      )
         throw new Error(
           `tangent-frame sparse target "${target.name}" normal length mismatch`,
         );
@@ -248,7 +239,11 @@ export function prepareHumanTangentFrameTransfer(
     const nx: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo]! / nLen : 0;
     const ny: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo + 1]! / nLen : 1;
     const nz: number = nLen > MIN_EDGE_LENGTH_M ? normals0[vo + 2]! / nLen : 0;
-    const basis: readonly [number, number, number] = fallbackTangent(nx, ny, nz);
+    const basis: readonly [number, number, number] = fallbackTangent(
+      nx,
+      ny,
+      nz,
+    );
     const tx: number = basis[0];
     const ty: number = basis[1];
     const tz: number = basis[2];
@@ -929,6 +924,18 @@ export function prepareHumanTangentFrameTransfer(
   };
 }
 
+/** Lower clamp on local surface metric stretch to prevent degenerate collapse. */
+const MIN_METRIC_SCALE: number = 0.1;
+
+/** Upper clamp on local surface metric stretch to bound extreme edits. */
+const MAX_METRIC_SCALE: number = 10.0;
+
+/** Minimum projected tangent edge or frame length in metres. */
+const MIN_EDGE_LENGTH_M: number = 1e-9;
+
+/** Minimum normalized determinant ratio of the 2x2 neutral 1-ring Gram matrix. */
+const MIN_GRADIENT_DET_RATIO: number = 1e-12;
+
 function clampScale(scale: number): number {
   if (scale < MIN_METRIC_SCALE) return MIN_METRIC_SCALE;
   if (scale > MAX_METRIC_SCALE) return MAX_METRIC_SCALE;
@@ -971,7 +978,11 @@ function rotateTangent(
   const dot: number = n0x * n1x + n0y * n1y + n0z * n1z;
   if (dot > 1 - 1e-12) return [t0x, t0y, t0z];
   if (dot < -1 + 1e-12) {
-    const basis: readonly [number, number, number] = fallbackTangent(n1x, n1y, n1z);
+    const basis: readonly [number, number, number] = fallbackTangent(
+      n1x,
+      n1y,
+      n1z,
+    );
     return basis;
   }
   const cx: number = n0y * n1z - n0z * n1y;

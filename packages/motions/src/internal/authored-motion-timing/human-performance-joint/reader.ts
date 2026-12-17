@@ -1,7 +1,9 @@
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionJointTiming,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { cast as humanPerformanceMeetingCast } from "../../human-performance-reading/human-performance-meeting/cast";
@@ -14,6 +16,10 @@ import type { IAgreeMotionJointTimingRole } from "../IAgreeMotionJointTimingRole
 import { agreeMotionJointTiming } from "../agreeMotionJointTiming";
 import type { IJointTimingRecord } from "./IJointTimingRecord";
 import type { IPartner } from "./IPartner";
+import { fitJointTiming } from "./fitJointTiming";
+
+type Measure = IAutoMovieMotionHumanActionContext.IJointMeasure |
+  IAutoMovieMotionHumanActionContext.IJointGroup;
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):
@@ -25,9 +31,9 @@ import type { IPartner } from "./IPartner";
  * to this role's start (`HumanPerformanceMeeting.place`). A partner whose part
  * of the act starts earlier states its own needs in that part and agrees the
  * record from every role stated, and this role reads it back. Any other
- * partner, one whose part starts with this one or waits on it, is agreed from
- * its set-out second alone, and its needs are checked against the record when
- * it plans (`fits`), reading this role as finally placed. A role reads a
+ * partner is measured at its set-out second before agreement when the act
+ * declares a measurement. Its needs are checked against the record when
+ * it plans, reading this role as finally placed. A role reads a
  * record another role agreed only while the record's last phase still lies
  * ahead of its own start, so a later repeat of the act agrees anew.
  */
@@ -44,12 +50,18 @@ export function reader(
   self: IHumanPerformanceState,
   subject: string,
   start: number,
+  pending: (
+    partner: IPartner,
+    start: number,
+    measure: Measure,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanActionContext, IAutoMovieMotionError, null>,
 ): NonNullable<IAutoMovieMotionHumanActionContext["timing"]> {
   return (
     act: string,
-    _role: string,
+    roleName: string,
     partner: IPartner | readonly IPartner[],
     needs: readonly IAutoMovieMotionJointTiming.INeed[],
+    measure?: Measure,
   ): ReturnType<typeof agreeMotionJointTiming> => {
     const others: readonly IPartner[] =
       "subject" in partner ? [partner] : partner;
@@ -86,40 +98,9 @@ export function reader(
         ? timing.agreed
         : undefined;
     }
-    // This role's needs fit the record: each phase it names gives it at
-    // least its need, from its own set-out second for a phase it starts in.
-    function fits(
-      record: IAutoMovieMotionJointTiming,
-    ): ReturnType<typeof agreeMotionJointTiming> {
-      for (const phase of record.phases) {
-        const need: IAutoMovieMotionJointTiming.INeed | undefined =
-          own.needs.find(
-            (n: IAutoMovieMotionJointTiming.INeed): boolean =>
-              n.name === phase.name,
-          );
-        if (need === undefined) continue;
-        const given: number = phase.end - Math.max(phase.start, start);
-        if (need.least > given + 1e-9)
-          return refuseHumanMotion({
-            performer: subject,
-            act,
-            kind: "participant",
-            axis: "roles",
-            value: subject,
-            feasible: {
-              kind: "range",
-              minimum: 0,
-              maximum: given,
-              unit: "s",
-            },
-            reason: `${subject} needs ${need.least.toFixed(3)} s for the ${act}'s phase "${phase.name}", and the timing its partner agreed gives it ${given.toFixed(3)} s, to ${phase.end.toFixed(3)} s`,
-            fix: "place this performer's earlier actions before the partner's part of the act, so its needs are agreed, or shorten what it does in that phase",
-          }, Math.max(start, phase.start));
-      }
-      return { success: true, value: record };
-    }
     const early: IAutoMovieMotionJointTiming | undefined = agreed();
-    if (early !== undefined) return fits(early);
+    if (early !== undefined)
+      return fitJointTiming(early, subject, act, start, needs);
 
     // State this role's needs: beside the other roles' stated so far, or
     // alone where a record is already agreed (this role's own earlier
@@ -140,29 +121,94 @@ export function reader(
       }),
     );
     self.timings.push({ act, roles: stated });
-    humanPerformanceMeetingPlace(self, others, start);
+    const placed = humanPerformanceMeetingPlace(self, others, start);
+    if (!placed.success) return placed;
     const planned: IAutoMovieMotionJointTiming | undefined = agreed();
-    if (planned !== undefined) return fits(planned);
+    if (planned !== undefined) {
+      const result = fitJointTiming(planned, subject, act, start, needs);
+      return placed.warnings === undefined
+        ? result
+        : { ...result, warnings: placed.warnings };
+    }
 
-    // Agree from every role stated; a partner that stated nothing yet sets
-    // out where its placed actions end.
-    const all: IJointTimingRecord["roles"] = latest()?.roles ?? stated;
+    const all = [...(latest()?.roles ?? stated)];
+    const warnings: IAutoMovieMotionError[] = [...(placed.warnings ?? [])];
+    const roles: IAgreeMotionJointTimingRole[] = [];
+    const entries: IAutoMovieMotionHumanActionContext.IJointEntry[] = [];
+    for (const [index, role] of all.entries()) {
+      const of: string = role.subject;
+      let demand = role.needs;
+      if (demand === undefined || (measure !== undefined &&
+        "group" in measure)) {
+        const at: number = demand?.start ??
+          humanPerformanceMeetingPrepareSetsOut(self, of)(start);
+        if (measure === undefined) demand = { start: at, needs: [] };
+        else {
+          const other: IPartner = of === subject
+            ? { role: roleName, subject }
+            : others.find((p: IPartner): boolean => p.subject === of)!;
+          const entry: ReturnType<typeof pending> = pending(other, at, measure);
+          warnings.push(...(entry.warnings ?? []));
+          if (!entry.success) return { ...entry, warnings };
+          if ("group" in measure) {
+            entries.push({ partner: other, context: entry.value });
+            demand = { start: at, needs: [] };
+          } else {
+            const measured = measure.needs(other, entry.value);
+            warnings.push(...(measured.warnings ?? []));
+            if (!measured.success) return { ...measured, warnings };
+            demand = { start: at, needs: [...measured.value] };
+            all[index] = { subject: of, needs: demand };
+          }
+        }
+      }
+      roles.push({ subject: of, ...demand });
+    }
+    if (measure !== undefined && "group" in measure) {
+      const measured = measure.group(entries);
+      warnings.push(...(measured.warnings ?? []));
+      if (!measured.success) return { ...measured, warnings };
+      const bySubject = new Map(
+        measured.value.map((item) => [item.subject, item.needs]),
+      );
+      for (const [index, role] of roles.entries()) {
+        const required = bySubject.get(role.subject);
+        if (required === undefined || measured.value.length !== roles.length) {
+          const failure = refuseHumanMotion({
+            performer: subject, act, kind: "participant", axis: "roles",
+            value: measured.value.map((item) => item.subject),
+            reason: `${act} must measure each role in the shared cast exactly once`,
+            fix: "return one timing demand for each participant",
+          }, start);
+          return { ...failure, warnings };
+        }
+        const demand = { start: role.start, needs: [...required] };
+        all[index] = { subject: role.subject, needs: demand };
+        roles[index] = { subject: role.subject, ...demand };
+      }
+    }
     const record: ReturnType<typeof agreeMotionJointTiming> = agreeMotionJointTiming(
-      cast.map((of: string): IAgreeMotionJointTimingRole => {
-        const needs:
-          | IAutoMovieMotionHumanPerformanceState.IJointNeeds
-          | undefined = all[played.indexOf(of)]!.needs;
-        return needs === undefined
-          ? {
-              subject: of,
-              start: humanPerformanceMeetingPrepareSetsOut(self, of)(start),
-              needs: [],
-            }
-          : { subject: of, ...needs };
-      }),
+      roles,
     );
-    if (!record.success) return record;
-    self.timings.push({ act, roles: all, agreed: record.value, by: subject });
-    return record;
+    if (record.success) {
+      // A group can measure a shared path, but cannot silently drop a
+      // constraint already stated by a role before the placement recursion.
+      if (measure !== undefined && "group" in measure)
+        for (const role of stated) {
+          if (role.needs === undefined) continue;
+          const check = fitJointTiming(
+            record.value,
+            role.subject,
+            act,
+            role.needs.start,
+            role.needs.needs,
+          );
+          if (!check.success) return { ...check, warnings };
+        }
+      self.timings.push({ act, roles: all, agreed: record.value, by: subject });
+    }
+    return warnings.length === 0
+      ? record
+      : { ...record, warnings: [...warnings, ...(record.warnings ?? [])] };
   };
 }

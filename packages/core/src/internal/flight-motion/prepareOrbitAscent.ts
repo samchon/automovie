@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionOrbit } from "../../motion/trajectory/AutoMovieCoreMotionOrbit";
 import { AutoMovieCoreMotionTrajectory } from "../../motion/trajectory/AutoMovieCoreMotionTrajectory";
 import { refuseKernel } from "../motion-validation/refuseKernel";
@@ -112,7 +112,12 @@ export function prepareOrbitAscent(
     const wait: number = index < stages.length - 1 ? coast : 0;
     const separation: number = end + wait;
     // The burnout and separation can overflow or round onto their start.
-    if (end <= next || separation === Infinity || (wait > 0 && separation <= end))
+    if (
+      end <= next ||
+      separation === Infinity ||
+      (wait > 0 &&
+      separation <= end)
+    )
       return refuseOrbitAscentPrecision(`stages[${index}].impulse`, impulse);
     burns.push({
       start: next,
@@ -136,7 +141,10 @@ export function prepareOrbitAscent(
       unit: "s",
     });
   instants.sort(
-    (a: IAutoMovieMotionTrajectory.IPlanInstant, b: IAutoMovieMotionTrajectory.IPlanInstant): number =>
+    (
+      a: IAutoMovieMotionTrajectory.IPlanInstant,
+      b: IAutoMovieMotionTrajectory.IPlanInstant,
+    ): number =>
       a.time - b.time,
   );
 
@@ -167,7 +175,8 @@ export function prepareOrbitAscent(
   const phases: IOrbitAscentPhase[] = [];
   for (const burn of burns) {
     const edges: number[] = [burn.start];
-    if (burn.start < pitchStart && pitchStart < burn.end) edges.push(pitchStart);
+    if (burn.start < pitchStart && pitchStart < burn.end)
+      edges.push(pitchStart);
     if (burn.start < pitchEnd && pitchEnd < burn.end) edges.push(pitchEnd);
     edges.push(burn.end);
     for (let index: number = 1; index < edges.length; ++index) {
@@ -175,7 +184,12 @@ export function prepareOrbitAscent(
       const to: number = edges[index]!;
       const duration: number = to - from;
       const initial: IOrbitAscentFlight = state;
-      if (from === pitchStart && from > start && initial.ahead === 0 && initial.up <= 0)
+      if (
+        from === pitchStart &&
+        from > start &&
+        initial.ahead === 0 &&
+        initial.up <= 0
+      )
         return refuseKernel("tilt", "pitchTime", pitchTime, "begin the turn while the craft is climbing");
       let read: (t: number) => IOrbitAscentFlight;
       let lowest: number;
@@ -197,7 +211,10 @@ export function prepareOrbitAscent(
             end: duration,
             h: step,
             x0: [initial.distance, initial.height, initial.ahead, initial.up],
-            f: (t: number, values: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
+            f: (
+              t: number,
+              values: readonly number[],
+            ): IAutoMovieIntegrateMotionTrajectory.IRate => {
               const ahead: number = values[2]!;
               const up: number = values[3]!;
               const angle: number = guide(from + t, ahead, up);
@@ -227,13 +244,19 @@ export function prepareOrbitAscent(
     if (burn.separation > burn.end) {
       const initial: IOrbitAscentFlight = state;
       const duration: number = burn.separation - burn.end;
-      const read: (t: number) => IOrbitAscentFlight = (t: number): IOrbitAscentFlight => ({
+      const read: (t: number) => IOrbitAscentFlight = (
+        t: number,
+      ): IOrbitAscentFlight => ({
         distance: initial.distance + initial.ahead * t,
         height: initial.height + (initial.up - (gravity * t) / 2) * t,
         ahead: initial.ahead,
         up: initial.up - gravity * t,
       });
-      if (burn.end <= pitchStart && pitchStart < burn.separation && read(pitchStart - burn.end).up <= 0)
+      if (
+        burn.end <= pitchStart &&
+        pitchStart < burn.separation &&
+        read(pitchStart - burn.end).up <= 0
+      )
         return refuseKernel("tilt", "pitchTime", pitchTime, "begin the turn while the craft is climbing");
       state = read(duration);
       const failure: IOrbitAscentRefusal | null =
@@ -270,7 +293,8 @@ export function prepareOrbitAscent(
     thrust: number,
   ): IAutoMovieMotionFrameSample {
     const angle: number = guide(t, sample.ahead, sample.up);
-    const aligned: boolean = sample.ahead > 0 && angle > Math.min(pitch, t - pitchStart) * DEG2RAD;
+    const aligned: boolean = sample.ahead > 0 &&
+      angle > Math.min(pitch, t - pitchStart) * DEG2RAD;
     const rate: number = t < pitchStart
       ? 0
       : aligned

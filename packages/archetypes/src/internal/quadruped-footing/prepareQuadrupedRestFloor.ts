@@ -118,7 +118,11 @@ export function prepareQuadrupedRestFloor(
       }
       return transform.translation.y + minimum;
     }
-    if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")
+    if (
+      shape.type === "sphere" ||
+      shape.type === "capsule" ||
+      shape.type === "box"
+    )
       return bounds!({ position: transform.translation, rotation: unit });
     const axis: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(unit, {
       x: 0,

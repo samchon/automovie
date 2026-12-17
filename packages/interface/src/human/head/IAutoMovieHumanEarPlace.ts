@@ -1,5 +1,5 @@
-import type { AutoMovieHumanSexPair } from "../parameters/AutoMovieHumanSexPair";
 import type { IAutoMovieHumanAffineFit } from "../anatomy/IAutoMovieHumanAffineFit";
+import type { AutoMovieHumanSexPair } from "../parameters/AutoMovieHumanSexPair";
 
 /**
  * Ear placement regressions and fore-aft offsets, as head-length fractions or

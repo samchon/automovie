@@ -9,7 +9,9 @@ import { refuse } from "./refuse";
 /**
  * Require a bounded two-step interval between distinct props.
  */
-export function admit(params: IPrepareStepDockAdmission): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+export function admit(
+  params: IPrepareStepDockAdmission,
+): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   if (params.duration < 1.2 || params.duration > 3)
     return refuse(
       "seconds",

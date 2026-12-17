@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieConstructionNode,
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieHumanToothPlacement,
@@ -12,11 +13,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
+import { createSyntheticHumanConstructionParams } from "../../test/skin-rig/createSyntheticHumanConstructionParams";
 import { humanMouthCreate } from "../mouth/humanMouthCreate";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
+import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPreparationOptions } from "./IHumanMouthPreparationOptions";
 import { humanMouthParts } from "./humanMouthParts";
 import { prepareHumanMouthParts } from "./prepareHumanMouthParts";
+import { readHumanMouthInputs } from "./readHumanMouthInputs";
 
 /** Generic synthetic adult mouth inputs (no specimen constants). */
 function syntheticMouthInputs(): IAutoMovieHumanMouthConstruction.IInputs {
@@ -38,6 +41,58 @@ function syntheticMouthInputs(): IAutoMovieHumanMouthConstruction.IInputs {
 }
 
 describe("prepareHumanMouthParts LOD options", (): void => {
+  test("invalid contact intervals fail before any geometric reading", (): void => {
+    const mouth: IHumanMouthConstructionParams =
+      createSyntheticHumanConstructionParams().head.mouth;
+    function unexpectedRead(): never {
+      throw new Error("unexpected geometric reading");
+    }
+    function read(edit: Partial<IHumanMouthConstructionParams>): void {
+      readHumanMouthInputs(
+        { point: unexpectedRead, chart: unexpectedRead },
+        { name: "unread", orientation: 1, jet: unexpectedRead },
+        { ...mouth, ...edit },
+      );
+    }
+    for (const contactSamples of [NaN, Infinity, 0, -1, 1.5, 0xffff_ffff])
+      assert.throws((): void => read({ contactSamples }), /contactSamples/);
+    for (const valleyReachMm of [NaN, -Infinity, Infinity, 0, -1])
+      assert.throws((): void => read({ valleyReachMm }), /valleyReachMm/);
+    assert.throws((): void => read({ mentonStationMm: NaN }), /mentonStationMm/);
+    assert.throws((): void => read({ contactSamples: 1 }), /unexpected geometric/);
+  });
+
+  test("tongue geometry is identical with and without the dental arches", (): void => {
+    const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(syntheticMouthInputs()).mouth;
+    const step: number = 1.25;
+    const chord: number = 0.00035;
+    for (const invalid of [NaN, Infinity, 0, -1]) {
+      assert.throws((): void => {
+        humanMouthParts(mouth, invalid, "tongue");
+      }, /mouth loft step/);
+      assert.throws((): void => {
+        prepareHumanMouthParts(mouth, [], invalid);
+      }, /mouth chord/);
+    }
+    const expected: IAutoMovieHumanConstruction.IPiece = prepareHumanMouthParts(
+      mouth, humanMouthParts(mouth, step, "tongue"), chord,
+    ).tongue();
+    const actual: IAutoMovieHumanConstruction.IPiece = prepareHumanMouthParts(
+      mouth, humanMouthParts(mouth, step), chord,
+    ).tongue();
+    assert.deepEqual(expected.diagnostics, []);
+    assert.equal(actual.positions.length, expected.positions.length);
+    assert.equal(actual.name, expected.name);
+    assert.deepEqual(actual.diagnostics, expected.diagnostics);
+    assert.deepEqual(actual.indices, expected.indices);
+    // Sampling a single part must also preserve the sign of zero. Compare the packed
+    // bytes separately from the numeric reconstruction tests below.
+    assert.deepEqual(
+      new Uint8Array(Float64Array.from(actual.positions).buffer),
+      new Uint8Array(Float64Array.from(expected.positions).buffer),
+    );
+  });
+
   test("reduces dental-arch and tongue vertex counts deterministically while preserving piece separation and zero diagnostics", (): void => {
     const mouth: IAutoMovieHumanOralAnatomy = humanMouthCreate(
       syntheticMouthInputs(),
@@ -66,18 +121,18 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       },
     };
 
-    const reference: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const reference: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
     ).assemble();
-    const lodA: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const lodA: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
       lodOptions,
     ).assemble();
-    const lodB: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const lodB: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -85,8 +140,8 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     ).assemble();
 
     assert.deepEqual(
-      lodA.map((p: IHumanMouthPiece): string => p.name),
-      reference.map((p: IHumanMouthPiece): string => p.name),
+      lodA.map((p: IAutoMovieHumanConstruction.IPiece): string => p.name),
+      reference.map((p: IAutoMovieHumanConstruction.IPiece): string => p.name),
     );
     for (let i: number = 0; i < lodA.length; ++i) {
       assert.deepEqual(lodA[i]!.diagnostics, []);
@@ -128,7 +183,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
         phases: 40,
       },
     };
-    const baseline: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const baseline: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -138,7 +193,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       string,
       AutoMovieCoreConstruction.IRealizationProfile
     > = {};
-    const profiled: IHumanMouthPiece[] = prepareHumanMouthParts(
+    const profiled: IAutoMovieHumanConstruction.IPiece[] = prepareHumanMouthParts(
       mouth,
       parts,
       0.0002,
@@ -226,14 +281,14 @@ describe("prepareHumanMouthParts LOD options", (): void => {
           realizationCalls.push(name);
         },
       });
-    const upperFirst: [IHumanMouthPiece, IHumanMouthPiece] =
+    const upperFirst: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
       memoAssembly.arch("upper");
     assert.ok(
       upperGumAxisAtCalls > 0,
       "first arch('upper') must sample gum axis during preparation and realization",
     );
     const axisCallsAfterFirstUpper: number = upperGumAxisAtCalls;
-    const upperSecond: [IHumanMouthPiece, IHumanMouthPiece] =
+    const upperSecond: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
       memoAssembly.arch("upper");
     assert.strictEqual(upperSecond, upperFirst);
     assert.strictEqual(
@@ -243,7 +298,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
     );
     assert.deepStrictEqual(realizationCalls, ["mouth.arch.upper"]);
 
-    const assembledFirst: IHumanMouthPiece[] = memoAssembly.assemble();
+    const assembledFirst: IAutoMovieHumanConstruction.IPiece[] = memoAssembly.assemble();
     assert.strictEqual(
       upperGumAxisAtCalls,
       axisCallsAfterFirstUpper,
@@ -254,7 +309,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       "mouth.arch.lower",
       "mouth.tongue",
     ]);
-    const assembledSecond: IHumanMouthPiece[] = memoAssembly.assemble();
+    const assembledSecond: IAutoMovieHumanConstruction.IPiece[] = memoAssembly.assemble();
     assert.strictEqual(assembledSecond, assembledFirst);
     assert.strictEqual(
       realizationCalls.length,
@@ -294,7 +349,7 @@ describe("prepareHumanMouthParts LOD options", (): void => {
       prepareHumanMouthParts(mouth, parts, 0.0002, lodOptions);
 
     for (const jaw of ["upper", "lower"] as const) {
-      const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] =
+      const [enamel, gum]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] =
         assembly.arch(jaw);
       assert.deepEqual(enamel.diagnostics, [], `${jaw} enamel diagnostics`);
       assert.deepEqual(gum.diagnostics, [], `${jaw} gum diagnostics`);

@@ -21,7 +21,10 @@ import { sideHingeApplianceConstruction } from "./sideHingeApplianceConstruction
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function microwaveApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
+export function microwaveApplianceConstruction(
+  builder: ApplianceConstructionBuilder,
+  d: ApplianceConstructionDrawn,
+): void {
   const height: number = d.height!;
   const width: number = d.width!;
   const depth: number = d.depth!;

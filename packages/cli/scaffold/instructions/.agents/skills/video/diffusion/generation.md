@@ -32,7 +32,7 @@ Compare matched hint and take frames for contacts, outcomes, identity, placement
 | --- | --- |
 | Lost action, identity or causality | Fix source, request or selection |
 | Isolated flaw in an otherwise acceptable take | Try [partial repair](finishing.md#partial-repair) |
-| Repeated framing loss | Compare hint, request and take. Correct the [source camera](../../motion/cameras-and-lights.md) if the hint loses framing |
+| Repeated framing loss | Compare hint, request and take. Correct the [source camera](../../motion/shot.md#frame-the-action) if the hint loses framing |
 | Motion or camera drift in the take | Revise inputs, shorten the interval or adjust a supported control for that cue |
 
 ### Placement in time

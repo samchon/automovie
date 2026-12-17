@@ -50,7 +50,8 @@ function course(
   const { prop }: IAutoMovieMotionHumanPropReader = reader;
   const shapes: readonly IAutoMoviePhysicalShape[] = prop.shapes ?? [];
   if (prop.fixed || prop.soft !== undefined || prop.hasArticulations ||
-      (prop.articulate !== undefined && prop.hasArticulations !== false) || prop.poseAt !== undefined || prop.point !== undefined ||
+      (prop.articulate !== undefined &&
+        prop.hasArticulations !== false) || prop.poseAt !== undefined || prop.point !== undefined ||
       prop.motion !== undefined || prop.tracks?.length || prop.tethers?.length || shapes.length === 0)
     return refuseHumanMotion(wardrobeFinding("opening", opening, "the collar needs a rigid rim and a fixed local aperture"));
   const wornAt: number = closure === undefined
@@ -93,7 +94,10 @@ function course(
     AutoMovieCoreVector3.subtract(crown, neck),
   );
   const film: number = AutoMovieCoreFilmTolerance.RIGID;
-  if (AutoMovieCoreVector3.dot(axis, up) < Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180))
+  if (
+    AutoMovieCoreVector3.dot(axis, up) <
+    Math.cos(AutoMovieCoreFilmTolerance.SITE_ATTITUDE * Math.PI / 180)
+  )
     return refuseHumanMotion(wardrobeFinding("opening", opening, "the worn aperture must face up the displayed neck axis"), wornAt, socket.position);
   const colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     prepareHumanCollidersPlaced(context.body, requested)(bones);
@@ -113,11 +117,14 @@ function course(
       high = Math.max(high, max.z);
     }
   }
-  if (high <= 0) return refuseHumanMotion(wardrobeFinding("opening", opening, "the displayed collar must start below the crown"), wornAt, socket.position);
+  if (high <= 0)
+    return refuseHumanMotion(wardrobeFinding("opening", opening, "the displayed collar must start below the crown"), wornAt, socket.position);
   const inSocket: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.inverse(
     local,
   );
-  const low: number = Math.min(0, ...shapes.map((shape: IAutoMoviePhysicalShape): number =>
+  const low: number = Math.min(0, ...shapes.map((
+    shape: IAutoMoviePhysicalShape,
+  ): number =>
     AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(inSocket).min.z,
   ));
   const value: IRemovalCourse = {

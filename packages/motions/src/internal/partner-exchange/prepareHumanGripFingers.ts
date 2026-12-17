@@ -28,7 +28,9 @@ export function prepareHumanGripFingers(
       d: IAutoMovieMotionHumanGrip.Digit,
     ): { bone: AutoMovieHumanoidBone; place: number }[] =>
       bonesOf(d).map(
-        (bone: AutoMovieHumanoidBone): { bone: AutoMovieHumanoidBone; place: number } => ({
+        (
+          bone: AutoMovieHumanoidBone,
+        ): { bone: AutoMovieHumanoidBone; place: number } => ({
           bone,
           place: AutoMovieCoreBoneIndex[bone],
         }),

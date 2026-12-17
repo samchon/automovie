@@ -24,7 +24,10 @@ export function placeHumanPathSamples<Key>(
     type: "checked",
     times: required,
     fitResult: sample,
-    error(keys: readonly Key[], times: readonly number[]): HumanFittedKeyProbe<Key> {
+    error(
+      keys: readonly Key[],
+      times: readonly number[],
+    ): HumanFittedKeyProbe<Key> {
       const deviation: ReturnType<typeof prepareHumanPathDeviation> = prepareHumanPathDeviation(
         keys.map((key: Key, i: number): IHumanPathKey => {
           const pose: IAutoMovieRigidTransform = frame(key);

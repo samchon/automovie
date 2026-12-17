@@ -1,10 +1,10 @@
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
 import type { IAutoMovieSpace } from "../../scene/IAutoMovieSpace";
-import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 import type { IAutoMovieRenderModelCost } from "../scene/IAutoMovieRenderModelCost";
 import type { IAutoMovieRenderOwnerCost } from "../scene/IAutoMovieRenderOwnerCost";
 import type { IAutoMovieRenderSubject } from "../scene/IAutoMovieRenderSubject";
 import type { IAutoMovieSemanticMaskEntry } from "../scene/IAutoMovieSemanticMaskEntry";
+import type { AutoMovieRenderMetric } from "./AutoMovieRenderMetric";
 
 /**
  * Synchronous population accounting before simulation and material closure.

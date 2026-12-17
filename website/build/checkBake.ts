@@ -1,11 +1,12 @@
-// Check the gallery bake's worker queue and its retained results.
+// Check the gallery bake's process queue and its retained results.
 //
 //   pnpm run check
 //
 // The queue runs real child processes from a fixture program, so a stalled,
-// crashed or idle-dead worker is exercised as the bake meets it.
+// crashed or idle-dead process is exercised as the bake meets it.
 import { strict as assert } from "node:assert";
 import fs from "node:fs";
+import type { Profiler } from "node:inspector/promises";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -23,13 +24,14 @@ import {
   writeBakeCheck,
   writeBakeResult,
 } from "./bakeResults";
-import { type IBakeWorkerRun, runBakeWorkers } from "./bakeWorkerPool";
+import { type IBakeRun, runBake } from "./bakeSerial";
+import { formatBakeProfile, profileBakeTake } from "./bakeTakeProfile";
 import { checkSceneTakes, sceneChecks } from "@automovie/gallery/checks";
 
 const FIXTURE: string = `
 let left = false;
 process.on("message", ({ key }) => {
-  // A worker that finished "leave" dies idle: it exits on its next take
+  // A process that finished "leave" dies idle: it exits on its next take
   // before acknowledging it.
   if (left) return process.exit(0);
   const stage = (value) => process.send({ type: "stage", key, stage: value });
@@ -56,17 +58,16 @@ process.on("message", ({ key }) => {
 });
 `;
 
-/** Both the first worker and its replacement must use the parent's emitted program. */
-async function checkWorkerModules(): Promise<void> {
+/** Both the first process and its replacement must use the parent's emitted program. */
+async function checkModules(): Promise<void> {
   const modules: Buffer = deflateRawSync(
     serialize(new Map([[pathToFileURL(__filename).href, FIXTURE]])),
   );
   const accepted: string[] = [];
-  const result: IBakeWorkerRun = await runBakeWorkers({
+  const result: IBakeRun = await runBake({
     args: [__filename, "--check-modules"],
     modules,
     jobs: ["leave", "valid"].map((key: string) => ({ key, id: key })),
-    parallel: 1,
     startupTimeout: 60_000,
     takeTimeout: 2_000,
     totalTimeout: 120_000,
@@ -82,25 +83,24 @@ async function checkWorkerModules(): Promise<void> {
 
 /**
  * A bounded gallery queue retires stalled or crashed processes, retains
- * finished results, retries a take its idle worker died before acknowledging,
+ * finished results, retries a take its idle process died before acknowledging,
  * and reports work undispatched when the total budget expires.
  *
- * 1. A stalled worker, a foreign completion and a crash share one lane with
- *    successful takes and an authored refusal. Each failure retains its last
- *    phase and the lane continues. The worker that finished "leave" dies idle
+ * 1. The queue continues after a stall, a foreign completion and a crash.
+ *    Each failure retains its last phase. The process that finished "leave" dies idle
  *    before acknowledging the refusal, and the refusal still completes on its
  *    replacement.
  * 2. A total budget expires with one active take and one queued take.
- * 3. Three independent takes finish in parallel. One starts after its take budget
+ * 3. Three takes finish in submission order. One starts after its take budget
  *    would already have passed.
  */
-async function checkBakeWorkers(): Promise<void> {
+async function checkBakeRun(): Promise<void> {
   // The fixture is JavaScript. Loading the launcher's TypeScript hooks in
   // each new process spends the queue budget before that fixture starts.
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_OPTIONS: undefined };
   const output: string[] = [];
   const accepted: string[] = [];
-  const { failures }: IBakeWorkerRun = await runBakeWorkers({
+  const { failures }: IBakeRun = await runBake({
     args: ["-e", FIXTURE],
     env,
     jobs: [
@@ -116,13 +116,12 @@ async function checkBakeWorkers(): Promise<void> {
       key,
       id: key === "foreign" ? "foreign completion" : key,
     })),
-    parallel: 1,
     startupTimeout: 6_000,
     takeTimeout: 2_000,
     totalTimeout: 18_000,
     accept: ({ key }, { verdict }): "baked" | "refused" => {
       if (verdict === undefined)
-        throw new Error("The worker supplied no verdict");
+        throw new Error("The process supplied no verdict");
       accepted.push(key);
       return verdict === null ? "baked" : "refused";
     },
@@ -139,31 +138,30 @@ async function checkBakeWorkers(): Promise<void> {
     failures.map(({ job, type, stage }): string[] => [job.id, type, stage]),
     [
       ["stalled", "timeout", "computing"],
-      ["foreign completion", "worker-failure", "encoding"],
-      ["crash", "worker-failure", "computing"],
-      ["no-verdict", "worker-failure", "encoding"],
+      ["foreign completion", "process-failure", "encoding"],
+      ["crash", "process-failure", "computing"],
+      ["no-verdict", "process-failure", "encoding"],
     ],
   );
   assert.equal(failures[1]?.job.key, "foreign");
   assert.equal(failures[1]?.message, "unexpected result identity");
-  assert.equal(failures[3]?.message, "The worker supplied no verdict");
+  assert.equal(failures[3]?.message, "The process supplied no verdict");
   assert.ok(
     output.some((line: string): boolean => line.includes("refused refused")),
   );
   const mixedSummary: string | undefined = output.at(-1);
   const pids: number[] = output.flatMap((line: string): number[] => {
-    const match: RegExpMatchArray | null = line.match(/to worker (\d+)/);
+    const match: RegExpMatchArray | null = line.match(/to process (\d+)/);
     return match === null ? [] : [Number(match[1])];
   });
   assert.equal(new Set(pids).size, 6);
   for (const pid of new Set(pids))
     assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 
-  const { failures: budget }: IBakeWorkerRun = await runBakeWorkers({
+  const { failures: budget }: IBakeRun = await runBake({
     args: ["-e", FIXTURE],
     env,
     jobs: ["budget", "queued"].map((key: string) => ({ key, id: key })),
-    parallel: 1,
     startupTimeout: 7_000,
     takeTimeout: 7_000,
     totalTimeout: 4_000,
@@ -181,37 +179,35 @@ async function checkBakeWorkers(): Promise<void> {
   );
   const budgetSummary: string | undefined = output.at(-1);
 
-  const parallelAccepted: string[] = [];
-  const { failures: parallel }: IBakeWorkerRun = await runBakeWorkers({
+  const ordered: string[] = [];
+  const { failures: serial }: IBakeRun = await runBake({
     args: ["-e", FIXTURE],
     env,
     jobs: ["startup", "refused", "valid"].map((key: string) => ({
       key,
       id: key,
     })),
-    parallel: 3,
     startupTimeout: 6_000,
     takeTimeout: 1_500,
     totalTimeout: 8_000,
     accept: ({ key }): "baked" | "refused" => {
-      parallelAccepted.push(key);
+      ordered.push(key);
       return key === "refused" ? "refused" : "baked";
     },
     report: (line: string): void => {
       output.push(line);
     },
   });
-  assert.deepEqual(parallel, []);
-  assert.deepEqual(
-    parallelAccepted.sort((a: string, b: string): number =>
-      a < b ? -1 : a > b ? 1 : 0,
-    ),
-    ["refused", "startup", "valid"],
-  );
+  assert.deepEqual(serial, []);
+  assert.deepEqual(ordered, ["startup", "refused", "valid"]);
+  const consecutive: string[] = output.slice(output.lastIndexOf(budgetSummary!) + 1)
+    .filter((line) => line.includes(" to process "));
+  assert.equal(consecutive.length, 3);
+  assert.equal(new Set(consecutive.map((line) => line.split(" to process ")[1])).size, 1);
   assert.deepEqual([mixedSummary, budgetSummary, output.at(-1)], [
-    "  8 of 8 jobs dispatched, 3 worker failures, 1 timeout (0 queued, 0 starting, 1 computing, 0 encoding)",
-    "  1 of 2 jobs dispatched, 0 worker failures, 2 timeouts (1 queued, 0 starting, 1 computing, 0 encoding)",
-    "  3 of 3 jobs dispatched, 0 worker failures, 0 timeouts (0 queued, 0 starting, 0 computing, 0 encoding)",
+    "  8 of 8 jobs dispatched, 3 process failures, 1 timeout (0 queued, 0 starting, 1 computing, 0 encoding)",
+    "  1 of 2 jobs dispatched, 0 process failures, 2 timeouts (1 queued, 0 starting, 1 computing, 0 encoding)",
+    "  3 of 3 jobs dispatched, 0 process failures, 0 timeouts (0 queued, 0 starting, 0 computing, 0 encoding)",
   ]);
 }
 
@@ -351,16 +347,66 @@ function checkBakeTrials(jobs: readonly IBakeJob[]): void {
   );
 }
 
+/** Both callers reach the same leaf, recursively under the first caller. */
+function checkBakeProfile(): void {
+  function node(id: number, functionName: string, ...children: number[]): Profiler.ProfileNode {
+    return {
+      id,
+      children,
+      callFrame: {
+        functionName,
+        url: "/repo/gallery/scene.ts",
+        scriptId: "1",
+        lineNumber: 0,
+        columnNumber: 0,
+      },
+    };
+  }
+  const profile: Profiler.Profile = {
+    startTime: 0,
+    endTime: 5000,
+    nodes: [
+      node(1, "(root)", 2, 3),
+      node(2, "first", 4),
+      node(3, "second", 6),
+      node(4, "solve", 5),
+      node(5, "solve"),
+      node(6, "solve"),
+    ],
+    samples: [2, 5, 6, 5, 6],
+    timeDeltas: [1000, 1000, 1000, 1000, 1000],
+  };
+  // The oldest sample lies outside the window. The last caller wins the tie.
+  assert.equal(
+    formatBakeProfile("scene", 4, profile),
+    "  profile of scene, last 0.0 s, 4 samples\n" +
+      "  self:\n    100.0% solve gallery/scene.ts:1\n" +
+      "  inclusive:\n    100.0% solve gallery/scene.ts:1\n" +
+      "     50.0% second gallery/scene.ts:1\n" +
+      "     50.0% first gallery/scene.ts:1\n",
+  );
+}
+
 async function main(): Promise<void> {
   if (process.argv[2] === "--check-modules")
-    throw new Error("Worker reloaded the entry instead of the supplied program");
-  await checkWorkerModules();
+    throw new Error("Process reloaded the entry instead of the supplied program");
+  await checkModules();
+  checkBakeProfile();
+  // A busy loop blocks JS timers. V8 must interrupt it and release the
+  // sampling session before the next take starts.
+  await assert.rejects(
+    profileBakeTake("blocked take", 100, () => {
+      for (;;) {}
+    }),
+    { code: "ERR_SCRIPT_EXECUTION_TIMEOUT" },
+  );
+  assert.equal(await profileBakeTake("next take", 2000, () => "ready"), "ready");
   checkBakeResultIdentity();
   const jobs: IBakeJob[] = BakeJobs.list();
   checkBakeCheckKeys(jobs);
   checkBakeTrials(jobs);
-  await checkBakeWorkers();
-  console.log("bake: worker queue, retained results and scene verdict keys");
+  await checkBakeRun();
+  console.log("bake: process queue, retained results and scene verdict keys");
 }
 
 main().catch((error: unknown): void => {

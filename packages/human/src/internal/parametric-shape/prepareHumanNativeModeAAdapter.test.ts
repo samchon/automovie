@@ -1,15 +1,16 @@
 import assert from "node:assert/strict";
+import { Session } from "node:inspector/promises";
 
-import { AutoMovieCoreLoftViewFullSource } from "@automovie/core";
+import { AutoMovieCoreConstruction, AutoMovieCoreGeometry, AutoMovieCoreLoftViewFullSource } from "@automovie/core";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanF1NativeLaw,
+  IAutoMovieHumanNativeFields,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
+  IAutoMovieSignedMeshQueryHit,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
@@ -17,15 +18,18 @@ import { describe, test } from "vitest";
 
 import { AutoMovieHumanConicSection } from "../../generation/body/surface/AutoMovieHumanConicSection";
 import { AutoMovieHumanParametricShape } from "../../skeleton/body/AutoMovieHumanParametricShape";
-import { humanF1NativeCalibrationRatio } from "../calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { transferHumanBodyWeights } from "../body-weights/transferHumanBodyWeights";
+import { makeCylinderPart } from "../test/geometry/makeCylinderPart";
+import { humanCaliperRatios } from "../native-body/native-scaling/humanCaliperRatios";
 import { humanNativeCalipersRead } from "../calibration/native-calipers/humanNativeCalipersRead";
 import { humanConicLoftAxis } from "../conic/conic-loft/humanConicLoftAxis";
 import { humanConicLoftPartReflect } from "../conic/conic-loft/humanConicLoftPartReflect";
 import { humanConicLoftSource } from "../conic/conic-loft/humanConicLoftSource";
 import { humanNativeSourceLawCreate } from "../conic/native-source-law/humanNativeSourceLawCreate";
 import type { IHumanEyeConstructionParams } from "../head/eye-construction/IHumanEyeConstructionParams";
-import { humanF1NativePathCreate } from "../native-body/f1-native-path/humanF1NativePathCreate";
-import { humanF1NativePathTrunk } from "../native-body/f1-native-path/humanF1NativePathTrunk";
+import { mapHumanMaterialAxis } from "../native-body/native-scaling/mapHumanMaterialAxis";
+import { createHumanTubeProvider } from "../test/skin-rig/createHumanTubeProvider";
+import { humanMaterialPathCreate } from "../kinematics/material-path/humanMaterialPathCreate";
 import { buildHumanWallScaleProfile } from "../native-body/native-scaling/buildHumanWallScaleProfile";
 import { reflectHumanViewAxis } from "../native-body/native-scaling/reflectHumanViewAxis";
 import { humanNativeScaleProfileConstant } from "../shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
@@ -33,15 +37,21 @@ import { humanNativeScaleProfileCreate } from "../shape-curves/native-scale-prof
 import { humanNativeScaleProfileHandoff } from "../shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
 import { humanNativeScaleProfileOf } from "../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 import type { IHumanJawRig } from "../skin-rig/IHumanJawRig";
-import type { IHumanModeAMaster } from "./IHumanModeAMaster";
 import type { IHumanNativeModeACalibration } from "./IHumanNativeModeACalibration";
 import type { IHumanNativeModeAConfig } from "./IHumanNativeModeAConfig";
 import type { IHumanParametricShapeEvaluator } from "./IHumanParametricShapeEvaluator";
 import type { IHumanParametricShapeFrame } from "./IHumanParametricShapeFrame";
 import { computeHumanAreaWeightedNormals } from "./computeHumanAreaWeightedNormals";
-import { extractHumanNativeSkeleton } from "./extractHumanNativeSkeleton";
+import { humanPathRunsIdentity } from "../kinematics/path-runs/humanPathRunsIdentity";
 import { prepareHumanModeAEvaluator } from "./prepareHumanModeAEvaluator";
-import { prepareHumanNativeModeAAdapter } from "./prepareHumanNativeModeAAdapter";
+
+const tube = createHumanTubeProvider(createSyntheticFields(), 100);
+function extractHumanNativeSkeleton(fields: IAutoMovieHumanNativeFields) {
+  return AutoMovieHumanParametricShape.extractSkeleton(fields, undefined, tube);
+}
+function prepareHumanNativeModeAAdapter(config: IHumanNativeModeAConfig) {
+  return AutoMovieHumanParametricShape.prepareNativeModeA(config, tube);
+}
 
 /** Full turn in radians. */
 const TURN: number = 2 * Math.PI;
@@ -49,7 +59,7 @@ const TURN: number = 2 * Math.PI;
 /**
  * Pure synthetic native fields with round dimensions (no specimen constants).
  */
-function createSyntheticFields(): IAutoMovieHumanF1NativeLaw.IFields {
+function createSyntheticFields(): IAutoMovieHumanNativeFields {
   return {
     hipJointCentreBreadth: 180,
     breastProjection: 40,
@@ -142,39 +152,7 @@ function createSyntheticConicFamily(params: {
   };
 }
 
-/** Synthetic calibration site table aligned to our synthetic conic families. */
-const SYNTHETIC_CALIBRATION: IHumanNativeModeACalibration = {
-  wall: [
-    ["hipSkin", 100],
-    ["omphalionWall", 260],
-    ["underbustWall", 420],
-    ["bustWall", 480],
-    ["neckSkin", 680],
-    ["headSkin", 800],
-  ],
-  arm: [
-    ["upperArm", 140],
-    ["elbow", 280],
-    ["forearm", 360],
-    ["wrist", 480],
-  ],
-  armEndMm: 480,
-  armRootRails: [10, 12, 10, 12],
-  leg: [
-    ["knee", 390],
-    ["calf", 520],
-    ["ankle", 730],
-  ],
-  legRootRailMm: 10,
-  extremities: {
-    hand: 540,
-    foot: 840,
-  },
-  footAxes: [
-    [1, 0, 0],
-    [0, 0, 1],
-  ],
-};
+const SYNTHETIC_CALIBRATION: Required<IHumanNativeModeACalibration> = tube.calibration;
 
 function createSyntheticEyeParams(): IHumanEyeConstructionParams {
   return {
@@ -225,8 +203,8 @@ function createSyntheticEyeParams(): IHumanEyeConstructionParams {
  * finger, and toe conic loft families placed on extracted skeleton frames.
  */
 function createSyntheticAssembly(
-  fields: IAutoMovieHumanF1NativeLaw.IFields,
-): Pick<IAutoMovieHumanF1.IAssembly, "frames" | "body" | "digits"> {
+  fields: IAutoMovieHumanNativeFields,
+): IHumanNativeModeAConfig["original"] {
   const { frames } = extractHumanNativeSkeleton(fields);
   const pelvis: IAutoMovieHumanSegmentFrame = frames.get("pelvis")!;
   const head: IAutoMovieHumanSegmentFrame = frames.get("head")!;
@@ -390,20 +368,6 @@ function createSyntheticAssembly(
     breadthAt: (): number => fields.extremities.toe.breadth,
   });
 
-  // Unused non-Mode-A root families still satisfy the body shape contract.
-  const dummy: IAutoMovieHumanConicLoft.IFamily = createSyntheticConicFamily({
-    name: "dummy",
-    centres: [
-      [0, 0, 0],
-      [0, 10, 0],
-    ],
-    halves: [],
-    up: [1, 0, 0],
-    knots: [0, 10],
-    depthAt: (): number => 20,
-    breadthAt: (): number => 20,
-  });
-
   return {
     frames,
     body: {
@@ -411,13 +375,10 @@ function createSyntheticAssembly(
       arm,
       hand: handFamily,
       leg,
-      ear: { ...dummy, name: "ear" },
-      nose: { ...dummy, name: "nose" },
-      breast: { ...dummy, name: "breast" },
     },
     digits: [
-      { family: finger, limb: "arm", knuckle: true },
-      { family: toe, limb: "leg", knuckle: true },
+      { family: finger, limb: "arm" },
+      { family: toe, limb: "leg" },
     ],
   };
 }
@@ -426,7 +387,7 @@ function createSyntheticAssembly(
 function reposeSyntheticFamily(
   prior: IAutoMovieHumanConicLoft.IFamily,
   _frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>,
-  nextFields: IAutoMovieHumanF1NativeLaw.IFields,
+  nextFields: IAutoMovieHumanNativeFields,
 ): IAutoMovieHumanConicLoft.IFamily {
   const rebuilt = createSyntheticAssembly(nextFields);
   if (prior.name === "trunk") return rebuilt.body.trunk;
@@ -517,8 +478,104 @@ function measureRingCalipersMm(
 }
 
 describe("prepareHumanNativeModeAAdapter (#5154)", () => {
-  test("matches real humanNativeSourceLawCreate surface and calipers within <= 1.5 mm across trunk, limbs, hand, and mirrored twins", () => {
-    const zero: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+  test("a native session cannot silently borrow a different master's bind", () => {
+    const zero = createSyntheticFields();
+    const master = { positions: [], normals: [], indices: [], coordinates: [], owners: [] };
+    const native = {
+      original: createSyntheticAssembly(zero),
+      zero,
+      eyeParams: createSyntheticEyeParams(),
+    };
+    assert.throws(() => AutoMovieHumanParametricShape.prepare({ master, native }), /shape provider/);
+    assert.ok(AutoMovieHumanParametricShape.prepare({ master }).evaluate({}).identity);
+  });
+
+  test("uses one alternate bind for a translated trunk and its calibrated wall", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const original: IHumanNativeModeAConfig["original"] = createSyntheticAssembly(zero);
+    let binds: number = 0;
+    const provider: AutoMovieHumanParametricShape.INativeShapeProvider = {
+      calibration: SYNTHETIC_CALIBRATION,
+      extractSkeleton(fields: typeof zero): AutoMovieHumanParametricShape.INativeSkeletonRest {
+        ++binds;
+        const frames: Map<string, IAutoMovieHumanSegmentFrame> = new Map(original.frames);
+        const pelvis: IAutoMovieHumanSegmentFrame = original.frames.get("pelvis")!;
+        frames.set("pelvis", {
+          ...pelvis,
+          origin: fields.lengths.shank === zero.lengths.shank
+            ? pelvis.origin
+            : [fields.lengths.shank - zero.lengths.shank, 0, 0],
+        });
+        return { frames, chain: [] };
+      },
+      reposeFamily(
+        prior: IAutoMovieHumanConicLoft.IFamily,
+        rest: AutoMovieHumanParametricShape.INativeSkeletonRest,
+      ): IAutoMovieHumanConicLoft.IFamily {
+        const dx: number = rest.frames.get("pelvis")!.origin[0];
+        return {
+          ...prior,
+          centres: prior.centres.map(([x, y, z]): AutoMovieVector3Tuple =>
+            [x! + dx, y!, z!]),
+        };
+      },
+      trunkMap: (): typeof humanPathRunsIdentity => humanPathRunsIdentity,
+      trunkPreimage: (_map: typeof humanPathRunsIdentity, distance: number): number => distance,
+    };
+    const adapter: AutoMovieHumanParametricShape.INativeModeAAdapter =
+      AutoMovieHumanParametricShape.prepareNativeModeA({
+        zero, original, servedOwners: ["trunk"], eyeParams: createSyntheticEyeParams(),
+      }, provider);
+    const edited: typeof zero = {
+      ...zero,
+      lengths: { ...zero.lengths, shank: zero.lengths.shank + 17 },
+      wall: { ...zero.wall, hipSkin: { depth: 250, breadth: 320 } },
+    };
+    const before: AutoMovieVector3Tuple =
+      adapter.adapt(zero).modeA.owners.get("trunk")!.axis.at(100).origin;
+    const after: AutoMovieHumanParametricShape.INativeModeAAdaptResult = adapter.adapt(edited);
+    assert.equal(after.edits.get("lengths.shank")?.type, "exact");
+    assert.equal(after.edits.get("wall.hipSkin.depth")?.type, "approximated");
+    assert.equal(after.edits.size, 2);
+    assert.equal(adapter.coverage.get("breastProjection")?.type, "unsupported");
+    const trunk: AutoMovieHumanParametricShape.IModeAOwnerUpdate = after.modeA.owners.get("trunk")!;
+    // Roundoff in millimetres after translating both centres of the straight axis.
+    assert.ok(Math.abs(trunk.axis.at(100).origin[0] - before[0] - 17) < 1e-10);
+    assert.ok(Math.abs(trunk.scale(100)[0] - 1.25) < 1e-12);
+    for (const depth of [220, 250, 220, 200]) {
+      const next: typeof after = adapter.adapt({
+        ...zero, wall: { ...zero.wall, hipSkin: { depth, breadth: 320 } },
+      });
+      assert.equal(next.identity, depth === 200);
+      assert.equal(next.edits.size, depth === 200 ? 0 : 1);
+    }
+    assert.equal(binds, 2);
+    const standalone: AutoMovieHumanParametricShape.INativeSkeletonRest =
+      AutoMovieHumanParametricShape.extractSkeleton(edited, undefined, provider);
+    assert.ok(Math.abs(standalone.frames.get("pelvis")!.origin[0] - 17) < 1e-12);
+    const session: IHumanParametricShapeEvaluator = AutoMovieHumanParametricShape.prepare({
+      master: { positions: [], normals: [], indices: [], coordinates: [], owners: [] },
+      skeleton: {
+        baseFrames: original.frames,
+        jaw: {
+          pivot: [0, 1, 0], incisor: [0.08, 1, 0], facialJaw: [0, 1, 0],
+          headTurn: 0, reach: 0.08, flexionLimit: 35, channels: [],
+        },
+      },
+    }, provider);
+    session.evaluate({ nativeFields: edited });
+    assert.equal(binds, 4);
+    session.evaluate({ nativeFields: edited, skeletonFrames: original.frames });
+    assert.equal(binds, 4);
+    for (const nativeFields of [
+      { ...zero, breastProjection: 45 },
+      { ...zero, wall: { ...zero.wall, headSkin: { depth: 196, breadth: 156 } } },
+    ])
+      assert.throws(() => session.evaluate({ nativeFields }), /reference/);
+  });
+
+  test("matches real humanNativeSourceLawCreate surface and calipers within <= 1.5 mm across trunk, limbs, hand, and mirrored twins", async (): Promise<void> => {
+    const zero: IAutoMovieHumanNativeFields = createSyntheticFields();
     const original = createSyntheticAssembly(zero);
 
     // Real analytic view parts for trunk, arm, arm.mirror, hand, leg, leg.mirror.
@@ -557,6 +614,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       "hand",
       "leg",
       "leg.mirror",
+      "hand.mirror",
     ];
     const sampledParts = [
       samplePartToMesh({ part: trunkPart, ownerIndex: 0, stations: trunkStations, phases }),
@@ -565,6 +623,10 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       samplePartToMesh({ part: handPart, ownerIndex: 3, stations: handStations, phases }),
       samplePartToMesh({ part: legPart, ownerIndex: 4, stations: legStations, phases }),
       samplePartToMesh({ part: legMirrorPart, ownerIndex: 5, stations: legStations, phases }),
+      samplePartToMesh({
+        part: humanConicLoftPartReflect(handPart, "hand.mirror"),
+        ownerIndex: 6, stations: handStations, phases,
+      }),
     ];
 
     const allPositions: number[] = [];
@@ -580,6 +642,25 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       vertexOffset += partMesh.positions.length / 3;
     }
 
+    // A seven-cell opening along a trunk ring has sixteen boundary edges,
+    // one for each limb meridian. Replace the cells in descending index order.
+    const sides: number = phases.length;
+    function stitch(rim: number[], start: number): void {
+      for (let i: number = 0; i < sides; ++i) {
+        const j: number = (i + 1) % sides;
+        allIndices.push(rim[i]!, start + i, rim[j]!, rim[j]!, start + i, start + j);
+      }
+    }
+    for (const [ring, phase, limb] of [[3, 8, 2], [3, 0, 1], [1, 8, 5], [1, 0, 4]] as const) {
+      const first: number = ring * sides + phase;
+      allIndices.splice(6 * first, 7 * 6);
+      const edge: number[] = Array.from({ length: 8 }, (_, i: number): number => first + i);
+      stitch([...edge, ...edge.map((v: number): number => v + sides).reverse()], ownerVertexStart[limb]!);
+    }
+    for (const [arm, hand] of [[1, 3], [2, 6]] as const) {
+      const wrist: number = ownerVertexStart[arm]! + (armStations.length - 1) * sides;
+      stitch(phases.map((_, i: number): number => wrist + i), ownerVertexStart[hand]!);
+    }
     const masterPositions: Float64Array = Float64Array.from(allPositions);
     const masterIndices: Uint32Array = Uint32Array.from(allIndices);
     const masterNormals: Float64Array = new Float64Array(masterPositions.length);
@@ -587,24 +668,40 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
 
     // Master does NOT supply explicit stationDomains — adapter searchDomain
     // must recover exact trimmed observed domains automatically.
-    const master: IHumanModeAMaster & {
-      readonly normals: Float64Array;
-      readonly indices: Uint32Array;
-    } = {
+    let topologyReads: number = 0;
+    const master: AutoMovieHumanParametricShape.IInput["master"] = {
       positions: masterPositions,
       normals: masterNormals,
-      indices: masterIndices,
+      get indices(): Uint32Array {
+        ++topologyReads;
+        return masterIndices;
+      },
       coordinates: Float64Array.from(allCoordinates),
       owners: ownerOrder,
+      targets: [{
+        name: "wall",
+        indices: [33],
+        positions: [0.002, 0.004, 0.003],
+        normals: [0.01, -0.02, 0.03],
+      }],
     };
 
+    let bindings: number = 0;
+    let placements: number = 0;
     const nativeConfig: IHumanNativeModeAConfig = {
       original,
       zero,
       servedOwners: ownerOrder,
       calibration: SYNTHETIC_CALIBRATION,
       eyeParams: createSyntheticEyeParams(),
-      reposeFamily: reposeSyntheticFamily,
+      extractSkeleton(fields: typeof zero): AutoMovieHumanParametricShape.INativeSkeletonRest {
+        ++bindings;
+        return extractHumanNativeSkeleton(fields);
+      },
+      reposeFamily(...args: Parameters<typeof reposeSyntheticFamily>): IAutoMovieHumanConicLoft.IFamily {
+        ++placements;
+        return reposeSyntheticFamily(...args);
+      },
     };
 
     const baseHead: IAutoMovieHumanSegmentFrame = original.frames.get("head")!;
@@ -626,7 +723,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
           baseFrames: original.frames,
           jaw: syntheticJaw,
         },
-      });
+      }, tube);
 
     // 1. Neutral identity: passing zero nativeFields or the unchanged
     // baseFrames reference reproduces neutral bit-identically and reuses
@@ -635,6 +732,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       nativeFields: zero,
     });
     assert.equal(neutralFrame.identity, true);
+    const neutralMorph: typeof neutralFrame.morphDeltas = structuredClone(neutralFrame.morphDeltas);
     for (let i: number = 0; i < masterPositions.length; ++i) {
       assert.equal(Object.is(neutralFrame.positions[i], masterPositions[i]), true);
       assert.equal(Object.is(neutralFrame.normals[i], masterNormals[i]), true);
@@ -649,8 +747,18 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     );
     assert.strictEqual(sameSkeletonFrame.restFrames, neutralFrame.restFrames);
 
+    // Explicit geometry and skeleton already supply both outputs.
+    const overridden: IHumanParametricShapeFrame = session.evaluate({
+      modeA: session.nativeAdapter!.adapt(zero).modeA,
+      skeletonFrames: original.frames,
+      get nativeFields(): typeof zero {
+        throw new Error("unexpected native field demand");
+      },
+    });
+    assert.equal(overridden.identity, true);
+
     // 2. Extreme anisotropic stature + girth + cranial wall edit.
-    const editedFields: IAutoMovieHumanF1NativeLaw.IFields = {
+    const editedFields: IAutoMovieHumanNativeFields = {
       ...zero,
       hipJointCentreBreadth: 196,
       wall: {
@@ -705,7 +813,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     const armUpdate = adapted.modeA.owners.get("arm")!;
     const legUpdate = adapted.modeA.owners.get("leg")!;
 
-    // Compare against the shoulder-pinned trunk profile used by buildHumanF1Native.
+    // Verify the shoulder pin independently on a continuously scaled trunk.
     const trunkAxisRef: IAutoMovieViewAxis.IAxis = humanConicLoftAxis(
       original.body.trunk,
     );
@@ -728,16 +836,16 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     const oracleWallScale = buildHumanWallScaleProfile(
       SYNTHETIC_CALIBRATION.wall!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
         s,
-        humanF1NativeCalibrationRatio(editedFields.wall[k], zero.wall[k]),
+        humanCaliperRatios(editedFields.wall[k], zero.wall[k]),
       ]),
       shoulderStation,
       shoulderRatio,
     );
     const oraclePinnedTrunkPart: IAutoMovieViewPart = humanNativeSourceLawCreate(
       trunkPart,
-      humanF1NativePathTrunk(
-        reposeSyntheticFamily(original.body.trunk, adapted.frames, editedFields),
-        adapted.frames,
+      humanMaterialPathCreate(
+        humanConicLoftAxis(reposeSyntheticFamily(original.body.trunk, adapted.frames, editedFields)),
+        tube.trunkMap(adapted.frames, [0, adapted.frames.get("head")!.origin[1] + editedFields.lengths.headHeight, 0]),
       ),
       humanNativeScaleProfileOf(oracleWallScale)!,
       [],
@@ -747,12 +855,12 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       armUpdate.axis,
       humanNativeScaleProfileHandoff(
         humanNativeScaleProfileConstant(
-          humanF1NativeCalibrationRatio(editedFields.roots.arm, zero.roots.arm),
+          humanCaliperRatios(editedFields.roots.arm, zero.roots.arm),
         ),
         humanNativeScaleProfileCreate(
           SYNTHETIC_CALIBRATION.arm!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
             k === "wrist" ? SYNTHETIC_CALIBRATION.armEndMm! : s,
-            humanF1NativeCalibrationRatio(editedFields.arm[k], zero.arm[k]),
+            humanCaliperRatios(editedFields.arm[k], zero.arm[k]),
           ]),
         ),
         original.body.arm.knots[1]! + 12,
@@ -765,15 +873,15 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     );
     const oracleHandPart: IAutoMovieViewPart = humanNativeSourceLawCreate(
       handPart,
-      humanF1NativePathCreate(
+      mapHumanMaterialAxis(
         original.body.hand,
         reposeSyntheticFamily(original.body.hand, adapted.frames, editedFields),
       ),
       humanNativeScaleProfileCreate([
-        [480, humanF1NativeCalibrationRatio(editedFields.arm.wrist, zero.arm.wrist)],
+        [480, humanCaliperRatios(editedFields.arm.wrist, zero.arm.wrist)],
         [
           540,
-          humanF1NativeCalibrationRatio(
+          humanCaliperRatios(
             editedFields.extremities.hand,
             zero.extremities.hand,
           ),
@@ -786,16 +894,16 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
       legUpdate.axis,
       humanNativeScaleProfileHandoff(
         humanNativeScaleProfileConstant(
-          humanF1NativeCalibrationRatio(editedFields.roots.leg, zero.roots.leg),
+          humanCaliperRatios(editedFields.roots.leg, zero.roots.leg),
         ),
         humanNativeScaleProfileCreate([
           ...SYNTHETIC_CALIBRATION.leg!.map(([k, s]): [number, AutoMovieVector2Tuple] => [
             s,
-            humanF1NativeCalibrationRatio(editedFields.leg[k], zero.leg[k]),
+            humanCaliperRatios(editedFields.leg[k], zero.leg[k]),
           ]),
           [
             840,
-            humanF1NativeCalibrationRatio(
+            humanCaliperRatios(
               editedFields.extremities.foot,
               zero.extremities.foot,
             ),
@@ -889,6 +997,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     for (const [primaryIdx, mirrorIdx] of [
       [1, 2],
       [4, 5],
+      [3, 6],
     ] as const) {
       const pStart: number = ownerVertexStart[primaryIdx]!;
       const mStart: number = ownerVertexStart[mirrorIdx]!;
@@ -921,24 +1030,184 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     // 5. Verify continuous slider drag reuses exact session buffers (zero allocs).
     const posBufRef: Float64Array = editedFrame.positions;
     const normBufRef: Float64Array = editedFrame.normals;
-    for (let step: number = 1; step <= 20; ++step) {
-      const f: IHumanParametricShapeFrame = session.evaluate({
-        nativeFields: {
-          ...zero,
-          wall: {
-            ...zero.wall,
-            bustWall: { depth: 210 + step, breadth: 280 + step },
-          },
-        },
+    const beforeDrag: number[] = [topologyReads, bindings, placements];
+    assert.ok(beforeDrag.every((count: number): boolean => count > 0));
+    const saved: IHumanParametricShapeFrame = structuredClone(editedFrame);
+    assert.notDeepEqual(saved.morphDeltas, neutralMorph);
+    assert.notDeepEqual(saved.restTransforms, neutralFrame.restTransforms);
+    assert.notDeepEqual(saved.restFrames, neutralFrame.restFrames);
+    const probe: AutoMovieVector3Tuple = [
+      posBufRef[99]!, posBufRef[100]!, posBufRef[101]!,
+    ];
+    function contact(positions: Float64Array): IAutoMovieSignedMeshQueryHit {
+      return AutoMovieCoreGeometry.createSignedMeshQuery({
+        positions: Array.from(positions), indices: allIndices,
+        normals: null, skin: null, uvs: null,
+      }, { boundary: "open" })(probe);
+    }
+    const witness: IAutoMovieSignedMeshQueryHit = contact(posBufRef);
+    assert.ok(witness.distance <= 1e-12);
+    assert.ok(contact(masterPositions).distance > 1e-6);
+    assert.throws(() => session.evaluate({
+      nativeFields: { ...editedFields, wall: zero.wall, breastProjection: 45 },
+    }), /breastProjection/);
+    assert.deepEqual(editedFrame, saved);
+    assert.deepEqual(contact(posBufRef), witness);
+    assert.throws(() => session.evaluate({
+      nativeFields: { ...zero, wall: editedFields.wall },
+      onDiagnostics(): never { throw new Error("refused after transport"); },
+    }), /refused after transport/);
+    assert.deepEqual(editedFrame, saved);
+    assert.deepEqual(contact(posBufRef), witness);
+    assert.equal(editedFrame.nativeEdits?.get("wall.headSkin.depth")?.type, "approximated");
+    const profiler: Session = new Session();
+    profiler.connect();
+    async function coldCalls(): Promise<number[]> {
+      const { result } = await profiler.post("Profiler.takePreciseCoverage");
+      let realizations: number = 0;
+      let transfers: number = 0;
+      for (const script of result)
+        for (const fn of script.functions) {
+          if (fn.functionName === "realizeConstruction")
+            realizations += fn.ranges[0]!.count;
+          if (fn.functionName === "transferHumanBodyWeights")
+            transfers += fn.ranges[0]!.count;
+        }
+      return [realizations, transfers];
+    }
+    try {
+      await profiler.post("Profiler.enable");
+      await profiler.post("Profiler.startPreciseCoverage", { callCount: true });
+      // Prove the counters can see both cold entry points in this test runtime.
+      const part: IAutoMovieViewPart = makeCylinderPart(
+        "trunk", [0, 950, 0], [0, 1040, 0], [1, 0, 0], 25, [0, 40, 90],
+      );
+      AutoMovieCoreConstruction.realize({
+        name: "shell", root: { type: "source", name: part.name, source: "shell" },
+      }, { sources: new Map([["shell", part]]), chord: 0.001 });
+      transferHumanBodyWeights({
+        positions: [0, 0, 0], weights: [1, 0, 0, 0], indices: [], normals: [],
+        coincident: Int32Array.of(0), jointPositions: new Map(), palette: ["head"],
+        paletteIndex: new Map([["head", 0]]), boneIndices: [0, 0, 0, 0],
       });
-      assert.strictEqual(f.positions, posBufRef);
-      assert.strictEqual(f.normals, normBufRef);
-      assert.equal(f.identity, false);
+      assert.deepEqual(await coldCalls(), [1, 1]);
+      for (let step: number = 1; step <= 20; ++step) {
+        const f: IHumanParametricShapeFrame = session.evaluate({
+          nativeFields: {
+            ...zero,
+            wall: {
+              ...zero.wall,
+              bustWall: { depth: 210 + step, breadth: 280 + step },
+            },
+          },
+        });
+        assert.strictEqual(f.positions, posBufRef);
+        assert.strictEqual(f.normals, normBufRef);
+        assert.equal(f.identity, false);
+        assert.deepEqual(Array.from(f.nativeEdits!.keys()), [
+          "wall.bustWall.depth", "wall.bustWall.breadth",
+        ]);
+      }
+      const reverted: IHumanParametricShapeFrame = session.evaluate({ nativeFields: zero });
+      assert.deepEqual(await coldCalls(), [0, 0]);
+      assert.deepEqual([topologyReads, bindings, placements], beforeDrag);
+      assert.equal(reverted.nativeEdits?.size, 0);
+      assert.strictEqual(reverted.restFrames, neutralFrame.restFrames);
+      assert.strictEqual(reverted.restTransforms, neutralFrame.restTransforms);
+      assert.deepEqual(reverted.positions, Float64Array.from(masterPositions));
+      assert.deepEqual(reverted.normals, Float64Array.from(masterNormals));
+      assert.deepEqual(reverted.morphDeltas, neutralMorph);
+    } finally {
+      profiler.disconnect();
     }
   });
 
+  test("refuses cold-only controls rather than returning a neutral preview", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const adapter: ReturnType<typeof prepareHumanNativeModeAAdapter> =
+      prepareHumanNativeModeAAdapter({
+        original: createSyntheticAssembly(zero),
+        zero,
+        servedOwners: ["trunk"],
+        calibration: SYNTHETIC_CALIBRATION,
+        eyeParams: createSyntheticEyeParams(),
+        reposeFamily: reposeSyntheticFamily,
+      });
+    for (const key of ["breast", "nose"] as const) {
+      const roots: typeof zero.roots = {
+        ...zero.roots,
+        [key]: { ...zero.roots[key], depth: zero.roots[key].depth + 1 },
+      };
+      assert.throws(() => adapter.adapt({ ...zero, roots }), /full construction/);
+    }
+    assert.throws(
+      () => adapter.adapt({ ...zero, breastProjection: zero.breastProjection + 1 }),
+      /full construction/,
+    );
+    assert.equal(adapter.adapt(zero).identity, true);
+  });
+
+  test("rejects a missing surface even in a mixed edit or an empty session", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const native: IHumanNativeModeAConfig = {
+      original: createSyntheticAssembly(zero),
+      zero,
+      servedOwners: ["arm"],
+      calibration: SYNTHETIC_CALIBRATION,
+      eyeParams: createSyntheticEyeParams(),
+      reposeFamily: reposeSyntheticFamily,
+    };
+    const head: typeof zero = {
+      ...zero,
+      wall: { ...zero.wall, headSkin: { depth: 196, breadth: 156 } },
+    };
+    const adapter: ReturnType<typeof prepareHumanNativeModeAAdapter> =
+      prepareHumanNativeModeAAdapter(native);
+    assert.throws(() => adapter.adapt({
+      ...head, arm: { ...zero.arm, elbow: { depth: 72, breadth: 74 } },
+    }), /wall.headSkin.*full construction/);
+    const session: IHumanParametricShapeEvaluator = AutoMovieHumanParametricShape.prepare({
+      master: { positions: [], normals: [], indices: [], coordinates: [], owners: [] },
+      native: { ...native, servedOwners: [] },
+    }, tube);
+    assert.throws(() => session.evaluate({ nativeFields: head }), /wall.headSkin/);
+    assert.throws(() => session.evaluate({
+      nativeFields: { ...zero, breastProjection: 42 },
+    }), /breastProjection/);
+    assert.equal(session.evaluate({ nativeFields: zero }).identity, true);
+  });
+
+  test("refuses infinite calipers before any edited skeleton extraction", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    let extracts: number = 0;
+    const config: IHumanNativeModeAConfig = {
+      original: createSyntheticAssembly(zero),
+      zero,
+      servedOwners: ["trunk"],
+      calibration: SYNTHETIC_CALIBRATION,
+      eyeParams: createSyntheticEyeParams(),
+      extractSkeleton: (fields: typeof zero): ReturnType<typeof extractHumanNativeSkeleton> => {
+        ++extracts;
+        return extractHumanNativeSkeleton(fields);
+      },
+      reposeFamily: reposeSyntheticFamily,
+    };
+    const adapter: ReturnType<typeof prepareHumanNativeModeAAdapter> =
+      prepareHumanNativeModeAAdapter(config);
+    const invalid: typeof zero = {
+      ...zero,
+      arm: { ...zero.arm, wrist: { depth: Infinity, breadth: 48 } },
+    };
+    assert.throws(() => adapter.adapt(invalid), /arm.wrist/);
+    assert.throws(
+      () => prepareHumanNativeModeAAdapter({ ...config, zero: invalid }),
+      /arm.wrist/,
+    );
+    assert.equal(extracts, 1);
+  });
+
   test("refuses non-positive native calipers cleanly", () => {
-    const zero: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+    const zero: IAutoMovieHumanNativeFields = createSyntheticFields();
     const original = createSyntheticAssembly(zero);
     const adapter = prepareHumanNativeModeAAdapter({
       original,
@@ -987,8 +1256,53 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     assert.equal(typeof prepareHumanModeAEvaluator, "function");
   });
 
+  test("registered foot edits transport both toe axes using the native ankle span", () => {
+    const zero: ReturnType<typeof createSyntheticFields> = createSyntheticFields();
+    const adapter: AutoMovieHumanParametricShape.INativeModeAAdapter =
+      prepareHumanNativeModeAAdapter({
+        original: createSyntheticAssembly(zero),
+        zero,
+        servedOwners: ["toe.big", "toe.big.mirror"],
+        calibration: SYNTHETIC_CALIBRATION,
+        eyeParams: createSyntheticEyeParams(),
+        reposeFamily: reposeSyntheticFamily,
+      });
+    const measurements: (length: number) => Parameters<typeof AutoMovieHumanParametricShape.editExtremities>[1] = (footLength: number): Parameters<
+      typeof AutoMovieHumanParametricShape.editExtremities
+    >[1] => ({
+      feet: {
+        left: { footLength, footBreadth: 90, ankleHeight: 70 },
+        right: { footLength, footBreadth: 90, ankleHeight: 70 },
+      },
+    });
+    const edited: typeof zero = AutoMovieHumanParametricShape.editExtremities(
+      zero,
+      measurements(250),
+      measurements(300),
+    );
+    const before: AutoMovieHumanParametricShape.INativeModeAAdaptResult = adapter.adapt(zero);
+    const after: typeof before = adapter.adapt(edited);
+    // 20% of the 245 mm ankle run is 49 mm. Subtracting translated world
+    // coordinates incurs roundoff at metre scale, bounded here in mm.
+    for (const name of ["toe.big", "toe.big.mirror"]) {
+      const start: AutoMovieVector3Tuple = before.modeA.owners.get(name)!.axis.at(0).origin;
+      const moved: AutoMovieVector3Tuple = after.modeA.owners.get(name)!.axis.at(0).origin;
+      assert.ok(Math.abs(moved[0] - start[0] - 49) <= 1e-12);
+      assert.ok(Math.abs(moved[1] - start[1]) <= 1e-12);
+      assert.ok(Math.abs(moved[2] - start[2]) <= 1e-12);
+    }
+    assert.strictEqual(edited.extremities, zero.extremities);
+    assert.strictEqual(edited.lengths.phalanges, zero.lengths.phalanges);
+    assert.strictEqual(AutoMovieHumanParametricShape.editExtremities(
+      zero,
+      measurements(250),
+      measurements(250),
+    ), zero);
+    assert.strictEqual(adapter.adapt(zero), before);
+  });
+
   test("adapts finger and toe digits with foot-sole carry stretch and preserves neutral identity", () => {
-    const zero: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
+    const zero: IAutoMovieHumanNativeFields = createSyntheticFields();
     const original = createSyntheticAssembly(zero);
     const adapter = prepareHumanNativeModeAAdapter({
       original,
@@ -1002,7 +1316,7 @@ describe("prepareHumanNativeModeAAdapter (#5154)", () => {
     assert.equal(neutral.identity, true);
     assert.equal(neutral.skeletonIdentity, true);
 
-    const wideFoot: IAutoMovieHumanF1NativeLaw.IFields = {
+    const wideFoot: IAutoMovieHumanNativeFields = {
       ...zero,
       extremities: {
         ...zero.extremities,

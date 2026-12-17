@@ -44,7 +44,10 @@ export function prepareHumanSequentialConvexMinimise<
       // penaltyadjustment: the constraints met to the tolerance end the
       // solve; otherwise the coefficient grows and the box is kept at least
       // as wide as a shrink from just above its least would leave it.
-      if (current.greatest < parameters.cntTolerance || problem.admitted?.(current) === true)
+      if (
+        current.greatest < parameters.cntTolerance ||
+        problem.admitted?.(current) === true
+      )
         return { x, evaluation: current, status: "converged", coefficient };
       coefficient *= parameters.meritCoeffIncreaseRatio;
       box = Math.max(
@@ -82,7 +85,7 @@ function prepareSqp<
     coefficient: number,
   ): ISqp<X, E, S> => {
     let { x, current, box, state }: ISqpStart<X, E, S> = from;
-    for (let iter: number = 1; ; ++iter) {
+    for (let iter: number = 1;; ++iter) {
       const model: IModel<X, S> = problem.convexify(
         x,
         current,
@@ -90,7 +93,8 @@ function prepareSqp<
         state,
       );
       state = model.state;
-      const oldMerit: number = current.objective + coefficient * current.violation;
+      const oldMerit: number = current.objective +
+        coefficient * current.violation;
       while (box >= parameters.minTrustBoxSize) {
         const step: IStep<X, S> = model.solve(box, state);
         state = step.state;

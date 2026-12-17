@@ -30,6 +30,10 @@ export function screenMotionDirection(
     endHalfY,
     shot.camera.end.aspect,
   );
-  if (start.depth <= AutoMovieCoreGrammarEpsilon || end.depth <= AutoMovieCoreGrammarEpsilon) return 0;
+  if (
+    start.depth <= AutoMovieCoreGrammarEpsilon ||
+    end.depth <= AutoMovieCoreGrammarEpsilon
+  )
+    return 0;
   return sign(end.ndcX - start.ndcX);
 }

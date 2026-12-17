@@ -44,10 +44,27 @@ describe("solidQuadrupedFootingClip", (): void => {
   test("clips a mesh part by its own convex cell, with its faces", (): void => {
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
     const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
-    const clipped = solidQuadrupedFootingClip(rock, new Map([["rock", cell]]));
+    let reads: number = 0;
+    const observed: AutoMovieArchetypeConvexCell.ICell = {
+      ...cell,
+      get hull(): AutoMovieArchetypeConvexCell.ICell["hull"] {
+        ++reads;
+        return cell.hull;
+      },
+    };
+    const clipped: ReturnType<typeof solidQuadrupedFootingClip> =
+      solidQuadrupedFootingClip(rock, new Map([["rock", observed]]));
     assert.ok(clipped?.kind === "hull");
     assert.deepEqual(clipped.points, cell.points);
     assert.ok(clipped.hull !== undefined);
+    assert.equal(reads, 1);
+    assert.equal(clipped.hull, cell.hull);
+    assert.equal(clipped.hull.faces.length, 6);
+    // Every axis face of the centred cube lies exactly 1/4 m from the mean.
+    assert.equal(clipped.hull.depth, 0.25);
+    clipped.points[0]!.x = 42;
+    assert.equal(cell.points[0]!.x, -0.25);
+    assert.equal(clipped.hull.vertices[0]!.x, -0.25);
   });
 
   test("gives no solid for a plane and refuses a mesh without its matching cell", (): void => {

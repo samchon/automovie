@@ -67,7 +67,8 @@ export function prepareHumanPerformerReferenceReader(
         performer.body,
         link as AutoMovieHumanoidBone,
       )(share, face);
-      if (!point.success) throw new Error("Invalid prebound performer segment", { cause: point });
+      if (!point.success)
+        throw new Error("Invalid prebound performer segment", { cause: point });
       const bone: (t: number) => IAutoMovieResolvedBone = boneAt(
         link as AutoMovieHumanoidBone,
       );

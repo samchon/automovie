@@ -6,23 +6,22 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanCanonicalSolids,
   IAutoMovieHumanParameters,
   IAutoMovieQuaternion,
+  IAutoMovieResolveHumanoidRingModules,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieHumanCanonicalBind } from "../../../skeleton/rig/AutoMovieHumanCanonicalBind";
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
-import { humanArmConstructionExpected } from "../../arm/arm-construction/humanArmConstructionExpected";
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { humanBodyAnatomySexOf } from "../../body-anatomy/body-anatomy/humanBodyAnatomySexOf";
+import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
+import { humanBodyLawSourcesFromDefinition } from "../../body-anatomy/body-law/humanBodyLawSourcesFromDefinition";
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
-import { humanCanonicalBindOf } from "../canonical-bind/humanCanonicalBindOf";
+import { humanCanonicalBindFromSources } from "../canonical-bind/humanCanonicalBindFromSources";
 import { humanCanonicalProfileBuild } from "../canonical-profile/humanCanonicalProfileBuild";
-import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "./HUMAN_CANONICAL_BODY_DIGIT_SHARES";
+import { humanCanonicalBodyDigitRadii } from "./humanCanonicalBodyDigitRadii";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /**
@@ -37,9 +36,8 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
  * profile reads the same joint centres, girth radii and heel planes as the
  * drawing. The ear ray starts at the measured upper ear station relative to
  * the head. Girth radii use the resolved circumferences divided by 2π, with
- * the stock jaw and eye radii supplied by their model conventions and each
- * finger's and the thumb's phalanx its own share of the hand's girth radius
- * (`DIGIT_SHARES`). The anthropometry carries the hand breadth across the
+ * the jaw and eyes using model conventions. Each hand scales its digit
+ * tapes independently. The anthropometry carries the hand breadth across the
  * knuckles, the mean of both hands' given breadths, a hand without one taking
  * the breadth its body predicts from stature and hand circumference
  * (`AutoMovieHumanArmConstruction.expected`).
@@ -55,15 +53,47 @@ export function humanCanonicalBodyPrepare(
   params: IAutoMovieHumanParameters,
   options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
 ): IAutoMovieHumanCanonicalBody.IBody {
+  const definition = humanBodyAnatomyPrepare(params);
+  const sources = humanBodyLawSourcesFromDefinition(definition);
   const anatomy: AutoMovieHumanCanonicalBind.IOutput =
-    humanCanonicalBindOf(params);
-  const measures: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
+    humanCanonicalBindFromSources(sources);
+  const { measures } = definition;
   const scale: number = measures.stature / anatomy.stature / 1000;
   function girth(millimetres: number): number {
     return millimetres / 1000 / (2 * Math.PI);
   }
   const headRadius: number = girth(params.head.circumference);
+  const wristRadius = girth(measures.wristCircumference);
+  const hands = sources.limbs.arms;
+  const left = humanCanonicalBodyDigitRadii(
+    measures.sex,
+    hands.left.length / hands.scale,
+  );
+  const right = hands.left.length === hands.right.length
+    ? left
+    : humanCanonicalBodyDigitRadii(
+        measures.sex,
+        hands.right.length / hands.scale,
+      );
+  // A single observed caliper also constrains the inferred companion
+  // dimension. Only a site without observations uses the stock ring.
+  const sections: Record<string, IAutoMovieResolveHumanoidRingModules.ISection> = {};
+  if (definition.sections.chest)
+    sections.chest = {
+      breadth: measures.chestBreadth / 1000,
+      depth: measures.chestDepth / 1000,
+    };
+  if (definition.sections.waist)
+    sections.spine = {
+      breadth: measures.waistBreadth / 1000,
+      depth: measures.waistDepth / 1000,
+      height: measures.waistHeight / 1000,
+    };
+  if (definition.sections.hip)
+    sections.hips = {
+      breadth: measures.hipBreadth / 1000,
+      depth: measures.buttockDepth / 1000,
+    };
   function radius(bone: string): number {
     const part: string = bone.replace(/^(left|right)/u, "");
     if (bone === "hips") return girth(measures.hipCircumference);
@@ -85,8 +115,8 @@ export function humanCanonicalBodyPrepare(
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
     if (part.startsWith("Hallux")) return girth(0.04 * measures.stature);
-    const digit: number | undefined = HUMAN_CANONICAL_BODY_DIGIT_SHARES[part];
-    if (digit !== undefined) return digit * girth(measures.handCircumference);
+    const digit = (bone.startsWith("left") ? left : right)[part];
+    if (digit !== undefined) return digit;
     return girth(0.03 * measures.stature);
   }
   const rig: Omit<IAutoMovieHumanCanonicalBody.IBody, "anthropometry"> =
@@ -101,6 +131,8 @@ export function humanCanonicalBodyPrepare(
               ? null
               : AutoMovieCoreVector3.scale(humanCanonicalBodyVector(b.tip), scale),
           radius: radius(b.bone),
+          ...(b.bone.endsWith("Hand") ? { wristRadius } : {}),
+          ...(Object.hasOwn(sections, b.bone) ? { section: sections[b.bone]! } : {}),
           ...(b.bone === "leftFoot" || b.bone === "rightFoot"
             ? {
                 heel: AutoMovieCoreVector3.scale(
@@ -116,9 +148,7 @@ export function humanCanonicalBodyPrepare(
       {
         ...options,
         person: {
-          male:
-            humanBodyAnatomySexOf(params) ===
-            AutoMovieHumanSex.Male,
+          male: measures.sex === AutoMovieHumanSex.Male,
           height: measures.stature / 1000,
           mass: options.mass,
         },
@@ -130,21 +160,11 @@ export function humanCanonicalBodyPrepare(
   // it: the given hand measure, or the breadth the body predicts from its
   // stature and hand tape (world millimetres), as the arm construction reads
   // a hand without measures.
-  const predicted: number = humanArmConstructionExpected(
-    measures.stature,
-    measures.handCircumference,
-    1,
-  ).breadth;
-  const hands: NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"] =
-    params.extremities?.hands;
   return {
     ...rig,
     anthropometry: {
       handBreadth:
-        ((hands?.left?.handBreadth ?? predicted) +
-          (hands?.right?.handBreadth ?? predicted)) /
-        2 /
-        1000,
+        (hands.left.breadth + hands.right.breadth) / 2 / hands.scale / 1000,
     },
   };
 }
@@ -153,6 +173,8 @@ export function humanCanonicalBodyPrepare(
  * One bind joint in Human's frame, metres.
  */
 interface IBind {
+  wristRadius?: number;
+  section?: IAutoMovieResolveHumanoidRingModules.ISection;
   bone: string;
   parent: string | null;
   position: IAutoMovieVector3;
@@ -428,6 +450,8 @@ function canonical(
                 position: position.get(bone.bone)!,
                 tip: tip.get(bone.bone)!,
                 radius: bone.radius,
+                ...(bone.wristRadius === undefined ? {} : { wristRadius: bone.wristRadius }),
+                ...(bone.section === undefined ? {} : { section: bone.section }),
                 ...(heel === undefined ? {} : { heel }),
               },
             ];
@@ -449,6 +473,8 @@ function canonical(
         position: [p.x, p.y, p.z],
         tip: end === null ? null : [end.x, end.y, end.z],
         radius: bone.radius,
+        ...(bone.wristRadius === undefined ? {} : { wristRadius: bone.wristRadius }),
+        ...(bone.section === undefined ? {} : { section: bone.section }),
         ...(heel === undefined ? {} : { heel: [heel.x, heel.y, heel.z] }),
       };
     }),

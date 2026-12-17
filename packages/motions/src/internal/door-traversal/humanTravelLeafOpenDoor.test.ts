@@ -21,6 +21,8 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "../../index";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
+import { motionActionContext } from "../test/motions/motionActionContext";
+import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { humanTravelLeafOpenDoor } from "./humanTravelLeafOpenDoor";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 
@@ -146,6 +148,52 @@ async function film(
 }
 
 describe("humanTravelLeafOpenDoor on the stock plate door", () => {
+  test("checks the handle, time and stance before attempting the grip", async () => {
+    const body = await BODY;
+    const options = {
+      at: { x: PULL.x + 0.31, y: 0, z: -0.38 },
+      props: [AutoMovieMotionHumanObject.prop(
+        "door",
+        { affordances: [HANDLE], shapes: () => SHAPES },
+        CLOSED,
+      )],
+    };
+    const params = { door: "door", handle: "pull", duration: 2 };
+    const missing = humanTravelLeafOpenDoor(motionActionContext(body, {
+      door: "door",
+      handle: "missing",
+      get duration(): number {
+        throw new Error("timed a missing handle");
+      },
+    }, options));
+    assert.equal(readMotionFinding(missing).axis, "handle");
+    assert.equal(missing.value, null);
+    const short = humanTravelLeafOpenDoor(motionActionContext(
+      body, { ...params, duration: 0.01 }, { ...options, base: { kind: "kneeling" } },
+    ));
+    assert.equal(readMotionFinding(short).kind, "parameter");
+    assert.equal(short.value, null);
+    const kneeling = humanTravelLeafOpenDoor(motionActionContext(
+      body, params, { ...options, base: { kind: "kneeling" } },
+    ));
+    assert.equal(readMotionFinding(kneeling).kind, "base");
+    assert.equal(kneeling.value, null);
+    const beyond = humanTravelLeafOpenDoor(motionActionContext(
+      body, params, { ...options, at: { ...options.at, x: PULL.x + 4 } },
+    ));
+    assert.equal(readMotionFinding(beyond).kind, "reach");
+    assert.ok(beyond.value);
+    assert.equal(beyond.value.events.length, 0);
+    assert.deepEqual(beyond.value.interrupts, {});
+    assert.deepEqual(beyond.value.yields, ["head"]);
+    const held = requireMotionValue(humanTravelLeafOpenDoor(
+      motionActionContext(body, params, options),
+    ));
+    assert.deepEqual(held.yields, ["head"]);
+    assert.equal(held.interrupts.walk?.[0]?.kind, "inertialize");
+    assert.equal(held.holds.length, 0);
+  });
+
   test("grips the plate handle before the leaf turns and holds it through a short swing", async () => {
     const swing = { degrees: 9, to: 6.65 };
     const opened = await film("hillside-door", swing.to + 0.2, swing, true);

@@ -4,10 +4,13 @@ import { describe, test } from "vitest";
 import type {
   IAutoMovieBone,
   IAutoMovieConstraintViolation,
+  IAutoMovieConstraintError,
+  IAutoMovieHumanoidRetargetResult,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMoviePreserveRetargetContacts,
+  IAutoMovieResolvedBone,
   IAutoMovieRetargetContactProps,
   IAutoMovieRetargetHandContact,
   IAutoMovieRigidTransform,
@@ -27,6 +30,7 @@ import type { IFramePin } from "../../internal/motion-retargeting/IFramePin";
 import { prepareCorrectFrame } from "../../internal/motion-retargeting/prepareCorrectFrame";
 import { prepareEffectors } from "../../internal/motion-retargeting/prepareEffectors";
 import { retargetMotion } from "../../internal/motion-retargeting/retargetMotion";
+import { prepareResolvePose } from "../../internal/pose-resolution/prepareResolvePose";
 import { hasViolation } from "../../internal/test/archetypes/hasViolation";
 import { createRetargetContactRig } from "../../internal/test/engine/createRetargetContactRig";
 import {
@@ -38,6 +42,110 @@ function frame(x: number, y: number, z: number): IAutoMovieRigidTransform {
 }
 
 const { motion, skeleton } = retargetValidationFixture;
+
+describe("AutoMovieCoreMotionRetargeting explicit foot holds", (): void => {
+  const source: IAutoMovieSkeleton = createRetargetContactRig("source-rig", 1);
+  const target: IAutoMovieSkeleton = createRetargetContactRig("target-rig", 1);
+  const resolve: ReturnType<typeof prepareResolvePose> = prepareResolvePose(target, {}, {});
+
+  function take(): IAutoMovieMotion {
+    const clip: IAutoMovieMotion = motion(0, [0, 0.25, 0.5, 0.75, 1]);
+    for (const key of clip.keyframes)
+      key.pose.root = {
+        translation: { x: 0, y: 0, z: key.time },
+        rotation: frame(0, 0, 0).rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      };
+    return clip;
+  }
+
+  function run(clip: IAutoMovieMotion, contacts: IAutoMovieRetargetContactProps): IAutoMovieHumanoidRetargetResult {
+    return AutoMovieCoreMotionRetargeting.retargetHumanoidMotion({
+      source, target, motion: clip, contacts,
+      sourceRestFrames: {}, targetRestFrames: {},
+      sourceJointAxes: {}, targetJointAxes: {},
+    });
+  }
+
+  test("holds a reachable point and frees the foot exactly at release", (): void => {
+    const clip: IAutoMovieMotion = take();
+    // Lower the hips to put the earlier foot position inside the 1 m reach.
+    clip.keyframes[2]!.pose.root!.translation.y = -0.1;
+    const held: IAutoMovieHumanoidRetargetResult = run(clip, {
+      plants: [{ foot: "leftFoot", start: 0.25, release: 0.75 }],
+      get groundY(): number { throw new Error("Explicit feet must bypass ground reads."); },
+    });
+    assert.ok(held.success, JSON.stringify(held));
+    const slide: IAutoMovieHumanoidRetargetResult = run(clip, {});
+    assert.ok(slide.success);
+    for (const result of [held, slide]) {
+      for (const key of result.value.motion.keyframes) {
+        for (const foot of resolve(key.pose)) {
+          if (foot.bone !== "leftFoot" && foot.bone !== "rightFoot") continue;
+          const pinned: boolean = result === held && key.time === 0.5 && foot.bone === "leftFoot";
+          const { x, y, z } = foot.worldPosition;
+          // Equal half-metre links at rest put the foot directly below the hip.
+          // Allow 1 pm for the two-bone solve and clinical-angle FK round trip.
+          assert.ok(nclose(x, foot.bone === "leftFoot" ? 0.125 : -0.125, 1e-12));
+          assert.ok(nclose(y, pinned ? 0 : key.pose.root!.translation.y, 1e-12));
+          assert.ok(nclose(z, pinned ? 0.25 : key.time, 1e-12));
+        }
+      }
+    }
+  });
+
+  test("reports the worst interior miss and reanchors adjacent holds", (): void => {
+    const clip: IAutoMovieMotion = take();
+    for (const key of clip.keyframes) key.pose.root!.translation.z = 0;
+    clip.keyframes[1]!.pose.root!.translation.y = 0.25;
+    clip.keyframes[2]!.pose.root!.translation.y = 0.5;
+    clip.keyframes[3]!.pose.root!.translation.y = 0.5;
+    clip.keyframes[4]!.pose.root!.translation.y = 0.625;
+    const result: IAutoMovieHumanoidRetargetResult = run(clip, {
+      plants: [
+        { foot: "leftFoot", start: 0, release: 0.5 },
+        { foot: "leftFoot", start: 0.5 },
+        { foot: "rightFoot", start: 0.75 },
+      ],
+      tolerance: 0.05,
+    });
+    assert.ok(result.success);
+    assert.equal(result.warnings?.length, 2);
+    // A straight, unit-length leg cannot extend below its translated sole.
+    for (const [index, bone, anchor] of [[1, "leftFoot", 0], [4, "rightFoot", 0.5]] as const) {
+      const warning: IAutoMovieConstraintError | undefined = result.warnings?.find(
+        (item: IAutoMovieConstraintError): boolean => item.path === `$input.motion.keyframes[${index}].pose.joints["${bone}"]`,
+      );
+      assert.ok(warning && typeof warning.value === "number" && warning.overshoot !== undefined);
+      const foot: IAutoMovieResolvedBone | undefined = resolve(result.value.motion.keyframes[index]!.pose)
+        .find((item: IAutoMovieResolvedBone): boolean => item.bone === bone);
+      assert.ok(foot);
+      // Metre-scale FK and subtraction of the warning budget allow 1 pm.
+      assert.ok(nclose(warning.value, index === 1 ? 0.25 : 0.125, 1e-12));
+      assert.ok(nclose(warning.value, foot.worldPosition.y - anchor, 1e-12));
+      assert.ok(nclose(warning.overshoot, warning.value - 0.05, 1e-12));
+    }
+  });
+
+  test("refuses overlapping, reversed, nonfinite and unkeyed plants before live reads", (): void => {
+    const result: IAutoMovieHumanoidRetargetResult = run(take(), {
+      plants: [
+        { foot: "leftFoot", start: 0, release: 0.5 },
+        { foot: "leftFoot", start: 0.25, release: 0.25 },
+        { foot: "rightFoot", start: 0.1, release: Infinity },
+      ],
+      get groundY(): number { throw new Error("An invalid plan must not read terrain."); },
+    });
+    assert.ok(!result.success);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map((item: IAutoMovieConstraintError): string => item.path), [
+      "$input.contacts.plants[1].release",
+      "$input.contacts.plants[1].start",
+      "$input.contacts.plants[2].release",
+      "$input.contacts.plants[2].start",
+    ]);
+  });
+});
 
 describe("AutoMovieCoreMotionRetargeting.preparePreserveRetargetContacts", (): void => {
   const left: IAutoMovieRetargetHandContact = {

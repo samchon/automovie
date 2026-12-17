@@ -47,7 +47,9 @@ export function prepareFixedSeatTrunk(
   body: IAutoMovieMotionHumanBody,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-) => (sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => readonly FixedSeatJoints[] {
+) => (
+  sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+) => readonly FixedSeatJoints[] {
   const variables: IVariable[] = [];
   const twists: IVariable[] = [];
   for (const bone of TRUNK_BONES) {
@@ -101,7 +103,9 @@ export function prepareFixedSeatTrunk(
     prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-  ): ((sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => readonly FixedSeatJoints[]) => {
+  ): ((
+    sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+  ) => readonly FixedSeatJoints[]) => {
     const entry: FixedSeatJoints = {};
     for (const ancestor of ancestors) {
       const row: FixedSeatAngles | undefined = posture.joints[ancestor];
@@ -112,7 +116,9 @@ export function prepareFixedSeatTrunk(
       limbs: {},
       joints: {},
     }).pose;
-    return (sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>): readonly FixedSeatJoints[] => {
+    return (
+      sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+    ): readonly FixedSeatJoints[] => {
       function squared(joints: FixedSeatJoints): FixedSeatPair {
         const bones: IAutoMovieResolvedBones = read(joints)(root);
         const left: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(

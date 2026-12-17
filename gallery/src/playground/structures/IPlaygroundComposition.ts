@@ -85,8 +85,8 @@ export namespace IPlaygroundComposition {
     /** Surface laws placed on compatible water archetypes. */
     water?: IPlaygroundWaterLaw[];
 
-    /** A pinned stock cloth panel and the capsule prop that pushes it. */
-    cloth?: IClothExchange;
+    /** One projected cloth surface on the study clock. */
+    cloth?: IClothExchange | ITrouserBend | ITrouserLift;
   }
 
   /** One named instant of a cue track. */
@@ -438,6 +438,20 @@ export namespace IPlaygroundComposition {
     subject: string;
     capsule: string;
     velocity: IAutoMovieVector3;
+  }
+
+  /** Bend the left knee of the supported cut, in degrees from vertical. */
+  export interface ITrouserBend {
+    name: "AutoMovieMotionGarmentPose.prepare";
+    subject: string;
+    bend: number;
+  }
+
+  /** Raise the entire supported cut, in metres. */
+  export interface ITrouserLift {
+    name: "AutoMovieMotionGarmentPose.carry";
+    subject: string;
+    lift: number;
   }
 
   interface IRowingTiming {

@@ -1,7 +1,8 @@
-import { AutoMovieCoreBoneIndex, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
+  IAutoMovieMotionPhases,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -15,6 +16,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
+import { vehicleRiderFixture } from "../test/motions/fixtures/vehicleRiderFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -112,6 +114,51 @@ const plant = (side: AutoMovieHumanSide, ahead: number = 0.12) => {
 const samples = (): number[] => Array.from({ length: Math.floor(phases.end / 0.1) + 1 }, (_, i) => i * 0.1);
 
 void describe("footPlant", () => {
+  test("a live plant approaches a displaced site and releases unless explicitly held", (): void => {
+    const props: ReturnType<typeof plant> = plant("left");
+    const entry: IAutoMovieVector3 = sole(leg(base(0), "left"), "left");
+    const target: IAutoMovieVector3 = props.target.transform.position;
+    const misses: string[] = [];
+    for (const [start, end, hold] of [
+      ["start", "end", false], ["on", "end", false], ["start", "off", false],
+      ["start", "end", true], ["on", "end", true],
+    ] as const) {
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+        footPlant(context, { ...props, track: "live", start, end, ...(hold ? { fall: 0 } : {}) }),
+      );
+      const read: (t: number) => IAutoMovieMotionHumanPosture = vehicleRiderFixture.prepareRead(
+        context,
+        requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+          phases,
+          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          parts: [part],
+        })),
+      );
+      const from: number = phases.time(start);
+      const to: number = phases.time(end);
+      const middle: number = (from + to) / 2;
+      for (const t of [from, middle, to, middle, from]) {
+        const displayed: IAutoMovieVector3 = sole(leg(read(t), "left"), "left");
+        const expected: IAutoMovieVector3 = t === middle || (t === to && hold) ? target : entry;
+        const error: number = AutoMovieCoreVector3.distance(displayed, expected);
+        if (!(error <= AutoMovieCoreFilmTolerance.SITE))
+          misses.push(`${start} to ${end} (hold=${hold}) at ${t} s missed by ${error} m`);
+      }
+    }
+    assert.deepEqual(misses, []);
+  });
+
+  test("reports an invalid release before publishing a foot track", (): void => {
+    const props: ReturnType<typeof plant> = plant("left");
+    for (const fall of [NaN, Infinity, -Infinity, -1, 2]) {
+      const timing: Pick<IAutoMovieMotionPhases.IInfluence, "fall"> = { fall };
+      const result: ReturnType<typeof footPlant> = footPlant(context, { ...props, ...timing });
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.deepEqual(result.errors.map((error: IAutoMovieMotionError): string => error.path), ["fall"]);
+    }
+  });
+
   test("a live plant keeps its opening warning when the support loses the closing site", (): void => {
     const props: ReturnType<typeof plant> = plant("left");
     const frame: IAutoMovieRigidTransform = props.target.transform;

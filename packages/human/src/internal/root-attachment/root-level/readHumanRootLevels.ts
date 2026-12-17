@@ -1,11 +1,13 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import type { IHumanRootLevelField } from "./IHumanRootLevelField";
 import { humanRootLevelRadius } from "./humanRootLevelRadius";
 
@@ -32,7 +34,10 @@ export function readHumanRootLevels(
   const levels: number[] = points.map(field.value);
   const derivatives: IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"] =
     charts.map(
-      (at: readonly [number, number], k: number): IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"][number] => {
+      (
+        at: readonly [number, number],
+        k: number,
+      ): IAutoMovieHumanF1NativeRoot.ILevelOriginal["derivatives"][number] => {
         const sampled: ReturnType<typeof reader.jet> = reader.jet(at[0], at[1]);
         if (!sampled.success) return sampled;
         const jet: IAutoMovieSolidSurface.IJet = sampled.value;

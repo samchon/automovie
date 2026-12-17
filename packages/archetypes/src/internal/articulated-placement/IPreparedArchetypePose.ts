@@ -5,7 +5,9 @@ import type { IArchetypePose } from "./IArchetypePose";
 
 /** One model's complete and selected pose preparation on the same travels. */
 export interface IPreparedArchetypePose<Id extends string> {
-  (travels: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<IArchetypePose<Id>>;
+  (
+    travels: ReadonlyMap<string, number>,
+  ): AutoMovieArchetype.IAdmission<IArchetypePose<Id>>;
   readonly project: AutoMovieArchetypeArticulation.Project;
   readonly spans?: AutoMovieArchetypeSpan.Pose;
 }

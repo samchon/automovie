@@ -4,7 +4,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 /**
  * The mean of points.
  */
-export function humanCarriedCouplingSeatMean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
+export function humanCarriedCouplingSeatMean(
+  points: readonly IAutoMovieVector3[],
+): IAutoMovieVector3 {
   const sum: IAutoMovieVector3 = points.reduce(
     (a: IAutoMovieVector3, b: IAutoMovieVector3) =>
       AutoMovieCoreVector3.add(a, b),

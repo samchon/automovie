@@ -90,6 +90,8 @@ export namespace AutoMovieArchetypeWall {
     /**
      * The scene's finite positive fracture calibration for the breach, joules.
      * Requires `breach`.
+     *
+     * @exclusiveMinimum 0
      */
     fractureEnergy?: number;
   }

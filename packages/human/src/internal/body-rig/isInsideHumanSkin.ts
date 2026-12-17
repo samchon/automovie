@@ -34,7 +34,8 @@ export function isInsideHumanSkin(
     const w: number = ay * bz - az * by;
     const orientation: number = Math.sign(u + v + w);
     if (orientation === 0) continue;
-    if (u * orientation < 0 || v * orientation < 0 || w * orientation < 0) continue;
+    if (u * orientation < 0 || v * orientation < 0 || w * orientation < 0)
+      continue;
     if (u === 0 && (bz === cz ? cy - by : bz - cz) * orientation <= 0) continue;
     if (v === 0 && (cz === az ? ay - cy : cz - az) * orientation <= 0) continue;
     if (w === 0 && (az === bz ? by - ay : az - bz) * orientation <= 0) continue;

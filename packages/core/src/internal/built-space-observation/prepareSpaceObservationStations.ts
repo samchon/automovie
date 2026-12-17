@@ -88,7 +88,9 @@ export function prepareSpaceObservationStations(
   if (builtSpaceStatesVolume(space) === false) return [];
   const obstacles: readonly IAutoMovieSubjectBox[] = options.obstacles ?? [];
   const bounds: IAutoMovieSubjectBox | null = readBuiltSpaceVolumeBounds(space);
-  const contains: (point: IAutoMovieVector3) => boolean = prepareBuiltSpaceContainment(space);
+  const contains: (point: IAutoMovieVector3) => boolean = prepareBuiltSpaceContainment(
+    space,
+  );
   const interior: IAutoMovieVector3 | null =
     bounds === null ? null : interiorCentre(space, bounds, contains);
   const anchor: IAutoMovieVector3 | null =

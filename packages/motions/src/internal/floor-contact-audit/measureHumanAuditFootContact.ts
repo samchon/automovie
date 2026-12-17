@@ -62,7 +62,10 @@ export function measureHumanAuditFootContact(
     const part: MeasurePart = side === "left" ? "leftFoot" : "rightFoot";
     // Each foot is read against the floor under it, so a foot on one
     // tread is not read against the other foot's.
-    const under: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
+    const under: (
+      t: number,
+      floor: HumanAuditFloor | null,
+    ) => HumanAuditFloor | null =
       prepareHumanAuditFootFloor(motion, side, windows);
     const floors: (HumanAuditFloor | null)[] = times.map(
       (t: number): HumanAuditFloor | null => under(t, person(t)),
@@ -160,7 +163,10 @@ export function measureHumanAuditFootContact(
               ? local(t, low.point)
               : undefined;
           if (support.kind === "ground") {
-            const above: number = framed?.y ?? (low.point.y - (support.height ?? 0));
+            const above: number = framed?.y ??
+              (low.point.y -
+              (support.height ??
+              0));
             if (worse(above, t, out.afloat))
               out.afloat = { value: above, time: t, where };
           }

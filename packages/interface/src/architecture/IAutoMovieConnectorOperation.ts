@@ -19,12 +19,18 @@ import type { IAutoMovieConnectorState } from "./IAutoMovieConnectorState";
  * from, because every carriage element has to be one of them or below one.
  */
 export interface IAutoMovieConnectorOperation {
-  /** Travelling cars, carriages, or step bands; at least one. */
+  /**
+   * Travelling cars, carriages, or step bands; at least one.
+   *
+   * @minItems 1
+   */
   carriages: IAutoMovieConnectorCarriage[];
 
   /**
    * Named states with unique ids; at least one, and each gives every carriage
    * exactly one value.
+   *
+   * @minItems 1
    */
   states: IAutoMovieConnectorState[];
 

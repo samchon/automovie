@@ -1,5 +1,5 @@
-import { AutoMovieCoreEllipticFunctions } from "../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreEllipticFunctions } from "../../math/calculus/AutoMovieCoreEllipticFunctions";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 

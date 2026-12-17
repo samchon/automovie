@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import type {
   IAutoMovieCaptureCellRecord,
+  IAutoMovieCaptureComparison,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieCaptureRecord,
 } from "@automovie/interface";
 import {
@@ -161,6 +163,106 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
       ["unmatched", null, "this capture has no such cell"],
     ],
   );
+  assert.deepEqual(
+    result.inspection.cells.map(({ pixels, model }) => [pixels, model]),
+    [["changed", "missing"], ["failed", "missing"], ["missing", "missing"], ["missing", "missing"]],
+  );
+  assert.equal(result.inspection.earlier, "r");
+  assert.equal(result.inspection.current, null);
+
+  // Both views are at the same instant. Reorder them and reorder independent
+  // part and input declarations. Only a changed identity can move a part.
+  async function inspect(
+    before: readonly IAutoMovieCaptureCellRecord[],
+    after: readonly IAutoMovieCaptureCellRecord[],
+  ): Promise<IAutoMovieCaptureComparison> {
+    const original: Uint8Array = await png(false);
+    return AutoMovieRenderCapture.compareRounds({
+      folder: createCaptureFolderDouble({
+        earlier: { ...earlier, rows: [...before] },
+        earlierFiles: new Map([["old.png", original]]),
+        files: new Map([["now.png", original], ["light.png", await png(true)]]),
+      }),
+      round: "before",
+      revision: "next",
+      rows: after,
+      match: "cell",
+      tolerance: 0,
+      budget,
+      raster,
+    }).then(requireVideoValue);
+  }
+  const frame: IAutoMovieInspectionDiagnostics.IPart = {
+    path: "set/frame",
+    inputs: { material: "wood", transform: "origin" },
+  };
+  const wheel: IAutoMovieInspectionDiagnostics.IPart = {
+    path: "set/wheel",
+    inputs: { transform: "left", geometry: "large" },
+  };
+  function source(
+    view: string,
+    file: string,
+    parts: readonly IAutoMovieInspectionDiagnostics.IPart[],
+    pose: string,
+    lighting: string,
+    backend: string | null = "gl",
+    scope: string = "set",
+  ): IAutoMovieCaptureCellRecord {
+    const row: IAutoMovieCaptureCellRecord = drawn(view + file, 0, file);
+    assert.ok(row.success);
+    return { ...row, view, backend, inspection: { scope, model: { pose, parts, lighting } } };
+  }
+  const front: IAutoMovieCaptureCellRecord =
+    source("front", "old.png", [frame, wheel], "rest", "sun");
+  const back: IAutoMovieCaptureCellRecord =
+    source("back", "old.png", [frame, wheel], "rest", "sun");
+  const moved: IAutoMovieCaptureCellRecord =
+    source("front", "now.png", [
+      { path: wheel.path, inputs: { geometry: "small", transform: "right" } },
+      frame,
+    ], "rolled", "sun");
+  const relit: IAutoMovieCaptureCellRecord =
+    source("back", "light.png", [wheel, frame], "rest", "sky");
+  const compared: IAutoMovieCaptureComparison = await inspect([front, back], [relit, moved]);
+  assert.deepEqual(compared.entries.map(({ earlier }) => earlier), [back.name, front.name]);
+  assert.deepEqual(compared.inspection, {
+    earlier: "r",
+    current: "next",
+    cells: [
+      {
+        pixels: "changed", earlierPose: "rest", currentPose: "rest",
+        lighting: "changed", model: "unchanged", parts: [],
+      },
+      {
+        pixels: "unchanged", earlierPose: "rest", currentPose: "rolled",
+        lighting: "unchanged", model: "changed",
+        parts: [{ path: wheel.path, missing: null, changed: ["geometry", "transform"], unknown: [] }],
+      },
+    ],
+  });
+  const partial: IAutoMovieCaptureComparison = await inspect([front, back], [
+    source("front", "now.png", [{ path: wheel.path, inputs: { geometry: "large" } }], "rest", "sun", "other"),
+    source("back", "now.png", [frame, wheel], "rest", "sun", null, "other"),
+  ]);
+  assert.deepEqual(partial.inspection.cells.map(({ pixels, model }) => [pixels, model]), [
+    ["backend", "partial"], ["unknown-backend", "different-scope"],
+  ]);
+  assert.deepEqual(partial.inspection.cells[0]!.parts, [
+    { path: frame.path, missing: "current", changed: [], unknown: [] },
+    { path: wheel.path, missing: null, changed: [], unknown: ["transform"] },
+  ]);
+  assert.ok(partial.entries.every((entry): boolean =>
+    entry.state === "paired" && entry.mode === "side-by-side"));
+  const unknown: IAutoMovieInspectionDiagnostics.IPart = {
+    path: frame.path, inputs: { geometry: null, transform: "origin" },
+  };
+  const incomplete: IAutoMovieCaptureComparison = await inspect(
+    [source("front", "old.png", [unknown], "rest", "sun")],
+    [source("front", "now.png", [unknown], "rest", "sun")],
+  );
+  assert.equal(incomplete.inspection.cells[0]?.model, "partial");
+  assert.deepEqual(incomplete.inspection.cells[0]?.parts[0]?.unknown, ["geometry"]);
   const first = result.entries[0]!;
   assert.deepEqual(first.state === "paired" && first.mode === "difference"
       ? [first.changed, first.difference]
@@ -252,7 +354,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
     const row = drawn("current", 0, "current.png");
     const old = drawn("earlier", 0, "earlier.png");
     if (!row.success || !old.success) throw new Error("Expected a drawn pair");
-    const { entries } = await AutoMovieRenderCapture.compareRounds({
+    const { entries, inspection } = await AutoMovieRenderCapture.compareRounds({
       folder: createCaptureFolderDouble({
         earlier: { ...earlier, rows: [{ ...old, camera: previous }] },
         earlierFiles: new Map([[old.file, await png(false)]]),
@@ -265,6 +367,7 @@ test("pairs, measures and sheets two rounds, keeping unmatched cells and distinc
       budget,
       raster,
     }).then(requireVideoValue);
+    assert.equal(inspection.cells[0]!.pixels, previous === current ? "unchanged" : "camera");
     return entries.map(({ state }) => state);
   }
   const exact: string = JSON.stringify(full);

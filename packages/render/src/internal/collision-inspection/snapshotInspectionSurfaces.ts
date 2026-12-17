@@ -1,4 +1,3 @@
-import { AutoMovieCoreGeometry } from "@automovie/core";
 import * as THREE from "three";
 
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
@@ -17,8 +16,7 @@ import type { InspectionSurfacesResult } from "./InspectionSurfacesResult";
 import { collisionMeshBox } from "./collisionMeshBox";
 import { displacementReach } from "./displacementReach";
 import { drawsOpaque } from "./drawsOpaque";
-import { nodeOf } from "./nodeOf";
-import { prepareAppendVertex } from "./prepareAppendVertex";
+import { readInspectionSurface } from "./readInspectionSurface";
 
 /**
  * Snapshot the posed surfaces a camera draws, in world metres, each indexed for
@@ -32,7 +30,8 @@ import { prepareAppendVertex } from "./prepareAppendVertex";
  * With `opaqueOnly`, triangles of transparent or transmissive materials are
  * left out, since the frame shows what lies behind them.
  *
- * Instanced and batched meshes, whose copies the vertex reader does not place,
+ * Except for managed rigid copies consumed directly by a frame pick,
+ * instanced and batched meshes whose copies the vertex reader does not place,
  * and meshes with a material that displaces vertices on the GPU cannot be
  * reproduced on the CPU. When `admit` accepts their box, for a displaced mesh
  * the box grown by the displacement's largest reach, their paths are listed in
@@ -50,7 +49,7 @@ export function snapshotInspectionSurfaces(
     camera,
     admit,
     opaqueOnly,
-    triangleBudget,
+    query,
   }: ISnapshotInspectionSurfacesProps = props;
   scene.updateMatrixWorld();
   camera.updateMatrixWorld();
@@ -92,6 +91,18 @@ export function snapshotInspectionSurfaces(
       (range: IDrawnMaterialRange): boolean =>
         hasMaterialDisplacement(range.material),
     );
+    // Only the unbudgeted point picker can stream managed copies directly.
+    // All other queries keep the original admission and budget semantics.
+    if (
+      query.type === "pick" && displaced.length === 0 && isInstancedMesh(object)
+    ) {
+      const state: ReturnType<typeof query.consume> = query.consume(object, ranges);
+      if (state === "visited") return;
+      if (state === "stale") {
+        skipped.push(path);
+        return;
+      }
+    }
     if (admit !== undefined) {
       const local: THREE.Box3 | null = collisionMeshBox(object);
       if (local === null || local.isEmpty()) return;
@@ -117,58 +128,28 @@ export function snapshotInspectionSurfaces(
     }
     if (corners !== 0) chosen.push({ object, path, ranges, corners });
   });
-  if (triangles > triangleBudget)
+  if (query.type === "budget" && triangles > query.triangleBudget)
     return {
       success: false,
-      reason: `Reading the posed surfaces needs more than ${triangleBudget} triangles.`,
+      reason: `Reading the posed surfaces needs more than ${query.triangleBudget} triangles.`,
     };
 
   // 2. Read each chosen mesh's posed world triangles and index them.
   const surfaces: IInspectionSurface[] = [];
   const point: THREE.Vector3 = new THREE.Vector3();
-  for (const { object, path, ranges, corners } of chosen) {
+  for (const entry of chosen) {
+    const { object } = entry;
     // The frame box check refreshes the palette. A world query omits that
     // check, so compare live joint matrices once after budget admission.
     if (admit === undefined && isAutoMovieSkinnedMesh(object))
       object.computeBoundingBox();
-    const index: THREE.BufferAttribute | null = object.geometry.index;
-    const count: number = object.geometry.getAttribute("position").count;
-    const positions: number[] = [];
-    const vertices: number[] = [];
-    const materials: THREE.Material[] = [];
-    const append: (vertex: number) => void = prepareAppendVertex(
-      object,
+    const surface: IInspectionSurface | null = readInspectionSurface(
+      scene,
+      entry,
       point,
-      count,
-      corners,
-      positions,
+      query.type === "pick",
     );
-    for (const range of ranges) {
-      for (let i: number = range.start; i + 2 < range.end; i += 3)
-        for (let k: number = 0; k < 3; ++k) {
-          const vertex: number = index === null ? i + k : index.getX(i + k);
-          append(vertex);
-          vertices.push(vertex);
-          if (k === 0) materials.push(range.material);
-        }
-    }
-    if (materials.length === 0) continue;
-    surfaces.push({
-      object,
-      path,
-      node: nodeOf(scene, object),
-      positions,
-      vertices,
-      materials,
-      mirrored: object.matrixWorld.determinant() < 0,
-      caster: AutoMovieCoreGeometry.createMeshRayCaster({
-        positions,
-        normals: null,
-        uvs: null,
-        indices: null,
-        skin: null,
-      }, props.singleRay ? "linear" : "indexed"),
-    });
+    if (surface !== null) surfaces.push(surface);
   }
   return { success: true, value: { surfaces, skipped, triangles } };
 }

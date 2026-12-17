@@ -21,7 +21,9 @@ export function solidMeshLoopArc(
   for (let k: number = 1; k < ids.length; k++)
     out.push(out[k - 1]! + AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(ids[k]!), p(ids[k - 1]!))));
   const total: number =
-    out[ids.length - 1]! + AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(ids[0]!), p(ids[ids.length - 1]!)));
+    out[ids.length -
+      1]! +
+      AutoMovieCoreSolidVector.norm(AutoMovieCoreSolidVector.sub(p(ids[0]!), p(ids[ids.length - 1]!)));
   return out.map((x: number): number =>
     total > 0 ? (2 * Math.PI * x) / total : 0,
   );

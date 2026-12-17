@@ -39,12 +39,17 @@ export function projectPlanarSupport(
   const errors: AutoMovieCorePlanarSupport.IError[] = [];
   for (const name of PLANAR_SUPPORT_LINKS) {
     const { length, radius } = links[name];
-    if (length <= 0) invalid(`links.${name}.length`, length, "A positive axial length.");
-    if (radius < 0) invalid(`links.${name}.radius`, radius, "A nonnegative cross-section radius.");
+    if (length <= 0)
+      invalid(`links.${name}.length`, length, "A positive axial length.");
+    if (radius < 0)
+      invalid(`links.${name}.radius`, radius, "A nonnegative cross-section radius.");
   }
   for (const name of PLANAR_SUPPORT_LINKS) {
     const bounds: AutoMovieCorePlanarSupport.IBounds = joints[name];
-    if (bounds.maximum < bounds.minimum || bounds.maximum - bounds.minimum > tau + angleRoundoff)
+    if (
+      bounds.maximum < bounds.minimum ||
+      bounds.maximum - bounds.minimum > tau + angleRoundoff
+    )
       invalid(`joints.${name}`, bounds, "An ordered joint interval at most one turn wide.");
   }
   if (terminal.maximum < terminal.minimum)
@@ -100,7 +105,11 @@ export function projectPlanarSupport(
       joints.fourth,
       angleRoundoff,
     );
-    if (turn === undefined || nominalZ < z.minimum - roundoff || nominalZ > z.maximum + roundoff)
+    if (
+      turn === undefined ||
+      nominalZ < z.minimum - roundoff ||
+      nominalZ > z.maximum + roundoff
+    )
       return refuse("infeasible", "The nominal position or final joint lies outside its admitted interval.");
     const pose: AutoMovieCorePlanarSupport.IPose | undefined = candidate(
       clamp(nominalZ, z),
@@ -146,8 +155,13 @@ export function projectPlanarSupport(
   let visit: number = 0;
   let stoppedAtResolution: boolean = false;
   enqueue({ z, heading: directions, turn: joints.fourth });
-  const midpointBudget: number = PLANAR_SUPPORT_BOX_BUDGET - PLANAR_SUPPORT_BOUNDARY_TRIALS;
-  for (let checked: number = 0; queue.size() !== 0 && checked < midpointBudget; ++checked) {
+  const midpointBudget: number = PLANAR_SUPPORT_BOX_BUDGET -
+    PLANAR_SUPPORT_BOUNDARY_TRIALS;
+  for (
+    let checked: number = 0;
+    queue.size() !== 0 && checked < midpointBudget;
+    ++checked
+  ) {
     const { box }: IPlanarSupportSearchEntry = queue.pop();
     const center: IPlanarSupportCoordinates<number> = {
       z: middle(box.z),
@@ -161,8 +175,12 @@ export function projectPlanarSupport(
     );
     if (pose !== undefined) return { success: true, value: pose };
 
-    const forwardWidth: number = (box.z.maximum - box.z.minimum) / FILM_REFINEMENT;
-    const headingWidth: number = (box.heading.maximum - box.heading.minimum) / angleStep;
+    const forwardWidth: number = (box.z.maximum -
+      box.z.minimum) /
+      FILM_REFINEMENT;
+    const headingWidth: number = (box.heading.maximum -
+      box.heading.minimum) /
+      angleStep;
     const turnWidth: number = (box.turn.maximum - box.turn.minimum) / angleStep;
     const widest: number = Math.max(forwardWidth, headingWidth, turnWidth);
     if (widest <= 1) {
@@ -219,7 +237,10 @@ export function projectPlanarSupport(
     queue.push({ box, rank, visit: visit++ });
   }
 
-  function clamp(value: number, bounds: AutoMovieCorePlanarSupport.IBounds): number {
+  function clamp(
+    value: number,
+    bounds: AutoMovieCorePlanarSupport.IBounds,
+  ): number {
     return Math.max(bounds.minimum, Math.min(bounds.maximum, value));
   }
 
@@ -227,9 +248,14 @@ export function projectPlanarSupport(
     return bounds.minimum + (bounds.maximum - bounds.minimum) / 2;
   }
 
-  function projectAngle(value: number, bounds: AutoMovieCorePlanarSupport.IBounds): number {
-    const shifted: number = value + tau * Math.round((middle(bounds) - value) / tau);
-    return liftPlanarSupportAngle(shifted, bounds, angleRoundoff) ?? clamp(shifted, bounds);
+  function projectAngle(
+    value: number,
+    bounds: AutoMovieCorePlanarSupport.IBounds,
+  ): number {
+    const shifted: number = value +
+      tau * Math.round((middle(bounds) - value) / tau);
+    return liftPlanarSupportAngle(shifted, bounds, angleRoundoff) ??
+      clamp(shifted, bounds);
   }
 
   function invalid(path: string, value: unknown, expected: string): void {

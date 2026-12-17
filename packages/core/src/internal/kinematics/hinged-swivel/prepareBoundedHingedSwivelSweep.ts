@@ -51,7 +51,9 @@ import { readExactHingedSwivelDeviation } from "./readExactHingedSwivelDeviation
  */
 export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
   fixed: IHingedSwivelBoundedSweepFixed<T>,
-): (props: IHingedSwivelBoundedSweepProps<T>) => IHingedSwivelBoundedSweepResult<T> {
+): (
+  props: IHingedSwivelBoundedSweepProps<T>,
+) => IHingedSwivelBoundedSweepResult<T> {
   const { better, refine, tie }: IHingedSwivelBoundedSweepFixed<T> = fixed;
 
   // The key the comparator ranks a deviation by: itself, or its bucket
@@ -147,7 +149,8 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
       }
 
       function readStep(step: number): void {
-        const here: T = steps[step] ?? branch.probe(step * HINGED_SWIVEL_SWEEP_STEP);
+        const here: T = steps[step] ??
+          branch.probe(step * HINGED_SWIVEL_SWEEP_STEP);
         steps[step] = here;
         // Skip the legality check here when `here`'s deviation already exceeds
         // `best`: it cannot lower `best`, and any comparison below checks
@@ -207,7 +210,8 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
         )
           return;
         const least: T =
-          refined[step] ?? refine(branch.probe, step * HINGED_SWIVEL_SWEEP_STEP);
+          refined[step] ??
+            refine(branch.probe, step * HINGED_SWIVEL_SWEEP_STEP);
         refined[step] = least;
         best = noted(best, least);
         minima[step] = true;
@@ -226,7 +230,9 @@ export function prepareBoundedHingedSwivelSweep<T extends IHingedSwivelScore>(
     }
     return { chosen, skipped };
   }
-  return (props: IHingedSwivelBoundedSweepProps<T>): IHingedSwivelBoundedSweepResult<T> => {
+  return (
+    props: IHingedSwivelBoundedSweepProps<T>,
+  ): IHingedSwivelBoundedSweepResult<T> => {
     // A caller-supplied strict cutoff prunes every bracket above it with no
     // fallback visit; an incumbent seed starts the visit's stop and falls back
     // to an unbounded visit if nothing legal beats it.

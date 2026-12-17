@@ -40,7 +40,11 @@ export function observeRecoverySourceSlabs(
     (a: number, b: number): number => a - b,
   );
   const sectionByCoordinateMm: Map<number, number> = new Map();
-  for (let index: number = 0; index < input.sectionCoordinatesMm.length; ++index) {
+  for (
+    let index: number = 0;
+    index < input.sectionCoordinatesMm.length;
+    ++index
+  ) {
     const coordinateMm: number = input.sectionCoordinatesMm[index]!;
     if (!sectionByCoordinateMm.has(coordinateMm))
       sectionByCoordinateMm.set(coordinateMm, index);
@@ -61,7 +65,8 @@ export function observeRecoverySourceSlabs(
   const records: IAutoMovieRecoverySlabObservation[] = [];
   for (const [pairIndex, pair] of input.pairs.entries()) {
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
-    if (polled?.success === false) return { ...polled, value: records.length === 0 ? null : records };
+    if (polled?.success === false)
+      return { ...polled, value: records.length === 0 ? null : records };
     if (pair.beforeMm >= pair.afterMm)
       return retain(refuseRecoveryAdmission(`$input.pairs[${pairIndex}].afterMm`, pair,
         "A strictly increasing pair of observed section coordinates.", "Source slab bounds must be increasing",

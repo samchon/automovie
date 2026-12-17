@@ -3,7 +3,6 @@ import * as THREE from "three";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
-import { isMaterial } from "../three-kinds/isMaterial";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { holdOutGraphicsMaterial } from "./holdOutGraphicsMaterial";
 
@@ -41,12 +40,7 @@ export function applyGraphicsMode(
   const holdout: IAutoMovieRenderModeHandle = overrideRenderModeMaterials(
     scene,
     "graphics",
-    (
-      original: THREE.Material | THREE.Material[],
-    ): THREE.Material | THREE.Material[] =>
-      isMaterial(original)
-        ? holdOutGraphicsMaterial(original)
-        : original.map(holdOutGraphicsMaterial),
+    holdOutGraphicsMaterial,
     (mesh: THREE.Mesh): boolean => graphics.has(mesh),
   );
   const background: THREE.Scene["background"] = scene.background;

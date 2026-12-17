@@ -4,12 +4,12 @@
 
 ## Code
 
-- Keep realistic human generation logic free of F1-specific or other single-specimen constants. Write generation logic against injectable parameter structures; permit F1 values only as pure specimen parameter presets and provenance comments. [Parameterization and formulas](.agents/skills/construction/SKILL.md#parameterization-and-formulas)
-- Formulate every generation equation on a coherent scientific, mathematical, anatomical or algorithmic basis so successor agents can refine and generalize it, even when a milestone validates on one experimental specimen first.
-- Treat existing parameter-based formulas and specimen priors (`Own` and `ESTIMATE` entries) as immature, provisional starting points calibrated on one experimental specimen rather than population biomechanics, and record provenance and immaturity in code comments. [Formula maturity](.agents/skills/research/SKILL.md#formula-maturity) · [F1 rule inventory](docs/techniques/f1-rules.md)
-- Finish the anatomical neutral and bind before evaluating dependent poses, and keep restricted exemplar data local and out of commits.
+- Keep specimen data in [presets](.agents/skills/construction/SKILL.md#parameterization-and-formulas). Check [formula maturity](.agents/skills/research/SKILL.md#formula-maturity) before generalizing a value from the [rule inventory](docs/techniques/f1-rules.md).
+- Keep restricted exemplar data local and out of commits.
+- Define anatomical nodes, frames and surface rules here. Add shared geometric operators to Core with independent unit tests.
 - Keep `src/index.ts` limited to `generation`, `lofting`, `schema`, `skeleton` and `typings`, and keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
 - Use `AutoMovieCoreMath.pow` instead of `Math.pow`, `**=` or non-square floating-point `**` (`lint.config.ts` enforces `deterministicPow`).
+- Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
 - Bump `PREPARED_SKIN_VERSION` and update the archive digest in `encodeHumanSkin.test.ts` whenever skin preparation output or archive encoding changes. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
 
 ## Verify
@@ -26,7 +26,7 @@ Open the applicable skill under this package for the task.
 
 | Skill | Use when |
 | --- | --- |
-| [construction](.agents/skills/construction/SKILL.md) | Parameterize inputs and formulas, or build body, joints or skin |
+| [construction](.agents/skills/construction/SKILL.md) | Parameterize formulas, resolve measurements, build or rig the body, apply appearance or reuse prepared skin |
 | [research](.agents/skills/research/SKILL.md) | Ground formulas in evidence, classify basis or audit maturity |
 | [supervision](.agents/skills/supervision/SKILL.md) | Supervise or audit work in this package |
 | [verification](.agents/skills/verification/SKILL.md) | Write universal unit tests or inspect realistic skin captures |

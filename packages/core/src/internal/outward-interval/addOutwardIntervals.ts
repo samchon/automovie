@@ -7,7 +7,10 @@ import { encloseOutwardInterval } from "./encloseOutwardInterval";
  *
  * This covers the exact finite sum, subnormal rounding included.
  */
-export function addOutwardIntervals(a: IOutwardInterval, b: IOutwardInterval): IOutwardInterval {
+export function addOutwardIntervals(
+  a: IOutwardInterval,
+  b: IOutwardInterval,
+): IOutwardInterval {
   return encloseOutwardInterval(
     adjacentFloat64(a[0] + b[0], false),
     adjacentFloat64(a[1] + b[1], true),

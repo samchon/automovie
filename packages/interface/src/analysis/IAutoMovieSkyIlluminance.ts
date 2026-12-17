@@ -31,7 +31,11 @@ export namespace IAutoMovieSkyIlluminance {
      */
     count: number;
 
-    /** Diffuse horizontal illuminance of the sky, in lux; at or above zero. */
+    /**
+     * Diffuse horizontal illuminance of the sky, in lux; at or above zero.
+     *
+     * @minimum 0
+     */
     illuminance: number;
 
     /** Convex solids that block sky rays, in world metres. */

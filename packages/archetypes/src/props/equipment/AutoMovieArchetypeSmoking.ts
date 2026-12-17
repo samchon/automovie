@@ -13,8 +13,8 @@ import type { SmokingPropDrawFigures } from "../../internal/handheld-accessories
 import type { SmokingPropDrawKind } from "../../internal/handheld-accessories/SmokingPropDrawKind";
 import type { SmokingPropDrawModel } from "../../internal/handheld-accessories/SmokingPropDrawModel";
 import { createSmokingArchetype } from "../../internal/handheld-accessories/createSmokingArchetype";
-import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 import { AutoMovieArchetypeLighter } from "../household/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeCigarette } from "./AutoMovieArchetypeCigarette";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {

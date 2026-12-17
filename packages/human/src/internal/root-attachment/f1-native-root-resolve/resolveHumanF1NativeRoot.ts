@@ -8,13 +8,15 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
   IAutoMovieGeometryError,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMoviePeriodicCubic,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { readHumanF1RootTargets } from "../f1-native-root-control/readHumanF1RootTargets";
 import { prepareHumanF1RootLevel } from "../f1-native-root-level/prepareHumanF1RootLevel";
@@ -95,7 +97,9 @@ export function resolveHumanF1NativeRoot(
     surface,
     station: rails[0]!,
     into: 1,
-    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
+    along: (
+      phase: number,
+    ): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
       success: true,
       value: railAt(phase),
     }),
@@ -196,7 +200,8 @@ export function resolveHumanF1NativeRoot(
         row: IAutoMovieHumanF1NativeRoot.IRootRow,
       ): IAutoMovieHumanF1NativeRoot.IInspection => {
         const [s, phase]: [number, number] = row.targetChildAddress;
-        if (!final.success) return { ...final, value: { ...row, reading: null } };
+        if (!final.success)
+          return { ...final, value: { ...row, reading: null } };
         const host: ReturnType<typeof reader.jet> = reader.jet(...row.parentAddress);
         const provisional: ReturnType<typeof child.jet> = child.jet(s, phase);
         const emitted: ReturnType<typeof final.value.jet> = final.value.jet(s, phase);

@@ -60,8 +60,10 @@ export function prepareRelativeMotion(
       );
       const vAbs: number = Math.max(Math.abs(vLow), Math.abs(vHigh));
       const uAbs: number = Math.max(Math.abs(uLow), Math.abs(uHigh));
-      speed2 = upperProjectileShapeDeparture(speed2 + upperProjectileShapeDeparture(vAbs * vAbs));
-      offset2 = upperProjectileShapeDeparture(offset2 + upperProjectileShapeDeparture(uAbs * uAbs));
+      speed2 =
+        upperProjectileShapeDeparture(speed2 + upperProjectileShapeDeparture(vAbs * vAbs));
+      offset2 =
+        upperProjectileShapeDeparture(offset2 + upperProjectileShapeDeparture(uAbs * uAbs));
       projection = lowerProjectileShapeDeparture(
         projection +
           lowerProjectileShapeDeparture(

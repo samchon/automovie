@@ -1,10 +1,10 @@
-import { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type {
-  IAutoMovieMotionError,
   IAutoMovieConstraintError,
+  IAutoMovieMotionError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { MOTION_TAKE_FORMS } from "./MOTION_TAKE_FORMS";
 
 /**

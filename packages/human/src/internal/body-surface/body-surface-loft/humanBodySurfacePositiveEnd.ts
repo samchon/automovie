@@ -34,7 +34,9 @@ export function humanBodySurfacePositiveEnd(
     const sample: ReturnType<typeof source> = source(phase);
     if (sample.warnings !== undefined) warnings.push(...sample.warnings);
     if (!sample.success) return { ...sample, warnings };
-    if (sample.value.p.some((value: number, axis: number): boolean => value !== first[axis]))
+    if (
+      sample.value.p.some((value: number, axis: number): boolean => value !== first[axis])
+    )
       return { success: true, value: true, warnings };
   }
   return { success: true, value: false, warnings };

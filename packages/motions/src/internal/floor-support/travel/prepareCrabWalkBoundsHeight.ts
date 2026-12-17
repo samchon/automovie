@@ -20,7 +20,9 @@ export function prepareCrabWalkBoundsHeight(
 ): (share: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const lowest: number = CRAB_WALK_BOUNDS_LOWEST * measure.stature;
   const highest: number = CRAB_WALK_BOUNDS_HIGHEST * measure.hipHeight;
-  return (share: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+  return (
+    share: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
     const metres: number = share * measure.stature;
     if (!(lowest <= metres && metres <= highest))
       return refuseHumanMotion({

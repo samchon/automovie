@@ -7,21 +7,24 @@ export interface IAutoMovieHumanNose {
   /**
    * Alare to alare.
    *
-   * Accepted range [10, 70].
+   * @minimum 10
+   * @maximum 70
    */
   width: number;
 
   /**
    * Nasion to subnasale.
    *
-   * Accepted range [15, 90].
+   * @minimum 15
+   * @maximum 90
    */
   height: number;
 
   /**
    * Subnasale to pronasale.
    *
-   * Accepted range [4, 45].
+   * @minimum 4
+   * @maximum 45
    */
   protrusion: number;
 }

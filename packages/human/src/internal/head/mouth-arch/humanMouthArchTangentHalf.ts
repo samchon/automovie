@@ -31,6 +31,7 @@ export function humanMouthArchTangentHalf(
   const w: number = shoulder / (1 - shoulder);
   const q: number =
     (2 * w * reach) /
-    (Math.sqrt(distance - reach + 4 * w * w * reach) + Math.sqrt(distance - reach));
+    (Math.sqrt(distance - reach + 4 * w * w * reach) +
+      Math.sqrt(distance - reach));
   return (distance - q * q) / across;
 }

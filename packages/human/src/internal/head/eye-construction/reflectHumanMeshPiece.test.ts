@@ -1,7 +1,7 @@
 import { AutoMovieCoreConstruction } from "@automovie/core";
 import type {
   IAutoMovieConstructionRealization,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -13,13 +13,13 @@ import { reflectHumanMeshPiece } from "./reflectHumanMeshPiece";
 
 describe("reflectHumanMeshPiece", () => {
   test("negates z bit for bit, swaps the winding and carries the rest", () => {
-    const piece: IAutoMovieHumanF1.IPiece = {
+    const piece: IAutoMovieHumanConstruction.IPiece = {
       name: "globe",
       positions: [1.5, -2.25, 3.75, 0.5, 0.25, -0, -0.75, 1.125, -0.5],
       indices: [0, 1, 2, 2, 1, 0],
       diagnostics: ["node (contract): detail"],
     };
-    const twin: IAutoMovieHumanF1.IPiece = reflectHumanMeshPiece(
+    const twin: IAutoMovieHumanConstruction.IPiece = reflectHumanMeshPiece(
       piece,
       "globe.mirror",
     );
@@ -53,7 +53,7 @@ describe("reflectHumanMeshPiece", () => {
       [-0.75, -0.5, 2.25],
       [-0.75, -0.5, 0.25],
     ];
-    const piece: IAutoMovieHumanF1.IPiece = {
+    const piece: IAutoMovieHumanConstruction.IPiece = {
       name: "tetra",
       positions: apex.flat(),
       indices: [0, 1, 2, 0, 3, 1, 0, 2, 3, 1, 3, 2],
@@ -85,7 +85,7 @@ describe("reflectHumanMeshPiece", () => {
       }
     };
     outward(piece.positions, piece.indices, centre);
-    const twin: IAutoMovieHumanF1.IPiece = reflectHumanMeshPiece(piece, "tetra.mirror");
+    const twin: IAutoMovieHumanConstruction.IPiece = reflectHumanMeshPiece(piece, "tetra.mirror");
     // The reflected mesh is outward about the reflected centre.
     outward(twin.positions, twin.indices, [centre[0]!, centre[1]!, -centre[2]!]);
   });
@@ -113,7 +113,7 @@ describe("reflectHumanMeshPiece", () => {
       { station: 19, upper: 7.1, lower: 7.1, lateral: 7.1, medial: 7.1 },
       { station: 24, upper: 0.6, lower: 0.6, lateral: 0.6, medial: 0.6 },
     ];
-    const realize = (side: 1 | -1): IAutoMovieHumanF1.IPiece => {
+    const realize = (side: 1 | -1): IAutoMovieHumanConstruction.IPiece => {
       const name: string = side === 1 ? "globe" : "globe.mirror";
       const loft = humanEyeLoft(name, gaze, gaze.origin, side, shape);
       const eye: IAutoMovieConstructionRealization.IRealization =
@@ -128,9 +128,9 @@ describe("reflectHumanMeshPiece", () => {
         diagnostics: [],
       };
     };
-    const piece: IAutoMovieHumanF1.IPiece = realize(1);
-    const independent: IAutoMovieHumanF1.IPiece = realize(-1);
-    const twin: IAutoMovieHumanF1.IPiece = reflectHumanMeshPiece(piece, "globe.mirror");
+    const piece: IAutoMovieHumanConstruction.IPiece = realize(1);
+    const independent: IAutoMovieHumanConstruction.IPiece = realize(-1);
+    const twin: IAutoMovieHumanConstruction.IPiece = reflectHumanMeshPiece(piece, "globe.mirror");
     assert.strictEqual(twin.positions.length, independent.positions.length);
     assert.strictEqual(twin.indices.length, independent.indices.length);
     // Bitwise parity is impossible: the twin's meshing walks its section in

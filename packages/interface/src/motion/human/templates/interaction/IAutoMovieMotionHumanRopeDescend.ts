@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 import type { IAutoMovieMotionManner } from "../../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionHumanRope } from "./IAutoMovieMotionHumanRope";
 
 /** Descend an upright rope, with a landing or a held position on the line. */
 export interface IAutoMovieMotionHumanRopeDescend {

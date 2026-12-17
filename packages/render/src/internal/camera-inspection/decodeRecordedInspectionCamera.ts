@@ -18,7 +18,12 @@ export function decodeRecordedInspectionCamera(
   text: string,
 ): IAutoMovieResult<IAutoMovieInspectionCamera, IAutoMovieInspectionCameraRecordError, null> {
   const errors: IAutoMovieInspectionCameraRecordError[] = [];
-  function report(path: string, value: unknown, expected: string, reason?: string): null {
+  function report(
+    path: string,
+    value: unknown,
+    expected: string,
+    reason?: string,
+  ): null {
     errors.push({
       domain: "inspection",
       kind: "camera-record",
@@ -95,12 +100,14 @@ export function decodeRecordedInspectionCamera(
       ? fovDeg
       : report("$input.fovDeg", fovDeg, "a field of view in degrees");
     const scaleValid: boolean = metresPerPixel === null;
-    if (!scaleValid) report("$input.metresPerPixel", metresPerPixel, "null for a perspective camera");
+    if (!scaleValid)
+      report("$input.metresPerPixel", metresPerPixel, "null for a perspective camera");
     if (fieldOfView !== null && scaleValid)
       lens = { projection, fovDeg: fieldOfView, metresPerPixel: null };
   } else if (projection === "orthographic") {
     const fovValid: boolean = fovDeg === null;
-    if (!fovValid) report("$input.fovDeg", fovDeg, "null for an orthographic camera");
+    if (!fovValid)
+      report("$input.fovDeg", fovDeg, "null for an orthographic camera");
     const scale: number | null = typeof metresPerPixel === "number"
       ? metresPerPixel
       : report(

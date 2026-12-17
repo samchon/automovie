@@ -15,8 +15,8 @@ import type {
 
 import type { AutoMovieCoreDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieCoreDistalTwistSwivelRange";
 import { AutoMovieCoreHingedArmSwivel } from "../../kinematics/inverse/AutoMovieCoreHingedArmSwivel";
-import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreSwivelArcs } from "../../kinematics/inverse/AutoMovieCoreSwivelArcs";
+import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
 import type { AutoMovieCoreMotionKinematics } from "../../motion/evaluation/AutoMovieCoreMotionKinematics";
@@ -156,7 +156,9 @@ export function kinematicsPrepareFitHingedChainCandidate(
     prepared,
     rig,
   ),
-): (goal: AutoMovieCoreMotionKinematics.IHingedChainGoal) => IAutoMovieSolvedChainPlant | null {
+): (
+  goal: AutoMovieCoreMotionKinematics.IHingedChainGoal,
+) => IAutoMovieSolvedChainPlant | null {
   const { obstruction, referencePose, strain } = source;
   const turn: AutoMovieCoreMotionKinematics.IHingedRotationError | null =
     rotation === undefined

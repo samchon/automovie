@@ -44,6 +44,7 @@ import {
   prepareMinimumJerk as prepareMinimumJerkImplementation,
   prepareMinimumJerkRemainder as prepareMinimumJerkRemainderImplementation,
   prepareMinimumJerkTime as prepareMinimumJerkTimeImplementation,
+  preparePlaybackSeconds as preparePlaybackSecondsImplementation,
   preparePlaybackTime as preparePlaybackTimeImplementation,
   prepareSampleJointAngle as prepareSampleJointAngleImplementation,
   prepareSampleMotion as prepareSampleMotionImplementation,
@@ -125,6 +126,18 @@ export namespace AutoMovieCoreMotionSampling {
      * requested two-sided differential crosses a clock boundary.
      */
     readonly rate: number | undefined;
+  }
+
+  /**
+   * Bind the local second approached from increasing parent time.
+   *
+   * Uses the same clipped endpoints as `preparePlaybackTime(props)` with
+   * side `"after"` and omits the derivative and side on each sample.
+   */
+  export function preparePlaybackSeconds(
+    props: IPlaybackTime,
+  ): PlaybackTimeResult<(t: number) => number> {
+    return preparePlaybackSecondsImplementation(props);
   }
 
   /**

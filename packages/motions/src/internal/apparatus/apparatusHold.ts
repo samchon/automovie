@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { ISupport } from "./ISupport";
 import { SUPPORT } from "./SUPPORT";
+import { prepareHold } from "./prepareHold";
 
 /**
  * Settle onto two fixed gymnastics contacts and retain them.
@@ -70,32 +70,34 @@ export function apparatusHold(
   if (!admitted.success) return admitted;
   const phases: IAutoMovieMotionHumanPhases<"start" | "approach" | "supported" | "held" | "end"> = admitted.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.hang(context, {
-        phases,
-        stances: [
-          {
-            time: "supported",
-            holds: [
+    prepareHold(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "hang",
+          props: {
+            stances: [
               {
-                effector: { type: support.effector, side: "left" },
-                target: left,
-                kind: support.kind,
-              },
-              {
-                effector: { type: support.effector, side: "right" },
-                target: right,
-                kind: support.kind,
+                time: "supported",
+                holds: [
+                  {
+                    effector: { type: support.effector, side: "left" },
+                    target: left,
+                    kind: support.kind,
+                  },
+                  {
+                    effector: { type: support.effector, side: "right" },
+                    target: right,
+                    kind: support.kind,
+                  },
+                ],
+                ...(prefer === undefined ? {} : { prefer }),
               },
             ],
-            ...(prefer === undefined ? {} : { prefer }),
           },
-        ],
-      }),
-      parts: [],
+        },
+      ],
       interrupts: support.interrupts,
-      decisive: "supported",
     }),
     admitted,
   );

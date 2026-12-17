@@ -49,7 +49,9 @@ export function prepareStagger(
     // The standing support can hold an extrapolated centre no farther than
     // its forwardmost sole point. Tiny pushes inside it need not yield an
     // admissible step, so a failed near-zero trial cannot rule out recovery.
-    const extent: number = Math.max(0, ...[...outlines.left, ...outlines.right].map((point: IAutoMovieVector3): number =>
+    const extent: number = Math.max(0, ...[...outlines.left, ...outlines.right].map((
+      point: IAutoMovieVector3,
+    ): number =>
       AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(point, centre), admitted.push),
     ));
     const standing: number = Math.min(speed, w * extent);

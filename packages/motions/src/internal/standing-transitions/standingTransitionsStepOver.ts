@@ -16,6 +16,7 @@ import { DOUBLE_SUPPORT } from "./DOUBLE_SUPPORT";
 import { SETTLE } from "./SETTLE";
 import { STEP_OVER_CUTS } from "./STEP_OVER_CUTS";
 import type { StepOverInstant } from "./StepOverInstant";
+import { compileStandingStepOver } from "./compileStandingStepOver";
 
 /**
  * Steps over a fixed kerb or hurdle and settles with both feet beyond it.
@@ -49,22 +50,25 @@ export function standingTransitionsStepOver(
     });
   if (!clock.success) return withContactWarnings(clock, measured);
   const phases: IAutoMovieMotionHumanPhases<StepOverInstant> = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof compileStandingStepOver> = compileStandingStepOver(
     context,
     {
-      phases,
-      base: AutoMovieMotionHumanStep.over(context, {
-        ...landing,
-        phases,
-        obstacle,
-        times: {
-          leadToeOff: "leadToeOff",
-          leadContact: "leadContact",
-          trailToeOff: "trailToeOff",
-          trailContact: "trailContact",
+      clocks: [phases],
+      operands: [
+        {
+          type: "stepOver",
+          props: {
+            ...landing,
+            obstacle,
+            times: {
+              leadToeOff: "leadToeOff",
+              leadContact: "leadContact",
+              trailToeOff: "trailToeOff",
+              trailContact: "trailContact",
+            },
+          },
         },
-      }),
-      parts: [],
+      ],
       interrupts: STEP_OVER_CUTS,
     },
   );

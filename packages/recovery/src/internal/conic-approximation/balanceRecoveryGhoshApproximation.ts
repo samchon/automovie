@@ -157,7 +157,8 @@ export function balanceRecoveryGhoshApproximation(
     const el: ILobeBalance | undefined = imbalance(left);
     const er: ILobeBalance | undefined = imbalance(right);
     if (el === undefined || er === undefined) return undefined;
-    const numericalConic: boolean = Math.max(el.maximum, er.maximum) <= roundoffMm;
+    const numericalConic: boolean = Math.max(el.maximum, er.maximum) <=
+      roundoffMm;
     if (!numericalConic && el.signedSum * er.signedSum > 0) return undefined;
     let rho: number = (left + right) / 2;
     for (
@@ -173,7 +174,8 @@ export function balanceRecoveryGhoshApproximation(
     }
     const measured: ILobeBalance | undefined = imbalance(rho);
     if (measured === undefined) return undefined;
-    if (measured.maximum <= roundoffMm) return { rho, maximumSampleErrorMm: measured.maximum };
+    if (measured.maximum <= roundoffMm)
+      return { rho, maximumSampleErrorMm: measured.maximum };
     witnesses.sort((a: Witness, b: Witness): number => a.t - b.t);
     const observations: Observation[] = [{ t: domain.start, d: 0 }];
     for (const witness of witnesses) {
@@ -203,7 +205,8 @@ export function balanceRecoveryGhoshApproximation(
         maximum = Math.max(maximum, Math.abs(found.d));
       }
     }
-    if (maximum <= measured.maximum + roundoffMm) return { rho, maximumSampleErrorMm: maximum };
+    if (maximum <= measured.maximum + roundoffMm)
+      return { rho, maximumSampleErrorMm: maximum };
     let added: boolean = false;
     for (const found of located) {
       if (witnesses.some((witness: Witness): boolean => witness.t === found.t))

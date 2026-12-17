@@ -38,7 +38,10 @@ export function planarPolygonRows(
     ];
   }
   return polygon.map(
-    (first: AutoMovieCorePhysicalPlanarPolygon.IPoint, i: number): AutoMovieCorePhysicalPlanarPolygon.IRowsResultItem => {
+    (
+      first: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+      i: number,
+    ): AutoMovieCorePhysicalPlanarPolygon.IRowsResultItem => {
       const second: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(i + 1) % polygon.length]!;
       const norm: number = Math.hypot(second.x - first.x, second.y - first.y);
       const x: number = (second.x - first.x) / norm;

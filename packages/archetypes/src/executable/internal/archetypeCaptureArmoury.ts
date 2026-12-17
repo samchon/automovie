@@ -122,8 +122,10 @@ export function archetypeCaptureArmoury(): Readonly<
 function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
   if (kind === "scabbard" || kind === "sheath")
     return requireArchetypeFixture(AutoMovieArchetypeStageBladeCarrier.create({ kind }));
-  if (kind === "quiver") return requireArchetypeFixture(AutoMovieArchetypeStageQuiver.create());
-  if (kind === "pouch") return requireArchetypeFixture(AutoMovieArchetypeStagePouch.create());
+  if (kind === "quiver")
+    return requireArchetypeFixture(AutoMovieArchetypeStageQuiver.create());
+  if (kind === "pouch")
+    return requireArchetypeFixture(AutoMovieArchetypeStagePouch.create());
   return requireArchetypeFixture(AutoMovieArchetypeStageHolster.create());
 }
 
@@ -133,9 +135,12 @@ function carrier(kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype {
 function token(kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype {
   if (kind === "arrow" || kind === "bolt")
     return requireArchetypeFixture(AutoMovieArchetypeStageShaftToken.create({ kind }));
-  if (kind === "ball") return requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create());
-  if (kind === "roundShot") return requireArchetypeFixture(AutoMovieArchetypeStageRoundProp.create());
-  if (kind === "grenade") return requireArchetypeFixture(AutoMovieArchetypeStageGrenadeProp.create());
+  if (kind === "ball")
+    return requireArchetypeFixture(AutoMovieArchetypeStageBallProp.create());
+  if (kind === "roundShot")
+    return requireArchetypeFixture(AutoMovieArchetypeStageRoundProp.create());
+  if (kind === "grenade")
+    return requireArchetypeFixture(AutoMovieArchetypeStageGrenadeProp.create());
   if (kind === "cartridge")
     return requireArchetypeFixture(AutoMovieArchetypeStageCartridgeProp.create());
   return requireArchetypeFixture(AutoMovieArchetypeStageStoneProp.create());

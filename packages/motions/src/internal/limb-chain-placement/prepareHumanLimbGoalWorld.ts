@@ -47,7 +47,9 @@ export function prepareHumanLimbGoalWorld(
   readPoint?: (place: IPlace) => void,
 ) => IAutoMovieHumanLimbGoal {
   const own: IAutoMoviePlantChain = humanLimbChain(limb);
-  const attached: ReturnType<typeof prepareHumanAttachmentBones> = prepareHumanAttachmentBones(body);
+  const attached: ReturnType<typeof prepareHumanAttachmentBones> = prepareHumanAttachmentBones(
+    body,
+  );
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
@@ -64,13 +66,13 @@ export function prepareHumanLimbGoalWorld(
         `A ${limb} goal cannot be attached to ${on}, a bone of its own chain`,
       );
     const frame: IAutoMovieResolvedBone | undefined = (
-      readAuthored === undefined
-        ? attached(pose, on)
-        : readAuthored()
+      readAuthored === undefined ? attached(pose, on) : readAuthored()
     )[AutoMovieCoreBoneIndex[on]];
     if (frame === undefined)
       throw new Error(`A ${limb} goal is attached to ${on}, which the rig lacks`);
-    readPoint?.((point: IAutoMovieVector3): IAutoMovieVector3 => placePoint(frame, point));
+    readPoint?.((point: IAutoMovieVector3): IAutoMovieVector3 =>
+      placePoint(frame, point),
+    );
     const { on: _attached, clearanceOn, ...rest }: IAutoMovieHumanLimbGoal =
       goal;
     const collider: ReturnType<typeof clearanceOnReader> | undefined =
@@ -128,7 +130,9 @@ function clearanceOnReader(
 ) => IAutoMovieMotionHumanColliders.IPlaced {
   type IPlaced = IAutoMovieMotionHumanColliders.IPlaced;
   const placed: Map<IPlaced, IPlaced> = new Map<IPlaced, IPlaced>();
-  return (segment: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieMotionHumanColliders.IPlaced => {
+  return (
+    segment: IAutoMovieMotionHumanColliders.IPlaced,
+  ): IAutoMovieMotionHumanColliders.IPlaced => {
     const prior: IAutoMovieMotionHumanColliders.IPlaced | undefined = placed.get(
       segment,
     );

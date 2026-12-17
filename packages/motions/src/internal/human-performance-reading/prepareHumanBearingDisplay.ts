@@ -26,7 +26,9 @@ export function prepareHumanBearingDisplay(
     entered(window.start) !== segment ||
     entered(AutoMovieCoreMath.adjacentFloat64(window.end, false)) !== segment ||
     motion.contacts.length > 1 ||
-    motion.contacts.some(({ part, region, kind, load, support, start, end }): boolean =>
+    motion.contacts.some((
+      { part, region, kind, load, support, start, end },
+    ): boolean =>
       kind !== "bear" || load !== 0 || support.kind !== "person" || support.type !== "region" ||
       (part !== "leftLowerArm" && part !== "rightLowerArm" &&
         (part !== "chest" || region !== "sternum" || support.region !== "upperBack")) ||

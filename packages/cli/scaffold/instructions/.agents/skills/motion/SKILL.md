@@ -1,38 +1,63 @@
 ---
 name: motion
-description: Stages action, composes installed motions and checks the performed scene.
+description: Stages a screenplay beat with installed motions and checks the played result.
 ---
 
-# Programmed motion
+# Motion
 
-Start with [installed templates](compose/composition.md#selecting-an-implementation).
+## Stage the beat
 
-## Programming a scene
+<!-- @reference Production director, first programming assignment. Story planning, performance study. -->
 
-| Read | To |
-| --- | --- |
-| [Programming a performance](performance.md) | Order work on a scene, film or standalone case |
-| [Staging](staging.md) | Read a scene's beats and block its movement |
-| [Composition](compose/composition.md) | Choose templates or commands and join actions |
-| [Shots and cuts](shots.md) | Choose views, transitions and continuity |
-| [Scene recipes](compose/scene-recipes.md) | Start from a staged example of installed roles |
-| [Refusals](compose/refusals.md) | Repair a refused composition |
-| [Cameras and lights](cameras-and-lights.md) | Frame the action and light the set |
+Name the change the audience must see and the cue that makes it happen. In the registered shot, play one actor from the preceding pose through the consequence. Include the support and [props](../3d-modeling/archetypes.md) the actor touches. Add the partner before judging a shared contact.
 
-## Special cases
+## Choose an action
 
-| Read | To |
-| --- | --- |
-| [Custom actions](laws/declaring.md) | Combine public commands in a template |
-| [Physical feedback](physical-feedback.md) | Realize a scripted simulated response |
-| [Retargeting](retargeting.md) | Adapt a supplied clip or a changed rig |
+<!-- @reference AutoMovieMotionHumanHandling.pickUp, putDownPlaying and AutoMovieMotionHumanExchange.handOver and receive. -->
 
-## Checking and output
+Search the [installed declarations](../development/sdk.md) of `@automovie/motions` by activity, then by verb. Compare the required starting grip, support and exit with the adjacent beats. Follow the action's parameters into `@automovie/interface` for the target frame and available choices.
 
-| Read | To |
-| --- | --- |
-| [Motion judgment](judgment.md) | Judge form, action, pace, staging and outcome |
-| [Segment review](segment-review.md) | Review staged intervals and joins |
-| [Catalog cases](catalog-cases.md) | Check a capability in use or in a separate case |
-| [Frame evaluation](frame-evaluation.md) | Map clocks, seek or split renders |
-| [Control channels](control-channels.md) | Render the commissioned motion inputs |
+- Across a counter, sequence the giver's `AutoMovieMotionHumanHandling.putDownPlaying` and the receiver's `pickUp`. Check that the prop rests unheld from `placed` to `gripClosed`. The giver's fingers finish opening at `release`.
+- For a direct pass, put `AutoMovieMotionHumanExchange.receive` first and `handOver` second in `AutoMovieMotionHumanChain.together`. Give both parts the receiver's free handle on the same prop. The giver already holds a distinct grip. Check that both hands hold it between `gripClosed` and `release`.
+
+## Compose the passage
+
+<!-- @reference AutoMovieMotionHumanChainCore.play, over, sync and until. AutoMovieMotionHumanPerformance.prepare, time and prop. -->
+
+For a pickup followed by a pause, supply the scene's performer, a carton with side handles in reach and the film seed. Choose the handle by its position on the carton, independently of the hand.
+
+```ts
+import type { IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanHandling, AutoMovieMotionHumanPerformance,
+} from "@automovie/motions";
+
+function rehearse(actor: IAutoMovieMotionHumanPerformer, carton: IAutoMovieMotionHumanProp, seed: string) {
+  const part = AutoMovieMotionHumanChain.subject(actor.subject)
+    .play({
+      name: "pickUp", anchor: "take", template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop: carton.subject, handle: "right", hand: "left" },
+    })
+    .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.6 } });
+  return AutoMovieMotionHumanPerformance.prepare({
+    seed, performers: [actor], props: [carton], composition: part.node,
+  });
+}
+```
+
+Use `over` for a gesture the underlying action leaves free. Apply cuts with `until` before `sync`. To time a reaction to the carton leaving the counter, sync it to `{ of: "take", event: "liftOff" }`. Closure comes earlier.
+
+[Play and check](playback.md) the passage in the [delivery view](shot.md) before extending it.
+
+## Physical response
+
+<!-- @reference AutoMovieMotionHumanPerformance.simulate and IAutoMovieMotionHumanSimulationWindow. -->
+
+Use the authored path for a known result. If a fall needs a physical response, call `simulate` only for the affected performers and interval. Check the result and play the returned performance through both boundaries.
+
+## Missing capability
+
+<!-- @reference Published @automovie/motions package guide and public exports. -->
+
+If a supported action fails on valid inputs, send the package owner the smallest failing passage and its findings. Only when no installed combination can express the beat, open `node_modules/@automovie/motions/AGENTS.md` in the production's resolved installation and follow its guidance for authoring an action.

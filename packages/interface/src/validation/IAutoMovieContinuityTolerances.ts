@@ -1,6 +1,10 @@
 /** Represent admitted nonnegative metre and 0..180 degree tolerances. */
 export interface IAutoMovieContinuityTolerances {
-  /** Allowed nonnegative world-space position drift in metres. */
+  /**
+   * Allowed nonnegative world-space position drift in metres.
+   *
+   * @minimum 0
+   */
   position: number;
 
   /**

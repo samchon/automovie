@@ -6,7 +6,14 @@ import type {
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-export function meetingBearingRefusal(kind: IAutoMovieMotionError["kind"], axis: string, value: unknown, reason: string, film?: number, point?: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function meetingBearingRefusal(
+  kind: IAutoMovieMotionError["kind"],
+  axis: string,
+  value: unknown,
+  reason: string,
+  film?: number,
+  point?: IAutoMovieVector3,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind,
     axis,

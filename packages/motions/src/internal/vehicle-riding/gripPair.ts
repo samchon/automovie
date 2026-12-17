@@ -1,37 +1,23 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPartGripOn,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/index";
-
-/** Take two distinct sites with no custody of the steering or tow prop. */
-export function gripPair<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  phases: IAutoMovieMotionHumanPhases<Instant>,
+/** Take two distinct sites over the riding layer with no custody of the steering or tow prop. */
+export function gripPair(
   grips: IAutoMovieMotionHumanBase.IFeet,
-  time: Instant,
-  beneath: IAutoMovieMotionHumanPreparedPart,
-): readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
+  time: string,
+): readonly IAutoMovieMotionHumanPartGripOn<string>[] {
   return [
-    AutoMovieMotionHumanGrip.on(context, {
-      phases,
-      target: grips.left,
-      side: "left",
-      time,
-      take: false,
-      beneath,
-    }),
-    AutoMovieMotionHumanGrip.on(context, {
-      phases,
-      target: grips.right,
-      side: "right",
-      time,
-      take: false,
-      beneath,
-    }),
+    {
+      type: "gripOn",
+      beneath: true,
+      props: { target: grips.left, side: "left", time, take: false },
+    },
+    {
+      type: "gripOn",
+      beneath: true,
+      props: { target: grips.right, side: "right", time, take: false },
+    },
   ];
 }

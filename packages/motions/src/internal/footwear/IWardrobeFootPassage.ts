@@ -51,6 +51,9 @@ export interface IWardrobeFootPassage {
    */
   beside: IAutoMovieRigidTransform;
 
+  /** A guide for another yaw or height, inadmissible for transport. */
+  blockedSlide: boolean;
+
   /**
    * Read the leaned foot's collider bounds in the footwear's placed frame
    * once the caller needs to admit the opening.

@@ -8,8 +8,7 @@ import { FORMATION_CYCLE_PATCHES } from "./FORMATION_CYCLE_PATCHES";
 export function isFormationCycleMaterial(
   patches: readonly IAutoMovieRenderMaterialShaderPatch[],
 ): boolean {
-  return patches.some(
-    (patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
-      FORMATION_CYCLE_PATCHES.has(patch),
+  return patches.some((patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
+    FORMATION_CYCLE_PATCHES.has(patch),
   );
 }

@@ -9,7 +9,7 @@ import type { IFurnishingRectPlacement } from "./IFurnishingRectPlacement";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { locateFurnishingRect } from "./locateFurnishingRect";
 import { placeFurnishRoomGrid } from "./placeFurnishRoomGrid";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 
 const STOOL: IAutoMovieModel = {
   id: "stool",

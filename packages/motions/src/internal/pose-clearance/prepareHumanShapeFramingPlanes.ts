@@ -9,7 +9,9 @@ import type {
  * the hull's own frame: the same for every posed frame of the same hull (a fit
  * frames a fresh pose's colliders, the planes do not move with it).
  */
-export function prepareHumanShapeFramingPlanes(shape: IAutoMoviePhysicalShapeHull): Float64Array {
+export function prepareHumanShapeFramingPlanes(
+  shape: IAutoMoviePhysicalShapeHull,
+): Float64Array {
   const faces: IAutoMoviePhysicalHullFaces.IHull["faces"] =
     AutoMovieCorePhysics.physicalShapeHull(shape).faces;
   const packed: Float64Array = new Float64Array(4 * faces.length);

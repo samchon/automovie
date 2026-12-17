@@ -1,8 +1,10 @@
+import { PRODUCTION_HOST_SETUP } from "./PRODUCTION_HOST_SETUP";
+
 /** The `automovie --help` text: commands, usage lines and options. */
 export const CLI_USAGE: string = `automovie: scaffold an AutoMovie project, and capture, render and review it
 
 Production commands load @automovie/host from the production directory.
-For older projects, install the matching SDK release with pnpm add -D @automovie/host.
+${PRODUCTION_HOST_SETUP}
 
 Usage:
   npx automovie create <directory> [--workspace] [--name <name>] [--force]
@@ -15,6 +17,8 @@ Usage:
   automovie capture --review-rate <n>[/<d>] --review-frames <first>:<last> [--decisive <a>:<b>,...]
   automovie inspect --module <file> [--props <json>] [--port <n>] [<request>]
   automovie doctor [--module <file>] [--subject <id>] [--props <json>]
+  automovie export --module <file> [--format glb|gltf] [--strict] [--maximum-bytes <n>]
+                   (--preview | --out <new-dir> [--report <name.json>])
   automovie check --preflight [--module <file>] [--subject <id>] [--props <json>]
   automovie check [--module <file>] [--subject <id>] [--only <check>] [--run] [--require <stage>] [--json]
   automovie render --module <file> [--subject <name>] [--passes <passes>] [--props <json>] [--out <dir>]
@@ -41,6 +45,24 @@ Usage:
   automovie build
 
 Commands:
+  export          Install @automovie/exchange in the production. Export a typed
+                  exportRequest and exportSource from the selected module.
+                  For fitted layers without the wearer, use exportSource =
+                  AutoMovieExport.garmentSource(exportRequest, layers, t).
+                  --strict rejects this static snapshot.
+                  Supply resolveExportResource for external image bytes.
+                  Set the subject, evaluation, loss policy and limits in
+                  exportRequest. --strict removes all loss grants. The byte
+                  cap may only tighten the module's delivery limit.
+                  --preview prints the report without writing. --out names
+                  a new directory below an existing production folder.
+                  --report puts the audit JSON inside that directory.
+                  The host also prints the report to standard output.
+                  No browser or WebGL context is needed.
+                  automovie export --module model.ts --format glb --out figure
+                  automovie export --module selection.ts --format gltf --out parts
+                  automovie export --module scene.ts --strict --preview
+                  automovie export --module range.ts --out shots --report audit.json
   create          A single production, or with --workspace a pnpm workspace
                   root for movies/shorts, movies/series and packages.
   add             From a workspace root, a production at movies/<family>/<name>:
@@ -224,7 +246,7 @@ Options:
 
 Prepared motion:
   capture, inspect and render run imported TypeScript modules in motion-tracks
-  directories under src/ in Node workers. Each module must default-export the
+  directories under src/ one at a time in Node. Each must default-export the
   JSON result of AutoMovieMotionTracks.bake and depend only on static imports.
   Import the result and call AutoMovieMotionTracks.hydrate once per mount.
   Supply every requested second, including inspection and shutter samples.

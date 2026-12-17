@@ -23,7 +23,11 @@ export function prepareHumanKeyedSupportContactOwner(
       : target.of.kind === "person"
         ? { kind: "person", subject: target.of.subject, type: "region", region: target.of.region }
         : { kind: "ground" };
-  if (target.type !== "root" && target.type !== "site" && target.type !== "link")
+  if (
+    target.type !== "root" &&
+    target.type !== "site" &&
+    target.type !== "link"
+  )
     return { kind: "ground" };
   const subject: string = target.entity ?? context.subject;
   try {

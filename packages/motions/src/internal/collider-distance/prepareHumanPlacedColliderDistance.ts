@@ -13,7 +13,10 @@ import type { IHumanPlacedColliderShape } from "./IHumanPlacedColliderShape";
  */
 export function prepareHumanPlacedColliderDistance<Result>(
   placements: readonly IHumanColliderPlacementPlaced<readonly IHumanPlacedColliderShape[]>[],
-  result: (distance: number, bone: IHumanPlacedColliderReading["bone"]) => Result,
+  result: (
+    distance: number,
+    bone: IHumanPlacedColliderReading["bone"],
+  ) => Result,
 ): IHumanColliderDistanceRead<Result> {
   const readings: readonly IHumanPlacedColliderReading[] = placements.flatMap(
     ({ bone, pose, prepared }): IHumanPlacedColliderReading[] =>

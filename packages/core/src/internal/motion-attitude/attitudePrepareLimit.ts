@@ -1,13 +1,15 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionAttitude } from "../../motion/evaluation/AutoMovieCoreMotionAttitude";
 
 /**
  * Caps each joint's speed on a window of prepared shortest arcs.
  */
-export function attitudePrepareLimit(props: AutoMovieCoreMotionAttitude.ILimit): AutoMovieCoreMotionAttitude.ILimited {
+export function attitudePrepareLimit(
+  props: AutoMovieCoreMotionAttitude.ILimit,
+): AutoMovieCoreMotionAttitude.ILimited {
   const step: number = props.step ?? 1 / 240;
   const { start, end, rotations, speeds }: AutoMovieCoreMotionAttitude.ILimit = props;
   // A last span shorter than rounding joins the one before it.

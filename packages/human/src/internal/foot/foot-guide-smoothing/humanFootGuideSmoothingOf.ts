@@ -7,7 +7,10 @@ import { AutoMovieCoreMath } from "@automovie/core";
  * @param y Each knot's place, every one of the same dimension.
  * @returns The smoothing spline's values at the stations.
  */
-export function humanFootGuideSmoothingOf(t: readonly number[], y: readonly (readonly number[])[]): number[][] {
+export function humanFootGuideSmoothingOf(
+  t: readonly number[],
+  y: readonly (readonly number[])[],
+): number[][] {
   const n: number = t.length;
   const out: number[][] = y.map((p: readonly number[]): number[] => [...p]);
   if (n < 4) return out;
@@ -21,7 +24,13 @@ export function humanFootGuideSmoothingOf(t: readonly number[], y: readonly (rea
     const b: number = 1 - a;
     const scale: number = Math.sqrt(1 + a * a + b * b);
     let sq: number = 0;
-    for (let c: number = 0; c < dims; c++) sq += ((y[i]![c]! - a * y[i - 1]![c]! - b * y[i + 1]![c]!) / scale) ** 2;
+    for (let c: number = 0; c < dims; c++)
+      sq += ((y[i]![c]! -
+      a * y[i -
+      1]![c]! -
+      b * y[i +
+      1]![c]!) /
+      scale) ** 2;
     spread.push(Math.sqrt(sq / dims));
   }
   spread.sort((p: number, q: number): number => p - q);
@@ -63,7 +72,11 @@ export function humanFootGuideSmoothingOf(t: readonly number[], y: readonly (rea
  * Parameter y: The knots' places.
  * Parameter alpha: The weight of the bending energy.
  */
-function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: number): number[][] {
+function solve(
+  h: readonly number[],
+  y: readonly (readonly number[])[],
+  alpha: number,
+): number[][] {
   const n: number = y.length;
   const m: number = n - 2;
   const dims: number = y[0]!.length;
@@ -93,7 +106,8 @@ function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: n
     }
     for (let k: number = Math.max(0, j - 2); k <= Math.min(m - 1, j + 2); k++) {
       let s: number = 0;
-      for (let i: number = Math.max(j, k); i <= Math.min(j, k) + 2; i++) s += free(i) * q(i, j) * q(i, k);
+      for (let i: number = Math.max(j, k); i <= Math.min(j, k) + 2; i++)
+        s += free(i) * q(i, j) * q(i, k);
       A[j]![k]! += alpha * s;
     }
   }
@@ -113,7 +127,8 @@ function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: n
   return y.map((p: readonly number[], i: number): number[] =>
     p.map((v: number, c: number): number => {
       let s: number = 0;
-      for (let j: number = Math.max(0, i - 2); j <= Math.min(m - 1, i); j++) s += q(i, j) * gamma[j]![c]!;
+      for (let j: number = Math.max(0, i - 2); j <= Math.min(m - 1, i); j++)
+        s += q(i, j) * gamma[j]![c]!;
       return v - alpha * free(i) * s;
     }),
   );
@@ -125,13 +140,22 @@ function solve(h: readonly number[], y: readonly (readonly number[])[], alpha: n
  * Parameter A: The matrix, copied.
  * Parameter B: The right sides, one row per equation, copied.
  */
-function gauss(A: readonly (readonly number[])[], B: readonly (readonly number[])[]): number[][] {
+function gauss(
+  A: readonly (readonly number[])[],
+  B: readonly (readonly number[])[],
+): number[][] {
   const m: number = A.length;
   const a: number[][] = A.map((r: readonly number[]): number[] => [...r]);
   const b: number[][] = B.map((r: readonly number[]): number[] => [...r]);
   for (let k: number = 0; k < m; k++) {
     let p: number = k;
-    for (let i: number = k + 1; i < m; i++) if (Math.abs(a[i]![k]!) > Math.abs(a[p]![k]!)) p = i;
+    for (let i: number = k +
+      1; i < m; i++)
+      if (
+      Math.abs(a[i]![k]!) >
+      Math.abs(a[p]![k]!)
+    )
+      p = i;
     [a[k], a[p]] = [a[p]!, a[k]!];
     [b[k], b[p]] = [b[p]!, b[k]!];
     for (let i: number = k + 1; i < m; i++) {

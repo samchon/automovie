@@ -10,7 +10,9 @@ import type { ISoundSampleClock } from "./ISoundSampleClock";
 /**
  * Prepare the fixed rational sample clock for every consumer of a sound plan.
  */
-export function prepareSoundSampleClock(plan: IAutoMovieProductionSoundPlan): ISoundSampleClock {
+export function prepareSoundSampleClock(
+  plan: IAutoMovieProductionSoundPlan,
+): ISoundSampleClock {
   const frameRate: IAutoMovieProductionFrameRate = resolveProductionFrameRate(
     plan,
   );

@@ -1,6 +1,6 @@
 # Root merge
 
-A root merge connects a part to the end it leaves: a finger to its palm, a toe to its forefoot, a thumb to its hand, an arm to its trunk. Both parts are lofts that run past each other, and the engine merges them along the curve where they cross. `AutoMovieHumanRootMerge` is the shared operator. `HUMAN_F1_DIGIT_ROOTS` and `HUMAN_F1_ARM_ROOT` hold f1's numbers.
+A root merge connects a finger to its palm, a toe to its forefoot, a thumb to its hand or an arm to its trunk. Both lofts run past each other. `AutoMovieHumanRootMerge` merges them along their intersection curve. [HUMAN_F1_DIGIT_ROOTS](../../src/internal/digit/f1-digit-roots/HUMAN_F1_DIGIT_ROOTS.ts) and [HUMAN_F1_ARM_ROOT](../../src/internal/native-body/f1/HUMAN_F1_ARM_ROOT.ts) describe the buried sections. The construction supplies the digit registrations and the [arm blend settings](../../src/internal/native-body/f1/HUMAN_F1_ARM_ROOT_PARAMS.ts).
 
 ## Construction
 

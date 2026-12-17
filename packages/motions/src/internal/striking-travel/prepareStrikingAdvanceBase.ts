@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
 } from "@automovie/interface";
 
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareMotionClock } from "../phase-clock/prepareMotionClock";
 import { prepareStrikingAdvanceStance } from "./prepareStrikingAdvanceStance";
 import { readStrikingAdvancePlants } from "./readStrikingAdvancePlants";
 import { readStrikingAdvanceTravel } from "./readStrikingAdvanceTravel";
@@ -21,7 +21,8 @@ export function prepareStrikingAdvanceBase(
   const clock: IAutoMovieMotionClock = stroke.clock;
   const end: number = clock.end;
   if (stroke.advance === "none") return humanBaseUnder(context, end);
-  const length: number = stroke.travel ?? readStrikingAdvanceTravel(context, stroke.advance);
+  const length: number = stroke.travel ??
+    readStrikingAdvanceTravel(context, stroke.advance);
   const lead: AutoMovieHumanSide = stroke.tool.side;
   const lift: number = 0.02 * context.body.measure.stature;
   const out: (t: number) => number = prepareMotionClock(

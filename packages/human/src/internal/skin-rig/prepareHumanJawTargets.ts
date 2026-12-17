@@ -11,13 +11,11 @@ import type { IHumanJawTargetInput } from "./IHumanJawTargetInput";
 import type { IHumanJawTargetShape } from "./IHumanJawTargetShape";
 import type { IHumanJawTargets } from "./IHumanJawTargets";
 import type { IHumanOralTransfer } from "./IHumanOralTransfer";
-import type { IHumanTargetSteps } from "./IHumanTargetSteps";
 import { closeHumanBilabialRim } from "./closeHumanBilabialRim";
 import { prepareHumanLipCompression } from "./prepareHumanLipCompression";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanMandibularClearance } from "./prepareHumanMandibularClearance";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
-import { prepareHumanTargetSteps } from "./prepareHumanTargetSteps";
 import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
 
 /**
@@ -63,9 +61,9 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  * channel's open the same face. `jawLeft`, `jawRight` and `jawForward` keep
  * their channel's name.
  *
- * A viseme's motion (`deriveHumanVisemeJaws`) is MakeHuman's own, `M = H`, so
- * its target reproduces the carried `viseme_<name>` shift outside the lip
- * paths. After compression against the dental envelope, the soft tissues
+ * An unregistered viseme uses the fitted donor motion, `M = H`. A registered
+ * jaw keeps the donor's soft component and follows its own opening arc
+ * (`deriveHumanVisemeJaws`). After compression against the dental envelope, the soft tissues
  * share a displacement field through their thickness (`prepareHumanOralTransfer`).
  * A direct shape has zero rigid displacement and uses the same material
  * neighbours as the jaw. Each viseme keeps its name. The turn also drives the opening
@@ -81,17 +79,10 @@ import { subtractHumanJawCorrective } from "./subtractHumanJawCorrective";
  *   carried targets, HM08's jaw motions by channel, the lining's vertices and
  *   its followers of the rims, and the target storer
  *   (`prepareHumanSkinTargetShape`).
- * @param withBoundWeights Optionally resume remaining targets between
- *   contact dispatches once jaw weights are final. Calling `finish` drains
- *   any remaining channels and returns the completed targets.
  * @returns Direct face shapes in donor order and separate articulation targets.
  */
 export function prepareHumanJawTargets(
   input: IHumanJawTargetInput,
-  withBoundWeights?: (
-    finish: () => IHumanJawTargets,
-    advance: (pending?: () => boolean) => void,
-  ) => IHumanJawTargets,
 ): IHumanJawTargets {
   /** Read vertex `v` of `positions` into `out`. */
   function read(positions: ArrayLike<number>, v: number, out: number[]): void {
@@ -523,9 +514,24 @@ export function prepareHumanJawTargets(
         for (let ci: number = 0; ci < creaseCount; ++ci) {
           const j: number = creaseV3[ci]!;
           const h: number = creaseH3[ci]!;
-          soft[j] = posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
-          soft[j + 1] = posed[h + 1]! + soft[h + 1]! - positions[h + 1]! + positions[j + 1]! - posed[j + 1]!;
-          soft[j + 2] = posed[h + 2]! + soft[h + 2]! - positions[h + 2]! + positions[j + 2]! - posed[j + 2]!;
+          soft[j] =
+            posed[h]! + soft[h]! - positions[h]! + positions[j]! - posed[j]!;
+          soft[j +
+            1] =
+            posed[h +
+            1]! + soft[h +
+            1]! - positions[h +
+            1]! + positions[j +
+            1]! - posed[j +
+            1]!;
+          soft[j +
+            2] =
+            posed[h +
+            2]! + soft[h +
+            2]! - positions[h +
+            2]! + positions[j +
+            2]! - posed[j +
+            2]!;
         }
       } else {
         for (let ci: number = 0; ci < creaseCount; ++ci) {
@@ -552,9 +558,21 @@ export function prepareHumanJawTargets(
             const j: number = bVert3[e]!;
             const w: number = bWeight[e]!;
             if (support[v]) {
-              sum0[row] = sum0[row]! + w * (posed[j]! - positions[j]! + soft[j]!);
-              sum1[row] = sum1[row]! + w * (posed[j + 1]! - positions[j + 1]! + soft[j + 1]!);
-              sum2[row] = sum2[row]! + w * (posed[j + 2]! - positions[j + 2]! + soft[j + 2]!);
+              sum0[row] =
+                sum0[row]! + w * (posed[j]! - positions[j]! +
+                soft[j]!);
+              sum1[row] =
+                sum1[row]! + w * (posed[j +
+                1]! - positions[j +
+                1]! +
+                soft[j +
+                1]!);
+              sum2[row] =
+                sum2[row]! + w * (posed[j +
+                2]! - positions[j +
+                2]! +
+                soft[j +
+                2]!);
             } else {
               sum0[row] = sum0[row]! + w * soft[j]!;
               sum1[row] = sum1[row]! + w * soft[j + 1]!;
@@ -601,7 +619,12 @@ export function prepareHumanJawTargets(
     if (!followers) return;
     for (let n: number = 0; n < followers.vertices.length; ++n) {
       const v: number = followers.vertices[n]!;
-      for (let k: number = followers.starts[n]!; k < followers.starts[n + 1]!; ++k) {
+      for (
+        let k: number = followers.starts[n]!;
+        k < followers.starts[n +
+        1]!;
+        ++k
+      ) {
         const leader: number = followers.leaders[k]!;
         const w: number = followers.weights[k]!;
         soft[3 * v] = soft[3 * v]! + w * soft[3 * leader]!;
@@ -622,7 +645,11 @@ export function prepareHumanJawTargets(
         ];
   function articulate(channel: IHumanJawRig.IMotion): void {
     const turn: IHumanRigidMotion = about(channel.rotation, pivot);
-    const placeTurn: IBlendTable = prepareBlend(turn, input.method, boundSlotCount);
+    const placeTurn: IBlendTable = prepareBlend(
+      turn,
+      input.method,
+      boundSlotCount,
+    );
     const [x, y, z]: AutoMovieVector3Tuple = turn.translation;
     const [dx, dy, dz]: AutoMovieVector3Tuple = channel.residual;
     const sameTurnJaw: boolean = dx === 0 && dy === 0 && dz === 0;
@@ -653,7 +680,11 @@ export function prepareHumanJawTargets(
         : null;
     const whole: boolean = active || coupled;
     const vertices: number[] = whole ? [...weighed] : weighed.slice(0, common);
-    if (source !== undefined && source.indices !== undefined && source.indices !== null) {
+    if (
+      source !== undefined &&
+      source.indices !== undefined &&
+      source.indices !== null
+    ) {
       const sIdx: readonly number[] | Uint32Array = source.indices;
       const sPos: readonly number[] | Float32Array = source.positions;
       for (let r: number = 0; r < sIdx.length; ++r) {
@@ -663,7 +694,9 @@ export function prepareHumanJawTargets(
         carried[vOff] = sPos[rOff]!;
         carried[vOff + 1] = sPos[rOff + 1]!;
         carried[vOff + 2] = sPos[rOff + 2]!;
-        if (support[v] === 0 || (!whole && support[v] === oralOnly)) vertices.push(v);
+        if (support[v] === 0 || (!whole &&
+          support[v] === oralOnly))
+          vertices.push(v);
       }
     }
 
@@ -874,32 +907,29 @@ export function prepareHumanJawTargets(
       },
     });
   }
-  // Only jawOpen can redistribute and re-quantize skin weights. After that
-  // row the contact field solver can run alongside the remaining targets.
-  const setup: number = track ? performance.now() - tArticulation : 0;
-  function* build(elapsed: () => number): Generator<undefined, IHumanJawTargets> {
-    if (open !== undefined) articulate(open);
-    yield;
-    for (let i: number = open === undefined ? 0 : 1; i < channels.length; ++i) {
-      articulate(channels[i]!);
-      yield;
-    }
-    if (onSubStage !== undefined) {
-      onSubStage({
-        stage: "faceUnits",
-        subStage: "jawArticulation",
-        milliseconds: setup + elapsed(),
-        counts: {
-          articulationChannels: channels.length,
-          articulationTargets: targets.length,
-          oralTransferApplies,
-          harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
-          harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
-          shapeCalls,
-        },
-      });
-    }
-    const tDirect: number = track ? elapsed() : 0;
+  // The opening channel establishes jaw weights for every remaining target.
+  for (const channel of channels) articulate(channel);
+  if (onSubStage !== undefined) {
+    onSubStage({
+      stage: "faceUnits",
+      subStage: "jawArticulation",
+      milliseconds: performance.now() - tArticulation,
+      counts: {
+        articulationChannels: channels.length,
+        articulationTargets: targets.length,
+        oralTransferApplies,
+        harmonicSolves: (harmonicProfile?.solves ?? 0) - artBaseSolves,
+        harmonicCgIterations: (harmonicProfile?.iterations ?? 0) - artBaseIters,
+        shapeCalls,
+      },
+    });
+  }
+  return { face: prepareDirectFace(transfer), articulation: targets };
+
+  function prepareDirectFace(
+    oral: IHumanOralTransfer | null,
+  ): IAutoMovieMeshMorphTarget[] {
+    const tDirect: number = track ? performance.now() : 0;
     const directBaseSolves: number = harmonicProfile?.solves ?? 0;
     const directBaseIters: number = harmonicProfile?.iterations ?? 0;
     let directOralTransferApplies: number = 0;
@@ -907,23 +937,28 @@ export function prepareHumanJawTargets(
     // Direct facial channels have no jaw turn. Use the same wall and
     // displacement field, computing the normal fan only on the final shape.
     const face: IAutoMovieMeshMorphTarget[] = [];
-    if (transfer && input.face?.length) {
+    if (oral && input.face?.length) {
       for (const v of weighed) support[v] = 0;
-      for (const v of transfer.vertices) support[v] = 1;
+      for (const v of oral.vertices) support[v] = 1;
     }
     for (const source of input.face ?? []) {
-      yield;
       // The HM08 carrier always returns a sparse list.
       const indices: readonly number[] | Uint32Array = source.indices!;
       const sPos: readonly number[] | Float32Array = source.positions;
       let field: IHumanOralTransfer | null = null;
-      if (transfer !== null) {
+      if (oral !== null) {
         for (let row: number = 0; row < indices.length; ++row) {
           const v: number = indices[row]!;
           if (support[v] === 1 && lining[v] === 0) {
             const rOff: number = 3 * row;
-            if (sPos[rOff] !== 0 || sPos[rOff + 1] !== 0 || sPos[rOff + 2] !== 0) {
-              field = transfer;
+            if (
+              sPos[rOff] !== 0 ||
+              sPos[rOff +
+              1] !== 0 ||
+              sPos[rOff +
+              2] !== 0
+            ) {
+              field = oral;
               break;
             }
           }
@@ -977,7 +1012,10 @@ export function prepareHumanJawTargets(
         for (let k: number = 0; k < vertices.length; ++k) {
           const v: number = vertices[k]!;
           const i: number = 3 * v;
-          if (Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >= SIGNIFICANT_SHIFT)
+          if (
+            Math.hypot(soft[i]!, soft[i + 1]!, soft[i + 2]!) >=
+            SIGNIFICANT_SHIFT
+          )
             moved.push(v);
         }
       } else {
@@ -996,7 +1034,7 @@ export function prepareHumanJawTargets(
       onSubStage({
         stage: "faceUnits",
         subStage: "jawDirectFace",
-        milliseconds: elapsed() - tDirect,
+        milliseconds: performance.now() - tDirect,
         counts: {
           directFaceChannels: input.face?.length ?? 0,
           directFaceTargets: face.length,
@@ -1008,11 +1046,6 @@ export function prepareHumanJawTargets(
         },
       });
     }
-    return { face, articulation: targets };
+    return face;
   }
-  const { finish, advance }: IHumanTargetSteps<IHumanJawTargets> =
-    prepareHumanTargetSteps(build, track);
-  return withBoundWeights === undefined
-    ? finish()
-    : withBoundWeights(finish, advance);
 }

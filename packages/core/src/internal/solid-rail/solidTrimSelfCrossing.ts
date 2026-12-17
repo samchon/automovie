@@ -5,7 +5,9 @@ import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
  *
  * Only non-adjacent edges count; -1 when the polygon is simple.
  */
-export function solidTrimSelfCrossing(points: readonly [number, number][]): number {
+export function solidTrimSelfCrossing(
+  points: readonly [number, number][],
+): number {
   const n: number = points.length;
   for (let i: number = 0; i < n; i++)
     for (let j: number = i + 2; j < n; j++) {

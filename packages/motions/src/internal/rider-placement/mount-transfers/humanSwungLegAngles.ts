@@ -8,7 +8,10 @@ import type { IHumanSwungLegLegBone } from "./IHumanSwungLegLegBone";
 /**
  * Read the leg's fitted joints in the clinical angle order of the keys.
  */
-export function humanSwungLegAngles(side: AutoMovieHumanSide, pose: IAutoMoviePose): IHumanSwungLegJoints {
+export function humanSwungLegAngles(
+  side: AutoMovieHumanSide,
+  pose: IAutoMoviePose,
+): IHumanSwungLegJoints {
   const out: IHumanSwungLegJoints = {};
   const own: readonly (IHumanSwungLegLegBone | undefined)[] = HUMAN_SWUNG_LEG_LEG_AT[side];
   for (const joint of pose.joints)

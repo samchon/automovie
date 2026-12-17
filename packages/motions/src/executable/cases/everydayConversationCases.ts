@@ -194,7 +194,10 @@ function looks(
 ): AutoMovieMotionHumanChain {
   let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
   let cursor: number = 0;
-  glances.forEach((glance: IAutoMovieMotionHumanGaze.ILayer, i: number): void => {
+  glances.forEach((
+    glance: IAutoMovieMotionHumanGaze.ILayer,
+    i: number,
+  ): void => {
     if (cursor < glance.start)
       chain = chain.play({
         name: "stand",

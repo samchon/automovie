@@ -7,7 +7,9 @@ import type {
 
 import type { AutoMovieHumanEyelidProfile } from "../../../generation/head/eye/AutoMovieHumanEyelidProfile";
 import { humanEyeGlobeAnterior } from "../eye-globe/humanEyeGlobeAnterior";
+import { humanEyeGlobeDerive } from "../eye-globe/humanEyeGlobeDerive";
 import { humanEyeGlobeDimensions } from "../eye-globe/humanEyeGlobeDimensions";
+import { HUMAN_EYELID_SURFACE_ROWS } from "../eyelid/HUMAN_EYELID_SURFACE_ROWS";
 import { humanEyelidNormalize } from "../eyelid/humanEyelidNormalize";
 import { humanEyelidPrepareSmoothstep } from "../eyelid/humanEyelidPrepareSmoothstep";
 import { humanEyelidRule } from "../eyelid/humanEyelidRule";
@@ -15,23 +17,28 @@ import { humanEyelidSurface } from "../eyelid/humanEyelidSurface";
 
 /**
  * Prepare the seated globe for the lid band columns. Each column covers the
- * anterior and rounded surfaces, the margin and the tuck.
+ * anterior and rounded surfaces and the margin. Only the legacy profile
+ * appends a buried tuck. Closed pockets continue from the contact itself.
  */
-export function humanEyelidProfilePrepareProfile(g: IAutoMovieHumanEyelid.IGlobe): IProfile {
+export function humanEyelidProfilePrepareProfile(
+  g: IAutoMovieHumanEyelid.IGlobe,
+  end: "contact" | "tuck" = "tuck",
+): IProfile {
   const radial: number = humanEyeGlobeDimensions.radial;
   const radius: number = 0.95 * radial;
-  const blend: (rho: number) => number =
-    humanEyelidPrepareSmoothstep(0.75 * radial, radius);
+  const tail = end === "contact"
+    ? { type: end, geometry: humanEyeGlobeDerive(), support: radial + humanEyelidRule.clearance } as const
+    : { type: end, radius, blend: humanEyelidPrepareSmoothstep(0.75 * radial, radius) } as const;
   return (s, band, skin, drift = [0, 0, 0]): AutoMovieVector3Tuple[] =>
-    readProfile(g, radius, blend, s, band, skin, drift);
+    readProfile(g, tail, s, band, skin, drift);
 }
 
 type IProfile = AutoMovieHumanEyelidProfile.IProfile;
 
 function readProfile(
   g: IAutoMovieHumanEyelid.IGlobe,
-  radius: number,
-  blend: (rho: number) => number,
+  tail: { type: "contact"; geometry: ReturnType<typeof humanEyeGlobeDerive>; support: number }
+    | { type: "tuck"; radius: number; blend: (rho: number) => number },
   s: IAutoMovieHumanEyelid.ISample,
   band: number,
   skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
@@ -87,7 +94,10 @@ function readProfile(
   const x1: number = edgeX + ((x0 - edgeX) * h) / span;
   const m1: number = (x0 - edgeX) / span;
   const length: number = Math.hypot(band - endU, x0 - x1);
-  const start: number = length / (3 * Math.hypot(1, m0));
+  const handle: number = length / (3 * Math.hypot(1, m0));
+  const start: number = tail.type === "contact"
+    ? Math.min(handle, (band - endU) / 3)
+    : handle;
   const finish: number = length / (3 * Math.hypot(1, m1));
   const controls: [number, number][] = [
     [band, x0],
@@ -95,7 +105,19 @@ function readProfile(
     [endU + finish, x1 + finish * m1],
     [endU, x1],
   ];
-  const surface: [number, number][] = ROWS.map(
+  const along: number = tail.type === "tuck"
+    ? 0
+    : AutoMovieCoreSolidVector.dot(
+        AutoMovieCoreSolidVector.sub(s.contact, g.centre),
+        s.outward,
+      );
+  const support: number = tail.type === "contact" ? tail.support : 0;
+  const squared: number = support ** 2 - s.rho ** 2 + along ** 2;
+  const atEdge: number = squared - (endU + along) ** 2;
+  const lift: number = x0 >= 0 || atEdge < 0
+    ? 0
+    : Math.max(0, Math.sqrt(atEdge) - x1);
+  const surface: [number, number][] = HUMAN_EYELID_SURFACE_ROWS.map(
     (f: number): [number, number] => {
       const t: number = f;
       const weights: number[] = [
@@ -104,7 +126,7 @@ function readProfile(
         3 * (1 - t) * t * t,
         AutoMovieCoreMath.pow(t, 3),
       ];
-      const u: number = controls.reduce(
+      let u: number = controls.reduce(
         (sum: number, p: [number, number], i: number): number =>
           sum + weights[i]! * p[0],
         0,
@@ -116,7 +138,20 @@ function readProfile(
       );
 
       // Lid thickness over the globe, never less than the clearance.
-      const under: number | null = globe(u);
+      // Behind the equator, lifting X alone can pull one column across
+      // the entire eye. Preserve the skin attachment and trace the outer
+      // support in the column plane before turning toward the margin.
+      if (tail.type === "contact" && x0 < 0) {
+        x += t * lift;
+        const floor: number = Math.sqrt(Math.max(0, squared - Math.max(0, x) ** 2)) - along;
+        u = Math.max(u, (1 - t) * band + t * Math.max(endU, floor));
+      }
+      const depth: number = squared - (u + along) ** 2;
+      const under: number | null = tail.type === "tuck" ? globe(u)
+        : depth > 0 ? Math.max(
+          Math.sqrt(depth) - humanEyelidRule.clearance,
+          humanEyeGlobeAnterior(Math.sqrt(Math.max(0, support ** 2 - depth)), tail.geometry) ?? 0,
+        ) : null;
       if (under !== null)
         x += positive(under + humanEyelidRule.clearance - x, 0.3);
       return [u, x];
@@ -144,21 +179,6 @@ function readProfile(
     [(outU + 0) / 2, (outX + contact) / 2],
     [0, contact],
   ];
-  // The tuck runs from the posterior edge straight back along the line of
-  // sight, just inside the globe's surface, as the conjunctiva lining the
-  // lid folds back onto the eye; where the margin passes the globe, behind
-  // its centre. It never leaves the margin's own projection, so the skin's
-  // opening is the margin, canthus to canthus. A tuck that reached under
-  // the lid by its depth widened the opening by twice that, and one pulled
-  // in onto the globe's silhouette, a 24 mm circle, put the canthi of a
-  // 28 to 33 mm fissure inside it: 23.28 mm on every person.
-  const into: number = blend(s.rho);
-  const tuckRho: number = s.rho;
-  const tuckX: number =
-    (1 - into) *
-      (humanEyeGlobeAnterior(Math.min(s.rho, radius))! -
-        TUCK) +
-    into * -TUCK;
   function lost(u: number): AutoMovieVector3Tuple {
     const q: number = Math.min(1, Math.max(0, (u - edgeU) / span));
     return AutoMovieCoreSolidVector.scale(drift, q * q);
@@ -173,6 +193,22 @@ function readProfile(
     ),
   ];
 
+  if (tail.type === "contact") return points;
+  // The tuck runs from the posterior edge straight back along the line of
+  // sight, just inside the globe's surface, as the conjunctiva lining the
+  // lid folds back onto the eye; where the margin passes the globe, behind
+  // its centre. It never leaves the margin's own projection, so the skin's
+  // opening is the margin, canthus to canthus. A tuck that reached under
+  // the lid by its depth widened the opening by twice that, and one pulled
+  // in onto the globe's silhouette, a 24 mm circle, put the canthi of a
+  // 28 to 33 mm fissure inside it: 23.28 mm on every person.
+  const into: number = tail.blend(s.rho);
+  const tuckRho: number = s.rho;
+  const tuckX: number =
+    (1 - into) *
+      (humanEyeGlobeAnterior(Math.min(s.rho, tail.radius))! -
+        TUCK) +
+    into * -TUCK;
   // The tuck end lies on the contact point's radial line from the axis.
   const offset: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     s.contact,
@@ -205,12 +241,6 @@ function readProfile(
  * to reach inside it.
  */
 const TUCK: number = 1.5;
-
-/**
- * Anterior-surface rows of the lid band, as fractions of the way from the
- * band's outer edge to the start of the rim's rounding.
- */
-const ROWS: readonly number[] = [0.18, 0.36, 0.52, 0.66, 0.78, 0.88, 1];
 
 /**
  * Radius of the anterior edge's rounding as a fraction of the margin depth: a

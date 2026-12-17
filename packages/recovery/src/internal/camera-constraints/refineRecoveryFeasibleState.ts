@@ -299,7 +299,8 @@ export function refineRecoveryFeasibleState<State>(
         selected.cost,
         estimate,
       );
-    } else notified = problem.accepted?.(state, selected.increment, cost, selected.cost);
+    } else notified =
+      problem.accepted?.(state, selected.increment, cost, selected.cost);
     if (notified?.success === false) return notified;
     state = selected.state;
     cost = selected.cost;

@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreNavigationMesh } from "../../space/AutoMovieCoreNavigationMesh";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
@@ -474,7 +474,9 @@ function nearestProjection(
 }
 
 function finitePoint(point: IAutoMovieVector3): boolean {
-  return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+  return Number.isFinite(point.x) &&
+    Number.isFinite(point.y) &&
+    Number.isFinite(point.z);
 }
 
 /**
@@ -500,7 +502,8 @@ function prepareRoute(
     const fromOnMesh: boolean = holds(from);
     const toOnMesh: boolean = holds(to);
     const errors: ReturnType<typeof navigationRouteError>[] = [];
-    if (!fromOnMesh) errors.push(navigationRouteError("offFloor", "from", from));
+    if (!fromOnMesh)
+      errors.push(navigationRouteError("offFloor", "from", from));
     if (!toOnMesh) errors.push(navigationRouteError("offFloor", "to", to));
     if (!fromOnMesh) return { success: false, value: null, errors };
     const refused = (

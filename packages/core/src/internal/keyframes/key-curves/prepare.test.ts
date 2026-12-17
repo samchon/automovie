@@ -5,8 +5,48 @@ import type { IAutoMovieResult } from "@automovie/interface";
 import type { AutoMovieCoreMotionKeyCurve as Curve } from "../../../motion/interpolation/AutoMovieCoreMotionKeyCurve";
 import type { IKernelRefusal } from "../../motion-validation/IKernelRefusal";
 import { prepare } from "./prepare";
+import { prepareVector } from "./prepareVector";
 
 describe("prepare", () => {
+  test("rejects nonfinite held keys before publishing constant readers", () => {
+    for (const value of [NaN, Infinity, -Infinity]) {
+      const key = { type: "stop", time: 0, value } as const;
+      for (const [result, axis] of [
+        [prepare([{ ...key, time: value, value: 1 }]), "keys[0].time"],
+        [prepare([key]), "keys[0].value"],
+        [prepareVector([{ ...key, value: { x: 1, y: value, z: 0 } }]), "keys[0].value"],
+      ] as const) {
+        assert.ok(!result.success);
+        assert.equal(result.type, "domain");
+        assert.equal(result.axis, axis);
+        assert.ok(Object.is(result.value, value));
+      }
+    }
+  });
+
+  test("attributes a nonfinite operand before computing any tangent bounds", () => {
+    const first = { type: "stop", time: 0, value: 0 } as const;
+    const last = { type: "stop", time: 2, value: 2 } as const;
+    const key = { type: "velocity", time: 1, value: 1, velocity: 1, after: 1 } as const;
+    for (const field of ["time", "value", "velocity", "after"] as const) {
+      const result = prepare([first, { ...key, [field]: NaN }, last]);
+      assert.ok(!result.success);
+      assert.equal(result.type, "domain");
+      assert.equal(result.axis, `keys[1].${field}`);
+      assert.ok(Number.isNaN(result.value));
+    }
+  });
+
+  test("accepts unused outside tangents when the unit ramp uses finite rates", () => {
+    for (const unused of [NaN, Infinity, -Infinity]) {
+      const ramp = accept(prepare([
+        { type: "velocity", time: 0, value: 0, velocity: unused, after: 1 },
+        { type: "velocity", time: 1, value: 1, velocity: 1, after: unused },
+      ]));
+      assert.deepEqual(ramp.sample(0.5), { value: 0.5, rate: 1 });
+    }
+  });
+
   test("reads authored keys in any order and holds the ends with zero outside rate", () => {
     const curve = accept(prepare([
       { type: "stop", time: 0, value: 0 },
@@ -64,6 +104,14 @@ describe("prepare", () => {
     const wrapped = accept(prepare(keys, { angle: true }));
     assert.deepEqual([wrapped.at(1), wrapped.at(2), accept(prepare(keys)).at(2)],
       [180, 360, 720]);
+  });
+
+  test("refuses the first invalid angle before unwrapping later keys", () => {
+    const result = prepare(passKeys([12, NaN, Infinity]), { angle: true });
+    assert.ok(!result.success);
+    assert.equal(result.type, "domain");
+    assert.equal(result.axis, "keys[1].value");
+    assert.ok(Number.isNaN(result.value));
   });
 
   test("identifies the first unusable key clock", () => {

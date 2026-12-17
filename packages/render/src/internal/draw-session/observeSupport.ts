@@ -30,7 +30,8 @@ export function observeSupport(
     maxGap: 0,
     maxSlip: 0,
   });
-  if (result.value.type !== "measured" || result.value.kind !== "support") return { success: false };
+  if (result.value.type !== "measured" || result.value.kind !== "support")
+    return { success: false };
   return {
     success: true,
     path: readRenderInspectionEntityPath({

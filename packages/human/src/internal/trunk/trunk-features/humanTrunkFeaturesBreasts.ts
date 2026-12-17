@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHumanTrunkColumn,
+  IAutoMovieHumanTrunkFeature,
   IAutoMovieHumanTrunkFeatures,
   IAutoMovieHumanTrunkSection,
   IAutoMovieLoftRelief,
@@ -16,23 +17,32 @@ import { humanTrunkFeaturesPhaseAt } from "./humanTrunkFeaturesPhaseAt";
  *
  * @param col The column.
  * @param sites The landmark heights and tapes.
+ * @param onSeat Receives the admitted wall coordinate in mm for path reads.
  * @returns The left and the right window.
  */
 export function humanTrunkFeaturesBreasts(
   col: IAutoMovieHumanTrunkColumn.IColumn,
   sites: IAutoMovieHumanTrunkFeatures.ISites,
+  onSeat?: (z: number) => void,
 ): IAutoMovieLoftRelief[] {
   const s: IAutoMovieHumanTrunkSection = col.at(sites.bust);
   const controls: number[] = humanTrunkRingControls(s);
 
-  return humanBreastReliefCreate({
-    dome: humanTrunkFeaturesBreastDome(col, sites),
+  const dome: IAutoMovieHumanTrunkFeature = humanTrunkFeaturesBreastDome(
+    col,
+    sites,
+    controls,
+  );
+  const reliefs: IAutoMovieLoftRelief[] = humanBreastReliefCreate({
+    dome,
     base: humanTrunkFeaturesBaseSurface(col),
     phaseOf: (z: number): number =>
       humanTrunkFeaturesPhaseAt(
         controls,
         "front",
-        Math.min(0.97 * s.width, Math.max(0, z)),
+        Math.min(s.width, Math.max(0, z)),
       ),
   });
+  onSeat?.(dome.frame.origin[2]);
+  return reliefs;
 }

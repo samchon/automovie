@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 /** Prepare the shortest turn from vertical to a contact normal. */
-export function prepareHumanMeetingUpRotation(): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {
+export function prepareHumanMeetingUpRotation(): (
+  normal: IAutoMovieVector3,
+) => IAutoMovieQuaternion {
   const flip: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 1, y: 0, z: 0 },
   )(180);

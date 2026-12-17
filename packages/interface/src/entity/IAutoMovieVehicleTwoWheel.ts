@@ -38,6 +38,8 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
   /**
    * The greatest lean, degrees from upright; positive. A trajectory whose steady
    * lean needs more at its speed is refused.
+   *
+   * @exclusiveMinimum 0
    */
   lean: number;
 
@@ -51,6 +53,8 @@ export interface IAutoMovieVehicleTwoWheel<Link extends string = string> {
    * vehicle needs to roll into its lean (Cossalter, Motorcycle Dynamics,
    * 2006, chapter 1), so the fork turns briefly against a bend's entry: the
    * countersteer. Without it the fork follows the path's curvature.
+   *
+   * @exclusiveMinimum 0
    */
   height?: number;
 

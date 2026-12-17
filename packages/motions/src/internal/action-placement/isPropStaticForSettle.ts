@@ -20,7 +20,10 @@ export function isPropStaticForSettle(
   baseline?: IPropSettleBaseline,
   exclude?: IAutoMovieMotionHumanSegment,
 ): boolean {
-  if (baseline !== undefined && baseline.sharedCarryCounts.length !== reads.length)
+  if (
+    baseline !== undefined &&
+    baseline.sharedCarryCounts.length !== reads.length
+  )
     return false;
   if (reads.length === 0) return true;
   if (baseline !== undefined) {
@@ -36,7 +39,8 @@ export function isPropStaticForSettle(
           propState.prop.motion !== undefined ||
           propState.prop.poseAt !== undefined ||
           propState.prop.articulate !== undefined ||
-          (propState.driven !== undefined && propState.driven.spans().length !== 0) ||
+          (propState.driven !== undefined &&
+            propState.driven.spans().length !== 0) ||
           propState.flying !== undefined ||
           propState.tethered.length !== 0 ||
           propState.sharedCarry.length !== baseline.sharedCarryCounts[i]
@@ -64,7 +68,10 @@ export function isPropStaticForSettle(
           propState.writers().some((writer): boolean => writer.start <= maxTime))
       )
         return false;
-      if (propState.prop.fixed === true && propState.prop.articulate === undefined)
+      if (
+        propState.prop.fixed === true &&
+        propState.prop.articulate === undefined
+      )
         continue;
       // A retained reader can extend its coverage after the baseline was taken.
       const prior: IPropSettleBaseline["interactors"][number] | undefined =
@@ -101,7 +108,9 @@ export function isPropStaticForSettle(
     );
     if (!unchanged) return false;
     for (let i: number = 0; i < baseline.interactors.length; ++i)
-      if ((seen[i] ?? 0) !== baseline.interactors[i]!.segments.length) return false;
+      if ((seen[i] ??
+        0) !== baseline.interactors[i]!.segments.length)
+        return false;
     for (const snap of baseline.people) {
       const { person, maxTime } = snap;
       if (person.layers.length !== snap.layersLength) return false;
@@ -175,9 +184,18 @@ export function isPropStaticForSettle(
       prop.poseAt === undefined
     )
       continue;
-    if (prop.motion !== undefined || prop.articulate !== undefined || prop.poseAt !== undefined)
+    if (
+      prop.motion !== undefined ||
+      prop.articulate !== undefined ||
+      prop.poseAt !== undefined
+    )
       return false;
     movable.push(read);
   }
-  return visitPropInteractions(self.people, movable, undefined, (): boolean => false);
+  return visitPropInteractions(
+    self.people,
+    movable,
+    undefined,
+    (): boolean => false,
+  );
 }

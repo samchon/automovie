@@ -13,7 +13,9 @@ import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
 export function prepareHumanSoftParticlePositions(
   state: IHumanPerformanceState,
   subject: string,
-): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null> {
+): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((
+  t: number,
+) => number[]) | null> {
   const solved = readSolvedHumanSoftProp(state, subject);
   if (solved.value === null) return noHumanMotionValue(solved);
   const value = prepareHumanSoftTrajectorySample(

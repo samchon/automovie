@@ -8,13 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { TURN_OVER } from "./TURN_OVER";
 import { KEYS } from "./turn-over/KEYS";
 import { QUARTER } from "./turn-over/QUARTER";
 import { TURNS } from "./turn-over/TURNS";
@@ -56,7 +56,8 @@ export function turnOver(
   const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
     entry,
   );
-  const delta: number = toward(from.turn, TURNS[p.to], p.via ?? "left") - from.turn;
+  const delta: number = toward(from.turn, TURNS[p.to], p.via ?? "left") -
+    from.turn;
   const quarters: number = Math.max(1, Math.ceil(Math.abs(delta) / 90 - 1e-6));
   const instants: string[] = Array.from(
     { length: quarters - 1 },
@@ -110,7 +111,7 @@ export function turnOver(
     }),
   );
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
+    TURN_OVER(context, {
       interrupts: {
         any: [
           {
@@ -120,25 +121,26 @@ export function turnOver(
           },
         ],
       },
-      phases,
-      base: AutoMovieMotionHumanBase.lie(context, { phases }),
+      clocks: [phases],
       decisive: p.to,
-      parts: [
-        AutoMovieMotionHumanPose.keys(context, {
-          phases,
-          keys,
-          channels: [
-            "root",
-            "trunk",
-            "head",
-            "leftLeg",
-            "rightLeg",
-            "leftArm",
-            "rightArm",
-          ],
-          support: surface.value,
-          pivot: "hips",
-        }),
+      operands: [
+        {
+          type: "poseKeys",
+          props: {
+            keys,
+            channels: [
+              "root",
+              "trunk",
+              "head",
+              "leftLeg",
+              "rightLeg",
+              "leftArm",
+              "rightArm",
+            ],
+            support: surface.value,
+            pivot: "hips",
+          },
+        },
       ],
     }),
     clock,

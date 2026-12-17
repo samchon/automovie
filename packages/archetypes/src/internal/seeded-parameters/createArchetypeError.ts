@@ -4,7 +4,9 @@ import type { IArchetypeErrorInput } from "./IArchetypeErrorInput";
 import { describeArchetypeFeasibility } from "./describeArchetypeFeasibility";
 
 /** Create a transferable finding from a refused archetype input. */
-export function createArchetypeError(props: IArchetypeErrorInput): IAutoMovieArchetypeError {
+export function createArchetypeError(
+  props: IArchetypeErrorInput,
+): IAutoMovieArchetypeError {
   const feasible: IAutoMovieArchetypeError["feasible"] = props.feasible ?? null;
   return {
     ...props,

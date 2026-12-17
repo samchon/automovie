@@ -174,7 +174,10 @@ export function buildMotionTrajectoryLegs(
   // Each leg with its speed mark, its stretch of the profile and its
   // greatest curvature, joined once where all three are known.
   const walked: readonly IMotionTrajectoryWalkedLeg[] = legs.map(
-    (row: IMotionTrajectoryPathLeg, index: number): IMotionTrajectoryWalkedLeg => ({
+    (
+      row: IMotionTrajectoryPathLeg,
+      index: number,
+    ): IMotionTrajectoryWalkedLeg => ({
       row,
       mark: marks?.[index],
       stretch: marks === undefined ? undefined : legStretch[index],
@@ -182,7 +185,10 @@ export function buildMotionTrajectoryLegs(
     }),
   );
   const bends: IAutoMovieMotionTrajectory.IBend[] = [];
-  walked.forEach(({ row, mark: held, stretch, curvature }: IMotionTrajectoryWalkedLeg, index: number): void => {
+  walked.forEach((
+    { row, mark: held, stretch, curvature }: IMotionTrajectoryWalkedLeg,
+    index: number,
+  ): void => {
     const own: IAutoMovieSpeedProfile.IStretch | null =
       stretch === undefined ? null : profile.stretches[stretch]!;
     if (own !== null && index > 0)
@@ -346,7 +352,10 @@ export function buildMotionTrajectoryLegs(
     });
   }
   if (smoothed !== null)
-    instants.sort((p: IMotionTrajectoryInstant, q: IMotionTrajectoryInstant): number => p.time - q.time);
+    instants.sort((
+      p: IMotionTrajectoryInstant,
+      q: IMotionTrajectoryInstant,
+    ): number => p.time - q.time);
   // The trapezoid's acceleration is constant within each phase, so only the
   // averaged profile has a jerk.
   const sampled: (t: number) => IMotionTrajectoryJerkState =
@@ -375,7 +384,9 @@ export function buildMotionTrajectoryLegs(
     end: smoothed?.end ?? profile.end,
     peak: profile.peak,
     instants: instants.map(
-      ({ time: seconds, label }: IMotionTrajectoryInstant): IAutoMovieMotionTrajectory.IPlanInstant => ({
+      (
+        { time: seconds, label }: IMotionTrajectoryInstant,
+      ): IAutoMovieMotionTrajectory.IPlanInstant => ({
         time: seconds,
         label,
       }),

@@ -1,0 +1,234 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createVirtualFileSystem } from "typescript/unstable/fs";
+import { API, type Project, type Snapshot } from "typescript/unstable/sync";
+import { describe, it } from "vitest";
+
+import type { ISdkInventory } from "./ISdkInventory";
+import { crossPackageImports } from "./crossPackageImports";
+import { inspectSdk } from "./inspectSdk";
+
+/** Exercise TypeScript binding and module resolution without writing a workspace. */
+function fixture(
+  files: Record<string, string>,
+  run: (project: Project, root: string) => void,
+): void {
+  const root: string = path.resolve("sdk-fixture").replaceAll("\\", "/");
+  const config: string = root + "/tsconfig.json";
+  const contents: Record<string, string> = {
+    [config]: JSON.stringify({
+      compilerOptions: {
+        noLib: true,
+        noResolve: true,
+        module: "commonjs",
+        types: [],
+      },
+      files: Object.keys(files),
+    }),
+  };
+  for (const [file, text] of Object.entries(files))
+    contents[root +
+    "/" +
+    file] =
+    text;
+  const api: API = new API({
+    cwd: root,
+    fs: createVirtualFileSystem(contents),
+  });
+  try {
+    const snapshot: Snapshot = api.updateSnapshot({ openProjects: [config] });
+    try {
+      const project: Project | undefined = snapshot.getProject(config);
+      assert.ok(project);
+      run(project, root);
+    } finally {
+      snapshot.dispose();
+    }
+  } finally {
+    api.close();
+  }
+}
+
+describe("SDK boundaries", () => {
+  it("rejects a missing transitive barrel on the real Human source graph", () => {
+    const directory = path.resolve("../packages/human");
+    const manifest = JSON.parse(fs.readFileSync(path.join(directory, "package.json"), "utf8")) as {
+      files: string[];
+    };
+    const tree: Record<string, string> = {};
+    const src = path.join(directory, "src");
+    for (
+      const file of
+      fs.readdirSync(src, { recursive: true, encoding: "utf8", withFileTypes: false })
+    ) {
+      const relative = file.replaceAll("\\", "/");
+      if (relative.endsWith(".ts") && !relative.endsWith(".test.ts"))
+        tree["src/" + relative] = fs.readFileSync(path.join(src, file), "utf8");
+    }
+    fixture(tree, (project, root) => {
+      const broken = (files: string[]): string[] =>
+        inspectSdk(project, root + "/src", [], [], files).errors.filter((
+          error,
+        ) =>
+          error.startsWith("generation/index.ts:") && error.endsWith("cannot resolve ./anatomy"));
+      assert.deepEqual(broken(manifest.files), []);
+      const missing = broken([...manifest.files, "!src/generation/anatomy/index.ts"]);
+      assert.equal(missing.length, 1);
+    });
+  });
+
+  it("reports an excluded dependency one hop behind the public entry", () => {
+    for (const [dir, ext] of [["src", ".ts"], ["lib", ".d.ts"]] as const)
+      fixture({
+        [dir + "/index" + ext]: 'export type { Shape } from "./internal/shape";',
+        [dir + "/internal/shape" + ext]: 'import type { Edge } from "./edge"; export interface Shape { edge: Edge }',
+        [dir + "/internal/edge" + ext]: "export interface Edge { length: number }",
+      }, (project, root): void => {
+        const inspect = (files: string[]): string[] =>
+          inspectSdk(project, root + "/" + dir, [], [], files).errors;
+        assert.deepEqual(inspect([dir]), []);
+        assert.deepEqual(inspect([dir, "!" + dir + "/internal/edge.*"]), [
+          "internal/shape" + ext + ":1 cannot resolve ./edge",
+        ]);
+      });
+  });
+
+  it("rejects declarations hidden by a glob on a parent directory or a filename", () => {
+    fixture({
+      "lib/index.d.ts": [
+        'export * from "./internal/sample-set/one";',
+        'export * from "./internal/other/local";',
+        'export * from "./internal/other/localized";',
+      ].join("\n"),
+      "lib/internal/sample-set/one.d.ts": "export interface One {}",
+      "lib/internal/other/local.d.ts": "export interface Local {}",
+      "lib/internal/other/localized.d.ts": "export interface Kept {}",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], [
+        "lib", "!lib/**/*[sS]ample*", "!lib/internal/other/local.*",
+      ]);
+      assert.deepEqual(report.errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
+        "index.d.ts:1 cannot resolve ./internal/sample-set/one",
+        "index.d.ts:2 cannot resolve ./internal/other/local",
+        "internal/other/local.d.ts exposes Local through the SDK",
+        "internal/sample-set/one.d.ts exposes One through the SDK",
+      ]);
+    });
+  });
+
+  it("follows type-only, renamed and namespace exports by symbol identity", () => {
+    fixture({
+      "src/index.ts": [
+        'export * as Group from "./group";',
+        'export type * from "./contract";',
+        'export { original as renamed } from "./value";',
+      ].join("\n"),
+      "src/group/index.ts": 'export * from "./item";',
+      "src/group/item.ts": [
+        "export interface Item { id: number; }",
+        "export namespace Item { export type T = number; }",
+      ].join("\n"),
+      "src/contract.ts": "export interface Contract {}",
+      "src/value.ts": "const [, helper] = [0, 1]; export const original = helper;",
+      "src/omitted.ts": "export interface Contract {}",
+      "src/internal/helper.ts": "export const hidden = 1;",
+      "src/example.test.ts": "export const test = 1;",
+      "src/executable/run.ts": "export const run = 1;",
+      "src/bin.ts": "export const launch = 1;",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(
+        project, root + "/src", ["group/index.ts", "executable/run.ts"], ["bin.ts"], [],
+      );
+      assert.deepEqual(report.errors, ["omitted.ts exports Contract outside the root"]);
+      assert.deepEqual(report.privateDeclarations, ["value.ts:1 helper"]);
+    });
+  });
+
+  it("checks a family subpath independently from a partial root barrel", () => {
+    fixture({
+      "src/index.ts": 'export { shown } from "./family";',
+      "src/family/index.ts": "export const shown = 1, missed = 2;",
+      "src/internal/impl.ts": "export const detail = 3;",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(
+        project, root + "/src", ["family/index.ts", "internal/impl.ts"], [], [],
+      );
+      assert.deepEqual(report.errors, [
+        "Invalid SDK entry internal/impl.ts",
+        "family/index.ts exports missed outside the root",
+      ]);
+    });
+  });
+
+  it("rejects published test, bin and executable declarations while preserving explicit entries", () => {
+    fixture({
+      "lib/index.d.ts": 'export * from "./demo.test";',
+      "lib/demo.test.d.ts": "export declare const leak: number;",
+      "lib/bin.d.ts": "export {};",
+      "lib/executable/run.d.ts": "export declare function run(): void;",
+      "lib/executable/local.d.ts": "export {};",
+    }, (project, root): void => {
+      function inspect(files: string[]): string[] {
+        return inspectSdk(
+          project, root + "/lib", ["executable/run.d.ts"], ["bin.d.ts"], files,
+        ).errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+      }
+      const errors: string[] = [
+        "Unexpected declaration demo.test.d.ts",
+        "demo.test.d.ts exposes leak through the SDK",
+      ];
+      assert.deepEqual(inspect(["!lib/bin.d.ts", "!lib/executable/local.d.ts"]), errors);
+      assert.deepEqual(inspect(["!lib/bin.d.ts", "!lib/executable"]), [
+        "Excluded declaration entry executable/run.d.ts",
+        ...errors,
+      ]);
+      assert.deepEqual(inspect([]), [
+        "Unexpected declaration bin.d.ts",
+        "Unexpected declaration demo.test.d.ts",
+        "Unexpected declaration executable/local.d.ts",
+        errors[1],
+      ]);
+    });
+  });
+
+  it("checks module references across packages including tests and import types", () => {
+    fixture({
+      "packages/a/src/example.test.ts": [
+        'import "./helper";',
+        'export * from "../../b/src/private";',
+        'const description = "../../b/src/file";',
+      ].join("\n"),
+      "test/src/consumer.ts": [
+        'import type { A } from "@automovie/a";',
+        'type B = import("../../packages/b/src").B;',
+        'void import("../../packages/a/src/operation");',
+      ].join("\n"),
+    }, (project, root): void => {
+      const errors: string[] = project.program.getSourceFileNames().flatMap(
+        (file: string): string[] => crossPackageImports(root, project.program.getSourceFile(file)!),
+      );
+      assert.deepEqual(errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
+        "packages/a/src/example.test.ts:2 imports ../../b/src/private",
+        "test/src/consumer.ts:2 imports ../../packages/b/src",
+        "test/src/consumer.ts:3 imports ../../packages/a/src/operation",
+      ]);
+    });
+  });
+
+  it("rejects lost declaration targets even when a barrel silently exports nothing", () => {
+    fixture({
+      "lib/index.d.ts": [
+        'export * from "./missing";',
+        'export { lost } from "./owner";',
+      ].join("\n"),
+      "lib/owner.d.ts": "export {};",
+    }, (project, root): void => {
+      const report: ISdkInventory = inspectSdk(project, root + "/lib", [], [], []);
+      assert.deepEqual(report.errors.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
+        "index.d.ts:1 cannot resolve ./missing",
+        "index.d.ts:2 cannot resolve lost",
+      ]);
+    });
+  });
+});

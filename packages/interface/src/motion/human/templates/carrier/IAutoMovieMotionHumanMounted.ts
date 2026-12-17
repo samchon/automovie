@@ -25,7 +25,11 @@ export interface IAutoMovieMotionHumanMounted {
    */
   frame: string;
 
-  /** The figures in order, at least one; the last one keeps the seat. */
+  /**
+   * The figures in order, at least one; the last one keeps the seat.
+   *
+   * @minItems 1
+   */
   figures: IAutoMovieMotionHumanMounted.IFigure[];
 
   /**

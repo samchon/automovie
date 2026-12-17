@@ -21,7 +21,6 @@ import {
   prepareHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";
 import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
-import type { IHumanAngleRange } from "../../internal/arm-trajectory/solver/IHumanAngleRange";
 import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
@@ -31,11 +30,13 @@ import {
   prepareHumanArmShapeGaps,
   preparePlacedHumanArmColliders,
 } from "../arm-shape/HumanArmShapes";
+import { prepareFixedHumanArmBounds } from "./clearance/prepareFixedHumanArmBounds";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
 import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
 import { prepareHumanArmTrajectoryLinks } from "./kinematics/prepareHumanArmTrajectoryLinks";
+import { prepareHumanArmCoordinateBoxes } from "./prepareHumanArmCoordinateBoxes";
 
 /**
  * The contexts of one body's arms' problems: each arm's setup, frames and
@@ -67,8 +68,8 @@ export function prepareHumanArmTrajectoryContext(
       ): ReturnType<typeof prepareHumanArmFrame> =>
         prepareHumanArmFrame(setup, alone),
     );
-  const bounds: readonly ReturnType<typeof prepareBoxes>[] =
-    setups.map(prepareBoxes);
+  const bounds: readonly ReturnType<typeof prepareHumanArmCoordinateBoxes>[] =
+    setups.map(prepareHumanArmCoordinateBoxes);
   const encoders: readonly ReturnType<typeof prepareEncodeHumanArm>[] =
     setups.map(
       (
@@ -375,6 +376,7 @@ export function prepareHumanArmTrajectoryContext(
       partContacts,
       gap: prepareHumanArmShapeGaps(frames, reachable),
       fixedSolid: prepareFixedArmCollisionSolid(),
+      fixedBounds: prepareFixedHumanArmBounds(),
       placeColliders,
       linksOf,
       frames,
@@ -386,7 +388,7 @@ export function prepareHumanArmTrajectoryContext(
       width,
       bounds: bounds.map(
         (
-          boxes: ReturnType<typeof prepareBoxes>,
+          boxes: ReturnType<typeof prepareHumanArmCoordinateBoxes>,
           a: number,
         ): ([number, number] | null)[] => boxes(rest[a]!, back[a]!),
       ),
@@ -410,47 +412,4 @@ export function prepareHumanArmTrajectoryContext(
 interface IStaticArmBase {
   readonly base: IHumanArmBase;
   readonly bones: IAutoMovieResolvedBones;
-}
-
-/**
- * Each coordinate's hard bounds, every QP's box constraints as in TrajOpt: the
- * twist interval and the elbow's and wrist's ranges of the skeleton, not
- * widened, so no iterate leaves the range forward kinematics clamps to; the
- * rest and the back arm enter clamped (`prepareEncodeHumanArm`). The
- * shoulder's twist stays widened to the rest and the back arm's chart reading,
- * which a clamped clinical triple meets only to its rounding. None for the
- * chart's two, which the chart's disc bounds.
- */
-function prepareBoxes(
-  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-): (
-  rest: readonly number[],
-  back: readonly number[],
-) => ([number, number] | null)[] {
-  const { upper, lower, hand }: IAutoMovieMotionHumanArmGeometry.ISetup["constraint"] =
-    setup.constraint;
-  const twist: IHumanAngleRange = upper.swingTwist!.twist;
-  const distal: readonly ([number, number] | null)[] = [
-    lower?.flexion,
-    lower?.abduction,
-    lower?.twist,
-    hand?.flexion,
-    hand?.abduction,
-    hand?.twist,
-  ].map(
-    (range: IHumanAngleRange | null | undefined): [number, number] | null =>
-      range === null || range === undefined ? null : [range.min, range.max],
-  );
-  return (
-    rest: readonly number[],
-    back: readonly number[],
-  ): ([number, number] | null)[] => [
-    null,
-    null,
-    [
-      Math.min(twist.min, rest[2]!, back[2]!),
-      Math.max(twist.max, rest[2]!, back[2]!),
-    ],
-    ...distal,
-  ];
 }

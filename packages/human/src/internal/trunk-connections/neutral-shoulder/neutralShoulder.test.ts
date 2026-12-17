@@ -72,6 +72,15 @@ describe("solveHumanShoulderClearanceAngle", () => {
   });
 
   test("refuses non-positive bin widths or negative clearance gap", () => {
+    for (const invalid of [NaN, Infinity])
+      for (const key of ["depthBinMm", "forwardBinMm", "clearanceGapMm"] as const)
+        assert.throws(
+          (): number => solveHumanShoulderClearanceAngle([], [], {
+            ...PARAMS,
+            [key]: invalid,
+          }),
+          /neutral shoulder/u,
+        );
     assert.ok(
       throwsError(
         () =>

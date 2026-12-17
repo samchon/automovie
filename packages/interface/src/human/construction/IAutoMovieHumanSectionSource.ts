@@ -17,7 +17,11 @@ export interface IAutoMovieHumanSectionSource {
    */
   axis: IAutoMovieConstructionAxis;
 
-  /** The sites by strictly rising station, at least two besides a pole. */
+  /**
+   * The sites by strictly rising station, at least two besides a pole.
+   *
+   * @minItems 2
+   */
   sites: IAutoMovieHumanSectionSite[];
 
   /**
@@ -70,7 +74,11 @@ export interface IAutoMovieHumanSectionSource {
    */
   parameter?: IAutoMovieViewPart.IOutline["parameter"];
 
-  /** Control points of every section, a multiple of 4. */
+  /**
+   * Control points of every section, a multiple of 4.
+   *
+   * @multipleOf 4
+   */
   order: number;
 
   /** Uniform phases of the chain's rings. */

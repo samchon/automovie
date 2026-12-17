@@ -1,5 +1,5 @@
-import type { AutoMovieHumanSexPair } from "../parameters/AutoMovieHumanSexPair";
 import type { IAutoMovieHumanAffineFit } from "../anatomy/IAutoMovieHumanAffineFit";
+import type { AutoMovieHumanSexPair } from "../parameters/AutoMovieHumanSexPair";
 
 /** Thigh-site regressions that place the leg's sections. */
 export namespace IAutoMovieHumanLegSites {

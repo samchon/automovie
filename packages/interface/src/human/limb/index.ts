@@ -9,7 +9,6 @@ export type * from "./IAutoMovieHumanArmCurveSpecConstraintPass";
 export type * from "./IAutoMovieHumanArmCurveSpecConstraintPerimeter";
 export type * from "./IAutoMovieHumanArmCurveSpecConstraintPlanar";
 export type * from "./IAutoMovieHumanArmCurveSpecConstraintTangent";
-export type * from "./IAutoMovieHumanArmF1Lines";
 export type * from "./IAutoMovieHumanArmFrame";
 export type * from "./IAutoMovieHumanArmGirth";
 export type * from "./IAutoMovieHumanArmGuides";

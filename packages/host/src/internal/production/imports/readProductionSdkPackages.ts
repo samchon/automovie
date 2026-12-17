@@ -1,4 +1,3 @@
-import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { AutoMovieCoreText } from "@automovie/core";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -7,6 +6,7 @@ import * as path from "node:path";
 import { hashPresentFile } from "../../file/hashPresentFile";
 import { parseJsonFile } from "../../file/parseJsonFile";
 import { readErrorCode } from "../../file/readErrorCode";
+import type { IResolvedSdkPackage } from "./IResolvedSdkPackage";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 
 /**

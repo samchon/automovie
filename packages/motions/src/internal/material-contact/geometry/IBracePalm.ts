@@ -12,5 +12,7 @@ export interface IBracePalm {
   side: AutoMovieHumanSide;
   bones: readonly AutoMovieHumanoidBone[];
   target: IAutoMovieMotionFrameTarget;
-  check(shown: IAutoMovieResolvedBones): IAutoMovieResult<IAutoMovieMotionHumanContactWindow.IMaterial, IAutoMovieMotionError, null>;
+  check(
+    shown: IAutoMovieResolvedBones,
+  ): IAutoMovieResult<IAutoMovieMotionHumanContactWindow.IMaterial, IAutoMovieMotionError, null>;
 }

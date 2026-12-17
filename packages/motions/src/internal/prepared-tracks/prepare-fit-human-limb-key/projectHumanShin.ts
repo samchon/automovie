@@ -1,5 +1,8 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieHumanLimbGoal, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Place the displayed knee back on the original hip-to-material circle.
@@ -17,19 +20,32 @@ export function projectHumanShin(
   const square: number = AutoMovieCoreVector3.dot(line, line);
   if (square === 0 || share <= 0 || share >= 1) return undefined;
   const center: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    hip, line, AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(goal.bend, hip), line) / square,
+    hip,
+    line,
+    AutoMovieCoreVector3.dot(AutoMovieCoreVector3.subtract(goal.bend, hip), line) / square,
   );
-  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(shown, center);
+  const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+    shown,
+    center,
+  );
   const lateral: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    offset, line, -AutoMovieCoreVector3.dot(offset, line) / square,
+    offset,
+    line,
+    -AutoMovieCoreVector3.dot(offset, line) / square,
   );
   const width: number = AutoMovieCoreVector3.length(lateral);
   const radius: number = AutoMovieCoreVector3.distance(center, goal.bend);
   if (width <= 1e-12 || radius <= 1e-12) return undefined;
-  const bend: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(center, lateral, radius / width);
+  const bend: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
+    center,
+    lateral,
+    radius / width,
+  );
   if (AutoMovieCoreVector3.distance(bend, goal.bend) <= 1e-12) return undefined;
   const point: IAutoMovieVector3 = AutoMovieCoreVector3.addScaled(
-    bend, AutoMovieCoreVector3.subtract(mark, bend), 1 / share,
+    bend,
+    AutoMovieCoreVector3.subtract(mark, bend),
+    1 / share,
   );
   return { ...goal, bend, point };
 }

@@ -4,7 +4,12 @@
  * Parameter T: The quintic's duration.
  * Returns: The reader at the quintic's own s.
  */
-export function prepareHumanKnotTimingExcessSnap(c: readonly number[], T: number): (s: number) => number {
+export function prepareHumanKnotTimingExcessSnap(
+  c: readonly number[],
+  T: number,
+): (
+  s: number,
+) => number {
   const constant: number = 24 * c[4]!;
   const linear: number = 120 * c[5]!;
   const fourth: number = T ** 4;

@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanConicSection,
   IAutoMovieViewPart,
   IAutoMovieViewPartTop,
 } from "@automovie/interface";
@@ -14,146 +13,168 @@ import type {
 import type { AutoMovieHumanNativeFamily } from "../../../generation/body/surface/AutoMovieHumanNativeFamily";
 import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/surface/AutoMovieHumanNativeScaleProfile";
 import { humanNativeControlLawOutline } from "../../calibration/native-control-law/humanNativeControlLawOutline";
-import { humanNativeControlLawSection } from "../../calibration/native-control-law/humanNativeControlLawSection";
 import { humanResultReason } from "../../result/humanResultReason";
 import { humanNativeScaleProfileOf } from "../../shape-curves/native-scale-profile/humanNativeScaleProfileOf";
+import { canShareHumanConicLoftResolver } from "../conic-loft/canShareHumanConicLoftResolver";
 import { humanConicLoftMirror } from "../conic-loft/humanConicLoftMirror";
 import { humanConicLoftPart } from "../conic-loft/humanConicLoftPart";
 import { humanConicLoftPhaseCount } from "../conic-loft/humanConicLoftPhaseCount";
 import { humanConicLoftSampled } from "../conic-loft/humanConicLoftSampled";
-import { humanConicSectionDependents } from "../conic-section/humanConicSectionDependents";
-import { humanConicSectionFrame } from "../conic-section/humanConicSectionFrame";
-import { humanConicSectionNeighbours } from "../conic-section/humanConicSectionNeighbours";
-import { humanConicSectionOffsets } from "../conic-section/humanConicSectionOffsets";
-import { humanConicSectionResolve } from "../conic-section/humanConicSectionResolve";
-import { humanConicSectionUnits } from "../conic-section/humanConicSectionUnits";
-import { humanConicSectionUnplace } from "../conic-section/humanConicSectionUnplace";
 import { chooseHumanNativeSource } from "../native-source-authority/chooseHumanNativeSource";
-import { equalHumanNativeSourceCaps } from "../native-source-authority/equalHumanNativeSourceCaps";
 import { equalHumanNativeSourceControls } from "../native-source-authority/equalHumanNativeSourceControls";
 import { readHumanNativeSourceEnds } from "../native-source-authority/readHumanNativeSourceEnds";
 import { readNamedHumanNativeSource } from "../native-source-authority/readNamedHumanNativeSource";
 import { reflectHumanNativeSourceAxis } from "../native-source-authority/reflectHumanNativeSourceAxis";
 import { sampleHumanNativeSourceRows } from "../native-source-authority/sampleHumanNativeSourceRows";
 import { humanNativeSourceLawCreate } from "../native-source-law/humanNativeSourceLawCreate";
+import type { IPreparedSource } from "./IPreparedSource";
+import type { IVectorPlan } from "./IVectorPlan";
+import { equalHumanNativeFamilyTips } from "./equalHumanNativeFamilyTips";
+import { humanNativeFamilyVector } from "./humanNativeFamilyVector";
 
 /**
  * Generate complete planar controls, independent fixed-direction features and native source functions together.
  */
-export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.IFamily {
+export function humanNativeFamilyCreate(
+  spec: AutoMovieHumanNativeFamily.ISpec,
+): IAutoMovieHumanConicLoft.IFamily {
   const prior: IAutoMovieHumanConicLoft.IFamily = spec.original;
+  const stored: IAutoMovieViewPart | undefined = spec.originals.get(prior.name);
+  if (stored === undefined)
+    throw new Error("native original controls absent for " + prior.name);
+  const original: IAutoMovieViewPart = stored;
+  // Knots, source rows and cap boundaries often share the same material address.
+  const addresses: Map<number, number> = new Map();
+  function station(s: number): number {
+    const hit: number | undefined = addresses.get(s);
+    if (hit !== undefined) return hit;
+    const target: number = spec.station(s);
+    if (!Number.isFinite(target))
+      throw new Error("Nonfinite native station map at " + s);
+    addresses.set(s, target);
+    return target;
+  }
   function centreAt(s: number): AutoMovieVector2Tuple {
     return spec.centre === undefined ? [0, 0] : spec.centre.jet(s).value;
   }
-  const columns: number[][] = prior.knots.map(
-    (s: number, k: number): number[] =>
-      vector(
-        prior.values.map((row: number[]): number => row[k]!),
-        prior.layout,
-        spec.scale(s),
-        centreAt(s),
-      ),
-  );
+  const plan: IVectorPlan = { layout: prior.layout };
+  const mapped: number[] = prior.knots.map(station);
+  // Equal knot values cannot establish constancy between profile breaks.
+  const firstScale: AutoMovieVector2Tuple = [...spec.scale(prior.knots[0]!)];
+  const profile: AutoMovieHumanNativeScaleProfile.IScale | null =
+    humanNativeScaleProfileOf(spec.scale);
+  let uniform: boolean =
+    (profile === null ||
+      profile.constant !== null) &&
+      firstScale[0] === firstScale[1];
+  const columns: number[][] = prior.knots.map((
+    s: number,
+    k: number,
+  ): number[] => {
+    const scale: AutoMovieVector2Tuple = k === 0 ? firstScale : spec.scale(s);
+    if (!(scale[0] > 0 && scale[1] > 0 && scale.every(Number.isFinite)))
+      throw new Error("Native section scales must be positive and finite at " + s);
+    if (
+      scale[0] !== firstScale[0] || scale[1] !== firstScale[1] || mapped[k] !== s
+    )
+      uniform = false;
+    const values: number[] = prior.values.map((row: number[]): number => row[k]!);
+    return scale[0] === 1 && scale[1] === 1
+      ? values
+      : humanNativeFamilyVector(values, plan, scale, centreAt(s));
+  });
   const values: number[][] = prior.values.map(
     (_: number[], f: number): number[] =>
       columns.map((column: number[]): number => column[f]!),
   );
-  function tip(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
-    return end === null
-      ? null
-      : {
-          ...end,
-          from: spec.station(end.from),
-          tip: spec.station(end.tip),
-          ...(end.centre === undefined
-            ? {}
-            : {
-                centre: end.centre.map(
-                  (x: number, k: number): number =>
-                    spec.centre === undefined
-                      ? x * spec.scale(end.from)[k]!
-                      : centreAt(end.from)[k]! +
-                        spec.scale(end.from)[k]! *
-                          (x - centreAt(end.from)[k]!),
-                ) as [number, number],
-              }),
-        };
+  function mapCentre(
+    s: number,
+    point: AutoMovieVector2Tuple,
+    inverse: boolean,
+  ): AutoMovieVector2Tuple {
+    const factors: AutoMovieVector2Tuple = spec.scale(s);
+    const centre: AutoMovieVector2Tuple = centreAt(s);
+    function map(k: 0 | 1): number {
+      if (inverse) return centre[k] + (point[k] - centre[k]) / factors[k];
+      return spec.centre === undefined
+        ? point[k] * factors[k]
+        : centre[k] + factors[k] * (point[k] - centre[k]);
+    }
+    return [map(0), map(1)];
+  }
+  function tip(
+    end: IAutoMovieHumanConicLoft.ITip | null,
+  ): IAutoMovieHumanConicLoft.ITip | null {
+    return end === null ? null : {
+      ...end,
+      from: station(end.from),
+      tip: station(end.tip),
+      ...(end.centre === undefined ? {} : { centre: mapCentre(end.from, end.centre, false) }),
+    };
   }
   const made: IAutoMovieHumanConicLoft.IFamily = {
     ...spec.bone,
-    knots: prior.knots.map(spec.station),
+    knots: mapped,
     values,
     reliefs: spec.features,
     ...(prior.tips === undefined
       ? {}
       : { tips: [tip(prior.tips[0]), tip(prior.tips[1])] }),
   };
-  const stored: IAutoMovieViewPart | undefined = spec.originals.get(prior.name);
-  if (stored === undefined)
-    throw new Error("native original controls absent for " + prior.name);
-  // The hoisted source preparation below sees the controls the refusal established.
-  const original: IAutoMovieViewPart = stored;
-  // A scale that carries its jet is applied to the source function itself, a(s)·f(s), when the original source is read in this
-  // family's own material stations; knot-sampled controls would leave the wall between knots off the law. Such a scale is uniform
-  // only when it is constant by construction: equal samples at the family's knots do not show what it does between them.
-  const profile: AutoMovieHumanNativeScaleProfile.IScale | null = humanNativeScaleProfileOf(
-    spec.scale,
-  );
-  const firstScale: AutoMovieVector2Tuple = spec.scale(prior.knots[0]!);
-  const uniform: boolean =
-    (profile === null || profile.constant !== null) &&
-    firstScale[0] === firstScale[1] &&
-    prior.knots.every(
-      (s: number): boolean =>
-        spec.scale(s)[0] === firstScale[0] &&
-        spec.scale(s)[1] === firstScale[1] &&
-        spec.station(s) === s,
-    );
-  const material: boolean =
-    prior.knots.every((s: number): boolean => spec.station(s) === s) &&
-    original.stations.every((s: number): boolean => spec.station(s) === s);
+  let rows: number[] | undefined;
+  let material: boolean = false;
   let prepared: IPreparedSource | undefined;
   /**
    * The caller cap/scalar scope is prepared once, independently of tessellation.
    */
-  function prepareSource(family: IAutoMovieHumanConicLoft.IFamily): IPreparedSource {
+  function prepareSource(
+    family: IAutoMovieHumanConicLoft.IFamily,
+  ): IPreparedSource {
     const selected: IAutoMovieViewPart | undefined = spec.authority === undefined
       ? undefined
       : chooseHumanNativeSource(spec.authority, family, made, spec.originals);
     if (
       prepared === undefined ||
-      prepared.values !== family.values ||
-      prepared.knots !== family.knots ||
-      prepared.layout !== family.layout ||
-      !sameTips(prepared.tips, family.tips) || prepared.name !== family.name || prepared.selected !== selected
+      !canShareHumanConicLoftResolver(prepared, family) ||
+      !equalHumanNativeFamilyTips(prepared.tips, family.tips) || prepared.name !== family.name || prepared.selected !== selected
     ) {
-      const canonical: IAutoMovieViewPart = selected ?? humanConicLoftPart(
-        { ...family, native: undefined, reliefs: undefined, turn: undefined },
-        original.stations.map(spec.station),
-      );
-      const sameControls: boolean = equalHumanNativeSourceControls(
+      // A named authority supplies complete controls without canonical reconstruction.
+      if (selected === undefined && rows === undefined) {
+        rows = original.stations.map(station);
+        material = profile !== null &&
+          prior.knots.every((s: number, i: number): boolean => mapped[i] === s) &&
+          original.stations.every((s: number, i: number): boolean => rows![i] === s);
+      }
+      const sameControls: boolean = selected !== undefined || equalHumanNativeSourceControls(
         family,
         made,
       );
-      const sameCaps: boolean =
-        equalHumanNativeSourceCaps(family.tips?.[0], made.tips?.[0]) &&
-        equalHumanNativeSourceCaps(family.tips?.[1], made.tips?.[1]) &&
-        canonical.pole === original.pole &&
-        canonical.stations[0] === original.stations[0] &&
-        canonical.stations.at(-1) === original.stations.at(-1);
+      // Refinement adds only interior rows. For an open end the outer
+      // station comes from the request, for a closed end from its pole.
+      // Choosing an existing scalar source needs no throwaway loft.
+      function matchesScope(): boolean {
+        if (!equalHumanNativeFamilyTips(family.tips, made.tips)) return false;
+        const [bottom, top] = family.tips ?? [null, null];
+        return (bottom !==
+          null) === (original.pole === "bottom" ||
+          original.pole === "both") &&
+          (top !==
+            null) === (original.pole === "top" ||
+            original.pole === "both") &&
+          (bottom?.tip ?? rows![0]) === original.stations[0] &&
+          (top?.tip ?? rows!.at(-1)) === original.stations.at(-1);
+      }
       // A request whose caps differ from the generated family's (production drops a limb's distal cap, as its original source does)
       // has its own source function: the original controls under the requested caps, unscaled. A jet-carrying scale applies to that
       // function as it does to the stored original; scaling its knot controls instead would miss the law between the family's knots.
-      function uncap(end: IAutoMovieHumanConicLoft.ITip | null): IAutoMovieHumanConicLoft.ITip | null {
+      function uncap(
+        end: IAutoMovieHumanConicLoft.ITip | null,
+      ): IAutoMovieHumanConicLoft.ITip | null {
         return end === null || end.centre === undefined
           ? end
           : {
               ...end,
-              centre: end.centre.map(
-                (x: number, k: number): number =>
-                  centreAt(end.from)[k]! +
-                  (x - centreAt(end.from)[k]!) / spec.scale(end.from)[k]!,
-              ) as [number, number],
+              centre: mapCentre(end.from, end.centre, true),
             };
       }
       function requested(): IAutoMovieViewPart {
@@ -190,19 +211,29 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
           "a scaling centre needs a jet-carrying scale on unchanged controls in the family's own material stations: " +
             family.name,
         );
-      const source: IAutoMovieViewPart =
-        selected ??
-        (sameControls && sameCaps && uniform && !centred
-          ? humanNativeSourceLawCreate(original, spec.axis, firstScale, [])
-          : sameControls && profile !== null && material
-            ? humanNativeSourceLawCreate(
-                sameCaps ? original : requested(),
-                spec.axis,
-                profile,
-                [],
-                centred ? spec.centre : undefined,
-              )
-            : canonical);
+      function resolveSource(): IAutoMovieViewPart {
+        if (selected !== undefined) return selected;
+        if (sameControls) {
+          const sameCaps: boolean = matchesScope();
+          if (sameCaps && uniform && !centred)
+            return humanNativeSourceLawCreate(original, spec.axis, firstScale, []);
+          if (profile !== null && material)
+            return humanNativeSourceLawCreate(
+              sameCaps ? original : requested(),
+              spec.axis,
+              profile,
+              [],
+              centred ? spec.centre : undefined,
+            );
+        }
+        return humanConicLoftPart(
+          { ...family, native: undefined, reliefs: undefined, turn: undefined },
+          rows!,
+        );
+      }
+      const source: IAutoMovieViewPart = resolveSource();
+      const sourceEnds: ReturnType<typeof readHumanNativeSourceEnds> =
+        spec.protection.length === 0 ? {} : readHumanNativeSourceEnds(source);
       function scalar(
         next: IAutoMovieViewPart.IOutline,
         select: (part: IAutoMovieViewPart) => IAutoMovieViewPart.IOutline,
@@ -224,7 +255,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
               result,
               owner.requirement,
               radial ? readHumanNativeSourceEnds(target) : {},
-              radial ? readHumanNativeSourceEnds(canonical) : {},
+              radial ? sourceEnds : {},
             );
           } catch (error: unknown) {
             throw new Error(
@@ -365,6 +396,7 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
         values: family.values,
         knots: family.knots,
         layout: family.layout,
+        curvatureMatch: family.curvatureMatch,
         tips: family.tips,
         source: resolved,
         selected,
@@ -383,17 +415,20 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
         ? { reliefs: undefined }
         : { reliefs: family.reliefs }),
     }),
-    part: (family: IAutoMovieHumanConicLoft.IFamily, requested: number[]): IAutoMovieViewPart => {
-      const prepared: IPreparedSource = prepareSource(family);
+    part: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+      requested: number[],
+    ): IAutoMovieViewPart => {
       // Layer/refinement requests cannot select another scalar function.
       if (
         requested.length < 2 ||
         requested.some(
           (s: number, k: number): boolean =>
-            k > 0 && s <= requested[k - 1]!,
+            !Number.isFinite(s) || (k > 0 && s <= requested[k - 1]!),
         )
       )
         throw new Error("native sampling stations must increase");
+      const prepared: IPreparedSource = prepareSource(family);
       const [bottom, top] = family.tips ?? [null, null];
       const stations: number[] = sampleHumanNativeSourceRows(spec.authority?.sampling, [
         ...new Set([
@@ -430,8 +465,12 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
       );
       return humanConicLoftSampled(family, actual, wall);
     },
-    mirror: (family: IAutoMovieHumanConicLoft.IFamily, name: string): IAutoMovieHumanConicLoft.IFamily => {
-      if (spec.authority !== undefined) chooseHumanNativeSource(spec.authority, family, made, spec.originals);
+    mirror: (
+      family: IAutoMovieHumanConicLoft.IFamily,
+      name: string,
+    ): IAutoMovieHumanConicLoft.IFamily => {
+      if (spec.authority !== undefined)
+        chooseHumanNativeSource(spec.authority, family, made, spec.originals);
       const mirrored: IAutoMovieHumanConicLoft.IFamily = humanConicLoftMirror(
         { ...family, native: undefined },
         name,
@@ -472,124 +511,4 @@ export function humanNativeFamilyCreate(spec: ISpec): IAutoMovieHumanConicLoft.I
     },
   };
   return made;
-}
-
-type ISpec = AutoMovieHumanNativeFamily.ISpec;
-
-/**
- * Encode every affine original point/tangent back into its unchanged native layout. With a centre off the chart origin each point
- * becomes centre + scale·(point - centre); a section that stands on its median line has no v to move.
- */
-function vector(
-  values: readonly number[],
-  layout: IAutoMovieHumanConicSection.ILayout,
-  scale: AutoMovieVector2Tuple,
-  centre: AutoMovieVector2Tuple = [0, 0],
-): number[] {
-  if (scale[0] === 1 && scale[1] === 1) return [...values];
-  const moved: boolean = centre[0] !== 0 || centre[1] !== 0;
-  if (!moved && scale[0] === scale[1])
-    return values.map((value: number, field: number): number =>
-      humanConicSectionUnits(layout)[field] === "mm" ? value * scale[0] : value,
-    );
-  if (
-    centre[1] !== 0 &&
-    scale[1] !== 1 &&
-    (layout.mirror ||
-      layout.anchors.some((anchor: IAutoMovieHumanConicSection.IAnchor): boolean => anchor.mid === true))
-  )
-    throw new Error(
-      "a section on its median line scales about a centre on that line: the centre's v must be 0",
-    );
-  const chain: IAutoMovieHumanConicSection.IChain = humanNativeControlLawSection(
-    humanConicSectionResolve(values, layout),
-    centre,
-    [0, 0],
-    scale,
-  );
-  const result: number[] = [...values];
-  const offsets = humanConicSectionOffsets(layout);
-  const done: (AutoMovieVector2Tuple | null)[] = layout.anchors.map(
-    (): null => null,
-  );
-  let previous: number = 0;
-  layout.anchors.forEach((anchor: IAutoMovieHumanConicSection.IAnchor, k: number): void => {
-    const f: number = offsets.at[k]!;
-    const p: AutoMovieVector2Tuple = chain.input.points[k]!;
-    const t: AutoMovieVector2Tuple = chain.input.tangents[k]!;
-    if (anchor.kind === "u" || anchor.kind === "v") {
-      result[f] = p[0];
-      if (anchor.mid !== true) result[f + 1] = p[1];
-      done[k] = p;
-    } else if (anchor.kind === "f") {
-      if (k === 0 || layout.anchors[k - 1]!.kind !== "f") previous = 0;
-      const [before, after]: [number, number] = humanConicSectionFrame(k, layout);
-      const read = humanConicSectionUnplace(
-        chain.input.points[before]!,
-        chain.input.points[after]!,
-        p,
-        Math.atan2(t[1], t[0]),
-        previous,
-      );
-      result[f] = read.values[0];
-      result[f + 1] = read.values[1];
-      result[f + 2] =
-        read.values[2] +
-        2 *
-          Math.PI *
-          Math.round((values[f + 2]! - read.values[2]) / (2 * Math.PI));
-      previous = read.t;
-      done[k] = p;
-    }
-  });
-  for (const k of humanConicSectionDependents(layout)) {
-    const anchor: IAutoMovieHumanConicSection.IAnchor = layout.anchors[k]!;
-    if (anchor.kind === "i") {
-      const [before, after]: [number, number] = humanConicSectionNeighbours(
-        k,
-        done,
-      );
-      const a: AutoMovieVector2Tuple = chain.input.points[before]!;
-      const b: AutoMovieVector2Tuple = chain.input.points[after]!;
-      const t: AutoMovieVector2Tuple = chain.input.tangents[k]!;
-      const raw: number =
-        Math.atan2(t[1], t[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]);
-      result[offsets.at[k]! + 1] =
-        raw +
-        2 *
-          Math.PI *
-          Math.round((values[offsets.at[k]! + 1]! - raw) / (2 * Math.PI));
-    }
-    done[k] = chain.input.points[k]!;
-  }
-  return result;
-}
-
-/**
- * Invocation-local canonical controls, cap binding and independent density estimate.
- */
-interface IPreparedSource {
-  values: number[][];
-  knots: number[];
-  layout: IAutoMovieHumanConicSection.ILayout;
-  tips: IAutoMovieHumanConicLoft.IFamily["tips"];
-  source: IAutoMovieViewPart;
-  /**
-   * Selected name/source identity participates in this local cache.
-   */
-  selected: IAutoMovieViewPart | undefined;
-  /**
-   * Named source identity in the same invocation cache.
-   */
-  name: string;
-  girth: number;
-}
-
-/** The same closing tips at both ends: equal cap fields, or both ends open. */
-function sameTips(
-  a: IAutoMovieHumanConicLoft.IFamily["tips"],
-  b: IAutoMovieHumanConicLoft.IFamily["tips"],
-): boolean {
-  return equalHumanNativeSourceCaps(a?.[0], b?.[0]) &&
-    equalHumanNativeSourceCaps(a?.[1], b?.[1]);
 }

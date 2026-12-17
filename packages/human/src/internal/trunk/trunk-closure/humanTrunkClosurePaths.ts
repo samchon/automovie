@@ -31,15 +31,6 @@ export function humanTrunkClosurePaths(
   function column(): IAutoMovieHumanTrunkColumn.IColumn {
     return humanTrunkKeysColumn(ctx, st);
   }
-  function breasts(
-    col: IAutoMovieHumanTrunkColumn.IColumn,
-  ): IAutoMovieLoftRelief[] {
-    return humanTrunkClosureOptional(
-      "trunk.breast",
-      (): IAutoMovieLoftRelief[] =>
-        humanTrunkFeaturesBreasts(col, humanTrunkKeysSites(ctx, st, col)),
-    );
-  }
 
   // Neck to waist: the waist moves down as the back's length grows.
   st.waist = humanTrunkSolveBisect(
@@ -67,11 +58,19 @@ export function humanTrunkClosurePaths(
     (y: number): number => {
       st.bust = y;
       const col: IAutoMovieHumanTrunkColumn.IColumn = column();
-      const reliefs: IAutoMovieLoftRelief[] = breasts(col);
+      let lateral: number = inputs.bustSpan / 2;
+      const reliefs: IAutoMovieLoftRelief[] = humanTrunkClosureOptional(
+        "trunk.breast",
+        (): IAutoMovieLoftRelief[] =>
+          humanTrunkFeaturesBreasts(col, humanTrunkKeysSites(ctx, st, col), (
+            z: number,
+          ): void => {
+            lateral = z;
+          }),
+      );
       const s: IAutoMovieHumanTrunkSection = col.at(
         humanTrunkKeysHeights(ctx, st).bust,
       );
-      const lateral: number = Math.min(0.8 * s.width, inputs.bustSpan / 2);
       const point: [number, number, number] =
         humanTrunkPathsPoint(s, reliefs, lateral, "front");
 

@@ -7,7 +7,11 @@ export namespace IAutoMovieMotionHumanConversation {
     /** The participant whose gaze is planned. */
     subject: string;
 
-    /** Distinct nonempty subject ids, including silent listeners. */
+    /**
+     * Distinct nonempty subject ids, including silent listeners.
+     *
+     * @uniqueItems
+     */
     participants: readonly string[];
 
     /** Speaking spans in film seconds, ordered and without overlap. */

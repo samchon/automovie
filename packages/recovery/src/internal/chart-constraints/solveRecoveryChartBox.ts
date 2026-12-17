@@ -40,7 +40,11 @@ import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmi
 export function solveRecoveryChartBox(
   input: IAutoMovieRecoveryChartBoxSolve.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartBoxSolve.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartBoxSolve.IResult | null> {
-  function refuse(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuse(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -200,7 +204,10 @@ export function solveRecoveryChartBox(
     }
     return result;
   }
-  function evaluate(values: Float64Array, gradient: Float64Array): number | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function evaluate(
+    values: Float64Array,
+    gradient: Float64Array,
+  ): number | IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     let objective: number = 0;
     for (let i: number = 0; i < count; i++)
       for (let k: number = 0; k < 3; k++) {
@@ -246,7 +253,9 @@ export function solveRecoveryChartBox(
     bestMetric: number = metric(current, originalGradient);
   let iterations: number = 0,
     restarts: number = 0;
-  function result(firstObjective: number): IAutoMovieRecoveryChartBoxSolve.IResult {
+  function result(
+    firstObjective: number,
+  ): IAutoMovieRecoveryChartBoxSolve.IResult {
     return {
       values: best,
       iterations,

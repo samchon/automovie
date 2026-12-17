@@ -1,5 +1,5 @@
-import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 import type { IAutoMoviePathFrame } from "../frame/IAutoMoviePathFrame";
+import type { IAutoMovieMotion } from "../schedule/IAutoMovieMotion";
 
 /**
  * A gait baked along an authored XZ path, with its per-keyframe baseline

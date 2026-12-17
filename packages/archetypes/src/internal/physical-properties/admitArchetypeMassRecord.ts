@@ -7,7 +7,9 @@ import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
  * @param properties SI mass, centre in metres and tensor in kg m².
  * @throws {Error} For unsupported mass, centre or tensor components.
  */
-export function admitArchetypeMassRecord(properties: AutoMovieArchetypeMass.IProperties): void {
+export function admitArchetypeMassRecord(
+  properties: AutoMovieArchetypeMass.IProperties,
+): void {
   massArchetypeMassRecord(properties.mass);
   const inertia: AutoMovieArchetypeMass.IInertia = properties.inertia;
   if (inertia.xx < 0 || inertia.yy < 0 || inertia.zz < 0)

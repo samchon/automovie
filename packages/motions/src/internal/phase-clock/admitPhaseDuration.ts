@@ -5,12 +5,12 @@ import type {
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-/** Seconds given for a phase, refused on its axis when negative. */
+/** Admit a nonnegative length, including the unbounded duration sentinel. */
 export function admitPhaseDuration(
   axis: string,
   length: number,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (length < 0)
+  if (!(length >= 0))
     return refuseHumanMotion({
       kind: "parameter",
       axis,

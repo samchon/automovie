@@ -2,16 +2,16 @@ import type { IAutoMovieBuiltEnvironment } from "../../architecture/IAutoMovieBu
 import type { IAutoMovieFlameCue } from "../../cinematics/IAutoMovieFlameCue";
 import type { IAutoMovieSurfaceGraphicTrack } from "../../cinematics/IAutoMovieSurfaceGraphicTrack";
 import type { IAutoMovieModel } from "../../model/IAutoMovieModel";
-import type { IAutoMovieCompiledEffect } from "../../production/scene/IAutoMovieCompiledEffect";
 import type { IAutoMovieCompiledFormation } from "../../production/formation/IAutoMovieCompiledFormation";
+import type { IAutoMovieCompiledEffect } from "../../production/scene/IAutoMovieCompiledEffect";
 import type { IAutoMovieCompiledInstanceSet } from "../../production/subject/IAutoMovieCompiledInstanceSet";
 import type { IAutoMovieScene } from "../../scene/IAutoMovieScene";
 import type { IAutoMovieFontSource } from "../../typography/IAutoMovieFontSource";
+import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
+import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
 import type { IAutoMovieRenderFilm } from "./IAutoMovieRenderFilm";
 import type { IAutoMovieRenderPlanting } from "./IAutoMovieRenderPlanting";
 import type { IAutoMovieRenderSoftPanel } from "./IAutoMovieRenderSoftPanel";
-import type { IAutoMovieRenderTextureResidency } from "../material/IAutoMovieRenderTextureResidency";
-import type { IAutoMovieRenderTextureSource } from "../material/IAutoMovieRenderTextureSource";
 import type { IAutoMovieRenderWaterBody } from "./IAutoMovieRenderWaterBody";
 
 /**

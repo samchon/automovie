@@ -9,7 +9,9 @@ import { mapPreparedHumanPlan } from "./mapPreparedHumanPlan";
  */
 export function mapHumanActionPlan(
   source: IAutoMovieMotionHumanActionPlan,
-  map: (plan: IAutoMovieMotionHumanActionPlan) => IAutoMovieMotionHumanActionPlan,
+  map: (
+    plan: IAutoMovieMotionHumanActionPlan,
+  ) => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
   const plan: IAutoMovieMotionHumanActionPlan = map(source);
   const { prepare }: IAutoMovieMotionHumanActionPlan = source;
@@ -20,7 +22,9 @@ export function mapHumanActionPlan(
         prepare: (): ReturnType<typeof mapPreparedHumanPlan> =>
           mapPreparedHumanPlan(
             source,
-            (placed: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
+            (
+              placed: IAutoMovieMotionHumanActionPlan,
+            ): IAutoMovieMotionHumanActionPlan =>
               mapHumanActionPlan(placed, map),
           ),
       };

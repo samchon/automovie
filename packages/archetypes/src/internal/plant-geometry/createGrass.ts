@@ -63,7 +63,11 @@ export function createGrass(
     );
     const reach: number = crown + Math.sin(BLADE_LEAN) * blade;
     const rise: number = Math.cos(BLADE_LEAN) * blade;
-    const point = (distance: number, lift: number, across: number): IAutoMovieVector3 =>
+    const point = (
+      distance: number,
+      lift: number,
+      across: number,
+    ): IAutoMovieVector3 =>
       AutoMovieCoreVector3.create(
         out.x * distance + side.x * across,
         lift,

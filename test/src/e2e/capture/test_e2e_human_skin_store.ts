@@ -16,10 +16,10 @@ import {
 } from "playwright";
 
 import { repositoryRoot } from "../../internal/evidence/repositoryRoot";
+import { createSkinArchiveFixture } from "./createSkinArchiveFixture";
 
 /**
- * Verify the archive store through the Human package's Vite server. The
- * host transports opaque bytes. The skin owns the format and integrity.
+ * Verify archive integrity and atomic replacement through the Human Vite server.
  */
 export async function test_e2e_human_skin_store(): Promise<void> {
   const root: string = path.join(repositoryRoot(), "packages", "human");
@@ -60,9 +60,13 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const base: string = new URL(page.url).origin;
     const url: string = `${base}/__automovie/human-skin/v1/${key}`;
     assert.equal((await fetch(url, { headers })).status, 204);
-    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(randomBytes(128));
+    const bytes = new Uint8Array(createSkinArchiveFixture(`sha256:${key}`));
     const put: RequestInit = { method: "PUT", headers, body: bytes };
     assert.equal((await fetch(url, put)).status, 204);
+    assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
+    const damaged = bytes.slice();
+    damaged[damaged.length - 1] = damaged[damaged.length - 1]! ^ 1;
+    assert.equal((await fetch(url, { ...put, body: damaged })).status, 400);
     assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
     assert.equal(
       (await fetch(url.replace("/v1/", "/v2/"), { headers })).status,
@@ -91,7 +95,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const invalid: Response = await fetch(url, { headers });
     assert.equal(invalid.status, 204);
     assert.equal(invalid.headers.get("X-AutoMovie-Skin-Refusal"), "size");
-    bytes[0] = bytes[0]! ^ 1;
+    bytes.set(createSkinArchiveFixture(`sha256:${key}`, 8));
     assert.equal((await fetch(url, put)).status, 204);
     assert.deepEqual(new Uint8Array(await readFile(file)), bytes);
     const recovered: Response = await fetch(url, { headers });
@@ -257,10 +261,11 @@ export async function test_e2e_human_skin_store(): Promise<void> {
           "omitHumanSkinFixture.ts",
         ),
       );
-      const expected: Buffer = Buffer.concat([
-        Buffer.from(identity, "utf8"),
-        createHash("sha256").update(identity, "utf8").digest(),
-      ]);
+      const expected: Buffer = createSkinArchiveFixture(
+        identity,
+        7,
+        childVersions[1]!.slice(1),
+      );
       const childBase: string = new URL(childPage.url).origin;
       const childPrepareUrl: string = `${childBase}/__automovie/human-skin/prepare`;
       const childPost = (fields: Record<string, unknown>): Promise<Response> =>
@@ -271,7 +276,7 @@ export async function test_e2e_human_skin_store(): Promise<void> {
             version: childVersions[1],
             identity,
             entry,
-            spec,
+            spec: { skinSpec: spec, version: childVersions[1]!.slice(1) },
             ...fields,
           }),
         });
@@ -326,7 +331,13 @@ export async function test_e2e_human_skin_store(): Promise<void> {
       // anew rather than hitting the stored archive.
       const isolated: Response = await childPost({
         version: childVersions[0],
+        spec: { skinSpec: spec, version: childVersions[0]!.slice(1) },
       });
+      assert.deepEqual(
+        await readFile(childStore(childVersions[0])),
+        createSkinArchiveFixture(identity, 7, childVersions[0]!.slice(1)),
+      );
+      assert.deepEqual(await readFile(childStore(childVersions[1])), expected);
       assert.deepEqual(await isolated.json(), {
         identity,
         bytes: expected.byteLength,

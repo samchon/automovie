@@ -8,9 +8,9 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { leanEquineDraggedLoadArchetype } from "../../internal/equine-body-placement/leanEquineDraggedLoadArchetype";
 import { createEquineDraggedLoadArchetype } from "../../internal/equine-equipment/createEquineDraggedLoadArchetype";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
-import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "../domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "../domestic/AutoMovieArchetypeQuadrupedFooting";
+import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
 /** Operations and parameter types for a load dragged by a harnessed equine. */
 export namespace AutoMovieArchetypeEquineDraggedLoad {

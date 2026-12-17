@@ -79,7 +79,9 @@ export function prepareFurnishRoomLayout(
       ? undefined
       : Object.fromEntries(overrideEntries),
     overrideEntries: overrideEntries.map(
-      ([role, override]: [string, IAutoMovieFurnishingOverride]): IFurnishRoomOverrideEntry => ({
+      (
+        [role, override]: [string, IAutoMovieFurnishingOverride],
+      ): IFurnishRoomOverrideEntry => ({
         role,
         override,
       }),

@@ -7,7 +7,9 @@ import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
  * where the phase ends: its speed there is `speed`, its rate minus
  * `acceleration`.
  */
-export function prepareMotionSpeedMoving(phase: IAutoMovieSpeedProfile.IPhase): IMotionSpeedMoving {
+export function prepareMotionSpeedMoving(
+  phase: IAutoMovieSpeedProfile.IPhase,
+): IMotionSpeedMoving {
   if (phase.anchor === "end") {
     const rate: number = -phase.acceleration;
     return (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration"> => {

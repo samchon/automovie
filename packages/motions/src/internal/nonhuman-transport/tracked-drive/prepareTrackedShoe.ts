@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseVehicleDrive } from "../refuseVehicleDrive";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDrive } from "../refuseVehicleDrive";
 import { VEHICLE_FORWARD } from "../vehicleRide";
 import { prepareVehicleWheelTravel } from "../vehicleWheels";
 import type { ITrackedLink } from "./ITrackedLink";
@@ -94,7 +94,10 @@ export function prepareTrackedShoe<Link extends string>({
     );
   const neutral: IAutoMovieVector3 = shoeLink.rest.translation;
   const { x, y, z }: IAutoMovieVector3 = origin.translation;
-  if (Math.hypot(neutral.x - x, neutral.y - y, neutral.z - z) > TRACKED_GEOMETRY_EPSILON)
+  if (
+    Math.hypot(neutral.x - x, neutral.y - y, neutral.z - z) >
+    TRACKED_GEOMETRY_EPSILON
+  )
     return refuseVehicleDrive(field, 0, "put the shoe's rest origin at its station on the belt path");
   // Cramer's rule on the two slide axes in the belt's YZ plane.
   const slideA = (point: IAutoMovieVector3): number =>
@@ -121,7 +124,10 @@ export function prepareTrackedShoe<Link extends string>({
     VEHICLE_FORWARD,
   );
   return {
-    write: (sample: IAutoMovieTransform, travels: Partial<Record<Link, number>>): void => {
+    write: (
+      sample: IAutoMovieTransform,
+      travels: Partial<Record<Link, number>>,
+    ): void => {
       travels[aLink] = slideA(sample.translation);
       travels[bLink] = slideB(sample.translation);
       const forward: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(

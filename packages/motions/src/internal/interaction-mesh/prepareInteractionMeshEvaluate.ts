@@ -98,7 +98,11 @@ export function prepareInteractionMeshEvaluate(
         closing,
       };
     },
-    model: (x: Float64Array, penalty: number, stiffness: number): IInteractionMeshModel => {
+    model: (
+      x: Float64Array,
+      penalty: number,
+      stiffness: number,
+    ): IInteractionMeshModel => {
       let energy: number = 0;
       let barrier: number = 0;
       let worst: number = 0;

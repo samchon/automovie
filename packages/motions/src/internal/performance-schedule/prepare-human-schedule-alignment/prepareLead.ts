@@ -8,11 +8,13 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
+import type { HumanPlacementClock } from "../../action-placement/HumanPlacementClock";
 import { preparePlaceHumanIntent } from "../../action-placement/preparePlaceHumanIntent";
 import type { IHumanPlacedPrefix } from "../../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
+import type { IAlignedArmSlot } from "../IAlignedArmSlot";
 
 /** Measure a trial's lead and roll back the mutual timings it recorded. */
 export function prepareLead(
@@ -22,7 +24,11 @@ export function prepareLead(
   entries: readonly IAutoMovieScheduleEntry[],
   meetings: HumanMeetingIndex,
   prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
-): (start: number) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
+  arms?: IAlignedArmSlot,
+): (
+  start: number,
+  clock?: HumanPlacementClock,
+) => IAutoMovieResult<number, IAutoMovieMotionError | IAutoMovieError.Mapper["schedule"], number | null> {
   const place = preparePlaceHumanIntent(
     self,
     intent,
@@ -30,13 +36,17 @@ export function prepareLead(
     true,
     meetings,
     prefixes,
+    undefined,
+    undefined,
+    undefined,
+    arms,
   );
-  return (start: number) => {
+  return (start: number, clock?: HumanPlacementClock) => {
     const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
     let trial: ReturnType<typeof place>;
     try {
-      trial = place(start);
+      trial = place(start, clock);
     } finally {
       meetings.truncate(recorded);
       self.timings.length = timings;

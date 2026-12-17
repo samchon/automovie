@@ -6,8 +6,8 @@ import type {
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IPrepared as IHumanFormationPrepared } from "./IPrepared";
-import { capacity as humanFormationCapacity } from "./capacity";
 import { admitFormation } from "./admitFormation";
+import { capacity as humanFormationCapacity } from "./capacity";
 
 /**
  * A formation checked: every block's count within its layout's capacity, every

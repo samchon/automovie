@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
@@ -8,29 +7,27 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanOperate,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareGripDrive } from "../../../../internal/grip/prepareGripDrive";
 import { gripDriveTool } from "../../../../internal/grip/gripDriveTool";
 import { gripDuration } from "../../../../internal/grip/gripDuration";
 import { gripFreedom } from "../../../../internal/grip/gripFreedom";
 import { gripHandBack } from "../../../../internal/grip/gripHandBack";
 import { gripMeasureSlide } from "../../../../internal/grip/gripMeasureSlide";
 import { gripOn } from "../../../../internal/grip/gripOn";
-import { prepareGripOperate } from "../../../../internal/grip/prepareGripOperate";
-import { prepareGripAt } from "../../../../internal/grip/prepareGripAt";
 import { gripPrepareCylinder } from "../../../../internal/grip/gripPrepareCylinder";
 import { gripSoft } from "../../../../internal/grip/gripSoft";
 import { gripTogether } from "../../../../internal/grip/gripTogether";
 import { gripWidth } from "../../../../internal/grip/gripWidth";
 import { planGrip } from "../../../../internal/grip/planGrip";
+import { prepareGripAt } from "../../../../internal/grip/prepareGripAt";
+import { prepareGripDrive } from "../../../../internal/grip/prepareGripDrive";
+import { prepareGripOperate } from "../../../../internal/grip/prepareGripOperate";
 import { preparePickUp as preparePickupMotion } from "../../../../internal/pickup/preparePickUp";
 
 /**
@@ -48,31 +45,7 @@ import { preparePickUp as preparePickupMotion } from "../../../../internal/picku
  */
 export namespace AutoMovieMotionHumanGrip {
   /** The site and hold of an open hand's dorsal contact. */
-  export interface IHandBack<Instant extends string> {
-    /** The phases that resolve the hold and return instants. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The hand that touches the body. */
-    side: AutoMovieHumanSide;
-
-    /** The performer's body site the hand rests on. */
-    site: AutoMovieHumanoidRegion;
-
-    /** When the hand arrives on the site. */
-    contact: Instant;
-
-    /** When the hand leaves the site. */
-    release: Instant;
-
-    /** When the arm and hand have returned to the underlying posture. */
-    back: Instant;
-
-    /** The angle about the site's +Y, in degrees. */
-    turn: number;
-
-    /** The elbow direction used while reaching the site. */
-    elbow?: IAutoMovieMotionHumanReach.IArm<Instant>["elbow"];
-  }
+  export type IHandBack<Instant extends string> = IAutoMovieMotionHumanGrip.IHandBack<Instant>;
 
   /**
    * Rest the back of an open hand on the performer's own body.
@@ -382,7 +355,9 @@ export namespace AutoMovieMotionHumanGrip {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanGrip.IAt, "target" | "side" | "grip">,
   ): IAutoMovieResult<
-    (t: number) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>,
+    (
+      t: number,
+    ) => IAutoMovieResult<IAutoMovieMotionHumanGrip.IHeld, IAutoMovieMotionError, null>,
     IAutoMovieMotionError,
     null
   > {

@@ -37,9 +37,15 @@ export function measureHumanAuditGroundPenetration(
   // A leg is read against the floor under its own foot, the rest of the
   // body against the floor under the person: a person on two treads has
   // one leg over each.
-  const underLeft: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
+  const underLeft: (
+    t: number,
+    floor: HumanAuditFloor | null,
+  ) => HumanAuditFloor | null =
     prepareHumanAuditFootFloor(motion, "left", windows);
-  const underRight: (t: number, floor: HumanAuditFloor | null) => HumanAuditFloor | null =
+  const underRight: (
+    t: number,
+    floor: HumanAuditFloor | null,
+  ) => HumanAuditFloor | null =
     prepareHumanAuditFootFloor(motion, "right", windows);
   // Each segment's shapes' bounds, prepared once with the segment.
   const place: ReturnType<

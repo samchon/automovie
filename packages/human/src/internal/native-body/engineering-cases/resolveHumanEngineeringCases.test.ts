@@ -1,13 +1,9 @@
-import type {
-  IAutoMovieHumanF1Engineering,
-  IAutoMovieHumanF1NativeLaw,
-} from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
 import type { IHumanEngineeringParams } from "./IHumanEngineeringParams";
 import { resolveHumanEngineeringCases } from "./resolveHumanEngineeringCases";
 
-function createSyntheticFields(): IAutoMovieHumanF1NativeLaw.IFields {
+function createSyntheticFields(): Parameters<typeof resolveHumanEngineeringCases>[0] {
   return {
     hipJointCentreBreadth: 180,
     breastProjection: 40,
@@ -97,8 +93,8 @@ const SYNTHETIC_PARAMS: IHumanEngineeringParams = {
 
 describe("resolveHumanEngineeringCases", () => {
   it("generates exact conditional endpoint ratios, support sweeps, and direct perturbations from injected params", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    const baselineReading: IAutoMovieHumanF1Engineering.IReading = {
+    const base: Parameters<typeof resolveHumanEngineeringCases>[0] = createSyntheticFields();
+    const baselineReading: NonNullable<Parameters<typeof resolveHumanEngineeringCases>[1]> = {
       bareBust: 820,
       girths: {
         hip: 950,
@@ -108,11 +104,11 @@ describe("resolveHumanEngineeringCases", () => {
         neck: 330,
       },
     };
-    const cases: IAutoMovieHumanF1Engineering.IResolvedCase[] =
+    const cases: ReturnType<typeof resolveHumanEngineeringCases>[number][] =
       resolveHumanEngineeringCases(
         base,
         baselineReading,
-        (): IAutoMovieHumanF1Engineering.IReading => baselineReading,
+        (): NonNullable<Parameters<typeof resolveHumanEngineeringCases>[1]> => baselineReading,
         1.0,
         SYNTHETIC_PARAMS,
       );
@@ -121,8 +117,8 @@ describe("resolveHumanEngineeringCases", () => {
     expect(cases[0]!.rawDrivers.mode).toBe("support");
 
     // Conditional bust95 ratio = 1 + 1.5 * 0.1 * sqrt(1 - 0.6^2) = 1 + 0.15 * 0.8 = 1.12.
-    const bust95: IAutoMovieHumanF1Engineering.IResolvedCase = cases.find(
-      (c: IAutoMovieHumanF1Engineering.IResolvedCase): boolean =>
+    const bust95: ReturnType<typeof resolveHumanEngineeringCases>[number] = cases.find(
+      (c: ReturnType<typeof resolveHumanEngineeringCases>[number]): boolean =>
         c.id === "bust95",
     )!;
     expect(bust95.rawDrivers.ratios.bust).toBeCloseTo(1.12, 12);
@@ -135,15 +131,15 @@ describe("resolveHumanEngineeringCases", () => {
     // Support sweep uses base.hipJointCentreBreadth + delta without hardcoded constants.
     const supportIds: string[] = cases
       .filter(
-        (c: IAutoMovieHumanF1Engineering.IResolvedCase): boolean =>
+        (c: ReturnType<typeof resolveHumanEngineeringCases>[number]): boolean =>
           c.id.startsWith("support-"),
       )
-      .map((c: IAutoMovieHumanF1Engineering.IResolvedCase): string => c.id);
+      .map((c: ReturnType<typeof resolveHumanEngineeringCases>[number]): string => c.id);
     expect(supportIds).toEqual(["support-180", "support-170", "support-190"]);
 
     // Tissue sweep scales body wall sites except headSkin and roots except nose.
-    const tissueUp: IAutoMovieHumanF1Engineering.IResolvedCase = cases.find(
-      (c: IAutoMovieHumanF1Engineering.IResolvedCase): boolean =>
+    const tissueUp: ReturnType<typeof resolveHumanEngineeringCases>[number] = cases.find(
+      (c: ReturnType<typeof resolveHumanEngineeringCases>[number]): boolean =>
         c.id === "tissue-1.1",
     )!;
     expect(tissueUp.fields.wall.bustWall.depth).toBeCloseTo(210 * 1.1, 10);
@@ -153,23 +149,23 @@ describe("resolveHumanEngineeringCases", () => {
   });
 
   it("refuses invalid tolerance, rho outside [0, 1), or non-positive conditional response", () => {
-    const base: IAutoMovieHumanF1NativeLaw.IFields = createSyntheticFields();
-    expect((): IAutoMovieHumanF1Engineering.IResolvedCase[] =>
+    const base: Parameters<typeof resolveHumanEngineeringCases>[0] = createSyntheticFields();
+    expect((): ReturnType<typeof resolveHumanEngineeringCases>[number][] =>
       resolveHumanEngineeringCases(
         base,
         null,
-        (): IAutoMovieHumanF1Engineering.IReading => {
+        (): NonNullable<Parameters<typeof resolveHumanEngineeringCases>[1]> => {
           throw new Error("unused");
         },
         0,
         SYNTHETIC_PARAMS,
       ),
     ).toThrow();
-    expect((): IAutoMovieHumanF1Engineering.IResolvedCase[] =>
+    expect((): ReturnType<typeof resolveHumanEngineeringCases>[number][] =>
       resolveHumanEngineeringCases(
         base,
         null,
-        (): IAutoMovieHumanF1Engineering.IReading => {
+        (): NonNullable<Parameters<typeof resolveHumanEngineeringCases>[1]> => {
           throw new Error("unused");
         },
         1,

@@ -134,7 +134,11 @@ export function evaluateCameraClearanceOutcome(
       const radius: number =
         sphere.radius * scale +
         rotationArcMargin(first.camera, second.camera, sphere.center);
-      if (!Number.isFinite(radius) || !isFiniteClearancePoint(start) || !isFiniteClearancePoint(end)) {
+      if (
+        !Number.isFinite(radius) ||
+        !isFiniteClearancePoint(start) ||
+        !isFiniteClearancePoint(end)
+      ) {
         const path: string = `$input.envelope.${part === "body" ? "body" : "parentRig"}`;
         return failure({ ...clearanceFinding("range", path, { start, end, radius },
           `camera "${input.camera}" ${part} clearance sweep overflows`,
@@ -183,6 +187,8 @@ export function evaluateCameraClearanceOutcome(
   };
 }
 
-function failure(error: IAutoMovieConstraintError): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+function failure(
+  error: IAutoMovieConstraintError,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
   return { success: false, value: null, errors: [error] };
 }

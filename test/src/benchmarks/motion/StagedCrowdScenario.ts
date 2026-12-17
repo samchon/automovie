@@ -105,7 +105,9 @@ export namespace StagedCrowdScenario {
     const groupPeople = Array.from({ length: groupCount }, (_, group) =>
       contactPeople(groupSize, group),
     );
-    const background = count - motion.performers.length - groupCount * groupSize;
+    const background = count -
+      motion.performers.length -
+      groupCount * groupSize;
     const formations = BODY_IDS.map((body, index) =>
       formation(
         body,
@@ -126,13 +128,16 @@ export namespace StagedCrowdScenario {
   }
 
   /** Warm canonical bodies and build the contact fixture body for a staged crowd specification. */
-  export function prepareStagedCrowdBodies(input: IStagedCrowdSpecification): IContactBody {
+  export function prepareStagedCrowdBodies(
+    input: IStagedCrowdSpecification,
+  ): IContactBody {
     const actors = [
       ...input.motion.performers,
       ...input.groupPeople.flat(),
       ...input.formations,
     ];
-    for (const body of new Set(actors.map((actor) => actor.body))) PlaygroundBodies.get(body);
+    for (const body of new Set(actors.map((actor) => actor.body)))
+      PlaygroundBodies.get(body);
     const body = PlaygroundBodies.get("m1").body;
     return input.groupMaterial === "markers"
       ? markerBody(body)
@@ -196,14 +201,20 @@ export namespace StagedCrowdScenario {
   }
 
   /** The last member crosses an unlinked actor between two accepted windows. */
-  export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number) {
+  export function verifyStagedCrowdRefusal(
+    contact: IContactBody,
+    duration: number,
+  ) {
     const people = contactPeople(3, 0);
     const group = groupContacts(people, contact);
     const displacement = AutoMovieCoreVector3.scale(contact.outerShift, -1);
     const attempted = AutoMovieMotionHumanPerformance.prepare({
       seed: "staged-crowd-contact-refusal",
       performers: people.map((person) => performer(person, contact.body)),
-      composition: AutoMovieCoreComposition.parallel(...people.map((person, index) =>
+      composition: AutoMovieCoreComposition.parallel(...people.map((
+        person,
+        index,
+      ) =>
         contactSpan(person, duration, index === 2 ? displacement : undefined),
       )),
       groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
@@ -251,7 +262,9 @@ export namespace StagedCrowdScenario {
     });
   }
 
-  function requireChain(composition: IPlaygroundComposition): IAutoMovieComposition {
+  function requireChain(
+    composition: IPlaygroundComposition,
+  ): IAutoMovieComposition {
     const result = PlaygroundChain.build(composition);
     assert(
       result.success,
@@ -314,7 +327,12 @@ function groupContacts(
   };
 }
 
-function formation(body: string, index: number, count: number, seed: number): IFormation {
+function formation(
+  body: string,
+  index: number,
+  count: number,
+  seed: number,
+): IFormation {
   const id = `formation-${body}`;
   const files = Math.min(10, count);
   const ranks = Math.ceil(count / files);
@@ -489,7 +507,10 @@ function markerBody(body: IAutoMovieMotionHumanBody): IContactBody {
 }
 
 /** Use a lateral support plane of the entire displayed body for each site. */
-function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: number): IContactBody {
+function canonicalContactBody(
+  source: IAutoMovieMotionHumanBody,
+  duration: number,
+): IContactBody {
   const neutral = { ...contactPeople(1, 0)[0]!, x: 0, z: 0 };
   const staged = new AutoMovieMotionHumanPerformance({
     seed: "staged-crowd-contact-reference",
@@ -500,7 +521,9 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
   const segments = AutoMovieMotionHumanPosture.prepareColliderPlacement(source)(
     bones,
   );
-  function site(sign: 1 | -1): { name: AutoMovieHumanoidRegion; region: Region; world: IAutoMovieVector3 } {
+  function site(
+    sign: 1 | -1,
+  ): { name: AutoMovieHumanoidRegion; region: Region; world: IAutoMovieVector3 } {
     const axis: IAutoMovieVector3 = { ...ORIGIN, x: sign };
     let best: { reach: number; bone: AutoMovieHumanoidBone; point: IAutoMovieVector3 } | undefined;
     for (const { bone, pose, shapes } of segments)
@@ -522,7 +545,8 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
           best = { reach, bone, point };
         }
       }
-    if (best === undefined) throw new Error("The benchmark rig has no lateral support");
+    if (best === undefined)
+      throw new Error("The benchmark rig has no lateral support");
     const bone = bones[AutoMovieCoreBoneIndex[best.bone]]!;
     const inverse = AutoMovieCoreQuaternion.inverse(bone.worldRotation);
     const point = AutoMovieCoreQuaternion.rotateVector(
@@ -543,7 +567,8 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
         distance = gap;
       }
     }
-    if (name === undefined) throw new Error(`No anatomical region belongs to ${best.bone}`);
+    if (name === undefined)
+      throw new Error(`No anatomical region belongs to ${best.bone}`);
     return {
       name,
       world: best.point,
@@ -556,7 +581,8 @@ function canonicalContactBody(source: IAutoMovieMotionHumanBody, duration: numbe
   }
   const left = site(1);
   const right = site(-1);
-  if (left.name === right.name) throw new Error("The support planes need distinct anatomical regions");
+  if (left.name === right.name)
+    throw new Error("The support planes need distinct anatomical regions");
   const body: IAutoMovieMotionHumanBody = {
     ...source,
     surfaces: {
@@ -714,7 +740,11 @@ const PARTS: readonly { bone: AutoMovieHumanoidBone; dimensions: readonly [numbe
   { bone: "rightUpperArm", dimensions: [0.11, 0.35, 0.11], offset: -0.15 },
 ];
 
-function backgroundModel(id: string, body: string, near: boolean): IAutoMovieModel {
+function backgroundModel(
+  id: string,
+  body: string,
+  near: boolean,
+): IAutoMovieModel {
   const skeleton = PlaygroundBodies.get(body).body.skeleton;
   const walk: IAutoMovieGait = {
     name: "walk",

@@ -46,10 +46,16 @@ export function constructionProfileSurface(
       "Original profile period is not representable in this piece clock.",
       { path: `pieces.${piece.id}.clock`, value: piece.clock },
     );
-  const factor: number = piece.direction * (piece.clock.end - piece.clock.start);
-  function clock(station: number, phase: number): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  const factor: number = piece.direction *
+    (piece.clock.end -
+    piece.clock.start);
+  function clock(
+    station: number,
+    phase: number,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     const value: number =
-      (piece.direction === 1 ? piece.clock.start : piece.clock.end) + factor * phase;
+      (piece.direction === 1 ? piece.clock.start : piece.clock.end) +
+        factor * phase;
     const outside: boolean =
       originalDomain === undefined
         ? period === undefined && (phase < 0 || phase > 1)
@@ -68,7 +74,10 @@ export function constructionProfileSurface(
     domain,
     period,
     orientation: loop.surfaceOrientation ?? 1,
-    point: (station: number, phase: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
+    point: (
+      station: number,
+      phase: number,
+    ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> => {
       const original = clock(station, phase);
       if (!original.success) return original;
       const read = curve.point(station, original.value);
@@ -89,7 +98,10 @@ export function constructionProfileSurface(
         );
       return { success: true, value: point };
     },
-    jet: (station: number, phase: number): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
+    jet: (
+      station: number,
+      phase: number,
+    ): IAutoMovieResult<IAutoMovieSolidSurface.IJet, IAutoMovieGeometryError, null> => {
       const original = clock(station, phase);
       if (!original.success) return original;
       const read = curve.jet(station, original.value);

@@ -9,6 +9,8 @@ import { HUMAN_FOOT_HEEL_CORNER_HEIGHT } from "./HUMAN_FOOT_HEEL_CORNER_HEIGHT";
  *
  * @param frame The foot's frame.
  */
-export function humanFootHeelCornerHeight(frame: IAutoMovieHumanFootFrame.IFrame): number {
+export function humanFootHeelCornerHeight(
+  frame: IAutoMovieHumanFootFrame.IFrame,
+): number {
   return HUMAN_FOOT_HEEL_CORNER_HEIGHT * frame.L;
 }

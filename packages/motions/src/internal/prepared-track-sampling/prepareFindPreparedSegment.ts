@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
  */
 export function prepareFindPreparedSegment({
   times,
-}: IAutoMovieMotionHumanPreparedCurve): (t: number) => number {
+}: Pick<IAutoMovieMotionHumanPreparedCurve, "times">): (t: number) => number {
   const count: number = times.length;
   if (count <= 2) return (): number => 0;
   const lastSegment: number = count - 2;

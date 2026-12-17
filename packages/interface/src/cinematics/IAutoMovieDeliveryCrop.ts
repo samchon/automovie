@@ -26,9 +26,19 @@ export interface IAutoMovieDeliveryCrop {
    */
   top: number;
 
-  /** Right edge in `(left, 1]`, measured from the uncropped gate's left edge. */
+  /**
+   * Right edge strictly beyond `left`, measured from the uncropped gate's left edge.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   right: number;
 
-  /** Bottom edge in `(top, 1]`, measured from the uncropped gate's top edge. */
+  /**
+   * Bottom edge strictly beyond `top`, measured from the uncropped gate's top edge.
+   *
+   * @exclusiveMinimum 0
+   * @maximum 1
+   */
   bottom: number;
 }

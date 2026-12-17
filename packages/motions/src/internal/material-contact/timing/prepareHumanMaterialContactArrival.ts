@@ -23,7 +23,9 @@ export function prepareHumanMaterialContactArrival<
 >(
   duration: number,
 ): (
-  read: (t: number) => IAutoMovieResult<Sample | undefined, IAutoMovieMotionError, null>,
+  read: (
+    t: number,
+  ) => IAutoMovieResult<Sample | undefined, IAutoMovieMotionError, null>,
 ) => IAutoMovieResult<IHumanMaterialContactArrivalResult<Sample> | undefined, IAutoMovieMotionError, null> {
   type IReading = IAutoMovieResult<Sample | undefined, IAutoMovieMotionError, null>;
   type IArrival = IAutoMovieResult<IHumanMaterialContactArrivalResult<Sample> | undefined, IAutoMovieMotionError, null>;
@@ -49,7 +51,9 @@ export function prepareHumanMaterialContactArrival<
         let material: Sample | undefined = sampled.value;
         const bracket: ReturnType<typeof AutoMovieCoreMath.checkedCrossing<IAutoMovieMotionError>> =
           AutoMovieCoreMath.checkedCrossing({
-            f: (time: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+            f: (
+              time: number,
+            ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
               const observed: IReading = read(time);
               if (!observed.success) return observed;
               const value: number = observed.value?.clearance ?? 1;

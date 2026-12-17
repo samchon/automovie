@@ -41,7 +41,9 @@ export function bisect(
   ];
   const out: number[] = [from];
   const warnings: IAutoMovieGeometryError[] = [];
-  function at(s: number): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
+  function at(
+    s: number,
+  ): IAutoMovieResult<Ring, IAutoMovieGeometryError, null> {
     const ring: ReturnType<typeof readRing> = readRing(
       chain,
       s,

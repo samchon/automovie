@@ -4,8 +4,8 @@ import type { IAutoMoviePhysicalProfile } from "../../physics/IAutoMoviePhysical
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieHumanBindBone } from "../skeleton/IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBodyAnthropometry } from "../anthropometry/IAutoMovieHumanBodyAnthropometry";
+import type { IAutoMovieHumanBindBone } from "../skeleton/IAutoMovieHumanBindBone";
 import type { IAutoMovieHumanBonePlacement } from "../skeleton/IAutoMovieHumanBonePlacement";
 
 /**
@@ -60,6 +60,11 @@ export namespace IAutoMovieHumanCanonicalBody {
 
     /** Girth radius of the segment leaving the joint, metres. */
     radius: number;
+
+    /** Rest trunk calipers and any independent anatomical height. */
+    section?: IAutoMovieHumanBindBone["section"];
+    /** Radius at the hand's wrist joint in metres. */
+    wristRadius?: number;
 
     /** A point on the foot's longitudinal heel plane, in canonical metres. */
     heel?: [number, number, number];

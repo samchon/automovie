@@ -4,9 +4,11 @@
 
 ## Shared configs
 
+Follow [tooling](.agents/skills/tooling/SKILL.md) when changing the test runner, a shared helper or the SDK boundary check.
+
 `createLintConfig` supplies the workspace correctness, formatting and boundary rules. Keep `format.severity` set to `"off"` so `pnpm format` rewrites files without failing lint checks, and pass `{ documented: true }` only for packages that lint JSDoc on their own `src/`.
 
-`rolldown.config.ts` runs from a calling package's directory to emit ESM `.mjs` files beside `ttsc`'s CommonJS output while excluding `src/**/*.test.{ts,tsx}` and `src/internal/test/**`. `vitest.config.ts` configures single-package unit test runs (`src/**/*.test.{ts,tsx}`). Each unit-tested workspace package re-exports it from its own `vitest.config.ts` and runs `vitest run` via `pnpm test`. `tsconfig.json` excludes package test files and `src/internal/test/` from production builds; `test/tsconfig.json` includes unit test files and `src/internal/test/` for type-checking.
+`rolldown.config.ts` runs from a calling package's directory to emit ESM `.mjs` files beside `ttsc`'s CommonJS output while excluding `src/**/*.test.{ts,tsx}` and `src/internal/test/**`. `vitest.config.ts` configures unit test runs (`src/**/*.test.{ts,tsx}`) for the package in the current directory, and `src/vitest/` bundles their sources. Each unit-tested workspace package re-exports or extends it in its own `vitest.config.ts` and runs `vitest run` via `pnpm test`. `tsconfig.json` excludes package test files and `src/internal/test/` from production builds; `test/tsconfig.json` includes unit test files and `src/internal/test/` for type-checking.
 
 ## Verify
 

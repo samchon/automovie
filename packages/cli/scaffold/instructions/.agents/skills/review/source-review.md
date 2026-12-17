@@ -12,7 +12,7 @@ Compare each documented behavior with the implementation and the sources it cite
 
 Test changed and preserved behavior in the actual consumer. Trace displayed poses and joins to their supplying actions and overriding layers. Inspect the relevant surfaces in [diagnostic stills](../visual-debugging/capture.md#times). Use [video review](delivery-review.md#video) for media approval.
 
-Check each scene's beat citations and stated choices against the screenplay and studies. Follow those choices to their implementations. Check the played scene under [segment review](../motion/segment-review.md#what-to-look-at).
+Check each scene's beat citations and stated choices against the screenplay and studies. Follow those choices to their implementations. Check the played scene under [segment review](../motion/playback.md#watch-the-passage).
 
 Send omissions, bad comments and incorrect values to the film author, misperformed values to the action owner and writing defects through [film repairs](delivery-review.md#repairs).
 

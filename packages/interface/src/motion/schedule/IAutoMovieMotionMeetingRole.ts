@@ -1,8 +1,8 @@
 import type { IAutoMoviePose } from "../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { IAutoMovieMotionHumanBody } from "../human/body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSkill } from "../human/performance/IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMotionHumanPosture";
 
 /**
  * A participating performer's named role and resolved body frame for meeting

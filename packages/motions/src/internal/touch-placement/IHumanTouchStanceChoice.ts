@@ -16,5 +16,7 @@ export interface IHumanTouchStanceChoice<Candidate, Stance> {
    * Algorithm 1's check of one candidate: its stance when the arm reaches
    * clear, a reach refusal when it does not.
    */
-  reach: (candidate: Candidate) => IAutoMovieResult<Stance, IAutoMovieMotionError, null>;
+  reach: (
+    candidate: Candidate,
+  ) => IAutoMovieResult<Stance, IAutoMovieMotionError, null>;
 }

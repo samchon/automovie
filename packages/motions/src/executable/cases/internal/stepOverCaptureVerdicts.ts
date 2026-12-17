@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { MARGIN } from "../../../internal/body-kinematics/step-over/MARGIN";
 import { TRAIL } from "../../../internal/body-kinematics/step-over/TRAIL";
 import { prepareHumanFootSockets } from "../../../internal/foot-support/prepareHumanFootSockets";
 import type { IObstacle } from "../../../internal/obstacle-clearance/human-obstacle/IObstacle";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 
 /** Check the two displayed swing soles over the stock kerb and on landing. */
@@ -33,7 +33,12 @@ export function stepOverCaptureVerdicts(
     ...read(trail, readTime("trailToeOff"), readTime("trailContact"), TRAIL),
   ];
 
-  function read(side: AutoMovieHumanSide, start: number, end: number, margin: number): IMotionCaptureCase.IVerdict[] {
+  function read(
+    side: AutoMovieHumanSide,
+    start: number,
+    end: number,
+    margin: number,
+  ): IMotionCaptureCase.IVerdict[] {
     const sockets = prepareHumanFootSockets(segment.context.body, side);
     const onTop: number[] = [Infinity, Infinity, Infinity];
     const ticks = Math.ceil((end - start) * 120);

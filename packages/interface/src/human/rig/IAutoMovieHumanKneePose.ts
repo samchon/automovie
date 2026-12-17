@@ -3,7 +3,8 @@ export interface IAutoMovieHumanKneePose {
   /**
    * Flexion 139.8, hyperextension 1.3 (measured).
    *
-   * Accepted range [-1.3, 139.8].
+   * @minimum -1.3
+   * @maximum 139.8
    */
   flexion?: number;
 
@@ -14,7 +15,8 @@ export interface IAutoMovieHumanKneePose {
    * knee then has zero rotational range; flexion of at least 90 degrees uses
    * the full range.
    *
-   * Accepted range [-25, 35].
+   * @minimum -25
+   * @maximum 35
    */
   rotation?: number;
 }

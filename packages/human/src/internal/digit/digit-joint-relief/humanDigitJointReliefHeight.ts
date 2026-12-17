@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanDigitJointRelief } from "@automovie/interface";
 
 import { humanHandWindowBump } from "../../hand/hand-window/humanHandWindowBump";
-import { HUMAN_DIGIT_JOINT_RELIEF_SHARE } from "./HUMAN_DIGIT_JOINT_RELIEF_SHARE";
+import { humanDigitJointReliefAmplitude } from "./humanDigitJointReliefAmplitude";
 
 /**
  * The outward displacement of the skin at arc length `s`, mm.
@@ -14,8 +14,7 @@ export function humanDigitJointReliefHeight(
   s: number,
 ): number {
   return (
-    HUMAN_DIGIT_JOINT_RELIEF_SHARE *
-    input.radius *
+    humanDigitJointReliefAmplitude(input) *
     humanHandWindowBump((s - input.at) / input.half).value
   );
 }

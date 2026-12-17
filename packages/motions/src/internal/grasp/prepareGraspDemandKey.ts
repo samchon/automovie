@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
+import { GRASP_TRIAL } from "./GRASP_TRIAL";
 import type { IGraspDemand } from "./IGraspDemand";
 import { prepareGraspDemandFrames } from "./prepareGraspDemandFrames";
 
@@ -18,5 +19,6 @@ export function prepareGraspDemandKey(
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   return (demand: IGraspDemand): IAutoMovieMotionHumanGrasp.IKey =>
+    (Object.hasOwn(demand, GRASP_TRIAL) ? demand[GRASP_TRIAL]?.(body, side) : undefined) ??
     frames(demand, hang(demand.posture))(demand.frame);
 }

@@ -29,6 +29,8 @@ import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolve
 import { readSupportObservation } from "../../carrier-support/readSupportObservation";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
@@ -40,6 +42,8 @@ import {
   prepareHumanMaterialContact,
 } from "../../material-contact/site/prepareHumanMaterialContact";
 import type { IHumanMaterialContactInterval } from "../../material-contact/timing/IHumanMaterialContactInterval";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { inspectHumanContactIntervals } from "../../prepared-motion-travel/inspectHumanContactIntervals";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import { prepareDirectLegIk } from "../../support-contacts/prepareDirectLegIk";
 import { CHANNELS } from "./prepare-dry-knee-support/CHANNELS";
@@ -47,6 +51,7 @@ import type { Context } from "./prepare-dry-knee-support/Context";
 import type { IContact } from "./prepare-dry-knee-support/IContact";
 import type { Measure } from "./prepare-dry-knee-support/Measure";
 import { translate } from "./prepare-dry-knee-support/translate";
+import { prepareKneeOffsetCurve } from "./prepareKneeOffsetCurve";
 
 /**
  * Measure the held knee/shin exterior at the nominal landing, stance and
@@ -57,6 +62,7 @@ import { translate } from "./prepare-dry-knee-support/translate";
 export function prepareDryKneeSupport(
   context: Context,
   plan: IAutoMovieMotionHumanActionPlan,
+  still?: { start: number; end: number },
 ): IAutoMovieResult<IAutoMovieMotionHumanActionPlan, IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
@@ -148,12 +154,12 @@ export function prepareDryKneeSupport(
   );
   const notices: Pick<ReturnType<typeof prepareDryKneeSupport>, "warnings"> =
     warnings.length === 0 ? {} : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...notices };
-  return {
-    success: true,
-    value: correctKnees(context, plan, candidates),
-    ...notices,
-  };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...notices };
+  return withContactWarnings(
+    correctKnees(context, plan, candidates, still),
+    notices,
+  );
 }
 
 /** Reuse admitted faces when the source plan binds its final posture. */
@@ -161,12 +167,13 @@ function correctKnees(
   context: Context,
   plan: IAutoMovieMotionHumanActionPlan,
   candidates: readonly (IContact | undefined)[],
-): IAutoMovieMotionHumanActionPlan {
+  still: { start: number; end: number } | undefined,
+): ReturnType<typeof prepareDryKneeSupport> {
   const contacts: IContact[] = candidates.filter(
     (contact: IContact | undefined): contact is IContact =>
       contact !== undefined,
   );
-  if (contacts.length === 0) return plan;
+  if (contacts.length === 0) return { success: true, value: plan };
 
   const first: number = Math.min(
     ...contacts.map((contact: IContact): number => contact.start),
@@ -176,9 +183,6 @@ function correctKnees(
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.end - last);
-  const ending: readonly IContact[] = contacts.filter(
-    (contact: IContact): boolean => contact.end === last,
-  );
   const knees: IAutoMovieMotionHumanActionPlan.Read =
     plan.preparePosture?.(CHANNELS) ?? plan.posture;
   const trunkBones = prepareStrikingTrunkBones(context.body, [
@@ -259,7 +263,8 @@ function correctKnees(
         .slice(index + 1)
         .some(
           (other: IContact): boolean =>
-            other.start < contact.end && contact.start < other.end,
+            other.side !== contact.side &&
+            other.start <= contact.end && contact.start <= other.end,
         ),
   );
   const pair: IHumanPoseBones | undefined = overlapping
@@ -276,22 +281,24 @@ function correctKnees(
       ),
     );
   const ease = AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
-  function sampleOffset(t: number): number {
-    const clamped: number = Math.min(last, Math.max(first, t));
-    // After the last window, fade from its closing correction.
-    const active: readonly IContact[] = clamped === last
-      ? ending
-      : contacts.filter(
-          (contact: IContact): boolean =>
-            contact.start <= clamped && clamped < contact.end,
-        );
-    if (active.length === 0) return 0;
+  const failures: IAutoMovieMotionError[] = [];
+  const warnings: IAutoMovieMotionError[] = [];
+  const measured = new Map<number, number>();
+  function settle(clamped: number, active: readonly IContact[]): number {
+    if (failures.length > 0) return 0;
+    const cached: number | undefined = measured.get(clamped);
+    if (cached !== undefined) return cached;
     const raw: IAutoMovieMotionHumanPosture = activeLegsOnly(
       knees(clamped),
       active,
     );
     let offset: number = 0;
-    for (let i: number = 0; i < 3; ++i) {
+    const radius: number = context.body.measure.shankRadius;
+    let low: number = -radius;
+    let high: number = radius;
+    // Use the contact normal for the first proposal, then maintain a
+    // bracket as the fixed ankle changes the actual shin displacement.
+    for (;;) {
       const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
       const place: IHumanPoseBones =
         active.length === 1 || pair === undefined ? active[0]!.bones : pair;
@@ -305,18 +312,47 @@ function correctKnees(
       if (clearances.length === 0) break;
       const delta: number = Math.min(...clearances);
       if (Math.abs(delta) < HUMAN_FOOT_BEARING / 4) break;
-      offset -= delta;
-      if (Math.abs(offset) > context.body.measure.shankRadius) return 0;
+      if (delta < 0) low = offset;
+      else high = offset;
+      const proposal: number = offset - delta;
+      const next: number = proposal > low && proposal < high &&
+        (offset === 0 || Math.abs(proposal - offset) >= (high - low) / 8)
+        ? proposal
+        : (low + high) / 2;
+      if (!(low < next &&
+        next < high) || high - low <= Number.EPSILON * radius) {
+        failures.push(...refuseHumanMotion({
+          kind: "reach", axis: "knees", value: { offset, delta, radius },
+          reason: "the shin surface cannot settle within the pelvis correction range",
+          fix: "bring the knee support closer to the planted foot",
+        }, context.offset + clamped, raw.root).errors);
+        return 0;
+      }
+      offset = next;
     }
-    const fade: number =
-      approach === 0 ? 1 : ease((t - first + approach) / approach);
-    const end: number =
-      release === 0 ? 1 : 1 - ease((t - last) / release);
-    return offset * fade * end;
+    measured.set(clamped, offset);
+    return offset;
   }
-  // Adaptive piecewise-linear curve over contact-window marks so smooth crawl
-  // clearance curves need ~15-20 leg IK evaluations instead of ~80+ quintic
-  // zero-slope subdivisions.
+  function sampleOffset(t: number): number {
+    const active: IContact[] = contacts.filter(
+      (contact: IContact): boolean => contact.start <= t && t <= contact.end,
+    );
+    if (active.length > 0) return settle(t, active);
+    // A gap has no bearing constraint. Carry each adjacent correction
+    // through its release or approach instead of dropping it at the edge.
+    let before: number = -Infinity;
+    let after: number = Infinity;
+    for (const contact of contacts) {
+      if (contact.end < t) before = Math.max(before, contact.end);
+      if (contact.start > t) after = Math.min(after, contact.start);
+    }
+    const duration: number = Math.min(0.1, after - before);
+    const fall: number = after === Infinity ? release : duration;
+    const rise: number = before === -Infinity ? approach : duration;
+    return (t - before < fall ? sampleOffset(before) * (1 - ease((t - before) / fall)) : 0) +
+      (after - t < rise ? sampleOffset(after) * (1 - ease((after - t) / rise)) : 0);
+  }
+  // The source action and contact changes set the knots independently of frame rate.
   const startSpan: number = first - approach;
   const endSpan: number = last + release;
   const markSet: Set<number> = new Set([startSpan, endSpan]);
@@ -326,62 +362,90 @@ function correctKnees(
     if (contact.end >= startSpan && contact.end <= endSpan)
       markSet.add(contact.end);
   }
+  const boundaries: number[] = [...markSet].sort((a, b) => a - b);
+  for (let i: number = 1; i < boundaries.length; ++i) {
+    const a: number = boundaries[i - 1]!;
+    const b: number = boundaries[i]!;
+    if (b - a <= 0.1 || contacts.some((c) => c.start < b && c.end > a))
+      continue;
+    markSet.add(a + 0.1);
+    markSet.add(b - 0.1);
+  }
+  if (still !== undefined) {
+    if (still.start > startSpan && still.start < endSpan)
+      markSet.add(still.start);
+    if (still.end > startSpan && still.end < endSpan) markSet.add(still.end);
+  }
+  for (const event of plan.events ?? [])
+    if (event.time > startSpan && event.time < endSpan) markSet.add(event.time);
   const sortedMarks: number[] = [...markSet].sort((a, b) => a - b);
-  const heightKnots: Array<{ t: number; v: number }> = [];
-  const offsetTol: number = HUMAN_FOOT_BEARING / 3;
-  const minDt: number = 1 / 24;
-  function subdivideHeight(ta: number, va: number, tb: number, vb: number): void {
-    const tm: number = 0.5 * (ta + tb);
-    const vm: number = sampleOffset(tm);
-    const err: number = Math.abs(vm - 0.5 * (va + vb));
-    if (err > offsetTol && tb - ta > minDt * 2) {
-      subdivideHeight(ta, va, tm, vm);
-      heightKnots.push({ t: tm, v: vm });
-      subdivideHeight(tm, vm, tb, vb);
-    } else if (err > offsetTol * 0.25) {
-      heightKnots.push({ t: tm, v: vm });
-    }
-  }
-  if (sortedMarks.length > 0) {
-    let prevT: number = sortedMarks[0]!;
-    let prevV: number = sampleOffset(prevT);
-    heightKnots.push({ t: prevT, v: prevV });
-    for (let i: number = 1; i < sortedMarks.length; ++i) {
-      const nextT: number = sortedMarks[i]!;
-      const nextV: number = sampleOffset(nextT);
-      if (nextT - prevT > minDt) subdivideHeight(prevT, prevV, nextT, nextV);
-      heightKnots.push({ t: nextT, v: nextV });
-      prevT = nextT;
-      prevV = nextV;
-    }
-  }
-  function heightAt(t: number): number {
-    if (heightKnots.length === 0) return 0;
-    if (t <= heightKnots[0]!.t) return heightKnots[0]!.v;
-    const lastKnot = heightKnots[heightKnots.length - 1]!;
-    if (t >= lastKnot.t) return lastKnot.v;
-    let lo: number = 0;
-    let hi: number = heightKnots.length - 1;
-    while (hi - lo > 1) {
-      const mid: number = (lo + hi) >> 1;
-      if (heightKnots[mid]!.t <= t) lo = mid;
-      else hi = mid;
-    }
-    const aKnot = heightKnots[lo]!;
-    const bKnot = heightKnots[hi]!;
-    const span: number = bKnot.t - aKnot.t;
-    if (span <= 0) return aKnot.v;
-    return aKnot.v + ((bKnot.v - aKnot.v) * (t - aKnot.t)) / span;
-  }
-  function posedSide(t: number, side: AutoMovieHumanSide): IAutoMovieMotionHumanPosture {
+  const offsets = prepareKneeOffsetCurve(
+    sortedMarks,
+    sampleOffset,
+    context.offset,
+  );
+  if (failures.length > 0)
+    return { success: false, value: null, errors: failures };
+  if (!offsets.success) return offsets;
+  const { heightAt, knots } = offsets.value;
+  function posedSide(
+    t: number,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPosture {
     return translate(sideLegOnly(knees(t), side), heightAt(t));
   }
-  /**
-   * Bracket dry knee contact intervals at 12 Hz (instead of 120 Hz) with exact
-   * 1e-6 crossing bisection on any sign change, evaluating only the single
-   * bearing leg.
-   */
+  // Only a proved constant pose and correction have zero relative travel.
+  // A moving, opaque IK input retains sampled observations with a warning.
   function findKneeIntervals(
+    start: number,
+    end: number,
+    gap: (t: number) => number,
+  ): IHumanMaterialContactInterval[] {
+    if (end <= start) return [];
+    const cuts: number[] = [
+      start,
+      ...knots.filter((t: number): boolean => start < t && t < end),
+      end,
+    ];
+    const spans: IHumanMaterialContactInterval[] = [];
+    let sampled: boolean = false;
+    for (let i: number = 1; i < cuts.length; ++i) {
+      const a: number = cuts[i - 1]!;
+      const b: number = cuts[i]!;
+      const fixed: boolean = still !== undefined && still.start <= a && b <= still.end &&
+        heightAt(a) === heightAt(b);
+      let found: IHumanMaterialContactInterval[];
+      if (fixed) {
+        const result = inspectHumanContactIntervals(a, b, gap, () => 0, 1e-6);
+        if (result.uncertain !== undefined) {
+          failures.push(...refuseHumanMotion({
+            kind: "reach", axis: "knees", value: result.uncertain,
+            reason: "the held shin has no certified contact interval",
+            fix: "provide a continuous knee support",
+          }, context.offset + result.uncertain.start).errors);
+          return [];
+        }
+        found = result.intervals;
+      } else {
+        sampled = true;
+        found = sampleKneeIntervals(a, b, gap);
+      }
+      for (const span of found) {
+        const tail = spans[spans.length - 1];
+        if (tail !== undefined && tail.end === span.start)
+          spans[spans.length - 1] = { start: tail.start, end: span.end };
+        else spans.push(span);
+      }
+    }
+    if (sampled)
+      warnings.push(toHumanMotionError({
+        kind: "reach", axis: "knees", value: { start, end },
+        reason: "the moving shin contact was sampled without a post-IK travel bound",
+        fix: "verify clearance between samples before relying on continuous support",
+      }, context.offset + start, undefined, "warning"));
+    return spans;
+  }
+  function sampleKneeIntervals(
     start: number,
     end: number,
     gap: (t: number) => number,
@@ -480,6 +544,8 @@ function correctKnees(
       );
     },
   );
+  if (failures.length > 0)
+    return { success: false, value: null, errors: failures, warnings };
   const carrier: IHumanMaterialContactSite | undefined = contacts[0]?.site;
   const origin: IAutoMovieRigidTransform | undefined = contacts[0]?.origin;
   const carry: ReturnType<typeof prepareCarryHumanPosture> | undefined = origin === undefined
@@ -499,14 +565,14 @@ function correctKnees(
       return frame === undefined ? posture : carry(posture)(frame);
     };
   }
-  return {
+  const value: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     contacts: windows,
     ...(plan.prepare === undefined ? {} : {
       prepare: (): ReturnType<typeof readPreparedHumanPlan> => {
         const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(plan);
         return settled.success
-          ? { ...settled, value: correctKnees(context, settled.value, candidates) }
+          ? withContactWarnings(correctKnees(context, settled.value, candidates, still), settled)
           : settled;
       },
     }),
@@ -517,5 +583,10 @@ function correctKnees(
           preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]) =>
             prepareCorrected(plan.preparePosture!(channels)),
         }),
+  };
+  return {
+    success: true,
+    value,
+    ...(warnings.length === 0 ? {} : { warnings }),
   };
 }

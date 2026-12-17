@@ -51,7 +51,9 @@ export function preparePersonAim(
   if (!selected.success)
     return (t: number): ReturnType<HumanAimReader> => ({
       ...selected,
-      errors: selected.errors.map((finding: (typeof selected.errors)[number]): (typeof selected.errors)[number] => ({
+      errors: selected.errors.map((
+        finding: (typeof selected.errors)[number],
+      ): (typeof selected.errors)[number] => ({
         ...finding, location: { ...finding.location, filmTime: t },
       })),
     });

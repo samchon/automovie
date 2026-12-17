@@ -8,5 +8,8 @@ export interface ITrackedShoe<Link extends string> {
    * @param sample The shoe's frame on the belt, in the chassis frame.
    * @param travels The pose's travels, written in place.
    */
-  write(sample: IAutoMovieTransform, travels: Partial<Record<Link, number>>): void;
+  write(
+    sample: IAutoMovieTransform,
+    travels: Partial<Record<Link, number>>,
+  ): void;
 }

@@ -8,6 +8,9 @@ import { half as humanPropOutcomeHalf } from "./half";
  */
 export function radius(prop: IAutoMovieMotionHumanProp): number | undefined {
   let least: number = Infinity;
-  for (const shape of prop.shapes ?? []) least = Math.min(least, humanPropOutcomeHalf(shape));
+  for (const shape of prop.shapes ??
+    [])
+    least =
+    Math.min(least, humanPropOutcomeHalf(shape));
   return least === Infinity ? undefined : least;
 }

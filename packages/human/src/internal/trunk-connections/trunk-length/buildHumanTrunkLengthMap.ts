@@ -4,7 +4,7 @@ import type { IHumanTrunkLengthDeltas } from "./IHumanTrunkLengthDeltas";
 import type { IHumanTrunkLengthParams } from "./IHumanTrunkLengthParams";
 import { evaluateHumanHeadMove } from "./evaluateHumanHeadMove";
 import { evaluateHumanNeckMove } from "./evaluateHumanNeckMove";
-import { evaluateHumanTrunkMove } from "./evaluateHumanTrunkMove";
+import { prepareHumanTrunkMove } from "./prepareHumanTrunkMove";
 
 /**
  * Construct the C2 trunk-neck-head material station map
@@ -17,31 +17,38 @@ export function buildHumanTrunkLengthMap(
   deltas: IHumanTrunkLengthDeltas,
   params: IHumanTrunkLengthParams,
 ): AutoMovieHumanPathRuns.IMap {
-  if (
-    deltas.shift === 0 &&
-    deltas.trunk === 0 &&
-    deltas.neck === 0 &&
-    deltas.head === 0
-  )
+  const { shift, trunk, neck, head }: IHumanTrunkLengthDeltas = deltas;
+  if (shift === 0 && trunk === 0 && neck === 0 && head === 0)
     return humanPathRunsIdentity;
+  if (![shift, trunk, neck, head].every(Number.isFinite))
+    throw new RangeError("Trunk length changes must be finite.");
 
-  // Validate geometric domain bounds once at map construction.
-  evaluateHumanTrunkMove(params.hipStationMm, params);
-  evaluateHumanNeckMove(params.suprasternaleStationMm, params);
-  evaluateHumanHeadMove(params.vaultStationMm, params);
+  const move: ReturnType<typeof prepareHumanTrunkMove> =
+    prepareHumanTrunkMove(params);
+  const reference: IHumanTrunkLengthParams = {
+    ...params,
+    neckTop: { ...params.neckTop },
+  };
+  evaluateHumanNeckMove(reference.suprasternaleStationMm, reference);
+  evaluateHumanHeadMove(reference.vaultStationMm, reference);
+  // Past the final rounded corner the only surviving slope is
+  // 1 + head / vaultRun. A flat or reversed tail has no global inverse.
+  const vaultRun: number = reference.endStationMm - reference.vaultStationMm;
+  if (
+    !Number.isFinite(vaultRun) ||
+    !Number.isFinite(reference.neckTop.side) ||
+    !(1 + head / vaultRun > 0)
+  )
+    throw new RangeError("Invalid axial extent or non-rising cranial vault.");
 
   function jet(s: number): [number, number, number] {
-    const t: [number, number, number] = evaluateHumanTrunkMove(s, params);
-    const n: [number, number, number] = evaluateHumanNeckMove(s, params);
-    const h: [number, number, number] = evaluateHumanHeadMove(s, params);
+    const t: [number, number, number] = move(s);
+    const n: [number, number, number] = evaluateHumanNeckMove(s, reference);
+    const h: [number, number, number] = evaluateHumanHeadMove(s, reference);
     return [
-      s +
-        deltas.shift +
-        deltas.trunk * t[0] +
-        deltas.neck * n[0] +
-        deltas.head * h[0],
-      1 + deltas.trunk * t[1] + deltas.neck * n[1] + deltas.head * h[1],
-      deltas.trunk * t[2] + deltas.neck * n[2] + deltas.head * h[2],
+      s + shift + trunk * t[0] + neck * n[0] + head * h[0],
+      1 + trunk * t[1] + neck * n[1] + head * h[1],
+      trunk * t[2] + neck * n[2] + head * h[2],
     ];
   }
   return Object.assign((s: number): number => jet(s)[0], { jet });

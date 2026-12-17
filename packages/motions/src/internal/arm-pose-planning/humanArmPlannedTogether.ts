@@ -31,6 +31,7 @@ export function humanArmPlannedTogether(
   const refuse = handover?.[HUMAN_ARM_PREPARATION_ABORT];
   return {
     nextMember: (): number => members++,
+    ...(handover?.armTrial === undefined ? {} : { armTrial: handover.armTrial }),
     ...(handover === undefined ? {} : { warm: handover.warm, last: handover.last }),
     ...(refuse === undefined ? {} : { [HUMAN_ARM_PREPARATION_ABORT]: refuse }),
     ...(stretches === true ? { stretches } : {}),

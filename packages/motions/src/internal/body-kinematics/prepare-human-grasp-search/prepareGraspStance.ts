@@ -5,9 +5,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { GraspStance } from "./GraspStance";
 import { prepareAssembleHumanPosture } from "../prepareAssembleHumanPosture";
 import { prepareRefitHumanPosture } from "../prepareRefitHumanPosture";
+import type { GraspStance } from "./GraspStance";
 
 /**
  * Prepare the common prefix of a fixed stance's candidate wrist fits.
@@ -20,12 +20,20 @@ import { prepareRefitHumanPosture } from "../prepareRefitHumanPosture";
  */
 export function prepareGraspStance(
   body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture, direct?: IAutoMoviePose) => GraspStance {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+  direct?: IAutoMoviePose,
+  reuse?: (pose: IAutoMoviePose, fit: GraspStance) => GraspStance,
+) => GraspStance {
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const refit: ReturnType<typeof prepareRefitHumanPosture> =
     prepareRefitHumanPosture(body, { assembled: true });
-  return (posture: IAutoMovieMotionHumanPosture, direct?: IAutoMoviePose): GraspStance => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    direct?: IAutoMoviePose,
+    reuse?: (pose: IAutoMoviePose, fit: GraspStance) => GraspStance,
+  ): GraspStance => {
     const pose: IAutoMoviePose = direct ?? assemble(posture).pose;
     const { leftArm: _leftArm, rightArm: _rightArm, ...legs } = posture.limbs;
     const support: IAutoMovieMotionHumanResolveHumanPosture.ISeeded | undefined =
@@ -33,17 +41,30 @@ export function prepareGraspStance(
       legs.leftLeg?.on === undefined && legs.rightLeg?.on === undefined
         ? refit(pose, legs, {})
         : undefined;
-    return (goals: IAutoMovieMotionHumanPosture["limbs"]): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
+    const base: IAutoMoviePose = support?.pose ?? pose;
+    const solve: GraspStance = (
+      goals: IAutoMovieMotionHumanPosture["limbs"],
+    ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded =>
+      refit(base, goals, {});
+    const fit: GraspStance = support?.admission?.success === false || reuse === undefined
+      ? solve
+      : reuse(base, solve);
+    return (
+      goals: IAutoMovieMotionHumanPosture["limbs"],
+    ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded => {
       let fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
-      if (support === undefined) fitted = refit(pose, goals, {});
+      if (support === undefined) fitted = fit(goals);
       else if (support.admission?.success === false) fitted = support;
       else {
         const { leftLeg: _leftLeg, rightLeg: _rightLeg, ...arms } = goals;
-        fitted = refit(support.pose, arms, {});
+        fitted = fit(arms);
       }
-      return posture.compression === undefined ? fitted : {
-        ...fitted, pose: { ...fitted.pose, compression: posture.compression },
-      };
+      return posture.compression === undefined
+        ? fitted
+        : {
+            ...fitted,
+            pose: { ...fitted.pose, compression: posture.compression },
+          };
     };
   };
 }

@@ -1,0 +1,31 @@
+# Human rig
+
+## Joint frames
+
+Derive centres and rotation axes from landmarks in the parent's anatomical frame. Reject degenerate landmark planes. After reflection, check handedness and positive flexion on both sides.
+
+Give motion the same joint identities, axes, neutral transforms and limits used to bind the body.
+
+Test angular limits separately from interference between body surfaces. A pose within the joint range can still compress tissue beyond the available space.
+
+## Binding
+
+Define each region's binding during construction. Distinguish the source surface from the driving joints. Keep [surface correspondence](../../../../../.agents/skills/3d-modeling/modularization.md#surface-correspondence) through joins and trims.
+
+Evaluate weights only for surviving rows at their original station and phase. Follow the final remap even when a copy survives without its source.
+
+Give display copies of one physical point identical weights and corrective displacement. Verify coincidence after deformation.
+
+Require finite, nonnegative weights summing to one at storage precision. Check joint indices and pose combinations under [rigging](../../../../../.agents/skills/3d-modeling/rigging.md).
+
+## Joint deformation
+
+Drive corrections from the joint angles or relative surface displacement that cause the deformation. Inspect folds on the compressed side and stretch on the extending side.
+
+Compare local volumes across bends using the same anatomical cuts and closure convention. Check for self-intersection.
+
+## Contact projection
+
+Check triangle area and winding against the local surface orientation at rest and after deformation. If a step collapses or reverses an incident face, shorten it or refuse it. Recheck clearance after shortening.
+
+Remeasure gap, slip and penetration on the final posed skin in the contact frame. Compare those readings with the contact profile through engagement and release.

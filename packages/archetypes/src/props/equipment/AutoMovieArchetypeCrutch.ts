@@ -37,8 +37,10 @@ export namespace AutoMovieArchetypeCrutch {
    *   the same grasp.
    * - `tip`: the base's bottom face at the origin, the floor contact, a surface
    *   whose `+Y` points down.
+   * - `cuff`: the centre of the forearm opening, with `+Y` up and `+Z`
+   *   toward the open side. Its clear radius accounts for the inclined post.
    */
-  export type Affordance = "grip" | "tip";
+  export type Affordance = "grip" | "tip" | "cuff";
 
   /** Vertical distance from the floor to the handle axis, in metres. */
   export type Dimension = "height";

@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
-import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieArcLengthJet } from "../../geometry/curve/IAutoMovieArcLengthJet";
+import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanWeb } from "./IAutoMovieHumanWeb";
 
 /**
@@ -25,17 +25,23 @@ export interface IAutoMovieHumanWebCrests {
    * Outward unit direction estimated between the end ring and its inward
    * station sample at phase t in radians.
    */
-  outward: (t: number) => IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null>;
+  outward: (
+    t: number,
+  ) => IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null>;
 
   /**
    * Parent's outward station jet at end-ring phase t in radians, estimated by
    * the producer's one-sided three-point samples; it is not an exact source
    * derivative.
    */
-  parentJet: (t: number) => IAutoMovieResult<IAutoMovieArcLengthJet, IAutoMovieGeometryError, null>;
+  parentJet: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieArcLengthJet, IAutoMovieGeometryError, null>;
 
   /** Read the parent tangent and jet together for a plain column. */
-  sample: (t: number) => IAutoMovieResult<IAutoMovieHumanWebCrests.ISample, IAutoMovieGeometryError, null>;
+  sample: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieHumanWebCrests.ISample, IAutoMovieGeometryError, null>;
 }
 
 /** One-sided section observations used to fit a web. */

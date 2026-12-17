@@ -84,7 +84,10 @@ export function createGolfClubArchetype(
     aperture: d.gripDiameter,
     length: GOLF_CLUB_GRIP_LENGTH,
   });
-  for (const grip of splitTwoHandGrip(gripMiddle, GOLF_CLUB_GRIP_LENGTH, d.gripDiameter, false))
+  for (
+    const grip of
+    splitTwoHandGrip(gripMiddle, GOLF_CLUB_GRIP_LENGTH, d.gripDiameter, false)
+  )
     builder.affordance(grip);
   builder.affordance({
     id: "face",

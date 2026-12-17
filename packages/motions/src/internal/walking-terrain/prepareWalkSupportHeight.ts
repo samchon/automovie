@@ -94,7 +94,10 @@ export function prepareWalkSupportHeight(
       (index: number): number => knots[index]!.time,
       "next",
     );
-  const rootAt: ISupport["root"] = (t: number, film?: number): IAutoMovieVector3 => {
+  const rootAt: ISupport["root"] = (
+    t: number,
+    film?: number,
+  ): IAutoMovieVector3 => {
     const root: IAutoMovieVector3 = plan.root(t, film);
     const amount: number = plan.amount(t);
     if (amount === 0 || t < knots[0]!.time || t >= duration) return root;

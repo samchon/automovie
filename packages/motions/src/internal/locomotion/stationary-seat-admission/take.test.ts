@@ -18,11 +18,30 @@ import { take } from "./take";
 
 /** A seated lowering over 1.5 s with one ground support. */
 const INPUTS = (tempo?: number): IInputs => ({
+  palmRoot: { x: 0, y: 0.9, z: 0 },
   clock: { descent: 0.25, contact: 1, duration: 1.5, stretches: true, tempo },
   lowering: {
     start: { x: 0, y: 0.9, z: 0 },
     goal: { x: 0, y: 0.5, z: -0.125 },
     feet: { left: { x: 0.1, y: 0, z: 0.25 }, right: { x: -0.1, y: 0, z: 0.25 } },
+    stance: {
+      left: {
+        type: "planted",
+        pivot: { socket: "heel", point: { x: 0.1, y: 0, z: 0.2 } },
+        heading: 0,
+        pitch: 5,
+        roll: 0,
+        toes: 2,
+      },
+      right: {
+        type: "placed",
+        placement: {
+          ankle: { x: -0.1, y: 0, z: 0.25 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        contact: { x: 0, y: 0, z: 0.05 },
+      },
+    },
     crossing: { x: 0, y: 0.75, z: 0 },
     crossed: false,
     yaw: 0,
@@ -38,7 +57,7 @@ const INPUTS = (tempo?: number): IInputs => ({
 
 /** An admitted path; its trajectories are only carried, never read. */
 const CARRIED: IAutoMovieMotionHumanArmTrajectory.Played = () => assert.fail("a lent path is not read by its handover");
-const PATH = (hanging: boolean): IPath => ({ hanging, arms: { left: CARRIED, right: CARRIED } });
+const PATH = (hanging: boolean): IPath => ({ ordinal: 0, hanging, arms: { left: CARRIED, right: CARRIED } });
 
 /** One preparation's handover as the pace loop builds it, borrowing `previous`. */
 const prepared = (previous: Results | undefined): IHandover & IAutoMovieMotionHumanActionContext.IHandover => {
@@ -64,6 +83,36 @@ describe("take", async () => {
     // Another tempo or another body is another admission.
     assert.equal(take(prepared(lent))!(body, INPUTS(1.25))?.earlier, undefined);
     assert.equal(take(prepared(lent))!({ ...body }, INPUTS())?.earlier, undefined);
+  });
+
+  test("only the same admitted group may carry its seed through settlement", () => {
+    const first = prepared(undefined);
+    const stage = take(first)!(body, INPUTS())!;
+    const path = PATH(false);
+    const seed = {
+      group: "0:left+right",
+      span: { start: 0, ready: 0.5, relax: 1, end: 1.5 },
+      state: { times: [0, 1.5], x: [], penalty: 0 },
+    };
+    first.last.push(seed);
+    stage.remember(path);
+    const lent = results(first);
+    const next = { ...prepared(lent), warm: [seed], last: [seed] };
+    const replay = take(next)!(body, INPUTS())!;
+    assert.equal(replay.earlier, path);
+    replay.remember(path);
+    assert.equal(results(next)?.[0]?.path, path);
+    assert.equal(take(prepared(lent))!(body, INPUTS())?.earlier, undefined);
+    for (const replaced of [
+      { warm: [{ ...seed }], last: [seed] },
+      { warm: [seed], last: [{ ...seed }] },
+      { warm: [seed], last: [seed, { ...seed, group: "1:left" }] },
+    ])
+      assert.equal(take({ ...prepared(lent), ...replaced })!(body, INPUTS()), undefined);
+    assert.equal(
+      take({ ...prepared(lent), warm: [seed], last: [seed] })!(body, INPUTS(2))?.earlier,
+      undefined,
+    );
   });
 
   test("lends nothing once released", () => {

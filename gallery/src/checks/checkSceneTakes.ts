@@ -15,16 +15,13 @@ import { checkEntityTake } from "./checkEntityTake";
 import { checkEntityTakeSurfaces } from "./checkEntityTakeSurfaces";
 
 /**
- * Play every published take of the named scenes the way the take worker does,
- * at the scene rate through the exact endpoint.
+ * Play every published take at the scene rate through the exact endpoint.
  *
  * The bake computes only a scene's first take, so a seed, body or skill take a
  * page computes on demand is otherwise first played by a visitor. Each take
  * must preserve its duration and authored entity motion in the baked form.
- * Each take is its own job, so takes can play in separate processes and one
- * refusal does not hide the state of the others. A named check reads the
- * performance its take's job just played, and the bake admits and judges the
- * first takes it computes the same way, so no take is planned twice.
+ * Each take is its own job so one refusal leaves the other results visible.
+ * The bake and named checks reuse the prepared performance.
  */
 export namespace checkSceneTakes {
   /** One published take of a scene. */
@@ -129,7 +126,7 @@ export namespace checkSceneTakes {
 
   /**
    * The composition one take performs: its scene's composition with the take
-   * applied, as the take worker and the bake receive it.
+   * applied, as the page and the bake receive it.
    *
    * @param job The take.
    * @returns The composition.

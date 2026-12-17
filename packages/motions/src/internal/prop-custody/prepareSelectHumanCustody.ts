@@ -16,7 +16,9 @@ import { selectHumanCustody } from "./selectHumanCustody";
  * closing exactly at it does, as one that ends a flight does, the carriers and
  * the last closure before the second.
  */
-export function prepareSelectHumanCustody(grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[]): Read {
+export function prepareSelectHumanCustody(
+  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): Read {
   return (
     t: number,
     takeSocket: boolean,

@@ -32,7 +32,11 @@ export function prepareMinimumJerkTime(): (travel: number) => number {
         const newton: number = u - miss / slope;
         if (newton > low && newton < high) next = newton;
       }
-      if (Math.abs(next - u) <= SHARE_RESOLUTION || high - low <= SHARE_RESOLUTION) return next;
+      if (
+        Math.abs(next - u) <= SHARE_RESOLUTION ||
+        high - low <= SHARE_RESOLUTION
+      )
+        return next;
       u = next;
     }
     return u;

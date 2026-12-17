@@ -1,5 +1,5 @@
-import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieShotEffectCue } from "../shot/IAutoMovieShotEffectCue";
+import type { IAutoMovieEffectRecipe } from "./IAutoMovieEffectRecipe";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
 
 /**

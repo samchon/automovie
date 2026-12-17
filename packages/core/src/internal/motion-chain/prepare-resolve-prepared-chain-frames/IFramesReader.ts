@@ -15,7 +15,9 @@ export interface IFramesReader {
   /**
    * The mid and effector frames.
    */
-  frames: (joints: readonly IAutoMovieJointPose[]) => IPrepareResolvePreparedChainFramesFrames;
+  frames: (
+    joints: readonly IAutoMovieJointPose[],
+  ) => IPrepareResolvePreparedChainFramesFrames;
 
   /**
    * Read only the lower frame after admitting every chain record, including

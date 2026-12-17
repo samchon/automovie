@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+import { AutoMovieCorePopulationRuntime } from "@automovie/core";
+import type {
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieCompiledInstanceSet,
+  IAutoMovieModel,
+} from "@automovie/interface";
+import * as THREE from "three";
+
+import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
+import { createModel } from "../test/engine/createModel";
+import { vertexColourMesh } from "../test/render/vertexColourMesh";
+import { vertexColourModel } from "../test/render/vertexColourModel";
+import type { IRigidPrototype } from "./IRigidPrototype";
+import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
+
+describe("prepareInstanceSetPrototypeRepresentation", (): void => {
+  const instanceSet: IAutoMovieCompiledInstanceSet =
+    AutoMovieCorePopulationRuntime.materializeCompiledInstanceSet({
+      instanceSet: {
+        id: "crates",
+        model: "box",
+        count: 1,
+        layout: { kind: "grid", rows: 1, columns: 1, spacing: { x: 2, z: 2 } },
+        anchor: { x: 0, y: 0, z: 0 },
+        facingDeg: 0,
+        seed: 7,
+        variation: { scale: { min: 1, max: 1 }, palette: ["#ff0000"], traits: [] },
+      },
+      world: { routes: [] },
+    });
+  const base: IAutoMovieCompiledInstancePrototype = instanceSet.prototypes[0]!;
+  const runtimeModel: string = base.lod[0]!.runtimeModel;
+  const model: IAutoMovieModel = { ...createModel(null), id: runtimeModel };
+  const models: ReadonlyMap<string, IAutoMovieModel> = new Map([[runtimeModel, model]]);
+
+  test("equal rigid sources share only the matched buffers and a refused tier cannot retire them", (): void => {
+    const adjacent: { current?: IRigidPrototype } = {};
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
+    function prepare(source: IAutoMovieModel, missing: boolean = false) {
+      const prototype: IAutoMovieCompiledInstancePrototype = missing
+        ? { ...base, lod: [...base.lod, { ...base.lod[0]!, tier: "far", runtimeModel: "missing" }] }
+        : base;
+      return prepareInstanceSetPrototypeRepresentation(
+        { instanceSet, models: new Map([[runtimeModel, source]]) }, prototype, 0, prepared, adjacent,
+      );
+    }
+    const source: IAutoMovieModel = vertexColourModel([vertexColourMesh()]);
+    const initial: ReturnType<typeof prepare> = prepare(source);
+    assert.ok(initial.success);
+    const first: IInstanceRepresentation = initial.value.get("near")!;
+    let released: number = 0;
+    first.geometry.addEventListener("dispose", () => { ++released; });
+    try {
+      assert.ok(!prepare(vertexColourModel([vertexColourMesh()]), true).success);
+      assert.equal(released, 0);
+      assert.equal(prepared.size, 1);
+      const twin: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
+      assert.ok(twin.success);
+      assert.equal(twin.value.get("near")!.geometry, first.geometry);
+      assert.notEqual(twin.value.get("near")!.materials[0], first.materials[0]);
+      for (const edit of ["indices", "color", "opacity", "mirror", "getter", "label"] as const) {
+        const control: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
+        assert.ok(control.success);
+        const mesh: ReturnType<typeof vertexColourMesh> = vertexColourMesh();
+        const next: IAutoMovieModel = vertexColourModel([mesh]);
+        if (edit === "indices") mesh.indices = [0, 2, 1];
+        if (edit === "color") mesh.colors![0] = 0;
+        if (edit === "opacity") next.materials[0]!.opacity = 0.5;
+        if (edit === "mirror") next.parts[0]!.transform!.scale.x = -1;
+        let reads: number = 0;
+        if (edit === "label")
+          Object.defineProperty(next, "name", { get: () => { ++reads; return "twin"; } });
+        if (edit === "getter") {
+          const positions: number[] = mesh.positions;
+          Object.defineProperty(mesh, "positions", { get: () => positions });
+        }
+        const changed: ReturnType<typeof prepare> = prepare(next);
+        assert.ok(changed.success);
+        assert.notEqual(changed.value.get("near")!.geometry, control.value.get("near")!.geometry, edit);
+        if (edit === "label") assert.ok(reads > 0);
+        const restored: ReturnType<typeof prepare> = prepare(vertexColourModel([vertexColourMesh()]));
+        assert.ok(restored.success);
+        assert.notEqual(restored.value.get("near")!.geometry, changed.value.get("near")!.geometry, edit);
+      }
+    } finally {
+      for (const geometry of new Set([...prepared.values()].map((tier) => tier.geometry))) geometry.dispose();
+      for (const material of new Set([...prepared.values()].flatMap((tier) => tier.materials))) material.dispose();
+    }
+    assert.equal(released, 1);
+  });
+
+  test("flattens a source named by two tiers once and publishes it only on success", (): void => {
+    const prototype: IAutoMovieCompiledInstancePrototype = {
+      ...base,
+      lod: [
+        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
+        { ...base.lod[0]!, tier: "far", maxDistance: null },
+      ],
+    };
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map();
+    const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
+      prepareInstanceSetPrototypeRepresentation({ instanceSet, models }, prototype, 0, prepared);
+    if (!built.success) throw new Error(built.errors[0]!.reason);
+    try {
+      assert.equal(built.value.get("near"), built.value.get("far"));
+      assert.deepEqual([...prepared.entries()], [[model, built.value.get("near")]]);
+    } finally {
+      built.value.get("near")!.geometry.dispose();
+      for (const material of built.value.get("near")!.materials) material.dispose();
+    }
+  });
+
+  test("leaves a representation another prototype draws intact when a later tier refuses", (): void => {
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    const material: THREE.Material = new THREE.MeshStandardMaterial();
+    const shared: IInstanceRepresentation = { geometry, materials: [material] };
+    let disposals: number = 0;
+    geometry.addEventListener("dispose", (): void => void ++disposals);
+    material.addEventListener("dispose", (): void => void ++disposals);
+    const prepared: Map<IAutoMovieModel | IAutoMovieRenderModelObject, IInstanceRepresentation> = new Map([[model, shared]]);
+    const prototype: IAutoMovieCompiledInstancePrototype = {
+      ...base,
+      lod: [
+        { ...base.lod[0]!, tier: "near", maxDistance: 10 },
+        { ...base.lod[0]!, tier: "far", maxDistance: null, runtimeModel: "missing" },
+      ],
+    };
+    const built: ReturnType<typeof prepareInstanceSetPrototypeRepresentation> =
+      prepareInstanceSetPrototypeRepresentation({ instanceSet, models }, prototype, 1, prepared);
+    if (built.success) throw new Error("A missing far tier must refuse the prototype.");
+    assert.deepEqual(built.errors.map((error): string => error.path), ["$input.instanceSet.prototypes[1].lod[1].runtimeModel"]);
+    assert.equal(disposals, 0);
+    assert.deepEqual([...prepared.entries()], [[model, shared]]);
+  });
+});

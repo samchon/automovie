@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1Placing } from "@automovie/interface";
+import type { IAutoMovieHumanF1Placing } from "../f1-contracts/IAutoMovieHumanF1Placing";
 
 /** Every datum and path centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */
 export const HUMAN_F1_PLACING_POINTS: Record<string, IAutoMovieHumanF1Placing.IPlaced> = {

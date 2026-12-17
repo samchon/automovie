@@ -2,8 +2,6 @@ import type { IAutoMovieConicHermite } from "@automovie/interface";
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;
-const CONTROL_STRIDE: number = 12;
-
 /**
  * Enclose a convex rational end between chord and control-polygon lengths.
  * Closing the convex arc by its chord gives a convex body inside the closed
@@ -147,3 +145,5 @@ export function endLength(
   }
   return total;
 }
+
+const CONTROL_STRIDE: number = 12;

@@ -19,13 +19,13 @@ export function motionClockResult(
   filmTime?: number,
 ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> {
   const errors: IAutoMovieMotionError[] = [];
-  if (end <= 0)
+  if (!(end > 0 && Number.isFinite(end)))
     errors.push(toHumanMotionError({
       kind: "parameter",
       axis: "end",
       value: end,
       reason: "A clock lasts a positive time",
-      fix: "Give the clock a positive duration in seconds.",
+      fix: "Give the clock a finite positive duration in seconds.",
     }, filmTime));
   const named: Map<string, IAutoMovieMotionClockInstant> = new Map([
     [MOTION_CLOCK_START, { name: MOTION_CLOCK_START, time: 0 }],
@@ -43,7 +43,7 @@ export function motionClockResult(
         fix: "Give each instant a distinct name other than start and end.",
       }, filmTime));
     const time: number = instant.time;
-    if (time < 0 || (end > 0 && time > end + 1e-9))
+    if (!Number.isFinite(time) || time < 0 || (end > 0 && time > end + 1e-9))
       errors.push(toHumanMotionError({
         kind: "parameter",
         axis: `instants[${index}].time`,
@@ -60,7 +60,10 @@ export function motionClockResult(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
   sorted.sort(
-    (a: IAutoMovieMotionClockInstant, b: IAutoMovieMotionClockInstant): number => a.time - b.time,
+    (
+      a: IAutoMovieMotionClockInstant,
+      b: IAutoMovieMotionClockInstant,
+    ): number => a.time - b.time,
   );
   function at(name: string): number {
     const owned: IAutoMovieMotionClockInstant | undefined = named.get(name);

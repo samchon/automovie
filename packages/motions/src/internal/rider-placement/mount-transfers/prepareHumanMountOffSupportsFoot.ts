@@ -12,7 +12,10 @@ import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame"
  * Follow the held ankle's full rotation with its knee and leave the ball
  * socket and the measured swivel branch in their owning ankle coordinates.
  */
-export function prepareHumanMountOffSupportsFoot(goal: IHumanMountOffFootTarget, held: IHumanMountOffSupportsFrame): IHumanMountOffFootMotion {
+export function prepareHumanMountOffSupportsFoot(
+  goal: IHumanMountOffFootTarget,
+  held: IHumanMountOffSupportsFrame,
+): IHumanMountOffFootMotion {
   const bend: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     AutoMovieCoreQuaternion.inverse(goal.rotation),
     AutoMovieCoreVector3.subtract(goal.bend, goal.point),

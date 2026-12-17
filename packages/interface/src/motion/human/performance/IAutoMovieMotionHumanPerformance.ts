@@ -11,33 +11,33 @@ import type { IAutoMoviePose } from "../../../pose/IAutoMoviePose";
 import type { IAutoMovieResolvedBones } from "../../../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoidRegion";
-import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
-import type { IAutoMovieCheckLegality } from "../../schedule/IAutoMovieCheckLegality";
-import type { IAutoMovieComposition } from "../../schedule/IAutoMovieComposition";
 import type { IAutoMovieMotionEntityPlan } from "../../entity/prop/IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
-import type { IAutoMovieMotionHumanBlast } from "../templates/interaction/IAutoMovieMotionHumanBlast";
+import type { IAutoMovieCheckLegality } from "../../schedule/IAutoMovieCheckLegality";
+import type { IAutoMovieComposition } from "../../schedule/IAutoMovieComposition";
+import type { IAutoMovieMotionInterval } from "../../schedule/IAutoMovieMotionInterval";
+import type { IAutoMovieSchedule } from "../../schedule/IAutoMovieSchedule";
+import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
 import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionHumanBlast } from "../templates/interaction/IAutoMovieMotionHumanBlast";
 import type { IAutoMovieMotionHumanLayer } from "../templates/interaction/IAutoMovieMotionHumanLayer";
-import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformer } from "../templates/interaction/IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedContact } from "./IAutoMovieMotionHumanPreparedContact";
 import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMovieMotionHumanProp";
-import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPropFracture } from "../templates/interaction/IAutoMovieMotionHumanPropFracture";
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
+import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
+import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
+import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
+import type { IAutoMovieMotionHumanPreparedContact } from "./IAutoMovieMotionHumanPreparedContact";
 import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
-import type { IAutoMovieMotionInterval } from "../../schedule/IAutoMovieMotionInterval";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieSchedule } from "../../schedule/IAutoMovieSchedule";
-import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
 
 /**
  * The construction input of a performance of people and props,
@@ -56,6 +56,14 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /** The people. */
     performers: IAutoMovieMotionHumanPerformer[];
+
+    /**
+     * Align disjoint pairs before fitting initial holds or planning actions.
+     * Omit to keep the authored roots. Each role keeps its floor height.
+     * Later actions can move either performer. A group anchor cannot also
+     * place a member of a pair.
+     */
+    pairAlignments?: readonly IPairAlignment[];
 
     /** The props actions aim at. */
     props?: IAutoMovieMotionHumanProp[];
@@ -138,6 +146,44 @@ export namespace IAutoMovieMotionHumanPerformance {
      * `props`. None when absent.
      */
     entities?: readonly IEntity[];
+  }
+
+  /** Relative starting pose for two performers sharing a contact. */
+  export interface IPairAlignment {
+    /** Reference performer, such as the giver in a handover. */
+    first: IPairRole;
+    /** Partner, such as the receiver. */
+    second: IPairRole;
+    /** Second root left of the first in metres, after turning. */
+    x: number;
+    /** Second root forward of the first in metres, after turning. */
+    z: number;
+    /** Second heading relative to the first, in degrees about +Y. */
+    yaw: number;
+  }
+
+  /**
+   * Relative weights split the shortest yaw correction, then the floor
+   * displacement. Zero fixes that channel. Each channel needs at least
+   * one positive weight across the pair.
+   */
+  export interface IPairRole {
+    /** Performer id. */
+    subject: string;
+    /**
+     * Share of the floor correction before normalization.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    translation: number;
+    /**
+     * Share of the turn before normalization.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    rotation: number;
   }
 
   /**
@@ -554,7 +600,9 @@ export namespace IAutoMovieMotionHumanPerformance {
     site?(
       subject: string,
       point: string,
-    ): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
+    ): (
+      t: number,
+    ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null>;
 
     /**
      * One input per coupled degree of freedom a prop's acts or tracks have moved
@@ -613,7 +661,11 @@ export namespace IAutoMovieMotionHumanPerformance {
      * @returns The reader of packed world metres from film seconds, with
      *   material or step-budget findings when preparation cannot finish.
      */
-    soft(subject: string): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((t: number) => number[]) | null>;
+    soft(
+      subject: string,
+    ): IAutoMovieResult<(t: number) => number[], IAutoMovieMotionError, ((
+      t: number,
+    ) => number[]) | null>;
 
     /**
      * The force a soft prop pulls a gripping hand with at a film second:
@@ -631,7 +683,9 @@ export namespace IAutoMovieMotionHumanPerformance {
       subject: string,
       person: string,
       side: AutoMovieHumanSide,
-    ): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((t: number) => IAutoMovieVector3) | null>;
+    ): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, ((
+      t: number,
+    ) => IAutoMovieVector3) | null>;
 
     /**
      * Resolve a film second from an absolute time, a played action event, a cue
@@ -647,7 +701,9 @@ export namespace IAutoMovieMotionHumanPerformance {
      * @param event The instant.
      * @returns The film second, or a finding for an unknown anchor, cue, or occurrence.
      */
-    time(event: AutoMovieMotionHumanScheduledInstant): IAutoMovieResult<number, IAutoMovieMotionError, null>;
+    time(
+      event: AutoMovieMotionHumanScheduledInstant,
+    ): IAutoMovieResult<number, IAutoMovieMotionError, null>;
 
     /**
      * A person's placed actions, in order.

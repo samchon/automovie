@@ -107,6 +107,8 @@ export interface IAutoMovieInspectionRequest {
    * Seconds sampled before and after the drawn second for a trail, a positive
    * duration; `AutoMovieRenderInspection.planTrailTimes` clips the window to
    * the subject's running time.
+   *
+   * @exclusiveMinimum 0
    */
   reach: number;
 

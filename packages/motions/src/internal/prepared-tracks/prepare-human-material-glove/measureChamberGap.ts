@@ -27,7 +27,11 @@ export function measureChamberGap(
           box.near - bounds.depth,
           bounds.near - box.depth,
         );
-        if (gap < AutoMovieCoreFilmTolerance.SITE && (worst === undefined || gap < worst.gap))
+        if (
+          gap < AutoMovieCoreFilmTolerance.SITE &&
+          (worst === undefined ||
+          gap < worst.gap)
+        )
           worst = { gap, face, shape, time: offset + time };
       }
     }

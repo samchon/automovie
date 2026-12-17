@@ -84,7 +84,11 @@ export function shiftPhysicalHullFaces(
     }
     const srcEdges: readonly number[] = source.flat.edges;
     const edgesFlat: number[] = new Array<number>(srcEdges.length);
-    for (let o: number = 0; o < srcEdges.length; o += physicalHullFlatEdgeStride) {
+    for (
+      let o: number = 0;
+      o < srcEdges.length;
+      o += physicalHullFlatEdgeStride
+    ) {
       const fx: number = srcEdges[o]! - bx;
       const fy: number = srcEdges[o + 1]! - byY;
       const fz: number = srcEdges[o + 2]! - bz;

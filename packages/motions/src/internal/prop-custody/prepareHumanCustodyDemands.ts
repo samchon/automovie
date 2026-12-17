@@ -8,8 +8,8 @@ import type {
 
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { preparePutDownRestingDemand } from "../put-down/preparePutDownRestingDemand";
-import { readPutDownSocketTarget } from "../put-down/readPutDownSocketTarget";
 import { putDownTargetTrack } from "../put-down/putDownTargetTrack";
+import { readPutDownSocketTarget } from "../put-down/readPutDownSocketTarget";
 import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 
 /**
@@ -20,7 +20,8 @@ export function prepareHumanCustodyDemands(
   context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
   params: IAutoMovieMotionHumanPutDownPlacement,
 ): IAutoMovieMotionHumanActionContext.Demands | undefined {
-  if (params.type === "world") return preparePutDownRestingDemand(context, params);
+  if (params.type === "world")
+    return preparePutDownRestingDemand(context, params);
   const onto: typeof params.onto = params.onto;
   const via: string | undefined = onto?.via;
   if (onto === undefined || via === undefined) return undefined;

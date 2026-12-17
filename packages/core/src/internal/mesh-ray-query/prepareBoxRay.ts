@@ -33,15 +33,12 @@ export function prepareBoxRay(
   let dx: number = vx / length;
   let dy: number = vy / length;
   let dz: number = vz / length;
-  const exceptional: boolean = overflowsBinary64(length) || length < 2.2250738585072014e-308;
+  const exceptional: boolean = overflowsBinary64(length) ||
+    length < 2.2250738585072014e-308;
   if (exceptional) {
     // Binary64's smallest normal marks a representation regime, not an
     // admitted direction range: scale so one component has magnitude one.
-    const scale: number = Math.max(
-      Math.abs(vx),
-      Math.abs(vy),
-      Math.abs(vz),
-    );
+    const scale: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
     const x: number = vx / scale;
     const y: number = vy / scale;
     const z: number = vz / scale;
@@ -92,5 +89,17 @@ export function prepareBoxRay(
     const start: number = Math.max(minimumTravel, near * (1 - guard));
     return start <= far * (1 + guard) ? start : null;
   }
-  return { ox, oy, oz, vx, vy, vz, length: exceptional ? null : length, dx, dy, dz, entry };
+  return {
+    ox,
+    oy,
+    oz,
+    vx,
+    vy,
+    vz,
+    length: exceptional ? null : length,
+    dx,
+    dy,
+    dz,
+    entry,
+  };
 }

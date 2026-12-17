@@ -12,7 +12,9 @@ import type {
  */
 export function preparePad(
   contact: IAutoMovieVector3,
-): (placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">) => IAutoMovieVector3 {
+): (
+  placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">,
+) => IAutoMovieVector3 {
   return (
     placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">,
   ): IAutoMovieVector3 =>

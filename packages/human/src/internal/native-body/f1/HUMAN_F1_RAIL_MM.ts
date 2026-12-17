@@ -1,4 +1,4 @@
-import type { IAutoMovieHumanF1 } from "@automovie/interface";
+import type { IAutoMovieHumanF1 } from "../f1-contracts/IAutoMovieHumanF1";
 
 /**
  * Where each limb's band lands on it, mm from the limb's first station: the

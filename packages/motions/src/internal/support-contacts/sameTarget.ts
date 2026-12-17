@@ -17,7 +17,9 @@ export function sameTarget(
     case "self":
       return b.kind === a.kind && a.region === b.region;
     case "prop":
-      return b.kind === a.kind && a.subject === b.subject && a.point === b.point;
+      return b.kind === a.kind &&
+        a.subject === b.subject &&
+        a.point === b.point;
     case "point":
       return (
         b.kind === a.kind &&

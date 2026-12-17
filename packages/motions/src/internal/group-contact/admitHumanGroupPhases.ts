@@ -53,7 +53,8 @@ export function admitHumanGroupPhases(
     );
     return fixed.success ? { success: true, value: undefined } : fixed;
   }
-  const posed: boolean = left.articulation !== undefined || right.articulation !== undefined;
+  const posed: boolean = left.articulation !== undefined ||
+    right.articulation !== undefined;
   const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = prepareGroupContactPhases(
     edges,
   );
@@ -171,13 +172,19 @@ export function admitHumanGroupPhases(
             [angular],
             [AutoMovieCoreMath.adjacentFloat64(to - from, true)],
           );
-      if (distance !== undefined && swing !== undefined && distance <= margin.distance && swing <= margin.angle)
+      if (
+        distance !== undefined &&
+        swing !== undefined &&
+        distance <= margin.distance &&
+        swing <= margin.angle
+      )
         return;
       const middle: number = from + (to - from) / 2;
       if (
         distance === undefined ||
         swing === undefined ||
-        (distance <= AutoMovieCoreFilmTolerance.REFINEMENT && swing <= HUMAN_GROUP_ANGULAR_REFINEMENT) ||
+        (distance <= AutoMovieCoreFilmTolerance.REFINEMENT &&
+          swing <= HUMAN_GROUP_ANGULAR_REFINEMENT) ||
         middle <= from ||
         middle >= to
       ) {

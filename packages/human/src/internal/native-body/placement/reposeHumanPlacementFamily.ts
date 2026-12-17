@@ -2,12 +2,12 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicPose,
-  IAutoMovieHumanF1Placement,
 } from "@automovie/interface";
 
 import { humanConicPoseRepose } from "../../conic/conic-pose/humanConicPoseRepose";
 import { humanSegmentFrameToLocalDirection } from "../../kinematics/segment-frame/humanSegmentFrameToLocalDirection";
 import { humanSegmentFrameToWorldDirection } from "../../kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import type { IAutoMovieHumanF1Placement } from "../f1-contracts/IAutoMovieHumanF1Placement";
 import type { IHumanPlacingTable } from "./IHumanPlacingTable";
 import { resolveHumanPlacementDirection } from "./resolveHumanPlacementDirection";
 import { resolveHumanPlacementFrame } from "./resolveHumanPlacementFrame";

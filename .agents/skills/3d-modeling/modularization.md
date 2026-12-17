@@ -14,6 +14,16 @@ Place members in their parent's frame. Keep one unit and frame inside each decla
 
 Define each shared connection with its continuity, contact or clearance once, and have both parts consume it.
 
+Match boundaries by direction and ordered landmarks. Compare lengths between successive marks. Equal totals can hide a reversed or shifted seam. When one side gathers, map both runs to the join and retain their separate rest lengths.
+
+## Surface correspondence
+
+<!-- @reference AutoMovieExport.IShapePart and the [glTF winding rules](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#meshes). -->
+
+Keep source locations, physical connections and display vertices distinct. Map duplicates at UV or normal splits to the same physical vertex so they share its motion and count its mass once.
+
+Carry source coordinates and winding through cuts, reflection and reindexing. After reflection, check that face winding and transformed normals still point to the intended side. Recheck attachments after a topology change. Equal vertex counts and coincident positions cannot identify the surviving face.
+
 ## Source modules
 
 Give each part or group one generating definition, including its dimensions, frames and placements. Reuse it for repetition and reflection. Derive dependent geometry, attachments and diagnostics from their owners.

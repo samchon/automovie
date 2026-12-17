@@ -32,7 +32,11 @@ export interface IAutoMovieMaterialSubstance {
    */
   classification: string;
 
-  /** Bulk density in kg/m³, strictly above zero, or `null` when unmeasured. */
+  /**
+   * Bulk density in kg/m³, strictly above zero, or `null` when unmeasured.
+   *
+   * @exclusiveMinimum 0
+   */
   density: number | null;
 
   /**
@@ -42,7 +46,11 @@ export interface IAutoMovieMaterialSubstance {
    */
   thermalConductivity: number | null;
 
-  /** Specific heat capacity in J/(kg·K), strictly above zero, or `null`. */
+  /**
+   * Specific heat capacity in J/(kg·K), strictly above zero, or `null`.
+   *
+   * @exclusiveMinimum 0
+   */
   specificHeat: number | null;
 
   /**
@@ -61,7 +69,11 @@ export interface IAutoMovieMaterialSubstance {
    */
   vapourResistance: number | null;
 
-  /** Expected service life in years, strictly above zero, or `null`. */
+  /**
+   * Expected service life in years, strictly above zero, or `null`.
+   *
+   * @exclusiveMinimum 0
+   */
   serviceLife: number | null;
 
   /** {@link IAutoMovieMaterial} id this substance is shown with, or `null`. */

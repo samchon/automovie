@@ -52,6 +52,17 @@ test("admits the largest representable length between finite anchors", (): void 
   );
 });
 
+test("rejects nonfinite dimensions and anchors before publishing a posed line", (): void => {
+  for (const value of [NaN, Infinity, -Infinity]) {
+    for (const span of [
+      { ...STRAIGHT, radius: value }, { ...STRAIGHT, length: value },
+      { ...STRAIGHT, from: { type: "affordance", affordance: "hand", overhang: value } },
+    ] satisfies AutoMovieArchetypeSpan.ISpan[])
+      assertArchetypeRefused(stateSpanArchetype("line", span, [], [HAND, PIN]), { axis: "run" });
+    assertArchetypeRefused(stateSpanArchetype("line", STRAIGHT, [], anchors(value, 1)), { axis: "run" });
+  }
+});
+
 test("refuses finite anchors or overhangs whose line overflows", (): void => {
   const end: number = 2 ** 1023;
   for (const [span, at] of [

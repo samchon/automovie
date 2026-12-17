@@ -38,7 +38,10 @@ export function prepareProjectedQuadrupedRestLimb(
     third: third.link,
     fourth: fourth.link,
   };
-  const reach: number = links.first.length + links.second.length + links.third.length + links.fourth.length;
+  const reach: number = links.first.length +
+    links.second.length +
+    links.third.length +
+    links.fourth.length;
   const bend: -1 | 1 = limb.endsWith("Fore") ? -1 : 1;
   const neutralBend: number = principal(third.heading - second.heading);
   const relative = {
@@ -101,7 +104,8 @@ export function prepareProjectedQuadrupedRestLimb(
     if (
       lateralError > 64 * Number.EPSILON * length ||
       geometry?.type !== "primitive" ||
-      (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder") ||
+      (geometry.shape.type !== "capsule" &&
+        geometry.shape.type !== "cylinder") ||
       node?.joint.type !== "spherical"
     )
       throw new RangeError(`Projected rest requires a planar link and round solid at ${bone}`);
@@ -247,7 +251,9 @@ export function prepareProjectedQuadrupedRestLimb(
       warnings,
     };
 
-    function locate(source: AutoMovieCorePlanarSupport.IError): IAutoMovieArchetypeError {
+    function locate(
+      source: AutoMovieCorePlanarSupport.IError,
+    ): IAutoMovieArchetypeError {
       return {
         ...createArchetypeError({
           kind: "articulation", archetype, axis: "folded", path: "$input.folded",

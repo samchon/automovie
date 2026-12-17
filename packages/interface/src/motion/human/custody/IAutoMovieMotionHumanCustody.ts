@@ -5,11 +5,22 @@ import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVe
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieGripKind } from "../../../model/AutoMovieGripKind";
 import type { IAutoMovieMotionContactFreedom } from "../../contact/IAutoMovieMotionContactFreedom";
+import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
 import type {
   IAutoMovieMotionFrameTargetSite,
 } from "../../frame/IAutoMovieMotionFrameTargetSite";
+import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
+import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
+import type { IAutoMovieMotionHumanHandover } from "../templates/interaction/IAutoMovieMotionHumanHandover";
+import type { IAutoMovieMotionHumanMeeting } from "../templates/interaction/IAutoMovieMotionHumanMeeting";
+import type { IAutoMovieMotionHumanPutDownAperture } from "../templates/interaction/IAutoMovieMotionHumanPutDownAperture";
+import type { IAutoMovieMotionHumanSelectiveSetDown } from "../templates/interaction/IAutoMovieMotionHumanSelectiveSetDown";
+import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPhasesAimed } from "../timing/IAutoMovieMotionHumanPhasesAimed";
 import type {
   IAutoMovieMotionHumanCustodyAimAngle,
 } from "./IAutoMovieMotionHumanCustodyAimAngle";
@@ -47,17 +58,6 @@ import type {
 import type {
   IAutoMovieMotionHumanCustodyWear,
 } from "./IAutoMovieMotionHumanCustodyWear";
-import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
-import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
-import type { IAutoMovieMotionHumanHandover } from "../templates/interaction/IAutoMovieMotionHumanHandover";
-import type { IAutoMovieMotionHumanMeeting } from "../templates/interaction/IAutoMovieMotionHumanMeeting";
-import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPhasesAimed } from "../timing/IAutoMovieMotionHumanPhasesAimed";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanPutDownAperture } from "../templates/interaction/IAutoMovieMotionHumanPutDownAperture";
-import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanReach";
-import type { IAutoMovieMotionHumanSelectiveSetDown } from "../templates/interaction/IAutoMovieMotionHumanSelectiveSetDown";
-import type { IAutoMovieMotionPropLaunchAimSpeed } from "../../entity/prop/IAutoMovieMotionPropLaunchAimSpeed";
 
 /**
  * Contracts of who holds a prop and where it goes
@@ -73,7 +73,9 @@ export namespace IAutoMovieMotionHumanCustody {
     /** The wrist bone's world frame. */
     wrist: IAutoMovieRigidTransform;
     /** Map a displacement expressed at the wrist to the grip socket's axes. */
-    displacement: (wristLocal: IAutoMovieRigidTransform) => IAutoMovieRigidTransform;
+    displacement: (
+      wristLocal: IAutoMovieRigidTransform,
+    ) => IAutoMovieRigidTransform;
   }
 
   /**
@@ -545,7 +547,11 @@ export namespace IAutoMovieMotionHumanCustody {
     from: string;
     /** The prop's point its line runs to (the tip). */
     to: string;
-    /** Metres per second along the line, not negative. */
+    /**
+     * Metres per second along the line, not negative.
+     *
+     * @minimum 0
+     */
     speed: number;
   }
 
@@ -736,7 +742,11 @@ export namespace IAutoMovieMotionHumanCustody {
      */
     approach?: "together";
 
-    /** The prop's poses in `frame`, in clock order, at least one. */
+    /**
+     * The prop's poses in `frame`, in clock order, at least one.
+     *
+     * @minItems 1
+     */
     path: readonly IKey<Instant>[];
 
     /**

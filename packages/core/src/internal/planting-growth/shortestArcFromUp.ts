@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** The shortest-arc rotation carrying `+y` onto one unit direction. */
-export function shortestArcFromUp(direction: IAutoMovieVector3): IAutoMovieQuaternion {
+export function shortestArcFromUp(
+  direction: IAutoMovieVector3,
+): IAutoMovieQuaternion {
   const x: number = direction.z;
   const z: number = -direction.x;
   const w: number = 1 + direction.y;

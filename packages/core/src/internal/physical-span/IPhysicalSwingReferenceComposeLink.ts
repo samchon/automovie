@@ -5,5 +5,7 @@ import type { AutoMovieCorePhysicalSwingReference } from "../../physics/dynamics
 export interface IPhysicalSwingReferenceComposeLink {
   parent: string;
   child: string;
-  compute: (moment: AutoMovieCorePhysicalSwingReference.IInput) => IAutoMovieRigidTransform[];
+  compute: (
+    moment: AutoMovieCorePhysicalSwingReference.IInput,
+  ) => IAutoMovieRigidTransform[];
 }

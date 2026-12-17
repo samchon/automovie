@@ -1,7 +1,7 @@
 import type { IPlaygroundComposition, IVerdictsReady } from "@automovie/gallery";
 import type { ITakeResult } from "../../structures/ITakeResult";
 
-/** A page's take client: shared requests, a worker pool and recent results. */
+/** Shared take requests and recent results. */
 export interface ITakeClient {
   /**
    * Compute a composition's take, or read it from the recent results.
@@ -10,12 +10,12 @@ export interface ITakeClient {
    *   owner; equal keys name equal compositions.
    * @param composition The composition.
    * @param fps Frames a second of its track.
-   * @param signal Aborted when the caller stops waiting. A take a worker
-   *   already started still runs and can be reused.
+   * @param signal Aborted when the caller stops waiting. A started take
+   *   still runs and can be reused.
    * @param preview Whether to request a failed performance's drawable value.
    * @returns The take or the packages' refusal.
    * @throws {DOMException} An `AbortError` when `signal` aborts first.
-   * @throws {Error} When the worker fails outside the packages' refusals.
+   * @throws {Error} When loading or computing a take fails.
    */
   take(
     key: string,
@@ -26,16 +26,13 @@ export interface ITakeClient {
   ): Promise<ITakeResult>;
 
   /**
-   * Read every physical bound on a composition's performance, on the worker
-   * that built it when that worker is still there.
+   * Read every physical bound on a composition's performance.
    *
-   * @param key The composition's identity, as `take` was given it.
    * @param composition The composition.
    * @returns The report and the packages' findings, including any partial report.
-   * @throws {Error} When the worker fails or answers with an unexpected message.
+   * @throws {Error} When loading or computing the report fails.
    */
   verdicts(
-    key: string,
     composition: IPlaygroundComposition,
   ): Promise<IVerdictsReady["verdicts"]>;
 }

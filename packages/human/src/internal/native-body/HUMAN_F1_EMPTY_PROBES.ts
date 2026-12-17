@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
-} from "@automovie/interface";
+import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
 import type { AutoMovieHumanEmptyProbes } from "../../generation/anatomy/AutoMovieHumanEmptyProbes";
-import { HUMAN_F1_BODY } from "./f1/HUMAN_F1_BODY";
-import { HUMAN_F1_CUTTERS } from "./f1/HUMAN_F1_CUTTERS";
-import { HUMAN_F1_DIGITS } from "./f1/HUMAN_F1_DIGITS";
+import type { IAutoMovieHumanF1 } from "./f1-contracts/IAutoMovieHumanF1";
+import { AutoMovieHumanF1 } from "./f1/AutoMovieHumanF1";
 
 /**
  * The four fingers in order across the hand, from the index finger, each
@@ -20,22 +16,19 @@ const FINGERS: readonly string[] = [
 ];
 
 /**
- * What f1's empty probes are read from (`AutoMovieHumanEmptyProbes.list`): its
- * stored cutters (each ear's bowl and each nostril), its leg
- * family, whose twin is the other leg, and its four fingers across the hand.
- * The thumb stands apart from the fingers and its web is not a gap between
- * parallel walls, and f1's mouth is a height field over the trunk's wall with
- * no gap between the lips, so neither has a probe.
+ * Read both nostril cuts, the gap between reflected legs and the three
+ * interdigital gaps from the same neutral families the capture assembles.
+ * The thumb web lacks the opposing parallel walls this gap test requires.
  *
  * @throws {Error} At load, when a finger is missing from
- *   `AutoMovieHumanF1.DIGITS`.
+ *   `AutoMovieHumanF1.NEUTRAL.digits`.
  */
 export const HUMAN_F1_EMPTY_PROBES: AutoMovieHumanEmptyProbes.IListing = {
-  cutters: HUMAN_F1_CUTTERS,
-  leg: HUMAN_F1_BODY.leg,
+  cutters: AutoMovieHumanF1.CUTTERS,
+  leg: AutoMovieHumanF1.NEUTRAL.body.leg,
   fingers: FINGERS.map((name: string): IAutoMovieHumanConicLoft.IFamily => {
     const digit: IAutoMovieHumanF1.IDigit | undefined =
-      HUMAN_F1_DIGITS.find(
+      AutoMovieHumanF1.NEUTRAL.digits.find(
         (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
       );
     if (digit === undefined)

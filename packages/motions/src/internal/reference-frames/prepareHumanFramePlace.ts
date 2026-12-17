@@ -145,7 +145,9 @@ export function prepareHumanFramePlace(
         ? prepareHumanFramePosedPlace(context, above.value)
         : prepareRefusedFrameTarget(context.subject, above);
     }
-    const frame: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform =
+    const frame: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => IAutoMovieRigidTransform =
       target.name === "clasp"
         ? prepareHumanFrameClasp(context, side)
         : target.name === "chinOnFists"

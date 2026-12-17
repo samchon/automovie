@@ -1,4 +1,5 @@
 import type { AutoMovieRenderCapture } from "@automovie/render";
+
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
 

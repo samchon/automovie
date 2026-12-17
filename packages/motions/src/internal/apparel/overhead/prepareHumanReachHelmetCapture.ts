@@ -19,7 +19,12 @@ export function prepareHumanReachHelmetCapture<Instant extends string>(
   const capture: number = props.phases.time(props.times.placed);
   const lifted: number = props.phases.time(props.times.lifted);
   const carried: number = props.phases.time(props.times.release);
-  if (capture <= 0 || lifted <= capture || carried < lifted || carried > props.phases.end)
+  if (
+    capture <= 0 ||
+    lifted <= capture ||
+    carried < lifted ||
+    carried > props.phases.end
+  )
     return refuseHumanMotion({
       kind: "parameter",
       axis: "times",

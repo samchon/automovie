@@ -7,4 +7,5 @@ import { HUMAN_TRUNK_POSE_HIP_MARGIN } from "./HUMAN_TRUNK_POSE_HIP_MARGIN";
  * `HIP_MARGIN` short of the hip's flexion range in `AutoMovieCoreDefaultHumanoidRom`.
  */
 export const HUMAN_TRUNK_POSE_HIP_FLEXION: number =
-  AutoMovieCoreDefaultHumanoidRom.leftUpperLeg!.flexion!.max - HUMAN_TRUNK_POSE_HIP_MARGIN;
+  AutoMovieCoreDefaultHumanoidRom.leftUpperLeg!.flexion!.max -
+    HUMAN_TRUNK_POSE_HIP_MARGIN;

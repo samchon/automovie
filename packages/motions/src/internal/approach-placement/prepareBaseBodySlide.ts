@@ -80,8 +80,11 @@ export function prepareBaseBodySlide<Instant extends string>(
     }, context.offset + start, entry.posture.root);
   const bearing: Pick<IAutoMovieMotionHumanContactWindow, "part" | "support" | "region" | "material"> =
     (arrival?.contact ?? entered)!;
-  const pose: IAutoMovieMotionHumanPosture = arrival?.posture ?? humanBeneathPosed(entry.pose, entry.posture);
-  const velocity: IAutoMovieVector3 = arrival?.velocity ?? props.velocity ?? entry.velocity.linear;
+  const pose: IAutoMovieMotionHumanPosture = arrival?.posture ??
+    humanBeneathPosed(entry.pose, entry.posture);
+  const velocity: IAutoMovieVector3 = arrival?.velocity ??
+    props.velocity ??
+    entry.velocity.linear;
   const rotation: IAutoMovieQuaternion = arrival === undefined && entry.pose.root !== null
     ? entry.pose.root.rotation
     : humanPostureHeading(pose);
@@ -160,7 +163,8 @@ export function prepareBaseBodySlide<Instant extends string>(
     start,
     end: until,
   });
-  if (stopped) return withContactWarnings({ success: true, value }, readArrival);
+  if (stopped)
+    return withContactWarnings({ success: true, value }, readArrival);
   const refused = refuseHumanMotion({
     kind: "parameter", axis: "end", value: end,
     feasible: { kind: "range", minimum: slide.rest, maximum: null, unit: "s" },

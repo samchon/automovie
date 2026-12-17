@@ -27,7 +27,7 @@ export function prepareContactSources(
   const active: Map<AutoMovieHumanoidBone, number> = new Map();
   const events: IContactBoundary[] = [];
   const slots: ([number, number] | null)[] = [];
-  for (const { chain, window } of windows) {
+  for (const { chain, window, plant } of windows) {
     const effector: AutoMovieHumanoidBone = chain.effector;
     if (!active.has(effector)) active.set(effector, 0);
     if (window === null) {
@@ -39,7 +39,12 @@ export function prepareContactSources(
     slots.push(pair);
     events.push(
       { time: window.start, edge: 0, effector, slots: pair },
-      { time: window.end, edge: 1, effector, slots: pair },
+      {
+        time: plant ? window.start : window.end,
+        edge: 1,
+        effector,
+        slots: pair,
+      },
     );
   }
   const ordered: AutoMovieHumanoidBone[] = [...active.keys()];
@@ -48,7 +53,8 @@ export function prepareContactSources(
     return (frames: readonly IAutoMovieKeyframe[]): IContactSources => ({
       ranges: slots.slice(),
       points: frames.map(
-        (frame: IAutoMovieKeyframe): (IContactPoint | undefined)[] => read(frame.pose),
+        (frame: IAutoMovieKeyframe): (IContactPoint | undefined)[] =>
+          read(frame.pose),
       ),
     });
   }
@@ -57,7 +63,7 @@ export function prepareContactSources(
   );
 
   // The map only deduplicates bindings during preparation. The clip reader
-  // uses a fixed schedule with at most two changes per hand declaration.
+  // uses a fixed schedule with at most two changes per declared contact.
   const bindings: Map<string, number> = new Map();
   const demands: AutoMovieHumanoidBone[][] = [];
   function current(): number {
@@ -84,7 +90,10 @@ export function prepareContactSources(
     do {
       const event: IContactBoundary = events[i++]!;
       event.slots[edge] = slot;
-      active.set(event.effector, active.get(event.effector)! + (edge === 0 ? 1 : -1));
+      active.set(
+        event.effector,
+        active.get(event.effector)! + (edge === 0 ? 1 : -1),
+      );
     } while (events[i]?.time === time && events[i]!.edge === edge);
     schedule.push(current());
   }
@@ -120,7 +129,8 @@ export function prepareContactSources(
       const end: number = limits[i]!;
       if (points.length === end) continue;
       const read: ReturnType<typeof prepareEffectors> = readers[schedule[i]!]!;
-      while (points.length < end) points.push(read(frames[points.length]!.pose));
+      while (points.length < end)
+        points.push(read(frames[points.length]!.pose));
     }
     return {
       points,

@@ -2,7 +2,7 @@
 
 Recover coefficients from a fixed mesh and regenerate an internal model from them.
 
-Recover only for what the fixed mesh cannot give:
+Use a model's existing source curves directly. Recover from a fixed mesh only where no source curves exist, and only for what the mesh cannot give:
 
 - a parameter that conditioning cannot vary on the mesh;
 - regeneration at another resolution;

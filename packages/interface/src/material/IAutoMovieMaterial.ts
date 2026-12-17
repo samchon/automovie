@@ -202,6 +202,8 @@ export interface IAutoMovieMaterial {
   /**
    * Strength of `detailNormalTexture`'s slopes, a nonnegative finite factor;
    * omitted, one.
+   *
+   * @minimum 0
    */
   detailNormalScale?: number;
 
@@ -211,6 +213,8 @@ export interface IAutoMovieMaterial {
    * image coverage; multiply normals follow the separate formula on
    * `IAutoMovieMaterialOverlay`. glTF has no counterpart. Omitted or empty, no
    * overlay shader is installed.
+   *
+   * @maxItems 4
    */
   overlays?: IAutoMovieMaterialOverlay[];
 
@@ -291,13 +295,25 @@ export namespace IAutoMovieMaterial {
 
   /** Per-channel subsurface scattering radius parameters in metres. */
   export interface ISubsurfaceRadius {
-    /** Red-channel scattering radius parameter, nonnegative metres. */
+    /**
+     * Red-channel scattering radius parameter, nonnegative metres.
+     *
+     * @minimum 0
+     */
     r: number;
 
-    /** Green-channel scattering radius parameter, nonnegative metres. */
+    /**
+     * Green-channel scattering radius parameter, nonnegative metres.
+     *
+     * @minimum 0
+     */
     g: number;
 
-    /** Blue-channel scattering radius parameter, nonnegative metres. */
+    /**
+     * Blue-channel scattering radius parameter, nonnegative metres.
+     *
+     * @minimum 0
+     */
     b: number;
   }
 }

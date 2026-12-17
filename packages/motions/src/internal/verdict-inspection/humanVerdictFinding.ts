@@ -8,7 +8,9 @@ import { humanVerdictReading } from "./humanVerdictReading";
 /**
  * One collapsed bound as a finding of the shared type.
  */
-export function humanVerdictFinding(group: IHumanVerdictGroup): IAutoMovieInspectionDiagnostics.IFinding {
+export function humanVerdictFinding(
+  group: IHumanVerdictGroup,
+): IAutoMovieInspectionDiagnostics.IFinding {
   const { worst } = group;
   const timing: boolean = worst.check === "timing";
   const unit: string = HUMAN_VERDICT_UNITS[worst.check]!;

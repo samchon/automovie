@@ -137,8 +137,10 @@ export function prepareBaseNestle<Instant extends string>(
     ? {}
     : { warnings };
   if (!carrier.success) return { ...carrier, ...notices, value: entered };
-  const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
-  const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
+  const opening: IAutoMovieVector3 = entry.pose.root?.translation ??
+    entry.posture.root;
+  const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ??
+    humanPostureHeading(entry.posture);
   const closed: IAutoMovieVector3 = AutoMovieCoreVector3.add(opening, {
     ...slide,
     y: 0,

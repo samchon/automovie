@@ -55,7 +55,8 @@ export function preparePhysicalPropSpinDown(
   const singularity: number =
     dissipation === 0 ? Infinity : powBinary64(alpha0, 3) / dissipation;
   const unsupported: number =
-    powBinary64((2 * radius) / (9 * gravity), 3 / 5) * powBinary64(dissipation, 1 / 5);
+    powBinary64((2 * radius) / (9 * gravity), 3 / 5) *
+      powBinary64(dissipation, 1 / 5);
   const duration: number =
     tilt === 0 ? 0 : Math.max(0, singularity - unsupported);
   const flat: number = start + duration;
@@ -91,7 +92,10 @@ export function preparePhysicalPropSpinDown(
       }, 0,
     );
   }
-  function hold(height: number, rotation: IAutoMovieQuaternion): IAutoMovieMotionFrameSample {
+  function hold(
+    height: number,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieMotionFrameSample {
     return {
       transform: {
         position: { x: point.x, y: point.y + height, z: point.z },
@@ -102,7 +106,8 @@ export function preparePhysicalPropSpinDown(
       angularVelocity: { x: 0, y: 0, z: 0 },
     };
   }
-  const initialHeight: number = radius * Math.sin(alpha0) + half * Math.cos(alpha0);
+  const initialHeight: number = radius * Math.sin(alpha0) +
+    half * Math.cos(alpha0);
   const initialRotation: IAutoMovieQuaternion = pitch(tilt);
   const restingRotation: IAutoMovieQuaternion =
     flat === Infinity

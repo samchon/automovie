@@ -15,6 +15,42 @@ const COMPILED_DICTIONARIES: WeakMap<
   ICompiledMorphDictionary
 > = new WeakMap();
 
+/**
+ * Reset every expression sink channel and write the requested weights onto one
+ * mesh's morph target influences, reusing the cached snapshot-validated
+ * dictionary lookup table.
+ */
+export function applyExpressionMorphTargetsToMesh(
+  mesh: THREE.Mesh,
+  weights: ReadonlyMap<string, number>,
+): void {
+  if (
+    mesh.morphTargetDictionary === undefined ||
+    mesh.morphTargetInfluences === undefined
+  )
+    return;
+  const dictionary: Record<string, number> = mesh.morphTargetDictionary;
+  const influences: number[] = mesh.morphTargetInfluences;
+  const { exact, folded, sinkIndices }: ICompiledMorphDictionary =
+    compileMorphDictionary(dictionary);
+  const influenceCount: number = influences.length;
+  for (let i: number = 0; i < sinkIndices.length; ++i) {
+    const index: number = sinkIndices[i]!;
+    if (index < influenceCount) influences[index] = 0;
+  }
+  for (const [name, weight] of weights) {
+    const index: number | undefined =
+      exact.get(name) ?? folded.get(name.toLowerCase());
+    if (
+      index !== undefined &&
+      Number.isInteger(index) &&
+      index >= 0 &&
+      index < influenceCount
+    )
+      influences[index] = weight;
+  }
+}
+
 function matchesSnapshot(
   dictionary: Record<string, number>,
   cached: ICompiledMorphDictionary,
@@ -72,40 +108,4 @@ function compileMorphDictionary(
   };
   COMPILED_DICTIONARIES.set(dictionary, compiled);
   return compiled;
-}
-
-/**
- * Reset every expression sink channel and write the requested weights onto one
- * mesh's morph target influences, reusing the cached snapshot-validated
- * dictionary lookup table.
- */
-export function applyExpressionMorphTargetsToMesh(
-  mesh: THREE.Mesh,
-  weights: ReadonlyMap<string, number>,
-): void {
-  if (
-    mesh.morphTargetDictionary === undefined ||
-    mesh.morphTargetInfluences === undefined
-  )
-    return;
-  const dictionary: Record<string, number> = mesh.morphTargetDictionary;
-  const influences: number[] = mesh.morphTargetInfluences;
-  const { exact, folded, sinkIndices }: ICompiledMorphDictionary =
-    compileMorphDictionary(dictionary);
-  const influenceCount: number = influences.length;
-  for (let i: number = 0; i < sinkIndices.length; ++i) {
-    const index: number = sinkIndices[i]!;
-    if (index < influenceCount) influences[index] = 0;
-  }
-  for (const [name, weight] of weights) {
-    const index: number | undefined =
-      exact.get(name) ?? folded.get(name.toLowerCase());
-    if (
-      index !== undefined &&
-      Number.isInteger(index) &&
-      index >= 0 &&
-      index < influenceCount
-    )
-      influences[index] = weight;
-  }
 }

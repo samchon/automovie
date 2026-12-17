@@ -2,7 +2,6 @@ import type * as Esbuild from "esbuild";
 import type { BuildResult } from "esbuild";
 import { realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { availableParallelism } from "node:os";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
@@ -21,8 +20,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
   const archives: Map<string, IMotionArchive> = new Map();
   const addresses: Map<string, readonly [number, string]> = new Map();
   let revision: number = 0;
-  const pending: (() => void)[] = [];
-  let slots: number = availableParallelism();
+  let pending: Promise<undefined> = Promise.resolve(undefined);
   return {
     name: "automovie-motion-tracks",
     enforce: "pre",
@@ -62,11 +60,12 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       const entry: string = await realpath(id);
       if (!isProductionCheckPathWithin(await realpath(folder), entry))
         return null;
-      if (slots === 0)
-        await new Promise<undefined>((resolve): void => {
-          pending.push((): void => resolve(undefined));
-        });
-      else slots--;
+      const previous: Promise<undefined> = pending;
+      let release!: (value: undefined) => void;
+      pending = new Promise<undefined>((resolve): void => {
+        release = resolve;
+      });
+      await previous;
       try {
         const esbuild: typeof Esbuild = loadProductionDependency(
           root,
@@ -91,6 +90,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           this.addWatchFile(path.resolve(root, input));
         const archive: IMotionArchive = await loadMotionArchive(
           root,
+          entry,
           built.outputFiles[0]!.text,
         );
         const key: string = publishMotionArchive(
@@ -104,9 +104,7 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
 if (!response.ok) throw new Error("Motion archive failed: " + response.status);
 export default await response.json();`;
       } finally {
-        const next: (() => void) | undefined = pending.shift();
-        if (next === undefined) slots++;
-        else next();
+        release(undefined);
       }
     },
   };

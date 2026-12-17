@@ -116,7 +116,11 @@ export namespace AutoMovieMotionHumanHeldTool {
   export interface IWriteSegment {
     /** The segment's last point in the site's XZ plane, metres. */
     point: IAutoMovieMotionHumanWrite.IVertex;
-    /** The segment's duration, positive seconds. */
+    /**
+     * The segment's duration, positive seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     seconds: number;
   }
 

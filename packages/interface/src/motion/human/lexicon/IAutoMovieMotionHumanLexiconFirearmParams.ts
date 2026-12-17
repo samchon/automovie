@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGesture } from "../authoring/IAutoMovieMotionHumanGesture";
-import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
 import type { IAutoMovieMotionHumanWeaponPresent } from "../templates/activity/IAutoMovieMotionHumanWeaponPresent";
+import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
 
 /**
  * Open parameters of the firearm lexicon family, keyed by each runtime export

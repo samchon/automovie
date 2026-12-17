@@ -35,7 +35,11 @@ export interface IAutoMovieRecoveryCameraPolicy {
    */
   descriptorDistanceRatio: number;
 
-  /** Positive absolute signed-Sampson inlier threshold in pixels. */
+  /**
+   * Positive absolute signed-Sampson inlier threshold in pixels.
+   *
+   * @exclusiveMinimum 0
+   */
   maximumSampsonErrorPx: number;
 
   /**
@@ -124,6 +128,8 @@ export interface IAutoMovieRecoveryCameraPolicy {
   /**
    * Positive soft-L1 scale in pixels for the fixed-subset signed Sampson
    * objective.
+   *
+   * @exclusiveMinimum 0
    */
   refinementLossScalePx: number;
 }

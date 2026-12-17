@@ -77,4 +77,6 @@ export function prepareHumanSeatDeclaredSupport(
 }
 
 /** Place the known linked affordances in the seat's world frame. */
-type SupportReader = (world: IAutoMovieRigidTransform) => IHumanSeatDeclaredSupport;
+type SupportReader = (
+  world: IAutoMovieRigidTransform,
+) => IHumanSeatDeclaredSupport;

@@ -7,25 +7,23 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { composeWipe } from "./composeWipe";
+import { prepareWipeRefusal } from "./prepareWipeRefusal";
 
 /**
  * Wiping a table, counter or other level surface with the flat palm in
@@ -117,7 +115,8 @@ export function wipe(
       target: start,
       effector: palm,
     })(0);
-  if (!measured.success) return withContactWarnings(measured, point, placement, opening);
+  if (!measured.success)
+    return withContactWarnings(measured, point, placement, opening);
   const travel: number = measured.value.travel;
   const speed: IAutoMovieMotionHumanDefault.INumbered =
     defaulted("repeat.speed");
@@ -125,7 +124,8 @@ export function wipe(
     context,
     { path, frame, speed: speed.value },
   );
-  if (!length.success) return withContactWarnings(length, point, placement, opening, measured);
+  if (!length.success)
+    return withContactWarnings(length, point, placement, opening, measured);
   const duration: number = length.value;
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     params.on.kind === "prop"
@@ -155,9 +155,11 @@ export function wipe(
         ],
         names: { strokeStart: "ready", strokeEnd: "relax" },
       });
-    if (!timed.success) return withContactWarnings(timed, point, placement, opening, measured, length);
+    if (!timed.success)
+      return withContactWarnings(timed, point, placement, opening, measured, length);
     const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-    const stroke: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(
+    // The arm joins its body recourse beneath the traced palm.
+    const stroke: ReturnType<typeof AutoMovieMotionHumanReach.arm> = AutoMovieMotionHumanReach.arm(
       context,
       {
         phases,
@@ -183,25 +185,16 @@ export function wipe(
         shape: "flat",
       },
     );
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-      context,
-      { phases },
-    );
     const preparedWarnings: readonly IAutoMovieMotionError[] =
-      withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ?? [];
+      withContactWarnings(stroke, point, placement, opening, measured, length, timed).warnings ??
+        [];
     if (!stroke.success)
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
+      return prepareWipeRefusal(context, {
+        clocks: [phases],
         parts: [{ ...stroke, ...(preparedWarnings.length === 0 ? {} : { warnings: preparedWarnings }) }],
       });
-    const traced: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-      ...stroke.value.base,
-      stroke.value.part,
-    ]);
     return composeWipe(context, {
-      base,
-      traced,
+      traced: stroke.value,
       side,
       phases,
       support,
@@ -211,7 +204,9 @@ export function wipe(
         speed.use,
       ],
       warnings: preparedWarnings,
-      transport: (goal: IAutoMovieMotionHumanReach.ITracedGoal): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
+      transport: (
+        goal: IAutoMovieMotionHumanReach.ITracedGoal,
+      ): ReturnType<typeof AutoMovieMotionHumanReach.trajectory> =>
         AutoMovieMotionHumanReach.trajectory(context, goal),
     });
   }

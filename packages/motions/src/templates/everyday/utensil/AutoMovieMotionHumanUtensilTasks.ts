@@ -16,7 +16,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 import {
   prepareHumanBottleOpening,
 } from "../../../internal/container-opening/prepareHumanBottleOpening";
@@ -43,6 +42,7 @@ import { prepareHumanWheelReseat } from "../../../internal/workshop-actions/prep
 import {
   prepareHumanWrenchTurn,
 } from "../../../internal/workshop-actions/prepareHumanWrenchTurn";
+import type { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
 
 /** Action templates for utensils, cleaning implements and workshop tools. */
 export namespace AutoMovieMotionHumanUtensilTasks {
@@ -81,13 +81,19 @@ export namespace AutoMovieMotionHumanUtensilTasks {
       name: "turnFastener",
       template: turnFastener,
       params,
-      demands: [{
-        prop: params.wrench.entity,
-        side: params.side,
-        prepare: (context) => prepareGripSiteDemand(
-          context, params.wrench.site, params.fastener, params.angle,
-        ),
-      }],
+      demands: [
+        {
+          prop: params.wrench.entity,
+          side: params.side,
+          prepare: (context) =>
+            prepareGripSiteDemand(
+              context,
+              params.wrench.site,
+              params.fastener,
+              params.angle,
+            ),
+        },
+      ],
     };
   }
 
@@ -210,7 +216,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     lead: AutoMovieHumanSide;
     /** The wheel's site held by the other hand. */
     support: string;
-    /** Axial withdrawal in metres, positive and clear of the hub. */
+    /**
+     * Axial withdrawal in metres, positive and clear of the hub.
+     *
+     * @exclusiveMinimum 0
+     */
     clearance: number;
     /**
      * Seconds to take the supporting grip, positive.
@@ -716,7 +726,11 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     loosened: IAutoMovieRigidTransform;
     /** The pose after lifting clear of the container. */
     lifted: IAutoMovieRigidTransform;
-    /** Positive turn time in seconds. */
+    /**
+     * Positive turn time in seconds.
+     *
+     * @exclusiveMinimum 0
+     */
     turnSeconds: number;
     /**
      * Positive lift time in seconds.

@@ -21,7 +21,11 @@ export interface IAutoMovieShotEventContract {
    */
   subjects: string[];
 
-  /** Non-empty machine-checkable facts required at the realized event time. */
+  /**
+   * Non-empty machine-checkable facts required at the realized event time.
+   *
+   * @minItems 1
+   */
   predicates: IAutoMovieShotPredicate[];
 }
 

@@ -75,7 +75,7 @@ export function solveBoundedDisplacement(
   const taken: boolean[] = input.constraints.map((): boolean => false);
   let travel: number[] = input.mass.map((): number => 0),
     status: number | null = null;
-  for (let rounds: number = 0; ; rounds++) {
+  for (let rounds: number = 0;; rounds++) {
     let violation: number = 0;
     // Each group's worst row, by the group, and the groups in the order found.
     const worst: (IBoundedDisplacementRowError | undefined)[] = [];

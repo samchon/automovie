@@ -148,7 +148,9 @@ export function prepareWalkLegClearanceExcess(
   // capsule's radius of its axis.
     const left: boolean = one.side === "left";
     const second: readonly IAxis[] = axes(other);
-    const grid: readonly (readonly IMeeting[])[][] = axes(one).map((a: IAxis) => {
+    const grid: readonly (readonly IMeeting[])[][] = axes(one).map((
+      a: IAxis,
+    ) => {
     const apart: (
       otherFrom: IAutoMovieVector3,
       otherTo: IAutoMovieVector3,

@@ -66,7 +66,9 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     }),
   );
   const joints: readonly IQuadrupedWorldPoseRotationRead[] = bones.flatMap(
-    ({ bone, parent }: IQuadrupedWorldPoseLink): IQuadrupedWorldPoseRotationRead[] =>
+    (
+      { bone, parent }: IQuadrupedWorldPoseLink,
+    ): IQuadrupedWorldPoseRotationRead[] =>
       parent === null
         ? []
         : [

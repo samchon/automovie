@@ -13,6 +13,7 @@ import type {
   IAutoMovieCaptureInstant,
   IAutoMovieConstructionRealization,
   IAutoMovieHelperPose,
+  IAutoMovieHumanConstruction,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanPreparedSkinMouthPart,
@@ -42,7 +43,8 @@ import { humanCaptureSphereDistance } from "../../../executable/capture/humanCap
 import { listHumanCaptureTongueActions } from "../../../executable/capture/listHumanCaptureTongueActions";
 import { HUMAN_CAPTURE_TONGUE_POSES } from "../../../executable/capture/HUMAN_CAPTURE_TONGUE_POSES";
 import { HUMAN_CAPTURE_VISEMES } from "../../../executable/capture/viseme/HUMAN_CAPTURE_VISEMES";
-import { HUMAN_F1_TRUNK } from "../../native-body/HUMAN_F1_TRUNK";
+import { humanConicReliefMirrored } from "../../conic/conic-relief/humanConicReliefMirrored";
+import { checkHumanSublabialRelief } from "./checkHumanSublabialRelief";
 import { prepareHumanVisemeInspection } from "../../../executable/capture/viseme/prepareHumanVisemeInspection";
 import { AutoMovieHumanPreparedSkin as Skin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import type { IPreparedMeshBuffers } from "../../skin-rig/archive/IPreparedMeshBuffers";
@@ -59,7 +61,6 @@ import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOS
 import { humanTonguePosePrepare } from "../tongue-pose/humanTonguePosePrepare";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import type { IHumanMouthPlacement } from "./IHumanMouthPlacement";
-import type { IHumanMouthPiece } from "./IHumanMouthPiece";
 import { cutHumanMouth } from "./cutHumanMouth";
 import { humanMouthLingualCurve } from "./humanMouthLingualCurve";
 import { humanMouthParts } from "./humanMouthParts";
@@ -479,10 +480,10 @@ describe("cutHumanMouth", (): void => {
   );
 
   test.each(["upper", "lower"] as const)("the %s arch joins enamel to gingiva", (jaw: "upper" | "lower"): void => {
-    const [enamel, gum]: [IHumanMouthPiece, IHumanMouthPiece] = assembly.arch(jaw);
+    const [enamel, gum]: [IAutoMovieHumanConstruction.IPiece, IAutoMovieHumanConstruction.IPiece] = assembly.arch(jaw);
     assert.deepEqual(gum.diagnostics, [], jaw);
-    function boundary(piece: IHumanMouthPiece, reverse: boolean): Set<string> {
-      const { positions, indices }: IHumanMouthPiece = piece;
+    function boundary(piece: IAutoMovieHumanConstruction.IPiece, reverse: boolean): Set<string> {
+      const { positions, indices }: IAutoMovieHumanConstruction.IPiece = piece;
       const count: number = positions.length / 3;
       const open: Set<number> = new Set();
       for (let t: number = 0; t < indices.length; t += 3)
@@ -524,8 +525,8 @@ describe("cutHumanMouth", (): void => {
   });
 
   test("the oral assembly realizes all five surfaces without rejected seams", (): void => {
-    const pieces: IHumanMouthPiece[] = assembly.assemble();
-    assert.deepEqual(pieces.map((piece: IHumanMouthPiece): string => piece.name), [
+    const pieces: IAutoMovieHumanConstruction.IPiece[] = assembly.assemble();
+    assert.deepEqual(pieces.map((piece: IAutoMovieHumanConstruction.IPiece): string => piece.name), [
       "mouth.teeth.upper", "mouth.teeth.lower", "mouth.gum.upper", "mouth.gum.lower", "mouth.tongue",
     ]);
     for (const piece of pieces) {
@@ -1161,29 +1162,22 @@ describe("cutHumanMouth", (): void => {
     assert.ok(maxAsym < 1e-4, `band.mouth L/R normal asymmetry ${maxAsym} exceeds 1e-4`);
   });
 
-  test("F1 trunk.mouth sublabial relief is smooth and bilaterally symmetric", (): void => {
-    const mouthRelief = HUMAN_F1_TRUNK.reliefs!.find((r) => r.name === "trunk.mouth");
-    assert.ok(mouthRelief !== undefined);
-    const { rows, columns, heights, stations } = mouthRelief;
-    const ds: number = (stations.end - stations.start) / (rows - 1);
-    let maxAsym: number = 0;
-    for (let r: number = 0; r < rows; ++r)
-      for (let c: number = 0; c < columns; ++c)
-        maxAsym = Math.max(
-          maxAsym,
-          Math.abs(heights[r * columns + c]! - heights[r * columns + (columns - 1 - c)]!),
-        );
-    assert.equal(maxAsym, 0, `trunk.mouth L/R asymmetry ${maxAsym} mm`);
-    const mid: number = (columns - 1) / 2;
-    let maxSublabialSlope: number = 0;
-    for (let r: number = 6; r < 16; ++r)
-      maxSublabialSlope = Math.max(
-        maxSublabialSlope,
-        Math.abs(heights[(r + 1) * columns + mid]! - heights[r * columns + mid]!) / ds,
-      );
-    assert.ok(
-      maxSublabialSlope <= 1.0,
-      `trunk.mouth sublabial midline slope ${maxSublabialSlope.toFixed(3)} exceeds 1.0`,
-    );
+  test("a symmetric mouth relief retains its central groove and limits the sublabial slope", (): void => {
+    const border: number[] = new Array<number>(15).fill(0);
+    const heights: number[] = humanConicReliefMirrored(11, 9, [
+      ...border,
+      0, 0, 0, 1, 2,
+      0, 0, 0, 0, 0,
+      0, 0, 0, -1, -2,
+      0, 0, 0, 0, 0,
+      0, 0, 0, 2, 4,
+      ...border,
+    ]);
+    const relief = { rows: 11, columns: 9, heights, stations: { start: -14, end: 6 } };
+    assert.deepEqual(heights.slice(47, 52), [0, -1, -2, -1, 0]);
+    checkHumanSublabialRelief(relief, 3, 6);
+    assert.throws(() => checkHumanSublabialRelief(relief, 3, 7), /slope/u);
+    heights[6 * 9 + 5] = 0.1;
+    assert.throws(() => checkHumanSublabialRelief(relief, 3, 6), /asymmetry/u);
   });
 });

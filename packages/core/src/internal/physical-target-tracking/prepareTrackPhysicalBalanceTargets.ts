@@ -12,14 +12,14 @@ import type {
 } from "@automovie/interface";
 
 import type {
-  AutoMovieCorePhysicalBalance,
-} from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
-import type {
   AutoMovieCorePhysicalRecoverySupportGoals,
 } from "../../physics/contact/AutoMovieCorePhysicalRecoverySupportGoals";
 import type {
   AutoMovieCorePhysicalSupportFit,
 } from "../../physics/contact/AutoMovieCorePhysicalSupportFit";
+import type {
+  AutoMovieCorePhysicalBalance,
+} from "../../physics/dynamics/AutoMovieCorePhysicalBalance";
 import type {
   AutoMovieCorePhysics,
 } from "../../physics/dynamics/AutoMovieCorePhysics";

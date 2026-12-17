@@ -17,13 +17,14 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_
 export function retimeToolTransport(
   laid: IAdmittedHumanArmTrajectory,
   shaft: boolean = false,
+  exceeded?: ReadonlySet<number>,
 ): IAdmittedHumanArmTrajectory {
   const { context, evaluation, x, evaluate } = laid.read;
   if (evaluation === undefined) return laid;
   if (evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
-      evaluation.worst.term === "speed") {
+      (evaluation.worst.term === "speed" || exceeded !== undefined)) {
     const moved: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryTransports>> =
-      prepareHumanArmTrajectoryTransports(context)({ x, evaluation });
+      prepareHumanArmTrajectoryTransports(context, exceeded)({ x, evaluation });
     if (moved.success && moved.ratio <= 1 && moved.x !== x) {
       const candidate: IAdmittedHumanArmTrajectory | undefined = admit({
         x: moved.x,
@@ -31,26 +32,40 @@ export function retimeToolTransport(
       });
       if (candidate !== undefined) return candidate;
     }
+    // A discretely feasible trajectory has no placement residual for the
+    // spatial repair to solve. Preserve the continuous timing diagnostic.
+    if (exceeded !== undefined) return laid;
   } else if (!shaft) return laid;
   // The seed came from a single point projection. Solve the two shaft
   // points together on this grid before rejecting a missed socket.
   const repaired: IHumanArmTrajectoryReading | undefined =
     repairHumanArmTrajectory(context, laid, true).reading;
-  return repaired === undefined ? laid : admit(repaired) ?? laid;
+  return repaired === undefined ? laid : (admit(repaired) ?? laid);
 
-  function admit(path: IHumanArmTrajectoryReading): IAdmittedHumanArmTrajectory | undefined {
-    if (path.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+  function admit(
+    path: IHumanArmTrajectoryReading,
+  ): IAdmittedHumanArmTrajectory | undefined {
+    if (!(path.evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE))
       return undefined;
     const rates: ReturnType<ReturnType<typeof prepareBoundedHumanArmKnotRates>> =
       prepareBoundedHumanArmKnotRates(context)(path.x);
     const span: number = context.times.at(-1)! - context.times[0]!;
-    if (prepareHumanArmContinuousDuration(context, () => rates)(path.x) > span)
+    if (
+      !(prepareHumanArmContinuousDuration(context, () => rates)(path.x) <=
+      span)
+    )
       return undefined;
     return {
       admitted: true,
       refused: "",
       trajectories: path.x.map((_, index: number) =>
-        prepareHumanArmTrajectoryPlayback(context.setups, context.times, path.x, index, rates),
+        prepareHumanArmTrajectoryPlayback(
+          context.setups,
+          context.times,
+          path.x,
+          index,
+          rates,
+        ),
       ),
       read: {
         context,

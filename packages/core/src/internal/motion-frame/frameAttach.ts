@@ -46,8 +46,12 @@ export function frameAttach(
     if (parent.offset !== undefined) continue;
     const base: IAutoMovieRigidTransform = bases[index] ??= parent.frame(time);
     for (let i: number = 0; i < index; ++i) {
-      const previous: IAutoMovieRigidTransform = bases[i] ??= parents[i]!.frame(time);
-      if (!(Math.abs(AutoMovieCoreQuaternion.dot(previous.rotation, base.rotation)) <= 8 * Number.EPSILON))
+      const previous: IAutoMovieRigidTransform = bases[i] ??=
+        parents[i]!.frame(time);
+      if (
+        !(Math.abs(AutoMovieCoreQuaternion.dot(previous.rotation, base.rotation)) <=
+        8 * Number.EPSILON)
+      )
         continue;
       errors.push({
         domain: "constraint",
@@ -67,7 +71,10 @@ export function frameAttach(
   if (errors.length !== 0) return { success: false, value: null, errors };
   let rest: IAutoMovieRigidTransform | undefined;
   const offsets: IAutoMovieRigidTransform[] = parents.map(
-    (parent: AutoMovieCoreMotionFrame.IParent, index: number): IAutoMovieRigidTransform =>
+    (
+      parent: AutoMovieCoreMotionFrame.IParent,
+      index: number,
+    ): IAutoMovieRigidTransform =>
       parent.offset ?? AutoMovieCoreRigidTransform.prepareRelative(bases[index]!)(rest ??= child(time)),
   );
   const readers = parents.map(
@@ -126,8 +133,10 @@ export function frameAttach(
       const share = weights[i]! / maximum / total;
       if (share === 0) continue;
       const frame = reader.compose(reader.frame(t));
-      if (share === 1 && weights.every((w, j) => j === i || w === 0)) return frame;
-      position = AutoMovieCoreVector3.add(position, AutoMovieCoreVector3.scale(frame.position, share));
+      if (share === 1 && weights.every((w, j) => j === i || w === 0))
+        return frame;
+      position =
+        AutoMovieCoreVector3.add(position, AutoMovieCoreVector3.scale(frame.position, share));
       rows.push(weightedQuaternionRow(frame.rotation, share));
     }
     return { position, rotation: readRotation(rows) };

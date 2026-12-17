@@ -76,7 +76,9 @@ export function prepareHumanFrameHipSeat(
     prepareHumanPostureBones(body, ["hips", "chest"]);
   return {
     success: true,
-    value: (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    value: (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieRigidTransform => {
       const bones: IAutoMovieResolvedBones = posed(posture);
       const hips: IAutoMovieResolvedBone = bones[AutoMovieCoreBoneIndex.hips]!;
       return {

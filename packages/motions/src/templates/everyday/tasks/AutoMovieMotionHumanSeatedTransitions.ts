@@ -45,7 +45,11 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     /** The second standing is established. */
     standing: number;
 
-    /** The whole action's seconds, including any hold in standing. */
+    /**
+     * The whole action's seconds, including any hold in standing. Upright
+     * stabilization keeps the rise's own seconds after `standing`; later
+     * seconds hold standing.
+     */
     seconds: number;
 
     /** The hands push from the thighs when no surface is specified. */
@@ -63,6 +67,8 @@ export namespace AutoMovieMotionHumanSeatedTransitions {
     /**
      * The second the hips have unweighted. When absent, the slide's
      * unweighting share of its seconds, so the slide starts as the act does.
+     * A later second holds the entry until the unweighting, in its own
+     * seconds, leads into it.
      */
     seatOff?: number;
 

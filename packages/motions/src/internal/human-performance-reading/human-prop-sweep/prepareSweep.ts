@@ -157,13 +157,17 @@ export function prepareSweep(
         !humanPropSweepHandsLaunched(self, other.subject),
     )
     .map(
-      (state: IAutoMovieMotionHumanPerformanceState.IPropState): HumanPropSweepCollide =>
+      (
+        state: IAutoMovieMotionHumanPerformanceState.IPropState,
+      ): HumanPropSweepCollide =>
         humanPropSweepPrepareProp(self, state, launcher, radius, handback),
     );
   const tip: IAutoMovieVector3 | undefined =
     radius === undefined ? prop.points["tip"]?.point : undefined;
   // Every orientation of the tail fits in this sphere about the leading end.
-  const envelope: number = tip === undefined ? radius ?? 0 : AutoMovieCoreVector3.length(tip);
+  const envelope: number = tip === undefined
+    ? (radius ?? 0)
+    : AutoMovieCoreVector3.length(tip);
   const thinnest: ReturnType<typeof prepareThinnest> =
     prepareThinnest(self, launcher);
   return (
@@ -181,8 +185,12 @@ export function prepareSweep(
     };
     const met: readonly IHumanPropSweepMet[] = [
       ground,
-      ...people.flatMap((collide: HumanPropSweepCollide): readonly IHumanPropSweepMet[] => collide(span)),
-      ...props.flatMap((collide: HumanPropSweepCollide): readonly IHumanPropSweepMet[] => collide(span)),
+      ...people.flatMap((
+        collide: HumanPropSweepCollide,
+      ): readonly IHumanPropSweepMet[] => collide(span)),
+      ...props.flatMap((
+        collide: HumanPropSweepCollide,
+      ): readonly IHumanPropSweepMet[] => collide(span)),
     ].filter(
       ({ collider }: IHumanPropSweepMet): boolean =>
         collider === ground.collider ||
@@ -203,7 +211,9 @@ export function prepareSweep(
           ...(departing === undefined ? {} : { departing }),
           thickness: thinnest(
             met.flatMap(
-              ({ shape }: IHumanPropSweepMet): readonly IAutoMoviePhysicalShape[] =>
+              (
+                { shape }: IHumanPropSweepMet,
+              ): readonly IAutoMoviePhysicalShape[] =>
                 shape === undefined ? [] : [shape],
             ),
           ),

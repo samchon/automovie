@@ -40,7 +40,11 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
 
   /** Adds an authored running pace to the camel's observed walk. */
   export interface ICamel {
-    /** One or more running-pace clocks in increasing speed order. */
+    /**
+     * One or more running-pace clocks in increasing speed order.
+     *
+     * @minItems 1
+     */
     pace: readonly IClock[];
   }
 
@@ -97,7 +101,9 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
    * The failure reports these input findings. If both authored sequences are absent
    *   or the admitted clock or gait order is invalid.
    */
-  export function deer(params: IDeer): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
+  export function deer(
+    params: IDeer,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeQuadrupedGait.ITable> {
     return deerQuadrupedLocomotionArchetype(params);
   }
 

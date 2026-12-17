@@ -70,7 +70,11 @@ export function inspectHumanVerdictReportGroups(
   function paths(subject: string): readonly string[] | undefined {
     const single: number | undefined = singles.get(subject);
     const pair: number | undefined = pairs.get(subject);
-    if (single !== undefined && (pair === undefined || single <= Math.floor(pair / count)))
+    if (
+      single !== undefined &&
+      (pair === undefined ||
+      single <= Math.floor(pair / count))
+    )
       return [performers[single]!.path];
     if (pair === undefined) return undefined;
     return [

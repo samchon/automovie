@@ -82,7 +82,10 @@ export function steer(
     placement.push(placed.value);
   }
   const agents: IAutoMovieCrowdAgent[] = leaders.map(
-    (m: IAutoMovieMotionHumanEnsemble.IMember, i: number): IAutoMovieCrowdAgent => {
+    (
+      m: IAutoMovieMotionHumanEnsemble.IMember,
+      i: number,
+    ): IAutoMovieCrowdAgent => {
       const { at, radius }: ICrowdPlacement = placement[i]!;
       const goal: ReturnType<IAutoMovieMotionHumanCrowd.IRequest["goals"]> = request.goals(m);
       const shift: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(at, m.place.at);
@@ -137,7 +140,12 @@ export function steer(
     );
   });
   const prefixEnd = pass.overlapPrefixEnd;
-  if (errors.length !== 0 && (prefixEnd === null || prefixEnd === undefined || prefixEnd <= request.start))
+  if (
+    errors.length !== 0 &&
+    (prefixEnd === null ||
+    prefixEnd === undefined ||
+    prefixEnd <= request.start)
+  )
     return { success: false, value: null, errors };
   const end = prefixEnd ?? request.end;
 
@@ -160,7 +168,9 @@ export function steer(
   for (const [a, m] of leaders.entries()) byLeader[m.index] = a;
   const value: IAutoMovieMotionHumanCrowd.IResult = {
     trajectories: members.map(
-      (member: IAutoMovieMotionHumanEnsemble.IMember): IAutoMovieMotionHumanCrowd.ITrajectory => {
+      (
+        member: IAutoMovieMotionHumanEnsemble.IMember,
+      ): IAutoMovieMotionHumanCrowd.ITrajectory => {
         const agent: number = byLeader[groups.get(member.index)?.[0]?.index ?? member.index]!;
         const origin: IAutoMovieVector3 = placement[agent]!.at;
         const dx: number = member.place.at.x - origin.x;

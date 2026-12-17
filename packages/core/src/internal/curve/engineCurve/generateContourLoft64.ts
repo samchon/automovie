@@ -83,8 +83,14 @@ export function generateContourLoft64(
   }
   const sampleToleranceMm: number = input.chordToleranceMm;
   const allRings: IAutoMovieContourLoftWork64.IRing[][] = document.slices.map(
-    (slice: GenerateContourLoft64Slice, si: number): IAutoMovieContourLoftWork64.IRing[] =>
-      slice.loops.map((loop: GenerateContourLoft64Observation, li: number): IAutoMovieContourLoftWork64.IRing => {
+    (
+      slice: GenerateContourLoft64Slice,
+      si: number,
+    ): IAutoMovieContourLoftWork64.IRing[] =>
+      slice.loops.map((
+        loop: GenerateContourLoft64Observation,
+        li: number,
+      ): IAutoMovieContourLoftWork64.IRing => {
         const sampled: IAutoMovieSampleContourRing64.IResult =
           sampleContourRing64(loop.curve, sampleToleranceMm);
         const { knots, unsupported }: typeof sampled = sampled;
@@ -118,7 +124,11 @@ export function generateContourLoft64(
     }
     return vertexMap.get(key)!;
   }
-  function triangle(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, c: AutoMovieVector3Tuple): void {
+  function triangle(
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    c: AutoMovieVector3Tuple,
+  ): void {
     const ia: number = index(a),
       ib: number = index(b),
       ic: number = index(c);
@@ -126,7 +136,12 @@ export function generateContourLoft64(
     triangleCount++;
   }
   let contourMutable: boolean = true;
-  function inserted(p: AutoMovieVector3Tuple, a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, t: number): void {
+  function inserted(
+    p: AutoMovieVector3Tuple,
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    t: number,
+  ): void {
     const owner: IAutoMovieContourLoftWork64.IRing | undefined = owners.get(a);
     if (!owner || owners.get(b) !== owner)
       throw new Error(
@@ -244,7 +259,9 @@ export function generateContourLoft64(
   }
   const preparedWalks: Map<string, AutoMovieVector3Tuple[]> = new Map();
   const walks: IAutoMoviePlanContourWalks64Plans<IAutoMovieContourLoftWork64.IRing> = planContourWalks64(
-    (point: AutoMovieVector3Tuple): IAutoMovieContourLoftWork64.IRing | undefined =>
+    (
+      point: AutoMovieVector3Tuple,
+    ): IAutoMovieContourLoftWork64.IRing | undefined =>
       owners.get(point),
     (point: AutoMovieVector3Tuple): string | undefined => keys.get(point),
     inserted,
@@ -270,10 +287,15 @@ export function generateContourLoft64(
       document.slices.map(
         (slice: GenerateContourLoft64Slice): number => slice.y,
       ),
-      (p: AutoMovieVector3Tuple): IAutoMovieContourLoftCurves64.ILeaf | undefined =>
+      (
+        p: AutoMovieVector3Tuple,
+      ): IAutoMovieContourLoftCurves64.ILeaf | undefined =>
         leaves.get(p),
       register,
-      (rings: IAutoMovieContourLoftWork64.IRing[], selection: number[]): void => {
+      (
+        rings: IAutoMovieContourLoftWork64.IRing[],
+        selection: number[],
+      ): void => {
         const walk: ReturnType<typeof walks.prepare> = walks.prepare(
           rings,
           selection,
@@ -313,7 +335,11 @@ export function generateContourLoft64(
       const pendingFaces: Set<string> = new Set();
       const pendingEdges: Map<string, IContourEdgeUse> =
         new Map();
-      function stage(p: AutoMovieVector3Tuple, q: AutoMovieVector3Tuple, r: AutoMovieVector3Tuple): void {
+      function stage(
+        p: AutoMovieVector3Tuple,
+        q: AutoMovieVector3Tuple,
+        r: AutoMovieVector3Tuple,
+      ): void {
       const ids: (string | undefined)[] = [
         keys.get(p),
         keys.get(q),
@@ -390,7 +416,9 @@ export function generateContourLoft64(
             keys.set(p, `critical.${document.events!.indexOf(extrema[0])}`);
             for (let i: number = 0; i < rings[0].points.length; i++) {
               const q: AutoMovieVector3Tuple = rings[0].points[i],
-                r: AutoMovieVector3Tuple = rings[0].points[(i + 1) % rings[0].points.length];
+                r: AutoMovieVector3Tuple = rings[0].points[(i +
+                  1) %
+                  rings[0].points.length];
               if (upward) stage(q, r, p);
               else stage(r, q, p);
             }

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMeshSelfContact } from "../mesh-crossing/prepareMeshSelfContact";
+import { prepareTestRelaxedProjector } from "../test/implicit-surface/prepareTestRelaxedProjector";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -16,6 +17,7 @@ import { evaluateHermiteField } from "./evaluateHermiteField";
 import { fitImplicitRegion } from "./fitImplicitRegion";
 import { prepareImplicitContact } from "./prepareImplicitContact";
 import { prepareImplicitGrid } from "./prepareImplicitGrid";
+import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 import { prepareImplicitRegions } from "./prepareImplicitRegions";
 import { prepareRegionSurface } from "./prepareRegionSurface";
 
@@ -87,21 +89,23 @@ function rotate(q: IAutoMovieQuaternion, p: readonly number[]): [number, number,
  * Two capsules along x, each carried rigidly by a bone at its centre: A at the
  * origin and B resting `lift` above it.
  */
-function fixture(lift: number) {
+function fixture(lift: number, lowerRadius: number = RADIUS) {
   const shape = capsule();
   const count: number = shape.positions.length / 3;
   const restBones: IAutoMovieResolvedBone[] = [bone([0, 0, 0], turn([1, 0, 0], 0)), bone([0, 0, lift], turn([1, 0, 0], 0))];
   const restPositions: number[] = [];
   const restNormals: number[] = [];
-  for (const carrier of restBones)
+  for (const carrier of restBones) {
+    const scale: number = carrier === restBones[0] ? lowerRadius / RADIUS : 1;
     for (let v: number = 0; v < count; ++v) {
       restPositions.push(
         shape.positions[3 * v]! + carrier.worldPosition.x,
-        shape.positions[3 * v + 1]! + carrier.worldPosition.y,
-        shape.positions[3 * v + 2]! + carrier.worldPosition.z,
+        scale * shape.positions[3 * v + 1]! + carrier.worldPosition.y,
+        scale * shape.positions[3 * v + 2]! + carrier.worldPosition.z,
       );
       restNormals.push(shape.normals[3 * v]!, shape.normals[3 * v + 1]!, shape.normals[3 * v + 2]!);
     }
+  }
   const vertexRegions: Int32Array = new Int32Array(2 * count).fill(1, count);
   const regions: IAutoMovieImplicitRegion[] = [0, 1].map((r: number): IAutoMovieImplicitRegion => {
     const centre: IAutoMovieResolvedBone["worldPosition"] = restBones[r]!.worldPosition;
@@ -117,22 +121,25 @@ function fixture(lift: number) {
     return field;
   });
   const half: number = shape.indices.length / 3;
+  const indices: number[] = [...shape.indices, ...shape.indices.map((i: number): number => i + count)];
   const measure = prepareMeshSelfContact({
     positions: restPositions,
     normals: null,
     uvs: null,
-    indices: [...shape.indices, ...shape.indices.map((i: number): number => i + count)],
+    indices,
     skin: null,
   });
   return {
     restBones,
     restPositions,
+    restNormals,
+    indices,
     regions,
     vertexRegions,
 
     /** B lowered from its rest to `gap` above contact and turned about z. */
     pose(gap: number, angle: number): IAutoMovieResolvedBone[] {
-      return [restBones[0]!, bone([0, 0, 2 * RADIUS + gap], turn([0, 0, 1], angle))];
+      return [restBones[0]!, bone([0, 0, lowerRadius + RADIUS + gap], turn([0, 0, 1], angle))];
     },
 
     /** Rigid skinning: each capsule follows its bone from rest. */
@@ -181,6 +188,45 @@ function apply(positions: Float64Array, projected: IProjected): Float64Array {
   return out;
 }
 
+function cornerNormal(positions: ArrayLike<number>, indices: readonly number[], t: number): number[] {
+  const at = (k: number, d: number): number => positions[3 * indices[t + k]! + d]!;
+  const u: number[] = [0, 1, 2].map((d: number): number => at(1, d) - at(0, d));
+  const w: number[] = [0, 1, 2].map((d: number): number => at(2, d) - at(0, d));
+  return [u[1]! * w[2]! - u[2]! * w[1]!, u[2]! * w[0]! - u[0]! * w[2]!, u[0]! * w[1]! - u[1]! * w[0]!];
+}
+
+/** Triangles `after` turns over against `skin` that `before` kept upright. */
+function turnedOver(
+  skin: ArrayLike<number>,
+  before: ArrayLike<number>,
+  after: ArrayLike<number>,
+  indices: readonly number[],
+): number {
+  let count: number = 0;
+  for (let t: number = 0; t < indices.length; t += 3) {
+    const n: number[] = cornerNormal(skin, indices, t);
+    const side = (p: ArrayLike<number>): number => {
+      const m: number[] = cornerNormal(p, indices, t);
+      return n[0]! * m[0]! + n[1]! * m[1]! + n[2]! * m[2]!;
+    };
+    if (side(before) > 0 && !(side(after) > 0)) ++count;
+  }
+  return count;
+}
+
+/** The largest relative edge change from `skin`. */
+function edgeStrain(skin: ArrayLike<number>, moved: ArrayLike<number>, indices: readonly number[]): number {
+  let worst: number = 0;
+  for (let t: number = 0; t < indices.length; t += 3)
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = 3 * indices[t + k]!;
+      const b: number = 3 * indices[t + ((k + 1) % 3)]!;
+      const length = (p: ArrayLike<number>): number => Math.hypot(p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!);
+      worst = Math.max(worst, Math.abs(length(moved) / length(skin) - 1));
+    }
+  return worst;
+}
+
 function largest(projected: IProjected): number {
   let worst: number = 0;
   for (let at: number = 0; at < projected.vertices.length; ++at)
@@ -190,6 +236,32 @@ function largest(projected: IProjected): number {
 
 describe("prepareImplicitContact", () => {
   const apart = fixture(0.07);
+
+  test("keeps the thin capsule oriented as contact passes its axis", (): void => {
+    const thin: ReturnType<typeof fixture> = fixture(0.07, 0.01);
+    const project: ReturnType<typeof prepareImplicitContact> = prepareImplicitContact({
+      ...thin,
+      carriers: [0, 1],
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    });
+    // Orthogonal axes meet at 40 mm of overlap. At 10 mm the larger
+    // capsule touches the smaller one's axis.
+    for (const depth of [0, 0.002, 0.01, 0.025, 0.04]) {
+      const posed: IAutoMovieResolvedBone[] = thin.pose(-depth, Math.PI / 2);
+      const skin: Float64Array = thin.skin(posed);
+      const result: IProjected = project(posed, skin);
+      const after: Float64Array = apply(skin, result);
+      assert.ok(result.vertices.some((v: number): boolean => thin.vertexRegions[v] === 0));
+      assert.equal(turnedOver(skin, skin, after, thin.indices), 0, `depth ${depth} m`);
+      if (depth <= 0.002) {
+        const top: number = ((RINGS - 1) / 2) * AROUND + AROUND / 4;
+        const bottom: number = top + AROUND / 2 + RINGS * AROUND + 2;
+        assert.ok(after[3 * top + 2]! < after[3 * bottom + 2]!);
+        assert.equal(thin.crossings(after), 0);
+      }
+    }
+  });
 
   test("one plane projection samples each posed field once through the depth and Newton steps", (): void => {
     // f0 = 1/2, f1 = 1/2 + x. The crease is x = 0 and the open
@@ -472,6 +544,103 @@ describe("prepareImplicitContact", () => {
       assert.ok(projected.vertices.length > 0);
       assert.equal(apart.crossings(apply(positions, projected)), 0);
     });
+
+  test("shares ordered mesh members across joints while masking unpaired regions", (): void => {
+    let reads: number = 0;
+    const labels: number[] = [2, -1, 0, 1, 2, 0, 1];
+    const vertexRegions: number[] = labels.map((): number => 0);
+    labels.forEach((label: number, v: number): void => {
+      Object.defineProperty(vertexRegions, v, {
+        get(): number {
+          ++reads;
+          return label;
+        },
+      });
+    });
+    const input: Parameters<typeof prepareImplicitRegions>[0] = {
+      regions: [...apart.regions, apart.regions[0]!],
+      carriers: [0, 1, 0],
+      restBones: apart.restBones,
+      restPositions: apart.restPositions.slice(0, 3 * labels.length),
+      vertexRegions,
+      pairs: [],
+      clearance: CLEARANCE,
+    };
+    const index: IImplicitRegionIndex = prepareImplicitRegionIndex(input);
+    const none: readonly Int32Array[] = prepareImplicitRegions(input, index).members;
+    assert.ok(none.every((list: Int32Array): boolean => list.length === 0));
+    assert.equal(reads, 0);
+    const first: readonly Int32Array[] = prepareImplicitRegions(
+      { ...input, pairs: [[0, 2]] }, index,
+    ).members;
+    assert.deepEqual(first, [Int32Array.of(2, 5), new Int32Array(), Int32Array.of(0, 4)]);
+    const initialReads: number = reads;
+    assert.ok(initialReads > 0 && initialReads <= 2 * labels.length);
+    const second: readonly Int32Array[] = prepareImplicitRegions(
+      { ...input, pairs: [[1, 2]] }, index,
+    ).members;
+    assert.deepEqual(second, [new Int32Array(), Int32Array.of(3, 6), Int32Array.of(0, 4)]);
+    assert.equal(second[2], first[2]);
+    assert.equal(reads, initialReads);
+  });
+
+  test("relaxes an indexed press over each capsule's skin without a crossing, a fold or a lost exit", (): void => {
+    const input: Parameters<typeof prepareImplicitRegions>[0] = {
+      regions: apart.regions,
+      carriers: [0, 1],
+      restBones: apart.restBones,
+      restPositions: apart.restPositions,
+      vertexRegions: apart.vertexRegions,
+      indices: apart.indices,
+      restNormals: apart.restNormals,
+      pairs: [[0, 1]],
+      clearance: CLEARANCE,
+    };
+    const index: IImplicitRegionIndex = prepareImplicitRegionIndex(input);
+    const run = (projector: IImplicitProjector, posed: readonly IAutoMovieResolvedBone[], positions: ArrayLike<number>): IProjected => {
+      projector.place(posed);
+      return projector.project(positions);
+    };
+    // Compare production projection against the experimental relaxation.
+    const projecting: IImplicitProjector = prepareImplicitRegions(input, index).instantiate();
+    const relaxing: IImplicitProjector = prepareTestRelaxedProjector(input, index);
+    assert.equal(run(relaxing, apart.restBones, apart.restPositions).vertices.length, 0);
+    const presses = [
+      [0.006, 0],
+      [0.012, 0.3],
+    ] as const;
+    const first: IProjected[] = [];
+    for (const [depth, angle] of presses) {
+      const posed: IAutoMovieResolvedBone[] = apart.pose(-depth, angle);
+      const positions: Float64Array = apart.skin(posed);
+      const projected: IProjected = run(projecting, posed, positions);
+      const relaxed: IProjected = run(relaxing, posed, positions);
+      first.push(relaxed);
+      assert.ok(relaxed.vertices.length > projected.vertices.length, `${depth} m press eased nothing`);
+      const slot: Map<number, number> = new Map([...relaxed.vertices].map((v: number, at: number): [number, number] => [v, at]));
+      projected.vertices.forEach((v: number, i: number): void => {
+        const at: number | undefined = slot.get(v);
+        assert.ok(at !== undefined, `vertex ${v} dropped`);
+        const d0: Float64Array = projected.shifts.subarray(3 * i, 3 * i + 3);
+        const d: Float64Array = relaxed.shifts.subarray(3 * at, 3 * at + 3);
+        const length: number = Math.hypot(d0[0]!, d0[1]!, d0[2]!);
+        assert.ok((d[0]! * d0[0]! + d[1]! * d0[1]! + d[2]! * d0[2]!) / length >= length - 1e-12, `vertex ${v} lost its exit`);
+      });
+      const before: Float64Array = apply(positions, projected);
+      const after: Float64Array = apply(positions, relaxed);
+      assert.equal(apart.crossings(after), 0);
+      assert.equal(turnedOver(positions, before, after, apart.indices), 0);
+      assert.ok(edgeStrain(positions, after, apart.indices) <= edgeStrain(positions, before, apart.indices) + 1e-12);
+    }
+    // Each call resets its scratch, so a replay matches a fresh projector.
+    const [depth, angle] = presses[0];
+    const posed: IAutoMovieResolvedBone[] = apart.pose(-depth, angle);
+    const replayed: IProjected = run(relaxing, posed, apart.skin(posed));
+    const fresh: IProjected = run(prepareTestRelaxedProjector(input), posed, apart.skin(posed));
+    assert.deepEqual([...replayed.vertices], [...first[0]!.vertices]);
+    assert.deepEqual([...replayed.shifts], [...first[0]!.shifts]);
+    assert.deepEqual([...fresh.shifts], [...first[0]!.shifts]);
+  });
 
   test("depends on the pose alone", () => {
     const target: IAutoMovieResolvedBone[] = apart.pose(-0.01, 0.2);

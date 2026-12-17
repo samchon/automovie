@@ -55,7 +55,8 @@ export function readContinuousContactPairs(
         hits.push({ ...hit, pair: slot });
       }
     else
-      for (const issue of decision.issues) issues.push({ ...issue, pair: slot });
+      for (const issue of decision.issues)
+        issues.push({ ...issue, pair: slot });
   }
 
   const earliest: IAutoMovieResolveContactEvents.IContinuousHit[] = hits.filter(

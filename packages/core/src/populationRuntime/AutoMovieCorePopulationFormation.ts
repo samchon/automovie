@@ -280,7 +280,10 @@ export namespace AutoMovieCorePopulationFormation {
   /** Prepare fixed terrain and heading for all of a formation's slots. */
   export function prepareFormationSlotPosition(
     formation: IAutoMovieFormationPlacement,
-  ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+  ): (
+    slot: number,
+    reform?: IAutoMovieFormationReform | null,
+  ) => IAutoMovieVector3 {
     return prepareFormationSlotPositionImplementation(formation);
   }
 
@@ -432,7 +435,10 @@ export namespace AutoMovieCorePopulationFormation {
   /** The unit's designed placement and its member-specific reform readers. */
   export interface IFormationSlots {
     /** A slot's resting position, under a reform when supplied. */
-    rest: (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3;
+    rest: (
+      slot: number,
+      reform?: IAutoMovieFormationReform | null,
+    ) => IAutoMovieVector3;
     /**
      * Prepare one member's reader of its position at an arrangement sample;
      * a null sample reads `rest`.

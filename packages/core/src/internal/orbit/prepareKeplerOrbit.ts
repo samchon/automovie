@@ -113,7 +113,9 @@ export function prepareKeplerOrbit(
   );
   const turning: number = mu * Math.sqrt(mu * p);
   const start: IAutoMovieMotionFrameSample = frame(stateAt(nu0));
-  function frame(state: AutoMovieCoreMotionOrbit.IState): IAutoMovieMotionFrameSample {
+  function frame(
+    state: AutoMovieCoreMotionOrbit.IState,
+  ): IAutoMovieMotionFrameSample {
     const distance: number = AutoMovieCoreVector3.length(state.position);
     const speed: number = AutoMovieCoreVector3.length(state.velocity);
     const ahead: IAutoMovieVector3 = AutoMovieCoreVector3.scale(

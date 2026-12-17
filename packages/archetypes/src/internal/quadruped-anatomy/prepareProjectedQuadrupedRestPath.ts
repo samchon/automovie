@@ -24,7 +24,10 @@ export function prepareProjectedQuadrupedRestPath(
   high: SupportKey,
   events: readonly number[],
   lift: number,
-): AutoMovieArchetype.IAdmission<(ratio: number, where: IQuadrupedRestPathPlacement) => IQuadrupedRestGoal> {
+): AutoMovieArchetype.IAdmission<(
+  ratio: number,
+  where: IQuadrupedRestPathPlacement,
+) => IQuadrupedRestGoal> {
   const begin: ISupportKnot = { ratio: 0, where: place(0), goal: low };
   const end: ISupportKnot = { ratio: 1, where: place(1), goal: high };
   const keys: ISupportKnot[] = [begin];
@@ -60,7 +63,10 @@ export function prepareProjectedQuadrupedRestPath(
   );
   return { success: true, value: read, warnings };
 
-  function read(ratio: number, where: IQuadrupedRestPathPlacement): IQuadrupedRestGoal {
+  function read(
+    ratio: number,
+    where: IQuadrupedRestPathPlacement,
+  ): IQuadrupedRestGoal {
     if (ratio <= 0) return low;
     if (ratio >= 1) return high;
     const left: number = segment(ratio);
@@ -69,7 +75,10 @@ export function prepareProjectedQuadrupedRestPath(
     return requireStockArchetype(close(spans[left]!(where), where));
   }
 
-  function refine(from: ISupportKnot, to: ISupportKnot): AutoMovieArchetype.IAdmission<undefined> {
+  function refine(
+    from: ISupportKnot,
+    to: ISupportKnot,
+  ): AutoMovieArchetype.IAdmission<undefined> {
     const span: number = to.ratio - from.ratio;
     const between: ReturnType<typeof prepareBlend> =
       from === begin && to === end ? nominalBlend : prepareBlend(from, to);
@@ -180,8 +189,11 @@ export function prepareProjectedQuadrupedRestPath(
     const initial: number = side === 0 ? 0 : heading(from);
     const change: number = side === 0 ? 0 : heading(to) - initial;
     const third: number = to.goal.directions.third - from.goal.directions.third;
-    const fourth: number = to.goal.directions.fourth - from.goal.directions.fourth;
-    return (where: IQuadrupedRestPathPlacement): IQuadrupedRestSupportPreference => {
+    const fourth: number = to.goal.directions.fourth -
+      from.goal.directions.fourth;
+    return (
+      where: IQuadrupedRestPathPlacement,
+    ): IQuadrupedRestSupportPreference => {
       const share: number = span === 0 ? 0 : (where[clock] - start) / span;
       const directions: AutoMovieCorePlanarSupport.IPreferredDistal = {
         third: from.goal.directions.third + third * share,

@@ -23,7 +23,10 @@ import {
  */
 export function prepareWalkClearBetween(
   context: IAutoMovieMotionHumanActionContext<object>,
-): (place: IAutoMovieVector3, person: IAutoMovieVector3) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  place: IAutoMovieVector3,
+  person: IAutoMovieVector3,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const obstacles: readonly IAutoMovieMotionHumanObstacle[] =
     context.obstacles();
   const need: IAutoMovieMotionHumanObstacle.INeed = {
@@ -32,7 +35,10 @@ export function prepareWalkClearBetween(
   };
   const blocking: ReturnType<typeof prepareHumanObstacleBlocking> =
     prepareHumanObstacleBlocking(obstacles, need);
-  return (place: IAutoMovieVector3, person: IAutoMovieVector3): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    place: IAutoMovieVector3,
+    person: IAutoMovieVector3,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const block: IAutoMovieMotionHumanObstacle.IBlock | null = blocking(
       place,
       person,

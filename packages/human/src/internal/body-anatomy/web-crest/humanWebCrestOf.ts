@@ -17,7 +17,9 @@ import { prepareHumanWebSection } from "../../shape-curves/web-curve/prepareHuma
 /** Find the webs of a parent's ring and read the parent's surface at its end ring.
  *
  * @param input What the web needs from the surface being built. */
-export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResult<IAutoMovieHumanWebCrests, IAutoMovieGeometryError, null> {
+export function humanWebCrestOf(
+  input: IAutoMovieHumanWebInput,
+): IAutoMovieResult<IAutoMovieHumanWebCrests, IAutoMovieGeometryError, null> {
   const { mesh, parent, down }: IAutoMovieHumanWebInput = input;
   function position(v: number): AutoMovieVector3Tuple {
     return humanLoftMeshPosition(mesh, v);
@@ -34,7 +36,9 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieResul
     const read: ReturnType<typeof tangent> = tangent(t);
     return read.success ? { ...read, value: read.value.direction } : read;
   }
-  function parentJet(t: number): ReturnType<IAutoMovieHumanWebCrests["parentJet"]> {
+  function parentJet(
+    t: number,
+  ): ReturnType<IAutoMovieHumanWebCrests["parentJet"]> {
     const read: ReturnType<typeof sample> = sample(t);
     return read.success ? { ...read, value: read.value.jet } : read;
   }

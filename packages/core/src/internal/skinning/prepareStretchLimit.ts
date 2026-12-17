@@ -1,4 +1,6 @@
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
+import { PACKED_FACES } from "./PACKED_FACES";
+import { PAGE_SIZE } from "./PAGE_SIZE";
 import { prepareSkinFixedEdge } from "./prepareSkinFixedEdge";
 import { projectSkinInclination } from "./projectSkinInclination";
 
@@ -105,6 +107,12 @@ export function prepareStretchLimit(
         // phase uses divisor 3. See
         // https://github.com/DKFZ-OpenMedPhys/SupPy/blob/8926ae59ee04caeedd8eb1631fdf6fbf5b01fdbd/suppy/projections/_projection_methods.py#L282-L355
         const divisor: number = activeFrames ? 6 : 3;
+        // Only this phase references the pages. A fallback starts with a
+        // fresh layout and need not wait for collection of the first one.
+        const pages: Float64Array[] = [];
+        const stride: number = activeFrames ? 21 : 12;
+        let packed: number = 0;
+        let contiguous: boolean = true;
         let rows: number = 0;
         let count: number = 0;
         let violated: boolean = false;
@@ -112,14 +120,30 @@ export function prepareStretchLimit(
         let target: number = 0;
         let energy: number = 0;
         let iteration: number = 0;
-        for (let pass: number = 0; ; ++pass) {
+        for (let pass: number = 0;; ++pass) {
           violated = false;
           energy = 0;
           const end: number = count;
           if (pass === 0) {
             for (let f: number = 0; f < area.length; ++f)
               if (area[f]) project(f);
-          } else for (let k: number = 0; k < end; ++k) project(triangles[k]!);
+          } else {
+            // Activation appends to the queue. Freeze the current end and
+            // preserve accumulation order, including the uncached tail.
+            const stop: number = contiguous ? 0 : Math.min(end, PACKED_FACES);
+            for (let start: number = 0; start < stop; start += PAGE_SIZE) {
+              const index: number = start / PAGE_SIZE;
+              const page: Float64Array = pages[index] ??= new Float64Array(
+                stride * Math.min(PAGE_SIZE, area.length - start),
+              );
+              const until: number = Math.min(stop, start + PAGE_SIZE);
+              for (; packed < until; ++packed)
+                gather(triangles[packed]!, page, stride * (packed - start));
+              for (let k: number = start; k < until; ++k)
+                project(triangles[k]!, false, page, stride * (k - start));
+            }
+            for (let k: number = stop; k < end; ++k) project(triangles[k]!);
+          }
           if (!violated) {
             feasible = true;
             if (rows) clip();
@@ -150,7 +174,9 @@ export function prepareStretchLimit(
                 ? shift[index]! - (step[i]! * rhs[index]! +
                     coupling[i]! * rhs[3 * mate[i]! + d]!) / divisor
                 : shift[index]!;
-              const result: number = value + momentum * (value - previous[last]!);
+              const result: number = value +
+                momentum * (value -
+                previous[last]!);
               if (result !== shift[index]) changed = true;
               shift[index] = result;
               previous[last] = value;
@@ -196,6 +222,8 @@ export function prepareStretchLimit(
         function restart(): void {
           for (let k: number = 0; k < count; ++k) queued[triangles[k]!] = 0;
           count = 0;
+          packed = 0;
+          contiguous = true;
           const end: number = rows;
           rows = 0;
           for (let k: number = 0; k < end; ++k) {
@@ -226,6 +254,10 @@ export function prepareStretchLimit(
             const face: number = Math.floor(k / 3);
             if (queued[face]) continue;
             queued[face] = 1;
+            // A consecutive prefix already streams through the source arrays.
+            // Once a gap occurs, later appends cannot restore that property.
+            if (contiguous && count > 0 && count < PACKED_FACES)
+              contiguous = face === triangles[count - 1]! + 1;
             triangles[count++] = face;
           }
           for (let d: number = 0; d < 3; ++d) {
@@ -236,20 +268,61 @@ export function prepareStretchLimit(
           vertices[rows++] = index;
         }
 
-        function project(f: number, probe: boolean = false): void {
+        // Copy the phase-invariant inputs in queue order. Int32 vertex
+        // indices are exact in doubles. Shifts stay live throughout.
+        function gather(f: number, page: Float64Array, offset: number): void {
+          for (let d: number = 0; d < 3; ++d) {
+            page[offset + d] = faces[3 * f + d]!;
+            page[offset + 3 + d] = inverse[3 * f + d]!;
+          }
+          for (let d: number = 0; d < 6; ++d)
+            page[offset + 6 + d] = edges[6 * f + d]!;
+          if (activeFrames)
+            for (let d: number = 0; d < 9; ++d)
+              page[offset + 12 + d] = activeFrames[9 * f + d]!;
+        }
+
+        function project(
+          f: number,
+          probe: boolean = false,
+          page?: Float64Array,
+          offset: number = 0,
+        ): void {
           const t: number = 3 * f;
-          const a: number = faces[t]!;
-          const b: number = faces[t + 1]!;
-          const c: number = faces[t + 2]!;
-          const x: number = edges[6 * f]! + (shift[3 * b]! - shift[3 * a]!);
-          const y: number = edges[6 * f + 1]! + (shift[3 * b + 1]! - shift[3 * a + 1]!);
-          const z: number = edges[6 * f + 2]! + (shift[3 * b + 2]! - shift[3 * a + 2]!);
-          const u: number = edges[6 * f + 3]! + (shift[3 * c]! - shift[3 * a]!);
-          const v: number = edges[6 * f + 4]! + (shift[3 * c + 1]! - shift[3 * a + 1]!);
-          const w: number = edges[6 * f + 5]! + (shift[3 * c + 2]! - shift[3 * a + 2]!);
-          const h: number = inverse[t]!;
-          const q: number = inverse[t + 1]!;
-          const r: number = inverse[t + 2]!;
+          const a: number = page ? page[offset]! | 0 : faces[t]!;
+          const b: number = page ? page[offset + 1]! | 0 : faces[t + 1]!;
+          const c: number = page ? page[offset + 2]! | 0 : faces[t + 2]!;
+          const base: Float64Array = page ?? edges;
+          const e: number = page ? offset + 6 : 6 * f;
+          const x: number = base[e]! + (shift[3 * b]! - shift[3 * a]!);
+          const y: number = base[e +
+            1]! +
+            (shift[3 * b +
+            1]! -
+            shift[3 * a +
+            1]!);
+          const z: number = base[e +
+            2]! +
+            (shift[3 * b +
+            2]! -
+            shift[3 * a +
+            2]!);
+          const u: number = base[e + 3]! + (shift[3 * c]! - shift[3 * a]!);
+          const v: number = base[e +
+            4]! +
+            (shift[3 * c +
+            1]! -
+            shift[3 * a +
+            1]!);
+          const w: number = base[e +
+            5]! +
+            (shift[3 * c +
+            2]! -
+            shift[3 * a +
+            2]!);
+          const h: number = page ? page[offset + 3]! : inverse[t]!;
+          const q: number = page ? page[offset + 4]! : inverse[t + 1]!;
+          const r: number = page ? page[offset + 5]! : inverse[t + 2]!;
           const l: number = q * x + r * u;
           const m: number = q * y + r * v;
           const n: number = q * z + r * w;
@@ -259,8 +332,8 @@ export function prepareStretchLimit(
           if (activeFrames) {
             const distance: number = projectSkinInclination(
               residual,
-              activeFrames,
-              9 * f,
+              page ?? activeFrames,
+              page ? offset + 12 : 9 * f,
               minimum,
               slope,
               roundoff,
@@ -352,7 +425,13 @@ export function prepareStretchLimit(
           }
         }
 
-        function add(index: number, share: number, dx: number, dy: number, dz: number): void {
+        function add(
+          index: number,
+          share: number,
+          dx: number,
+          dy: number,
+          dz: number,
+        ): void {
           if (!step[index] || !share) return;
           const base: number = 3 * index;
           activate(index);
@@ -361,7 +440,12 @@ export function prepareStretchLimit(
           rhs[base + 2] = rhs[base + 2]! + share * dz;
         }
 
-        function apply(index: number, first: number, second: number, weight: number): void {
+        function apply(
+          index: number,
+          first: number,
+          second: number,
+          weight: number,
+        ): void {
           if (!step[index]) return;
           activate(index);
           for (let d: number = 0; d < 3; ++d) {

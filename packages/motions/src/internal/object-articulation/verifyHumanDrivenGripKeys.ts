@@ -39,11 +39,15 @@ export function verifyHumanDrivenGripKeys(
     body,
     { ...track, source: 0 },
   );
-  const arm: "leftArm" | "rightArm" = hand === "leftHand" ? "leftArm" : "rightArm";
+  const arm: "leftArm" | "rightArm" = hand === "leftHand"
+    ? "leftArm"
+    : "rightArm";
   const indexOfHand: number = AutoMovieCoreBoneIndex[hand];
   let direct: ReturnType<typeof prepareDirectPostureBones> | undefined;
   let fitted: ReturnType<typeof prepareHumanPostureLinkFrame> | undefined;
-  function wrist(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
+  function wrist(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
     // The track has written the three arm joints. Only a goal on that arm
     // can replace them. Otherwise project the displayed hand's ancestors,
     // including joint limits, without solving unrelated supports.
@@ -116,10 +120,13 @@ export function verifyHumanDrivenGripKeys(
     const degrees: number =
       (AutoMovieCoreQuaternion.angle(displayed.rotation, expected) * 180) /
       Math.PI;
-    deviation?.(index, Math.max(
-      gap / AutoMovieCoreFilmTolerance.SITE,
-      degrees / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
-    ));
+    deviation?.(
+      index,
+      Math.max(
+        gap / AutoMovieCoreFilmTolerance.SITE,
+        degrees / AutoMovieCoreFilmTolerance.SITE_ATTITUDE,
+      ),
+    );
     if (degrees > AutoMovieCoreFilmTolerance.SITE_ATTITUDE)
       errors.push(toHumanMotionError({
         kind: "reach",

@@ -12,6 +12,8 @@ export interface IAutoMovieSwingTwistLimit {
    * The farthest the limb's long axis may point from its rest direction, in
    * degrees, below 180 so the antipode lies outside the range; defaults to the
    * flexion and abduction intervals' reach when absent.
+   *
+   * @exclusiveMaximum 180
    */
   reach?: number;
 }

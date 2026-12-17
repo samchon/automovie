@@ -53,7 +53,9 @@ export function prepareEntering(
     due?: AutoMovieMotionHumanAuditTangleMarginDue,
   ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
     readings(frame(mine), other(theirs), due).flatMap(
-      ({ pair }: IAutoMovieMotionHumanAuditTangleMarginReading): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+      (
+        { pair }: IAutoMovieMotionHumanAuditTangleMarginReading,
+      ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
         pair === undefined ? [] : [pair],
     );
 }

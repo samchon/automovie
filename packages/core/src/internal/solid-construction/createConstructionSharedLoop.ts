@@ -121,7 +121,12 @@ export function createConstructionSharedLoop(
     },
   };
 
-  function refuse(contract: string, reason: string, path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
+  function refuse(
+    contract: string,
+    reason: string,
+    path: string,
+    value: unknown,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
     return annotate(
       refuseGeometry("construction", reason, { path, value }),
       contract,
@@ -132,7 +137,9 @@ export function createConstructionSharedLoop(
     failure: IAutoMovieResult.IFailure<null, IAutoMovieGeometryError>,
     contract: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieConstructionSharedLoop.IError> {
-    const tag = (error: IAutoMovieGeometryError): IAutoMovieConstructionSharedLoop.IError => ({
+    const tag = (
+      error: IAutoMovieGeometryError,
+    ): IAutoMovieConstructionSharedLoop.IError => ({
       ...error,
       contract,
     });

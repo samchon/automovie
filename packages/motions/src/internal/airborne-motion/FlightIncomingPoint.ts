@@ -3,4 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-export type FlightIncomingPoint = (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
+export type FlightIncomingPoint = (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieVector3;

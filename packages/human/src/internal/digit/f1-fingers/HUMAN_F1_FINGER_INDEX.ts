@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { humanConicSectionLimb } from "../../conic/conic-section/humanConicSectionLimb";
 import { humanF1JointsIndex1 } from "../../kinematics/f1-joints/humanF1JointsIndex1";
 import { humanF1JointsIndex2 } from "../../kinematics/f1-joints/humanF1JointsIndex2";
 import { humanF1JointsIndex3 } from "../../kinematics/f1-joints/humanF1JointsIndex3";
 import { humanF1JointsIndexEnd } from "../../kinematics/f1-joints/humanF1JointsIndexEnd";
+import { buildHumanDigitWall } from "../../limbs/distal-wall/buildHumanDigitWall";
 import { humanF1PlacementDirection } from "../../native-body/f1-placement/humanF1PlacementDirection";
 
 /**
@@ -28,38 +28,62 @@ export const HUMAN_F1_FINGER_INDEX: IAutoMovieHumanConicLoft.IFamily = {
   centres: [humanF1JointsIndex1, humanF1JointsIndex2, humanF1JointsIndex3, humanF1JointsIndexEnd],
   halves: [5,5],
   up: humanF1PlacementDirection("finger.index.up"),
-  layout: humanConicSectionLimb(0),
-  knots: [18, 49.5, 56, 68, 81],
-  values: [
-    // front (+u) extreme: u, mm
-    [9.2, 8.33, 7.87, 7.65, 5.35],
-    // front (+u) extreme: v, mm
-    [1.14, 2.16, 2.21, 2.62, 1.18],
-    // side (+v) extreme: u, mm
-    [0.75, 1.73, 1.69, 0.58, 0.74],
-    // side (+v) extreme: v, mm
-    [9.53, 8.61, 7.9, 7.5, 5.43],
-    // back (-u) extreme: u, mm
-    [-9.07, -7.92, -7.28, -7.16, -5.66],
-    // back (-u) extreme: v, mm
-    [1.21, 1.22, 1.34, 1.23, 0.96],
-    // side (-v) extreme: u, mm
-    [0.01, -1.07, -0.7, -1.28, 1.29],
-    // side (-v) extreme: v, mm
-    [-8.43, -6.11, -5.62, -4.65, -2.62],
-    // shoulder rho of the arc after anchor 0, share
-    [0.4517, 0.433, 0.4333, 0.4244, 0.5364],
-    // shoulder rho of the arc after anchor 1, share
-    [0.3937, 0.4382, 0.4547, 0.3926, 0.4919],
-    // shoulder rho of the arc after anchor 2, share
-    [0.4302, 0.4232, 0.3975, 0.3946, 0.5378],
-    // shoulder rho of the arc after anchor 3, share
-    [0.4091, 0.4107, 0.4181, 0.4632, 0.1675],
-  ],
-
-  // The part closes in a point at `tip`, the station where the reference's own loop vanishes; its cap starts at `from`.
-  // Each extreme closes on its own outline's taper and bend (`own`, lofting.md: a closing law meets the wall's slope and bend where the two
-  // meet): with one taper for the whole section the cap left the wall on the -v side 0.08 mm a millimetre toward the tip against the
-  // wall's 0.16 (secants over the last span), and 0.17 against 0.18 on top.
-  tips: [null, { from: 81, tip: 84.38, own: true }],
+  // Transverse calipers in 0.01 mm divisions, the fitted tape's resolution.
+  // The centre and tangential offsets can fall on half divisions.
+  ...buildHumanDigitWall(
+    [
+      {
+        stationMm: 18,
+        depth: 1827,
+        breadth: 1796,
+        centre: [6.5, 55],
+        contour: {
+          contacts: [59, 68.5, 66, -5.5],
+          shoulders: [0.4517, 0.3937, 0.4302, 0.4091],
+        },
+      },
+      {
+        stationMm: 49.5,
+        depth: 1625,
+        breadth: 1472,
+        centre: [20.5, 125],
+        contour: {
+          contacts: [91, 152.5, -3, -127.5],
+          shoulders: [0.433, 0.4382, 0.4232, 0.4107],
+        },
+      },
+      {
+        stationMm: 56,
+        depth: 1515,
+        breadth: 1352,
+        centre: [29.5, 114],
+        contour: {
+          contacts: [107, 139.5, 20, -99.5],
+          shoulders: [0.4333, 0.4547, 0.3975, 0.4181],
+        },
+      },
+      {
+        stationMm: 68,
+        depth: 1481,
+        breadth: 1215,
+        centre: [24.5, 142.5],
+        contour: {
+          contacts: [119.5, 33.5, -19.5, -152.5],
+          shoulders: [0.4244, 0.3926, 0.3946, 0.4632],
+        },
+      },
+      {
+        stationMm: 81,
+        depth: 1101,
+        breadth: 805,
+        centre: [-15.5, 140.5],
+        contour: {
+          contacts: [-22.5, 89.5, -44.5, 144.5],
+          shoulders: [0.5364, 0.4919, 0.5378, 0.1675],
+        },
+      },
+    ],
+    84.38,
+    100,
+  ),
 };

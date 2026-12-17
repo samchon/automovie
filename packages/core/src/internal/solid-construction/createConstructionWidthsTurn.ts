@@ -55,6 +55,8 @@ export function createConstructionWidthsTurn(
     AutoMovieCoreSolidVector.cross(q.u, q.v),
     curve.part.orientation * (curve.diff ? -1 : 1),
   );
-  const c: number = AutoMovieCoreSolidVector.dot(nh, np) / (AutoMovieCoreSolidVector.norm(nh) * AutoMovieCoreSolidVector.norm(np));
+  const c: number = AutoMovieCoreSolidVector.dot(nh, np) /
+    (AutoMovieCoreSolidVector.norm(nh) *
+    AutoMovieCoreSolidVector.norm(np));
   return { success: true, value: Math.acos(Math.max(-1, Math.min(1, c))) };
 }

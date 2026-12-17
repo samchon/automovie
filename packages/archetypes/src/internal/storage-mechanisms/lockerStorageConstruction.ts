@@ -21,7 +21,10 @@ import { rectangleStorageConstruction } from "./rectangleStorageConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function lockerStorageConstruction(builder: StorageConstructionBuilder, d: StorageConstructionDrawn): void {
+export function lockerStorageConstruction(
+  builder: StorageConstructionBuilder,
+  d: StorageConstructionDrawn,
+): void {
   const t: number = STORAGE_CONSTRUCTION_ESTIMATES.panel;
   const width: number = d.width!;
   const depth: number = d.depth!;

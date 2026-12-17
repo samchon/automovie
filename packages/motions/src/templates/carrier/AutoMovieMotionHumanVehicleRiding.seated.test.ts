@@ -154,4 +154,38 @@ describe("AutoMovieMotionHumanVehicleRiding.rideSeated", () => {
     );
     assert.equal(ride.decisive, undefined);
   });
+
+  /**
+   * Two occurrences of the same ride each carry their own policy: the
+   * inertialized cut from any action, the yielded upper body in a list of
+   * their own, no decisive instant, on the fitted ride's clock and events.
+   */
+  test("keeps an independent ride policy for each occurrence", async (): Promise<void> => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const fixture = vehicleRiderFixture.create(body, true);
+    const params: IAutoMovieMotionHumanRide.IParams = { on: "carrier", duration: 2 };
+    const context = motionActionContext(body, params, {
+      posture: fixture.posture,
+      props: fixture.props,
+      base: { kind: "seated" },
+      supports: [],
+      offset: vehicleRiderFixture.OFFSET,
+      seed: "seated-ride",
+    });
+    const first: IAutoMovieMotionHumanPrepared =
+      requireMotionValue(AutoMovieMotionHumanVehicleRiding.rideSeated(context));
+    const second: IAutoMovieMotionHumanPrepared =
+      requireMotionValue(AutoMovieMotionHumanVehicleRiding.rideSeated(context));
+    for (const ride of [first, second]) {
+      assert.deepEqual(ride.interrupts, {
+        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+      });
+      assert.deepEqual(ride.yields, ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"]);
+      assert.equal(ride.decisive, undefined);
+      // One fixed `riding` span of the authored seconds, unscaled by manner.
+      assert.equal(ride.end, params.duration);
+    }
+    assert.notEqual(first.yields, second.yields);
+    assert.deepEqual(first.events, second.events);
+  });
 });

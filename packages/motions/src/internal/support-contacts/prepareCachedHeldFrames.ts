@@ -1,6 +1,5 @@
 import {
   AutoMovieCoreKinematics,
-  AutoMovieCoreMath,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -27,6 +26,7 @@ import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
+import { prepareSupportSeedBlend } from "../locomotion/prepareSupportSeedBlend";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
@@ -47,7 +47,8 @@ export function prepareCachedHeldFrames(
   b: IAutoMovieMotionHumanPosture,
   limbs: readonly IPrepareSupportHeldFramesHeld[],
 ) => IPrepareSupportHeldFramesHeldFrames[] {
-  if (demand?.size === 0) return (): IPrepareSupportHeldFramesHeldFrames[] => [];
+  if (demand?.size === 0)
+    return (): IPrepareSupportHeldFramesHeldFrames[] => [];
   const form: SupportContactForm = prepareSupportContactForm(body, false);
   const hold: ReturnType<typeof prepareHold> = prepareHold(form);
   const activeLimbs: readonly AutoMovieHumanLimb[] =
@@ -141,23 +142,10 @@ export function prepareCachedHeldFrames(
           a === b ? fromSeed : readSeed(limb.limb, b, arrived);
         let seedFn: ((ratio: number) => IAutoMovieSwivelSeed) | undefined;
         if (fromSeed !== null && toSeed !== null) {
-          const swivel: number = AutoMovieCoreMath.wrapDegrees(
-            toSeed.swivel - fromSeed.swivel,
-          );
-          const turned: number = fromSeed.twist ?? 0;
-          const twist: number = (toSeed.twist ?? 0) - turned;
           const mp: number = middlePlaces[limb.limb]!;
           const beforeBent: number = Math.abs(departed.joints[mp]?.flexion ?? 0);
           const afterBent: number = Math.abs(arrived.joints[mp]?.flexion ?? 0);
-          const straight: number =
-            fromSeed.branch === toSeed.branch || beforeBent + afterBent === 0
-              ? Infinity
-              : beforeBent / (beforeBent + afterBent);
-          seedFn = (ratio: number): IAutoMovieSwivelSeed => ({
-            swivel: fromSeed.swivel + swivel * ratio,
-            branch: ratio < straight ? fromSeed.branch : toSeed.branch,
-            twist: turned + twist * ratio,
-          });
+          seedFn = prepareSupportSeedBlend(fromSeed, toSeed, beforeBent, afterBent);
         }
         const held0: IPrepareSupportHeldFramesHeldFrames = {
           limb,

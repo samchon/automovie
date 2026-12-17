@@ -4,7 +4,12 @@
  * 1.25; rounded labels must remain unique.
  */
 export interface IAutoMovieRenderViewerTurntableOptions {
-  /** Evenly spaced azimuths per elevation ring, at least one. */
+  /**
+   * Evenly spaced azimuths per elevation ring, at least one.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   azimuthCount: number;
 
   /** Elevation rings in degrees, in the order they are walked. */

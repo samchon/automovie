@@ -1,33 +1,13 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { HUMAN_FEATURE_LAWS_ABSENT } from "../../../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_ABSENT";
-import { HUMAN_FEATURE_LAWS_LAWS } from "../../../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_LAWS";
-import { HUMAN_FEATURE_LAWS_WALL } from "../../../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_WALL";
 import { humanFeatureLawsTemplate } from "../../../internal/body-surface/feature-laws/humanFeatureLawsTemplate";
 import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
 
 /**
- * The body's surface features below the head as laws: which landmarks place each, what length sizes it, and its sizes as shares of that
- * length, so one constructor makes every feature's template for any person.
- *
- * Every feature of the catalogue stands in exactly one of three lists:
- *
- * - `LAWS`: a template. Its landmarks give its place (a centre, or the two ends it runs between), a named length of the person gives
- *   its size, and three shares of that length give its half extents and its height.
- * - `WALL`: a form the wall itself carries (a furrow, a corner, a section's extreme, a mound wider than any rim), so no template.
- * - `ABSENT`: a feature the prior's person does not show and no published size states a height for; it has no template until a source
- *   or a person's reading gives one.
- *
- * Basis of the shares. Published sizes for these features are bone and tendon dimensions (a patella's width, a clavicle's length, a
- * tendon's thickness); how far a feature stands out of the skin round it was found published for none of them. So every share here is
- * a prior read on one person, f1, by the reference conic family's body-feature study (reading `features-2`): the feature's
- * height is its residual over the surrounding skin continued across its window, its half extent is its half width at half height over
- * 0.4542 (the radius at which the template's bump is at half height), each divided by the length named in `scale` on f1 and rounded
- * to two figures. A line's height is its greatest station's. They are shares so that no law holds f1's millimetres; each is replaced
- * when a source states the size it stands for.
- *
- * The three lengths: `stature`; `knee`, the skin breadth over the femoral epicondyles; `ankle`, the skin breadth through the ankle's
- * centre along the knee's flexion axis.
+ * Place a surface feature from an individual's landmarks and dimensions.
+ * A supplied law expresses its half extents and signed relief relative to
+ * stature, knee breadth or ankle breadth. Two landmarks fix the length
+ * directly. Unmeasured features have no implicit template.
  */
 export namespace AutoMovieHumanFeatureLaws {
   /** The length a law's shares are of. */
@@ -84,15 +64,6 @@ export namespace AutoMovieHumanFeatureLaws {
     along?: AutoMovieVector3Tuple;
   }
 
-  /** The features that are templates. Every share is f1's reading as the namespace states; the comment gives the millimetres it was read at. */
-  export const LAWS = HUMAN_FEATURE_LAWS_LAWS;
-
-  /** The catalogue's forms the wall carries. */
-  export const WALL = HUMAN_FEATURE_LAWS_WALL;
-
-  /** The catalogue's features f1 does not show over its reading's floor and no opened source states a height for. */
-  export const ABSENT = HUMAN_FEATURE_LAWS_ABSENT;
-
   /**
    * A law's template for a person.
    *
@@ -100,7 +71,11 @@ export namespace AutoMovieHumanFeatureLaws {
    * @param datums Its landmarks and directions in its segment's frame.
    * @param scale The person's length the law names, mm.
    */
-  export function template(law: ILaw, datums: IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
+  export function template(
+    law: ILaw,
+    datums: IDatums,
+    scale: number,
+  ): AutoMovieHumanFeatureTemplate.ITemplate {
     return humanFeatureLawsTemplate(law, datums, scale);
   }
 }

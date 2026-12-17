@@ -2,6 +2,7 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
 } from "@automovie/interface";
+import * as THREE from "three";
 
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
@@ -24,9 +25,9 @@ import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
  * move from the fixed triangles of every piece.
  *
  * Every piece copies each of its vertices whole: position, normal (taken from
- * the whole mesh, area weighted there when absent, so no shading seam
- * appears), UV, colour, relief weight, skin binding and physical vertex
- * identity. Retained morphs keep their name, driver and source channel for
+ * the whole mesh, shaded there as an unsplit geometry draws when absent, so no
+ * shading seam appears), UV, colour, relief weight, skin binding and physical
+ * vertex identity. Retained morphs keep their name, driver and source channel for
  * indexed playback. A sparse morph without entries on a contact subpiece
  * consumes no texture layer there. Leave a mesh intact when it lacks
  * triangle indices, has neither morphs nor contact, or has one piece.
@@ -148,10 +149,7 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
     order[fill[pieceOfTriangle[f]!]!++] = f;
 
   const normals: Float32Array | readonly number[] =
-    rawNormals ??
-    (rawPositions instanceof Float32Array
-      ? areaWeightedNormalsFloat32(rawPositions, indices)
-      : areaWeightedNormals(rawPositions, indices));
+    rawNormals ?? shadeWhole(rawPositions, indices);
   const typedIndices: boolean =
     indices instanceof Uint16Array || indices instanceof Uint32Array;
   const local: Int32Array = new Int32Array(vertexCount).fill(-1);
@@ -305,7 +303,8 @@ function forEachMoved(
   vertexCount: number,
   visit: (v: number) => void,
 ): void {
-  const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+  const vertices: readonly number[] | Uint32Array | null = target.indices ??
+    null;
   const count: number = vertices === null ? vertexCount : vertices.length;
   for (let k: number = 0; k < count; ++k) {
     let moved: boolean = false;
@@ -455,62 +454,30 @@ function gather(
 }
 
 /**
- * Unit vertex normals summed from unnormalized triangle normals, as `three.js`
- * `BufferGeometry.computeVertexNormals` gives an indexed geometry.
+ * Shade the whole mesh as its unsplit geometry would draw: `three.js`
+ * `BufferGeometry.computeVertexNormals` over the Float32 positions, which sums
+ * binary32 partial sums in triangle order. Exchange delivers the same
+ * normals, so a split mesh draws what an unsplit one and its export show.
  */
-function accumulateAreaWeightedNormals(
-  p: ArrayLike<number>,
-  indices: ArrayLike<number>,
-): Float64Array {
-  const sum: Float64Array = new Float64Array(p.length);
-  for (let i: number = 0; i < indices.length; i += 3) {
-    const a: number = 3 * indices[i]!;
-    const b: number = 3 * indices[i + 1]!;
-    const c: number = 3 * indices[i + 2]!;
-    const ex: number = p[c]! - p[b]!;
-    const ey: number = p[c + 1]! - p[b + 1]!;
-    const ez: number = p[c + 2]! - p[b + 2]!;
-    const fx: number = p[a]! - p[b]!;
-    const fy: number = p[a + 1]! - p[b + 1]!;
-    const fz: number = p[a + 2]! - p[b + 2]!;
-    const nx: number = ey * fz - ez * fy;
-    const ny: number = ez * fx - ex * fz;
-    const nz: number = ex * fy - ey * fx;
-    for (const v of [a, b, c]) {
-      sum[v] = sum[v]! + nx;
-      sum[v + 1] = sum[v + 1]! + ny;
-      sum[v + 2] = sum[v + 2]! + nz;
-    }
-  }
-  return sum;
-}
-
-function areaWeightedNormals(
-  p: ArrayLike<number>,
-  indices: ArrayLike<number>,
-): number[] {
-  const sum: Float64Array = accumulateAreaWeightedNormals(p, indices);
-  const out: number[] = new Array<number>(p.length);
-  for (let v: number = 0; v < p.length; v += 3) {
-    const length: number = Math.hypot(sum[v]!, sum[v + 1]!, sum[v + 2]!) || 1;
-    out[v] = sum[v]! / length;
-    out[v + 1] = sum[v + 1]! / length;
-    out[v + 2] = sum[v + 2]! / length;
-  }
-  return out;
-}
-
-function areaWeightedNormalsFloat32(
-  p: ArrayLike<number>,
-  indices: ArrayLike<number>,
+function shadeWhole(
+  positions: Float32Array | readonly number[],
+  indices: Uint16Array | Uint32Array | readonly number[],
 ): Float32Array {
-  const sum: Float64Array = accumulateAreaWeightedNormals(p, indices);
-  const out: Float32Array = new Float32Array(p.length);
-  for (let v: number = 0; v < p.length; v += 3) {
-    const length: number = Math.hypot(sum[v]!, sum[v + 1]!, sum[v + 2]!) || 1;
-    out[v] = sum[v]! / length;
-    out[v + 1] = sum[v + 1]! / length;
-    out[v + 2] = sum[v + 2]! / length;
-  }
-  return out;
+  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    "position",
+    positions instanceof Float32Array
+      ? new THREE.BufferAttribute(positions, 3)
+      : new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setIndex(
+    new THREE.BufferAttribute(
+      indices instanceof Uint16Array || indices instanceof Uint32Array
+        ? indices
+        : Uint32Array.from(indices),
+      1,
+    ),
+  );
+  geometry.computeVertexNormals();
+  return geometry.getAttribute("normal").array as Float32Array;
 }

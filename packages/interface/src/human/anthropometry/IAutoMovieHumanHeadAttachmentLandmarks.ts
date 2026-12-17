@@ -16,6 +16,9 @@ export interface IAutoMovieHumanHeadAttachmentLandmarks {
   /** Lateral extreme of each eye's own planned margin, using that side's inputs. */
   exocanthion: Record<"left" | "right", [number, number, number]>;
 
+  /** Medial extremes from the same planned margin samples as the outer canthi. */
+  endocanthion?: Record<"left" | "right", [number, number, number]>;
+
   /**
    * Actual ear roots, otobasion superius and inferius; absent until the
    * realized ear module publishes its shared attachment boundary.

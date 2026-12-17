@@ -60,7 +60,9 @@ export function preparePhysicalGeometryPairSweep(
   };
 
   return {
-    sweep: (current: readonly IAutoMovieRigidTransform[]): readonly number[] => {
+    sweep: (
+      current: readonly IAutoMovieRigidTransform[],
+    ): readonly number[] => {
       poses = current;
       keys.length = 0;
       if (geometry.contact !== NativePhysicalGeometryQueries.contactMethod) {

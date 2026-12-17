@@ -1,0 +1,64 @@
+---
+name: qualification
+description: Decides what a fitted or reconstructed result may claim, from held-out evidence, two-sided bounds and comparisons in both directions.
+---
+
+# Qualification
+
+A converged fit proves only that the solver stopped. Every claim needs its own evidence, checked apart from the cost that produced it.
+
+## Report what was established
+
+Return one of three outcomes: refused with located reasons, partial with the established part and named omissions, or complete. Report a cancelled or failed run as such, even when it returns usable output. Never fill a missing domain with a default or a neighbour's value.
+
+Qualify coverage, fit and continuity separately. A complete coverage report says nothing about tolerance, and a met tolerance says nothing about smoothness across a shared boundary. Keep the plane allowance, the observation fit error and the approximation error as separate quantities.
+
+A sampled maximum is not a continuous bound. Name the samples behind every maximum, and claim a bound between samples only with an interval argument.
+
+## Hold out before fitting
+
+Separate validation views or corners from training before the first fit. Freeze the lens for a held-out view, fit its pose only from its own anchors and score the unused corners. Never discard a held-out error, and refuse when it exceeds tolerance.
+
+Reproject an accepted result without refitting it. A passing validation covers only the region and capture mode it measured.
+
+### Learned corrections
+
+Split the validation faces before training. Use one half to choose which corrections to enable and report error on the other half and on the boundary faces separately. Enable a correction only when it beats both the uncorrected projection and the training-mean correction.
+
+Return no correction outside the loss range seen in training. Charge the uncorrected error for each such case, so that abstaining cannot improve the score. Synthetic error says nothing about the accuracy on a photographed person.
+
+## Qualify a field from two-sided rows
+
+A field change is detectable when no admitted nuisance change can hide it. Use only the robust weighted two-sided measurement rows. Exclude priors, damping and every one-sided constraint, active or not. A garment envelope supplies an upper bound only, reported separately and never as two-sided support.
+
+Let j be the target column in physical increments and B the nuisance columns, each with a physical radius rₖ. The question is minᵧ ‖j + By‖ over |yₖ| ≤ rₖ.
+
+- Lower bound: for any nonzero u, ‖j + By‖ ≥ (uᵀj − Σ rₖ|uᵀBₖ|)/‖u‖ by Cauchy–Schwarz ([Boyd and Vandenberghe, §5.1](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf)). Keep the best floor over the free residual, feasible faces and the final feasible point.
+- Upper bound: evaluate ‖j + By‖ at a feasible point of the box fit, an active-set solve after [Stark and Parker](https://www.stat.berkeley.edu/~stark/Preprints/bvls.pdf).
+- Decide: a lower bound above the detection threshold certifies separation; an upper bound at or below it proves that an admitted compensation suffices; overlapping bounds are inconclusive.
+
+Round every product, sum and division outward. When a dot-product interval contains zero, test exact cancellation on the binary64 product grid. A coordinate with an unknown or unbounded radius admits every finite change, so any direction that uses it needs exact orthogonality. Refuse the screen on overflow.
+
+Rank and condition numbers are diagnostics, not sensitivity. A vanishing free residual can still be unreachable inside the box, and a full-rank design can still hide the target inside it. No screen outcome proves calibration, nonlinear observability or uniqueness; confirm a decision with recomputed finite profiles on both sides of the change.
+
+For a ratio a/b, use the chart da = b δ + a s, db = b s. Its nuisance column a Jₐ + b Jᵦ is the common scale, and the admitted reference interval must contain every permitted scale change.
+
+## Require native resolution
+
+Endpoint errors of at most e pixels give a span error of at most 2e, so two candidate spans separate only when the projected change exceeds 4e. For a frontoparallel equal-depth pair of physical span W and requested difference ΔW, require a native span U > 4eW/ΔW. Report native sample spacing at the detector and in the original image. Upsampling a crop adds no independent detail. Profile the actual joint projections for different depths or uncertain pose instead of applying a pixel cutoff.
+
+## Compare in both directions
+
+Compare a reconstruction with its retained source by ID in both directions. Source samples reveal a lost branch; replay samples reveal a bridge across a gap. Check component topology and uncovered area as well as distance.
+
+Regenerate accepted parameters through the public path and measure them again independently. Edit a parameter, restore it and compare the result with the original, so that an edit leaves no residue.
+
+### Candidates against photos
+
+Fix the observed sites, scale and camera pose before comparing candidates. Score every candidate on all observed sites and refuse one that loses a required site. Only the observation may exclude pixels. An empty site set or mask union has no score.
+
+Cut the regenerated surface at each marked height instead of trusting a matching parameter. Compare the height as well as the width, because a correct width can occur at the wrong level. An ambiguous torso section supplies no width.
+
+## Test against known truth
+
+Build synthetic counterexamples whose answer is known in closed form: a scale ambiguity whose design annihilates the all-ones vector, a coplanar or parallel capture that must fail rank, and a clothed caliper that removes the target derivative. Assert the refusal or inconclusive result as strictly as a success. Limit each conclusion to the stated inputs.

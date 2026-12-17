@@ -64,7 +64,8 @@ export function geometryFault(
               ? null
               : [ray.radial[0], -ray.radial[1], ray.radial[2]];
         } else {
-          radial = radialJet(arc.extents[0], arc.extents[1], arc.shoulder, local);
+          radial =
+            radialJet(arc.extents[0], arc.extents[1], arc.shoulder, local);
         }
       }
       if (radial === null) return `no admitted source ray at angle ${phi}`;

@@ -112,7 +112,9 @@ export function prepareSkinEvaluation(
     const length: number = subset?.length ?? count;
     for (let at: number = 0; at < length; ++at) {
       const vertex: number = subset?.[at] ?? at;
-      const point: boolean = out !== undefined && (needed === undefined || !!needed[vertex]);
+      const point: boolean = out !== undefined &&
+        (needed === undefined ||
+        !!needed[vertex]);
       if (dual) blendDual(vertex, point);
       else blendLinear(vertex, point);
       if (rotations !== undefined && 9 * at < rotations.length)
@@ -203,7 +205,9 @@ export function prepareSkinEvaluation(
           scaled = true;
         }
         for (let j: number = 0; j < 9; ++j)
-          scale[j] = scale[j]! + weight * (joint.stretch[j]! - (j % 4 === 0 ? 1 : 0));
+          scale[j] =
+            scale[j]! + weight * (joint.stretch[j]! -
+            (j % 4 === 0 ? 1 : 0));
         if (point) {
           ox += weight * joint.offset.x;
           oy += weight * joint.offset.y;
@@ -254,7 +258,11 @@ export function prepareSkinEvaluation(
     for (let i: number = 0; i < 9; i += 3)
       for (let j: number = 0; j < 3; ++j)
         m[i + j] = rotation[i]! * stretch[j]! +
-          rotation[i + 1]! * stretch[3 + j]! + rotation[i + 2]! * stretch[6 + j]!;
+          rotation[i +
+            1]! * stretch[3 +
+            j]! + rotation[i +
+            2]! * stretch[6 +
+            j]!;
   }
 
   function writeRotation(x: number, y: number, z: number, w: number): void {

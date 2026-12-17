@@ -17,7 +17,8 @@ export function humanLoftApertureOutline(
     f,
     [0, 1, 0],
   );
-  if (Math.hypot(...lateral) < 0.42) lateral = AutoMovieCoreSolidVector.cross(f, [1, 0, 0]);
+  if (Math.hypot(...lateral) < 0.42)
+    lateral = AutoMovieCoreSolidVector.cross(f, [1, 0, 0]);
   const length: number = Math.hypot(...lateral);
   lateral = [lateral[0] / length, lateral[1] / length, lateral[2] / length];
   const up: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(lateral, f);

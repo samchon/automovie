@@ -11,6 +11,14 @@ import type { IPlateFrame } from "./IPlateFrame";
 export interface IRocker {
   rest: IPlacement;
   step: number;
-  at(frame: IPlateFrame, time: number): IAutoMovieResult<IPlacement, IAutoMovieMotionError, null>;
-  admit(ankle: IAutoMovieVector3, rotation: IAutoMovieQuaternion, frame: IPlateFrame, time: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
+  at(
+    frame: IPlateFrame,
+    time: number,
+  ): IAutoMovieResult<IPlacement, IAutoMovieMotionError, null>;
+  admit(
+    ankle: IAutoMovieVector3,
+    rotation: IAutoMovieQuaternion,
+    frame: IPlateFrame,
+    time: number,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null>;
 }

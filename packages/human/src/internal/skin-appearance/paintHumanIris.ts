@@ -1,0 +1,64 @@
+import { humanEyeGlobeDimensions } from "../head/eye-globe/humanEyeGlobeDimensions";
+import type { IHumanIrisPalette } from "./IHumanIrisPalette";
+import { sampleHumanIris } from "./sampleHumanIris";
+
+/**
+ * Paint one globe's pupil, iris and sclera as linear RGB factors over its
+ * white material, sampling the iris generator once per vertex.
+ *
+ * The globe looks along local +X about its centre. A front vertex lies at
+ * radius `hypot(y, z)` from the gaze axis. The pupil and limbus radii are the
+ * biometric means of `humanEyeGlobeDimensions`, scaled by this globe's
+ * measured equator over the mean radial semi-axis. The mean vertex spacing
+ * inside the limbus filters the pattern, so a coarse globe shows the iris's
+ * mean colour where it cannot carry fibres. The sclera and back keep factor
+ * one. The factors stay fixed in the globe's frame, so gaze rotates them
+ * rigidly. Geometry and gaze are not changed.
+ *
+ * @param positions The globe's vertices about its centre, local frame, metres.
+ * @param palette Linear albedo of one iris category.
+ * @returns Three factors per vertex.
+ */
+export function paintHumanIris(
+  positions: ArrayLike<number>,
+  palette: IHumanIrisPalette,
+): Float32Array {
+  let equator: number = 0;
+  for (let v: number = 0; v < positions.length; v += 3)
+    equator =
+      Math.max(equator, Math.hypot(positions[v + 1]!, positions[v + 2]!));
+  if (!(equator >
+    0))
+    throw new RangeError("An iris needs a globe with a positive radius.");
+  const limbus: number =
+    (humanEyeGlobeDimensions.limbusRadius *
+      equator) /
+      humanEyeGlobeDimensions.radial;
+  const pupil: number =
+    humanEyeGlobeDimensions.pupilRadius / humanEyeGlobeDimensions.limbusRadius;
+  let inside: number = 0;
+  for (let v: number = 0; v < positions.length; v += 3)
+    if (
+      positions[v]! > 0 &&
+      Math.hypot(positions[v + 1]!, positions[v + 2]!) < limbus
+    )
+      ++inside;
+  // Each vertex stands for an equal share of the unit iris disc.
+  const pixel: number = Math.sqrt(Math.PI / Math.max(1, inside));
+  const factors: Float32Array = new Float32Array(positions.length).fill(1);
+  const sample: [number, number, number, number] = [0, 0, 0, 0];
+  for (let v: number = 0; v < positions.length; v += 3) {
+    if (!(positions[v]! > 0)) continue;
+    sampleHumanIris(
+      positions[v + 2]! / limbus,
+      positions[v + 1]! / limbus,
+      pixel,
+      pupil,
+      palette,
+      sample,
+    );
+    for (let k: number = 0; k < 3; ++k)
+      factors[v + k] = 1 + (sample[k]! - 1) * sample[3];
+  }
+  return factors;
+}

@@ -16,7 +16,11 @@ export function checkHumanVoiceStrum(
   previous: IHumanVoiceStrumTail | undefined,
   context?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
 ): IAutoMovieResult<IHumanVoiceStrumTail, IAutoMovieMotionError, null> {
-  if (envelope !== undefined && (envelope.start >= first || last >= envelope.end))
+  if (
+    envelope !== undefined &&
+    (envelope.start >= first ||
+    last >= envelope.end)
+  )
     return badStrum(`strums[${envelope.index}]`, [envelope.start, first, last, envelope.end],
       "the strum must start before its first crossing and finish after its last crossing", context, first);
   const authored: IHumanVoiceStrum | undefined = envelope ?? previous?.envelope;

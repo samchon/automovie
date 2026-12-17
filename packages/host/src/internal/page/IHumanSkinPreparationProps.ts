@@ -10,6 +10,9 @@ export interface IHumanSkinPreparationProps {
   /** The preparation input. */
   spec: unknown;
 
+  /** Host shutdown cancels preparation for every coalesced client. */
+  signal?: AbortSignal;
+
   /** The staging file the archive is written to. */
   output: string;
 
@@ -18,13 +21,6 @@ export interface IHumanSkinPreparationProps {
 
   /** The most wall-clock time the child may take. */
   timeoutMs: number;
-
-  /**
-   * Optional explicit count of `worker_threads` workers for self-contact
-   * preparation (`0` forces synchronous fallback, `1` runs a single worker for
-   * 1/N parity checks, omitted uses `resolveContactWorkerCount`).
-   */
-  workers?: number;
 
   /**
    * Optional host-owned compiled bundle cache keyed by resolved root and entry

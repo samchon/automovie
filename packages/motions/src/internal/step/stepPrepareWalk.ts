@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanEvaluator } from "../../primitives/human/perform/AutoMovieMotionHumanEvaluator";
 import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
 import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
@@ -47,7 +47,11 @@ export function stepPrepareWalk(
   // A level route with no peers has no scene-dependent targets. Its own
   // streams, body, entry and clock determine the complete foot schedule.
   const handover: IFixedHumanHandover | undefined = context.handover;
-  if (!useGaitClock && props.avoid === undefined && context.beneath === undefined)
+  if (
+    !useGaitClock &&
+    props.avoid === undefined &&
+    context.beneath === undefined
+  )
     return prepareFixedHumanPlan(context, handover?.fixed?.walk, {
       props,
       subject: context.subject,

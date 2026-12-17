@@ -15,6 +15,8 @@ export function prepareFlights(
     findHumanProp(self, subject);
   if (state === undefined)
     return (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => [];
-  return (through?: number): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
+  return (
+    through?: number,
+  ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
     state.flights(through);
 }

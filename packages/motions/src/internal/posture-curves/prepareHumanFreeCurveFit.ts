@@ -191,7 +191,8 @@ export function prepareHumanFreeCurveFit(
     twist: number | null,
   ): boolean {
     return (
-      (legality[AutoMovieCoreBoneIndex[bone]]?.({ bone, flexion, abduction, twist }) ?? Infinity) <=
+      (legality[AutoMovieCoreBoneIndex[bone]]?.({ bone, flexion, abduction, twist }) ??
+        Infinity) <=
       AutoMovieCoreRomTolerance
     );
   }

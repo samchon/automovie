@@ -11,9 +11,9 @@ import { foalingEquineFoalArchetype } from "../../internal/equine-body-placement
 import { followEquineFoalArchetype } from "../../internal/equine-body-placement/followEquineFoalArchetype";
 import { sucklingEquineFoalArchetype } from "../../internal/equine-body-placement/sucklingEquineFoalArchetype";
 import { udderEquineFoalArchetype } from "../../internal/equine-body-placement/udderEquineFoalArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
-import type { AutoMovieArchetypeQuadrupedBody } from "../domestic/AutoMovieArchetypeQuadrupedBody";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.

@@ -12,7 +12,8 @@ export function humanBindingInputsSamples(
   inputs: IAutoMovieHumanBindingInputs.IInputs,
 ): Float64Array {
   const out: number[] = [];
-  const stride: number = HUMAN_BINDING_INPUTS_PHASES / HUMAN_BINDING_INPUTS_SAMPLE_PHASES;
+  const stride: number = HUMAN_BINDING_INPUTS_PHASES /
+    HUMAN_BINDING_INPUTS_SAMPLE_PHASES;
   for (const chain of inputs.rings)
     for (let k: number = 0; k < chain.points.length / 3; k += stride)
       out.push(

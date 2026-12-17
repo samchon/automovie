@@ -14,7 +14,9 @@ export interface ITether {
   level: number;
   free: IPrepareHumanFlightTetherSpan["read"];
   first: IPrepareHumanFlightTetherElastic;
-  elastic: (state: IPrepareHumanFlightTetherState) => IPrepareHumanFlightTetherElastic;
+  elastic: (
+    state: IPrepareHumanFlightTetherState,
+  ) => IPrepareHumanFlightTetherElastic;
   recapture: (state: IPrepareHumanFlightTetherState) => number;
   undamped: boolean;
   /** Last admissible elapsed second before an authored trajectory passes the floor. */

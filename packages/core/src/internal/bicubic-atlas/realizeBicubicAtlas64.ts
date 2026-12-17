@@ -52,7 +52,11 @@ export function realizeBicubicAtlas64(
     ? []
     : [...admission.errors];
   const warnings: IAutoMovieGeometryError[] = [...(admission.warnings ?? [])];
-  function processed(reason: string, severity: IAutoMovieGeometryError["severity"], path: string = "$input.patches"): void {
+  function processed(
+    reason: string,
+    severity: IAutoMovieGeometryError["severity"],
+    path: string = "$input.patches",
+  ): void {
     diagnostics.push(reason);
     const finding = refuseGeometry("surface", reason, { path }).errors[0]!;
     if (severity === "error") errors.push(finding);
@@ -194,7 +198,8 @@ export function realizeBicubicAtlas64(
         counts.maxErrorBoundMm,
         chunk.counts.maxErrorBoundMm,
       );
-      for (const diagnostic of chunk.diagnostics) processed(diagnostic, "warning");
+      for (const diagnostic of chunk.diagnostics)
+        processed(diagnostic, "warning");
       result = iterator.next();
     }
     if (result.done) {

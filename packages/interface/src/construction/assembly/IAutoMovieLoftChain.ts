@@ -1,6 +1,7 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
+import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 import type { IAutoMovieLoftCapSource } from "./IAutoMovieLoftCapSource";
 import type { IAutoMovieLoftCoefficientSource } from "./IAutoMovieLoftCoefficientSource";
 import type { IAutoMovieLoftFrameSource } from "./IAutoMovieLoftFrameSource";
@@ -11,7 +12,6 @@ import type { IAutoMovieLoftSectionConnect } from "./IAutoMovieLoftSectionConnec
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 import type { IAutoMovieLoftSectionNative } from "./IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftSectionSource } from "./IAutoMovieLoftSectionSource";
-import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
 
 /**
  * Principal sections, chart conventions and explicit generating sources for a
@@ -81,6 +81,8 @@ export interface IAutoMovieLoftChain {
    * At least two principal layers in increasing physical station millimetres.
    * The layer station also gives world height for an unframed horizontal
    * section.
+   *
+   * @minItems 2
    */
   layers: IAutoMovieLoftChain.ILayer[];
 

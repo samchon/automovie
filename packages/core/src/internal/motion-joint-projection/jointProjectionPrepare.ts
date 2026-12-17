@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreKinematicsJointRotation } from "../../kinematics/joint/AutoMovieCoreKinematicsJointRotation";
+import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import type { AutoMovieCoreMotionJointProjection } from "../../motion/retarget/AutoMovieCoreMotionJointProjection";
 import type { AutoMovieCoreMotionJointProjectionPairReader } from "../../motion/retarget/AutoMovieCoreMotionJointProjectionPairReader";
-import type { AutoMovieCoreMotionWristChord } from "../../motion/evaluation/AutoMovieCoreMotionWristChord";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
@@ -320,9 +320,13 @@ export function jointProjectionPrepare(
       c0 * y - s0 * x < -1e-10 || x * s1 - y * c1 < -1e-10;
   }
   const outsideX: ReturnType<typeof prepareOutside> | undefined =
-    canInteriorSvd ? prepareOutside(svdX0Cos, svdX0Sin, svdX1Cos, svdX1Sin) : undefined;
+    canInteriorSvd
+      ? prepareOutside(svdX0Cos, svdX0Sin, svdX1Cos, svdX1Sin)
+      : undefined;
   const outsideY: ReturnType<typeof prepareOutside> | undefined =
-    canInteriorSvd ? prepareOutside(svdY0Cos, svdY0Sin, svdY1Cos, svdY1Sin) : undefined;
+    canInteriorSvd
+      ? prepareOutside(svdY0Cos, svdY0Sin, svdY1Cos, svdY1Sin)
+      : undefined;
 
   // Along an edge the signed dot is a cos(t) + b sin(t) in half-angle
   // radians. Its derivative has at most one zero in this interval (< pi/2).
@@ -651,7 +655,9 @@ export function jointProjectionPrepare(
                   pairsBuf[0] = svdX;
                   pairsBuf[1] = svdY;
                   pairs = pairsBuf;
-                  directBest = 0.5 * (Math.sqrt(norm1Squared) + Math.sqrt(norm2Squared));
+                  directBest =
+                    0.5 * (Math.sqrt(norm1Squared) +
+                    Math.sqrt(norm2Squared));
                   directR0 = svdX;
                   directR1 = svdY;
                 } else if (norm1Squared > 1e-2 && norm2Squared > 1e-2) {

@@ -8,17 +8,20 @@ import type {
   IAutoMovieHumanHandDigitBones,
   IAutoMovieHumanHandFinger,
   IAutoMovieHumanHandScales,
+  IAutoMovieHumanNailPlate,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanHandVectorAcross } from "../../hand/hand-vector/humanHandVectorAcross";
 import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "../../hand/hand-web-crest/HUMAN_HAND_WEB_CREST_PALMAR_SHARE";
+import type { IHumanNailPlateParams } from "../../limbs/nails/IHumanNailPlateParams";
 import { humanMonotoneCubicPrepareInterpolate } from "../../loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
 import { humanDigitLineBuild } from "../digit-line/humanDigitLineBuild";
 import { humanDigitPalmarSharePrepareShare } from "../digit-palmar-share/humanDigitPalmarSharePrepareShare";
 import { humanDigitProfileNail } from "../digit-profile/humanDigitProfileNail";
 import { humanDigitProfileOf } from "../digit-profile/humanDigitProfileOf";
+import { humanDigitProfilePlateOf } from "../digit-profile/humanDigitProfilePlateOf";
 import { humanDigitProfileSpan } from "../digit-profile/humanDigitProfileSpan";
 import { humanDigitProfileWindows } from "../digit-profile/humanDigitProfileWindows";
 import { humanDigitRingControls } from "../digit-ring/humanDigitRingControls";
@@ -50,6 +53,8 @@ export function humanHandDigitBonesOnBones(
   rootAt: number,
   joints: readonly number[],
   hand: IAutoMovieHumanHandScales,
+  transverse?: AutoMovieVector3Tuple,
+  nail?: IHumanNailPlateParams,
 ): IAutoMovieHumanHandFinger {
   const length: number = legs.reduce(
     (s: number, l: { length: number }): number => s + l.length,
@@ -125,14 +130,13 @@ export function humanHandDigitBonesOnBones(
     from: rootAt,
   });
   const thumb: boolean = rootAt === 0;
-  const base: (s: number) => [number, number, number] = thumb
+  const base: (s: number) => [number, number, number] = thumb && d.sectionKnots === undefined
     ? prepareFormBase()
-    : humanDigitProfileSpan(size(rootAt), [
-        rootAt,
-        joints[0]!,
-        joints[1]!,
-        formCap,
-      ]);
+    : humanDigitProfileSpan(
+        size(rootAt),
+        [rootAt, joints[0]!, joints[1]!, formCap],
+        d.sectionKnots,
+      );
   const profile: IAutoMovieHumanDigitProfile.IInput = {
     base,
     root: rootAt,
@@ -141,9 +145,13 @@ export function humanHandDigitBonesOnBones(
     cap: formCap,
     softness,
     thumb,
+    jointReliefShare: d.jointReliefShare,
+    pulp: d.pulp,
   };
+  const nailSize: IAutoMovieHumanNailPlate.ISize =
+    humanDigitProfilePlateOf(profile, nail);
   const shape: (s: number) => IAutoMovieHumanDigitSection.IShape =
-    humanDigitProfileOf(profile);
+    humanDigitProfileOf(profile, nailSize);
 
   // The tip closes where the composed section's radius reaches the length
   // left to the apex (`AutoMovieHumanDigitTipCap`).
@@ -162,12 +170,14 @@ export function humanHandDigitBonesOnBones(
     cap,
     length,
   );
-  const across_: AutoMovieVector3Tuple = [...HUMAN_ARM_PRIOR_PRIOR.hand.across];
+  const across: AutoMovieVector3Tuple = [
+    ...(transverse ?? HUMAN_ARM_PRIOR_PRIOR.hand.across),
+  ];
   const sense: number = d.angles.length > 1 && d.angles[1]! < 0 ? -1 : 1;
   function ring(s: number): AutoMovieVector3Tuple[] {
     const c: AutoMovieVector3Tuple = line.at(s);
     const t: AutoMovieVector3Tuple = line.tangent(Math.min(cap, s));
-    const b: AutoMovieVector3Tuple = humanHandVectorAcross(across_, t);
+    const b: AutoMovieVector3Tuple = humanHandVectorAcross(across, t);
     const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(b, t);
     const count: number = d.angles.length;
     const knots: [number, number][] = sectionKnots(
@@ -211,14 +221,15 @@ export function humanHandDigitBonesOnBones(
   );
   // The nail plate's window; its dorsal side is the section's -y
   // (`AutoMovieHumanDigitSection`), the ring's -n.
-  const plate: IOnBonesPlate = humanDigitProfileNail(profile);
+  const plate: IOnBonesPlate = humanDigitProfileNail(profile, nailSize);
   const plateTangent: AutoMovieVector3Tuple = line.tangent(plate.root);
   const plateNormal: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(
-    humanHandVectorAcross(across_, plateTangent),
+    humanHandVectorAcross(across, plateTangent),
     plateTangent,
   );
-  const plateLength: number =
-    AutoMovieCoreSolidVector.norm(plateNormal) || 1;
+  const plateLength: number = AutoMovieCoreSolidVector.norm(plateNormal);
+  if (!(plateLength > 0 && Number.isFinite(plateLength)))
+    throw new Error("Digit needs a transverse axis independent of its tangent");
   const dorsal: AutoMovieVector3Tuple = [
     -plateNormal[0] / plateLength,
     -plateNormal[1] / plateLength,
@@ -235,7 +246,7 @@ export function humanHandDigitBonesOnBones(
     cap,
     pole,
     external: length,
-    windows: humanDigitProfileWindows(profile),
+    windows: humanDigitProfileWindows(profile, nailSize),
     nail: { ...plate, dorsal },
   };
 }

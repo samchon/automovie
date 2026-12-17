@@ -19,7 +19,9 @@ import {
 export function prepareHumanReachPointMeasurement(
   context: IAutoMovieMotionHumanActionContext,
   props: Omit<IMeasuring, "align">,
-): (point: IAutoMovieVector3) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
+): (
+  point: IAutoMovieVector3,
+) => IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null> {
   type IMeasuredResult = IAutoMovieResult<IAutoMovieMotionHumanReach.IMeasured, IAutoMovieMotionError, null>;
   const measure: ReturnType<typeof prepareMeasuredPoint> = prepareMeasuredPoint(
     context,

@@ -26,7 +26,10 @@ import { stringsStringedConstruction } from "./stringsStringedConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function violinStringedConstruction(builder: StringedConstructionBuilder, d: StringedConstructionDrawn): void {
+export function violinStringedConstruction(
+  builder: StringedConstructionBuilder,
+  d: StringedConstructionDrawn,
+): void {
   const length: number = d.bodyLength!;
   const rib: number = d.rib!;
   const parts: readonly [string, number, number, number][] = [

@@ -13,6 +13,8 @@ export interface IStages {
   ) => IFitted;
   /** Take the nearest closed grasp holding its entire carry within this miss. */
   carryTolerance?: number;
+  /** Lower bound in millimetres on the opening wrist's position error. */
+  openingMiss?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
   /** Front (0), reachable (1), then all remaining placements (2). */
   carryTier?: (placement: IHumanGraspPlacement) => 0 | 1 | 2;
   /** A single judged key bounds the required measure of the whole stroke. */

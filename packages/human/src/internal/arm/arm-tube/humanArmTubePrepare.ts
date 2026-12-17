@@ -118,7 +118,11 @@ export function humanArmTubePrepare(
       const c: AutoMovieVector3Tuple = axis.at(s);
       const [f, g] = frame(s);
       const radius = prepareRadius(s);
-      return (theta: number, cosine: number, sine: number): AutoMovieVector3Tuple => {
+      return (
+        theta: number,
+        cosine: number,
+        sine: number,
+      ): AutoMovieVector3Tuple => {
         const r: number = radius(theta)[0];
         const x: number = r * cosine;
         const z: number = r * sine;
@@ -129,7 +133,9 @@ export function humanArmTubePrepare(
         ];
       };
     }
-    function prepareStation(s: number): (theta: number) => AutoMovieVector3Tuple {
+    function prepareStation(
+      s: number,
+    ): (theta: number) => AutoMovieVector3Tuple {
       const point = atStation(s);
       return (theta: number): AutoMovieVector3Tuple =>
         point(theta, Math.cos(theta), Math.sin(theta));

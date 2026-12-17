@@ -7,7 +7,9 @@ import { WEIGHT } from "./human-fit-variables-weight/WEIGHT";
  * Parameter v: The variable.
  * Returns: The weight, per square of the variable's own unit.
  */
-export function humanFitVariablesWeight(v: IAutoMovieMotionHumanJacobian.IVariable): number {
+export function humanFitVariablesWeight(
+  v: IAutoMovieMotionHumanJacobian.IVariable,
+): number {
   return v.kind === "place"
     ? WEIGHT[0]
     : v.kind === "heading"

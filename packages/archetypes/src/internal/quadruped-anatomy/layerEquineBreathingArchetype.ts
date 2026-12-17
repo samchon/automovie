@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquineBreathing } from "../../animals/equine/AutoMovieArchetypeEquineBreathing";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeEquineBreathing } from "../../animals/equine/AutoMovieArchetypeEquineBreathing";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
@@ -143,7 +143,9 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
   }
 
   /** Pose an expanded ribcage and leave idle reads to the base ride. */
-  function expandedAt(t: number): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
+  function expandedAt(
+    t: number,
+  ): AutoMovieArchetypeRide.ISample<Id, D> | undefined {
     const now: AutoMovieArchetypeEquineBreathing.IBreath = breath(t);
     const full: number = (1 + Math.cos(2 * Math.PI * now.phase)) / 2;
     const growth: number = now.depth * full;
@@ -162,7 +164,11 @@ export function layerEquineBreathingArchetype<Id extends string, D extends strin
       );
     const model: AutoMovieArchetype<Id, D> = base.archetype;
     const posed: IAutoMovieModelPart | undefined = model.parts[ribcage];
-    if (posed === undefined || posed.id !== ribcageId || posed.transform === null) {
+    if (
+      posed === undefined ||
+      posed.id !== ribcageId ||
+      posed.transform === null
+    ) {
       const error: IAutoMovieArchetypeError = createArchetypeError({
         kind: "articulation",
         archetype: model.archetype,

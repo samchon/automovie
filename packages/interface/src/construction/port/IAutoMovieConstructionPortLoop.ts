@@ -51,6 +51,8 @@ export interface IAutoMovieConstructionPortLoop {
    * sheared along station, and follows a bent centre line, as the lips'
    * contact line falls to the commissures. At least two values. Only a port
    * admits a bent loop; omission keeps the centre line straight.
+   *
+   * @minItems 2
    */
   bend?: number[];
 }

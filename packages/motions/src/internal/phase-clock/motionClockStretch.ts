@@ -4,28 +4,29 @@ import type {
 } from "@automovie/interface";
 
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
-import { motionClock } from "./motionClock";
+import { motionClockResult } from "./motionClockResult";
 
 /**
  * A clock with each of its spans stretched by a factor of its own. A span
  * runs from one instant to the next in time order and is named by the instant
  * that opens it; the first span is opened by `start`.
- * Parameter clock: The clock.
- * Parameter factors: Each span's factor, in time order; positive.
- * Returns: The stretched clock, with the same instant names.
- * On a factor that is not positive.
+ *
+ * @param clock The original action clock.
+ * @param factor Each span's positive factor, read once at its opening.
+ * @returns The stretched clock or a refusal if its times cannot be represented.
+ * @throws {Error} If a generated factor is not positive and finite.
  */
 export function motionClockStretch(
   clock: IAutoMovieMotionClock,
-  factors: readonly number[],
-): IAutoMovieMotionClock {
+  factor: (opening: string) => number,
+): ReturnType<typeof motionClockResult> {
   function span(
     opening: string,
     start: number,
     end: number,
-    f: number,
   ): number {
-    if (f <= 0)
+    const f: number = factor(opening);
+    if (!(f > 0 && Number.isFinite(f)))
       throw new Error(
         `The span "${opening}" opens is stretched by a positive factor`,
       );
@@ -37,19 +38,13 @@ export function motionClockStretch(
     time: 0,
   };
   let time: number = 0;
-  for (const [k, instant] of clock.instants.entries()) {
-    time += span(opener.name, opener.time, instant.time, factors[k]!);
+  for (const instant of clock.instants) {
+    time += span(opener.name, opener.time, instant.time);
     instants.push({ name: instant.name, time: time });
     opener = instant;
   }
-  return motionClock(
-    time +
-      span(
-        opener.name,
-        opener.time,
-        clock.end,
-        factors[clock.instants.length]!,
-      ),
+  return motionClockResult(
+    time + span(opener.name, opener.time, clock.end),
     instants,
   );
 }

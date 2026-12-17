@@ -1,3 +1,4 @@
+import { AutoMovieCoreRenderMaterial } from "@automovie/core";
 import * as THREE from "three";
 
 /**
@@ -6,9 +7,10 @@ import * as THREE from "three";
  * acquired.
  */
 export function createDefaultRenderMaterial(): THREE.MeshStandardMaterial {
+  const { baseColor, metallic, roughness } = AutoMovieCoreRenderMaterial.defaultMaterial();
   return new THREE.MeshStandardMaterial({
-    color: new THREE.Color(0.8, 0.8, 0.8),
-    metalness: 0,
-    roughness: 0.9,
+    color: new THREE.Color(baseColor.r, baseColor.g, baseColor.b),
+    metalness: metallic,
+    roughness,
   });
 }

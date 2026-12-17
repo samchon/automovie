@@ -60,6 +60,8 @@ export namespace IAutoMovieRecoveryChartLeafFit {
     /**
      * Optional positive millimetre exchange length for physical gradient
      * fitting.
+     *
+     * @exclusiveMinimum 0
      */
     physicalGradientLengthMm?: number;
   }

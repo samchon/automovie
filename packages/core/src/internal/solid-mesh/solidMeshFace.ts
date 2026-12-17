@@ -88,7 +88,9 @@ export function solidMeshFace(
   if (!planned.success)
     return {
       ...planned,
-      errors: planned.errors.map((error: IAutoMovieSolidMeshPlan.IError): IAutoMovieSolidMeshPlan.IError => {
+      errors: planned.errors.map((
+        error: IAutoMovieSolidMeshPlan.IError,
+      ): IAutoMovieSolidMeshPlan.IError => {
         if (error.type !== "partition") return error;
         const membership: IAutoMovieSolidMesh.IMembership =
           solidMeshMembership(input, prepared.source, error.probe.u, error.probe.v);

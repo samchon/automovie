@@ -51,7 +51,9 @@ export function prepareHumanAuditPartnerGrid(
   });
   for (const k of samples) {
     const x: IEnteringFrame = one.frames[k]!;
-    const origin: IAutoMovieVector3 | undefined = moving ? x.placed[0]!.pose.position : undefined;
+    const origin: IAutoMovieVector3 | undefined = moving
+      ? x.placed[0]!.pose.position
+      : undefined;
     extend(a, x.centres, k === first, origin);
     extend(b, other.frames[k]!.centres, k === first, origin);
   }
@@ -61,12 +63,17 @@ export function prepareHumanAuditPartnerGrid(
   if (count !== 0)
     for (let i: number = 0; i < n; ++i)
       for (let j: number = 0; j < m; ++j) {
-        const reach: number = one.model.parts[i]!.radius + other.model.parts[j]!.radius;
+        const reach: number = one.model.parts[i]!.radius +
+          other.model.parts[j]!.radius;
         const u: number = i * 6;
         const v: number = j * 6;
         if (a[u]! - b[v + 3]! > reach || b[v]! - a[u + 3]! > reach ||
           a[u + 1]! - b[v + 4]! > reach || b[v + 1]! - a[u + 4]! > reach ||
-          a[u + 2]! - b[v + 5]! > reach || b[v + 2]! - a[u + 5]! > reach) continue;
+          a[u +
+            2]! - b[v +
+            5]! > reach || b[v +
+            2]! - a[u +
+            5]! > reach) continue;
         forward[i * m + j] = 1;
         backward[j * n + i] = 1;
       }
@@ -79,14 +86,21 @@ function unchanged(a: IEnteringFrame, b: IEnteringFrame): boolean {
   return true;
 }
 
-function extend(bounds: Float64Array, centres: readonly IAutoMovieVector3[], first: boolean, origin?: IAutoMovieVector3): void {
+function extend(
+  bounds: Float64Array,
+  centres: readonly IAutoMovieVector3[],
+  first: boolean,
+  origin?: IAutoMovieVector3,
+): void {
   for (let i: number = 0; i < centres.length; ++i) {
     const p: IAutoMovieVector3 = centres[i]!;
     const x: number = p.x - (origin?.x ?? 0);
     const y: number = p.y - (origin?.y ?? 0);
     const z: number = p.z - (origin?.z ?? 0);
     // Widen outwards to cover the rounded subtraction on every axis.
-    const r: number = origin === undefined ? 0 : 4 * Number.EPSILON * Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
+    const r: number = origin === undefined
+      ? 0
+      : 4 * Number.EPSILON * Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
     const k: number = i * 6;
     bounds[k] = first ? x - r : Math.min(bounds[k]!, x - r);
     bounds[k + 1] = first ? y - r : Math.min(bounds[k + 1]!, y - r);

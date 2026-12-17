@@ -14,9 +14,10 @@ export function* rankFixedGrasps(
   choices: readonly IHumanGraspPlacement[],
   fit: (placement: IHumanGraspPlacement) => ICandidate | undefined,
   cutoff: () => number | undefined,
+  lower?: ReadonlyMap<IHumanGraspPlacement, number>,
 ): Generator<ICandidate> {
   const costs: number[] = choices.map(
-    (choice: IHumanGraspPlacement): number => choice.preference,
+    (choice: IHumanGraspPlacement): number => choice.preference + (lower?.get(choice) ?? 0),
   );
   const fitted: (ICandidate | undefined)[] = new Array(choices.length);
   const order: number[] = choices.map(
@@ -39,7 +40,12 @@ export function* rankFixedGrasps(
     }
     order[parent] = index;
   }
-  for (let parent: number = Math.floor(order.length / 2) - 1; parent >= 0; --parent)
+  for (
+    let parent: number = Math.floor(order.length / 2) -
+    1;
+    parent >= 0;
+    --parent
+  )
     sink(parent);
   while (order.length > 0) {
     const index: number = order[0]!;

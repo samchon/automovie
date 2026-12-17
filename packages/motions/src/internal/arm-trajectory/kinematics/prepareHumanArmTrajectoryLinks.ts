@@ -209,7 +209,10 @@ function grouped(
   // before it ends.
   const starts: number[] = [];
   frame.surface.forEach(
-    ({ segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe, i: number): void => {
+    (
+      { segment }: IAutoMovieMotionHumanArmGeometry.IFrameProbe,
+      i: number,
+    ): void => {
       if (i === 0 || frame.surface[i - 1]!.segment !== segment) starts.push(i);
     },
   );

@@ -12,6 +12,7 @@ import * as THREE from "three";
 
 import { BakedClient } from "../../baked/BakedClient";
 import {
+  BakedGarment,
   SceneTrack,
   SceneArchetype,
   playgroundRefusal,
@@ -36,7 +37,7 @@ import { withSceneFractureParts } from "../internal/scene-playback/withSceneFrac
 import type { IScenePlayer } from "../structures/IScenePlayer";
 
 /**
- * Plays a take the take worker computed: the polygon man of every performer,
+ * Plays a take with the polygon man of every performer,
  * drawn by `@automovie/render` from the take's rest bones, and every placed
  * archetype, posed at any second from the take's track. This module computes no
  * motion and imports neither the motion nor the Human package.
@@ -56,7 +57,7 @@ export namespace ScenePlayer {
   /**
    * Compute one take of a scene and build its player.
    *
-   * Retain the take worker's refusal and build its playable value when the
+   * Retain the packages' refusal and build its playable value when the
    * author requested a preview.
    *
    * @param scene The scene's record.
@@ -65,8 +66,8 @@ export namespace ScenePlayer {
    * @param baked Where the first take was baked, which plays from its bytes; a
    *   take never baked is computed instead.
    * @param preview Whether to play a refused value with its diagnostics.
-   * @returns The player or the take worker's refusal and its drawable preview.
-   * @throws {Error} When the worker fails, a baked take is broken, or `signal` aborts.
+   * @returns The player or the packages' refusal and its drawable preview.
+   * @throws {Error} When loading or computing a take fails or `signal` aborts.
    */
   export async function load(
     scene: IScene,
@@ -75,8 +76,7 @@ export namespace ScenePlayer {
     baked?: BakedClient.Kind,
     preview?: boolean,
   ): Promise<IScenePlayer.IResult> {
-    // A take the build computed plays at once; the worker computes it only
-    // when the site was served without a bake.
+    // Read a baked first take before loading the computation.
     if (baked !== undefined && take === 0) {
       let read: ITake | null = null;
       try {
@@ -102,8 +102,8 @@ export namespace ScenePlayer {
       : { success: false, value: null, refusal: result.refusal };
   }
 
-  /** Build the scene of a computed take. */
-  function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
+  /** Build an already decoded take. Outside a page use the default viewport palette. */
+  export function build(record: IScene, take: ITake, prior?: IPlaygroundRefusal): IScenePlayer.IResult {
     const track: SceneTrack.ITrack = take.track;
     const reader: SceneTrack.IPrepared = SceneTrack.prepare(track);
     const { width, offsets }: SceneTrack.IReader = reader;
@@ -115,18 +115,22 @@ export namespace ScenePlayer {
         (track.duration !== take.duration ||
           track.frames !==
             AutoMovieRenderFrameGrid.last(take.duration, track.fps) + 1)) ||
-      width === 0 ||
+      // A sewn surface can animate without a rigid group. Its own track must be complete.
+      (width === 0 && take.garment === undefined && (
+        take.cloth?.frames.length !== track.frames ||
+        !take.cloth.topology.indices?.length ||
+        take.cloth.frames.some(({ mesh }) => mesh.positions.length < 9)
+      )) ||
+      (take.garment !== undefined && (take.garment.duration < take.duration || take.cloth !== undefined)) ||
       track.orders.length !== take.figures.length + take.props.length ||
       track.orders.some((order: string[]): boolean => order.length === 0) ||
       track.values.length !== track.frames * width
     )
       throw new Error(`The scene ${record.id} has no trackable take.`);
     const scene: THREE.Scene = new THREE.Scene();
-    const style: CSSStyleDeclaration = getComputedStyle(
-      document.documentElement,
-    );
+    const style = typeof document === "undefined" ? undefined : getComputedStyle(document.documentElement);
     scene.background = new THREE.Color(
-      style.getPropertyValue("--am-viewport").trim() || "#e9e6df",
+      style?.getPropertyValue("--am-viewport").trim() || "#e9e6df",
     );
     scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8a83, 1.2));
     const sun: THREE.DirectionalLight = new THREE.DirectionalLight(
@@ -181,23 +185,27 @@ export namespace ScenePlayer {
       hiddenParts.set(textile.subject, textile.part);
       if (textile.staff !== undefined) hiddenParts.set(textile.staff, "panel");
     }
-    const clothDrape = softTracks.length === 0
+    const garment = take.garment && BakedGarment.prepare(take.garment);
+    const clothDrape = softTracks.length === 0 && garment === undefined
       ? undefined
       : AutoMovieRenderSceneLayout.buildSoftProps(scene);
     let drawnCloth: number = 0;
-    function softFrame(index: number): IAutoMovieRenderSoftPropFrame[] {
-      return softTracks.flatMap(({ subject, status, topology, frames, cordRadius }) => {
+    function softFrame(index: number, seconds: number): IAutoMovieRenderSoftPropFrame[] {
+      const surfaces: IAutoMovieRenderSoftPropFrame[] = softTracks.flatMap(({ subject, status, topology, frames, cordRadius, finish }) => {
         const frame = frames[index];
         return frame === undefined ? [] : [{
           subject,
           status,
           surface: { ...frame, mesh: { ...topology, ...frame.mesh, skin: null } },
+          ...(finish === undefined ? {} : { finish }),
           ...(cordRadius === undefined ? {} : { cordRadius }),
         }];
       });
+      if (garment) surfaces.push(garment(seconds));
+      return surfaces;
     }
     if (clothDrape !== undefined) {
-      clothDrape.update(softFrame(0));
+      clothDrape.update(softFrame(0, 0));
       disposers.push(clothDrape.dispose);
     }
     const drawWater: ((frame: number) => void) | undefined =
@@ -278,6 +286,7 @@ export namespace ScenePlayer {
     };
     let filmTime: number = 0;
     function seek(seconds: number): void {
+      const moved: boolean = seconds !== filmTime;
       filmTime = seconds;
       reader.seek(seconds);
       poseSceneFigures(reader, figures);
@@ -288,8 +297,8 @@ export namespace ScenePlayer {
           seconds, take.duration, track.fps, track.frames - 1,
         );
         drawWater?.(frame);
-        if (clothDrape !== undefined && frame !== drawnCloth) {
-          clothDrape.update(softFrame(frame));
+        if (clothDrape !== undefined && (frame !== drawnCloth || (garment && moved))) {
+          clothDrape.update(softFrame(frame, seconds));
           drawnCloth = frame;
         }
       }
@@ -307,6 +316,27 @@ export namespace ScenePlayer {
       reflect,
     );
     const point: THREE.Vector3 = new THREE.Vector3();
+    if (take.garment) {
+      const { motion, start } = take.garment;
+      const last = BakedGarment.positions(take.garment)(take.duration);
+      for (let i = 0; i < last.length; i += 3)
+        box.expandByPoint(point.set(last[i]!, last[i + 1]!, last[i + 2]!));
+      // The miter moves monotonically. The rotating cuff can reach its
+      // lowest or rearmost point strictly inside the half-turn.
+      if (motion.type === "bend")
+        for (const id of motion.shin) {
+          const i = 3 * id;
+          const y = start[i + 1]! - motion.knee;
+          const z = start[i + 2]!;
+          const r = Math.hypot(y, z);
+          if (z > 0 && last[i + 2]! < 0)
+            box.expandByPoint(point.set(start[i]!, motion.knee - r, 0));
+          if (z < 0 && last[i + 2]! > 0)
+            box.expandByPoint(point.set(start[i]!, motion.knee + r, 0));
+          if (y < 0 && last[i + 1]! > motion.knee)
+            box.expandByPoint(point.set(start[i]!, motion.knee, -r));
+        }
+    }
     for (const water of take.water ?? []) {
       for (const { bounds } of water.surfaces)
         if (bounds !== null) {
@@ -345,7 +375,7 @@ export namespace ScenePlayer {
       ),
       new THREE.LineBasicMaterial({
         color: new THREE.Color(
-          style.getPropertyValue("--am-viewport-grid").trim() || "#c9c4ba",
+          style?.getPropertyValue("--am-viewport-grid").trim() || "#c9c4ba",
         ),
       }),
     );

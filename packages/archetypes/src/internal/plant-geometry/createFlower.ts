@@ -98,7 +98,11 @@ export function createFlower(
     const width: number = LEAF_WIDTH * leaf;
     const rise: number = Math.sin(LEAF_RISE) * leaf;
     const reach: number = Math.cos(LEAF_RISE) * leaf;
-    const point = (distance: number, across: number, lift: number): IAutoMovieVector3 =>
+    const point = (
+      distance: number,
+      across: number,
+      lift: number,
+    ): IAutoMovieVector3 =>
       AutoMovieCoreVector3.create(
         out.x * distance + side.x * across,
         lift,

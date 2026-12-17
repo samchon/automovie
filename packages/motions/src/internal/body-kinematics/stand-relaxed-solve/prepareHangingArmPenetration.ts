@@ -64,17 +64,27 @@ export function prepareHangingArmPenetration(
     const placed: IHumanColliderPlacementPlaced<number>[] =
       placeTrunk(trunkBones);
     const bounds: IAutoMoviePhysicalShapeBounds.IResult[][] = placed.map(
-      (core: IHumanColliderPlacementPlaced<number>): IAutoMoviePhysicalShapeBounds.IResult[] =>
+      (
+        core: IHumanColliderPlacementPlaced<number>,
+      ): IAutoMoviePhysicalShapeBounds.IResult[] =>
         trunkBounds[core.prepared]!.map(
           (read): IAutoMoviePhysicalShapeBounds.IResult => read(core.pose),
         ),
     );
     return (bones: IAutoMovieResolvedBones): boolean =>
-      placeArms(bones).some((arm: IHumanColliderPlacementPlaced<number>): boolean =>
+      placeArms(bones).some((
+        arm: IHumanColliderPlacementPlaced<number>,
+      ): boolean =>
         armBounds[arm.prepared]!.some((read, i: number): boolean => {
           const box: IAutoMoviePhysicalShapeBounds.IResult = read(arm.pose);
-          return placed.some((core: IHumanColliderPlacementPlaced<number>, j: number): boolean =>
-            bounds[j]!.some((fixed: IAutoMoviePhysicalShapeBounds.IResult, k: number): boolean =>
+          return placed.some((
+            core: IHumanColliderPlacementPlaced<number>,
+            j: number,
+          ): boolean =>
+            bounds[j]!.some((
+              fixed: IAutoMoviePhysicalShapeBounds.IResult,
+              k: number,
+            ): boolean =>
               humanArmTrajectoryBoxGap(box, fixed) <= 0 &&
               pairs[arm.prepared]![core.prepared]![i]![k]!(arm.pose, core.pose).distance < 0,
             ),

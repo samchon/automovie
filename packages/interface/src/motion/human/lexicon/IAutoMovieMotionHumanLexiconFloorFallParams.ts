@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionHumanCollapse } from "../templates/interaction/IAutoMovieMotionHumanCollapse";
 import type { IAutoMovieMotionHumanDive } from "../templates/activity/IAutoMovieMotionHumanDive";
-import type { IAutoMovieMotionHumanFirefight } from "../templates/interaction/IAutoMovieMotionHumanFirefight";
 import type { IAutoMovieMotionHumanThrown } from "../templates/activity/IAutoMovieMotionHumanThrown";
 import type { IAutoMovieMotionHumanVehicleHit } from "../templates/carrier/IAutoMovieMotionHumanVehicleHit";
+import type { IAutoMovieMotionHumanCollapse } from "../templates/interaction/IAutoMovieMotionHumanCollapse";
+import type { IAutoMovieMotionHumanFirefight } from "../templates/interaction/IAutoMovieMotionHumanFirefight";
 import type { IAutoMovieMotionHumanWireFlight } from "../templates/locomotion/IAutoMovieMotionHumanWireFlight";
 
 /**

@@ -82,7 +82,11 @@ export function prepareTransverseCurve(
     times.push(end);
     time = end;
 
-    function innerError(rate: IAutoMovieVector3, acceleration: IAutoMovieVector3, step: number): number {
+    function innerError(
+      rate: IAutoMovieVector3,
+      acceleration: IAutoMovieVector3,
+      step: number,
+    ): number {
       return AutoMovieCoreVector3.distance(
         AutoMovieCoreVector3.addScaled(rate, acceleration, step),
         { x: (rate.x + 2 * middle.x) / 3, y: 0, z: (rate.z + 2 * middle.z) / 3 },
@@ -91,7 +95,10 @@ export function prepareTransverseCurve(
   }
   return { success: true, value: { times, width: 3, degree: 3, coefficients } };
 
-  function coordinates(values: readonly number[], offset: number): IAutoMovieVector3 {
+  function coordinates(
+    values: readonly number[],
+    offset: number,
+  ): IAutoMovieVector3 {
     const y: number = values[offset + 1]!;
     const z: number = values[offset + 2]!;
     return {

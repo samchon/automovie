@@ -53,6 +53,8 @@ export namespace AutoMovieArchetypeWindow {
     /**
      * Optional finite positive scene-specific parameter for simulated pane
      * fracture, in joules.
+     *
+     * @exclusiveMinimum 0
      */
     fractureEnergy?: number;
   }

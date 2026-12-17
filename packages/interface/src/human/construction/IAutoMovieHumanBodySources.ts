@@ -8,20 +8,20 @@ import type { IAutoMovieHumanBodyCalibration } from "../anthropometry/IAutoMovie
 import type { IAutoMovieHumanBodyFrame } from "../body/IAutoMovieHumanBodyFrame";
 import type { IAutoMovieHumanBodyLane } from "../body/IAutoMovieHumanBodyLane";
 import type { IAutoMovieHumanBodyLaw } from "../body/IAutoMovieHumanBodyLaw";
+import type { IAutoMovieHumanTrunkInputs } from "../body/IAutoMovieHumanTrunkInputs";
+import type { IAutoMovieHumanTrunkSolution } from "../body/IAutoMovieHumanTrunkSolution";
 import type { IAutoMovieHumanHeadInputs } from "../head/IAutoMovieHumanHeadInputs";
 import type { IAutoMovieHumanHeadLane } from "../head/IAutoMovieHumanHeadLane";
 import type { IAutoMovieHumanHeadPlacement } from "../head/IAutoMovieHumanHeadPlacement";
-import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
-import type { IAutoMovieHumanLimbSources } from "./IAutoMovieHumanLimbSources";
 import type { IAutoMovieHumanNeckBoundary } from "../head/IAutoMovieHumanNeckBoundary";
-import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
+import type { IAutoMovieHumanLimbRest } from "../limb/IAutoMovieHumanLimbRest";
 import type { IAutoMovieHumanParameters } from "../parameters/IAutoMovieHumanParameters";
-import type { IAutoMovieHumanSkeletonLaw } from "../skeleton/IAutoMovieHumanSkeletonLaw";
-import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRealization";
 import type { IAutoMovieHumanTrunkBuild } from "../parameters/IAutoMovieHumanTrunkBuild";
+import type { IAutoMovieHumanSkeletonLaw } from "../skeleton/IAutoMovieHumanSkeletonLaw";
+import type { IAutoMovieHumanLimbSources } from "./IAutoMovieHumanLimbSources";
+import type { IAutoMovieHumanNeckSource } from "./IAutoMovieHumanNeckSource";
+import type { IAutoMovieHumanSourceRealization } from "./IAutoMovieHumanSourceRealization";
 import type { IAutoMovieHumanTrunkConstruction } from "./IAutoMovieHumanTrunkConstruction";
-import type { IAutoMovieHumanTrunkInputs } from "../body/IAutoMovieHumanTrunkInputs";
-import type { IAutoMovieHumanTrunkSolution } from "../body/IAutoMovieHumanTrunkSolution";
 
 /**
  * Invocation-owned source factories, explicit raw requests and observed

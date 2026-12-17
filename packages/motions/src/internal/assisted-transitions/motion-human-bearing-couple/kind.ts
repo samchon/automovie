@@ -39,7 +39,10 @@ export function kind(
       stroke: 0,
       relax: 0,
     }),
-    couple: (roles: readonly IAutoMovieMotionMeetingRole[], instants: IAutoMovieMotionMeetingTiming) => {
+    couple: (
+      roles: readonly IAutoMovieMotionMeetingRole[],
+      instants: IAutoMovieMotionMeetingTiming,
+    ) => {
       // The roles' names resolved once, where they enter.
       let bearer: IAutoMovieMotionMeetingRole | undefined;
       let borne: IAutoMovieMotionMeetingRole | undefined;

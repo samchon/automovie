@@ -34,7 +34,10 @@ import type { Shift as HumanPhysicsShift } from "../human-physics/Shift";
  * When a part or bound is missing, or a supplied term
  * is outside its domain.
  */
-export function shift(params?: IHumanPhysicsBalanced, law?: IHumanPhysicsLaw): IAutoMovieResult<HumanPhysicsShift, IAutoMovieMotionError, null> {
+export function shift(
+  params?: IHumanPhysicsBalanced,
+  law?: IHumanPhysicsLaw,
+): IAutoMovieResult<HumanPhysicsShift, IAutoMovieMotionError, null> {
   const given: IAutoMovieMotionHumanBalance | undefined = params?.balance;
   if (given === undefined) return { success: true, value: null };
   const recommended: IAutoMovieMotionHumanBalance = law?.balance ?? {};
@@ -57,7 +60,12 @@ export function shift(params?: IHumanPhysicsBalanced, law?: IHumanPhysicsLaw): I
     errors.push(HumanPhysicsInvalid("ramp.in", ramp.in, "give a nonnegative duration in seconds"));
   if (ramp.out < 0)
     errors.push(HumanPhysicsInvalid("ramp.out", ramp.out, "give a nonnegative duration in seconds"));
-  if (by === undefined || from === undefined || to === undefined || errors.length !== 0)
+  if (
+    by === undefined ||
+    from === undefined ||
+    to === undefined ||
+    errors.length !== 0
+  )
     return { success: false, value: null, errors };
   return {
     success: true,

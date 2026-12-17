@@ -13,7 +13,11 @@ export interface IAutoMovieConstructionCurvedAxis {
   /** Discriminator. */
   type: "curved";
 
-  /** The path's knots, at least two, by strictly increasing station. */
+  /**
+   * The path's knots, at least two, by strictly increasing station.
+   *
+   * @minItems 2
+   */
   knots: IAutoMovieConstructionAxisKnot[];
 
   /**

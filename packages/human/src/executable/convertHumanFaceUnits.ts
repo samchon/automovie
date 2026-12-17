@@ -60,8 +60,8 @@ const LANDMARKS: readonly [string, string, readonly number[]][] = [
   ],
   [
     "labraleInferius",
-    "Farkas li: the midpoint of the lower vermilion line",
-    [495],
+    "Farkas li: the midpoint of the lower vermilion line, where the lower lip's median profile turns from its forward face back into the labiomental fold",
+    [492],
   ],
   [
     "sublabiale",

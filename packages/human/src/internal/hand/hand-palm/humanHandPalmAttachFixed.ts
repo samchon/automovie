@@ -4,7 +4,6 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieContourLoft64,
   IAutoMovieCubicBezierCurve64,
-  IAutoMovieHumanArmF1Lines,
   IAutoMovieHumanHandPalm,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
@@ -19,7 +18,7 @@ import { humanHandPalmWorld } from "./humanHandPalmWorld";
  * original Bézier curves and only a measured terminal closes it.
  */
 export function humanHandPalmAttachFixed(
-  clay: IAutoMovieHumanArmF1Lines.IFixedMesh,
+  clay: IAutoMovieHumanHandPalm.IFixedMesh,
   sections: readonly IAutoMovieHumanHandPalm.IFixedSection[],
   observedRoot: readonly AutoMovieVector3Tuple[],
   frame: ReturnType<IAutoMovieViewAxis.IAxis["at"]>,

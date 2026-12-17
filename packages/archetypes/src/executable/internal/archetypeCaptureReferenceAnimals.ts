@@ -1,14 +1,14 @@
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLocomotion";
+import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
@@ -105,7 +105,11 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
   return entries;
 
   /** Prepare one reference animal walking at its selected speed. */
-  function walk(name: string, animal: AutoMovieArchetype, speed: number): IArchetypeCaptureSubject {
+  function walk(
+    name: string,
+    animal: AutoMovieArchetype,
+    speed: number,
+  ): IArchetypeCaptureSubject {
     return createMovingArchetypeCaptureSubject(
       name,
       readArchetypeOperation(

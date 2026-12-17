@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import type { IHumanEyeConstructionParams } from "./IHumanEyeConstructionParams";
+import type { IHumanEyeGlobeParams } from "./IHumanEyeGlobeParams";
 import type { IHumanEyeGlobeSection } from "./IHumanEyeGlobeSection";
 import type { IHumanEyePlacement } from "./IHumanEyePlacement";
 import { humanEyeGazeFrame } from "./humanEyeGazeFrame";
@@ -17,7 +17,7 @@ import { humanEyeLoft } from "./humanEyeLoft";
  */
 export function buildHumanEyeGlobes(
   placed: Pick<IHumanEyePlacement, "frames">,
-  params: IHumanEyeConstructionParams,
+  params: IHumanEyeGlobeParams,
   side?: 1 | -1,
 ): IAutoMovieViewPart[] {
   const gaze: IAutoMovieHumanSegmentFrame = humanEyeGazeFrame(placed);

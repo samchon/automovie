@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanSequentialConvex,
 } from "@automovie/interface";
 
-import { preparePlaceHumanArm } from "../../../arm-placement/preparePlaceHumanArm";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanQuadraticValue } from "../../../quadratic/prepareHumanQuadraticValue";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
@@ -66,7 +65,8 @@ import { prepareStepped as humanArmOptimiserPrepareStepped } from "./prepareStep
  * @param pinned The hold poses whose positions stay fixed.
  * @param fixSite The hold's hard contact equality, at its projection or a
  *   point selected within an inscribed region.
- * @param localEvaluate The full local grid reader used to rank clearance arcs.
+ * @param localEvaluate The full local grid reader used to rank clearance arcs
+ *   or assess a stationary pair before the coupled solve.
  * @returns The reader of the last iterate at the waypoints, its evaluation
  *   and the merit coefficient it was reached at, from each arm's coordinates
  *   at each waypoint, the first and the last waypoint staying; the merit
@@ -106,9 +106,11 @@ export function prepareOptimise(
   // intervals between them, every motion term on every frame
   // (`HumanArmTrajectoryEvaluate`), trajopt's timesteps and the casts
   // between them.
-  const local: boolean = grid === undefined && !context.still && localEvaluate !== undefined;
+  const local: boolean = grid === undefined && localEvaluate !== undefined;
   const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
-    local ? localEvaluate! : prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
+    local
+      ? localEvaluate!
+      : prepareHumanArmTrajectoryEvaluate(read, knots?.contact);
 
   // The objective's exact quadratic terms, the same at every iterate.
   const convexify: ReturnType<
@@ -120,32 +122,6 @@ export function prepareOptimise(
   );
   const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
     humanArmTrajectoryModelPrepareInner(read);
-  // A still solve's immovable endpoints are placed in their own frames,
-  // each frame's stage prepared once here.
-  const places: readonly (readonly (
-    | ReturnType<ReturnType<typeof preparePlaceHumanArm>>
-    | undefined
-  )[])[] = read.still
-    ? read.setups.map(
-        (
-          setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-          a: number,
-        ): readonly (
-          | ReturnType<ReturnType<typeof preparePlaceHumanArm>>
-          | undefined
-        )[] => {
-          const place: ReturnType<typeof preparePlaceHumanArm> =
-            preparePlaceHumanArm(setup);
-          return read.frames[a]!.map(
-            (
-              frame: IAutoMovieMotionHumanArmGeometry.IFrame,
-              k: number,
-            ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> | undefined =>
-              inner(k) ? undefined : place(frame),
-          );
-        },
-      )
-    : [];
   const closest: ReturnType<typeof humanArmOptimiserPrepareClosest> = humanArmOptimiserPrepareClosest(
     context,
     pinned,
@@ -169,20 +145,7 @@ export function prepareOptimise(
     initial?: IHumanArmTrajectoryModelEvaluation,
   ): IHumanArmOptimiserOptimised => {
     let quadratic: IAutoMovieMotionError.IQuadraticTermination | undefined;
-    // Place a still solve's immovable endpoint coordinates once before the
-    // first convex iteration. Each trial then reads those same placements.
-    const fixed: Parameters<typeof evaluate>[2] = read.still
-      ? start.map((arm: readonly (readonly number[])[], a: number) =>
-          arm.map(
-            (
-              q: readonly number[],
-              k: number,
-            ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
-              places[a]![k]?.(q),
-          ),
-        )
-      : undefined;
-
+    let fixed: Parameters<typeof evaluate>[2];
     let linearisation: IHumanArmOptimiserLinearisation | undefined;
     const problem: Parameters<
       typeof prepareHumanSequentialConvexMinimise<IHumanArmOptimiserIterate, IHumanArmOptimiserReading>
@@ -212,6 +175,21 @@ export function prepareOptimise(
           coordinates === first && reusable !== undefined
             ? reusable
             : evaluate(coordinates, kept, fixed);
+        // The first evaluation already placed both ends in their own frames.
+        // Retain only immovable endpoints for the rest of this solve.
+        if (read.still && fixed === undefined)
+          fixed = evaluation.placed.map(
+            (
+              arm: IAutoMovieMotionHumanArmGeometry.IPlaced[],
+            ): (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] =>
+              arm.map(
+                (
+                  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+                  k: number,
+                ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
+                  inner(k) ? undefined : placed,
+              ),
+          );
         return { ...evaluation, greatest: evaluation.worst.value, coordinates };
       },
       convexify: (
@@ -305,7 +283,8 @@ export function prepareOptimise(
         }
         const solved: ReturnType<typeof sparse> = sparse(trust, penalty);
         if (!solved.success) {
-          quadratic ??= { status: solved.errors[0]!.quadraticStatus, errors: solved.errors };
+          quadratic ??=
+            { status: solved.errors[0]!.quadraticStatus, errors: solved.errors };
           return { trial: x, merit: Infinity, failed: true };
         }
         quadratic = undefined;

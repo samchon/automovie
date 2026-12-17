@@ -42,7 +42,8 @@ export async function settleProductionPageDependencies(
       await environment.moduleGraph.getModuleByUrl(next);
     await Promise.all(
       [...(module?.importedModules ?? [])].map(
-        (imported: IViteClientEnvironment.IViteModuleNode): Promise<void> => crawl(imported.url),
+        (imported: IViteClientEnvironment.IViteModuleNode): Promise<void> =>
+          crawl(imported.url),
       ),
     );
   }
@@ -55,7 +56,9 @@ export async function settleProductionPageDependencies(
   for (;;) {
     const batches: Set<Promise<void>> = new Set(
       Object.values(optimizer.metadata.discovered).flatMap(
-        (dependency: IViteClientEnvironment.IViteDiscoveredDependency): Promise<void>[] =>
+        (
+          dependency: IViteClientEnvironment.IViteDiscoveredDependency,
+        ): Promise<void>[] =>
           dependency.processing === undefined ||
           ended.has(dependency.processing)
             ? []

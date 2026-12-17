@@ -166,8 +166,12 @@ export function findFirstProjectileContact(
   // onto the wrong side. An initial departure needs its full search.
   let window: IAutoMovieProjectileFirstContact.ISpan = span;
   if (ballistic !== undefined) {
-    const above: (x: number) => number = prepareFirstProjectileContactAdjacent(1);
-    const below: (x: number) => number = prepareFirstProjectileContactAdjacent(-1);
+    const above: (x: number) => number = prepareFirstProjectileContactAdjacent(
+      1,
+    );
+    const below: (x: number) => number = prepareFirstProjectileContactAdjacent(
+      -1,
+    );
     for (const collider of colliders) {
       if (
         collider.plane === undefined ||
@@ -190,7 +194,11 @@ export function findFirstProjectileContact(
     ballistic?.velocity,
     window,
   );
-  const step: number = readProjectileContactStep(window, options, fastest(window));
+  const step: number = readProjectileContactStep(
+    window,
+    options,
+    fastest(window),
+  );
 
   // The same resolver sees the fixed and opaque candidates. A drag-free
   // sphere's geometry needs only its centre at each of those scan instants.

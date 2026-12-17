@@ -24,7 +24,8 @@ export function prepareCannonBoreInsert(
         open: "minimum",
         unit: "m",
       });
-    if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+    if (!admitted.success)
+      return humanValidationFailure(context, admitted.errors);
   }
   const result: ReturnType<typeof AutoMovieMotionHumanAffordance.operate> =
     AutoMovieMotionHumanAffordance.operate({

@@ -15,6 +15,20 @@ import { requireArchetypeFinding } from "../test/archetypes/requireArchetypeFind
 
 const MOMENTUM: IAutoMovieVector3 = { x: 2, y: -1, z: 1 };
 
+test("a fracture keeps only the declared masses and surfaces of prototype-named parts", (): void => {
+  const rest = props(["__proto__", "constructor"], [1, 2], 3, [
+    { id: "piece", parts: ["__proto__"] },
+  ], 1);
+  const hit = { energy: 1, momentum: ZERO };
+  const result = split({ ...rest, surfaces: { ["__proto__"]: "rubber" } }, hit);
+  assert.deepEqual(result?.fragments[0]?.props.masses, { ["__proto__"]: 1 });
+  assert.deepEqual(result?.fragments[0]?.props.surfaces, { ["__proto__"]: "rubber" });
+  assert.deepEqual(result?.remainder?.surfaces, {});
+  assert.deepEqual(result?.remainder?.masses, { ["constructor"]: 2 });
+  const missing = splitFractureArchetype({ ...rest, masses: {} }, hit);
+  assert.equal(requireArchetypeFinding(missing).axis, "fractureMass");
+});
+
 function split<Id extends string, Dimension extends string>(
   rest: AutoMovieArchetype.IProps<Id, Dimension>,
   hit: AutoMovieArchetypeFracture.IHit,

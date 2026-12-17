@@ -47,7 +47,7 @@ export function prepareKeepHumanClearanceRestore(
     posture: IAutoMovieMotionHumanPosture,
   ): IRestored | IStopped => {
     let now: IAutoMovieMotionHumanPosture = posture;
-    for (let round: number = 0; ; ++round) {
+    for (let round: number = 0;; ++round) {
       // Only the bones measured and moved are fitted and posed.
       const bones: IAutoMovieResolvedBones = posed(resolve(now).pose);
       let worst:

@@ -9,7 +9,10 @@ import { edgeBefore } from "./edgeBefore";
  * edges the one with the lowest plan coordinates wins, so the answer does
  * not depend on ring or record order.
  */
-export function readNearestBuiltRouteFloorEdge(floor: IBuiltRouteFloor, point: IAutoMovieVector3): IBuiltRouteFloorNearest {
+export function readNearestBuiltRouteFloorEdge(
+  floor: IBuiltRouteFloor,
+  point: IAutoMovieVector3,
+): IBuiltRouteFloorNearest {
   let best: IBuiltRouteFloorNearest = {
     point,
     edge: floor.edges[0]!,

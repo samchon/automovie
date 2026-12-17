@@ -1,5 +1,6 @@
 import type { IAutoMovieHumanBodySources } from "@automovie/interface";
 
+import { humanBodyAnatomyPrepare } from "../../internal/body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodySourcesCreate } from "../../internal/body-anatomy/body-sources/humanBodySourcesCreate";
 
 /** Direct common anatomical definitions and explicit original-family requests, before tree assembly or raw geometry. */
@@ -12,6 +13,9 @@ export namespace AutoMovieHumanBodySources {
   export function create(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return humanBodySourcesCreate(input);
+    return humanBodySourcesCreate(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    );
   }
 }

@@ -27,7 +27,10 @@ export function humanSubmovement(
     [],
   );
   const strokes: IAutoMovieMotionHumanVariation.IStroke[] = parts.map(
-    (p: IHumanSubmovementSpan, i: number): IAutoMovieMotionHumanVariation.IStroke => ({
+    (
+      p: IHumanSubmovementSpan,
+      i: number,
+    ): IAutoMovieMotionHumanVariation.IStroke => ({
       start: i === 0 ? 0 : ends[i - 1]!,
       end: i === last ? 1 : ends[i]!,
       amplitude: p.amplitude,

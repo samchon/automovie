@@ -22,8 +22,11 @@ export function prepareCarriedBy<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   stage: IAutoMovieMotionHumanReach.IStage<Instant>,
   prop: string,
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> {
-  if (stage.type !== "goal") return (): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => ({ success: true, value: undefined });
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> {
+  if (stage.type !== "goal")
+    return (): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => ({ success: true, value: undefined });
   const goal: IAutoMovieMotionHumanEffectorGoal = stage.goal;
   const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = goal.effector;
   if (
@@ -51,7 +54,9 @@ export function prepareCarriedBy<Instant extends string>(
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform =
     AutoMovieCoreRigidTransform.prepareCompose(laid);
-  return (t: number): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> => {
     const site: ReturnType<typeof point> = point(t);
     if (!site.success) return site;
     return {

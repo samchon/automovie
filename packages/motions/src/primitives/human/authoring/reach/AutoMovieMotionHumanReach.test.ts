@@ -38,6 +38,7 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPhases,
@@ -1438,6 +1439,91 @@ describe("reach face", () => {
 });
 
 /**
+ * A face task prepared over a carrier overlays only its acting channels.
+ *
+ * 1. The implied phone has no contact window, yet its acting hand and arm
+ *    are driven and its named arrival is decisive.
+ * 2. A palm row keeps its self-contact window and its arrival once settled.
+ * 3. A busy acting hand refuses the task with no playable part.
+ */
+describe("reach face task", () => {
+  test("A carried face task projects its acting channels and keeps its contact", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const carry = (
+      params: IAutoMovieMotionHumanHandToFace.IParams,
+      options?: motionActionContext.IOptions,
+    ): IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams> => {
+      const context = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(body, params, options);
+      const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      return {
+        ...context,
+        carrier: {
+          name: "walk",
+          posture: (t: number) => ({
+            ...context.entry.posture,
+            root: { ...context.entry.posture.root, x: t },
+          }),
+          frame: (t: number) => ({
+            transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            velocity: { x: 1, y: 0, z: 0 },
+            angularVelocity: still,
+            acceleration: still,
+          }),
+        },
+      };
+    };
+    const projected = (task: ReturnType<typeof AutoMovieMotionHumanReach.prepareFaceTask>) => {
+      assert.ok(task.success);
+      const posture = task.value.part.tracks.find((track) => track.type === "posture");
+      assert.ok(posture?.type === "posture" && posture.over);
+      assert.equal(posture.end, task.value.end);
+      assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
+      assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
+      return task.value;
+    };
+
+    const phone = projected(AutoMovieMotionHumanReach.prepareFaceTask(carry({ kind: "phone", hand: "left" })));
+    assert.equal(phone.decisive, "atEar");
+    assert.ok(phone.part.events.some(({ name }) => name === "atEar"));
+    assert.ok(!phone.part.contacts.some(({ part }) => part === "leftHand"));
+
+    const cheek = carry({
+      kind: {
+        type: "row",
+        row: {
+          region: "cheekRight",
+          effector: { surface: "palm", shape: "flat" },
+          kind: "hold",
+          count: 1,
+          hold: 0.8,
+          tangent: "across",
+          head: 0,
+          at: "contact",
+        },
+      },
+      hand: "left",
+    });
+    for (const context of [cheek, { ...cheek, settled: true as const }]) {
+      const palm = projected(AutoMovieMotionHumanReach.prepareFaceTask(context));
+      assert.equal(palm.decisive, "contact");
+      assert.ok(palm.part.events.some(({ name }) => name === "contact"));
+      assert.ok(palm.part.contacts.some(({ part, support }) =>
+        part === "leftHand" && support.kind === "person" && support.region === "cheekLeft",
+      ));
+    }
+
+    const busy: ReturnType<typeof AutoMovieMotionHumanReach.prepareFaceTask> =
+      AutoMovieMotionHumanReach.prepareFaceTask(carry({ kind: "phone", hand: "left" }, { holds: { left: "bag" } }));
+    assert.ok(!busy.success);
+    assert.equal(busy.value, null);
+    assert.deepStrictEqual(
+      busy.errors.map(({ kind, axis, value }) => [kind, axis, value]),
+      [["affordance", "hand", "bag"]],
+    );
+  });
+});
+
+/**
  * An arm's `keep` holds its whole trajectory out of a kept partner: the
  * planner lays the partner's segments on every goal it plans and keeps the
  * arm the kept clearance out of them, past them by no more than the skin its
@@ -1445,14 +1531,20 @@ describe("reach face", () => {
  *
  * A right hand reaches a point half a metre ahead of the shoulder and a hand
  * span below it, while a second standing performer stands 0.3 m to the right
- * of the shoulder and 0.3 m ahead, in the arm's straight path:
+ * of the shoulder and 0.3 m ahead, beside the arm's route. The same partner
+ * also stands two skin widths nearer, straight across or diagonally:
  *
- * 1. Without `keep`, the arm passes through the partner: its least distance
+ * 1. Without `keep`, the plan does not read the partner: a moved partner
+ *    leaves the plain arm's displayed upper arm, forearm and hand where the
+ *    original partner leaves them, at every 30 Hz sample. Moving the partner
+ *    is then what brings it onto the route.
+ * 2. Without `keep`, the arm passes the original partner less than one skin
+ *    width away, and passes through each nearer partner: its least distance
  *    over the act is below 0.
- * 2. With `keep` on the partner and a clearance of 0.05 m, the arm's least
+ * 3. With `keep` on the partner and a clearance of 0.05 m, the arm's least
  *    distance to the partner, sampled at 30 Hz over the whole act, is at least
- *    the clearance less the admitted skin, less the probes' spacing (`PROBE`).
- * 3. The kept arm still arrives: its palm at the contact lies within 2 cm of
+ *    the clearance less the admitted skin.
+ * 4. The kept arm still arrives: its palm at the contact lies within 2 cm of
  *    the plain arm's (the planner's 1 cm on each), so the keep changes the
  *    route, not the reach.
  */
@@ -1477,22 +1569,16 @@ describe("reach keep", () => {
    */
   const CLEARANCE: number = 0.05;
 
-  /*
-   * How much nearer the exact convex distance may read than the planner's
-   * probes, metres: the planner reads the arm by surface probes, so the exact
-   * distance between two probes may lie up to their sag nearer, under 5 mm on
-   * the arm's capsules.
-   */
-  const PROBE: number = 0.005;
-
-  test("An arm's `keep` holds its whole trajectory out of a kept partner: the planner lays the partner's segments on every goal it plans and keeps the arm the kept clearance out of them, past them by no more than the skin its trajectory admits (`AutoMovieCoreFilmTolerance.SELF`)", async () => {
+  // The ordinary reach now misses the original partner by just over 5 mm.
+  // Keep that arrangement and move the same body two skin widths closer
+  // for the penetration control. A diagonal shift exposes a probe gap.
+  test.each([[0, 0], [2, 0], [1, 1]])("An arm's keep maintains the displayed gap with the partner shifted by (%s, %s) skin widths", async (dx, dz) => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const stand = prepareStandPosture(body);
     const rest = stand({ x: 0, y: 0, z: 0 }, 0);
     const restPose = motionActionContext(body, {}, { posture: rest }).entry.pose;
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
       .map(restPose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
-    const partner = stand({ x: shoulder.x - 0.3, y: 0, z: 0.3 }, 0);
     const target: IAutoMovieMotionFrameTarget = {
       type: "world",
       transform: {
@@ -1500,20 +1586,29 @@ describe("reach keep", () => {
         rotation: AutoMovieCoreQuaternion.identity(),
       },
     };
-    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-      body,
-      {},
-      {
-        posture: rest,
-        partners: [
-          {
-            subject: "b",
-            body,
-            plan: { end: 2, events: [], contacts: [], posture: () => partner },
-          },
-        ],
-      },
-    );
+    /* The partner standing `x` and `z` skin widths nearer than the original. */
+    function standing(x: number, z: number): IAutoMovieMotionHumanActionContext {
+      const partner = stand({
+        x: shoulder.x - 0.3 + x * AutoMovieCoreFilmTolerance.SELF,
+        y: 0,
+        z: 0.3 + z * AutoMovieCoreFilmTolerance.SELF,
+      }, 0);
+      return motionActionContext(
+        body,
+        {},
+        {
+          posture: rest,
+          partners: [
+            {
+              subject: "b",
+              body,
+              plan: { end: 2, events: [], contacts: [], posture: () => partner },
+            },
+          ],
+        },
+      );
+    }
+    const context: IAutoMovieMotionHumanActionContext = standing(dx, dz);
     const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(
       context,
       { approach: 0.8, hold: 0.4 },
@@ -1534,11 +1629,12 @@ describe("reach keep", () => {
     type ReadPosture = (time: number) => IAutoMovieMotionHumanPosture;
     function planned(
       props: IAutoMovieMotionHumanReach.IArm<string>,
+      on: IAutoMovieMotionHumanActionContext = context,
     ): ReadPosture {
-      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      const motion: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(on, {
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [requireMotionValue(AutoMovieMotionHumanReach.arm(context, props))],
+        base: AutoMovieMotionHumanBase.entered(on, { phases }),
+        parts: [requireMotionValue(AutoMovieMotionHumanReach.arm(on, props))],
       }));
       const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
       return (time) => read(time, [], undefined, rest);
@@ -1565,11 +1661,31 @@ describe("reach keep", () => {
         clearance: CLEARANCE,
       },
     });
-    assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
-    assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF - PROBE, "with keep the arm stays the clearance out of the partner, less the admitted skin");
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    if (dx !== 0 || dz !== 0) {
+      // The penetration controls hold only while the plain route ignores
+      // the partner. Check that premise before reading the gap.
+      const original: ReadPosture = planned(arm, standing(0, 0));
+      const bones = body.poseResolution.prepareBones(ARM);
+      const frames: number = Math.round(phases.end * 30);
+      for (let k: number = 0; k <= frames; ++k) {
+        const seconds: number = (k * phases.end) / frames;
+        const moved = bones.map(display(plain(seconds)));
+        const unmoved = bones.map(display(original(seconds)));
+        for (const bone of ARM) {
+          const drift: number = AutoMovieCoreVector3.distance(
+            moved[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+            unmoved[AutoMovieCoreBoneIndex[bone]]!.worldPosition,
+          );
+          assert.ok(drift === 0, `without keep the ${bone} at ${seconds} s moves ${drift} m with the partner`);
+        }
+      }
+    }
+    if (dx === 0) assert.ok(least(plain) < AutoMovieCoreFilmTolerance.SELF, "without keep the gap is under one skin width");
+    else assert.ok(least(plain) < 0, "without keep the arm passes through the partner");
+    assert.ok(least(kept) >= CLEARANCE - AutoMovieCoreFilmTolerance.SELF, "with keep the arm stays the clearance out of the partner, less the admitted skin");
     const contact: number = phases.time("contact");
     const hand = prepareFrameRead(body, "right", "palm", "relaxed");
-    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
     const demand = body.poseResolution.prepareBones(hand.requiredBones());
     const palm = (plan: ReadPosture): IAutoMovieVector3 =>
       hand.read(demand.map(display(plan(contact)))).point;
@@ -2938,9 +3054,9 @@ describe("reach posture beneath", () => {
  * reach, recruited from the reach's start and held to the return.
  *
  * On an m-average performer standing facing +Z, the right palm is sent to a
- * point 0.85 m below and 0.3 m ahead of the right shoulder, beyond the arm's
- * reach within its margin (`Reach.measure`), with the ladder left to the
- * default:
+ * point 0.3 m ahead of the right shoulder and low enough that only an 8 cm
+ * drop brings it within the arm's reach within its margin (`Reach.measure`),
+ * which the planted flat feet allow, with the ladder left to the default:
  *
  * 1. The part adds a crouch on the root, the trunk and the legs, and lists no
  *    lean: `lower` is the default ladder's first rung and closes the gap.
@@ -2962,18 +3078,26 @@ describe("reach recourse lower", () => {
     }));
     const shoulder = body.poseResolution.prepareBones(["rightUpperArm"])
       .map(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperArm]!.worldPosition;
+    function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+      return {
+        type: "world",
+        transform: { position, rotation: AutoMovieCoreQuaternion.identity() },
+      };
+    }
+    // The reach within the margin reads the arm and the hand alone, wherever the target lies.
+    const measured: IAutoMovieMotionHumanReach.IMeasured =
+      requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
+        limb: "rightArm",
+        side: "right",
+        target: world(shoulder),
+        effector: { type: "hand", side: "right" },
+      })(phases.time("contact")));
     const point: IAutoMovieVector3 = {
       x: shoulder.x,
-      y: shoulder.y - 0.85,
+      y: shoulder.y - 0.08 - Math.sqrt(measured.reach ** 2 - 0.3 ** 2),
       z: shoulder.z + 0.3,
     };
-    const target: IAutoMovieMotionFrameTarget = {
-      type: "world",
-      transform: {
-        position: point,
-        rotation: AutoMovieCoreQuaternion.identity(),
-      },
-    };
+    const target: IAutoMovieMotionFrameTarget = world(point);
     const props: IAutoMovieMotionHumanReach.IArm<string> = {
       phases,
       side: "right",
@@ -2995,13 +3119,6 @@ describe("reach recourse lower", () => {
     const part: IAutoMovieMotionHumanPreparedPart =
       requireMotionValue(AutoMovieMotionHumanReach.arm(context, props));
     assert.ok(part.tracks.some((track) => track.type === "root"), "the part recruits a root track for the crouch");
-    const measured: IAutoMovieMotionHumanReach.IMeasured =
-      requireMotionValue(AutoMovieMotionHumanReach.prepareMeasure(context, {
-        limb: "rightArm",
-        side: "right",
-        target,
-        effector: { type: "hand", side: "right" },
-      })(phases.time("contact")));
     const across: number = (point.x - shoulder.x) ** 2 + (point.z - shoulder.z) ** 2;
     const drop: number =
       -(point.y - shoulder.y) - Math.sqrt(measured.reach ** 2 - across);

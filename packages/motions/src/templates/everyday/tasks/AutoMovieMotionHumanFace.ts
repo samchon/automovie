@@ -4,18 +4,19 @@ import type {
   IAutoMovieMotionHumanFanSelfHeld,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanLexiconHabitParams,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { checkWatch as prepareCheckWatch } from "../../../internal/face-gestures/checkWatch";
+import { compileFaceGesture } from "../../../internal/face-gestures/compileFaceGesture";
 import { HABIT_ROWS } from "../../../internal/face-gestures/hand-to-face-rows/HABIT_ROWS";
+import { PHOTOGRAPH_SITES } from "../../../internal/face-gestures/hand-to-face-rows/PHOTOGRAPH_SITES";
 import { prepareRubEyes } from "../../../internal/face-gestures/prepareRubEyes";
+import { projectFaceTask } from "../../../internal/face-gestures/projectFaceTask";
 import { handToFace as faceTask } from "../../../internal/held-prop/handToFace";
 import { admitHumanNumericRange } from "../../../internal/human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../../../internal/human-refusal-diagnostics/noHumanMotionValue";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Everyday action templates for bringing a hand or held prop to the face. */
@@ -71,16 +72,9 @@ export namespace AutoMovieMotionHumanFace {
   export function handToFace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandToFace.IParams>,
   ): IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null> {
-    const task = AutoMovieMotionHumanReach.prepareFaceTask(context);
-    if (task.value === null) return noHumanMotionValue(task);
-    const { end, part } = task.value;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: { end, events: () => [] },
-      base: { ...task, value: part },
-      parts: [],
+    return compileFaceGesture(context, faceTask.plan(context), {
       family: faceTask.name,
-      overlay: faceTask.overlay,
-      ...(task.success ? { decisive: task.value.decisive, interrupts: faceTask.interrupts } : {}),
+      project: projectFaceTask,
     });
   }
 
@@ -111,7 +105,9 @@ export namespace AutoMovieMotionHumanFace {
    * The camera turns its lens to the authored framing target on entry.
    *
    * @param context The held camera, framing target and optional dwell.
-   * @returns The viewfinder task with `atViewfinder` at first arrival and `stroke` after the support hand arrives.
+   * @returns The viewfinder task with `atViewfinder` at first arrival, `stroke`
+   *   as the shutter is pressed after the support hand arrives and `strokeEnd`
+   *   as its button comes back up.
    * @mechanics delegated
    */
   export function photograph(
@@ -127,12 +123,40 @@ export namespace AutoMovieMotionHumanFace {
       params: {
         ...params,
         kind: { type: "row", row: HABIT_ROWS.photograph },
-        point: "screen",
-        grasp: { handle: "grip", line: "across" },
-        other: "support",
-        aim: { site: "lens", target },
+        point: PHOTOGRAPH_SITES.point,
+        grasp: { handle: PHOTOGRAPH_SITES.handle, line: PHOTOGRAPH_SITES.line },
+        other: PHOTOGRAPH_SITES.other,
+        aim: { site: PHOTOGRAPH_SITES.lens, target },
       },
     });
+  }
+
+  /**
+   * Declare a photograph's camera presentation to the grasp taken before it.
+   *
+   * The earlier `pickUp` reads the held `grip`, the `screen` brought to the
+   * face, the `lens` aimed at the framing target and the `support` end before
+   * it chooses how to hold the camera. Nothing is read or fitted here.
+   *
+   * @param params The held camera, framing target and optional hand and dwell.
+   * @returns The playing with its presentation.
+   */
+  export function photographPlaying(
+    params: IAutoMovieMotionHumanLexiconHabitParams["photograph"],
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanLexiconHabitParams["photograph"]> {
+    return {
+      name: "photograph",
+      template: photograph,
+      params,
+      presentation: {
+        prop: params.prop,
+        ...(params.hand === undefined ? {} : { side: params.hand }),
+        handle: PHOTOGRAPH_SITES.handle,
+        point: PHOTOGRAPH_SITES.point,
+        aim: { site: PHOTOGRAPH_SITES.lens, target: params.target },
+        other: PHOTOGRAPH_SITES.other,
+      },
+    };
   }
 
   /**

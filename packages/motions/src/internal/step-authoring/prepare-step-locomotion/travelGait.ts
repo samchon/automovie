@@ -60,7 +60,9 @@ export function travelGait(
   if (!(pace > 0 && pace <= maximum))
     return createHumanRangeRefusal("speed", pace, {
       minimum: 0, maximum, unit: "m/s", open: "minimum", kind: "range",
-    }, (finding: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
+    }, (
+      finding: IHumanMotionAbortProps,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> =>
       humanValidationFailure(context, [finding]));
   const froude: number = (pace / share) ** 2 / gL;
   return { success: true, value: { ...(run ? running : walking), froude } };

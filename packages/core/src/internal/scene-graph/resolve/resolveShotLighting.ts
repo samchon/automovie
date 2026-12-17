@@ -57,7 +57,10 @@ export function resolveShotLighting(
       );
       continue;
     }
-    for (const [track, { channel, value }] of prepared.sample(input.seconds).entries()) {
+    for (
+      const [track, { channel, value }] of
+      prepared.sample(input.seconds).entries()
+    ) {
       const channelPath: string = `${path}.tracks[${track}].channel`;
       const target: IAutoMovieLightPointer | null =
         channel.kind === "pointer"

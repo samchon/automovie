@@ -1,5 +1,5 @@
-import type { IAutoMovieHeightRule } from "./IAutoMovieHeightRule";
 import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
+import type { IAutoMovieHeightRule } from "./IAutoMovieHeightRule";
 
 /**
  * Structural height recipe shared by authored scene surfaces and built

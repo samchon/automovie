@@ -117,7 +117,9 @@ export function readHumanFrameWall(
       y: corner.z,
     }),
   );
-  if (!AutoMovieCorePlanarGeometry.pointInPolygon({ x: local.x, y: local.z }, outline))
+  if (
+    !AutoMovieCorePlanarGeometry.pointInPolygon({ x: local.x, y: local.z }, outline)
+  )
     return withContactWarnings(humanValidationFailure(context, [{
       kind: "reach",
       axis: "height",

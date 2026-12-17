@@ -7,7 +7,9 @@ import type { IAutoMovieAngleRange } from "@automovie/interface";
  * `AutoMovieCoreAnkleDorsiflexion` relays it).
  */
 export const WALK_LEG_PLANTAR: number = Math.min(
-  ...(["leftFoot", "rightFoot"] as const).map((bone: "leftFoot" | "rightFoot"): number => {
+  ...(["leftFoot", "rightFoot"] as const).map((
+    bone: "leftFoot" | "rightFoot",
+  ): number => {
     const flexion: IAutoMovieAngleRange | null | undefined =
       AutoMovieCoreDefaultHumanoidRom[bone]?.flexion;
     if (flexion === null || flexion === undefined)

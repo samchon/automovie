@@ -71,7 +71,9 @@ export function prepareProp(
   const velocity: ReturnType<
     typeof preparePointVelocity
   > = preparePointVelocity(frame);
-  return ({ zero, horizon, clear }: IHumanPropSweepSpan): readonly IHumanPropSweepMet[] => {
+  return (
+    { zero, horizon, clear }: IHumanPropSweepSpan,
+  ): readonly IHumanPropSweepMet[] => {
     // What the launcher holds or wears as the flight starts goes with the
     // launcher, who is no collider: a ball leaving a gun's muzzle starts
     // on the gun's own shape, and read as a collider the gun held the
@@ -106,7 +108,8 @@ export function prepareProp(
       ? undefined
       : humanPropSweepHandsStill(self, other, grips, zero, end);
     // A disjoint fixed prop cannot set the scan spacing for moving contacts.
-    if (fixed !== undefined && clear?.(fixed.position, reach) === true) return [];
+    if (fixed !== undefined && clear?.(fixed.position, reach) === true)
+      return [];
     // While a person holds or wears the prop, it lies within that person's
     // reach of their root and its own reach of the hand, twice its extent:
     // the same bounding-sphere reject the person's own collider uses, so a
@@ -151,7 +154,10 @@ export function prepareProp(
             holder.reach,
           ) - extent;
     };
-    return shapes.map((shape: IAutoMoviePhysicalShape, k: number): IHumanPropSweepMet => {
+    return shapes.map((
+      shape: IAutoMoviePhysicalShape,
+      k: number,
+    ): IHumanPropSweepMet => {
       const shaped: IAutoMovieProjectileFirstContact.ICollider =
         AutoMovieCorePhysicalProjectile.shapeCollider(
           `prop:${subject}:${k}`,

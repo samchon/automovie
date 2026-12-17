@@ -26,7 +26,8 @@ export function provisional(
   props: IHumanSegmentCutEntered,
 ): IAutoMovieResult<IAutoMovieMotionHumanInterruptRow | null, IAutoMovieMotionError, null> {
   const { previous, before }: IHumanSegmentCutEntered = props;
-  if (previous === undefined || before === undefined) return { success: true, value: null };
+  if (previous === undefined || before === undefined)
+    return { success: true, value: null };
   const cut: ReturnType<typeof find> = find(previous, before, props);
   return cut.success ? { ...cut, value: cut.value?.row ?? null } : cut;
 }

@@ -98,7 +98,12 @@ export function prepareRimPassage(
     prior = { relative, margin };
   }
   const reads: ((t: number) => IAutoMovieVector3)[] = centres.slice(1).map(
-    (centre: IAutoMovieVector3, index: number): ((t: number) => IAutoMovieVector3) => {
+    (
+      centre: IAutoMovieVector3,
+      index: number,
+    ): ((
+      t: number,
+    ) => IAutoMovieVector3) => {
       const first: number = times[index]!;
       const length: number = times[index + 1]! - first;
       const move = AutoMovieCoreVector3.prepareLerp(centres[index]!, centre);
@@ -120,7 +125,10 @@ export function prepareRimPassage(
   };
   return { success: true, value };
 
-  function locate(result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>, time: number): typeof result {
+  function locate(
+    result: IAutoMovieResult.IFailure<null, IAutoMovieMotionError>,
+    time: number,
+  ): typeof result {
     const filmTime = offset + time;
     return {
       ...result,

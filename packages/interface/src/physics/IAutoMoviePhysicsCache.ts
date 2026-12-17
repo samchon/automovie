@@ -93,16 +93,20 @@ export interface IAutoMoviePhysicsCache {
   /**
    * Read local seconds in [0,duration] without advancing a solver.
    *
-   * Returns a detached mutable frame. A segment whose two bounding records are
-   * identical holds them exactly, and a cached instant reads its record
-   * exactly. Between two records a segment follows the cubic its stored
-   * velocities give: a cubic Hermite position with its derivative as velocity,
-   * and a cumulative cubic rotation whose end angular velocities are the stored
-   * ones. A segment touching a contact episode in that interval, or of a body
-   * an impulse strikes at its start, reads linear positions and velocities and
-   * the shortest-arc rotation instead, so the curve neither dips into a contact
-   * nor starts with the velocity before a blow. Throws for invalid time or
-   * unavailable bounding frames.
+   * Returns a detached mutable frame. Cached instants and bit-identical
+   * bounding records preserve the stored values exactly. Invalid time or
+   * missing bounding frames throw.
+   *
+   * Between records, cubic Hermite position and cumulative cubic quaternion
+   * rotation match the stored endpoint velocities. Their derivatives give
+   * linear and angular velocity. The angular velocities can carry a spin past
+   * half a turn. Only the residual rotation after accounting for the endpoint
+   * tangents takes the shortest arc. Records carry no explicit turn count.
+   *
+   * If the segment touches a contact episode in the interval or an impulse
+   * strikes its body at the start, position and both velocities interpolate
+   * linearly. Rotation follows shortest-arc quaternion SLERP with normalized
+   * linear interpolation for nearly coincident orientations.
    */
   at(t: number): IAutoMoviePhysicalFrame;
 

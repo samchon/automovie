@@ -8,11 +8,13 @@ export async function importProductionModule<T>(
   root: string,
   entry: string,
   imports?: ReadonlyMap<string, ReadonlyMap<string, string>>,
+  signal?: AbortSignal,
 ): Promise<T> {
   return withProductionImports(
     root,
     async (): Promise<T> =>
       (await importProductionCheckEntry(pathToFileURL(entry).href)) as T,
     imports,
+    signal,
   );
 }

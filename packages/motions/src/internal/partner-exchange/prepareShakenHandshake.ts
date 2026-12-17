@@ -10,13 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanExchange } from "../../templates/interaction/handling/AutoMovieMotionHumanExchange";
 import { readHumanPerformerBinding } from "../human-performance-reading/readHumanPerformerBinding";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
@@ -24,6 +23,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HANDSHAKE_FREQUENCY } from "./HANDSHAKE_FREQUENCY";
 import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
+import { HANDSHAKE_SHAKES } from "./HANDSHAKE_SHAKES";
 
 /**
  * Prepare one partner's shake: the palm reaches the shared clasp, the digits
@@ -130,7 +130,8 @@ export function prepareShakenHandshake(
     readHumanValidation(context, (): IAutoMovieMotionHumanPosture | undefined =>
       reader.posture?.(context.offset),
     );
-  if (!enteredPartner.success) return withContactWarnings(enteredPartner, result, clock);
+  if (!enteredPartner.success)
+    return withContactWarnings(enteredPartner, result, clock);
   const posture: IAutoMovieMotionHumanPosture | undefined = enteredPartner.value;
   if (posture === undefined)
     return withContactWarnings(refuseHumanMotion({
@@ -173,16 +174,12 @@ export function prepareShakenHandshake(
         },
       },
     });
+  // The shaking arm takes over its entry bearings when it has tracks to play.
   const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      family: "handshake",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, {
-        phases,
-        ...(arm.value === null ? {} : { releaseArm: side }),
-      }),
-      parts: [arm],
+    HANDSHAKE_SHAKES[arm.value === null ? "kept" : side](context, {
+      clocks: [phases],
       interrupts: HANDSHAKE_INTERRUPTS,
+      parts: [arm],
     });
   return withContactWarnings(prepared, result, clock);
 }

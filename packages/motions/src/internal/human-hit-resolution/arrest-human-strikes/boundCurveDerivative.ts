@@ -49,7 +49,8 @@ export function boundCurveDerivative(
     // Verify continuity across internal knots strictly inside (start, end).
     if (prevEnd !== undefined && segStart > start && segStart < end) {
       if (curve.width === 4) {
-        if (!continuousRotationKnot(curve, prevSeg, s, prevEnd)) return undefined;
+        if (!continuousRotationKnot(curve, prevSeg, s, prevEnd))
+          return undefined;
       } else {
         const b0: number = s * stride;
         const dx: number = Math.abs(coeffs[b0]! - prevEnd[0]);
@@ -94,7 +95,8 @@ export function boundCurveDerivative(
     }
 
     if (segEnd < end) {
-      prevEnd = evaluateSegment(coeffs, s * stride, degree, terms, segEnd - segStart);
+      prevEnd =
+        evaluateSegment(coeffs, s * stride, degree, terms, segEnd - segStart);
       prevSeg = s;
     }
   }

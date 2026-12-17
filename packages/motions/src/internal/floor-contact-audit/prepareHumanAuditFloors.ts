@@ -45,7 +45,8 @@ export function prepareHumanAuditFloors(
     for (const b of bearing) {
       if (b.holds(t)) {
         if (b.ground !== null)
-          lowest = lowest === null ? b.ground : readLowerHumanAuditFloor(lowest, b.ground);
+          lowest =
+            lowest === null ? b.ground : readLowerHumanAuditFloor(lowest, b.ground);
         else borne = true;
       } else if (b.end <= t && (last === undefined || b.end > last.end))
         last = b;

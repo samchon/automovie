@@ -10,13 +10,12 @@ import { mapGeometryFailureReason } from "../geometry-result/mapGeometryFailureR
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
 import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
-import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
+import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
 import { solidMeshConstraintsSplit } from "./solidMeshConstraintsSplit";
-import { solidMeshPlanBridge } from "./solidMeshPlanBridge";
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
-import { solidMeshPlanComponents } from "./solidMeshPlanComponents";
+import { solidMeshPlanJoin } from "./solidMeshPlanJoin";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
 
 export function solidMeshPlanTriangulate(
@@ -48,55 +47,15 @@ export function solidMeshPlanTriangulate(
     return { success: true, value: { triangles: [], constraints: split } };
 
   const bridged: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieSolidMeshPlan.IError, null> =
-    ((): IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieSolidMeshPlan.IError, null> => {
-      function runComponents(): IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieSolidMeshPlan.IError, null> {
-        const initial: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError, null> = solidMeshPlanComponents(
-          vertices,
-          edges,
-          keeps,
-          period,
+    profiler === undefined
+      ? solidMeshPlanJoin(vertices, edges, keeps, period, occupied, scale)
+      : profiler.measure(
+          "mesh.components",
+          family,
+          "face",
+          (): IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieSolidMeshPlan.IError, null> =>
+            solidMeshPlanJoin(vertices, edges, keeps, period, occupied, scale),
         );
-        if (!initial.success) return solidMeshPlanRefused(initial);
-        let current: ISolidMeshPlanComponent[] = initial.value;
-        while (
-          current.some(
-            (component: ISolidMeshPlanComponent): boolean => !component.outer,
-          )
-        ) {
-          const selected: number = current.findIndex(
-            (component: ISolidMeshPlanComponent): boolean => !component.outer,
-          );
-          const joined: IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment, IAutoMovieGeometryError, null> = solidMeshPlanBridge(
-            vertices,
-            edges,
-            current,
-            selected,
-            keeps,
-            period,
-            occupied,
-            scale,
-          );
-          if (!joined.success) return solidMeshPlanRefused(joined);
-          edges.push(joined.value);
-          const next: IAutoMovieResult<ISolidMeshPlanComponent[], IAutoMovieGeometryError, null> = solidMeshPlanComponents(
-            vertices,
-            edges,
-            keeps,
-            period,
-          );
-          if (!next.success) return solidMeshPlanRefused(next);
-          if (next.value.length >= current.length)
-            return solidMeshPlanRefused(
-              "visibility bridge did not merge kept boundary components",
-            );
-          current = next.value;
-        }
-        return { success: true, value: current };
-      }
-      return profiler === undefined
-        ? runComponents()
-        : profiler.measure("mesh.components", family, "face", runComponents);
-    })();
   if (!bridged.success) return bridged;
   const boundaries: ISolidMeshPlanComponent[] = bridged.value;
   const triangulated: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieSolidMeshPlan.IError, null> =
@@ -147,13 +106,27 @@ export function solidMeshPlanTriangulate(
   const triangles: IAutoMovieSolidMeshPlan.ITriangle[] = triangulated.value;
   const inserted: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =
     profiler === undefined
-      ? insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed)
+      ? insertSolidMeshPoints(
+          vertices,
+          split,
+          triangles,
+          keeps,
+          period,
+          indexed,
+        )
       : profiler.measure(
           "mesh.insert",
           family,
           "face",
           (): IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =>
-            insertSolidMeshPoints(vertices, split, triangles, keeps, period, indexed),
+            insertSolidMeshPoints(
+              vertices,
+              split,
+              triangles,
+              keeps,
+              period,
+              indexed,
+            ),
         );
   if (!inserted.success) return solidMeshPlanRefused(inserted);
   const legalized: IAutoMovieResult<IAutoMovieSolidMeshPlan.ITriangle[], IAutoMovieGeometryError, null> =

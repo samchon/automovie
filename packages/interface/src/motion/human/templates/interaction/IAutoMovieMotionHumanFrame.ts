@@ -7,11 +7,11 @@ import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHuma
 import type { AutoMovieHumanoidBone } from "../../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSurfacePatch } from "../../../frame/IAutoMovieMotionFrameTargetSurfacePatch";
+import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanFrameBinding } from "./IAutoMovieMotionHumanFrameBinding";
 import type { IAutoMovieMotionHumanFrameDoorway } from "./IAutoMovieMotionHumanFrameDoorway";
-import type { IAutoMovieMotionHumanHand } from "../../hand/IAutoMovieMotionHumanHand";
-import type { IAutoMovieMotionTarget } from "../../../target/IAutoMovieMotionTarget";
 
 /**
  * A performer's horizontal frame: an origin in world metres and a yaw in
@@ -83,7 +83,11 @@ export namespace IAutoMovieMotionHumanFrame {
     /** The variant. */
     type: "draw";
 
-    /** The disc's nonnegative radius, metres. */
+    /**
+     * The disc's nonnegative radius, metres.
+     *
+     * @minimum 0
+     */
     radius: number;
 
     /** The variation series whose first two components give the draw. */

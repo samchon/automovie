@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPartCustodyStrike,
+  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 /** The authored support and thigh contact that share a reception clock. */
 export interface IThighTrapPlan {
   phases: IAutoMovieMotionHumanPhases<string>;
-  support: IAutoMovieMotionHumanBase.ISupport<string>;
-  strike: IAutoMovieMotionHumanCustody.IStrike<string> & { time: "trap" };
+  support: IAutoMovieMotionHumanPartSupport<string>["props"];
+  strike: IAutoMovieMotionHumanPartCustodyStrike<string>["props"] & { time: "trap" };
 }

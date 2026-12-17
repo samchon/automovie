@@ -28,6 +28,8 @@ export interface IAutoMovieDrawingRegion {
    * Page polygon from convex half-plane clipping, with at least three stored
    * entries rounded to six decimals. No distinct-vertex, positive-area or
    * winding check runs after rounding, which can collapse a thin section.
+   *
+   * @minItems 3
    */
   polygon: IAutoMovieDrawingPoint[];
 

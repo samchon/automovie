@@ -236,13 +236,15 @@ export function prepareProjectileRoundContact(
       relative,
       first,
     );
-    earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atFirst, squaredRadius)));
+    earlier =
+      Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atFirst, squaredRadius)));
     if (earlier === span.start) return earlier;
     const atSecond: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(
       relative,
       second,
     );
-    earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atSecond, squaredRadius)));
+    earlier =
+      Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atSecond, squaredRadius)));
     if (earlier === span.start) return earlier;
     earlier = Math.min(
       earlier,

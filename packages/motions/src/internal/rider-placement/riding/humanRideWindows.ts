@@ -52,7 +52,7 @@ export function humanRideWindows(
       support: { kind: "prop", subject: on, point: id },
       start: input.take / end,
     });
-  // Both hands have reached their handles by the end of acquisition.
+  // A retained hand is already on its handle when the ride starts.
   // The carrier drives these sites, never the hands that grip them.
   for (const side of ["left", "right"] as const) {
     const point: string | undefined = input.hands?.[side];
@@ -60,7 +60,7 @@ export function humanRideWindows(
       contacts.push({
         part: `${side}Hand`,
         kind: "grip",
-        start: input.take / end,
+        start: input.retainedHands?.[side] ? 0 : input.take / end,
         end: 1,
         support: { kind: "prop", subject: on, point, carries: false },
       });

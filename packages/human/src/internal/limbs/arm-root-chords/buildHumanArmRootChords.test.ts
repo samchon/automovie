@@ -7,6 +7,7 @@ import type { IHumanArmRootChordsResult } from "./IHumanArmRootChordsResult";
 import type { IHumanPhaseWindowParams } from "./IHumanPhaseWindowParams";
 import { buildHumanArmRootChords } from "./buildHumanArmRootChords";
 import { humanArmRootPhaseWindow } from "./humanArmRootPhaseWindow";
+import { prepareHumanArmJoin } from "./prepareHumanArmJoin";
 
 const TURN: number = 2 * Math.PI;
 
@@ -32,6 +33,53 @@ function syntheticParams(
     ...overrides,
   };
 }
+
+describe("prepareHumanArmJoin", () => {
+  test("inherits the active band resolution and checks the selected profile", () => {
+    const root: Parameters<typeof prepareHumanArmJoin>[0] = {
+      layer: 1,
+      columns: 64,
+      rows: 8,
+      chords: syntheticParams({ sampleCount: 12 }),
+      foldFill: { stationShare: 0, phase: 0, radiusMm: 5 },
+    };
+    const join: ReturnType<typeof prepareHumanArmJoin> =
+      prepareHumanArmJoin(root, { columns: 32, rows: 4 });
+    assert.equal(join.columns, 32);
+    assert.equal(join.rows, 4);
+    assert.equal(join.chords.length, 12);
+    assert.equal(join.hostChords.length, 12);
+    assert.ok(join.hostChords[0]! > join.chords[0]!);
+    assert.equal(root.columns, 64);
+    for (const layer of [0, -1, Infinity, NaN])
+      assert.throws(() => prepareHumanArmJoin({ ...root, layer }), /layer/);
+    assert.throws(
+      () => prepareHumanArmJoin(root, { columns: 32, rows: 2.5 }),
+      /dimensions/,
+    );
+    assert.throws(
+      () => prepareHumanArmJoin({
+        ...root,
+        foldFill: { ...root.foldFill, stationShare: 1.01 },
+      }),
+      /fold fill/,
+    );
+    assert.throws(
+      () => prepareHumanArmJoin({
+        ...root,
+        chords: syntheticParams({ trunkFoldExpansion: Infinity }),
+      }),
+      /arm chord/,
+    );
+    assert.throws(
+      () => prepareHumanArmJoin({
+        ...root,
+        chords: syntheticParams({ sampleCount: 0x1_0000_0000 }),
+      }),
+      /array capacity/,
+    );
+  });
+});
 
 describe("humanArmRootPhaseWindow", () => {
   test("is 2pi-periodic, symmetric about centreRad, saturated on plateau, and zero outside reachRad", () => {

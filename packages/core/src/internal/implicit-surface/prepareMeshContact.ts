@@ -122,7 +122,10 @@ export function prepareMeshContact(
     };
   }
 
-  function applyProjection(projector: IImplicitProjector, positions: Float64Array): void {
+  function applyProjection(
+    projector: IImplicitProjector,
+    positions: Float64Array,
+  ): void {
     const { vertices, shifts }: AutoMovieCoreImplicitSkinning.IProjection =
       projector.project(positions);
     for (let i: number = 0; i < vertices.length; ++i)
@@ -174,7 +177,11 @@ export function prepareMeshContact(
       resolved: readonly (number | undefined)[] | undefined = driven,
       jacobians?: Float64Array,
     ): void {
-      if (positions.length !== length || (jacobians && jacobians.length !== 3 * length))
+      if (
+        positions.length !== length ||
+        (jacobians &&
+        jacobians.length !== 3 * length)
+      )
         throw new RangeError("Expected one position and, if requested, one Jacobian per mesh vertex.");
       const extra: IPostStrainMorph | undefined = residual?.(driven, resolved);
       const evaluate: ReturnType<typeof place> = place(
@@ -187,7 +194,11 @@ export function prepareMeshContact(
       else {
         reconstruct(
           positions,
-          (vertices: Int32Array, matrices: Float64Array, offsets: Int32Array): void => {
+          (
+            vertices: Int32Array,
+            matrices: Float64Array,
+            offsets: Int32Array,
+          ): void => {
             if (jacobians === undefined) {
               evaluate(undefined, matrices, positions, driven, undefined, undefined, offsets);
               return;
@@ -204,7 +215,8 @@ export function prepareMeshContact(
           for (let k: number = 0; k < length; ++k)
             positions[k] = positions[k]! + extra.vectors[k]!;
       }
-      if (projector && projector.place(posed)) applyProjection(projector, positions);
+      if (projector && projector.place(posed))
+        applyProjection(projector, positions);
     }
   }
 
@@ -307,7 +319,9 @@ export function prepareMeshContact(
               selected = union.subarray(0, count);
             }
             local.fill(0);
-            if (output && mesh.skin!.method === "dual-quaternion" && helpers?.length)
+            if (
+              output && mesh.skin!.method === "dual-quaternion" && helpers?.length
+            )
               rotations = rotationBuffer ??= new Float64Array(out.length);
             evaluate!(selected, out, local, driven, rotations);
             positions.set(local);
@@ -445,7 +459,10 @@ export function prepareMeshContact(
           );
         }
         if (output && resolved)
-          mesh.targets?.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
+          mesh.targets?.forEach((
+            target: IAutoMovieMeshMorphTarget,
+            i: number,
+          ): void => {
             const gain: number = resolved[i] ?? 0;
             if (!gain || target.normals === null) return;
             for (let k: number = 0; k < target.normals.length; k += 3) {
@@ -474,9 +491,11 @@ export function prepareMeshContact(
   ): (IAutoMovieMesh | null)[] {
     const skin: IAutoMovieMeshSkin = mesh.skin!;
     const stride: number = skin.influences ?? 4;
-    const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(
-      -1,
-    );
+    const sourceTargets: readonly IAutoMovieMeshMorphTarget[] | undefined =
+      skipTargets ? undefined : mesh.targets;
+    const local: Int32Array | undefined = sourceTargets?.length
+      ? new Int32Array(contact.vertexRegions.length).fill(-1)
+      : undefined;
     const pieces: (IAutoMovieMesh | null)[] = members.map(
       (list: Int32Array): IAutoMovieMesh | null => {
         if (list.length === 0) return null;
@@ -484,7 +503,7 @@ export function prepareMeshContact(
         const boneIndices: number[] = [];
         const weights: number[] = [];
         list.forEach((v: number, i: number): void => {
-          local[v] = i;
+          if (local) local[v] = i;
           for (let k: number = 0; k < 3; ++k)
             positions.push(mesh.positions[3 * v + k]!);
           for (let k: number = 0; k < stride; ++k) {
@@ -502,8 +521,8 @@ export function prepareMeshContact(
         };
       },
     );
-    if (skipTargets) return pieces;
-    for (const target of mesh.targets ?? []) {
+    if (!local || !sourceTargets) return pieces;
+    for (const target of sourceTargets) {
       for (const piece of pieces)
         if (piece !== null)
           piece.targets!.push({
@@ -589,9 +608,20 @@ export function prepareMeshContact(
     let v: number;
     let w: number;
     if (rotations) {
-      u = rotations[base]! * nx + rotations[base + 3]! * ny + rotations[base + 6]! * nz;
-      v = rotations[base + 1]! * nx + rotations[base + 4]! * ny + rotations[base + 7]! * nz;
-      w = rotations[base + 2]! * nx + rotations[base + 5]! * ny + rotations[base + 8]! * nz;
+      u =
+        rotations[base]! * nx + rotations[base +
+        3]! * ny + rotations[base +
+        6]! * nz;
+      v =
+        rotations[base +
+        1]! * nx + rotations[base +
+        4]! * ny + rotations[base +
+        7]! * nz;
+      w =
+        rotations[base +
+        2]! * nx + rotations[base +
+        5]! * ny + rotations[base +
+        8]! * nz;
     } else {
       u = (c00 * nx + c10 * ny + c20 * nz) / determinant;
       v = (c01 * nx + c11 * ny + c21 * nz) / determinant;

@@ -21,7 +21,11 @@ export namespace IAutoMovieRecoveryCameraPoseRefinement {
    * direction using signed Sampson residuals at the supplied pixel loss scale.
    */
   export interface IPolicy {
-    /** Positive soft-L1 scale for each signed Sampson residual, in pixels. */
+    /**
+     * Positive soft-L1 scale for each signed Sampson residual, in pixels.
+     *
+     * @exclusiveMinimum 0
+     */
     lossScalePx: number;
 
     /**

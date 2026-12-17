@@ -56,6 +56,10 @@ jobs:
     needs: profile
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Read the previous report on this branch to compare it case by case.
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -66,8 +70,24 @@ jobs:
           pattern: motion-shard-*
           path: ${{ runner.temp }}/profiles
           merge-multiple: true
+      # The newest earlier run of this branch that kept its report. Cancelled
+      # runs keep none, so try older ones.
+      - name: Download the previous report on this branch
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # A branch name is untrusted text, so the script reads it as a value.
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $runs = gh run list --repo $env:GITHUB_REPOSITORY --workflow motion-profile.yml --branch $env:HEAD_REF --limit 20 --json databaseId,headSha | ConvertFrom-Json
+          foreach ($run in $runs | Where-Object { $_.headSha -ne $env:HEAD_SHA }) {
+            gh run download $run.databaseId --repo $env:GITHUB_REPOSITORY --name motion-profile --dir "$env:RUNNER_TEMP/previous" 2>$null
+            if ($LASTEXITCODE -eq 0) { Write-Output "Previous report from run $($run.databaseId) at $($run.headSha)"; break }
+          }
+          $global:LASTEXITCODE = 0
       - name: Check coverage and rank slow work
-        run: node --experimental-strip-types website/build/profileReport.mts --profiles "$env:RUNNER_TEMP/profiles"
+        run: node --experimental-strip-types website/build/profileReport.mts --profiles "$env:RUNNER_TEMP/profiles" --previous "$env:RUNNER_TEMP/previous"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

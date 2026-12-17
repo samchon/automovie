@@ -48,14 +48,20 @@ export function humanMouthArchWalk(
   }
   const result: IHumanMouthArchStep[] = [];
   let travelled: number = 0;
-  const start: IHumanMouthArchStep | undefined = inset === 0 ? undefined : at(0);
+  const start: IHumanMouthArchStep | undefined = inset === 0
+    ? undefined
+    : at(0);
   let previousLateral: number = start?.lateral ?? 0;
-  let previousDepth: number = start?.depth ?? scale * (unitShape?.[0] ?? humanMouthArchShape(0));
+  let previousDepth: number = start?.depth ??
+    scale * (unitShape?.[0] ??
+    humanMouthArchShape(0));
   for (let i: number = 1; i <= steps; i++) {
     // Only inset chord positions depend on the tangent. For the centreline
     // the final chord of each requested distance is the only one needing it.
     const x: number = (half * i) / steps;
-    const point: IHumanMouthArchStep | undefined = inset === 0 ? undefined : at(x);
+    const point: IHumanMouthArchStep | undefined = inset === 0
+      ? undefined
+      : at(x);
     const dl: number = (point?.lateral ?? x) - previousLateral;
     // Scaling and dividing back can move the normalized coordinate by an
     // ulp. Reuse only exact matches so the cusp comparison cannot change.

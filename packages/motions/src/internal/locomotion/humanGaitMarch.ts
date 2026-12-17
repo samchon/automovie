@@ -41,7 +41,8 @@ export const humanGaitMarch: IHumanStyledGait<IAutoMovieMotionHumanGait.IMarch> 
         context.params.cadence === undefined
           ? undefined
           : walkCadenceBeats(context, context.params.cadence);
-      if (timed?.success === false) return withContactWarnings(timed, regulated);
+      if (timed?.success === false)
+        return withContactWarnings(timed, regulated);
       const beats: number[] = timed?.value ?? [];
       const period: number | undefined = beats.length < 2 ? undefined : walkCadencePeriod(beats);
       const cadence: number = period === undefined ? drill.cadence : 60 / period;
@@ -49,7 +50,8 @@ export const humanGaitMarch: IHumanStyledGait<IAutoMovieMotionHumanGait.IMarch> 
       // The whole number of steps nearest the way in drill steps, taken at the cadence: the step and the speed follow from them. A march keeping station takes as many steps as the cadence fits in the station's span, and the step gives.
       const placed: ReturnType<typeof walkStationResolve<IAutoMovieMotionHumanGait.IMarch>> =
         walkStationResolve(context);
-      if (!placed.success && placed.value === null) return withContactWarnings({ ...placed, value: null }, regulated, timed);
+      if (!placed.success && placed.value === null)
+        return withContactWarnings({ ...placed, value: null }, regulated, timed);
       const resolved: IResolvedWalkStation<IAutoMovieMotionHumanGait.IMarch> = placed.value!;
       const way: number = HumanGaitDistance(resolved.context);
       const station: IPreparedWalkStation | undefined = resolved.station;

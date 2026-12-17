@@ -11,7 +11,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 import { cannonCrewMutualRecord } from "../../internal/cannon-drill/cannonCrewMutualRecord";
 import { prepareCannonDrillChain } from "../../internal/cannon-drill/prepareCannonDrillChain";
 import { prepareCannonLanyardPull } from "../../internal/cannon-drill/prepareCannonLanyardPull";
@@ -20,6 +19,7 @@ import { prepareCannonPoint } from "../../internal/cannon-drill/prepareCannonPoi
 import { prepareCannonPrime } from "../../internal/cannon-drill/prepareCannonPrime";
 import { prepareCannonRam } from "../../internal/cannon-drill/prepareCannonRam";
 import { prepareCannonSponge } from "../../internal/cannon-drill/prepareCannonSponge";
+import type { AutoMovieMotionHumanChainCore } from "../../primitives/human/chain/AutoMovieMotionHumanChainCore";
 
 /**
  * Field-gun crew drill action templates (`sponge`, `load`, `ram`, `prime`,

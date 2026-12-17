@@ -17,9 +17,13 @@ export function admitDrawControlPasses(
   const admitted: Exclude<AutoMovieGuidePass, "beauty">[] = [];
   for (const [index, pass] of passes.entries()) {
     let reason: string;
-    if (!isGuidePass(pass)) reason = `Control pass "${pass}" is not a guide pass`;
-    else if (pass === "beauty") reason = 'Control pass "beauty" is the film itself; name only the guide passes drawn beside it';
-    else if (admitted.includes(pass)) reason = `Control pass "${pass}" is named twice`;
+    if (!isGuidePass(pass))
+      reason = `Control pass "${pass}" is not a guide pass`;
+    else if (pass === "beauty")
+      reason =
+        'Control pass "beauty" is the film itself; name only the guide passes drawn beside it';
+    else if (admitted.includes(pass))
+      reason = `Control pass "${pass}" is named twice`;
     else {
       admitted.push(pass);
       continue;

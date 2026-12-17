@@ -70,11 +70,14 @@ export function bodiesQuadrupedEntityArchetype<
         .get(linkQuadrupedEntityBone(bone))!
         .push(animal.parts[place]!.id);
   const masses: Readonly<Record<string, number>> = animal.masses;
+  function partMass(id: string): number {
+    return Object.hasOwn(masses, id) ? (masses[id] ?? 0) : 0;
+  }
   const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];
   for (const [link, parts] of carried) {
     if (parts.length === 0) continue;
     const mass: number = parts.reduce(
-      (sum: number, id: string): number => sum + (masses[id] ?? 0),
+      (sum: number, id: string): number => sum + partMass(id),
       0,
     );
     const own: IAutoMovieModelPart[] = animal.parts.filter(
@@ -89,7 +92,7 @@ export function bodiesQuadrupedEntityArchetype<
             Object.fromEntries(
               parts.map((id: string): [string, number] => [
                 id,
-                masses[id] ?? 0,
+                partMass(id),
               ]),
             ),
             new Map(

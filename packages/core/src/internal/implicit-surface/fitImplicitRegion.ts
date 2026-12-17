@@ -249,7 +249,9 @@ export function fitImplicitRegion(
   // the centres' mean.
   const mean: number[] = [0, 0, 0];
   for (const v of chosen)
-    for (let k: number = 0; k < 3; ++k) mean[k] = mean[k]! + positions[3 * v + k]! / chosen.length;
+    for (let k: number = 0; k < 3; ++k)
+      mean[k] = mean[k]! + positions[3 * v +
+      k]! / chosen.length;
   let radius: number = 0;
   for (const v of chosen) {
     let ox: number;

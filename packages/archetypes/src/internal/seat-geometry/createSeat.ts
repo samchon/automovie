@@ -326,7 +326,8 @@ export function createSeat(
       width,
       depth,
     });
-  if (fracture === undefined) return { success: true, value: builder.build(d.mass! * places) };
+  if (fracture === undefined)
+    return { success: true, value: builder.build(d.mass! * places) };
 
   // A breakaway seat: each leg, the back with its contacts, each arm with its
   // pad and a bar stool's footrest with its halves leave as their own

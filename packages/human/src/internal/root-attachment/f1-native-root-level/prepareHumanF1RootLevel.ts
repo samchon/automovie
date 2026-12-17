@@ -6,13 +6,15 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionPortLoop,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftSectionFrame,
   IAutoMovieLoftViewFullSource,
   IAutoMovieSolidSurface,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanRootLevelField } from "../root-level/IHumanRootLevelField";
 import { humanRootLevelRadius } from "../root-level/humanRootLevelRadius";
@@ -237,7 +239,8 @@ export function prepareHumanF1RootLevel(
       let bracket: readonly [number, number] | null = null;
       if (Math.abs(initial - reference) > budget) {
         if (
-          oldLoop.centre.phase <= facing - Math.PI / 2 || oldLoop.centre.phase >= facing + Math.PI / 2
+          oldLoop.centre.phase <= facing - Math.PI / 2 ||
+            oldLoop.centre.phase >= facing + Math.PI / 2
         )
           throw new Error(
             old.input.name +
@@ -267,7 +270,10 @@ export function prepareHumanF1RootLevel(
         const edgeValue: number = value(edge, "edge");
         observation.edgeValue = edgeValue;
         if (
-          Math.abs(edgeValue) === Infinity || (initial - reference) * (edgeValue - reference) > 0
+          Math.abs(edgeValue) === Infinity ||
+            (initial -
+            reference) * (edgeValue -
+            reference) > 0
         )
           throw new Error(
             old.input.name +
@@ -293,7 +299,10 @@ export function prepareHumanF1RootLevel(
       const finalDerivative: number =
         q === q0 ? initialDerivative : derivative(q, "final");
       if (
-        Math.abs(q) === Infinity || q <= 0 || Math.abs(actual) === Infinity || Math.abs(actual - reference) > budget
+        Math.abs(q) === Infinity ||
+          q <= 0 ||
+          Math.abs(actual) === Infinity ||
+          Math.abs(actual - reference) > budget
       )
         throw new Error(
           old.input.name +

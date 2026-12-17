@@ -20,7 +20,9 @@ export function composeHeldPresentation(
   props: Parameters<typeof composeMotionHumanAction>[0],
   first: AutoMovieHumanSide,
   warnings: IAutoMovieMotionError[],
-  support: (lead: IAutoMovieMotionHumanActionPlan) => ReturnType<typeof planHumanHeldSupport>,
+  support: (
+    lead: IAutoMovieMotionHumanActionPlan,
+  ) => ReturnType<typeof planHumanHeldSupport>,
   finish: (
     primitives: IAutoMovieMotionHumanPrimitive[],
     warnings: IAutoMovieMotionError[],
@@ -42,12 +44,18 @@ export function composeHeldPresentation(
   let bound: readonly IAutoMovieMotionHumanPrimitive[] | undefined;
   const leading: ReturnType<typeof composeMotionHumanAction> = composeMotionHumanAction(
     props,
-    fixed ? (writers): void => { bound = writers; } : undefined,
+    fixed
+      ? (writers): void => {
+          bound = writers;
+        }
+      : undefined,
   );
   warnings.push(...(leading.warnings ?? []));
   if (!leading.success)
     return warnings.length === 0 ? leading : { ...leading, warnings };
-  const supported: ReturnType<typeof planHumanHeldSupport> = support(leading.value);
+  const supported: ReturnType<typeof planHumanHeldSupport> = support(
+    leading.value,
+  );
   warnings.push(...(supported.warnings ?? []));
   if (!supported.success) return {
     ...supported,
@@ -56,15 +64,19 @@ export function composeHeldPresentation(
   };
   if (bound !== undefined) {
     const retained: ReturnType<typeof readPreparedHumanPlan> = finish(
-      [...bound, ...supported.value], [...warnings],
+      [...bound, ...supported.value],
+      [...warnings],
     );
-    if (retained.success || !retryablePresentation(retained.errors)) return retained;
+    if (retained.success || !retryablePresentation(retained.errors))
+      return retained;
   }
   return finish([...primitives, ...supported.value], warnings);
 }
 
 /** The deferred lead places its original plan, so strip its events again after placement. */
-function preview(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+function preview(
+  plan: IAutoMovieMotionHumanActionPlan,
+): IAutoMovieMotionHumanActionPlan {
   const { contact: _contact, prepare, ...lead } = plan;
   return {
     ...lead,

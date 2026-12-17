@@ -22,7 +22,9 @@ export function readPutDownTargetWorldSocket(
   reader: IAutoMovieMotionHumanPropReader,
   id: string,
   space: "world" | "receiver" = "world",
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
   const { prop } = reader;
   const socket: ReturnType<typeof readPutDownTargetSocketFrame> = readPutDownTargetSocketFrame(
     reader,
@@ -46,7 +48,12 @@ export function readPutDownTargetWorldSocket(
       const carrier: ReturnType<typeof admitPutDownRigidFrame> =
         admitPutDownRigidFrame(prop.subject, reader.frame(t), t);
       return carrier.success
-        ? { ...checked, value: AutoMovieCoreRigidTransform.prepareRelative(carrier.value)(moving) }
+        ? {
+            ...checked,
+            value: AutoMovieCoreRigidTransform.prepareRelative(carrier.value)(
+              moving,
+            ),
+          }
         : carrier;
     }
     const world: ReturnType<typeof admitPutDownRigidFrame> = admitPutDownRigidFrame(

@@ -16,5 +16,7 @@ export interface IHumanTargetFeasible<Candidate, Result> {
    * The feasibility test of one candidate: its result when the arm reaches it
    * and neither hand nor arm is blocked, a reach refusal when not.
    */
-  test: (candidate: Candidate) => IAutoMovieResult<Result, IAutoMovieMotionError, null>;
+  test: (
+    candidate: Candidate,
+  ) => IAutoMovieResult<Result, IAutoMovieMotionError, null>;
 }

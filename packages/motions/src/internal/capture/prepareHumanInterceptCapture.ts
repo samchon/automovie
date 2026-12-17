@@ -24,11 +24,6 @@ import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere
 import { FLIGHT_ANGLE } from "./FLIGHT_ANGLE";
 import { FLIGHT_POSITION } from "./FLIGHT_POSITION";
 
-interface ICapture {
-  caught: IAutoMovieMotionPropHold.ICapture;
-  reader: IAutoMovieMotionHumanPropReader;
-}
-
 /** Bind the launch and full world frame required at grip closure. */
 export function prepareHumanInterceptCapture(
   context: IAutoMovieMotionHumanActionContext,
@@ -156,4 +151,9 @@ export function prepareHumanInterceptCapture(
     },
     read,
   );
+}
+
+interface ICapture {
+  caught: IAutoMovieMotionPropHold.ICapture;
+  reader: IAutoMovieMotionHumanPropReader;
 }

@@ -43,7 +43,10 @@ export function prepareLeggedReachAdjustment(
   target: IAutoMovieRigidTransform,
   base: readonly IAutoMovieQuaternion[],
 ) => IAutoMovieQuaternion[] {
-  function axisAngleRad(axis: IAutoMovieVector3, radians: number): IAutoMovieQuaternion {
+  function axisAngleRad(
+    axis: IAutoMovieVector3,
+    radians: number,
+  ): IAutoMovieQuaternion {
     if (radians === 0) return { x: 0, y: 0, z: 0, w: 1 };
     const half: number = radians * 0.5;
     const s: number = Math.sin(half);
@@ -132,7 +135,8 @@ export function prepareLeggedReachAdjustment(
       activeCount += 3;
     }
   }
-  const allBoxes: boolean = boxes !== undefined && boxes.every((box): boolean => box !== null);
+  const allBoxes: boolean = boxes !== undefined &&
+    boxes.every((box): boolean => box !== null);
   const restPositions: readonly IAutoMovieVector3[] | undefined = chain?.map(
     (link: IAutoMovieMotionChain.ILink): IAutoMovieVector3 => link.rest.position,
   );
@@ -185,7 +189,10 @@ export function prepareLeggedReachAdjustment(
         }
       : undefined;
 
-  function turn(coordinates: readonly number[], i: number): IAutoMovieQuaternion {
+  function turn(
+    coordinates: readonly number[],
+    i: number,
+  ): IAutoMovieQuaternion {
     const box: ILeggedJointBox | null | undefined = boxes?.[i];
     if (box) {
       const x: number = box.vars[0] >= 0
@@ -215,7 +222,8 @@ export function prepareLeggedReachAdjustment(
     const out: IAutoMovieQuaternion[] = new Array<IAutoMovieQuaternion>(
       project.length,
     );
-    for (let i: number = 0; i < project.length; ++i) out[i] = turn(coordinates, i);
+    for (let i: number = 0; i < project.length; ++i)
+      out[i] = turn(coordinates, i);
     return out;
   }
 
@@ -260,8 +268,12 @@ export function prepareLeggedReachAdjustment(
         ...(rigid ? { stopAtTolerance: true } : {}),
         step,
         tolerance: (): number => REFINEMENT,
-        read(coordinates: readonly number[]): IAutoMovieFitDigitDescent.IReading {
-          if (allBoxes && boxes !== undefined && restPositions !== undefined && restRotations !== undefined) {
+        read(
+          coordinates: readonly number[],
+        ): IAutoMovieFitDigitDescent.IReading {
+          if (
+            allBoxes && boxes !== undefined && restPositions !== undefined && restRotations !== undefined
+          ) {
             const colJointPos: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(activeCount);
             const colOmega: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(activeCount);
             let frame: IAutoMovieRigidTransform = parent;

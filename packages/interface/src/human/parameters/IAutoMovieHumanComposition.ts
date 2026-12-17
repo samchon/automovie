@@ -13,7 +13,8 @@ export interface IAutoMovieHumanComposition {
   /**
    * Whole-body fat mass over body mass, percent.
    *
-   * Accepted range [2, 75].
+   * @minimum 2
+   * @maximum 75
    */
   bodyFatPercentage: number;
 
@@ -22,7 +23,8 @@ export interface IAutoMovieHumanComposition {
    * squared, kilograms per square metre. NHANES means are 6.81 for women and
    * 8.87 for men at age 20 (Kelly et al. 2009).
    *
-   * Accepted range [2, 16].
+   * @minimum 2
+   * @maximum 16
    */
   appendicularLeanMassIndex: number;
 

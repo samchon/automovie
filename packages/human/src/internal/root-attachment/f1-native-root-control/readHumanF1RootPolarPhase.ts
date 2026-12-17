@@ -8,14 +8,21 @@ import type {
  * The original caliper-frame construction clock, with no anatomical
  * interpretation.
  */
-export function readHumanF1RootPolarPhase(frame: IAutoMovieLoftSectionFrame, point: AutoMovieVector3Tuple): number {
+export function readHumanF1RootPolarPhase(
+  frame: IAutoMovieLoftSectionFrame,
+  point: AutoMovieVector3Tuple,
+): number {
   const q: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.sub(
     point,
     frame.origin,
   );
   const u: number = AutoMovieCoreSolidVector.dot(q, frame.u);
   const v: number = AutoMovieCoreSolidVector.dot(q, frame.v);
-  if (Math.abs(u) === Infinity || Math.abs(v) === Infinity || u * u + v * v <= 0)
+  if (
+    Math.abs(u) === Infinity ||
+    Math.abs(v) === Infinity ||
+    u * u + v * v <= 0
+  )
     throw new Error("original caliper polar binding is singular");
   return Math.atan2(v, u);
 }

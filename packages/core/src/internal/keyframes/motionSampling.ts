@@ -17,6 +17,7 @@ export { prepareMergePoses } from "./motion-sampling/prepareMergePoses";
 export { prepareMinimumJerk } from "./motion-sampling/prepareMinimumJerk";
 export { prepareMinimumJerkRemainder } from "./motion-sampling/prepareMinimumJerkRemainder";
 export { prepareMinimumJerkTime } from "./motion-sampling/prepareMinimumJerkTime";
+export { preparePlaybackSeconds } from "./motion-sampling/preparePlaybackSeconds";
 export { preparePlaybackTime } from "./motion-sampling/preparePlaybackTime";
 export { prepareSampleJointAngle } from "./motion-sampling/prepareSampleJointAngle";
 export { prepareSampleMotion } from "./motion-sampling/prepareSampleMotion";

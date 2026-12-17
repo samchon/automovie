@@ -8,7 +8,7 @@ Name each entity capability for what it does and to whom. For people, combine th
 
 Scenes, films and catalog cases compose capabilities and consequences. Keep calculations, constants, geometry, law imports and runtime selection with their owners. When a catalog case verifies a scene's capability, use the same capability and parameter kinds in both.
 
-Use [time sampling](../motion/frame-evaluation.md#sampling) for scheduled motion. Derive every random stream from the film's seed. Start a continuation from the prior film's final state snapshots.
+Use [time sampling](../motion/playback.md#sample-the-shot) for scheduled motion. Derive every random stream from the film's seed. Start a continuation from the prior film's final state snapshots.
 
 Use one definition per subject or action, and vary it through parameters or a seed. Extend the definition when it lacks a parameter a use needs.
 

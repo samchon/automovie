@@ -9,6 +9,7 @@ import type {
 import { modifiers as humanEffortModifiers } from "../human-effort/human-effort/modifiers";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IMotionMannerVariationAxes } from "./IMotionMannerVariationAxes";
 import { MOTION_MANNER_BOUNDS } from "./MOTION_MANNER_BOUNDS";
 import { MOTION_MANNER_HOLD } from "./MOTION_MANNER_HOLD";
@@ -74,9 +75,29 @@ export function resolveMotionManner(
       random,
       0,
     );
+  const hold: number = tempo *
+    (1 +
+    MOTION_MANNER_HOLD * (manner.effort?.flow ??
+    0));
+  if (
+    !(tempo > 0 &&
+    Number.isFinite(tempo) &&
+    hold > 0 &&
+    Number.isFinite(hold))
+  )
+    return {
+      ...refuseHumanMotion({
+        kind: "parameter",
+        axis: "manner.pace",
+        value: pace,
+        reason: "the pace produces an unrepresentable movement or hold factor",
+        fix: "use a pace with finite positive movement and hold factors",
+      }),
+      ...(resolved.warnings === undefined ? {} : { warnings: resolved.warnings }),
+    };
   const value: IAutoMovieMotionManner.IModifiers = {
     tempo,
-    hold: tempo * (1 + MOTION_MANNER_HOLD * (manner.effort?.flow ?? 0)),
+    hold,
     extent:
       effort.extent *
       intensity *

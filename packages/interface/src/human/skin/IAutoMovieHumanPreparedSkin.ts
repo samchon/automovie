@@ -6,8 +6,9 @@ import type { IAutoMovieRestFrame } from "../../pose/IAutoMovieRestFrame";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieJointAxes } from "../../skeleton/IAutoMovieJointAxes";
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
+import type { IAutoMovieHumanTongueMotion } from "../face/IAutoMovieHumanTongueMotion";
+import type { IAutoMovieHumanMaterialCoordinate } from "./IAutoMovieHumanMaterialCoordinate";
 import type { IAutoMovieHumanPreparedSkinEye } from "./IAutoMovieHumanPreparedSkinEye";
 import type { IAutoMovieHumanPreparedSkinJaw } from "./IAutoMovieHumanPreparedSkinJaw";
 import type { IAutoMovieHumanPreparedSkinMouthPart } from "./IAutoMovieHumanPreparedSkinMouthPart";
@@ -15,7 +16,6 @@ import type { IAutoMovieHumanSkinDiscardSummary } from "./IAutoMovieHumanSkinDis
 import type { IAutoMovieHumanSkinInstance } from "./IAutoMovieHumanSkinInstance";
 import type { IAutoMovieHumanSkinPoint } from "./IAutoMovieHumanSkinPoint";
 import type { IAutoMovieHumanSkinPreparationStage } from "./IAutoMovieHumanSkinPreparationStage";
-import type { IAutoMovieHumanTongueMotion } from "../face/IAutoMovieHumanTongueMotion";
 
 /**
  * Immutable prepared realistic Human shape ready for zero-regeneration posing
@@ -71,6 +71,16 @@ export interface IAutoMovieHumanPreparedSkin {
    * the phase in radians, as the realization emits them.
    */
   readonly coordinates: Float64Array;
+
+  /**
+   * Stations on each continuous eyelid chart, keyed by its owner name.
+   * The anterior lash line and posterior contact line use the same normalized
+   * station as coordinates. Separate band and pocket charts omit this field.
+   */
+  readonly lidMargins?: Readonly<Record<string, {
+    readonly anterior: number;
+    readonly posterior: number;
+  }>>;
 
   /** Surface owner names by owner index, as the realization emits them. */
   readonly owners: readonly string[];

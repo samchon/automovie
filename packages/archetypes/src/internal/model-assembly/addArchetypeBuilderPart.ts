@@ -58,9 +58,20 @@ export function addArchetypeBuilderPart(
       ...(opacity < 1 ? { alphaMode: "blend" as const } : {}),
       baseColorTexture: null,
     });
-  if (options?.density !== undefined) inventory.density[id] = options.density;
-  if (options?.share !== undefined) inventory.shares[id] = options.share;
-  if (options?.surface !== undefined) inventory.surfaces[id] = options.surface;
+  // Define own data properties even for a part named "__proto__".
+  function record<T>(table: Record<string, T>, value: T): void {
+    Object.defineProperty(table, id, {
+      value,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+  }
+  if (options?.density !== undefined)
+    record(inventory.density, options.density);
+  if (options?.share !== undefined) record(inventory.shares, options.share);
+  if (options?.surface !== undefined)
+    record(inventory.surfaces, options.surface);
   inventory.parts.push({
     id,
     name: null,
@@ -69,7 +80,9 @@ export function addArchetypeBuilderPart(
     attachedBone: null,
     transform: {
       translation: { ...at },
-      rotation: rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+      rotation: rotation === undefined
+        ? { x: 0, y: 0, z: 0, w: 1 }
+        : { ...rotation },
       scale: { ...AutoMovieArchetypeFrame.UNIT },
     },
   });

@@ -21,15 +21,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
@@ -56,7 +54,11 @@ import { refusal as ropeLineRefusal } from "./rope-line/refusal";
 export function prepareRopeRappel(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRopeDescend,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): IAutoMovieResult<
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase.IPreparedRopeTraverse | null
+> {
   const entered: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["hanging"],
@@ -80,7 +82,11 @@ export function prepareRopeRappel(
   const upright: number = Math.cos(
     AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * AutoMovieCoreQuaternion.DEG2RAD,
   );
-  if (reader.prop.fixed !== true || reader.prop.soft !== undefined || bar.axis.y < upright)
+  if (
+    reader.prop.fixed !== true ||
+    reader.prop.soft !== undefined ||
+    bar.axis.y < upright
+  )
     return ropeLineRefusal("line", site, "the rappel needs a fixed upright bar", context.offset);
 
   const brakingRead: ReturnType<typeof prepareBaseEntryGrip> = prepareBaseEntryGrip(
@@ -133,7 +139,9 @@ export function prepareRopeRappel(
   );
   const atHeight: ReturnType<typeof prepareAtHeight> = prepareAtHeight(bar);
   const tolerance: number = AutoMovieCoreFilmTolerance.SITE;
-  if ([grip, midpoint].some((point): boolean => AutoMovieCoreVector3.distance(point, atHeight(point.y)) > tolerance))
+  if (
+    [grip, midpoint].some((point): boolean => AutoMovieCoreVector3.distance(point, atHeight(point.y)) > tolerance)
+  )
     return ropeLineRefusal("line", site, "the displayed grip or foot lock misses this line", context.offset);
 
   const beat: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -152,9 +160,12 @@ export function prepareRopeRappel(
     props.speed ?? defaultSpeed!.value,
     { kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum" },
   );
-  if (!measured.success) return humanValidationFailure(context, measured.errors);
+  if (!measured.success)
+    return humanValidationFailure(context, measured.errors);
   const speed: number = measured.value;
-  const reach: number = step.value * (body.measure.upperArm + body.measure.forearm);
+  const reach: number = step.value *
+    (body.measure.upperArm +
+    body.measure.forearm);
   const held: ReturnType<typeof ropeHoldsOn> = ropeHoldsOn(context, rope, site);
   if (!held.success) return held;
   const holder: IRopeHoldsOn = held.value;
@@ -180,7 +191,8 @@ export function prepareRopeRappel(
   const landedLeft: ReturnType<typeof landing> = landing("left", points[0]);
   if (!landedLeft.success) return withContactWarnings(landedLeft, held, framed);
   const landedRight: ReturnType<typeof landing> = landing("right", points[1]);
-  if (!landedRight.success) return withContactWarnings(landedRight, held, framed, landedLeft);
+  if (!landedRight.success)
+    return withContactWarnings(landedRight, held, framed, landedLeft);
   const landLeft: ILanding = landedLeft.value;
   const landRight: ILanding = landedRight.value;
   const floor: IAutoMovieMotionHumanBase.IHold[] = [
@@ -218,7 +230,8 @@ export function prepareRopeRappel(
     steps,
     props.manner,
   );
-  if (!timed.success) return withContactWarnings(timed, held, framed, landedLeft, landedRight);
+  if (!timed.success)
+    return withContactWarnings(timed, held, framed, landedLeft, landedRight);
   const clock: IRopeHoldsClock = timed.value;
   const stationary: ReturnType<typeof readHumanValidation<boolean>> = readHumanValidation(
     context,
@@ -226,7 +239,8 @@ export function prepareRopeRappel(
       (reader.prop.point === undefined && reader.prop.poseAt === undefined && reader.prop.tracks === undefined &&
         (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)),
   );
-  if (!stationary.success) return withContactWarnings(stationary, held, framed, landedLeft, landedRight, timed);
+  if (!stationary.success)
+    return withContactWarnings(stationary, held, framed, landedLeft, landedRight, timed);
   if (!stationary.value)
     return withContactWarnings(ropeLineRefusal("line", site, "the bar must stay stationary until the descent ends", context.offset), held, framed, landedLeft, landedRight, timed);
 
@@ -262,11 +276,11 @@ export function prepareRopeRappel(
   );
   const base: IAutoMovieMotionHumanPreparedPart | null = prepared.value;
   if (base === null) return noHumanMotionValue(prepared);
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases: clock.phases,
-    base: {
-      ...prepared,
-      value: {
+  return {
+    ...prepared,
+    value: {
+      phases: clock.phases,
+      base: {
         ...base,
         ...(prepared.success ? { ends: { kind: "standing" } } : {}),
         contacts: base.contacts.map(
@@ -282,31 +296,38 @@ export function prepareRopeRappel(
                 }
               : contact,
         ),
-      },
-    },
-    parts: [
-      prepareHumanPart({
         defaults: [
+          ...base.defaults,
           beat.use,
           step.use,
           ...(defaultSpeed === undefined ? [] : [defaultSpeed.use]),
         ],
-      }),
-    ],
-  });
+      },
+    },
+  };
 
-  function onLine(support: IAutoMovieMotionHumanContactWindowPropSupport): boolean {
-    return support.subject === rope && (support.affordance === site || support.point === site);
+  function onLine(
+    support: IAutoMovieMotionHumanContactWindowPropSupport,
+  ): boolean {
+    return support.subject === rope &&
+      (support.affordance === site ||
+      support.point === site);
   }
 
-  function lock(foot: AutoMovieHumanSide, at: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHold {
+  function lock(
+    foot: AutoMovieHumanSide,
+    at: IAutoMovieVector3,
+  ): IAutoMovieMotionHumanBase.IHold {
     return {
       effector: { type: "foot", side: foot },
       target: holder.at(at, UP),
     };
   }
 
-  function landing(foot: AutoMovieHumanSide, from: IAutoMovieVector3): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
+  function landing(
+    foot: AutoMovieHumanSide,
+    from: IAutoMovieVector3,
+  ): IAutoMovieResult<ILanding, IAutoMovieMotionError, null> {
     const target = {
       type: "surface",
       under: { ...from, y: bar.floor },

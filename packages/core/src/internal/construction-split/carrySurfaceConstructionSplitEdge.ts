@@ -11,8 +11,6 @@ import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import type { ConstructionSplitEdgeVec3 } from "./ConstructionSplitEdgeVec3";
 import type { ISplitEdgeLoopJet1 } from "./ISplitEdgeLoopJet1";
 
-const EDGE_CACHE_LIMIT: number = 256;
-
 export function carrySurfaceConstructionSplitEdge(
   strip: IAutoMovieSolidSurface,
   length: number,
@@ -97,7 +95,9 @@ export function carrySurfaceConstructionSplitEdge(
       ISolidSurfaceJet1,
       IAutoMovieGeometryError,
       null
-    > = readStrip1 !== undefined ? readStrip1(station, c) : strip.jet(station, c);
+    > = readStrip1 !== undefined
+      ? readStrip1(station, c)
+      : strip.jet(station, c);
     if (!original.success) return original;
     const value: ISplitEdgeLoopJet1 = {
       p: AutoMovieCoreSolidVector.sub(edgeJet.value.p, original.value.p),
@@ -253,3 +253,5 @@ export function carrySurfaceConstructionSplitEdge(
   );
   return surface;
 }
+
+const EDGE_CACHE_LIMIT: number = 256;

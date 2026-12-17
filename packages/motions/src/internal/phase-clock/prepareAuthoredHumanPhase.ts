@@ -18,7 +18,7 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { admitPhaseDuration } from "./admitPhaseDuration";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
 import { locatePhaseFailure } from "./locatePhaseFailure";
-import { motionMannerTime } from "./motionMannerTime";
+import { motionMannerTimeResult } from "./motionMannerTimeResult";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
@@ -73,7 +73,12 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
     spec.release === undefined && typeof spec.approach === "object" && spec.approach.type === "scaled"
       ? readScaledPhaseLength(context, "spec.approach", spec.approach)
       : undefined;
-  if (!delay.success || !held.success || !manner.success || scaled?.success === false)
+  if (
+    !delay.success ||
+    !held.success ||
+    !manner.success ||
+    scaled?.success === false
+  )
     return locatePhaseFailure(context, withContactWarnings({
       success: false,
       value: null,
@@ -87,7 +92,8 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   const wait: number = delay.value;
   const hold: number = held.value;
   const modifiers: IAutoMovieMotionManner.IModifiers = manner.value;
-  const approachLength: IAutoMovieMotionHumanPhases.Length = scaled?.value ?? spec.approach;
+  const approachLength: IAutoMovieMotionHumanPhases.Length = scaled?.value ??
+    spec.approach;
   // The phrase's `strokeStart` opens the approach and its `relax` the
   // release.
   const lengths: readonly IPhaseTimingAxis[] = [
@@ -109,7 +115,9 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
   const timing: ReturnType<typeof preparePhaseTiming> = preparePhaseTiming(
     context,
     lengths,
-    (durations: readonly number[]): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
+    (
+      durations: readonly number[],
+    ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
       const approach: number = durations[0]!;
       const release: number = durations[1]!;
       if (wait + approach + hold + release === 0)
@@ -127,11 +135,7 @@ export function prepareAuthoredHumanPhase<Alias extends string = never>(
           retract: release,
         }, context.offset);
       if (!phrase.success) return phrase;
-      return { ...phrase, value: motionMannerTime(
-        phrase.value,
-        modifiers,
-        spans,
-      ) };
+      return motionMannerTimeResult(phrase.value, modifiers, spans);
     },
     (): IPhaseTimingLayout => ({
       modifiers,

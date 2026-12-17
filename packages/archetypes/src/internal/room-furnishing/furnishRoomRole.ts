@@ -7,6 +7,10 @@
  * @param part The member's local suffix; empty names the group itself.
  * @returns `prefix-index`, followed by `/part` for a named member.
  */
-export function furnishRoomRole(prefix: string, index: number, part: string): string {
+export function furnishRoomRole(
+  prefix: string,
+  index: number,
+  part: string,
+): string {
   return part === "" ? `${prefix}-${index}` : `${prefix}-${index}/${part}`;
 }

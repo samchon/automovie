@@ -18,7 +18,16 @@ export function createDrawInspection(): {
       clear();
       let next: IStoredDrawInspection | undefined;
       return {
-        observe: (subject, seconds, mode, raster, byShot, placed, beforeRestore, witnessWindow) =>
+        observe: (
+          subject,
+          seconds,
+          mode,
+          raster,
+          byShot,
+          placed,
+          beforeRestore,
+          witnessWindow,
+        ) =>
           observePlacedInspection(
             subject,
             seconds,

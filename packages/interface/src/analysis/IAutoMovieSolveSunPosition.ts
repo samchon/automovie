@@ -33,6 +33,8 @@ export namespace IAutoMovieSolveSunPosition {
     /**
      * Mean annual local air pressure in millibars; finite and above zero.
      * Defaults to 1013.25.
+     *
+     * @exclusiveMinimum 0
      */
     pressure?: number;
 

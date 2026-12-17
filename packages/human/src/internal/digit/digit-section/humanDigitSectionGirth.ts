@@ -7,7 +7,9 @@ import { humanDigitSectionHalf } from "./humanDigitSectionHalf";
  * The section's hull perimeter, mm, from its own curve sampled finely: the
  * tape a girth solve compares with its input.
  */
-export function humanDigitSectionGirth(shape: IAutoMovieHumanDigitSection.IShape): number {
+export function humanDigitSectionGirth(
+  shape: IAutoMovieHumanDigitSection.IShape,
+): number {
   const w: number = shape.width;
   const lambda: number = Math.sqrt(w / (shape.side / w));
   const palmar: IHumanDigitSectionHalf = humanDigitSectionHalf(

@@ -67,7 +67,9 @@ export function humanNativeProjectionPathPlace(
     ? AutoMovieCoreMath.adjacentFloat64(rounded, true)
     : rounded;
   if (
-    ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) || ends[1]! <= ends[0]! || maximumSpeed <= 0
+    ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) ||
+      ends[1]! <= ends[0]! ||
+      maximumSpeed <= 0
   )
     throw new Error(
       "Native projection path scale is not representable on its material domain",

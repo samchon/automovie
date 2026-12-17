@@ -1,12 +1,9 @@
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Frames,
-  IAutoMovieHumanSegmentFrame,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { prepareHumanAnatomicalSources } from "../../anatomical-source/prepareHumanAnatomicalSources";
 import { humanSegmentFrameFromXY } from "../../kinematics/segment-frame/humanSegmentFrameFromXY";
 import type { IHumanSegmentFrameParams } from "./IHumanSegmentFrameParams";
 import { buildHumanSegmentFrames } from "./buildHumanSegmentFrames";
@@ -23,11 +20,11 @@ function vclose(
 }
 
 function syntheticInputs(): {
-  joints: IAutoMovieHumanF1Frames.IJointLandmarks;
-  landmarks: IAutoMovieHumanF1Frames.ILandmarks;
+  joints: Parameters<typeof buildHumanSegmentFrames>[0];
+  landmarks: Parameters<typeof buildHumanSegmentFrames>[1];
   params: IHumanSegmentFrameParams;
 } {
-  const joints: IAutoMovieHumanF1Frames.IJointLandmarks = {
+  const joints: Parameters<typeof buildHumanSegmentFrames>[0] = {
     thigh: [10, 900, 95],
     calf: [15, 480, 100],
     foot: [15, 80, 100],
@@ -76,7 +73,7 @@ function syntheticInputs(): {
     breastRoot: [60, 1250, 70],
     breastTip: [100, 1250, 78],
   };
-  const landmarks: IAutoMovieHumanF1Frames.ILandmarks = {
+  const landmarks: Parameters<typeof buildHumanSegmentFrames>[1] = {
     suprasternale: [30, 1410, 0],
     tragion: [5, 1560, 75],
     subnasale: [100, 1535, 0],
@@ -131,9 +128,40 @@ function determinant(axes: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tupl
 }
 
 describe("buildHumanSegmentFrames", () => {
+  test("composes a reflected index through its clinical hand and forearm before meshing", () => {
+    const { joints, landmarks, params } = syntheticInputs();
+    const segments = buildHumanSegmentFrames(
+      joints, landmarks, params, buildSyntheticEye, buildSyntheticMouth,
+    );
+    const frames = new Map(segments.map((item) => [item.name, item.frame] as const));
+    const branch = ["forearm", "hand", "index.proximal"];
+    const symmetry = new Map(branch.map((name) => [name, "right"] as const));
+    const bones = ["leftLowerArm", "leftHand", "leftIndexProximal"] as const;
+    const admitted = prepareHumanAnatomicalSources(branch.map((segment, i) => ({
+      label: "joint",
+      parent: i === 0 ? null : i - 1,
+      slot: 0,
+      segment,
+      side: "left",
+      mirror: true,
+      joint: bones[i]!,
+      domain: { type: "landmark", local: [0, 0, 0] },
+    })), frames, symmetry);
+    assert.ok(admitted.success);
+    const [arm, hand, finger] = admitted.value;
+    assert.ok(arm && hand && finger);
+    assert.equal(finger.ancestor, hand);
+    assert.equal(hand.ancestor, arm);
+    const inHand = finger.toParent([0, 0, 0]);
+    const inArm = hand.toParent(inHand);
+    const figure = arm.toParent(inArm);
+    assert.ok(vclose(figure, [joints.index1[0], joints.index1[1], -joints.index1[2]], 1e-12));
+    assert.ok(vclose(finger.local(figure), [0, 0, 0], 1e-12));
+  });
+
   test("produces parent-first, orthonormal, right-handed ISB frames for every segment", () => {
     const { joints, landmarks, params } = syntheticInputs();
-    const segments: IAutoMovieHumanF1Frames.ISegment[] = buildHumanSegmentFrames(
+    const segments: ReturnType<typeof buildHumanSegmentFrames>[number][] = buildHumanSegmentFrames(
       joints,
       landmarks,
       params,
@@ -153,7 +181,7 @@ describe("buildHumanSegmentFrames", () => {
       assert.ok(nclose(z[0] * x[0] + z[1] * x[1] + z[2] * x[2], 0, 1e-12));
       assert.ok(nclose(determinant(seg.frame.axes), 1, 1e-12));
     }
-    const byName: Map<string, IAutoMovieHumanF1Frames.ISegment> = new Map(
+    const byName: Map<string, ReturnType<typeof buildHumanSegmentFrames>[number]> = new Map(
       segments.map((s) => [s.name, s]),
     );
     // Pelvis MIDH origin keeps z = 0; thorax origin equals suprasternale; head origin is bitragion midpoint.

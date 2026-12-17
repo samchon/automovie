@@ -21,7 +21,9 @@ import { createRasterSheet } from "../raster-processing/createRasterSheet";
 import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
 import { finishRasterSheet } from "../raster-processing/finishRasterSheet";
+import { CAPTURE_AMBIGUOUS_CAUSE } from "./CAPTURE_AMBIGUOUS_CAUSE";
 import type { ICaptureRowPair } from "./ICaptureRowPair";
+import { compareCaptureInspection } from "./compareCaptureInspection";
 import { decideCaptureComparison } from "./decideCaptureComparison";
 import { pairCaptureRows } from "./pairCaptureRows";
 
@@ -105,6 +107,7 @@ export async function compareRounds(
 
   // Measure each pair and lay it on the sheets.
   const entries: IAutoMovieCaptureCellComparison[] = [];
+  const cells: IAutoMovieCaptureComparison.ICell[] = [];
   const sheets: string[] = [];
   let sheet: IRasterSheet | null = null;
   let filled: number = 0;
@@ -192,6 +195,15 @@ export async function compareRounds(
       }
     }
     entries.push(final);
+    cells.push(
+      compareCaptureInspection(
+        old,
+        now,
+        cause === CAPTURE_AMBIGUOUS_CAUSE,
+        entry,
+        final,
+      ),
+    );
     await lay(oldPicture, `${props.round} ${old?.name ?? "missing"}`);
     await lay(nowPicture, `now ${now?.name ?? "missing"}`);
     await lay(
@@ -206,6 +218,11 @@ export async function compareRounds(
   if (filled % layout.perSheet !== 0) await flush();
   const value: IAutoMovieCaptureComparison = {
     round: props.round,
+    inspection: {
+      earlier: earlier.revision ?? null,
+      current: props.revision ?? null,
+      cells,
+    },
     match,
     tolerance: props.tolerance,
     entries,

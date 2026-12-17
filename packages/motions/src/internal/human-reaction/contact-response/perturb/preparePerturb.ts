@@ -344,7 +344,8 @@ export function preparePerturb(
       context,
     );
     warnings.push(...(settled.warnings ?? []));
-    if (settled.value === null) return { ...noHumanMotionValue(settled), warnings };
+    if (settled.value === null)
+      return { ...noHumanMotionValue(settled), warnings };
     const played: ReturnType<typeof carry> = carry({
       ...prepareHumanPlan(settled.value),
       end: plan.end,
@@ -423,7 +424,10 @@ export function preparePerturb(
       warnings,
     };
   }
-  function balanceFinding(finding: IAutoMovieConstraintError, time: number): IAutoMovieMotionError {
+  function balanceFinding(
+    finding: IAutoMovieConstraintError,
+    time: number,
+  ): IAutoMovieMotionError {
     return toHumanMotionError(
       {
         kind: "base",

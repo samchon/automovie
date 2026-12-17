@@ -48,7 +48,10 @@ interface IHumanGripLine {
 }
 
 /** Keep the midpoint and admitted direction of the prop's grip line. */
-function createHumanGripLine(a: IHumanGripContact, b: IHumanGripContact): IHumanGripLine {
+function createHumanGripLine(
+  a: IHumanGripContact,
+  b: IHumanGripContact,
+): IHumanGripLine {
   return {
     middle: midpoint(a.point, b.point),
     direction: direction(a.point, b.point),
@@ -83,7 +86,10 @@ function fitHumanGripLine(
   };
 }
 
-function midpoint(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
+function midpoint(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): IAutoMovieVector3 {
   return AutoMovieCoreVector3.scale(AutoMovieCoreVector3.add(a, b), 0.5);
 }
 

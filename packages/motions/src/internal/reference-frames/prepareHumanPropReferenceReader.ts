@@ -89,7 +89,8 @@ export function prepareHumanPropReferenceReader(
     },
     site: (site: string): Site => {
       const raw: Site | undefined = rawSite(site);
-      if (raw === undefined) throw new Error("Unknown site " + site + " on prop " + entity);
+      if (raw === undefined)
+        throw new Error("Unknown site " + site + " on prop " + entity);
       return raw;
     },
     segment: (link: string): never => {

@@ -21,12 +21,14 @@ export function fixedFlightSurface(
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (support.kind === "ground") {
     const plane: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
-    if (isLevelFlightSupport(plane)) return { success: true, value: plane.position.y };
+    if (isLevelFlightSupport(plane))
+      return { success: true, value: plane.position.y };
   } else {
     const reader: IAutoMovieMotionHumanPropReader | undefined =
       readHumanFrameProp(context, support.subject);
     if (reader?.prop.fixed === true && reader.prop.motion === undefined &&
-        (support.point === undefined || reader.prop.point?.(support.point)(context.offset, {}) === undefined))
+        (support.point === undefined ||
+          reader.prop.point?.(support.point)(context.offset, {}) === undefined))
       return waterEntrySupport(context, support);
   }
   return refuseHumanMotion({

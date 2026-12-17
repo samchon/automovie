@@ -16,7 +16,8 @@ export interface IAutoMovieHumanTonguePose {
    * The whole tongue slid forward past the incisors, `tongueOut` at 1, or
    * drawn back, `tongueIn` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   protrusion?: number;
 
@@ -24,7 +25,8 @@ export interface IAutoMovieHumanTonguePose {
    * The dorsum raised toward the palate, `tongueUp` at 1, or lowered to the
    * floor of the mouth, `tongueDown` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   height?: number;
 
@@ -32,7 +34,8 @@ export interface IAutoMovieHumanTonguePose {
    * The whole tongue turned toward the person's left, `tongueLeft` at 1, or
    * right, `tongueRight` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   lateral?: number;
 
@@ -40,7 +43,8 @@ export interface IAutoMovieHumanTonguePose {
    * The tip raised toward the alveolar ridge, `tongueTipUp` at 1, or lowered,
    * `tongueTipDown` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   tipElevation?: number;
 
@@ -48,7 +52,8 @@ export interface IAutoMovieHumanTonguePose {
    * The tip turned toward the person's left, `tongueTipLeft` at 1, or right,
    * `tongueTipRight` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   tipLateral?: number;
 
@@ -56,7 +61,8 @@ export interface IAutoMovieHumanTonguePose {
    * The blade curled up and back, `tongueBendUp` at 1 (Ada's `tongueRollUp`),
    * or down and under, `tongueBendDown` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   curl?: number;
 
@@ -65,7 +71,8 @@ export interface IAutoMovieHumanTonguePose {
    * left, `tongueTwistLeft` at 1 (Ada's `tongueRollLeft`), or right,
    * `tongueTwistRight` at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   roll?: number;
 
@@ -73,14 +80,16 @@ export interface IAutoMovieHumanTonguePose {
    * The margins spread, `tongueWide` at 1, or drawn together, `tongueNarrow`
    * at -1.
    *
-   * Accepted range [-1, 1].
+   * @minimum -1
+   * @maximum 1
    */
   width?: number;
 
   /**
    * The dorsum pressed up against the palate, `tonguePress` at 1.
    *
-   * Accepted range [0, 1].
+   * @minimum 0
+   * @maximum 1
    */
   press?: number;
 }

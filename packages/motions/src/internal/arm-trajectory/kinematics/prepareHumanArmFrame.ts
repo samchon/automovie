@@ -222,7 +222,10 @@ export function prepareHumanArmFrame(
           sameSegment(kept, segment),
       );
       if (known < 0) others.push(segment);
-      else if (segment.boneProbes !== undefined && others[known]!.boneProbes === undefined)
+      else if (
+        segment.boneProbes !== undefined &&
+        others[known]!.boneProbes === undefined
+      )
         others[known] = segment;
       if (!recordParts.has(segment))
         recordParts.set(
@@ -231,7 +234,8 @@ export function prepareHumanArmFrame(
         );
       if (segment.uncompressed !== undefined) {
         const part: number = recordParts.get(segment)!;
-        const bones: Set<AutoMovieHumanoidBone> = uncompressed?.get(part) ?? new Set();
+        const bones: Set<AutoMovieHumanoidBone> = uncompressed?.get(part) ??
+          new Set();
         for (const bone of segment.uncompressed) bones.add(bone);
         (uncompressed ??= new Map()).set(part, bones);
       }
@@ -329,7 +333,10 @@ export function prepareHumanArmFrame(
         // Every probe the audit reads the segment by: its colliders' corners
         // and the points along its bone, which alone catch a limb crossing
         // another between their corners (`AutoMovieMotionHumanAuditTangleModel.reference`).
-        part.probes.forEach((probe: IAutoMovieVector3, corner: number): void => {
+        part.probes.forEach((
+          probe: IAutoMovieVector3,
+          corner: number,
+        ): void => {
           const point: IAutoMovieVector3 =
             AutoMovieCoreQuaternion.rotateVector(
               by.inverse,
@@ -401,7 +408,9 @@ export function prepareHumanArmFrame(
     // obstacle's: no own-body part is related to it, and the holding hand and
     // its digits, the arm's own, are never read against it.
     if (held !== undefined) {
-      const part: number = model.parts.length + others.length + externals.length;
+      const part: number = model.parts.length +
+        others.length +
+        externals.length;
       const by: ICarrier = carriers[2];
       colliders.push({
         owner: by.segment,

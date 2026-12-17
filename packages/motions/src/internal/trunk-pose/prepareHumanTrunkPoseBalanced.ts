@@ -24,7 +24,10 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
  */
 export function prepareHumanTrunkPoseBalanced(
   body: IAutoMovieMotionHumanBody,
-): (extended: IAutoMovieMotionHumanPosture, filmTime?: number) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
+): (
+  extended: IAutoMovieMotionHumanPosture,
+  filmTime?: number,
+) => IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const shift: (
     build: (back: number) => IAutoMovieMotionHumanPosture,
     range?: number,
@@ -34,7 +37,10 @@ export function prepareHumanTrunkPoseBalanced(
     prepareHumanBalanceMargin(body);
   const offsetOf: (posture: IAutoMovieMotionHumanPosture) => number =
     prepareHumanBalanceOffset(body);
-  return (extended: IAutoMovieMotionHumanPosture, filmTime?: number): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
+  return (
+    extended: IAutoMovieMotionHumanPosture,
+    filmTime?: number,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> => {
     function shifted(b: number): IAutoMovieMotionHumanPosture {
       return placeHumanRoot(extended, {
         point: { x: 0, y: 0, z: -b },

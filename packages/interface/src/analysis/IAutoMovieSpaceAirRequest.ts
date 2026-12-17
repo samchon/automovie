@@ -27,6 +27,8 @@ export interface IAutoMovieSpaceAirRequest {
   /**
    * Mechanical outdoor-air supply in m^3/s, at or above zero, or `null` when
    * none is declared.
+   *
+   * @minimum 0
    */
   supplyFlow: number | null;
 
@@ -39,10 +41,18 @@ export interface IAutoMovieSpaceAirRequest {
    */
   occupants: number;
 
-  /** Carbon dioxide one occupant generates, in m^3/s; at or above zero. */
+  /**
+   * Carbon dioxide one occupant generates, in m^3/s; at or above zero.
+   *
+   * @minimum 0
+   */
   occupantCarbonDioxide: number;
 
-  /** Outdoor carbon dioxide concentration in ppm; at or above zero. */
+  /**
+   * Outdoor carbon dioxide concentration in ppm; at or above zero.
+   *
+   * @minimum 0
+   */
   outdoorCarbonDioxide: number;
 
   /** Targets the production declares for this study. */

@@ -131,7 +131,10 @@ export function prepareGraspUse(
   const workingPoint: IAutoMovieVector3 | undefined = props.use.line === "along"
     ? AutoMovieCoreVector3.add(
         world.position,
-        AutoMovieCoreQuaternion.rotateVector(world.rotation, tip.frame.translation),
+        AutoMovieCoreQuaternion.rotateVector(
+          world.rotation,
+          tip.frame.translation,
+        ),
       )
     : undefined;
   return (
@@ -190,7 +193,10 @@ export function prepareGraspUse(
     const rolledDemand: ReturnType<NonNullable<typeof demand>> | undefined =
       tool === undefined
         ? undefined
-        : demand!({ posture, tool, back, bound: STRIKING_ROLL_LIMITS.MISS }, hang);
+        : demand!(
+            { posture, tool, back, bound: STRIKING_ROLL_LIMITS.MISS },
+            hang,
+          );
     function key(roll: number): IAutoMovieMotionHumanGrasp.IKey {
       const keyedWrist: IAutoMovieMotionHumanHand.IWrist = keyed(roll);
       if (rolledDemand !== undefined)

@@ -1,3 +1,4 @@
+import type { IAutoMovieGarmentLayer } from "../../garment/IAutoMovieGarmentLayer";
 import type { AutoMovieSoftAnalysisStatus } from "../../soft/AutoMovieSoftAnalysisStatus";
 import type { IAutoMovieSoftBodySurface } from "../../soft/IAutoMovieSoftBodySurface";
 
@@ -20,4 +21,7 @@ export interface IAutoMovieRenderSoftPropFrame {
 
   /** Cord radius in metres, declared only for a one-wide lattice. */
   cordRadius?: number;
+
+  /** Opaque garment material in linear RGB. */
+  finish?: IAutoMovieGarmentLayer["finish"];
 }

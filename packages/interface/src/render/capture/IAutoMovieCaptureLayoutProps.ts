@@ -14,12 +14,20 @@ export interface IAutoMovieCaptureLayoutProps {
   /** Still height in pixels. */
   height: number;
 
-  /** Number of cells, at least one. */
+  /**
+   * Number of cells, at least one.
+   *
+   * @minimum 1
+   * @multipleOf 1
+   */
   count: number;
 
   /**
    * Cells that belong together in a row, such as the views and passes of one
    * instant, at least one.
+   *
+   * @minimum 1
+   * @multipleOf 1
    */
   group: number;
 

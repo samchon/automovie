@@ -94,6 +94,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The front axle's lock, degrees to either side of straight; positive. A
      * leader's path that needs more is refused.
+     *
+     * @exclusiveMinimum 0
      */
     lock: number;
 
@@ -170,6 +172,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The aerodynamic drag per unit mass, `ρ C_d A / (2 m)`, per metre;
      * nonnegative.
+     *
+     * @minimum 0
      */
     drag: number;
   }
@@ -189,6 +193,8 @@ export namespace IAutoMovieVehicle {
     /**
      * The acceleration or braking a full press gives, metres per second
      * squared; positive. A press is held at full beyond it.
+     *
+     * @exclusiveMinimum 0
      */
     acceleration: number;
 
@@ -217,6 +223,8 @@ export namespace IAutoMovieVehicle {
      * The gears the rider may select, at least one: a single-speed bicycle has
      * one. A rider shifts to the gear whose cadence lies nearest the preferred
      * cadence at the driven wheel's speed.
+     *
+     * @minItems 1
      */
     gears: IGear[];
 
@@ -226,6 +234,8 @@ export namespace IAutoMovieVehicle {
      * length and the pedal's reach from the frame's plane; positive. Leaned at
      * or past it the rider stops pedalling with the outside pedal down. A rider
      * pedals at any lean when absent.
+     *
+     * @exclusiveMinimum 0
      */
     strike?: number;
   }
@@ -334,6 +344,28 @@ export namespace IAutoMovieVehicle {
   export interface IOarLift<Link extends string = string> {
     /** Dip links that share one blade geometry. */
     links: readonly Link[];
+
+    /**
+     * Signed offset of each dip's parent sweep at the handles' crossover,
+     * degrees toward the catch. Omit for parallel timing. The offset eases
+     * to zero at both ends of the stroke. Its magnitude must be less than
+     * `catch * finish / (catch + finish)` to keep both sweeps monotone.
+     */
+    crossover?: number;
+
+    /** Rectangular blade geometry for a continuous feathered recovery, in metres. */
+    blade?: {
+      /** Oarlock height above the water. */
+      pivot: number;
+      /** Distance from the lock to the centre of the blade's outer edge. */
+      outboard: number;
+      /** Blade span perpendicular to the loom when upright. */
+      depth: number;
+      /** Thickness perpendicular to the blade face. */
+      thickness: number;
+      /** Required water gap under the recovered tip. */
+      clearance: number;
+    };
 
     /** Degrees at the blade's working depth. */
     working: number;

@@ -47,7 +47,8 @@ export function active(
         if (!endpoint.success) return endpoint;
       }
     }
-    if (station >= first && station <= last) return { success: true, value: span };
+    if (station >= first && station <= last)
+      return { success: true, value: span };
   }
   return { success: true, value: null };
 }

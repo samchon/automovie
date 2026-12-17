@@ -1,36 +1,37 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPartFootPlant,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/index";
-
 /** Fit both feet to their own live material sites for the full action. */
-export function plants<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  phases: IAutoMovieMotionHumanPhases<Instant | "start" | "end">,
+export function plants(
   feet: IAutoMovieMotionHumanBase.IFeet,
   point: "sole" | "ball",
-): readonly ReturnType<typeof AutoMovieMotionHumanFoot.plant<Instant | "start" | "end">>[] {
+): readonly IAutoMovieMotionHumanPartFootPlant<"start" | "end">[] {
   return [
-    AutoMovieMotionHumanFoot.plant(context, {
-      phases,
-      side: "left",
-      target: feet.left,
-      point,
-      start: "start",
-      end: "end",
-      track: "live",
-    }),
-    AutoMovieMotionHumanFoot.plant(context, {
-      phases,
-      side: "right",
-      target: feet.right,
-      point,
-      start: "start",
-      end: "end",
-      track: "live",
-    }),
+    {
+      type: "footPlant",
+      props: {
+        side: "left",
+        target: feet.left,
+        point,
+        start: "start",
+        end: "end",
+        track: "live",
+        fall: 0,
+      },
+    },
+    {
+      type: "footPlant",
+      props: {
+        side: "right",
+        target: feet.right,
+        point,
+        start: "start",
+        end: "end",
+        track: "live",
+        fall: 0,
+      },
+    },
   ];
 }

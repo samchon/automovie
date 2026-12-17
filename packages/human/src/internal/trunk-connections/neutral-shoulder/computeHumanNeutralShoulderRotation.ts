@@ -46,7 +46,7 @@ export function computeHumanNeutralShoulderRotation(
   layerMm: number,
   params: IHumanNeutralShoulderParams,
 ): AutoMovieMatrix3Tuple {
-  if (layerMm <= 0)
+  if (!Number.isFinite(layerMm) || layerMm <= 0)
     throw new Error("neutral shoulder layer spacing must be positive");
   if (!Number.isInteger(params.ringPhases) || params.ringPhases < 8)
     throw new Error("neutral shoulder ringPhases must be an integer >= 8");
@@ -71,36 +71,29 @@ export function computeHumanNeutralShoulderRotation(
     );
   }
 
-  const arms: IAutoMovieHumanConicLoft.IFamily[] = [
-    placed.body.arm,
-    placed.body.hand,
-    ...placed.digits
-      .filter(
-        ({ limb }: IHumanNeutralShoulderAssembly["digits"][number]): boolean =>
-          limb === "arm",
-      )
-      .map(
-        ({
-          family,
-        }: IHumanNeutralShoulderAssembly["digits"][number]): IAutoMovieHumanConicLoft.IFamily =>
-          family,
-      ),
-  ];
+  const phases: number[] = Array.from(
+    { length: params.ringPhases },
+    (_: unknown, k: number): number => (2 * Math.PI * k) / params.ringPhases,
+  );
   const elbow: number = -humanSegmentFrameToLocal(
     humerus,
     placed.frames.get("forearm")!.origin,
   )[1];
 
   const armSamples: IHumanClearanceSample[] = [];
-  for (const family of arms)
-    for (const p of samplePositiveSkin(family, layerMm, params.ringPhases)) {
-      const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
-        humerus,
-        p,
-      );
-      if (-y < elbow) continue;
+  function pushArm(p: AutoMovieVector3Tuple): void {
+    const [x, y, z]: AutoMovieVector3Tuple = humanSegmentFrameToLocal(
+      humerus,
+      p,
+    );
+    if (-y >= elbow)
       armSamples.push({ depthMm: -y, forwardMm: x, reachMm: -z });
-    }
+  }
+  samplePositiveSkin(placed.body.arm, layerMm, phases, pushArm);
+  samplePositiveSkin(placed.body.hand, layerMm, phases, pushArm);
+  for (const digit of placed.digits)
+    if (digit.limb === "arm")
+      samplePositiveSkin(digit.family, layerMm, phases, pushArm);
 
   const bodySamples: IHumanClearanceSample[] = [];
   function pushBody(p: AutoMovieVector3Tuple): void {
@@ -110,12 +103,13 @@ export function computeHumanNeutralShoulderRotation(
     );
     if (-y > 0) bodySamples.push({ depthMm: -y, forwardMm: x, reachMm: z });
   }
-  samplePositiveSkin(placed.body.trunk, layerMm, params.ringPhases).forEach(
-    pushBody,
+  samplePositiveSkin(placed.body.trunk, layerMm, phases, pushBody);
+  samplePositiveSkin(
+    placed.body.leg,
+    layerMm,
+    phases,
+    (p: AutoMovieVector3Tuple): void => pushBody(turned(p)),
   );
-  samplePositiveSkin(placed.body.leg, layerMm, params.ringPhases)
-    .map(turned)
-    .forEach(pushBody);
 
   const abductionRad: number = solveHumanShoulderClearanceAngle(
     armSamples,
@@ -129,8 +123,9 @@ export function computeHumanNeutralShoulderRotation(
 function samplePositiveSkin(
   family: IAutoMovieHumanConicLoft.IFamily,
   layerMm: number,
-  ringPhases: number,
-): AutoMovieVector3Tuple[] {
+  phases: readonly number[],
+  visit: (point: AutoMovieVector3Tuple) => void,
+): void {
   const from: number = family.knots[0]!;
   const last: number = family.knots.at(-1)!;
   const to: number = family.tips?.[1]?.from ?? last;
@@ -147,13 +142,12 @@ function samplePositiveSkin(
   if (loft.chain === null)
     throw new Error("neutral shoulder: " + family.name + " does not loft");
   const chain: NonNullable<IAutoMovieViewLoft.IResult["chain"]> = loft.chain;
-  return stations.flatMap((s: number): AutoMovieVector3Tuple[] => {
+  for (const station of stations) {
     const point: (phase: number) => AutoMovieVector3Tuple =
-      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, s));
-    return Array.from(
-      { length: ringPhases },
-      (_: unknown, k: number): AutoMovieVector3Tuple =>
-        point((2 * Math.PI * k) / ringPhases),
-    ).filter((p: AutoMovieVector3Tuple): boolean => p[2] > 0);
-  });
+      humanCalibratedSection(AutoMovieCoreLoftPoint.sampler(chain, station));
+    for (const phase of phases) {
+      const sample: AutoMovieVector3Tuple = point(phase);
+      if (sample[2] > 0) visit(sample);
+    }
+  }
 }

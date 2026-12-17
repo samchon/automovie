@@ -58,7 +58,9 @@ export function prepareEquineSwimPose(
   // Each bone's parent, at the bone's place in the skeleton's bones.
   const parents: readonly (AutoMovieArchetypeQuadrupedBody.Bone | null)[] =
     QUADRUPED_SKELETON_BONES.map(
-      (bone: AutoMovieArchetypeQuadrupedBody.Bone): AutoMovieArchetypeQuadrupedBody.Bone | null => QUADRUPED_SKELETON_PARENTS[bone],
+      (
+        bone: AutoMovieArchetypeQuadrupedBody.Bone,
+      ): AutoMovieArchetypeQuadrupedBody.Bone | null => QUADRUPED_SKELETON_PARENTS[bone],
     );
   return pose;
 
@@ -118,7 +120,8 @@ export function prepareEquineSwimPose(
         scale: { ...frame.scale },
       };
         if (k + 1 < chain.length) {
-          const next: IAutoMovieTransform = neutral[QUADRUPED_SKELETON_INDEX[chain[k + 1]!]]!;
+          const next: IAutoMovieTransform = neutral[QUADRUPED_SKELETON_INDEX[chain[k +
+            1]!]]!;
           origin = AutoMovieCoreVector3.add(
           origin,
           AutoMovieCoreQuaternion.rotateVector(

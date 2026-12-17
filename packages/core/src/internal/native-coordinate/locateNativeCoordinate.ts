@@ -50,7 +50,8 @@ export function locateNativeCoordinate(
   const lastCoordinate = last.value[component];
   const lastResidual = lastCoordinate - target;
   if (Math.abs(lastResidual) < Math.abs(best.residual))
-    best = { phase: hi, point: last.value, residual: lastResidual, iterations: 0 };
+    best =
+      { phase: hi, point: last.value, residual: lastResidual, iterations: 0 };
   function refusal(reason: string) {
     return {
       ...refuseGeometry("surface", reason, { path: "$input.target", value: target }),

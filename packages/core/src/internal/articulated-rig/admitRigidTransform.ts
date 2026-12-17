@@ -9,7 +9,9 @@ import { normalize } from "../rotation/quaternion";
  * Admit source or composed rigid data before normalizing its nonzero
  * quaternion.
  */
-export function admitRigidTransform(raw: IAutoMovieTransform): IAutoMovieTransform {
+export function admitRigidTransform(
+  raw: IAutoMovieTransform,
+): IAutoMovieTransform {
   const point: IAutoMovieTransform["translation"] = raw.translation;
   const turn: IAutoMovieQuaternion = raw.rotation;
   const translation: IAutoMovieTransform["translation"] = {

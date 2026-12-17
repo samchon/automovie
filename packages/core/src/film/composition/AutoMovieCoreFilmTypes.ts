@@ -11,7 +11,6 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-
 /** Type-only props owned by the engine film's named operations. */
 export namespace AutoMovieCoreFilmTypes {
   /** Staged inputs for framing one gated camera subject. */

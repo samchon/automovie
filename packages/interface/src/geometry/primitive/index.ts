@@ -69,6 +69,7 @@ export type * from "./IAutoMovieShotEffect";
 export type * from "./IAutoMovieSpatialQueryEntry";
 export type * from "./IAutoMovieSplitContourLeaf64";
 export type * from "./IAutoMovieTransform";
+export type * from "./IAutoMovieVector2";
 export type * from "./IAutoMovieVector3";
 export type * from "./IAutoMovieWallOpening";
 export type * from "./IAutoMovieYawPitch";

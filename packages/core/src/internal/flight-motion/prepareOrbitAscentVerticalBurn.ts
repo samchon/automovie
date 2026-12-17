@@ -4,9 +4,17 @@ import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
 import { orbitAscentBurnMass } from "./orbitAscentBurnMass";
 
 /** Integrate Tsiolkovsky's constant-flow law along world +Y. */
-export function prepareOrbitAscentVerticalBurn(burn: IOrbitAscentBurn, initial: IOrbitAscentFlight): (t: number) => IOrbitAscentFlight {
+export function prepareOrbitAscentVerticalBurn(
+  burn: IOrbitAscentBurn,
+  initial: IOrbitAscentFlight,
+): (
+  t: number,
+) => IOrbitAscentFlight {
   const wet: number = burn.spent + burn.propellant;
-  const fractionRate: number = (burn.propellant / wet) / (burn.end - burn.start);
+  const fractionRate: number = (burn.propellant /
+    wet) /
+    (burn.end -
+    burn.start);
   const net: number = burn.thrust / wet - STANDARD_GRAVITY;
   return (t: number): IOrbitAscentFlight => {
     const fraction: number = fractionRate * t;
@@ -21,7 +29,10 @@ export function prepareOrbitAscentVerticalBurn(burn: IOrbitAscentBurn, initial: 
         (1 / 5 + fraction * (1 / 6 + fraction * (1 / 7 + fraction / 8))))));
       travel = t * ((net * t) / 2 + burn.exhaust * square *
         (1 / 6 + fraction * (1 / 12 + fraction * (1 / 20 + fraction *
-        (1 / 30 + fraction * (1 / 42 + fraction * (1 / 56 + fraction / 72)))))));
+        (1 / 30 +
+          fraction * (1 / 42 +
+          fraction * (1 / 56 +
+          fraction / 72)))))));
     } else {
       const mass: number = orbitAscentBurnMass(burn, burn.start + t);
       const removed: number = burn.propellant * (t / (burn.end - burn.start));

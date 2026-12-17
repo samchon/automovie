@@ -29,6 +29,8 @@ export namespace IAutoMovieMotionVehicle {
      * Distance from the point that follows the trajectory back to the rear axle,
      * metres; nonnegative. Half the wheelbase for a body centred between its
      * axles.
+     *
+     * @minimum 0
      */
     rear: number;
 

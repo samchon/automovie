@@ -15,6 +15,7 @@ import {
   AutoMovieMotionHumanHandFrame,
   AutoMovieMotionHumanJuggling,
 } from "../../../index";
+import { JUGGLING_CUTS } from "../../../internal/juggling/JUGGLING_CUTS";
 import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
@@ -87,6 +88,7 @@ describe("exercise juggling plan", () => {
     assert.ok(caught && caught.time > 1.5 && caught.time < plan.end);
     assert.equal(plan.events.find(({ name }) => name === "relax")?.time, 2.7);
     assert.equal(plan.interrupts.stand?.[0]?.window.start, "relax");
+    assert.equal(plan.interrupts, JUGGLING_CUTS);
     assert.deepEqual(
       plan.launches.map(({ prop, time }) => [prop, time]),
       [[ball.subject, 1.5]],

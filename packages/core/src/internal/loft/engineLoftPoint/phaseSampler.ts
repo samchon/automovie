@@ -17,6 +17,7 @@ import { locateLayerBracket } from "../loftChainSampling/locateLayerBracket";
 import { readLoftChainCoefficients } from "../loftChainSampling/readLoftChainCoefficients";
 import { readLoftChainFrame } from "../loftChainSampling/readLoftChainFrame";
 import { readLoftChainLift } from "../loftChainSampling/readLoftChainLift";
+import { refuseLoftPhase } from "../refuseLoftPhase";
 import type { IPhaseSamplerLocal } from "./IPhaseSamplerLocal";
 import { legacyPhase } from "./legacyPhase";
 
@@ -30,18 +31,23 @@ export function phaseSampler(
   chain: IAutoMovieLoftChain,
   s: number,
 ): IAutoMovieLoftChain.IPhaseSamplerResult {
-  if (chain.solid !== undefined) {
+  const solid: IAutoMovieLoftChain["solid"] = chain.solid;
+  if (solid !== undefined) {
     const admitted: ReturnType<typeof admitLayerStation> = admitLayerStation(
       chain,
       s,
     );
     if (!admitted.success) return admitted;
-    const surface: IAutoMovieSolidSurface = chain.solid.surface;
+    const surface: IAutoMovieSolidSurface = solid.surface;
     return {
       success: true,
-      value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+      value(
+        t: number,
+      ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+        if (!Number.isFinite(t)) return refuseLoftPhase(t);
         const j: ReturnType<typeof surface.jet> = surface.jet(s, t);
-        return j.success ? { ...j, value: { p: j.value.p, t: j.value.v } } : j;
+        // A surface may lend the same jet to successive phase reads.
+        return j.success ? { ...j, value: { p: [...j.value.p], t: [...j.value.v] } } : j;
       },
     };
   }
@@ -67,7 +73,10 @@ export function phaseSampler(
   const lifted: number[] | null = l === null ? null : [...l, ...l];
   const applyRelief: ReturnType<typeof prepareReliefPhaseStation> =
     prepareReliefPhaseStation(chain.reliefs ?? [], s);
-  return { ...source, value(t: number): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+  return { ...source, value(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieLoftPhaseReading, IAutoMovieGeometryError, null> {
+    if (!Number.isFinite(t)) return refuseLoftPhase(t);
     const at = source.value?.(t);
     if (at?.success === false) return at;
     const local: IPhaseSamplerLocal =

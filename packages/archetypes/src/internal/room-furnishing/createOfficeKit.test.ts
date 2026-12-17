@@ -6,7 +6,7 @@ import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } f
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { createOfficeKit } from "./createOfficeKit";
-import { requireFurnishingRefusal } from "./requireFurnishingRefusal";
+import { requireFurnishingRefusal } from "../test/archetypes/requireFurnishingRefusal";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 import { overlapsFurnishingRect } from "./overlapsFurnishingRect";
 

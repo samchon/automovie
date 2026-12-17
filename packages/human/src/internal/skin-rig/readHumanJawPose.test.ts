@@ -9,6 +9,7 @@ import { AutoMovieHumanJawPose } from "../../skeleton/pose/AutoMovieHumanJawPose
 
 describe("AutoMovieHumanJawPose", (): void => {
   const jaw: IAutoMovieHumanPreparedSkinJaw = {
+    type: "chord",
     reach: 80,
     protrusion: 8,
     lateral: 12,

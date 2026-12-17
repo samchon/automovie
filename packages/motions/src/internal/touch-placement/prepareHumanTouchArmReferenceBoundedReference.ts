@@ -31,8 +31,13 @@ export function prepareHumanTouchArmReferenceBoundedReference(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     )?.twist ?? null;
-  if (range === null || range.max - range.min <= 2 * HUMAN_TOUCH_ARM_REFERENCE_MARGIN)
-    return (solved: IAutoMovieHumanLimbReference): IAutoMovieHumanLimbReference =>
+  if (
+    range === null ||
+    range.max - range.min <= 2 * HUMAN_TOUCH_ARM_REFERENCE_MARGIN
+  )
+    return (
+      solved: IAutoMovieHumanLimbReference,
+    ): IAutoMovieHumanLimbReference =>
       solved;
   const least: number = range.min + HUMAN_TOUCH_ARM_REFERENCE_MARGIN;
   const most: number = range.max - HUMAN_TOUCH_ARM_REFERENCE_MARGIN;

@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import { AutoMovieCoreQuaternion } from "../../math/algebra/AutoMovieCoreQuaternion";
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
+import { AutoMovieCoreKeyframeSearch } from "../../math/optimization/AutoMovieCoreKeyframeSearch";
 import type { AutoMovieCoreMotionBallistic } from "../../motion/trajectory/AutoMovieCoreMotionBallistic";
 import { AutoMovieCorePhysicalProjectile } from "../../physics/dynamics/AutoMovieCorePhysicalProjectile";
 import { ballisticMagnusFactor } from "../airborne-motion/ballistic-spin/ballisticMagnusFactor";
@@ -24,7 +24,9 @@ import { withSpin } from "./withSpin";
 /**
  * Prepare a ball flight and its plane rebounds.
  */
-export function ballisticPrepare(flight: AutoMovieCoreMotionBallistic.IFlight): AutoMovieCoreMotionBallistic.IPrepared {
+export function ballisticPrepare(
+  flight: AutoMovieCoreMotionBallistic.IFlight,
+): AutoMovieCoreMotionBallistic.IPrepared {
   const { attitude, drag, end, spin, radius }: AutoMovieCoreMotionBallistic.IFlight = flight;
   const activeDrag: IAutoMovieProjectile.IDrag | undefined =
     drag !== undefined &&
@@ -98,7 +100,7 @@ export function ballisticPrepare(flight: AutoMovieCoreMotionBallistic.IFlight): 
   let v0: IAutoMovieVector3 = { ...flight.velocity };
   let angular: IAutoMovieVector3 | undefined =
     spin === undefined ? undefined : { ...spin.angular };
-  for (let k: number = 0; ; ++k) {
+  for (let k: number = 0;; ++k) {
     const remaining: number = end - t0;
     const span: number = Math.max(0, remaining);
     const candidates: readonly IUnitPlane[] = k < 256 ? planes : [];

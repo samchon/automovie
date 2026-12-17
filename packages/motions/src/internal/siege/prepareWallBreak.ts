@@ -126,7 +126,10 @@ export function prepareWallBreak<WallLink extends string>(
   )!;
   const { frame, shards }: AutoMovieMotionProp.IFracturePlacement = captured;
 
-  if (authoredVelocities !== undefined && authoredVelocities.length !== shards.length) {
+  if (
+    authoredVelocities !== undefined &&
+    authoredVelocities.length !== shards.length
+  ) {
     return refusePropMotion(wall.entity.id, "wallBreak", null, "velocity-count", {
       axis: "velocities.length",
       value: authoredVelocities.length,
@@ -141,7 +144,8 @@ export function prepareWallBreak<WallLink extends string>(
     impact.velocity.y,
     impact.velocity.z,
   );
-  const scatterSpeed: number = props.scatterSpeed ?? Math.max(0.8, impactSpeed * 0.15);
+  const scatterSpeed: number = props.scatterSpeed ??
+    Math.max(0.8, impactSpeed * 0.15);
   const shardVelocities: readonly IAutoMovieVector3[] =
     authoredVelocities ??
     computeWallShardVelocities(frame, geometry.sites, impact, scatterSpeed);
@@ -178,7 +182,8 @@ export function prepareWallBreak<WallLink extends string>(
       );
     }
 
-    const startOnFloor: boolean = clearance <= FLOOR_CONTACT_EPSILON && velocity.y <= 0;
+    const startOnFloor: boolean = clearance <= FLOOR_CONTACT_EPSILON &&
+      velocity.y <= 0;
     let flight: AutoMovieCoreMotionBallistic.IFlightLeg | null = null;
     let landTime: number = impact.time;
     let landPosition: IAutoMovieVector3 = {
@@ -329,10 +334,14 @@ export function prepareWallBreak<WallLink extends string>(
       instant,
       end,
       contacts: Object.freeze(contacts),
-      at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
+      at: (
+        t: number,
+      ): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
         if (t < impact.time) return null;
         return preparedShards.map(
-          (entry: IPreparedWallShard): AutoMovieMotionProp.IFracturePiecePlacement => {
+          (
+            entry: IPreparedWallShard,
+          ): AutoMovieMotionProp.IFracturePiecePlacement => {
             if (entry.flight !== null && t < entry.landTime) {
               const sample = entry.flight.at(t - impact.time);
               return {

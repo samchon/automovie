@@ -77,7 +77,11 @@ export function observeRecovery(
     const extracted: ReturnType<typeof extractRecoveryMeshSections> =
       extractRecoveryMeshSections(
         input,
-        (phase: string, completed: number, total: number): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+        (
+          phase: string,
+          completed: number,
+          total: number,
+        ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
           if (pollRecoveryCancellation(cancellation))
             return recoveryCancellation(phase);
           options.onProgress?.(phase, completed, total);
@@ -86,7 +90,9 @@ export function observeRecovery(
         options.sectionLimit,
         options.onSourceLineage === undefined
           ? undefined
-          : (observation: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
+          : (
+            observation: IAutoMovieRecoverySourceLineage,
+          ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus => {
               if (pollRecoveryCancellation(cancellation))
                 return recoveryCancellation("source-lineage");
               options.onSourceLineage!(observation);

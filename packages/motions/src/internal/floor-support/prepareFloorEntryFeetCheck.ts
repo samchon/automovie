@@ -16,8 +16,18 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 export function prepareFloorEntryFeetCheck(
   reason: string,
   fix: string,
-): (left: boolean, right: boolean, filmTime?: number, point?: IAutoMovieVector3) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  return (left, right, filmTime, point): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+): (
+  left: boolean,
+  right: boolean,
+  filmTime?: number,
+  point?: IAutoMovieVector3,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+  return (
+    left,
+    right,
+    filmTime,
+    point,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     if (left && right) return { success: true, value: undefined };
     return refuseHumanMotion(
       {

@@ -85,7 +85,9 @@ export function humanHeadLipContactCreate(
     );
     const first: number = local.t[0] / local.t[1];
     const second: number =
-      (local.tt[0] * local.t[1] - local.t[0] * local.tt[1]) / AutoMovieCoreMath.pow(local.t[1], 3);
+      (local.tt[0] * local.t[1] -
+        local.t[0] * local.tt[1]) /
+        AutoMovieCoreMath.pow(local.t[1], 3);
     const result =
       AutoMovieCoreConstruction.loftViewWorldJet(source, parent.axis, y, phase);
     let derivatives: IField["derivatives"] = null;
@@ -107,7 +109,9 @@ export function humanHeadLipContactCreate(
         (world.vv[0] * world.v[2] - world.v[0] * world.vv[2]) /
           AutoMovieCoreMath.pow(world.v[2], 3),
       ];
-      if (values.every((value: number): boolean => Math.abs(value) !== Infinity))
+      if (
+        values.every((value: number): boolean => Math.abs(value) !== Infinity)
+      )
         derivatives = values;
     }
     return {

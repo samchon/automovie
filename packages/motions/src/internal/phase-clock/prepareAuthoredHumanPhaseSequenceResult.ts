@@ -20,7 +20,7 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { fixedPhaseLengths } from "./fixedPhaseLengths";
 import { locatePhaseFailure } from "./locatePhaseFailure";
 import { motionClockSequence } from "./motionClockSequence";
-import { motionMannerTime } from "./motionMannerTime";
+import { motionMannerTimeResult } from "./motionMannerTimeResult";
 import { prepareHumanPhaseAliases } from "./prepareHumanPhaseAliases";
 import { preparePhaseTiming } from "./preparePhaseTiming";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
@@ -79,7 +79,9 @@ export function prepareAuthoredHumanPhaseSequenceResult<
   // must fit that distance inside the already placed approach and return.
   const handover: IFixedHumanHandover | undefined = context.handover;
   const placed: IPhaseTiming | undefined = handover?.placedSequence;
-  const moving: boolean = handover?.fixed !== undefined && lengths.some(({ length }) =>
+  const moving: boolean = handover?.fixed !== undefined && lengths.some((
+    { length },
+  ) =>
     typeof length === "object" && length !== null &&
     (length.type === "aimed" || length.type === "transport"),
   );
@@ -91,7 +93,9 @@ export function prepareAuthoredHumanPhaseSequenceResult<
     : preparePhaseTiming(
     context,
     lengths,
-    (durations: readonly number[]): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
+    (
+      durations: readonly number[],
+    ): IAutoMovieResult<IAutoMovieMotionClock, IAutoMovieMotionError, null> => {
       const phases: IAutoMovieMotionClockPhase[] = lengths.map(
         (axis: IPhaseTimingAxis, i: number): IAutoMovieMotionClockPhase => ({
           name: axis.opening,
@@ -113,18 +117,22 @@ export function prepareAuthoredHumanPhaseSequenceResult<
         }, context.offset);
       const sequence: ReturnType<typeof motionClockSequence> = motionClockSequence(phases, context.offset);
       if (!sequence.success) return sequence;
-      return { ...sequence, value: motionMannerTime(sequence.value, modifiers, spans) };
+      return motionMannerTimeResult(sequence.value, modifiers, spans);
     },
     (): IPhaseTimingLayout => ({
       modifiers,
       manner: spans,
       spans: [
         { opening: MOTION_CLOCK_START, duration: 0 },
-        ...lengths.map(({ opening }: IPhaseTimingAxis, index: number): IPinnedPhaseSpan => ({ opening, index })),
+        ...lengths.map((
+          { opening }: IPhaseTimingAxis,
+          index: number,
+        ): IPinnedPhaseSpan => ({ opening, index })),
       ],
     }),
   );
-  if (!timing.success) return locatePhaseFailure(context, withContactWarnings(timing, manner));
+  if (!timing.success)
+    return locatePhaseFailure(context, withContactWarnings(timing, manner));
   const aliases: ReturnType<typeof prepareHumanPhaseAliases> =
     props.names === undefined
       ? { success: true, value: [] }
@@ -143,7 +151,8 @@ export function prepareAuthoredHumanPhaseSequenceResult<
   const notices: Pick<typeof timing, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (!aliases.success) return locatePhaseFailure(context, { ...aliases, ...notices });
+  if (!aliases.success)
+    return locatePhaseFailure(context, { ...aliases, ...notices });
   if (moving && handover?.placing === true && handover.fixed !== undefined)
     (handover.fixed.sequences ??= []).push(timing.value);
   return {

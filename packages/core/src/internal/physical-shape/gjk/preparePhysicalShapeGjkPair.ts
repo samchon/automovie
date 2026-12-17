@@ -48,7 +48,8 @@ export function preparePhysicalShapeGjkPair(
       bPose.rotation,
       arithmetic,
     );
-    if (rotateA === undefined || rotateB === undefined) return unresolvedGjkBound();
+    if (rotateA === undefined || rotateB === undefined)
+      return unresolvedGjkBound();
     // Translate the query by A's parent origin before adding any local offsets.
     const relative: IGjkEnclosedVector = arithmetic.difference(
       toGjkExactVector(bPose.position),
@@ -133,9 +134,7 @@ function prepareRotation(
     Math.abs(q.w),
   );
   const divisor: IGjkInterval = toGjkExactInterval(
-    largest < FILTER_MIN || largest > FILTER_MAX
-      ? largest
-      : 1,
+    largest < FILTER_MIN || largest > FILTER_MAX ? largest : 1,
   );
   const [x, y, z, w] = components.map((value) =>
     arithmetic.divide(toGjkExactInterval(value), divisor),

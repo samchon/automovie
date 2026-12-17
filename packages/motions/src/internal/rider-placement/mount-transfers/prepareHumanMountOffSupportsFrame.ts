@@ -39,7 +39,9 @@ export function prepareHumanMountOffSupportsFrame(
       },
     };
   const warnings: IAutoMovieMotionError[] = [];
-  function measure(t: number): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function measure(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> =
       read(start + t);
     warnings.push(...(frame.warnings ?? []));

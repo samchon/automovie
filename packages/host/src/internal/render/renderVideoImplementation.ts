@@ -1,5 +1,3 @@
-import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
-import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { AutoMovieCoreSound } from "@automovie/core";
 import type {
   IAutoMovieCaptureSubject,
@@ -22,12 +20,14 @@ import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
+import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
+import { createDeliveryVideoLog } from "../delivery/createDeliveryVideoLog";
 import { decodeDelivery } from "../delivery/decodeDelivery";
 import { planDeliveryRawPipeDecode } from "../delivery/planDeliveryRawPipeDecode";
-import { readDeliveryDecode } from "../delivery/readDeliveryDecode";
 import { runDeliveryReferenceDecode } from "../delivery/runDeliveryReferenceDecode";
 import { runDeliverySourceAudioDecode } from "../delivery/runDeliverySourceAudioDecode";
 import type { IFfmpegPipe } from "../ffmpeg/IFfmpegPipe";
@@ -35,7 +35,9 @@ import { openFfmpegPipe } from "../ffmpeg/openFfmpegPipe";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { readProductionRevision } from "../production/readProductionRevision";
+import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { PRODUCTION_RENDER_SPEC } from "./PRODUCTION_RENDER_SPEC";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listReleaseFindings } from "./listReleaseFindings";
@@ -85,6 +87,7 @@ import { writeRenderReportJson } from "./writeRenderReportJson";
 export async function renderVideoImplementation(
   props: AutoMovieHostRender.IRenderVideoInput,
   run: AutoMovieHostFfmpeg.IRun = runFfmpeg,
+  slot?: IFrameBufferSlot,
 ): Promise<
   IAutoMovieResult<
     AutoMovieHostRender.IRenderVideoResult,
@@ -373,8 +376,9 @@ export async function renderVideoImplementation(
       const thresholds: IAutoMovieDeliveryContentAudit.IThresholds =
         intent?.thresholds ?? THRESHOLDS;
       const useStreamPipe: boolean = run === runFfmpeg;
+      let written: Uint8Array | undefined;
       let streamedReferenceVideo:
-        | IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null>
+        | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
         | undefined;
       let streamedAlphaDigests: string[] | undefined;
 
@@ -422,6 +426,7 @@ export async function renderVideoImplementation(
               format: IAutoMovieRenderDrawnVideoProps.IStreamFormat,
             ): Promise<IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession> => {
               const encoder: IFfmpegPipe = openFfmpegPipe(props.ffmpeg, args);
+              const referenceLog: IDeliveryVideoLog = createDeliveryVideoLog();
               const referencePipe: IFfmpegPipe = openFfmpegPipe(
                 props.ffmpeg,
                 planDeliveryRawPipeDecode(
@@ -431,12 +436,13 @@ export async function renderVideoImplementation(
                   thresholds,
                   !format.transparent,
                 ),
+                referenceLog.push,
               );
               const alphaDigests: string[] | undefined = format.transparent
                 ? []
                 : undefined;
               let referenceFailure:
-                | IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null>
+                | IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null>
                 | undefined;
 
               return {
@@ -462,6 +468,8 @@ export async function renderVideoImplementation(
                       encoder.write(encoderBytes),
                       writeReference,
                     ]);
+                    if (slot !== undefined && referenceFailure === undefined)
+                      written = drawnFrame.rgba;
                   } catch (encodeError) {
                     await referencePipe.abort();
                     throw encodeError;
@@ -478,7 +486,7 @@ export async function renderVideoImplementation(
                   request("encode");
                   const referenceOutcome: Promise<
                     IAutoMovieResult<
-                      string,
+                      IDeliveryVideoLog,
                       IAutoMovieDeliveryDecodeError,
                       null
                     >
@@ -488,15 +496,13 @@ export async function renderVideoImplementation(
                       : referencePipe
                           .finish()
                           .then(
-                            (
-                              log: string,
-                            ): IAutoMovieResult<
-                              string,
+                            (): IAutoMovieResult<
+                              IDeliveryVideoLog,
                               IAutoMovieDeliveryDecodeError,
                               null
                             > => ({
                               success: true,
-                              value: log,
+                              value: referenceLog,
                             }),
                           )
                           .catch(refusedReferenceVideo);
@@ -551,6 +557,10 @@ export async function renderVideoImplementation(
           seconds,
           hash,
         }: IAutoMovieDrawnVideoResult["frames"][number]): void => {
+          // Only the owned CLI page supplies a slot. The ordered receipt
+          // follows both pipe callbacks and Render's final raster hash.
+          if (written !== undefined) slot?.release(written);
+          written = undefined;
           attempt.frames.push({ index, seconds, hash });
         },
         incompleteAudit: (
@@ -640,7 +650,7 @@ export async function renderVideoImplementation(
           );
         const videoStream: IAutoMovieDeliveryContentAudit.IStream =
           streamedReferenceVideo.success
-            ? (await readDeliveryDecode(streamedReferenceVideo.value, expected))
+            ? (await streamedReferenceVideo.value.finish(expected))
                 .video
             : {
                 success: false,
@@ -932,7 +942,7 @@ function renderDeliveryFailure(
 /** Report the reference stream that could not be decoded during encoding. */
 function refusedReferenceVideo(
   cause: unknown,
-): IAutoMovieResult<string, IAutoMovieDeliveryDecodeError, null> {
+): IAutoMovieResult<IDeliveryVideoLog, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,
@@ -943,7 +953,7 @@ function refusedReferenceVideo(
         severity: "error",
         path: "reference.video",
         value: cause,
-        expected: "A complete video reference-decode log",
+        expected: "Complete video reference-decode evidence",
         reason: cause instanceof Error ? cause.message : String(cause),
         fix: "Run the delivery render again with a working reference decoder",
       },

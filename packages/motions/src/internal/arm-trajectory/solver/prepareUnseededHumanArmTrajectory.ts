@@ -25,7 +25,10 @@ export function prepareUnseededHumanArmTrajectory(
     const decode: ReturnType<typeof prepareDecodeHumanArm> =
       prepareDecodeHumanArm(setup);
     return context.times.map(
-      (_time: number, k: number): IAutoMovieMotionHumanArmClearance.IArm | undefined => {
+      (
+        _time: number,
+        k: number,
+      ): IAutoMovieMotionHumanArmClearance.IArm | undefined => {
         const pose: number[][] | undefined = pinned[k];
         return pose === undefined ? undefined : decode(pose[a]!);
       },

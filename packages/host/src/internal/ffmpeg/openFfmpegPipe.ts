@@ -1,22 +1,28 @@
-import type { Writable } from "node:stream";
 import { spawn, type ChildProcess } from "node:child_process";
+import type { Writable } from "node:stream";
 
 import type { IFfmpegPipe } from "./IFfmpegPipe";
+import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
+import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
 
 /**
  * Spawn FFmpeg with a writable `stdin` pipe so frames stream directly from
  * memory with proper Node.js `drain` backpressure and clean termination on
- * error or abort.
+ * error or abort. The optional line consumer sees the whole reference log
+ * before the diagnostic suffix is returned.
  */
 export function openFfmpegPipe(
   binary: string,
   args: readonly string[],
+  read?: (line: string) => void,
 ): IFfmpegPipe {
+  const diagnosticLines: number = 12;
   const child: ChildProcess = spawn(binary, [...args], {
     stdio: ["pipe", "ignore", "pipe"],
     windowsHide: true,
   });
-  let log: string = "";
+  const output: IFfmpegPipeLog = createFfmpegPipeLog(read);
+  let refusal: Error | undefined;
   let failure: Error | undefined;
   let closed: boolean = false;
 
@@ -27,24 +33,41 @@ export function openFfmpegPipe(
     ): void => {
       child.stderr!.setEncoding("utf8");
       child.stderr!.on("data", (chunk: string): void => {
-        log += chunk;
+        if (refusal !== undefined) return;
+        try {
+          output.push(chunk);
+        } catch (cause) {
+          refusal = new Error("FFmpeg reference log consumer failed", { cause });
+          child.kill();
+        }
       });
       // Ignore EPIPE / destroyed stdin writes when FFmpeg exits early; the
       // `close` handler surfaces FFmpeg's exit status and stderr tail.
       child.stdin!.on("error", (): void => undefined);
       child.on("error", (error: Error): void => {
         closed = true;
-        failure = new Error(`FFmpeg ${binary} did not start`, { cause: error });
+        failure = refusal ?? new Error(`FFmpeg ${binary} did not start`, { cause: error });
         reject(failure);
       });
       child.on("close", (code: number | null): void => {
         closed = true;
         if (failure !== undefined) return;
-        if (code === 0) {
+        let log: string = "";
+        if (refusal === undefined) {
+          try {
+            log = output.finish();
+          } catch (cause) {
+            refusal = new Error("FFmpeg reference log consumer failed", { cause });
+          }
+        }
+        if (refusal !== undefined) {
+          failure = refusal;
+          reject(failure);
+        } else if (code === 0) {
           resolve(log);
         } else {
           failure = new Error(
-            `FFmpeg ${binary} exited with ${code}:\n${log.trimEnd().split(/\r?\n/u).slice(-TAIL).join("\n")}`,
+            `FFmpeg ${binary} exited with ${code}:\n${log.trimEnd().split(/\r?\n/u).slice(-diagnosticLines).join("\n")}`,
           );
           reject(failure);
         }
@@ -60,20 +83,37 @@ export function openFfmpegPipe(
     if (closed)
       throw new Error(`FFmpeg ${binary} closed before receiving all frames`);
     const stdin: Writable = child.stdin!;
-    if (stdin.write(chunk)) return;
     await new Promise<undefined>(
       (
         resolve: (value: undefined) => void,
         reject: (error: Error) => void,
       ): void => {
+        // Node 24 writable.js afterWrite can signal drain before invoking
+        // the callback. A true return only permits another write.
+        let drained: boolean = false;
+        let written: boolean = false;
         function cleanup(): void {
           stdin.off("drain", onDrain);
           child.off("close", onClose);
           child.off("error", onError);
         }
-        function onDrain(): void {
+        function complete(): void {
+          if (!written || !drained) return;
           cleanup();
           resolve(undefined);
+        }
+        function onDrain(): void {
+          drained = true;
+          complete();
+        }
+        function onWritten(error?: Error | null): void {
+          if (error !== undefined && error !== null) {
+            cleanup();
+            reject(refusal ?? failure ?? error);
+            return;
+          }
+          written = true;
+          complete();
         }
         function onClose(): void {
           cleanup();
@@ -86,7 +126,8 @@ export function openFfmpegPipe(
           cleanup();
           reject(failure ?? new Error(`FFmpeg ${binary} did not start`));
         }
-        stdin.once("drain", onDrain);
+        drained = stdin.write(chunk, onWritten);
+        if (!drained) stdin.once("drain", onDrain);
         child.once("close", onClose);
         child.once("error", onError);
       },
@@ -108,6 +149,3 @@ export function openFfmpegPipe(
 
   return { write, finish, abort };
 }
-
-/** Lines of FFmpeg's error output kept for a failure message. */
-const TAIL: number = 12;

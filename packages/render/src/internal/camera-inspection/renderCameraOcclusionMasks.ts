@@ -30,7 +30,9 @@ export function renderCameraOcclusionMasks(
   return lease !== undefined && lease.renderer === props.renderer
     ? renderMasks(props, lease.scratch)
     : withCameraOcclusionScratch(
-        (owned: ICameraOcclusionScratch): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =>
+        (
+          owned: ICameraOcclusionScratch,
+        ): IAutoMovieResult<AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels, IAutoMoviePlacedPixelsError, null> =>
           renderMasks(props, owned),
       );
 }

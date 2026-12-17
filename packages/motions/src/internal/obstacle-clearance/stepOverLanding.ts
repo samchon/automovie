@@ -41,7 +41,8 @@ export function stepOverLanding(
 ): IAutoMovieResult<IStepOverLandingLanding, IAutoMovieMotionError, null> {
   const onto: IAutoMovieMotionHumanCrossing.ISurface | undefined =
     context.params.onto;
-  if (onto === undefined) return { success: true, value: { height: 0, z: stride } };
+  if (onto === undefined)
+    return { success: true, value: { height: 0, z: stride } };
   const surface: ReturnType<ReturnType<typeof crossingSurfacePrepareRead>> = crossingSurfacePrepareRead(
     context,
     framed,

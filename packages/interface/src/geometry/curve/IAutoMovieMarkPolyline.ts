@@ -6,6 +6,8 @@ export interface IAutoMovieMarkPolyline {
   /**
    * Flat xyz in metres, at least two triples, without a repeated closing
    * point.
+   *
+   * @minItems 6
    */
   points: number[];
 

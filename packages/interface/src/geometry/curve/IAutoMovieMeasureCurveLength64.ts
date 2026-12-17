@@ -38,6 +38,8 @@ export namespace IAutoMovieMeasureCurveLength64 {
     domain: IAutoMovieCurveDomain;
 
     /** World derivative or the original findings that prevent its realization. */
-    derivative: (parameter: number) => IAutoMovieResult<Readonly<AutoMovieVector3Tuple>, ErrorT, null>;
+    derivative: (
+      parameter: number,
+    ) => IAutoMovieResult<Readonly<AutoMovieVector3Tuple>, ErrorT, null>;
   }
 }

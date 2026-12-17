@@ -172,18 +172,29 @@ export function resolveHumanoidRingModules(
     boneAt("leftUpperArm"),
     boneAt("rightUpperArm"),
   ]);
-  const hipRing: ISection = section(at(hips), hips.radius, hipBreadth);
-  // Use each girth circle's area and the corresponding share of shoulder breadth.
-  const lumbarRing: ISection = section(
-    at(spine),
-    spine.radius,
+  function trunk(bone: Bone, defaultBreadth: number): ISection {
+    const centre: IAutoMovieVector3 = at(bone);
+    const site = bone.section;
+    if (site === undefined) return section(centre, bone.radius, defaultBreadth);
+    if (site.height !== undefined) centre.y = site.height;
+    if (!(site.breadth > 0 && site.depth > 0 &&
+      Number.isFinite(site.breadth) && Number.isFinite(site.depth) && Number.isFinite(centre.y)))
+      throw new Error(`Invalid trunk section on ${bone.bone}`);
+    return { centre, depth: site.depth / 2, breadth: site.breadth / 2 };
+  }
+  const hipRing: ISection = trunk(hips, hipBreadth);
+  const lumbarRing: ISection = trunk(
+    spine,
     Math.max(spine.radius, WAIST_SHARE * shoulderBreadth),
   );
-  const chestRing: ISection = section(
-    at(chest),
-    chest.radius,
+  const chestRing: ISection = trunk(
+    chest,
     Math.max(chest.radius, CHEST_SHARE * shoulderBreadth),
   );
+  if (spine.section?.height !== undefined &&
+    !(hipRing.centre.y < lumbarRing.centre.y &&
+      lumbarRing.centre.y < chestRing.centre.y))
+    throw new Error("The natural waist must lie between pelvis and chest");
   const pelvisBottom: IAutoMovieVector3 = at(hips);
   const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
   pelvisBottom.y -= thighRadius;
@@ -389,10 +400,12 @@ export function resolveHumanoidRingModules(
       (low + high) / 2,
     );
     const width: number = (high - low) / 2;
-    const wrist: number = Math.min(
+    const wrist: number = hand.wristRadius ?? Math.min(
       hand.radius,
       boneAt(`${side}LowerArm`).radius,
     );
+    if (!(Number.isFinite(wrist) && wrist > 0))
+      throw new Error(`Invalid wrist radius on ${hand.bone}`);
     add(
       hand,
       [
@@ -489,7 +502,11 @@ export function resolveHumanoidRingModules(
       midfootCentre.y - depth,
       forefoot.y - depth,
     );
-    function planted(centre: IAutoMovieVector3, halfHeight: number, breadth: number): ISection {
+    function planted(
+      centre: IAutoMovieVector3,
+      halfHeight: number,
+      breadth: number,
+    ): ISection {
       const halfDepth: number = (centre.y + halfHeight - sole) / 2;
       return {
         centre: { ...centre, y: sole + halfDepth },
@@ -540,7 +557,7 @@ export function resolveHumanoidRingModules(
     if (squaredLength <= 0) continue;
     const distal: number =
       bone.tip === null
-        ? Math.min(bone.radius, next?.radius ?? bone.radius)
+        ? (next?.wristRadius ?? Math.min(bone.radius, next?.radius ?? bone.radius))
         : bone.radius * TIP_BEVEL;
     const toe: RegExpExecArray | null =
       /^(left|right)(?:Hallux|Toe[2-5])/.exec(bone.bone);

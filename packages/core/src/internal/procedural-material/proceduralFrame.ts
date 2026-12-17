@@ -4,7 +4,9 @@ import type { AutoMovieCoreMaterial } from "../../material/AutoMovieCoreMaterial
 import { cross } from "./cross";
 import { unit } from "./unit";
 
-export function proceduralFrame(axis: IAutoMovieVector3): AutoMovieCoreMaterial.IProceduralFrame {
+export function proceduralFrame(
+  axis: IAutoMovieVector3,
+): AutoMovieCoreMaterial.IProceduralFrame {
   const along: [number, number, number] = unit([axis.x, axis.y, axis.z]);
   let across: [number, number, number] = cross(along, [0, 0, 1]);
   if (Math.hypot(...across) < 1e-6) across = cross(along, [1, 0, 0]);

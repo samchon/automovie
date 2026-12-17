@@ -36,13 +36,20 @@ export function prepareMotionProfileTransfer(
               unit: quantity === "rate" ? "unit/s" : "unit/s²" },
             fix: `Reduce the boundary ${quantity}.` };
       }
-      if (state.value < (joint.minimum ?? -Infinity) || state.value > (joint.maximum ?? Infinity))
+      if (
+        state.value < (joint.minimum ??
+        -Infinity) ||
+        state.value > (joint.maximum ??
+        Infinity)
+      )
         return { success: false, type: "bounds", axis: `joints[${i}]`, value: state.value,
           feasible: { type: "range", minimum: joint.minimum ?? null,
             maximum: joint.maximum ?? null, unit: "unit" }, fix: "Widen the joint range." };
     }
   }
-  if (joints.some(({ from, to }) => from.rate || to.rate || from.acceleration || to.acceleration))
+  if (
+    joints.some(({ from, to }) => from.rate || to.rate || from.acceleration || to.acceleration)
+  )
     return prepareMovingMotionProfileTransfer(transfer);
   const independent = joints.map((joint) =>
     prepareRestMotionProfile({
@@ -79,7 +86,8 @@ export function prepareMotionProfileTransfer(
         jerk: Math.min(...moving.map((limit) => limit.jerk)),
       })
     : undefined;
-  const minimum = phase?.end ?? Math.max(...independent.map((plan) => plan.end));
+  const minimum = phase?.end ??
+    Math.max(...independent.map((plan) => plan.end));
   if (duration !== undefined && duration < minimum)
     return { success: false, type: "duration", axis: "duration", value: duration,
       feasible: { type: "range", minimum, maximum: null, unit: "s" },
@@ -97,7 +105,8 @@ export function prepareMotionProfileTransfer(
     const finish = joints[i].to.value;
     return (t: number): IAutoMovieMotionProfile.IState => {
       if (t <= start) return createStationaryMotionProfileState(begin);
-      if (t >= start + interval) return createStationaryMotionProfileState(finish);
+      if (t >= start + interval)
+        return createStationaryMotionProfileState(finish);
       const sample = basis.at((t - start) * scale);
       return {
         value: offset + gain * sample.value,

@@ -12,17 +12,18 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
+import type { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import type { IHumanKeyTrack } from "./IHumanKeyTrack";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
+import { encodeHumanRadians } from "./encodeHumanRadians";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import type { IFittedHumanLimbKey } from "./prepare-fit-human-limb-key/IFittedHumanLimbKey";
 import type { IFitted } from "./prepare-human-limb-track/IFitted";
 import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import { prepareHumanCurveResult } from "./prepareHumanCurveResult";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
-import { radiansHumanCurve } from "./radiansHumanCurve";
+import { refuseHumanPolynomial } from "./refuseHumanPolynomial";
 
 /*
  * Each key fits from its own pose and goal (fitting.md, "Limbs"), or
@@ -42,13 +43,25 @@ import { radiansHumanCurve } from "./radiansHumanCurve";
  */
 export function prepareHumanLimbTrackResult(
   props: IHumanLimbTrackKeys,
+  opening?: (
+    track: IHumanLimbTrackKeys,
+    fit: ReturnType<typeof prepareFitHumanLimbKey>,
+  ) => ReturnType<ReturnType<typeof prepareFitHumanLimbKey>>,
+  projection?: typeof prepareProjectHumanLimb,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionError, null> {
   const fit: ReturnType<typeof prepareFitHumanLimbKey> =
-    prepareFitHumanLimbKey(props, props.keys, props.keys.length > 1);
+    prepareFitHumanLimbKey(
+      props,
+      props.keys,
+      props.keys.length > 1,
+      projection,
+    );
   const fittedKeys: IFittedHumanLimbKey[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [index, key] of props.keys.entries()) {
-    const reading: ReturnType<typeof fit> = fit(key, index);
+    const reading: ReturnType<typeof fit> = index === 0 && opening !== undefined
+      ? opening(props, fit)
+      : fit(key, index);
     warnings.push(...(reading.warnings ?? []));
     if (!reading.success)
       return { ...reading, ...(warnings.length === 0 ? {} : { warnings }) };
@@ -137,16 +150,15 @@ export function prepareHumanLimbTrackResult(
   warnings.push(...(placed?.warnings ?? []));
   if (placed?.success === false)
     return { ...placed, ...(warnings.length === 0 ? {} : { warnings }) };
-  function curve(channel: IHumanKeyTrack): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
-    const read: ReturnType<typeof prepareHumanKeyReader> = prepareHumanKeyReader(
+  function curve(
+    channel: IHumanKeyTrack,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionError, null> {
+    const read: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
       channel,
     );
     if (read.warnings !== undefined) warnings.push(...read.warnings);
     if (!read.success) return { ...read, warnings };
-    return {
-      success: true,
-      value: prepareHumanCurve(channel, false, read.value),
-    };
+    return read;
   }
   // A free turn about a material contact changes the joint's position.
   // The prescribed drive must join the same fitted frames as the rotation.
@@ -157,7 +169,9 @@ export function prepareHumanLimbTrackResult(
   if (position === undefined) {
     const path: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ key, rotation }: IFitted): ReturnType<typeof keyHumanLimbPoint> => {
+      keys: fitted.map((
+        { key, rotation }: IFitted,
+      ): ReturnType<typeof keyHumanLimbPoint> => {
         const point: ReturnType<typeof keyHumanLimbPoint> = keyHumanLimbPoint(key);
         if (props.pivot === undefined) return point;
         // Use the displayed key's turn, including any free roll around a bar.
@@ -176,7 +190,9 @@ export function prepareHumanLimbTrackResult(
   }
   const rotation: ReturnType<typeof curve> = curve({
     type: "rotation",
-    keys: fitted.map(({ type, time, rotation }: IFitted): AutoMovieCoreMotionKeyCurve.IRotationKey =>
+    keys: fitted.map((
+      { type, time, rotation }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IRotationKey =>
       ({ type, time, value: rotation })),
   });
   if (!rotation.success) return rotation;
@@ -186,7 +202,9 @@ export function prepareHumanLimbTrackResult(
   )) {
     const angles: ReturnType<typeof curve> = curve({
       type: "vector",
-      keys: fitted.map(({ type, time, wristAngles }: IFitted): AutoMovieCoreMotionKeyCurve.IVectorKey =>
+      keys: fitted.map((
+        { type, time, wristAngles }: IFitted,
+      ): AutoMovieCoreMotionKeyCurve.IVectorKey =>
         ({ type, time, value: wristAngles! })),
     });
     if (!angles.success) return angles;
@@ -195,16 +213,30 @@ export function prepareHumanLimbTrackResult(
   const swivel: ReturnType<typeof curve> = curve({
     type: "scalar",
     angle: true,
-    keys: fitted.map(({ type, time, swivel }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
+    keys: fitted.map((
+      { type, time, swivel }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: swivel })),
   });
   if (!swivel.success) return swivel;
   const twist: ReturnType<typeof curve> = curve({
     type: "scalar",
-    keys: fitted.map(({ type, time, twist }: IFitted): AutoMovieCoreMotionKeyCurve.IKey =>
+    keys: fitted.map((
+      { type, time, twist }: IFitted,
+    ): AutoMovieCoreMotionKeyCurve.IKey =>
       ({ type, time, value: twist })),
   });
   if (!twist.success) return twist;
+  const pole: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(
+    swivel.value,
+  );
+  if (pole === null)
+    return { ...refuseHumanPolynomial(fitted.length), warnings };
+  const axial: IAutoMovieMotionHumanPreparedCurve | null = encodeHumanRadians(
+    twist.value,
+  );
+  if (axial === null)
+    return { ...refuseHumanPolynomial(fitted.length), warnings };
   const track: IAutoMovieMotionHumanPreparedLimb = {
     type: "limb",
     ...prepareHumanTrackBase(props),
@@ -214,8 +246,8 @@ export function prepareHumanLimbTrackResult(
     position,
     rotation: rotation.value,
     ...(wrist === undefined ? {} : { wrist }),
-    swivel: radiansHumanCurve(swivel.value),
-    twist: radiansHumanCurve(twist.value),
+    swivel: pole,
+    twist: axial,
   };
   if (props.pace !== undefined) {
     const admitted: ReturnType<typeof admitHumanLimbSpeed> = admitHumanLimbSpeed(

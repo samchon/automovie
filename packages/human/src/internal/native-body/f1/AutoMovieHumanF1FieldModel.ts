@@ -1,9 +1,8 @@
+import type { IAutoMovieHumanF1Engineering } from "../f1-contracts/IAutoMovieHumanF1Engineering";
+import type { IAutoMovieHumanF1NativeLaw } from "../f1-contracts/IAutoMovieHumanF1NativeLaw";
 import type {
-  IAutoMovieHumanF1Engineering,
-  IAutoMovieHumanF1NativeLaw,
   IAutoMovieHumanF1SegmentLengths,
-} from "@automovie/interface";
-
+} from "../f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_FIELD_MODEL_CHECKS } from "../f1-field-model/HUMAN_F1_FIELD_MODEL_CHECKS";
 import { HUMAN_F1_FIELD_MODEL_CONSTRAINTS } from "../f1-field-model/HUMAN_F1_FIELD_MODEL_CONSTRAINTS";
 import { HUMAN_F1_FIELD_MODEL_PRIMARY } from "../f1-field-model/HUMAN_F1_FIELD_MODEL_PRIMARY";

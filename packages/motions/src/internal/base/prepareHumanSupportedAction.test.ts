@@ -10,6 +10,7 @@ import type {
 import { test } from "vitest";
 
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
 import { createHumanMotionAbort } from "../human-refusal-diagnostics/createHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -70,4 +71,28 @@ test("keeps the fitted support when the dependent preparation refuses", async ()
   assert.deepEqual(retained.value.events, base.events);
   assert.deepEqual(retained.errors, result.errors);
   assert.deepEqual(retained.warnings, [warning]);
+
+  const run: ReturnType<typeof AutoMovieMotionCompiler.human<"support" | "work">> =
+    AutoMovieMotionCompiler.human<"support" | "work">({
+      type: "human", timing: { type: "supported", index: 0 },
+      base: { type: "prepared", index: 0 }, parts: [], policy: {},
+      each: { index: 0, operations: ["custodyCarry"] },
+    });
+  for (const admitted of [false, true]) {
+    let reads: number = 0;
+    const actual: ReturnType<typeof run> = run(context, {
+      clocks: [phases],
+      parts: [admitted ? { success: true, value: base, warnings: [warning] } : { ...result, value: prefix }],
+      get groups(): never {
+        ++reads;
+        throw createHumanMotionAbort({
+          kind: "parameter", axis: "work.target", value: "missing",
+          reason: "the dependent target is absent", fix: "name a target",
+        });
+      },
+      get interrupts(): never { throw new Error("No outgoing cuts on a refused support."); },
+    });
+    assert.equal(reads, admitted ? 1 : 0);
+    assert.deepEqual(actual, admitted ? result : retained);
+  }
 });

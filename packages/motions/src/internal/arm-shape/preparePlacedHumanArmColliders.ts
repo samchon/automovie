@@ -11,6 +11,7 @@ import type { IPlacedHumanArmColliders } from "./IPlacedHumanArmColliders";
 import { prepareBoundedHumanArmShape } from "./prepareBoundedHumanArmShape";
 import { prepareHumanArmColliderReaders } from "./prepareHumanArmColliderReaders";
 import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
+import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
 
 /**
  * The arm's collider shapes and solids at a placement (`IPlacedColliders`).
@@ -31,7 +32,11 @@ export function preparePlacedHumanArmColliders(
     );
     const solid = prepareSolid(shape);
     const distance = prepareDistance(shape);
-    return (pose) => ({ shape: bounded(pose), solid, distance });
+    // Bind the local hull once, only if an arm pair survives sphere screening.
+    let project: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeBounds> | undefined;
+    const bounds = (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) =>
+      (project ??= AutoMovieCorePhysics.preparePhysicalShapeBounds(shape))(pose);
+    return (pose) => ({ shape: bounded(pose), solid, distance, bounds });
   });
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
@@ -39,7 +44,16 @@ export function preparePlacedHumanArmColliders(
     const shapes: ReturnType<typeof colliders> = colliders(placed);
     const solids: (AutoMovieCorePhysicsGjkTypes.ISolid | undefined)[] = [];
     const distances: (AutoMovieCorePhysics.SegmentDistance | undefined)[] = [];
+    // Both reverse body contacts and two-arm crossings read this placement.
+    const bounds: ReturnType<IPlacedHumanArmColliders["bounds"]>[] = [];
+    const boxes: ReturnType<IPlacedHumanArmColliders["boxDistance"]>[] = [];
     return {
+      bounds: (index) => {
+        const placed = shapes[index]!;
+        return (bounds[index] ??= placed.bounds(placed.shape.pose));
+      },
+      boxDistance: (index) =>
+        (boxes[index] ??= prepareHumanArmShapeBoxDistance(shapes[index]!.shape)),
       shapes: shapes.map((entry) => entry.shape),
       solid: (index: number): AutoMovieCorePhysicsGjkTypes.ISolid => {
         const placed = shapes[index]!;

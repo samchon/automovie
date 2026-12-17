@@ -124,7 +124,8 @@ return refuseHumanMotion(wardrobeFinding(
     body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].point;
   // The canonical hand's longitudinal axis is X on both sides.
   const gripDepth: number = Math.abs(grip.x);
-  const depth: number = Math.max(gripDepth, body.measure.hand - gripDepth) + site;
+  const depth: number = Math.max(gripDepth, body.measure.hand - gripDepth) +
+    site;
   const duration: number = clear - ready;
   const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const crossingShare: number = share((opening - ready) / duration);
@@ -178,7 +179,8 @@ return refuseHumanMotion(wardrobeFinding(
     ...(prepared.warnings ?? []),
     ...(fitted.warnings ?? []),
   ];
-  if (!fitted.success) return warnings.length === 0 ? fitted : { ...fitted, warnings };
+  if (!fitted.success)
+    return warnings.length === 0 ? fitted : { ...fitted, warnings };
   const rotation: IAutoMovieQuaternion = fitted.value;
   const home: IAutoMovieRigidTransform = prepareWardrobeGrip(body, side)(
     entry.posture,
@@ -206,7 +208,8 @@ return refuseHumanMotion(wardrobeFinding(
       { position: targets[index]!, rotation },
       context.offset + time,
     );
-    if (failure !== undefined) return warnings.length === 0 ? failure : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
+    if (failure !== undefined)
+      return warnings.length === 0 ? failure : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
   const plan: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,

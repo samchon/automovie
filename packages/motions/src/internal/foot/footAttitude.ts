@@ -9,7 +9,9 @@ import { humanFootRoll } from "../foot-support/humanFootRoll";
 /**
  * A foot rotation's heading, pitch and roll, degrees.
  */
-export function footAttitude(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanFoot.IAttitude {
+export function footAttitude(
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieMotionHumanFoot.IAttitude {
   const angles: { heading: number; pitch: number } =
     humanFootHeadingPitch(rotation);
   return {

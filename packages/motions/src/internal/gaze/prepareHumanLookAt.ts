@@ -167,7 +167,8 @@ export function prepareHumanLookAt<Instant extends string>(
       : undefined;
     if (frame?.success === false) return withContactWarnings(frame, pose);
     const point: IAutoMovieVector3 = measured?.point ?? frame!.value.position;
-    const now: IAutoMovieMotionHumanGaze.IDirectionResult = measured?.measured ?? direction(entry, point);
+    const now: IAutoMovieMotionHumanGaze.IDirectionResult = measured?.measured ??
+      direction(entry, point);
     const aimed: IAutoMovieMotionHumanPosture = aim(
       entry,
       point,
@@ -191,7 +192,9 @@ export function prepareHumanLookAt<Instant extends string>(
     ...(turnsTrunk ? [trunk] : []),
   ];
   const times: number[] = [...new Set(
-    channels.flatMap(({ start, end, rise, fall }: IAutoMovieMotionInfluence): number[] =>
+    channels.flatMap((
+      { start, end, rise, fall }: IAutoMovieMotionInfluence,
+    ): number[] =>
       [start + rise, end - fall],
     ),
   )].sort((a: number, b: number): number => a - b);
@@ -266,7 +269,9 @@ export function prepareHumanLookAt<Instant extends string>(
     const last: Key = held.at(-1)!;
     const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
       AutoMovieCoreMotionSampling.prepareMinimumJerk();
-    function ramp(time: number): IAutoMovieResult<Key, IAutoMovieMotionError, null> {
+    function ramp(
+      time: number,
+    ): IAutoMovieResult<Key, IAutoMovieMotionError, null> {
       const rising: boolean = time < start;
       const key: Key = rising ? first : last;
       const weight: number = share(
@@ -290,7 +295,10 @@ export function prepareHumanLookAt<Instant extends string>(
     if (trunk.fall > 0)
       held.push({ ...last, time: trunk.end, posture: last.base });
     function stop(key: Key): boolean {
-      return key === first || key === last || key.time === trunk.start || key.time === trunk.end;
+      return key === first ||
+        key === last ||
+        key.time === trunk.start ||
+        key.time === trunk.end;
     }
     const placed: ReturnType<typeof prepareHumanLiveGazeKeys<Key>> =
       prepareHumanLiveGazeKeys<Key>(

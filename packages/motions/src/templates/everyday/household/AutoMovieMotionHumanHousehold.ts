@@ -72,11 +72,14 @@ export namespace AutoMovieMotionHumanHousehold {
       name: "loadLaundry",
       template: loadLaundry,
       params,
-      demands: [{
-        prop: params.bundle,
-        side: params.side,
-        prepare: (context) => prepareGripSiteDemand(context, params.baseSite, params.receiving),
-      }],
+      demands: [
+        {
+          prop: params.bundle,
+          side: params.side,
+          prepare: (context) =>
+            prepareGripSiteDemand(context, params.baseSite, params.receiving),
+        },
+      ],
     };
   }
 

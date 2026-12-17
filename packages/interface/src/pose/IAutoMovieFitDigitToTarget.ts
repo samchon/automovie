@@ -46,6 +46,8 @@ export namespace IAutoMovieFitDigitToTarget {
      * Requested positive distance in metres for a point alone. The solver
      * stops when it meets this distance or cannot improve the projected fit.
      * Without it, or with a normal or coupling, use joint resolution.
+     *
+     * @exclusiveMinimum 0
      */
     pointTolerance?: number;
 
@@ -105,6 +107,8 @@ export namespace IAutoMovieFitDigitToTarget {
      * full reach, and `residual` still measures the original target. Other
      * constrained-IK basin changes are not bounded by this value. No softening
      * when absent.
+     *
+     * @exclusiveMinimum 0
      */
     rate?: number;
   }

@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHandToFace,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanLexiconHabitParams,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
@@ -439,6 +440,86 @@ describe("everyday hand to face", () => {
   });
 
   /**
+   * An implied tool has no contact window, so over a carrier the task must
+   * still drive and claim its acting arm and hand.
+   */
+  test("A tool row over a carrier drives its acting arm and hand", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context = motionActionContext<IAutoMovieMotionHumanHandToFace.IParams>(
+      body,
+      { kind: "phone", hand: "left" },
+    );
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "walk",
+      posture: (t: number) => ({
+        ...context.entry.posture,
+        root: { ...context.entry.posture.root, x: t },
+      }),
+      frame: (t: number) => ({
+        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { x: 1, y: 0, z: 0 },
+        angularVelocity: still,
+        acceleration: still,
+      }),
+    };
+    const phone: IAutoMovieMotionHumanPrepared = requireMotionValue(
+      AutoMovieMotionHumanFace.handToFace({ ...context, carrier }),
+    );
+    assert.equal(phone.family, "handToFace");
+    assert.equal(phone.decisive, "atEar");
+    assert.equal(phone.overlay, true);
+    const posture = phone.tracks.find((track) => track.type === "posture");
+    assert.ok(posture?.type === "posture" && posture.over);
+    assert.deepEqual(posture.channels, ["leftHand", "leftArm"]);
+    assert.deepEqual(posture.driven, ["leftHand", "leftArm"]);
+    assert.ok(!phone.contacts.some(({ part }) => part === "leftHand"));
+  });
+
+  /**
+   * A paired row over a carrier claims both hands and arms in channel order,
+   * and refuses when its second hand is occupied.
+   */
+  test("A paired row over a carrier drives both arms and refuses a busy second hand", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const carrier: IAutoMovieMotionHumanActionContext.ICarrier = {
+      name: "walk",
+      posture: (t: number) => ({
+        ...context.entry.posture,
+        root: { ...context.entry.posture.root, x: t },
+      }),
+      frame: (t: number) => ({
+        transform: { position: { x: t, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { x: 1, y: 0, z: 0 },
+        angularVelocity: still,
+        acceleration: still,
+      }),
+    };
+    const cream: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanFace.applyCream({
+      ...context,
+      carrier,
+      params: { hand: "left" },
+    }));
+    assert.equal(cream.decisive, "atFace");
+    assert.equal(cream.overlay, true);
+    const posture = cream.tracks.find((track) => track.type === "posture");
+    assert.ok(posture?.type === "posture" && posture.over);
+    assert.deepEqual(posture.channels, ["leftHand", "rightHand", "leftArm", "rightArm"]);
+    assert.deepEqual(posture.driven, ["leftHand", "rightHand", "leftArm", "rightArm"]);
+
+    const busy: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanFace.applyCream(
+      motionActionContext<IAutoMovieMotionHumanLexiconHabitParams["applyCream"]>(
+        body,
+        { hand: "left" },
+        { holds: { right: "bag" } },
+      ),
+    ));
+    assert.deepStrictEqual([busy.kind, busy.axis, busy.value], ["affordance", "hand", "bag"]);
+  });
+
+  /**
    * Phone, camera and grooming rows distinguish the cued presentation and the virtual lighter target.
    */
   test("Daily face actions keep their viewing and grooming cues", async () => {
@@ -467,6 +548,48 @@ describe("everyday hand to face", () => {
           },
         },
       }))));
+  });
+
+  /**
+   * A photograph declares the camera presentation its earlier pickup must hold.
+   *
+   * Scenarios:
+   * 1. The presentation names the grip, screen, lens and support the
+   *    photograph itself uses, with the authored camera and target.
+   * 2. The framing target stays the authored reference and is not read.
+   * 3. The holding hand is declared only when the author names one.
+   */
+  test("A photograph declares its camera presentation without reading it", () => {
+    let reads: number = 0;
+    const target: IAutoMovieMotionHumanLexiconHabitParams["photograph"]["target"] = new Proxy(
+      { type: "site", entity: "gil", site: "face" } as const,
+      {
+        get(source, key, receiver): unknown {
+          ++reads;
+          return Reflect.get(source, key, receiver);
+        },
+      },
+    );
+    const playing = AutoMovieMotionHumanFace.photographPlaying({ prop: "camera", target });
+    assert.equal(reads, 0);
+    assert.equal(playing.name, "photograph");
+    assert.equal(playing.template, AutoMovieMotionHumanFace.photograph);
+    assert.equal(playing.presentation?.aim.target, target);
+    assert.deepStrictEqual(
+      { ...playing.presentation, aim: { ...playing.presentation?.aim, target: null } },
+      {
+        prop: "camera",
+        handle: "grip",
+        point: "screen",
+        aim: { site: "lens", target: null },
+        other: "support",
+      },
+    );
+    assert.equal(reads, 0);
+    assert.equal(
+      AutoMovieMotionHumanFace.photographPlaying({ prop: "camera", target, hand: "left" }).presentation?.side,
+      "left",
+    );
   });
 
   /**

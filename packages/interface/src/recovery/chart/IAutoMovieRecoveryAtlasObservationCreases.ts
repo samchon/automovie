@@ -1,7 +1,7 @@
-import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 import type { IAutoMovieRecoveryEventRegion } from "../reconstruction/IAutoMovieRecoveryEventRegion";
 import type { IAutoMovieRecoverySourceComponent } from "../reconstruction/IAutoMovieRecoverySourceComponent";
 import type { IAutoMovieRecoverySourceCrease } from "../reconstruction/IAutoMovieRecoverySourceCrease";
+import type { IAutoMovieRecoveryAtlasObservationInput } from "./IAutoMovieRecoveryAtlasObservationInput";
 
 /**
  * Observe original component crease edges with the existing oriented source

@@ -7,6 +7,8 @@ import { describe, test } from "vitest";
 
 import esbuild from "esbuild";
 
+import { createSkinArchiveFixture } from "../test/skin/createSkinArchiveFixture";
+import type { IHumanSkinPreparationProps } from "./IHumanSkinPreparationProps";
 import type { IHumanSkinPrepareOutcome } from "./IHumanSkinPrepareOutcome";
 import { runHumanSkinPreparation } from "./runHumanSkinPreparation";
 
@@ -25,23 +27,10 @@ describe("runHumanSkinPreparation", () => {
     "skin",
     "omitHumanSkinFixture.ts",
   );
-  const workerFixture: string = path.join(
-    __dirname,
-    "..",
-    "test",
-    "skin",
-    "prepareHumanSkinWorkerFixture.ts",
-  );
 
   /** The archive bytes the fixture derives from one spec. */
   function expectedArchive(spec: unknown): Buffer {
-    const identity: string = `sha256:${createHash("sha256")
-      .update(JSON.stringify(spec ?? null))
-      .digest("hex")}`;
-    return Buffer.concat([
-      Buffer.from(identity, "utf8"),
-      createHash("sha256").update(identity, "utf8").digest(),
-    ]);
+    return createSkinArchiveFixture(expectedIdentity(spec));
   }
 
   function expectedIdentity(spec: unknown): string {
@@ -141,6 +130,28 @@ describe("runHumanSkinPreparation", () => {
     });
   });
 
+  test("shutdown interrupts a live child and removes its bundle before settling", async (): Promise<void> => {
+    await withRoot(async (root: string, output: string): Promise<void> => {
+      const controller: AbortController = new AbortController();
+      const bundleCache: Map<string, string> = new Map([
+        [`${root}\0${fixture}`, 'console.error("started"); setInterval(() => {}, 60000);'],
+      ]);
+      const input: IHumanSkinPreparationProps = {
+        root, output, bundleCache, entry: fixture, spec: null, esbuild,
+        signal: controller.signal,
+        timeoutMs: 2_000,
+        stderr: (message: string): void => {
+          if (message.includes("started")) controller.abort();
+        },
+      };
+      const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation(input);
+      assert.ok(controller.signal.aborted);
+      assert.ok(!outcome.success);
+      assert.match(outcome.message, /abort/u);
+      assert.deepEqual(fs.readdirSync(path.dirname(output)), []);
+    });
+  });
+
   test("a stalled preparation is killed when its budget expires", async () => {
     await withRoot(async (root: string, output: string): Promise<void> => {
       const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation({
@@ -203,53 +214,6 @@ describe("runHumanSkinPreparation", () => {
         bytes: expectedArchive(spec).byteLength,
       });
       assert.deepEqual(fs.readFileSync(output), expectedArchive(spec));
-    });
-  });
-
-  test("worker-capable entries produce bit-identical archives across 0, 1 and 2 workers", async () => {
-    await withRoot(async (root: string, output: string): Promise<void> => {
-      const spec = { subject: "worker-parity", samples: 12 };
-      const one: string = path.join(root, "staging", "one-worker");
-      const two: string = path.join(root, "staging", "two-workers");
-      const syncOutcome: IHumanSkinPrepareOutcome =
-        await runHumanSkinPreparation({
-          root,
-          entry: workerFixture,
-          spec,
-          output,
-          esbuild,
-          timeoutMs: 60_000,
-          workers: 0,
-          stderr: (): void => undefined,
-        });
-      const oneOutcome: IHumanSkinPrepareOutcome =
-        await runHumanSkinPreparation({
-          root,
-          entry: workerFixture,
-          spec,
-          output: one,
-          esbuild,
-          timeoutMs: 60_000,
-          workers: 1,
-          stderr: (): void => undefined,
-        });
-      const twoOutcome: IHumanSkinPrepareOutcome =
-        await runHumanSkinPreparation({
-          root,
-          entry: workerFixture,
-          spec,
-          output: two,
-          esbuild,
-          timeoutMs: 60_000,
-          workers: 2,
-          stderr: (): void => undefined,
-        });
-      assert.equal(syncOutcome.success, true);
-      assert.deepEqual(oneOutcome, syncOutcome);
-      assert.deepEqual(twoOutcome, syncOutcome);
-      const baseline: Buffer = fs.readFileSync(output);
-      assert.deepEqual(fs.readFileSync(one), baseline);
-      assert.deepEqual(fs.readFileSync(two), baseline);
     });
   });
 
@@ -343,160 +307,6 @@ describe("runHumanSkinPreparation", () => {
       assert.equal(again.success, true);
       assert.deepEqual(fs.readFileSync(output), expectedArchive(specA));
       assert.deepEqual(fs.readFileSync(second), expectedArchive(specB));
-    });
-  });
-
-  test("forwards opt-in worker.profile telemetry and bounds requested worker counts through runHumanSkinChild", async (): Promise<void> => {
-    await withRoot(async (root: string, output: string): Promise<void> => {
-      const previousProfileEnv: string | undefined =
-        process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
-      const previousWorkersEnv: string | undefined =
-        process.env.AUTOMOVIE_HUMAN_WORKERS;
-      process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = "1";
-      delete process.env.AUTOMOVIE_HUMAN_WORKERS;
-      try {
-        const stderrChunks: string[] = [];
-        const outcome: IHumanSkinPrepareOutcome = await runHumanSkinPreparation(
-          {
-            root,
-            entry: workerFixture,
-            spec: { subject: "worker-profile", samples: 10, grid: {} },
-            output,
-            esbuild,
-            timeoutMs: 60_000,
-            workers: 2,
-            stderr: (chunk: string): void => {
-              stderrChunks.push(chunk);
-            },
-          },
-        );
-        assert.equal(outcome.success, true);
-        const stageLines: string[] = stderrChunks
-          .join("")
-          .split(/\r?\n/u)
-          .filter((line: string): boolean =>
-            line.startsWith("human.skin.stage "),
-          );
-        const workerStage: Record<string, unknown> | undefined = stageLines
-          .map(
-            (line: string): Record<string, unknown> =>
-              JSON.parse(line.slice("human.skin.stage ".length)) as Record<
-                string,
-                unknown
-              >,
-          )
-          .find(
-            (entry: Record<string, unknown>): boolean =>
-              entry.phase === "worker.profile",
-          );
-        assert.ok(
-          workerStage !== undefined,
-          "expected worker.profile telemetry line on child stderr",
-        );
-        const profile: Record<string, unknown> = workerStage.profile as Record<
-          string,
-          unknown
-        >;
-        assert.equal(profile.workerCount, 2);
-        assert.equal(profile.deferReady, true);
-        assert.equal(Array.isArray(profile.perWorker), true);
-        assert.equal((profile.perWorker as unknown[]).length, 2);
-
-        // Fractional worker counts floor identically to resolveContactWorkerCount.
-        const flooredChunks: string[] = [];
-        const flooredOutput: string = path.join(
-          root,
-          "staging",
-          "floored-archive",
-        );
-        const flooredOutcome: IHumanSkinPrepareOutcome =
-          await runHumanSkinPreparation({
-            root,
-            entry: workerFixture,
-            spec: { subject: "floored-workers", samples: 4 },
-            output: flooredOutput,
-            esbuild,
-            timeoutMs: 60_000,
-            workers: 1.7,
-            stderr: (chunk: string): void => {
-              flooredChunks.push(chunk);
-            },
-          });
-        assert.equal(flooredOutcome.success, true);
-        const flooredStage: Record<string, unknown> | undefined = flooredChunks
-          .join("")
-          .split(/\r?\n/u)
-          .filter((line: string): boolean =>
-            line.startsWith("human.skin.stage "),
-          )
-          .map(
-            (line: string): Record<string, unknown> =>
-              JSON.parse(line.slice("human.skin.stage ".length)) as Record<
-                string,
-                unknown
-              >,
-          )
-          .find(
-            (entry: Record<string, unknown>): boolean =>
-              entry.phase === "worker.profile",
-          );
-        assert.ok(flooredStage !== undefined);
-        assert.equal(
-          (flooredStage.profile as Record<string, unknown>).workerCount,
-          1,
-        );
-
-        // contact: false forces 0 workers on auto-resolution.
-        const noContactChunks: string[] = [];
-        const noContactOutput: string = path.join(
-          root,
-          "staging",
-          "no-contact-archive",
-        );
-        const noContactOutcome: IHumanSkinPrepareOutcome =
-          await runHumanSkinPreparation({
-            root,
-            entry: workerFixture,
-            spec: { subject: "no-contact", samples: 4, contact: false },
-            output: noContactOutput,
-            esbuild,
-            timeoutMs: 60_000,
-            stderr: (chunk: string): void => {
-              noContactChunks.push(chunk);
-            },
-          });
-        assert.equal(noContactOutcome.success, true);
-        const noContactStage: Record<string, unknown> | undefined =
-          noContactChunks
-            .join("")
-            .split(/\r?\n/u)
-            .filter((line: string): boolean =>
-              line.startsWith("human.skin.stage "),
-            )
-            .map(
-              (line: string): Record<string, unknown> =>
-                JSON.parse(line.slice("human.skin.stage ".length)) as Record<
-                  string,
-                  unknown
-                >,
-            )
-            .find(
-              (entry: Record<string, unknown>): boolean =>
-                entry.phase === "worker.profile",
-            );
-        assert.ok(noContactStage !== undefined);
-        assert.equal(
-          (noContactStage.profile as Record<string, unknown>).workerCount,
-          0,
-        );
-      } finally {
-        if (previousProfileEnv === undefined)
-          delete process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE;
-        else process.env.AUTOMOVIE_HUMAN_WORKER_PROFILE = previousProfileEnv;
-        if (previousWorkersEnv === undefined)
-          delete process.env.AUTOMOVIE_HUMAN_WORKERS;
-        else process.env.AUTOMOVIE_HUMAN_WORKERS = previousWorkersEnv;
-      }
     });
   });
 

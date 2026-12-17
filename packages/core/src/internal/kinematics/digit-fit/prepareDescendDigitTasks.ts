@@ -147,7 +147,11 @@ export function prepareDescendDigitTasks(
       // with a normal beside it was met within 0.5 mm).
         const primarySquared: number = squared(r1);
         const secondarySquared: number = squared(r2);
-        if (J2.length === 0 && props.stopAtTolerance === true && Math.sqrt(primarySquared) <= met)
+        if (
+          J2.length === 0 &&
+          props.stopAtTolerance === true &&
+          Math.sqrt(primarySquared) <= met
+        )
         return null;
         const served: boolean =
         J2.length !== 0 && Math.sqrt(primarySquared) <= met;

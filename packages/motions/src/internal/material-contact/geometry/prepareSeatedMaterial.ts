@@ -57,14 +57,16 @@ export function prepareSeatedMaterial(
     : { success: true, value: seat.point };
   if (!named.success) return withContactWarnings(named, bound);
   const point: string | undefined = named.value;
-  if (point === undefined) return withContactWarnings({ ...named, value: undefined }, bound);
+  if (point === undefined)
+    return withContactWarnings({ ...named, value: undefined }, bound);
   const shared: IHumanMaterialContactSnapshot | undefined =
     seat.back === undefined || reader.snapshot === undefined
       ? undefined
       : readHumanMaterialContactSnapshot(reader, context.offset);
   const site: IHumanPreparedMaterialContactSite | undefined =
     prepareHumanMaterialContact(reader, point)(context.offset, shared);
-  if (site === undefined) return withContactWarnings({ success: true, value: undefined }, bound, named);
+  if (site === undefined)
+    return withContactWarnings({ success: true, value: undefined }, bound, named);
   // The seat already reports the shared articulation. The backrest contributes
   // its own face findings while using that same pose and world transform.
   const backSample: IHumanMaterialContactSnapshot | undefined =

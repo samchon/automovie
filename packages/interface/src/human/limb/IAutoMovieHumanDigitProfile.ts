@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanHandWindow } from "../hand/IAutoMovieHumanHandWindow";
 import type { IAutoMovieHumanDigitSection } from "../lofting/IAutoMovieHumanDigitSection";
 
 /**
@@ -33,6 +34,16 @@ export namespace IAutoMovieHumanDigitProfile {
 
     /** Half length of a joint's turn, per joint radius (the elbow's softness). */
     softness: number;
+
+    /**
+     * Joint swelling over local radius. Zero suppresses the swelling.
+     *
+     * @minimum 0
+     */
+    jointReliefShare?: number;
+
+    /** Distal pulp height, length and width relative to the local section. */
+    pulp?: IAutoMovieHumanHandWindow.IMass;
 
     /**
      * True for the thumb, whose base sections are its own and whose creases

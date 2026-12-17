@@ -17,8 +17,9 @@ export function humanHeadMassPartSideAt(
   y: number,
   x: number,
   sign: 1 | -1,
+  at: typeof humanHeadMassPartSectionAt = humanHeadMassPartSectionAt,
 ): AutoMovieVector3Tuple {
-  const { section, frame, extents }: ReturnType<typeof humanHeadMassPartSectionAt> = humanHeadMassPartSectionAt(
+  const { section, frame, extents }: ReturnType<typeof humanHeadMassPartSectionAt> = at(
     part,
     y,
   );
@@ -32,7 +33,10 @@ export function humanHeadMassPartSideAt(
   for (let k: number = 0; k < 50; k++) {
     const mid: number = (lo + hi) / 2;
     const phi: number = sign * mid;
-    if (AutoMovieCoreViewSection.radius(section, phi)[0] * Math.cos(phi) > target)
+    if (
+      AutoMovieCoreViewSection.radius(section, phi)[0] * Math.cos(phi) >
+      target
+    )
       lo = mid;
     else hi = mid;
   }

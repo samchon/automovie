@@ -1,4 +1,8 @@
-import { AutoMovieCorePhysics, AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCorePhysics,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieVector3,
@@ -80,7 +84,9 @@ export function prepareHumanArmTrajectoryDetour(
     route: boolean = false,
   ): IHumanArmTrajectoryDetour[] =>
     arms.flatMap(
-      (detour: ReturnType<typeof prepareOfArm>): IHumanArmTrajectoryDetour[] => {
+      (
+        detour: ReturnType<typeof prepareOfArm>,
+      ): IHumanArmTrajectoryDetour[] => {
         const found: IHumanArmTrajectoryDetour | undefined = detour(
           x,
           at,
@@ -191,7 +197,9 @@ function prepareOfArm(
         ? readHumanArmPartnerPlane(obstacle, encounter.shoulder, sweep)
         : undefined;
       const gradients: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
-        plane === undefined ? prepareHumanArmSweepEnds(obstacle)(sweep) : undefined;
+        plane === undefined
+          ? prepareHumanArmSweepEnds(obstacle)(sweep)
+          : undefined;
       const endpoints: readonly [number, number] = [sweep.from, sweep.other];
       const weight: (ratio: number) => number = prepareHumanArmDetourWeight(
         ratio,
@@ -238,7 +246,11 @@ function prepareOfArm(
     // A declared rest is drawn to its contact, not cleared of it.
     for (const pair of pairs.deepest) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-      if (routedPart !== undefined && frame.shapes[pair.shape]!.part === routedPart) continue;
+      if (
+        routedPart !== undefined &&
+        frame.shapes[pair.shape]!.part === routedPart
+      )
+        continue;
       const g: IAutoMovieVector3 = prepareHumanArmShapeNormal(
         frame,
         pair.shape,
@@ -256,7 +268,11 @@ function prepareOfArm(
       prepareHumanArmCarriedJacobian(placed, jac);
     for (const pair of pairs.embedded) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-      if (routedPart !== undefined && frame.body[pair.corner]?.part === routedPart) continue;
+      if (
+        routedPart !== undefined &&
+        frame.body[pair.corner]?.part === routedPart
+      )
+        continue;
       const p: IAutoMovieVector3 = pair.point;
       // A solid witness carries the direction for the moving arm.
       // A stationary corner instead needs the opposite arm normal.
@@ -286,7 +302,12 @@ function prepareOfArm(
     c.free[a]!.forEach((d: number, f: number): void => {
       delta[a]![d] = step[f]!;
     });
-    return { ratio, delta, depth: excess, ...(partner ? { partner: true as const } : {}) };
+    return {
+      ratio,
+      delta,
+      depth: excess,
+      ...(partner ? { partner: true as const } : {}),
+    };
   };
 }
 

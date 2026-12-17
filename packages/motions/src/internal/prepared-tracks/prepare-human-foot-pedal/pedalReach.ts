@@ -1,7 +1,10 @@
 import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
 
 /** Diagnose a pedal placement the requested rocker cannot follow. */
-export function pedalReach(site: string, reason: string): IHumanMotionAbortProps {
+export function pedalReach(
+  site: string,
+  reason: string,
+): IHumanMotionAbortProps {
   return {
     kind: "reach",
     axis: "target",

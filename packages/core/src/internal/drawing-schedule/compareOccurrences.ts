@@ -13,7 +13,10 @@ import { compareNullable } from "./compareNullable";
  * constant-field comparator allocates no retained state and never mutates
  * occurrences.
  */
-export function compareOccurrences(left: IOccurrence, right: IOccurrence): number {
+export function compareOccurrences(
+  left: IOccurrence,
+  right: IOccurrence,
+): number {
   return (
     compareCodeUnits(left.kind, right.kind) ||
     compareCodeUnits(String(left.model), String(right.model)) ||

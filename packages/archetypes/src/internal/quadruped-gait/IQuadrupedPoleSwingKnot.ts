@@ -5,7 +5,12 @@ import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/domestic/A
  * share, rise and body-path weight.
  */
 export interface IQuadrupedPoleSwingKnot extends AutoMovieArchetypeQuadrupedMotion.ISwingResult {
-  /** The share of the swing's duration, 0 to 1. */
+  /**
+   * The share of the swing's duration, 0 to 1.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
   share: number;
 
   /** The body path's weight at the eased share. */

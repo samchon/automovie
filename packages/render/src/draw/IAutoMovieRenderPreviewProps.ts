@@ -62,6 +62,9 @@ export namespace IAutoMovieRenderPreviewProps {
     subject: Pick<IAutoMovieCaptureSubject, "durationSeconds">;
 
     /** Render one source sample over the review raster. */
-    draw(call: IAutoMovieDrawCall, label: string): Promise<Pick<IAutoMovieDrawnPicture, "picture">>;
+    draw(
+      call: IAutoMovieDrawCall,
+      label: string,
+    ): Promise<Pick<IAutoMovieDrawnPicture, "picture">>;
   }
 }

@@ -110,7 +110,10 @@ export function prepareRecoverySlabGraph(
     }
     const groups: Map<number, IAutoMovieRecoverySlabConnectivityGroup> =
       new Map();
-    function roots(support: ReadonlySet<number>, path: string): IAutoMovieResult<Set<number>, IAutoMovieRecoveryError.IAdmission, null> {
+    function roots(
+      support: ReadonlySet<number>,
+      path: string,
+    ): IAutoMovieResult<Set<number>, IAutoMovieRecoveryError.IAdmission, null> {
       const result: Set<number> = new Set();
       for (const triangle of support) {
         if (!Number.isInteger(triangle) || triangle < 0 || triangle >= count)
@@ -118,7 +121,8 @@ export function prepareRecoverySlabGraph(
             "Slab boundary support contains an invalid source face",
             "Reference a face from the registered source chart.");
         const slot: number | undefined = slots.get(triangle);
-        if (slot !== undefined && parent[slot] !== -1) result.add(findRecoveryComponentRoot(parent, slot));
+        if (slot !== undefined && parent[slot] !== -1)
+          result.add(findRecoveryComponentRoot(parent, slot));
       }
       return { success: true, value: result };
     }

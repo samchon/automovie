@@ -156,12 +156,16 @@ export function fractureSettle(
     instant,
     end,
     contacts: Object.freeze(contacts),
-    at: (t: number): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
+    at: (
+      t: number,
+    ): readonly AutoMovieMotionProp.IFracturePiecePlacement[] | null => {
       if (t < start) return null;
       const falling: AutoMovieCoreMotionBallistic.IFlightLegState | null =
         t < last ? leg.at(t - start) : null;
       return landings.map(
-        ({ shard, time, height }): AutoMovieMotionProp.IFracturePiecePlacement => {
+        (
+          { shard, time, height },
+        ): AutoMovieMotionProp.IFracturePiecePlacement => {
           const moving: AutoMovieCoreMotionBallistic.IFlightLegState | null =
             t < time ? falling : null;
           // Rounding near the cue cannot move a sample past its support.

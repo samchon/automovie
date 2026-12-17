@@ -53,7 +53,9 @@ export function planHumanGait(
     const opening: ReturnType<ReturnType<typeof prepareAt>> = prepareAt(
       context,
       { kind: "prop", subject: support },
-      (t: number): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
+      (
+        t: number,
+      ): IAutoMovieResult.ISuccess<IAutoMovieRigidTransform, IAutoMovieMotionError> =>
         ({ success: true, value: reader.frame(t) }),
     )(context.offset);
     if (!opening.success) return { ...opening, value: null };
@@ -77,7 +79,9 @@ export function planHumanGait(
   const planned: ReturnType<typeof walkLevelSupport> = read.value;
   if (carrier === undefined) return planned;
   if (!planned.success) {
-    const entered: boolean = context.entry.supports.some(({ support: contact }: typeof context.entry.supports[number]): boolean =>
+    const entered: boolean = context.entry.supports.some((
+      { support: contact }: typeof context.entry.supports[number],
+    ): boolean =>
       contact.kind === "prop" && contact.subject === support);
     return !entered || planned.value === null
       ? planned

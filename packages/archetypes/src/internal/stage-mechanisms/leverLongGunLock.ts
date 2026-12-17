@@ -15,7 +15,10 @@ import type { LongGunLockDrawn } from "./LongGunLockDrawn";
  * @param builder The gun under construction.
  * @param d The gun's dimensions.
  */
-export function leverLongGunLock(builder: LongGunLockBuilder, d: LongGunLockDrawn): void {
+export function leverLongGunLock(
+  builder: LongGunLockBuilder,
+  d: LongGunLockDrawn,
+): void {
   const steel: IArchetypeBuilderTypesOptions = { color: "#2c2f33" };
   const pull: number = d.lengthOfPull!;
   const breech: number = d.length! - d.barrel!;

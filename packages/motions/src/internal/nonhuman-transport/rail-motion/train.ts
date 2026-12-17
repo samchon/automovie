@@ -46,7 +46,8 @@ export function train<Link extends string>(
   if (!laid.success) return laid;
   const refused: IAutoMovieCoreKernelError<"head"> | null =
     tripRange(props, laid.value.length);
-  if (refused !== null) return { success: false, value: null, errors: [refused] };
+  if (refused !== null)
+    return { success: false, value: null, errors: [refused] };
   const entities: IAutoMovieEntity<Link>[] = cars.map(
     ({ entity }): IAutoMovieEntity<Link> => entity,
   );

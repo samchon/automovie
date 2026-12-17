@@ -44,7 +44,13 @@ export function humanEventJoinRingParentRing(
         ),
     );
   function at(t: number): number {
-    const u: number = ((((t / (2 * Math.PI)) % 1) + 1) % 1) * HUMAN_EVENT_JOIN_RING_RING;
+    const u: number = ((((t /
+      (2 *
+      Math.PI)) %
+      1) +
+      1) %
+      1) *
+      HUMAN_EVENT_JOIN_RING_RING;
     const i: number = Math.floor(u);
     return length[i]! + (u - i) * (length[i + 1]! - length[i]!);
   }

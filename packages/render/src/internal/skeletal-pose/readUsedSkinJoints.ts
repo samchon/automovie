@@ -2,28 +2,10 @@ import * as THREE from "three";
 
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 
-interface IUsedSkinJointsCache {
-  readonly indicesVersion: number;
-  readonly weights: THREE.BufferAttribute;
-  readonly weightsVersion: number;
-  readonly indices1: THREE.BufferAttribute | null;
-  readonly indices1Version: number;
-  readonly weights1: THREE.BufferAttribute | null;
-  readonly weights1Version: number;
-  readonly used: Int32Array;
-}
-
-const USED_JOINTS_CACHE: WeakMap<THREE.BufferAttribute, IUsedSkinJointsCache> =
-  new WeakMap();
-
-const FAST_SLOT_CAP: number = 256;
-
 /**
  * Skeleton slots with a nonzero weight on some vertex, ascending.
  *
- * Uses packed typed-array reads for unnormalized attributes and caches per
- * attribute-version tuple so sibling instances sharing a template geometry
- * skip rescanning all vertices.
+ * Each scan returns its own array. The prepared template owns reuse.
  */
 export function readUsedSkinJoints(
   indices: THREE.BufferAttribute,
@@ -31,24 +13,6 @@ export function readUsedSkinJoints(
   indices1: THREE.BufferAttribute | null = null,
   weights1: THREE.BufferAttribute | null = null,
 ): Int32Array {
-  const indicesVersion: number = indices.version;
-  const weightsVersion: number = weights.version;
-  const indices1Version: number = indices1?.version ?? -1;
-  const weights1Version: number = weights1?.version ?? -1;
-  const cached: IUsedSkinJointsCache | undefined =
-    USED_JOINTS_CACHE.get(indices);
-  if (
-    cached !== undefined &&
-    cached.indicesVersion === indicesVersion &&
-    cached.weights === weights &&
-    cached.weightsVersion === weightsVersion &&
-    cached.indices1 === indices1 &&
-    cached.indices1Version === indices1Version &&
-    cached.weights1 === weights1 &&
-    cached.weights1Version === weights1Version
-  )
-    return cached.used.slice();
-
   const count: number = indices.count;
   const slotFlags: Uint8Array = new Uint8Array(FAST_SLOT_CAP);
   const state: { fastCount: number; overflow: Set<number> | null } = {
@@ -121,15 +85,7 @@ export function readUsedSkinJoints(
     result = Int32Array.from(merged);
   }
 
-  USED_JOINTS_CACHE.set(indices, {
-    indicesVersion,
-    weights,
-    weightsVersion,
-    indices1,
-    indices1Version,
-    weights1,
-    weights1Version,
-    used: result,
-  });
-  return result.slice();
+  return result;
 }
+
+const FAST_SLOT_CAP: number = 256;

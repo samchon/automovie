@@ -40,7 +40,10 @@ export function prepareFeetFirstWaterMarkers(
   );
   return { success: true, value: { bones, lever, height, socket } };
 
-  function socket(shown: IAutoMovieResolvedBones, name: FeetFirstFootSocket): IAutoMovieVector3 {
+  function socket(
+    shown: IAutoMovieResolvedBones,
+    name: FeetFirstFootSocket,
+  ): IAutoMovieVector3 {
     const site: IAutoMovieMotionHumanBody["surfaces"]["sockets"][FeetFirstFootSocket] =
       sites[name];
     const bone: IAutoMovieResolvedBone = shown[AutoMovieCoreBoneIndex[site.bone]]!;

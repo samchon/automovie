@@ -24,7 +24,6 @@ import { humanLoftMeshGroup } from "../../loft-sampling/loft-mesh/humanLoftMeshG
 import { humanBodySurfaceReadCapHeight } from "../body-surface-read/humanBodySurfaceReadCapHeight";
 import type { IHumanBodySurfaceSolidsBridge } from "./IHumanBodySurfaceSolidsBridge";
 import type { IHumanBodySurfaceSolidsGroup } from "./IHumanBodySurfaceSolidsGroup";
-import type { IHumanBodySurfaceSolidsPoint } from "./IHumanBodySurfaceSolidsPoint";
 import type { IHumanBodySurfaceSolidsPole } from "./IHumanBodySurfaceSolidsPole";
 import type { IHumanBodySurfaceSolidsRings } from "./IHumanBodySurfaceSolidsRings";
 
@@ -84,7 +83,8 @@ export function humanBodySurfaceSolidsDraw(
     if (made?.warnings !== undefined) warnings.push(...made.warnings);
     if (made === undefined) report("solid chains", `${name} is missing`);
     else if (!made.success)
-      for (const error of made.errors) report("solid chains", `${name}: ${error.reason}`, error);
+      for (const error of made.errors)
+        report("solid chains", `${name}: ${error.reason}`, error);
     surfaces.set(name, made?.value ?? null);
   }
 
@@ -118,7 +118,8 @@ export function humanBodySurfaceSolidsDraw(
     );
     if (joined.warnings !== undefined) warnings.push(...joined.warnings);
     if (!joined.success) {
-      for (const error of joined.errors) report("solid seam", `${m.blend}: ${error.reason}`, error);
+      for (const error of joined.errors)
+        report("solid seam", `${m.blend}: ${error.reason}`, error);
       continue;
     }
     groups.push({ name: `${m.blend}/solid`, start });
@@ -130,43 +131,70 @@ export function humanBodySurfaceSolidsDraw(
   // Each published body: one vertex per shared boundary point, and its
   // faces' original domain sides and actual cuts in their distinct roles.
   for (const body of calibration.bodies ?? []) {
-    const samples: (IHumanBodySurfaceSolidsPoint | null)[] = body.points.map(
-      (source: IAutoMovieSolidBody.IPublished["points"][number]): IHumanBodySurfaceSolidsPoint | null => {
-        const s: IAutoMovieSolidSurface | null = surfaces.get(source.chain) ?? null;
-        if (s === null) return null;
-        const point: ReturnType<NonNullable<typeof s.point>> | undefined = s.point?.(
-          source.chart[0],
-          source.chart[1],
-        );
-        if (point !== undefined) {
-          if (point.warnings !== undefined) warnings.push(...point.warnings);
-          if (point.success) return { point: point.value, source, surface: s };
-          for (const error of point.errors) report("solid boundary", `${source.chain}: ${error.reason}`, error);
-          return null;
-        }
-        const jet: ReturnType<typeof s.jet> = s.jet(
-          source.chart[0],
-          source.chart[1],
-        );
-        if (jet.warnings !== undefined) warnings.push(...jet.warnings);
-        if (jet.success) return { point: jet.value.p, source, surface: s };
-        for (const error of jet.errors) report("solid boundary", `${source.chain}: ${error.reason}`, error);
-        return null;
-      },
-    );
-    if (
-      body.faces.some((face: IAutoMovieSolidBody.IPublished["faces"][number]): boolean =>
-        surfaces.get(face.chain) === null,
-      ) ||
-      samples.some((v: IHumanBodySurfaceSolidsPoint | null): boolean => v === null)
-    ) continue;
-    const ids: number[] = [];
-    for (const sample of samples)
-      if (sample !== null)
-        ids.push(AutoMovieCoreSolidMeshWrite.vertex(
-          mesh, sample.point, AutoMovieCoreSolidMeshWrite.owner(mesh, sample.surface),
-          sample.source.chart[0], sample.source.chart[1],
-        ));
+    // A full draw needs every published row once. Copy each borrowed point
+    // straight into the private mesh before another callback can overwrite it.
+    // The new vertex ordinals are contiguous until we commit the face loops.
+    const start: number = mesh.positions.length / 3;
+    const owners: number = mesh.owners.length;
+    let valid: boolean = true;
+    let previous: IAutoMovieSolidSurface | undefined;
+    let owner: number = -1;
+    for (const source of body.points) {
+      const surface: IAutoMovieSolidSurface | null | undefined = surfaces.get(
+        source.chain,
+      );
+      if (!surface) {
+        valid = false;
+        continue;
+      }
+      const u: number = source.chart[0];
+      const v: number = source.chart[1];
+      const sample: ReturnType<typeof AutoMovieCoreSolidMeshTessellate.point> =
+        AutoMovieCoreSolidMeshTessellate.point(surface, u, v);
+      if (sample.warnings !== undefined) warnings.push(...sample.warnings);
+      if (!sample.success) {
+        for (const error of sample.errors)
+          report("solid boundary", `${source.chain}: ${error.reason}`, error);
+        valid = false;
+        continue;
+      }
+      if (!valid) continue;
+      if (previous !== surface) {
+        owner = AutoMovieCoreSolidMeshWrite.owner(mesh, surface);
+        previous = surface;
+      }
+      AutoMovieCoreSolidMeshWrite.vertex(mesh, sample.value, owner, u, v);
+    }
+    // Reject foreign ordinals before adding the base. A negative index could
+    // otherwise silently bind a vertex from the preceding body.
+    for (const face of body.faces) {
+      if (!surfaces.get(face.chain)) valid = false;
+      check(face.cycles);
+      if (face.domainLoops !== undefined) check(face.domainLoops);
+    }
+    function check(
+      cycles: readonly IAutoMovieSolidBody.IPublishedFaceCycle[],
+    ): void {
+      for (const cycle of cycles)
+        for (const index of cycle.points)
+          if (
+            !Number.isSafeInteger(index) ||
+            index < 0 ||
+            index >= body.points.length
+          ) {
+            report(
+              "solid boundary",
+              `${body.name}: missing boundary point ${index}`,
+            );
+            valid = false;
+          }
+    }
+    if (!valid) {
+      mesh.positions.length = 3 * start;
+      mesh.coordinates.length = 3 * start;
+      mesh.owners.length = owners;
+      continue;
+    }
     for (const f of body.faces) {
       /**
        * Both roles retain the same published point identities and this-face
@@ -177,7 +205,7 @@ export function humanBodySurfaceSolidsDraw(
       ): IAutoMovieSolidMesh.ILoop {
         return {
           kind: c.kind,
-          vertices: c.points.map((k: number): number => ids[k]!),
+          vertices: c.points.map((k: number): number => start + k),
           chart: c.chart,
         };
       }
@@ -238,7 +266,8 @@ export function humanBodySurfaceSolidsDraw(
       : null;
     if (generated?.warnings !== undefined) warnings.push(...generated.warnings);
     if (generated !== null && !generated.success) {
-      for (const error of generated.errors) report("face stations", `${name}: ${error.reason}`, error);
+      for (const error of generated.errors)
+        report("face stations", `${name}: ${error.reason}`, error);
       continue;
     }
     let stations: number[] = (generated?.value ?? chain.solid!.stations).filter(
@@ -283,7 +312,8 @@ export function humanBodySurfaceSolidsDraw(
     if (drawn.warnings !== undefined) warnings.push(...drawn.warnings);
 
     if (!drawn.success)
-      for (const error of drawn.errors) report("face triangulation", `${name}: ${error.reason}`, error);
+      for (const error of drawn.errors)
+        report("face triangulation", `${name}: ${error.reason}`, error);
     if (drawn.value === null) continue;
     groups.push({ name: `${name}/solid`, start });
     // An open end meets its event's ring, closes on the chain's pole, or is reported.
@@ -300,7 +330,8 @@ export function humanBodySurfaceSolidsDraw(
         );
         if (j.warnings !== undefined) warnings.push(...j.warnings);
         if (!j.success) {
-          for (const error of j.errors) report("face bridge", `${name}: ${error.reason}`, error);
+          for (const error of j.errors)
+            report("face bridge", `${name}: ${error.reason}`, error);
           continue;
         }
         const n: AutoMovieVector3Tuple = AutoMovieCoreSolidVector.cross(

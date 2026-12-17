@@ -59,6 +59,8 @@ export namespace IAutoMovieMotionHumanWireFlight {
      * minimum-jerk profile, so its speed peaks at 1.875 times the mean, the
      * path length over this, and starts and ends at rest. A 10 m flight in 4 s
      * averages 2.5 m/s and peaks at 4.7 m/s.
+     *
+     * @exclusiveMinimum 0
      */
     duration: number;
 
@@ -145,12 +147,18 @@ export namespace IAutoMovieMotionHumanWireFlight {
    * lowers it to stand.
    */
   export interface IArrest {
-    /** How far the body falls free before the wire takes it, metres; positive. */
+    /**
+     * How far the body falls free before the wire takes it, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
     drop: number;
 
     /**
      * The root's height above the floor where the wire holds it still, metres;
      * at least zero.
+     *
+     * @minimum 0
      */
     stop: number;
 

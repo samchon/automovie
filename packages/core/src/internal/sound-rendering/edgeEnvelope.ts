@@ -8,6 +8,10 @@
  * @param edge The positive ramp length in samples.
  * @returns The lesser of one and the two edge-distance ratios.
  */
-export function edgeEnvelope(index: number, length: number, edge: number): number {
+export function edgeEnvelope(
+  index: number,
+  length: number,
+  edge: number,
+): number {
   return Math.min(1, index / edge, (length - index) / edge);
 }

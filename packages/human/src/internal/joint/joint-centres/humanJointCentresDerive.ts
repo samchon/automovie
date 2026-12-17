@@ -108,7 +108,10 @@ export function humanJointCentresDerive(
     );
     return { ...girth, warnings: [...findings, ...(girth.warnings ?? [])] };
   }
-  function around(c: IAutoMovieLoftChain, bone: string): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function around(
+    c: IAutoMovieLoftChain,
+    bone: string,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     return nearest(c, middleOf(bone));
   }
   const trunk: IAutoMovieLoftChain = chain("trunk");
@@ -151,7 +154,10 @@ export function humanJointCentresDerive(
     Toe: 0.03,
     Finger: 0.03,
   };
-  function limb(name: string, bone: string): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function limb(
+    name: string,
+    bone: string,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     // Only the part's own chain measures it: a digit's host (the arm's
     // mitten or the foot) is the whole hand or forefoot there, so its
     // nearest ring gave a palm-wide proximal phalanx and a needle-thin
@@ -168,12 +174,16 @@ export function humanJointCentresDerive(
     return { success: true, value: (STATURE_GIRTH[key]! * S) / (2 * Math.PI) };
   }
 
-  function radius(bone: string): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
+  function radius(
+    bone: string,
+  ): IAutoMovieResult<number, IAutoMovieGeometryError, null> {
     if (bone === "hips") return humanSkeletonChainGirth(trunk, 0.518 * S);
-    if (bone === "spine") return humanSkeletonChainGirth(trunk, byBone.get("spine")!.position[1]);
+    if (bone === "spine")
+      return humanSkeletonChainGirth(trunk, byBone.get("spine")!.position[1]);
     // The chest segment's girth at its middle, as every segment's: the
     // trunk's top ring is the neck seat, a neck girth, not the thorax.
-    if (bone === "chest") return humanSkeletonChainGirth(trunk, middleOf("chest")[1]);
+    if (bone === "chest")
+      return humanSkeletonChainGirth(trunk, middleOf("chest")[1]);
     if (bone === "neck" || bone === "atlas")
       return head !== undefined
         ? around(head, bone)

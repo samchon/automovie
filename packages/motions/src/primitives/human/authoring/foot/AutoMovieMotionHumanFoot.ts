@@ -218,7 +218,9 @@ export namespace AutoMovieMotionHumanFoot {
    * @param rotation The foot's world rotation from rest.
    * @returns Its heading, pitch and roll, degrees.
    */
-  export function attitude(rotation: IAutoMovieQuaternion): IAutoMovieMotionHumanFoot.IAttitude {
+  export function attitude(
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieMotionHumanFoot.IAttitude {
     return footAttitude(rotation);
   }
 
@@ -236,17 +238,21 @@ export namespace AutoMovieMotionHumanFoot {
    * The target's origin is where the bearing point lies and its +Y the
    * surface's outward normal; its heading (+Z) turns the foot. `point` is the
    * bearing socket, the middle of heel and ball (`sole`) when absent. A
-   * `frozen` plant (the default) reads the target once at `from` and holds the
+   * `frozen` plant (the default) reads the target once at `start` and holds the
    * foot there in the world; a `live` plant holds it in the target's frame,
    * read at every second, for a moving deck, a pedal or a partner's thigh.
-   * The leg is keyed at `from` and `to`, blends onto the site over the
-   * phases' default opening ramp, holds fully between, and blends off by
-   * `to`. The motion's contacts gain a `plant` of the foot over the window,
+   * The default approach and release each take a tenth of the window.
+   * Set `fall` in seconds to change the release. Zero holds the contact
+   * through the terminal sample. A foot already bearing on that live site
+   * at entry follows immediately. If it must turn, the opening ramp turns
+   * it about the bearing and reads the site at the end of the turn.
+   * A displaced foot approaches normally. The motion's contacts gain a
+   * `plant` over the window,
    * on the prop the target names or on the ground. `freedom` is carried by
    * the contact reader of the target's prop; the foot itself holds the whole
    * frame.
    *
-   * Result: a leg track keyed at `from` and `to`, a live input for a `live`
+   * Result: a leg track keyed at `start` and `end`, a live input for a `live`
    * plant, and the contact; no event and no default. Skill and seed change
    * nothing here: where a foot goes is the law's choice.
    *
@@ -260,7 +266,7 @@ export namespace AutoMovieMotionHumanFoot {
    *   the act's entry lies farther from the planted ankle than the straight
    *   leg, with the leg's length feasible (fix: bring the target nearer or
    *   move the base first); `parameter` on `to` when the window does not run
-   *   forward (fix: end it after `from`).
+   *   forward, or a timing finding when the ramps do not fit the window.
    */
   export function plant<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,

@@ -12,7 +12,13 @@ export interface IAutoMovieEffectRecipe {
   /** Supported primitive effect family. */
   kind: "fog" | "smoke" | "dust" | "spray";
 
-  /** Explicit nonnegative safe-integer deterministic seed. */
+  /**
+   * Explicit nonnegative safe-integer deterministic seed.
+   *
+   * @minimum 0
+   * @maximum 9007199254740991
+   * @multipleOf 1
+   */
   seed: number;
 
   /** Bounded deterministic emission. */
@@ -52,31 +58,59 @@ export namespace IAutoMovieEffectRecipe {
      */
     burst: number;
 
-    /** Finite emitting duration in seconds, within `[1 / 240, 60]`. */
+    /**
+     * Emitting duration in seconds, starting at one 240 Hz tick.
+     *
+     * @minimum 0.004166666666666667
+     * @maximum 60
+     */
     duration: number;
   }
 
   /** The `lifetime` of `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticleLifetime {
-    /** Shortest sampled lifetime, seconds. */
+    /**
+     * Shortest sampled lifetime in seconds.
+     *
+     * @minimum 0.004166666666666667
+     * @maximum 30
+     */
     min: number;
 
-    /** Longest sampled lifetime, seconds, at least min. */
+    /**
+     * Longest sampled lifetime in seconds, at least `min`.
+     *
+     * @minimum 0.004166666666666667
+     * @maximum 30
+     */
     max: number;
   }
 
   /** The `size` of `particle` of `IAutoMovieEffectRecipe`. */
   export interface IParticleSize {
-    /** Smallest sampled billboard extent, world metres. */
+    /**
+     * Smallest sampled billboard extent in world metres.
+     *
+     * @minimum 0.01
+     * @maximum 20
+     */
     min: number;
 
-    /** Largest sampled billboard extent, world metres, at least min. */
+    /**
+     * Largest sampled billboard extent in world metres, at least `min`.
+     *
+     * @minimum 0.01
+     * @maximum 20
+     */
     max: number;
 
     /**
      * Final airborne billboard extent in metres, from max through 20. The
      * extent grows linearly from its seeded initial size over the particle
      * lifetime, or stops growing on landing. Omit for fixed size.
+     *
+     * @minimum 0.01
+     * @maximum 20
      */
     end?: number;
   }
@@ -91,7 +125,12 @@ export namespace IAutoMovieEffectRecipe {
      */
     min: number;
 
-    /** Upper unitless sampled alpha, within [min, 1]. */
+    /**
+     * Upper unitless sampled alpha, at least `min`.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
     max: number;
     /**
      * Alpha over a live particle's lifetime; defaults to the original sine
@@ -102,7 +141,11 @@ export namespace IAutoMovieEffectRecipe {
 
   /** The `ballistic` of `motion` of `IAutoMovieEffectRecipe`. */
   export interface IMotionBallistic {
-    /** Nonnegative downward acceleration, m/s². */
+    /**
+     * Nonnegative downward acceleration, m/s².
+     *
+     * @minimum 0
+     */
     gravity: number;
     /** Horizontal landing plane, world metres. */
     floor: number;
@@ -157,7 +200,11 @@ export namespace IAutoMovieEffectRecipe {
      */
     size: IAutoMovieEffectRecipe.IParticleSize;
 
-    /** Exact opaque hexadecimal RGB color. */
+    /**
+     * Exact opaque hexadecimal RGB color.
+     *
+     * @pattern ^#[0-9A-Fa-f]{6}$
+     */
     color: string;
 
     /** Inclusive alpha range from zero through one. */

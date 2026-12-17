@@ -40,7 +40,11 @@ export interface IAutoMovieDesignReference {
   /** Container family the asset bytes are declared to be. */
   media: AutoMovieDesignReferenceMedia;
 
-  /** Pages, sheets, or images read from the asset; at least one. */
+  /**
+   * Pages, sheets, or images read from the asset; at least one.
+   *
+   * @minItems 1
+   */
   frames: IAutoMovieDesignSourceFrame[];
 
   /** Raw marks read from those frames. */

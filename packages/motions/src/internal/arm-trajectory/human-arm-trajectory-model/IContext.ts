@@ -8,6 +8,7 @@ import type {
   prepareHumanArmShapeGaps,
   preparePlacedHumanArmColliders,
 } from "../../arm-shape/HumanArmShapes";
+import type { prepareFixedHumanArmBounds } from "../clearance/prepareFixedHumanArmBounds";
 import type { prepareHumanArmPartContacts } from "../clearance/prepareHumanArmPartContacts";
 import type { HumanArmPart } from "../kinematics/HumanArmPart";
 import type { prepareHumanArmTrajectoryLinks } from "../kinematics/prepareHumanArmTrajectoryLinks";
@@ -85,6 +86,8 @@ export interface IContext {
   gap: ReturnType<typeof prepareHumanArmShapeGaps>;
   /** Fixed obstacle readers shared by this trajectory's certificates. */
   fixedSolid: ReturnType<typeof prepareFixedArmCollisionSolid>;
+  /** The same obstacle placement can screen forward, reverse and swept pairs. */
+  fixedBounds: ReturnType<typeof prepareFixedHumanArmBounds>;
   /** Placed arm collider readers bound once per unique frame of this context. */
   placeColliders?: (
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,

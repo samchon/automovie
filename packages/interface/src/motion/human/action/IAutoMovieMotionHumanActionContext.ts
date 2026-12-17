@@ -3,34 +3,35 @@ import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionErro
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
-import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
-import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
-import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
-import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
-import type { IAutoMovieMotionHumanDominance } from "../authoring/IAutoMovieMotionHumanDominance";
-import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
-import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
-import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
-import type { IAutoMovieMotionHumanPerformanceAim } from "../performance/IAutoMovieMotionHumanPerformanceAim";
-import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
-import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
-import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
-import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
-import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
-import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
 import type { IAutoMovieMotionMeeting } from "../../schedule/IAutoMovieMotionMeeting";
 import type { IAutoMovieMotionMeetingKind } from "../../schedule/IAutoMovieMotionMeetingKind";
-import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
-import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieScheduleCue } from "../../schedule/IAutoMovieScheduleCue";
+import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
+import type { IAutoMovieMotionHumanDominance } from "../authoring/IAutoMovieMotionHumanDominance";
+import type { IAutoMovieMotionHumanVariation } from "../authoring/IAutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanBody } from "../body/IAutoMovieMotionHumanBody";
+import type { IAutoMovieMotionHumanContactWindow } from "../contact/IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanForce } from "../contact/IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanAttribute } from "../law/IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanPerformanceAim } from "../performance/IAutoMovieMotionHumanPerformanceAim";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
+import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
+import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
+import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
+import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
+import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
+import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
+import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 
 /**
  * Inputs and readers for planning one action instance.
@@ -102,7 +103,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   prepareAim(
     target: IAutoMovieMotionTarget,
-  ): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
+  ): (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
 
   /**
    * Read another action by its anchor.
@@ -110,7 +113,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param anchor The other intent's anchor id.
    * @returns The placed action or a finding for an unavailable anchor.
    */
-  action(anchor: string): IAutoMovieResult<IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionError, null>;
+  action(
+    anchor: string,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionError, null>;
 
   /**
    * Read another performer's displayed body and world bones.
@@ -186,8 +191,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * every role of the act reads back the same agreed seconds, each phase as
    * long as its slowest role needs. The partners' earlier actions, those that
    * reach this action's start, are placed first, so each role's set-out second
-   * is known; a partner whose own part starts no earlier than this action, or
-   * waits on it, is agreed without its needs and checked when it plans.
+   * is known. Measure pending roles from their entries before fixing any
+   * phase ending. A role checks the agreement again when it plans.
    * Absent outside a performance, where a law times its phases alone.
    *
    * @example
@@ -207,6 +212,10 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param partner The other performer and their role, or every other one.
    * @param needs This role's least length of each phase, seconds, in the act's
    *   one phase order.
+   * @param measure Match and measure pending actions before agreement.
+   *   Use a group for interdependent roles, such as two helpers who need
+   *   the same person's future wrist positions. Omit only when waiting
+   *   roles add no timing constraints.
    * @returns The agreed timing, or a `parameter` finding on `needs` for
    *   a negative need or phases two roles list in different orders; a
    *   `participant` refusal on `roles` when this role needs longer for a phase
@@ -219,6 +228,7 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
       | IAutoMovieMotionHumanActionContext.IPartner
       | readonly IAutoMovieMotionHumanActionContext.IPartner[],
     needs: readonly IAutoMovieMotionJointTiming.INeed[],
+    measure?: IAutoMovieMotionHumanActionContext.IJointMeasure | IAutoMovieMotionHumanActionContext.IJointGroup,
   ): IAutoMovieResult<IAutoMovieMotionJointTiming, IAutoMovieMotionError, null>;
 
   /**
@@ -232,7 +242,9 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * @param track The track's name.
    * @returns The track's instants, each with its event name and film second.
    */
-  cue(track: string): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null>;
+  cue(
+    track: string,
+  ): IAutoMovieResult<readonly IAutoMovieScheduleCue[], IAutoMovieMotionError, null>;
 
   /**
    * What stands in the way in this performance
@@ -279,6 +291,16 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
     prop: string,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanActionContext.Demands | undefined;
+
+  /**
+   * The first later use of this prop can constrain the grip taken now.
+   * A different hand or intervening use ends the search. Read the target
+   * through the current action's frame readers when evaluating that aim.
+   */
+  presentation?(
+    prop: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPlaying.IPresentation | undefined;
 
   /**
    * How the composition cuts this action into the performer's next one, when it
@@ -441,6 +463,48 @@ export namespace IAutoMovieMotionHumanActionContext {
 
     /** Their subject id. */
     subject: string;
+  }
+
+  /** A mutual act's timing law for a role yet to plan. */
+  export interface IJointMeasure {
+    /** The action expected next. A different action cannot supply this entry. */
+    action(partner: IPartner): AutoMovieMotionHumanActionKey;
+
+    /**
+     * Read the role's entry and resolved parameters. Check its cast before
+     * using it. Do not place the action or request its timing again.
+     */
+    needs(
+      partner: IPartner,
+      context: IAutoMovieMotionHumanActionContext,
+    ): IAutoMovieResult<readonly IAutoMovieMotionJointTiming.INeed[], IAutoMovieMotionError, null>;
+  }
+
+  /** A participant at its own departure, before the shared action is placed. */
+  export interface IJointEntry {
+    partner: IPartner;
+    context: IAutoMovieMotionHumanActionContext;
+  }
+
+  /** The minimum phase durations measured for one participant. */
+  export interface IJointDemand {
+    subject: string;
+    needs: readonly IAutoMovieMotionJointTiming.INeed[];
+  }
+
+  /** Measure all roles together when each depends on the others' entries. */
+  export interface IJointGroup {
+    /** The action each other role must be about to enter. */
+    action(partner: IPartner): AutoMovieMotionHumanActionKey;
+
+    /**
+     * Read the complete cast in subject order, including the initiating role.
+     * Return one demand per subject. Check the roles and shared parameters
+     * without placing actions or recursively asking for their timing.
+     */
+    group(
+      entries: readonly IJointEntry[],
+    ): IAutoMovieResult<readonly IJointDemand[], IAutoMovieMotionError, null>;
   }
 
   /**

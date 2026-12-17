@@ -2,7 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 
-export function flightBounceBedRefusal(reason: string, time: number, point?: IAutoMovieVector3): ReturnType<typeof refuseHumanMotion> {
+export function flightBounceBedRefusal(
+  reason: string,
+  time: number,
+  point?: IAutoMovieVector3,
+): ReturnType<typeof refuseHumanMotion> {
   return refuseHumanMotion(
     {
       kind: "affordance",

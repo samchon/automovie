@@ -51,7 +51,8 @@ export function readVehicleFittedRide(
     t: number,
   ): ISupport => {
     const shown: ReturnType<typeof at> = at(state, t);
-    if (!shown.success) throw new Error(shown.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "));
+    if (!shown.success)
+      throw new Error(shown.errors.map(({ path, reason }) => `${path}: ${reason}`).join(". "));
     return shown.value;
   };
 }

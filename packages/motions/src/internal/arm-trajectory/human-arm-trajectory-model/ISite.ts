@@ -19,6 +19,8 @@ export interface ISite {
    * The contact in the hand's rest frame from the wrist.
    */
   contact: IAutoMovieVector3;
+  /** Guide the approach and return by this point of the rigid tool. */
+  transportContact?: true;
   /**
    * The hand's world rotation on the site; free when absent.
    */

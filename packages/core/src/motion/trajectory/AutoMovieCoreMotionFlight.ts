@@ -8,13 +8,13 @@ import type {
 import { prepareFlight } from "../../internal/flight-motion/prepareFlight";
 import { flightAlong } from "../../internal/motion-flight/flightAlong";
 import type { IAutoMovieCoreKernelError } from "../evaluation/IAutoMovieCoreKernelError";
+import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
 import type { IAutoMovieCoreMotionFlightClimb } from "./IAutoMovieCoreMotionFlightClimb";
 import type { IAutoMovieCoreMotionFlightFlare } from "./IAutoMovieCoreMotionFlightFlare";
 import type { IAutoMovieCoreMotionFlightLoop } from "./IAutoMovieCoreMotionFlightLoop";
 import type { IAutoMovieCoreMotionFlightRoll } from "./IAutoMovieCoreMotionFlightRoll";
 import type { IAutoMovieCoreMotionFlightTakeoff } from "./IAutoMovieCoreMotionFlightTakeoff";
 import type { IAutoMovieCoreMotionFlightTurn } from "./IAutoMovieCoreMotionFlightTurn";
-import type { IAutoMovieCoreMotionPlan } from "../evaluation/IAutoMovieCoreMotionPlan";
 
 /**
  * A winged flight through the air, banked into its turns: climbs, descents,
@@ -48,7 +48,11 @@ export namespace AutoMovieCoreMotionFlight {
     /** The flight path's angle above level, degrees. */
     climb: number;
 
-    /** The speed, metres per second, not negative. */
+    /**
+     * The speed, metres per second, not negative.
+     *
+     * @minimum 0
+     */
     speed: number;
 
     /** The film second it begins. */
@@ -60,7 +64,11 @@ export namespace AutoMovieCoreMotionFlight {
     /** Where it starts. */
     start: IStart;
 
-    /** The manoeuvres in order, at least one. */
+    /**
+     * The manoeuvres in order, at least one.
+     *
+     * @minItems 1
+     */
     legs: readonly ILeg[];
 
     /** The greatest acceleration along the path, metres per second squared. */

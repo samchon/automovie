@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { readHumanActionPlan } from "../../action-preparation/readHumanActionPlan";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 import { humanRideRide } from "./humanRideRide";
 
 /**
@@ -26,8 +27,10 @@ export function prepareBaseSeatedRide(
   // an acquisition at its displayed ankle and knee, without claiming a
   // pre-existing plant on a pedal.
   if (props.placeFeet === true && (
-    (props.feet?.left !== undefined && context.entry.posture.limbs.leftLeg === undefined) ||
-    (props.feet?.right !== undefined && context.entry.posture.limbs.rightLeg === undefined)
+    (props.feet?.left !== undefined &&
+      context.entry.posture.limbs.leftLeg === undefined) ||
+    (props.feet?.right !== undefined &&
+      context.entry.posture.limbs.rightLeg === undefined)
   )) {
     const { entry } = context;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
@@ -45,12 +48,14 @@ export function prepareBaseSeatedRide(
         bend: poses[AutoMovieCoreBoneIndex[`${side}LowerLeg`]]!.worldPosition,
       };
     }
-    context = { ...context, entry: { ...entry, posture: { ...entry.posture, limbs } } };
+    context = preserveHumanSettlement(context, {
+      ...context,
+      entry: { ...entry, posture: { ...entry.posture, limbs } },
+    });
   }
-  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan({
-    ...context,
-    params: props,
-  });
+  const planned: ReturnType<typeof humanRideRide.plan> = humanRideRide.plan(
+    preserveHumanSettlement(context, { ...context, params: props }),
+  );
   let ride: NonNullable<typeof planned.value>;
   if (planned.success) ride = planned.value;
   else {

@@ -1,15 +1,17 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalBipedPressure } from "../../physics/contact/AutoMovieCorePhysicalBipedPressure";
 import type { AutoMovieCorePhysicalIcpController } from "../../physics/solver/AutoMovieCorePhysicalIcpController";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
-import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import { preparePhysicalIcpControllerUpdate } from "../icp-controller/preparePhysicalIcpControllerUpdate";
 import { planarPolygonHull } from "../planar-polygon/planarPolygonHull";
 
 export function preparePhysicalBipedPressureCompute(
   prepared: AutoMovieCorePhysicalBipedPressure.IPrepareInput,
-): (input: AutoMovieCorePhysicalBipedPressure.IInput) => AutoMovieCorePhysicalBipedPressure.IResult {
+): (
+  input: AutoMovieCorePhysicalBipedPressure.IInput,
+) => AutoMovieCorePhysicalBipedPressure.IResult {
   const update: (
     input: AutoMovieCorePhysicalIcpController.IInput,
   ) => AutoMovieCorePhysicalIcpController.IResult =
@@ -22,10 +24,14 @@ export function preparePhysicalBipedPressureCompute(
       y: p.z,
     };
   }
-  return (input: AutoMovieCorePhysicalBipedPressure.IInput): AutoMovieCorePhysicalBipedPressure.IResult => {
+  return (
+    input: AutoMovieCorePhysicalBipedPressure.IInput,
+  ): AutoMovieCorePhysicalBipedPressure.IResult => {
     const support: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = planarPolygonHull(
       input.outlines.flatMap(
-        (outline: readonly IAutoMovieVector3[]): AutoMovieCorePhysicalPlanarPolygon.IPoint[] =>
+        (
+          outline: readonly IAutoMovieVector3[],
+        ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] =>
           outline.map(map),
       ),
     );

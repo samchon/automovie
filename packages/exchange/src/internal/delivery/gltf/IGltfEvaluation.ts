@@ -1,0 +1,33 @@
+import type {
+  IAutoMovieExportError,
+  IAutoMovieGeometry,
+  IAutoMovieImage,
+} from "@automovie/interface";
+
+import type { IGltfGeometryBlock } from "./IGltfGeometryBlock";
+import type { IGltfPayload } from "./IGltfPayload";
+
+/** Defer all provider reads until the entire batch has valid static bindings. */
+export interface IGltfEvaluation {
+  /** An external timeline can own duration beyond the last changing key. */
+  readonly editorial: boolean;
+
+  /** Local streams and embedded payloads live only through static planning. */
+  readonly geometry?: Map<IAutoMovieGeometry, IGltfGeometryBlock>;
+  readonly images?: Map<IAutoMovieImage, IGltfPayload>;
+
+  /** Refuse any further access when a provider invalidates its lease. */
+  readonly interruption: () => IAutoMovieExportError | null;
+
+  /**
+   * Delivered sources of every snapshot or sampled channel. Their animation
+   * is baked whatever the provider returns, so its grant is checked first.
+   */
+  readonly bakes: string[][];
+
+  /** Initial morph values before any animation or pose evaluation. */
+  readonly defaults: (() => void)[];
+
+  /** One independent evaluation per clip or snapshot, in request order. */
+  readonly clips: (() => IAutoMovieExportError | null)[];
+}

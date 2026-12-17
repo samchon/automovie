@@ -63,13 +63,12 @@ export function humanHeadAnchorsOf(
   ];
 
   /**
-   * The lateral extreme of one side's planned margin, not an emitted lid
-   * vertex.
+   * Both canthi of the planned margin, before lid tessellation.
    */
-  function exocanthion(
+  function canthi(
     side: "left" | "right",
     sign: 1 | -1,
-  ): [number, number, number] {
+  ): { inner: [number, number, number]; outer: [number, number, number] } {
     const eye: IAutoMovieHumanEyeSeat | undefined = eyes.find(
       (item: IAutoMovieHumanEyeSeat): boolean => item.side === side,
     );
@@ -85,24 +84,34 @@ export function humanHeadAnchorsOf(
         plan[side],
         sign,
       );
-    let best: [number, number, number] = [0, 0, 0];
+    const phases = plan[side].canthalPhases;
+    if (phases !== undefined) {
+      const at = (phase: number): [number, number, number] => {
+        const p: number[] = humanLoftApertureEvaluate(margin, phase);
+        return [p[0]!, p[1]!, p[2]!];
+      };
+      return { inner: at(phases[0]), outer: at(phases[1]) };
+    }
+    let outer: [number, number, number] = [0, 0, 0];
+    let inner: [number, number, number] = [0, 0, Infinity];
     for (let i: number = 0; i < PHASES; i++) {
       const p: number[] = humanLoftApertureEvaluate(
         margin,
         (2 * Math.PI * i) / PHASES,
       );
-      if (Math.abs(p[2]!) > Math.abs(best[2])) best = [p[0]!, p[1]!, p[2]!];
+      if (Math.abs(p[2]!) > Math.abs(outer[2])) outer = [p[0]!, p[1]!, p[2]!];
+      if (Math.abs(p[2]!) < Math.abs(inner[2])) inner = [p[0]!, p[1]!, p[2]!];
     }
-    return best;
+    return { inner, outer };
   }
+  const left = canthi("left", 1);
+  const right = canthi("right", -1);
   return {
     vertex: [plan.centre, plan.vertex, 0],
     glabella,
     nasion,
-    exocanthion: {
-      left: exocanthion("left", 1),
-      right: exocanthion("right", -1),
-    },
+    exocanthion: { left: left.outer, right: right.outer },
+    endocanthion: { left: left.inner, right: right.inner },
   };
 }
 

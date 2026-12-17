@@ -2,7 +2,9 @@ import { results as stationarySeatAdmissionResults } from "../../locomotion/stat
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./IHandover";
 import type { IResults as IPreparePaceHumanMotionResults } from "./IResults";
 
-export function results(handover: IPreparePaceHumanMotionHandover): IPreparePaceHumanMotionResults {
+export function results(
+  handover: IPreparePaceHumanMotionHandover,
+): IPreparePaceHumanMotionResults {
   return {
     fixed: handover.fixed,
     arms: handover.last,

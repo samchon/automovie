@@ -47,13 +47,16 @@ import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareBoundedHumanArmKnotRates } from "../timing/prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmKnotPositions } from "../timing/prepareHumanArmKnotPositions";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
 import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
 import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
-import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**
@@ -67,10 +70,10 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
  * interval to the next read waypoint every collider probe's trajectory through every
  * frame between, each frame step its own sweep (`HumanArmTrajectorySweep.links`:
  * the collider probes under their parts' cast hulls, TrajOpt's hulls of
- * consecutive poses): a reading that admits the trajectory there admits it at
- * every instant between, so no finer reading follows (trajopt reads its
- * timesteps and the casts between them, each subdivided cast its own contact,
- * and nothing finer). The trajectory between waypoints is read with the waypoints'
+ * consecutive poses). Each cast covers straight chords of material points.
+ * An interpolated joint can bow outside that hull, even if the two ends
+ * coincide. The chord merit alone cannot certify the played quintic.
+ * The trajectory between waypoints is read with the waypoints'
  * own collision model, the arm's colliders, as TrajOpt's continuous term casts
  * the same active links' geometry its discrete term reads
  * (`CastCollisionEvaluator`, tesseract-robotics/trajopt
@@ -88,6 +91,9 @@ import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
  * Parameter c: The context.
  * Parameter contact: The waypoints the clearance is read at, `contact[k]` true: an
  * optimiser's knots; absent, every waypoint.
+ * Parameter materialPath: Free spline for an optimisation iterate, bounded
+ * rates when admitting a path to playback. An explicit knot reader takes
+ * precedence when playback and the clearance grid have different clocks.
  * Returns: The reader, at each arm's coordinates at each waypoint, an earlier
  * reading of the same context and the waypoints whose coordinates changed since
  * it (`laid[k]` true), every other waypoint's coordinates being those that
@@ -101,14 +107,20 @@ export function prepareHumanArmTrajectoryEvaluate(
   c: IHumanArmTrajectoryModelContext,
   contact?: readonly boolean[],
   cut: number = HUMAN_ARM_TRAJECTORY_CHECK,
+  materialPath: "free" | "bounded" = "free",
 ): (
   x: readonly (readonly number[])[][],
   kept?: IHumanArmTrajectoryEvaluateKept,
   fixed?: FixedPlacements,
+  played?: (
+    arm: number,
+  ) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
 ) => IHumanArmTrajectoryModelEvaluation {
   const n: number = c.n;
   const times: readonly number[] = c.times;
   let hermite: ReturnType<typeof prepareHumanArmHermite> | undefined;
+  let bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> | undefined;
+  let positions: ReturnType<typeof prepareHumanArmKnotPositions> | undefined;
   // Whether each waypoint's clearance is read.
   const reads: readonly boolean[] = times.map(
     (_: number, k: number): boolean =>
@@ -126,6 +138,11 @@ export function prepareHumanArmTrajectoryEvaluate(
   const readInnerIndices: number[] = [];
   for (let k: number = 0; k < n; ++k)
     if (reads[k] === true && inner(k)) readInnerIndices.push(k);
+  // A sweep binds its opening shapes. A new obstacle at a fixed return
+  // has no incoming chord and no outgoing interval to inspect it.
+  const last: number = n - 1;
+  let previous: number = last - 1;
+  while (previous >= 0 && !reads[previous]) --previous;
   const stepLimit: ReturnType<typeof prepareStepLimit> =
     prepareStepLimit(c);
   const steps: readonly IStepLimit[] = c.still
@@ -175,13 +192,19 @@ export function prepareHumanArmTrajectoryEvaluate(
       const place: ReturnType<typeof preparePlaceHumanArm> =
         preparePlaceHumanArm(setup);
       const locateAt = humanArmTrajectoryPairsPrepareLocated(c, a);
+      const closing: boolean = !c.still && !c.open && reads[last] === true && previous >= 0 &&
+        c.frames[a]![last]!.shapes.some((shape, index) => {
+          const prior = c.frames[a]![previous]!.shapes[index];
+          return prior === undefined || prior.bone !== shape.bone || prior.part !== shape.part;
+        });
+      const pairIndices: number[] = closing ? [...readInnerIndices, last] : readInnerIndices;
       const deepestAt = humanArmTrajectoryPairsPrepareDeepest(
         c,
         a,
         native ? Math.max(cut, HUMAN_ARM_TRAJECTORY_CHECK) : cut,
-        readInnerIndices,
+        pairIndices,
       );
-      const embeddedAt = prepareEmbedded(c, a, cut, readInnerIndices);
+      const embeddedAt = prepareEmbedded(c, a, cut, pairIndices);
       const sweepAt = c.still
         ? undefined
         : humanArmTrajectorySweepPrepareLinks(c, a);
@@ -265,7 +288,7 @@ export function prepareHumanArmTrajectoryEvaluate(
                 ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
               >
             | undefined =>
-            reads[k] === true && inner(k) ? deepestAt(k) : undefined,
+            reads[k] === true && (inner(k) || (closing && k === last)) ? deepestAt(k) : undefined,
         ),
         embedded: times.map(
           (
@@ -274,7 +297,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           ):
             | ReturnType<ReturnType<typeof prepareEmbedded>>
             | undefined =>
-            reads[k] === true && inner(k) ? embeddedAt(k) : undefined,
+            reads[k] === true && (inner(k) || (closing && k === last)) ? embeddedAt(k) : undefined,
         ),
         links: times.map(
           (
@@ -327,10 +350,16 @@ export function prepareHumanArmTrajectoryEvaluate(
     x: readonly (readonly number[])[][],
     kept?: IHumanArmTrajectoryEvaluateKept,
     fixed?: FixedPlacements,
+    played?: (
+      arm: number,
+    ) => ReturnType<ReturnType<typeof prepareHumanArmKnotPositions>>,
   ): IHumanArmTrajectoryModelEvaluation => {
+    let materialRates: IHumanArmTrajectoryKnotRates | undefined;
     // Whether a waypoint's reading is the earlier one's.
-    function same(k: number): boolean {
-      return kept !== undefined && kept.laid[k] !== true;
+    function same(k: number, arm?: number): boolean {
+      return kept !== undefined &&
+        (kept.laid[k] !== true ||
+          (arm !== undefined && arm === kept.fixedArm && c.still));
     }
     // Whether every waypoint of a window is the earlier reading's.
     function unchanged(from: number, to: number): boolean {
@@ -354,7 +383,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
             // An earlier placement serves where it holds the collider probes.
             fixed?.[a]?.[k] ??
-            (same(k) &&
+            (same(k, a) &&
             kept!.reading.placed[a]![k]!.probes.length > HUMAN_ARM_SURFACE_PROBE
               ? kept!.reading.placed[a]![k]!
               : arms[a]!.placing[k]!(v)),
@@ -413,7 +442,12 @@ export function prepareHumanArmTrajectoryEvaluate(
           placementFailing[at] = true;
           if (other >= 0) placementFailing[other] = true;
         }
-        if (term === "swept" || term === "probe" || term === "embedded" || term === "crossing") {
+        if (
+          term === "swept" ||
+          term === "probe" ||
+          term === "embedded" ||
+          term === "crossing"
+        ) {
           obstructed[at] = true;
           if (other >= 0) obstructed[other] = true;
         }
@@ -550,7 +584,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         swept[a]![k] = sweeps;
       }
       for (let k: number = 1; k < n; ++k) {
-        if (!inner(k)) continue;
+        if (!inner(k)) {
+          if (deepestAt[k] !== undefined) inspectPairs(k);
+          continue;
+        }
         // The ranges at every frame, the trajectory between knots included.
         const rangeExcess: number = excess(arm[k]!);
         if (rangeExcess > 0)
@@ -681,13 +718,16 @@ export function prepareHumanArmTrajectoryEvaluate(
             }
           }
         }
+        inspectPairs(k);
+      }
+      function inspectPairs(k: number): void {
         // Only the pairs the merit and the convex model can use are read
         // exactly (`HumanArmTrajectoryPairs.CUT`). A waypoint's pairs are a
         // function of its own placement, so they are the earlier reading's
         // wherever the waypoint is.
         const known:
           | IHumanArmTrajectoryModelEvaluation["pairs"][number][number]
-          | undefined = same(k) ? kept!.reading.pairs[a]![k] : undefined;
+          | undefined = same(k, a) ? kept!.reading.pairs[a]![k] : undefined;
         const deepest: IHumanArmTrajectoryPairsPair[] =
           reads[k] !== true
             ? []
@@ -743,6 +783,15 @@ export function prepareHumanArmTrajectoryEvaluate(
         type Curve = ReturnType<ReturnType<typeof prepareHumanArmHermite>>;
         let curve: Curve | undefined;
         function readCurve(): Curve {
+          if (curve !== undefined) return curve;
+          if (played !== undefined) return (curve = played(a));
+          if (materialPath === "bounded") {
+            bounded ??= prepareBoundedHumanArmKnotRates(c);
+            materialRates ??= bounded(x);
+            positions ??= prepareHumanArmKnotPositions(times);
+            return (curve =
+              positions(arm, materialRates.velocities[a]!, materialRates.accelerations[a]!));
+          }
           return (curve ??= (hermite ??= prepareHumanArmHermite(times))(arm));
         }
         for (let k: number = 0; k + 1 < n; ++k) {
@@ -818,7 +867,10 @@ export function prepareHumanArmTrajectoryEvaluate(
         w.term === "site" || w.term === "limit" ? bearing[w.at] : undefined;
       return by === undefined
         ? w
-        : { ...w, what: `${w.what}, concurrent clearance finding: ${by.what()}` };
+        : {
+            ...w,
+            what: `${w.what}, concurrent clearance finding: ${by.what()}`,
+          };
     }
     return {
       placed,
@@ -835,6 +887,7 @@ export function prepareHumanArmTrajectoryEvaluate(
       lifts,
       witnesses,
       swept,
+      ...(materialRates === undefined ? {} : { materialRates }),
       ...(chords === undefined ? {} : { chords }),
       crossing,
     };
@@ -995,6 +1048,8 @@ type HumanArmTrajectoryEvaluateNoteTerm =
 type IHumanArmTrajectoryEvaluateKept = {
   reading: IHumanArmTrajectoryModelEvaluation;
   laid: readonly boolean[];
+  /** A stationary trial can move just one arm. Crossings still need both. */
+  fixedArm?: number;
 };
 
 /**

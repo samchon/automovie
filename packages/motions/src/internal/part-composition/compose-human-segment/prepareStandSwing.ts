@@ -97,7 +97,10 @@ export function prepareStandSwing(
     airborne: low(from, from.toes) - floor > HUMAN_FOOT_BEARING,
     settles: true,
     impact: false,
-    clearanceAt: (placement: IAutoMovieMotionHumanFoot.IPlacement, flexion: number): number =>
+    clearanceAt: (
+      placement: IAutoMovieMotionHumanFoot.IPlacement,
+      flexion: number,
+    ): number =>
       low(placement, clampToes(flexion)) - floor,
   });
   const range: ReturnType<typeof prepareSwingAnkleAt> = prepareSwingAnkleAt(

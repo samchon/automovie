@@ -5,6 +5,7 @@ import type {
 
 import { humanFootGeometrySegmentDistance } from "../../foot/foot-geometry/humanFootGeometrySegmentDistance";
 import { humanFootGeometrySoftMin } from "../../foot/foot-geometry/humanFootGeometrySoftMin";
+import { HUMAN_FOOT_TOE_GAP } from "./HUMAN_FOOT_TOE_GAP";
 
 /**
  * The half breadth limited by the neighbours.
@@ -22,17 +23,12 @@ export function humanFootToeSpacingLimit(
   for (const n of neighbours)
     w = humanFootGeometrySoftMin(
       w,
-      0.5 * humanFootGeometrySegmentDistance(p, n.head, n.tip) - 0.5 * GAP,
+      0.5 * humanFootGeometrySegmentDistance(p, n.head, n.tip) - 0.5 * HUMAN_FOOT_TOE_GAP,
       SOFT,
     );
 
   return w;
 }
-
-/**
- * Least gap between neighbouring toes, mm. Convention.
- */
-const GAP: number = 0.6;
 
 /**
  * Softness of the limit, mm. Convention.

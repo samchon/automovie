@@ -28,12 +28,16 @@ export function buildWormFieldImplement(
   mass: number,
 ): void {
   const iron: string = "#4a4d52";
-  const coil: number = FIELD_IMPLEMENTS_WORM.iron - FIELD_IMPLEMENTS_WORM.socket;
+  const coil: number = FIELD_IMPLEMENTS_WORM.iron -
+    FIELD_IMPLEMENTS_WORM.socket;
   const circle: number = FIELD_IMPLEMENTS_WORM.circle / 2;
   const socket: number = FIELD_IMPLEMENTS_WORM.socketDiameter / 2;
   // The iron's read weight shared by the coil's and the socket's drawn volumes.
   const coilVolume: number = Math.PI * circle * circle * coil;
-  const socketVolume: number = Math.PI * socket * socket * FIELD_IMPLEMENTS_WORM.socket;
+  const socketVolume: number = Math.PI *
+    socket *
+    socket *
+    FIELD_IMPLEMENTS_WORM.socket;
   const ironShare: number =
     FIELD_IMPLEMENTS_WORM.wormMass / mass / (coilVolume + socketVolume);
   builder.rod(

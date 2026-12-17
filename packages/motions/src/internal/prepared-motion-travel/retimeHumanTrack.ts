@@ -19,6 +19,7 @@ import { retimeHumanTrackStop as retimeStop } from "./retimeHumanTrackStop";
 export function retimeHumanTrack(
   track: IAutoMovieMotionHumanPreparedTrack,
   retiming: IHumanRetiming,
+  onLoss?: () => void,
 ): IAutoMovieMotionHumanPreparedTrack {
   const { offset, scale }: IHumanRetiming = retiming;
   switch (track.type) {
@@ -26,46 +27,46 @@ export function retimeHumanTrack(
     case "prop":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
-        position: retimeHumanCurve(track.position, offset, scale),
-        rotation: retimeHumanCurve(track.rotation, offset, scale),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
+        position: retimeHumanCurve(track.position, offset, scale, onLoss),
+        rotation: retimeHumanCurve(track.rotation, offset, scale, onLoss),
       };
     case "joint":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
-        angles: retimeHumanCurve(track.angles, offset, scale),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
+        angles: retimeHumanCurve(track.angles, offset, scale, onLoss),
       };
     case "limb":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
         ...(track.inputFollow === undefined
           ? {}
           : {
               inputFollow: {
                 ...track.inputFollow,
-                weight: retimeHumanCurve(track.inputFollow.weight, offset, scale),
+                weight: retimeHumanCurve(track.inputFollow.weight, offset, scale, onLoss),
               },
             }),
-        position: retimeHumanCurve(track.position, offset, scale),
-        rotation: retimeHumanCurve(track.rotation, offset, scale),
+        position: retimeHumanCurve(track.position, offset, scale, onLoss),
+        rotation: retimeHumanCurve(track.rotation, offset, scale, onLoss),
         ...(track.wrist === undefined
           ? {}
-          : { wrist: retimeHumanCurve(track.wrist, offset, scale) }),
-        swivel: retimeHumanCurve(track.swivel, offset, scale),
-        twist: retimeHumanCurve(track.twist, offset, scale),
+          : { wrist: retimeHumanCurve(track.wrist, offset, scale, onLoss) }),
+        swivel: retimeHumanCurve(track.swivel, offset, scale, onLoss),
+        twist: retimeHumanCurve(track.twist, offset, scale, onLoss),
       };
     case "compression":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
-        depth: retimeHumanCurve(track.depth, offset, scale),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
+        depth: retimeHumanCurve(track.depth, offset, scale, onLoss),
       };
     case "posture":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
         ...(track.balanceWindow === undefined || track.balanceWindow === null
           ? {}
           : {
@@ -118,13 +119,13 @@ export function retimeHumanTrack(
     case "goals":
       return {
         ...track,
-        ...retimeHumanTrackBase(track, retiming),
+        ...retimeHumanTrackBase(track, retiming, onLoss),
         ...(track.fits === undefined
           ? {}
           : { fits: retimeHumanFits(track.fits, retiming) }),
       };
     case "aim":
     case "level":
-      return { ...track, ...retimeHumanTrackBase(track, retiming) };
+      return { ...track, ...retimeHumanTrackBase(track, retiming, onLoss) };
   }
 }

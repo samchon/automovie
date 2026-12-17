@@ -9,9 +9,10 @@ import type {
 import * as THREE from "three";
 import { Group, PerspectiveCamera } from "three";
 
-import { AutoMovieRenderFormation } from "../../index";
+import { AutoMovieRenderFormation, AutoMovieRenderInspection } from "../../index";
 
 import { createFormationShadowInputs } from "../test/render/createFormationShadowInputs";
+import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
 import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderBuildInstancedFormationProps } from "../../scene/formation/IAutoMovieRenderBuildInstancedFormationProps";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formation/IAutoMovieRenderFormationViewerObject";
@@ -19,6 +20,69 @@ import type { IAutoMovieRenderFormationViewerObject } from "../../scene/formatio
 import { buildInstancedFormation } from "./buildInstancedFormation";
 
 describe("buildInstancedFormation sparse matrices", (): void => {
+  test("picks each original rigid part, preserving the slot across tier changes and withdrawal", (): void => {
+    const { runtime, near, far, draw }: IFormationFixture = prepareFixture();
+    const scene: THREE.Scene = new THREE.Scene();
+    const parent: THREE.Group = new THREE.Group();
+    parent.name = "named parent";
+    scene.add(parent);
+    parent.add(runtime.object);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    function paths(seconds: number, distance: number): string[] {
+      draw(seconds, distance);
+      camera.position.set(3, 0, distance);
+      camera.updateMatrixWorld();
+      const pick: ReturnType<typeof AutoMovieRenderInspection.pick> =
+        AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+      assert.deepEqual(pick.skipped, []);
+      return pick.hits.map(({ path }) => path);
+    }
+    try {
+      const expected: string[] = ["part-1", "second-box", "third-box"].map(
+        (part: string): string => "formation:sparse-matrices/slot/1/part/" + part,
+      );
+      assert.deepEqual(paths(2.5, 10), expected);
+      assert.ok(Array.isArray(near.material));
+      near.material[2]!.visible = false;
+      assert.deepEqual(paths(2.5, 10), expected.slice(0, 2));
+      near.material[2]!.visible = true;
+      const middle: THREE.GeometryGroup = near.geometry.groups[1]!;
+      near.geometry.setDrawRange(middle.start, middle.count);
+      assert.deepEqual(paths(2.5, 10), [expected[1]]);
+      near.geometry.setDrawRange(0, Infinity);
+      assert.deepEqual(paths(2.5, 30), expected);
+      const bound: ReturnType<typeof readBoundCollisionInstances> = readBoundCollisionInstances(far);
+      assert.ok(bound);
+      bindCollisionInstances(far, { ...bound, slots: [0, 2, 1] });
+      assert.deepEqual(paths(2.5, 30), expected.map(
+        (path: string): string => path.replace("/slot/1/", "/slot/2/"),
+      ));
+      assert.deepEqual(paths(2.5, 10), expected);
+      assert.deepEqual(paths(8, 10), []);
+      assert.deepEqual(paths(2.5, 10), expected);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
+  test("never attributes baked shader cycles to their static rest poses", (): void => {
+    const runtime: IAutoMovieRenderFormationViewerObject =
+      AutoMovieRenderFormation.buildInstancedFormation(createFormationShadowInputs(1, true));
+    const scene: THREE.Scene = new THREE.Scene();
+    scene.add(runtime.object);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.z = 10;
+    try {
+      runtime.update(camera, 720, 0);
+      const pick: ReturnType<typeof AutoMovieRenderInspection.pick> =
+        AutoMovieRenderInspection.pick({ scene, camera, point: { u: 0.5, v: 0.5 } });
+      assert.deepEqual(pick.hits, []);
+      assert.deepEqual(pick.skipped, ["formation:shadow-unit/shadow-unit:0:near"]);
+    } finally {
+      runtime.dispose();
+    }
+  });
+
   test("retains held placements and upload versions through camera changes and rewind", (): void => {
     const { runtime, near, far, hero, draw } = prepareFixture();
     try {
@@ -281,6 +345,14 @@ describe("buildInstancedFormation sparse matrices", (): void => {
       );
       assert.equal(nearMeshes.length, farMeshes.length);
       assert.ok(nearMeshes.length > 0);
+      // Both tiers name one model: one flattened, baked representation
+      // uploads once, while each batch keeps its own phases and matrices.
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("position"))).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.material)).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.userData.automovieFormationCycle)).size, 1);
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry)).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.geometry.getAttribute("automoviePhase"))).size, meshes.length);
+      assert.equal(new Set(meshes.map((mesh) => mesh.instanceMatrix)).size, meshes.length);
       const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
         50,
         16 / 9,

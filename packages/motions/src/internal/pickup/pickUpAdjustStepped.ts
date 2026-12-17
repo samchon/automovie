@@ -80,7 +80,9 @@ export function pickUpAdjustStepped(
   const arm: number =
     context.body.measure.upperArm + context.body.measure.forearm;
   const longest: number =
-    (PICK_UP_ADJUST_STEP * context.body.measure.stature) / PICK_UP_ADJUST_STATURE;
+    (PICK_UP_ADJUST_STEP *
+      context.body.measure.stature) /
+      PICK_UP_ADJUST_STATURE;
   const clearance: number =
     walkWalking(WALK_FROUDE.normal).lift * context.body.measure.hipHeight;
 

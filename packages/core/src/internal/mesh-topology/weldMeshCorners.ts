@@ -21,20 +21,26 @@ import { triangleIndicesOf } from "./triangleIndicesOf";
  * degenerate: its ordinal is listed and its corners carry no identity. The mesh
  * is only read.
  *
- * Refuses a malformed index buffer and an inconsistent physical
- * correspondence.
+ * Exact-position mode measures geometry after a consumer discards physical
+ * correspondence. Only equal coordinates identify a corner in this mode.
+ * Authored correspondence and grid rounding remain the default.
  */
 export function weldMeshCorners(
   mesh: IAutoMovieMesh,
   label: string,
+  policy?: "exact-position",
 ): IWeldMeshCornersResult {
   const indices: number[] = triangleIndicesOf(mesh, label);
   const physical: IAutoMovieResolvedPhysicalVertices | undefined =
-    mesh.physicalVertices === undefined
+    policy === "exact-position" || mesh.physicalVertices === undefined
       ? undefined
       : resolveMeshPhysicalVertices(mesh);
   const cells: Map<string, number> = new Map();
   function key(at: number): string {
+    if (policy === "exact-position") {
+      const i: number = at * 3;
+      return `${mesh.positions[i]},${mesh.positions[i + 1]},${mesh.positions[i + 2]}`;
+    }
     return [0, 1, 2]
       .map((axis: number): number =>
         Math.round(

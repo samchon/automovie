@@ -39,7 +39,8 @@ export function humanToothCrownSections(
       ),
     ),
   );
-  if (v === null) throw new Error("tooth's labial direction lies along its axis");
+  if (v === null)
+    throw new Error("tooth's labial direction lies along its axis");
   const { width, depth, height, neck } = tooth.crown;
 
   const cervical: number = neck / width;
@@ -50,7 +51,9 @@ export function humanToothCrownSections(
     v,
     shoulder: law.shoulder,
     held: rows.map(
-      ([share, w, labial, lingual]: [number, number, number, number]): [number, number, number, number] => [
+      (
+        [share, w, labial, lingual]: [number, number, number, number],
+      ): [number, number, number, number] => [
         share * height,
         (width / 2) *
           (share <= law.contact

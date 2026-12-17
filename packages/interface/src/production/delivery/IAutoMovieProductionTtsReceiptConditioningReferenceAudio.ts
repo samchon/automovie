@@ -3,7 +3,11 @@ export interface IAutoMovieProductionTtsReceiptConditioningReferenceAudio {
   /** Reference audio conditions the voice. */
   mode: "reference-audio";
 
-  /** `sha256:` digest of the exact reference audio bytes. */
+  /**
+   * `sha256:` digest of the exact reference audio bytes.
+   *
+   * @pattern ^sha256:[0-9a-f]{64}$
+   */
   referenceDigest: string;
 
   /**

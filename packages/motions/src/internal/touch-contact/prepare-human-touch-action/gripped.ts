@@ -9,10 +9,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { compileMotionFoundation } from "../../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanOperand } from "../../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { GripInstant } from "./GripInstant";
 
@@ -55,18 +55,20 @@ export function gripped(
   const value: IAutoMovieMotionHumanAuthoring.IPrepareResult = {
     phases,
     // A hand holding a prop stays with its hold unless the touch moves it.
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base: compileMotionFoundation("entered")(context, phases),
     decisive: "strokeStart",
     parts: [
-      AutoMovieMotionHumanGrip.on(context, {
-        phases,
-        target,
-        side,
-        start: "start",
-        time: "strokeStart",
-        release: "relax",
-        back: "end",
-      }),
+      prepareHumanOperand(context, phases, "gripOn", {
+        type: "gripOn",
+        props: {
+          target,
+          side,
+          start: "start",
+          time: "strokeStart",
+          release: "relax",
+          back: "end",
+        },
+      }, 0),
     ],
   };
   return withContactWarnings({ success: true, value }, travel, clock);

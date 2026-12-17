@@ -55,7 +55,12 @@ export function preparePhysicalBalanceRamp(
     const first: boolean = state.seating === undefined;
     let seating: IAutoMoviePhysicalRecoveryState["seating"] = state.seating;
     for (const [place, bone] of bones.entries()) {
-      if (steps.some(({ limb }: AutoMovieCorePhysicalBalance.ILimbStep): boolean => limb === place)) continue;
+      if (
+        steps.some((
+        { limb }: AutoMovieCorePhysicalBalance.ILimbStep,
+      ): boolean => limb === place)
+      )
+        continue;
       const spread: number = sense.spread(place);
       const existing: AutoMovieCorePhysicalStanceSeat.ISeat | undefined =
       seating !== undefined && Object.hasOwn(seating, bone)

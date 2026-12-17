@@ -3,7 +3,11 @@
  * bounded by them even when their plain sum overflows, so an overflowing sum is
  * averaged after scaling by the largest magnitude.
  */
-export function centroid(corner: Float64Array, t: number, axis: number): number {
+export function centroid(
+  corner: Float64Array,
+  t: number,
+  axis: number,
+): number {
   const a: number = corner[9 * t + axis]!;
   const b: number = corner[9 * t + 3 + axis]!;
   const c: number = corner[9 * t + 6 + axis]!;

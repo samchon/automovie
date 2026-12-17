@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPropActs } from "../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
-import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
@@ -163,7 +163,8 @@ function capture(
     );
   const neutral: number = chest(initial).z;
   const lean: number =
-    steady.reduce((sum, t) => sum + chest(bones(t)).z - neutral, 0) / steady.length;
+    steady.reduce((sum, t) => sum + chest(bones(t)).z - neutral, 0) /
+      steady.length;
   checks.push({
     name: "the trunk leans against the declared light resistance",
     passed: row === "pull" ? lean < 0 : lean > 0,
@@ -225,11 +226,18 @@ function capture(
 }
 
 /** Adapt the handle height and spread for each body while keeping the sled on the floor. */
-function apparatus(who: FamilyCaseKit.IBody, row: Row): IAutoMovieMotionHumanProp {
+function apparatus(
+  who: FamilyCaseKit.IBody,
+  row: Row,
+): IAutoMovieMotionHumanProp {
   const measure = who.body.measure;
   const direction: number = row === "drag" ? -1 : 1;
-  const z: number = direction * measure.forearm * (row === "drag" ? 0.57 : 1.34);
-  const y: number = measure.shoulderHeight - measure.upperArm - measure.forearm / 2;
+  const z: number = direction *
+    measure.forearm *
+    (row === "drag" ? 0.57 : 1.34);
+  const y: number = measure.shoulderHeight -
+    measure.upperArm -
+    measure.forearm / 2;
   const poles: IAutoMovieAffordance[] = sides.map((side) => ({
     id: side,
     kind: "handle",

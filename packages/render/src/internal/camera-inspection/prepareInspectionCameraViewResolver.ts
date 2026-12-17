@@ -14,6 +14,8 @@ import { resolveInspectionView } from "./resolveInspectionView";
  */
 export function prepareInspectionCameraViewResolver(): typeof resolveInspectionCameraView {
   const cameras: IViewCameras = {};
-  return (props: AutoMovieRenderInspectionCamera.IResolveViewProps): AutoMovieRenderInspectionCamera.IResolveViewResult =>
+  return (
+    props: AutoMovieRenderInspectionCamera.IResolveViewProps,
+  ): AutoMovieRenderInspectionCamera.IResolveViewResult =>
     resolveInspectionView(props, cameras);
 }

@@ -28,7 +28,8 @@ export function prepareHumanBendSolveKeys(
   IAutoMovieMotionError,
   ((t: number) => IAutoMovieVector3 | undefined) | null
 > {
-  if (keys.length === 0) return { success: true, value: (): undefined => undefined };
+  if (keys.length === 0)
+    return { success: true, value: (): undefined => undefined };
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const times: readonly number[] = keys.map(
@@ -45,7 +46,9 @@ export function prepareHumanBendSolveKeys(
       }));
   if (errors.length !== 0) return { success: false, value: null, errors };
   const moments: readonly IMoment[] = keys.map(
-    ({ posture, trunk, point, rotation }: AutoMovieMotionHumanBend.ISolveKey): IMoment => ({
+    (
+      { posture, trunk, point, rotation }: AutoMovieMotionHumanBend.ISolveKey,
+    ): IMoment => ({
       posture,
       trunk,
       point,

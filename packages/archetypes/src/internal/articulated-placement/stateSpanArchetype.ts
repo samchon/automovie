@@ -37,7 +37,12 @@ export function stateSpanArchetype(
   );
   const fromExtension = overhang(archetype, span.id, span.from);
   const toExtension = overhang(archetype, span.id, span.to);
-  if (!anchoredStart.success || !anchoredEnd.success || !fromExtension.success || !toExtension.success)
+  if (
+    !anchoredStart.success ||
+    !anchoredEnd.success ||
+    !fromExtension.success ||
+    !toExtension.success
+  )
     return {
       success: false,
       value: null,
@@ -51,10 +56,12 @@ export function stateSpanArchetype(
   const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(end, start);
   const distance: number = Math.hypot(offset.x, offset.y, offset.z);
   if (
-    span.radius <= 0 ||
-    (span.length !== null && span.length < 0) ||
+    !Number.isFinite(span.radius) || span.radius <= 0 ||
+    (span.length !== null &&
+      (!Number.isFinite(span.length) ||
+      span.length < 0)) ||
     distance === 0 ||
-    Math.abs(distance) === Infinity
+    !Number.isFinite(distance)
   )
     return refuse(
       archetype,
@@ -82,7 +89,7 @@ export function stateSpanArchetype(
         AutoMovieCoreVector3.scale(direction, toOverhang),
       );
     length = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
-    if (length === 0 || Math.abs(length) === Infinity)
+    if (length === 0 || !Number.isFinite(length))
       return refuse(
         archetype,
         span.id,
@@ -104,10 +111,14 @@ export function stateSpanArchetype(
 /**
    * A held extension is a physical length, never a missing or negative anchor.
    */
-function overhang(archetype: string, id: string, end: AutoMovieArchetypeSpan.IEnd): AutoMovieArchetype.IAdmission<number> {
+function overhang(
+  archetype: string,
+  id: string,
+  end: AutoMovieArchetypeSpan.IEnd,
+): AutoMovieArchetype.IAdmission<number> {
   const value: number = end.overhang === undefined ? 0 : end.overhang;
   if (
-    value < 0 ||
+    !Number.isFinite(value) || value < 0 ||
     (end.affordance === undefined && end.overhang !== undefined)
   )
     return refuse(

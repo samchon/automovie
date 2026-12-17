@@ -4,7 +4,10 @@ import { digestSkinField } from "./digestSkinField";
 
 /** Keep list order and signed zero, sorting record keys recursively. */
 export function digestSkinArgument(input: unknown): string {
-  const json: string = JSON.stringify(input, (key: string, value: unknown): unknown => {
+  const json: string = JSON.stringify(input, (
+    key: string,
+    value: unknown,
+  ): unknown => {
     if (Object.is(value, -0)) return { negativeZero: true };
     if (Array.isArray(value))
       return key === "positions" || key === "indices" ? digestSkinField(value) : value;

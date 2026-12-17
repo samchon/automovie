@@ -12,4 +12,7 @@ export interface IAutoMovieContactWindow {
    * `null` detects stance against the ground; a span declares it.
    */
   window: IIAutoMovieContactWindowWindow | null;
+
+  /** Read only the opening key and hold its point until the exclusive end. */
+  plant?: boolean;
 }

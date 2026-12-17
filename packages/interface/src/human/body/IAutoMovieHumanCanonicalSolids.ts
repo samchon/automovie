@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "../../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePhysicalHullFaces } from "../../physics/IAutoMoviePhysicalHullFaces";
+import type { IAutoMovieResolveHumanoidRingModules } from "../../pose/IAutoMovieResolveHumanoidRingModules";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
 
 /**
@@ -24,6 +25,11 @@ export namespace IAutoMovieHumanCanonicalSolids {
 
     /** Girth radius, metres. */
     radius: number;
+
+    /** Rest trunk calipers and any independent anatomical height. */
+    section?: IAutoMovieResolveHumanoidRingModules.ISection;
+    /** Radius at the hand's wrist joint in metres. */
+    wristRadius?: number;
 
     /** A point on the foot's longitudinal heel plane, in canonical metres. */
     heel?: IAutoMovieVector3;

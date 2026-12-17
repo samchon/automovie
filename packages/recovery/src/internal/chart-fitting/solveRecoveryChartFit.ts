@@ -46,7 +46,11 @@ export function solveRecoveryChartFit(
     (upper[1] - origin[1]!) / scale,
     (upper[2] - origin[2]!) / scale,
   ];
-  function refuseInitial(path: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refuseInitial(
+    path: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       path,
       value,
@@ -117,7 +121,8 @@ export function solveRecoveryChartFit(
       initialValues,
     },
   );
-  if (!result.success && result.value === null) return { ...result, value: null };
+  if (!result.success && result.value === null)
+    return { ...result, value: null };
   const solved: IAutoMovieRecoveryChartBoxSolve.IResult = result.value!;
   const x: Float64Array = solved.values,
     iterations: number = solved.iterations,

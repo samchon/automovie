@@ -20,7 +20,8 @@ export function waterEntrySupport(
   context: IAutoMovieMotionHumanActionContext,
   support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (support.kind === "ground") return { success: true, value: support.height ?? 0 };
+  if (support.kind === "ground")
+    return { success: true, value: support.height ?? 0 };
   let admitted: IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
   if (support.point === undefined) {
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
@@ -39,7 +40,9 @@ export function waterEntrySupport(
     })(context.offset);
   if (!admitted.success) return {
     ...admitted,
-    errors: admitted.errors.map((finding: IAutoMovieMotionError): IAutoMovieMotionError =>
+    errors: admitted.errors.map((
+      finding: IAutoMovieMotionError,
+    ): IAutoMovieMotionError =>
       finding.kind === "affordance"
         ? { ...finding, path: "support", axis: "support" }
         : finding,

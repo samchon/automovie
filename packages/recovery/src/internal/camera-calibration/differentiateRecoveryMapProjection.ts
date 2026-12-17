@@ -97,7 +97,10 @@ export function differentiateRecoveryMapProjection(
           0,
         ),
       );
-      if ([squared, fourth, ...products].some(isRecoveryCameraArithmeticOverflow)) return null;
+      if (
+        [squared, fourth, ...products].some(isRecoveryCameraArithmeticOverflow)
+      )
+        return null;
       const differential: [number, number, number][] | null =
         differentiateRecoveryMapTangent(pose.translation, tangent);
       if (differential === null) return null;

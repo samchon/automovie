@@ -7,8 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 
 /** Build dependent action parts only after support is admitted. */
 export function prepareHumanSupportedAction(
@@ -49,7 +50,7 @@ export function prepareHumanSupportedAction(
     failure: IAutoMovieResult.IFailure<unknown, IAutoMovieMotionError>,
     base: IAutoMovieMotionHumanPreparedPart & Partial<Pick<IAutoMovieMotionHumanPrepared, "end">>,
   ): IAutoMovieResult.IFailure<IAutoMovieMotionHumanPrepared | null, IAutoMovieMotionError> {
-    const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+    const displayed: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = prepareHumanAuthoringResult(
       context,
       {
         phases: {

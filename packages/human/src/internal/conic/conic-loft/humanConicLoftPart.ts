@@ -172,9 +172,7 @@ export function humanConicLoftPart(
     { length: CAP_KNOTS + 1 },
     (_: unknown, k: number): number => k / (CAP_KNOTS + 1),
   );
-  const capParameters: number[] = capShares.map(
-    (x: number): number => x * x,
-  );
+  const capParameters: number[] = capShares.map((x: number): number => x * x);
 
   // All outlines consume the same adjacent sections. The first difference
   // measures taper and the second measures bend in the cap's own length.

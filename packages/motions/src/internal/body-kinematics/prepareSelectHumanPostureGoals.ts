@@ -28,8 +28,11 @@ export function prepareSelectHumanPostureGoals(
     (bone): AutoMovieHumanoidBone[] => lineage(body, bone),
   );
   const ancestors: AutoMovieHumanoidBone[] = paths.flat();
-  const arm: "leftArm" | "rightArm" | undefined = paths.length === 1 && requested[0] === "leftHand" ? "leftArm"
-    : paths.length === 1 && requested[0] === "rightHand" ? "rightArm" : undefined;
+  const arm: "leftArm" | "rightArm" | undefined = paths.length === 1 && requested[0] === "leftHand"
+    ? "leftArm"
+    : paths.length === 1 && requested[0] === "rightHand"
+      ? "rightArm"
+      : undefined;
   // The trunk is already assembled. Independent legs fit before either
   // arm, so a subsequent hand contact cannot change an observed foot.
   // Demand both legs to preserve the prefix when the first leg refuses.
@@ -67,7 +70,9 @@ export function prepareSelectHumanPostureGoals(
       // the hand. Attachments can also reorder that prefix or form a cycle.
       if (limbs.leftLeg !== undefined || limbs.rightLeg !== undefined ||
           limbs.leftArm?.on !== undefined || limbs.rightArm?.on !== undefined ||
-          (arm === "rightArm" && limbs.leftArm !== undefined && limbs.leftArm.seed === undefined))
+          (arm === "rightArm" &&
+            limbs.leftArm !== undefined &&
+            limbs.leftArm.seed === undefined))
         return limbs;
       if (goal?.seed !== undefined && goal.reference === undefined &&
           goal.clearanceOn === undefined && goal.elbow === undefined && goal.limits === undefined &&

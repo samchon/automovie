@@ -6,7 +6,13 @@ import type {
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Locate a failed flank or palm fit at the partner the caller can move. */
-export function unreachable(partner: string, value: unknown, reason: string, maximum?: number, source?: IAutoMovieMotionError): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function unreachable(
+  partner: string,
+  value: unknown,
+  reason: string,
+  maximum?: number,
+  source?: IAutoMovieMotionError,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind: "reach",
     axis: "partner",

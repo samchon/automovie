@@ -158,7 +158,8 @@ export function prepareKktFactor(
   const updateSlots: Int32Array = new Int32Array(fill);
   const li: Int32Array = new Int32Array(fill);
   const next: Int32Array = symbolic;
-  for (let column: number = 0; column < size; column++) next[column] = lp[column]!;
+  for (let column: number = 0; column < size; column++)
+    next[column] = lp[column]!;
   const pattern: Int32Array = tempInt.subarray(3 * size, 4 * size);
   const path: Int32Array = tempInt.subarray(4 * size, 5 * size);
   marks.fill(-1);

@@ -19,13 +19,22 @@ export function sampleHumanNativeSourceRows(metadata: IHumanNativeSourceSampling
   const cuts: number = Math.max(1, Math.ceil(speed));
   const result: number[] = [base[0]!];
   for (let k: number = 1; k < base.length; ++k) {
-    const from: number = base[k - 1]!, to: number = base[k]!, span: number = to - from;
+    const from: number = base[k -
+      1]!, to: number = base[k]!, span: number = to -
+      from;
     if (Math.abs(span) === Infinity || span <= 0 || !Number.isSafeInteger(cuts))
       throw new Error("native authority sampling interval unavailable");
     for (let j: number = 1; j <= cuts; ++j) {
       const s: number = j === cuts ? to : from + span * j / cuts;
       const previous: number = result.at(-1)!;
-      if (Math.abs(s) === Infinity || s <= previous || s > to || Math.abs(speed * (s - previous)) === Infinity || speed * (s - previous) > span)
+      if (
+        Math.abs(s) === Infinity ||
+        s <= previous ||
+        s > to ||
+        Math.abs(speed * (s - previous)) === Infinity ||
+        speed * (s -
+        previous) > span
+      )
         throw new Error("native authority sampling row/speed is not representable");
       result.push(s);
     }

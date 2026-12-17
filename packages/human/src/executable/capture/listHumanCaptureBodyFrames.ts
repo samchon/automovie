@@ -25,7 +25,10 @@ export function listHumanCaptureBodyFrames(
   kind: "matrix" | "closeups",
 ): IHumanCaptureBodyFrame[] {
   if (kind === "matrix")
-    return entries.flatMap((entry: IHumanCapturePoseEntry, entryIndex: number) =>
+    return entries.flatMap((
+      entry: IHumanCapturePoseEntry,
+      entryIndex: number,
+    ) =>
       HUMAN_CAPTURE_BODY_VIEWS.map(
         (view: IHumanCaptureBodyView): IHumanCaptureBodyFrame => ({
           entry,

@@ -20,7 +20,10 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn): void {
+export function buildTennisCourtNet(
+  builder: TennisNetBuilder,
+  d: TennisNetDrawn,
+): void {
   const x: number = d.width! / 2 + d.offset!;
   const bar: number = d.bar!;
   const tall: number = d.post! + TENNIS_NET_POST_ABOVE;

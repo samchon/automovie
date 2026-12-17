@@ -15,18 +15,28 @@ import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
  * @param props The conversion's inputs.
  * @param index The net's place in the stored order.
  */
-export function humanConicReliefRecentreLay(props: AutoMovieHumanConicReliefRecentre.IProps, index: number): IAutoMovieLoftRelief {
+export function humanConicReliefRecentreLay(
+  props: AutoMovieHumanConicReliefRecentre.IProps,
+  index: number,
+): IAutoMovieLoftRelief {
   const net: IAutoMovieLoftRelief = props.reliefs[index]!;
-  if (net.shift !== undefined) throw new Error("relief recentre: " + net.name + " carries a station map, which is not re-expressed");
+  if (net.shift !== undefined)
+    throw new Error("relief recentre: " + net.name + " carries a station map, which is not re-expressed");
   const stations: number[] = humanConicReliefRecentreRows(props, net).stations;
-  if (stations.length === 0) throw new Error("relief recentre: " + net.name + " has no station on the wall");
-  const whole: boolean = net.phases.end - net.phases.start >= 2 * Math.PI - 1e-9;
+  if (stations.length === 0)
+    throw new Error("relief recentre: " + net.name + " has no station on the wall");
+  const whole: boolean = net.phases.end - net.phases.start >=
+    2 * Math.PI - 1e-9;
   let [low, high]: [number, number] = [Infinity, -Infinity];
   for (const s of stations)
-    [net.phases.start, net.phases.end].forEach((edge: number, side: number): void => {
+    [net.phases.start, net.phases.end].forEach((
+      edge: number,
+      side: number,
+    ): void => {
       const mapped: number = humanConicReliefRecentreAngle(props.made.axis, s, humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, edge));
       const near: number = mapped + 2 * Math.PI * Math.round((edge - mapped) / (2 * Math.PI));
-      if (whole && Math.abs(near - edge) > 1e-6) throw new Error("relief recentre: " + net.name + " goes once round and its edge moves in the new chart");
+      if (whole && Math.abs(near - edge) > 1e-6)
+        throw new Error("relief recentre: " + net.name + " goes once round and its edge moves in the new chart");
       if (side === 0) low = Math.min(low, near);
       else high = Math.max(high, near);
     });
@@ -37,10 +47,12 @@ export function humanConicReliefRecentreLay(props: AutoMovieHumanConicReliefRece
   let turned: number = 0;
   if (whole) phases = [net.phases.start, net.phases.end];
   else if (Math.abs((low + high) / 2 - stored) < 1 / scale) {
-    const half: number = Math.ceil(Math.max(stored - low, high - stored) * scale - 1e-9) / scale;
+    const half: number = Math.ceil(Math.max(stored - low, high - stored) * scale - 1e-9) /
+      scale;
     phases = [stored - half, stored + half];
   } else {
-    phases = [Math.floor(low * scale + 1e-9) / scale, Math.ceil(high * scale - 1e-9) / scale];
+    phases =
+      [Math.floor(low * scale + 1e-9) / scale, Math.ceil(high * scale - 1e-9) / scale];
     turned = (phases[0] + phases[1]) / 2 - stored;
   }
   const [c, s]: [number, number] = [Math.cos(turned), Math.sin(turned)];
@@ -67,6 +79,10 @@ export function humanConicReliefRecentreLay(props: AutoMovieHumanConicReliefRece
  */
 const WINDOW_DECIMALS: number = 4;
 
-function mix(a: readonly number[], k: number, b: readonly number[]): AutoMovieHumanConicReliefRecentre.V3 {
+function mix(
+  a: readonly number[],
+  k: number,
+  b: readonly number[],
+): AutoMovieHumanConicReliefRecentre.V3 {
   return [a[0]! + k * b[0]!, a[1]! + k * b[1]!, a[2]! + k * b[2]!];
 }

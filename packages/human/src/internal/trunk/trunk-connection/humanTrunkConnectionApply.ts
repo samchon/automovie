@@ -1,6 +1,6 @@
 import {
-  AutoMovieCoreConstructionViews,
   AutoMovieCoreViewOutline,
+  AutoMovieCoreViewParallelAxis,
 } from "@automovie/core";
 import type {
   IAutoMovieHumanSourceDefinition,
@@ -11,7 +11,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { humanConstructionViewLength } from "../../construction/construction-view/humanConstructionViewLength";
+import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../../construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
 import { humanConstructionViewOf } from "../../construction/construction-view/humanConstructionViewOf";
 import { humanResultReason } from "../../result/humanResultReason";
 import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
@@ -74,26 +74,42 @@ export function humanTrunkConnectionApply(
     const second: IAutoMovieLoftSectionFrame =
       connection.boundary.frameCurvatures;
 
-    // Keep the actual asymmetric origin; back+anterior radius would recenter it.
-    const oldX: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
-      view.axis.origin.x,
-      1000,
-      1000,
-    );
+    // Match the stored metre partition exactly. Converting its knots back
+    // to mm can change the last bit of the named station. For g(s) = c f(s/c)
+    // the first derivative is unchanged and the second is divided by c.
+    const c = HUMAN_CONSTRUCTION_VIEW_METRES;
     const axis: typeof view.axis = {
       ...view.axis,
       origin: {
         ...view.axis.origin,
-        x: humanConstructionViewLength(
-          humanTrunkConnectionReplace(oldX, {}, at, [
-            frame.origin[0],
-            first.origin[0],
-            second.origin[0],
-          ]),
-        ),
+        x: humanTrunkConnectionReplace(view.axis.origin.x, {}, at * c, [
+          frame.origin[0] * c,
+          first.origin[0],
+          second.origin[0] / c,
+        ]),
       },
     };
-    const evaluated = AutoMovieCoreConstructionViews.frame(axis);
+    // The native part queries the original mm station. Its metre round trip
+    // can land one ulp inside the previous quintic, where the neighbouring
+    // curvature is already different. Retain the actual shared knot in mm.
+    const x: IAutoMovieViewPart.IOutline = AutoMovieCoreViewOutline.scale(
+      axis.origin.x,
+      1000,
+      1000,
+    );
+    const index: number = axis.origin.x.knots.findIndex(
+      (k: IAutoMovieViewPart.IKnot): boolean => k.station === at * c,
+    );
+    x.knots[index]!.station = at;
+    const evaluated = AutoMovieCoreViewParallelAxis.create(
+      {
+        x,
+        y: AutoMovieCoreViewOutline.scale(axis.origin.y, 1000, 1000),
+        z: AutoMovieCoreViewOutline.scale(axis.origin.z, 1000, 1000),
+      },
+      [axis.u.x, axis.u.y, axis.u.z],
+      [axis.v.x, axis.v.y, axis.v.z],
+    );
     if (!evaluated.success) throw new Error(humanResultReason(evaluated));
     const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
@@ -111,7 +127,7 @@ export function humanTrunkConnectionApply(
           : original.pole === "top"
             ? undefined
             : original.pole,
-      axis: evaluated.value,
+      axis: { ...evaluated.value, parallel: axis },
       front: {
         positive: edge(original.front.positive, 0),
         negative: edge(original.front.negative, 2),

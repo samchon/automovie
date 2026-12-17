@@ -14,7 +14,9 @@ export interface IPhaseTimingAnchor {
   /**
    * The phase's seconds when it opens at an action second, never negative.
    */
-  measure: (opening: number) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
+  measure: (
+    opening: number,
+  ) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
 
   /**
    * Refuses the phase when it cannot open at that action second.

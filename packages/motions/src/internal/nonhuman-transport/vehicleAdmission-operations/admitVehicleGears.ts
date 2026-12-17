@@ -2,8 +2,8 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
 
 /**
  * A chain with no gear, or a tooth count that is not a positive integer.

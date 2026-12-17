@@ -62,7 +62,8 @@ export function createDogArchetype(
           : DOG_RECIPE_NECK_LENGTHS[model.name];
   draw.dimensions({ tempo: DOG_RECIPE_TEMPO });
   if (errors.length > 0) {
-    if (params.collar === undefined) return refusedArchetypeConstruction(errors);
+    if (params.collar === undefined)
+      return refusedArchetypeConstruction(errors);
     // A failed recipe still has measurable collar inputs, but no body to fit.
     const dimensions: ReturnType<typeof admitQuadrupedLeadDimensions> =
       admitQuadrupedLeadDimensions(params.collar, "dog", neck);
@@ -73,7 +74,8 @@ export function createDogArchetype(
     };
   }
   const cohort: DogCohort | undefined = model.name;
-  if (cohort === undefined) throw new Error("The dog recipe has no admitted cohort");
+  if (cohort === undefined)
+    throw new Error("The dog recipe has no admitted cohort");
   const measures: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
   draw.derive("mass", params.mass);
   const body: AutoMovieArchetypeQuadrupedBody.IBody = buildDogBody(cohort);
@@ -136,7 +138,8 @@ export function createDogArchetype(
           { color: "#8a8c90" },
         );
       }
-      if (collar !== undefined) emitQuadrupedLeadPlan(collar.value, builder, "lead");
+      if (collar !== undefined)
+        emitQuadrupedLeadPlan(collar.value, builder, "lead");
     },
   });
   return { success: true, value: data, warnings: collar?.warnings };

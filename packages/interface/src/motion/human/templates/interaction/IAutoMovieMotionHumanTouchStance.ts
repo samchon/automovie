@@ -1,11 +1,11 @@
 import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
-import type { AutoMovieMotionHumanChannel } from "../../performance/AutoMovieMotionHumanChannel";
-import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionClock } from "../../../schedule/IAutoMovieMotionClock";
-import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
-import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanPrimitive } from "../../authoring/IAutoMovieMotionHumanPrimitive";
+import type { IAutoMovieHumanLimbGoal } from "../../body/IAutoMovieHumanLimbGoal";
+import type { IAutoMovieMotionHumanBody } from "../../body/IAutoMovieMotionHumanBody";
+import type { AutoMovieMotionHumanChannel } from "../../performance/AutoMovieMotionHumanChannel";
+import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanRise } from "../locomotion/IAutoMovieMotionHumanRise";
 
 /**

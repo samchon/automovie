@@ -1,6 +1,5 @@
 import type {
   IAutoMovieConstructionNode,
-  IAutoMovieHumanF1,
   IAutoMovieHumanMouthConstruction,
   IAutoMovieHumanOralAnatomy,
   IAutoMovieSolidSurface,
@@ -8,17 +7,16 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { HUMAN_F1_MOUTH_PARAMS } from "../../head/HUMAN_F1_MOUTH_PARAMS";
-import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
-import { cutHumanMouth } from "../../head/mouth-construction/cutHumanMouth";
-import { humanMouthParts } from "../../head/mouth-construction/humanMouthParts";
-import type { IHumanTrunkChartPoint } from "../port-loop/IHumanTrunkChartPoint";
 import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
+import type { IHumanMouthConstructionParams } from "../../head/mouth-construction/IHumanMouthConstructionParams";
+import type { IHumanMouthPlacement } from "../../head/mouth-construction/IHumanMouthPlacement";
+import { cutHumanMouth } from "../../head/mouth-construction/cutHumanMouth";
+import { humanMouthPartChord } from "../../head/mouth-construction/humanMouthPartChord";
+import { humanMouthParts } from "../../head/mouth-construction/humanMouthParts";
 
 /**
  * The oral fissure, the lining and the mouth's parts, delegating to the
- * general mouth-construction builders with the F1 specimen preset as the
- * default argument.
+ * mouth builders using the supplied oral anatomy.
  */
 export namespace AutoMovieHumanF1MouthConstruction {
   /**
@@ -26,12 +24,12 @@ export namespace AutoMovieHumanF1MouthConstruction {
    * line the mouth behind it.
    */
   export function cut(
-    placed: IAutoMovieHumanF1.IAssembly,
-    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    placed: Pick<IHumanMouthPlacement, "point">,
+    chart: IHumanMouthPlacement["chart"],
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params?: IHumanMouthConstructionParams,
+    params: IHumanMouthConstructionParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture?: true,
@@ -41,12 +39,12 @@ export namespace AutoMovieHumanF1MouthConstruction {
     mouth: IAutoMovieHumanMouthConstruction.IOutput;
   };
   export function cut(
-    placed: IAutoMovieHumanF1.IAssembly,
-    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    placed: Pick<IHumanMouthPlacement, "point">,
+    chart: IHumanMouthPlacement["chart"],
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params: IHumanMouthConstructionParams | undefined,
+    params: IHumanMouthConstructionParams,
     hostSurface: IAutoMovieSolidSurface | undefined,
     lofts: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult> | undefined,
     includeAperture: false,
@@ -56,12 +54,12 @@ export namespace AutoMovieHumanF1MouthConstruction {
     mouth: { readonly mouth: IAutoMovieHumanOralAnatomy };
   };
   export function cut(
-    placed: IAutoMovieHumanF1.IAssembly,
-    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    placed: Pick<IHumanMouthPlacement, "point">,
+    chart: IHumanMouthPlacement["chart"],
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params?: IHumanMouthConstructionParams,
+    params: IHumanMouthConstructionParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture?: boolean,
@@ -73,12 +71,12 @@ export namespace AutoMovieHumanF1MouthConstruction {
       | { readonly mouth: IAutoMovieHumanOralAnatomy };
   };
   export function cut(
-    placed: IAutoMovieHumanF1.IAssembly,
-    chart: (p: readonly number[]) => IHumanTrunkChartPoint,
+    placed: Pick<IHumanMouthPlacement, "point">,
+    chart: IHumanMouthPlacement["chart"],
     host: IAutoMovieConstructionNode,
     hostFace: string,
     sources: Map<string, IAutoMovieViewPart>,
-    params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    params: IHumanMouthConstructionParams,
     hostSurface?: IAutoMovieSolidSurface,
     lofts?: Map<IAutoMovieViewPart, IAutoMovieViewLoft.IResult>,
     includeAperture: boolean = true,
@@ -105,15 +103,15 @@ export namespace AutoMovieHumanF1MouthConstruction {
   /** The teeth's crowns, the gums and the tongue as closed lofts. */
   export function parts(
     mouth: IAutoMovieHumanOralAnatomy,
-    params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    params: Pick<IHumanMouthConstructionParams, "partStepMm">,
   ): IAutoMovieViewPart[] {
     return humanMouthParts(mouth, params.partStepMm);
   }
 
   /** Largest distance a part's triangles stand off its surface, metres. */
   export function chord(
-    params: IHumanMouthConstructionParams = HUMAN_F1_MOUTH_PARAMS,
+    params: Pick<IHumanMouthConstructionParams, "partChordMm">,
   ): number {
-    return params.partChordMm / 1000;
+    return humanMouthPartChord(params);
   }
 }

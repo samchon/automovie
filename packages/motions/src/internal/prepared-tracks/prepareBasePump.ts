@@ -97,7 +97,8 @@ export function prepareBasePump<Instant extends string>(
   const initial: ReturnType<typeof target.at> = target.at(0);
   if (!initial.success) return initial;
   const opening: IAutoMovieRigidTransform = initial.value;
-  const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
+  const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ??
+    humanPostureHeading(entry.posture);
   const relative: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareRelative(opening)(
     {
       position: entry.pose.root?.translation ?? entry.posture.root,
@@ -106,7 +107,7 @@ export function prepareBasePump<Instant extends string>(
   );
   const marks: number[] = [];
   let next: number | undefined;
-  for (let i: number = 1; ; ++i) {
+  for (let i: number = 1;; ++i) {
     const time: number | undefined = carrier.instant(`turn${i}`);
     if (time === undefined) break;
     const local: number = time - offset;
@@ -179,7 +180,8 @@ export function prepareBasePump<Instant extends string>(
             ? turn
             : target.at(key.time);
       if (!frame.success) return withContactWarnings(frame, { warnings });
-      if (key.time !== start && key.time !== first) warnings.push(...(frame.warnings ?? []));
+      if (key.time !== start && key.time !== first)
+        warnings.push(...(frame.warnings ?? []));
       poseKeys.push(poseKey(key, frame.value));
     }
   }
@@ -312,7 +314,10 @@ export function prepareBasePump<Instant extends string>(
         : HUMAN_SWING_PUMP_DATA_TUCKED;
   }
 
-  function poseKey({ time, extend }: IPumpKey, frame: IAutoMovieRigidTransform): IPumpPoseKey {
+  function poseKey(
+    { time, extend }: IPumpKey,
+    frame: IAutoMovieRigidTransform,
+  ): IPumpPoseKey {
     const root: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.prepareCompose(frame)(
       relative,
     );

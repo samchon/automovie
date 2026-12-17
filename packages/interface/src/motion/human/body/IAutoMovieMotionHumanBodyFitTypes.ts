@@ -2,14 +2,14 @@ import type { IAutoMovieQuaternion } from "../../../geometry/primitive/IAutoMovi
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieMotionHumanJacobian } from "../chain/IAutoMovieMotionHumanJacobian";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
+import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
+import type { IAutoMovieMotionHumanSequentialConvex } from "../templates/interaction/IAutoMovieMotionHumanSequentialConvex";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanBodyFitTypesBalance } from "./IAutoMovieMotionHumanBodyFitTypesBalance";
 import type { IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts } from "./IAutoMovieMotionHumanBodyFitTypesLegacyBalanceParts";
-import type { IAutoMovieMotionHumanColliders } from "../templates/interaction/IAutoMovieMotionHumanColliders";
-import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
-import type { IAutoMovieMotionHumanJacobian } from "../chain/IAutoMovieMotionHumanJacobian";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanSequentialConvex } from "../templates/interaction/IAutoMovieMotionHumanSequentialConvex";
 
 /**
  * A whole-body fit: the static posture nearest a preferred one in which points
@@ -293,6 +293,8 @@ export namespace IAutoMovieMotionHumanBodyFitTypes {
     /**
      * Allowed Euclidean point distance over the selected axes, finite
      * nonnegative metres; componentwise exact contact when absent.
+     *
+     * @minimum 0
      */
     bound?: number;
 

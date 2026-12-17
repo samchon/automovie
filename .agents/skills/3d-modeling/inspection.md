@@ -4,7 +4,7 @@ Inspect a form under visual debugging with the checks below.
 
 ## Measures
 
-<!-- @reference [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters) shows why a minimum distance of zero can coexist with overlap. -->
+<!-- @reference AutoMovieCoreSupportValidation.detectSupportToppling and [Kiln's asset review](https://github.com/instruktlabs/kiln/blob/e94c2dd861fe2474af0132783e0580b7bd0105e9/skills/kiln-author-asset/SKILL.md#review-what-matters). -->
 
 Settle these by measurement before looking. Before measuring, write each one that has a field into the form's `IAutoMovieFormExpectation`:
 
@@ -21,11 +21,19 @@ The check measures `pairs` on placed parts. Measure any other clearance or conta
 
 If parts should touch, inspect the contact and the space around it in the placed configuration. Check whether either surface crosses the other.
 
+Bound how far each collider protrudes beyond or falls inside the surface it represents. Use proxy separation alone to prove clearance only when the proxies enclose both surfaces. Where a convex hull bridges a recess, check contact and penetration on the actual surfaces.
+
+Check fit throughout approach, engagement, travel and release. Compare relative travel with the clearance remaining after both colliders' errors. Subdivide uncertain intervals.
+
+For static support under gravity on a level plane, project the assembly's centre of mass onto that plane. Measure its signed margin inside the convex hull of the actual contact patches. A projection on the boundary leaves no margin against tipping.
+
+Test coverage, layer order and retention separately. A lid can clear the rim yet leave the opening exposed. Remove temporary supports before claiming that an item stays in place.
+
 ## Coverage
 
 <!-- @reference [Blender Agent Studio's modeling workflow](https://github.com/ifBars/blender-agent-studio/blob/18330d1556e43278c125a22c6496e7e841d980d8/plugins/blender-agent-studio/skills/blender-modeling-workflow/SKILL.md) aligns comparison views before judging shape. -->
 
-Inspect [selected](../visual-debugging/capture.md#subject) curves and parts against the reference: first alone, then with neighbors that share boundaries or dependencies, then assembled. Use every [view](../visual-debugging/capture.md#views) the form requires.
+Inspect [selected](../visual-debugging/capture.md#subject) curves and parts against the reference: first alone, then with neighbors that share boundaries or dependencies, then assembled. Include oblique [views](../visual-debugging/capture.md#views) where outlines hide depth and cut sections through obscured joins and cavities.
 
 Then inspect the assembled form in its final appearance at the distance it is used. Cover its motion states: rest, intermediate, supported extremes, return and shape-motion combinations.
 
@@ -62,6 +70,12 @@ Compare against the reference at each stage. Distinguish original 2D curves, der
 ## Light and material
 
 Inspect form in clay under the scene's lights with material detail disabled. Judge lighting and materials in the beauty render.
+
+## Export
+
+<!-- @reference AutoMovieExport.admit, IAutoMovieExportReport and [Humanoit's assembly notes](https://github.com/azakhary/humanoit/blob/6612ede220f1366add3ab441c0e4e19cf3812ffe/src/app/export.js#L95-L111). -->
+
+Include a loss report with each export. Use the export decision for each feature to identify what was baked, what was omitted and why, and what works only in the editor. Verify the report against the file in the recipient's tool. Withhold delivery for any loss the user has not authorized.
 
 ## Fields judged only for their use
 

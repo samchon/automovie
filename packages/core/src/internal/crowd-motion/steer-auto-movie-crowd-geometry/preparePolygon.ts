@@ -36,11 +36,13 @@ export function preparePolygon(
         const hz: number = pz + uz * time;
         const along: number = ((hx - x) * dx + (hz - z) * dz) / length;
         if (along >= 0 && along <= length)
-          best = steerAutoMovieCrowdGeometryEarlier(best, { time, nx, nz, ux, uz });
+          best =
+            steerAutoMovieCrowdGeometryEarlier(best, { time, nx, nz, ux, uz });
       }
 
       // The corner's rounded cap: a disc of radius r about it.
-      best = steerAutoMovieCrowdGeometryEarlier(best, discs(px, pz, ux, uz, x, z, 0, 0));
+      best =
+        steerAutoMovieCrowdGeometryEarlier(best, discs(px, pz, ux, uz, x, z, 0, 0));
     }
     return best;
   };

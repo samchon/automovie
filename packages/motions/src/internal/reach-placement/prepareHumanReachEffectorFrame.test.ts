@@ -1,20 +1,36 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieCoreRigidTransform, AutoMovieCoreVector3 } from "@automovie/core";
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreFilmTolerance,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreRigidTransform,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { freezeHumanReachTargets } from "../reach/freezeHumanReachTargets";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareHumanFrameLimbPlacePosture } from "../reference-frames/prepareHumanFrameLimbPlacePosture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
@@ -237,5 +253,245 @@ test("a returned hand or foot goal cannot move the next fixed socket", async ():
       position: next.point, rotation: next.rotation,
     })(next.contact);
     assert.ok(AutoMovieCoreVector3.distance(site, frame.position) < 1e-12);
+  }
+});
+
+/**
+ * A hand on an arm's `hang` or `carry` place, or on the performer's own palm
+ * socket, is laid on a socket's surface frame: +Y its normal, +X its forward.
+ *
+ * Scenarios:
+ *
+ * 1. A grip on either side's hang and carry place lands its normal and forward
+ *    on the place's +Y and +X (`frame`), or its normal against +Y with the
+ *    forward kept (`contact`).
+ * 2. On its hang place the wrist is the hung hand itself, placed and turned as
+ *    the body displays it.
+ * 3. A palm on the other hand's palm socket, offset in world axes, lies on or
+ *    against that palm's normal with its forward kept, both carried by the
+ *    other hand as the body displays it; an offset in the place's axes is read
+ *    as the place.
+ * 4. A world frame keeps the effector's forward on its +Z.
+ */
+test("a hand on a socket's frame lays the socket's forward on the frame's +X", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const x: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+  const angle: number = AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE;
+  const display: ReturnType<typeof prepareDisplayHumanPosture> =
+    prepareDisplayHumanPosture(body, context.entry.pose);
+  const bones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body, ["leftHand", "rightHand"]);
+  function read(
+    side: AutoMovieHumanSide,
+    target: IAutoMovieMotionFrameTarget,
+    align: "frame" | "contact",
+    surface: "grip" | "palm" = "grip",
+  ): IAutoMovieHumanLimbGoal {
+    return requireMotionValue(prepareHumanReachTrajectoryArmResult(context, {
+      side, shape: "relaxed", uses: [], variations: [],
+      opening: 0.5, contact: 0.5, back: 0,
+      goal: { effector: { type: "hand", side, surface }, target, align },
+    }))(posture, 0.5);
+  }
+  /** Whether the laid surface meets the frame by its rule, forward on `ahead`. */
+  function meets(
+    label: string,
+    goal: IAutoMovieHumanLimbGoal,
+    socket: IAutoMovieHumanoidSurfaces.IFrame,
+    at: IAutoMovieRigidTransform,
+    align: "frame" | "contact",
+    ahead: IAutoMovieVector3,
+  ): void {
+    faces(
+      label,
+      goal,
+      socket,
+      AutoMovieCoreQuaternion.rotateVector(at.rotation, up),
+      AutoMovieCoreQuaternion.rotateVector(at.rotation, ahead),
+      align,
+    );
+  }
+  /** Whether the laid surface lies on `normal` (or against it) with its forward on `ahead`. */
+  function faces(
+    label: string,
+    goal: IAutoMovieHumanLimbGoal,
+    socket: IAutoMovieHumanoidSurfaces.IFrame,
+    normal: IAutoMovieVector3,
+    ahead: IAutoMovieVector3,
+    align: "frame" | "contact",
+  ): void {
+    const surface: ReturnType<typeof laid> = laid(goal, socket);
+    const facing: IAutoMovieVector3 = align === "frame"
+      ? normal
+      : AutoMovieCoreVector3.scale(normal, -1);
+    const square: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+      ahead,
+      AutoMovieCoreVector3.scale(
+        normal,
+        AutoMovieCoreVector3.dot(ahead, normal) / AutoMovieCoreVector3.dot(normal, normal),
+      ),
+    );
+    assert.ok(degrees(surface.normal, facing) <= angle, `${label} ${align} normal`);
+    assert.ok(degrees(surface.forward, square) <= angle, `${label} ${align} forward`);
+  }
+  /** A bone of the posture as the body displays it. */
+  function shown(
+    on: IAutoMovieMotionHumanPosture,
+    bone: "leftHand" | "rightHand",
+  ): IAutoMovieResolvedBone {
+    const resolved: IAutoMovieResolvedBone | undefined =
+      bones(display(on))[AutoMovieCoreBoneIndex[bone]];
+    assert.ok(resolved !== undefined);
+    return resolved;
+  }
+  function frameOf(target: IAutoMovieMotionFrameTarget): IAutoMovieRigidTransform {
+    return requireMotionValue(prepareHumanFrame(context, target)(
+      (): IAutoMovieMotionHumanPosture => posture,
+    ).at(0.5));
+  }
+  function degrees(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+    return (AutoMovieCoreVector3.angleBetween(a, b) * 180) / Math.PI;
+  }
+  /** The grip's world normal and forward, the forward made square to the normal. */
+  function laid(
+    goal: IAutoMovieHumanLimbGoal,
+    socket: IAutoMovieHumanoidSurfaces.IFrame,
+  ): { normal: IAutoMovieVector3; forward: IAutoMovieVector3 } {
+    assert.ok(goal.rotation !== undefined);
+    const normal: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(goal.rotation, socket.normal),
+    );
+    const ahead: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
+      goal.rotation,
+      socket.forward!,
+    );
+    return {
+      normal,
+      forward: AutoMovieCoreVector3.normalize(AutoMovieCoreVector3.subtract(
+        ahead,
+        AutoMovieCoreVector3.scale(normal, AutoMovieCoreVector3.dot(ahead, normal)),
+      )),
+    };
+  }
+  for (const side of ["left", "right"] as const) {
+    const socket: IAutoMovieHumanoidSurfaces.IFrame = side === "left"
+      ? body.surfaces.sockets.gripLeft
+      : body.surfaces.sockets.gripRight;
+    for (const name of ["hang", "carry"] as const) {
+      const place: IAutoMovieMotionFrameTarget = { type: "place", name, side };
+      const at: IAutoMovieRigidTransform = frameOf(place);
+      for (const align of ["frame", "contact"] as const)
+        meets(`${side} ${name}`, read(side, place, align), socket, at, align, x);
+    }
+    // On its hang place the wrist is the hung hand as the body displays it,
+    // placed and turned as that hand.
+    const hand: IAutoMovieResolvedBone = shown(
+      prepareHumanFrameLimbPlacePosture(context, "hang", side, "arm", 0)(posture),
+      side === "left" ? "leftHand" : "rightHand",
+    );
+    const hanging: IAutoMovieHumanLimbGoal = read(side, { type: "place", name: "hang", side }, "frame");
+    assert.ok(hanging.rotation !== undefined);
+    const off: number = AutoMovieCoreVector3.distance(hanging.point, hand.worldPosition);
+    assert.ok(off <= AutoMovieCoreFilmTolerance.REFINEMENT, `${side} hung wrist ${(1000 * off).toFixed(3)} mm off`);
+    const turned: number =
+      (AutoMovieCoreQuaternion.angle(hanging.rotation, hand.worldRotation) * 180) / Math.PI;
+    assert.ok(turned <= angle, `${side} hung hand turned ${turned.toFixed(3)} deg`);
+    // A palm over the other hand's palm socket, a ball's depth above it in
+    // world axes, as a fielder covers the glove: met against the other hand's
+    // palm as the body displays it, its normal and forward carried by that
+    // hand; and an offset in the hang place's own axes.
+    const palm: IAutoMovieHumanoidSurfaces.IFrame = side === "left"
+      ? body.surfaces.sockets.palmLeft
+      : body.surfaces.sockets.palmRight;
+    const glove: IAutoMovieHumanoidSurfaces.IFrame = side === "left"
+      ? body.surfaces.sockets.palmRight
+      : body.surfaces.sockets.palmLeft;
+    const other: IAutoMovieQuaternion =
+      shown(posture, side === "left" ? "rightHand" : "leftHand").worldRotation;
+    const covered: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: { type: "site", site: side === "left" ? "palmRight" : "palmLeft" },
+      axes: "world",
+      transform: { position: { x: 0, y: 0.073, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    for (const align of ["frame", "contact"] as const)
+      faces(
+        `${side} covering palm`,
+        read(side, covered, align, "palm"),
+        palm,
+        AutoMovieCoreQuaternion.rotateVector(other, glove.normal),
+        AutoMovieCoreQuaternion.rotateVector(other, glove.forward!),
+        align,
+      );
+    const below: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: { type: "place", name: "hang", side },
+      transform: { position: { x: 0, y: -0.01, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    meets(`${side} hang offset`, read(side, below, "frame"), socket, frameOf(below), "frame", x);
+    // A world frame keeps the forward on +Z, whatever frame it copies.
+    const world: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: frameOf({ type: "place", name: "hang", side }),
+    };
+    meets(`${side} world`, read(side, world, "frame"), socket, frameOf(world), "frame", z);
+    const hang: IAutoMovieMotionFrameTarget = { type: "place", name: "hang", side };
+    const above: IAutoMovieMotionFrameTarget = {
+      type: "world",
+      transform: { ...world.transform, position: AutoMovieCoreVector3.add(world.transform.position, up) },
+    };
+    for (const degrees of [0, 35]) {
+      const rotated: IAutoMovieMotionFrameTarget = {
+        type: "turn", of: hang, from: world, to: above, degrees,
+      };
+      meets(`${side} turned`, read(side, rotated, "frame"), socket, frameOf(rotated), "frame", x);
+    }
+    for (const axes of ["a", "b", "world", "root"] as const) {
+      const middle: IAutoMovieMotionFrameTarget = { type: "between", a: world, b: hang, axes };
+      meets(`${side} between ${axes}`, read(side, middle, "frame"), socket, frameOf(middle), "frame",
+        axes === "b" ? x : z);
+    }
+  }
+});
+
+test("freezing a palm before an offset preserves the live wrist and trace axes", async () => {
+  const body = await humanFixtureBody("m-average");
+  const context = motionActionContext(body, {});
+  const posture = context.entry.posture;
+  const target = { type: "site", site: "palmLeft" } as const;
+  const phases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+    approach: 0.5, hold: 1, release: 0.5,
+  }));
+  const goal = {
+    effector: { type: "hand", side: "right", surface: "palm" },
+    target,
+    offset: {
+      position: { x: 0.03, y: 0, z: 0.02 },
+      rotation: AutoMovieCoreQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(35),
+    },
+  } as const;
+  const [bound] = requireMotionValue(freezeHumanReachTargets(context, {
+    phases,
+    side: "right",
+    stages: [{ type: "goal", start: "contact", goal: { ...goal, track: "frozen" } }],
+  })).stages;
+  assert.ok(bound?.type === "goal" && bound.goal.target.type === "world");
+  const [live, frozen] = [goal, bound.goal].map((one) =>
+    requireMotionValue(prepareHumanReachTrajectoryArmResult(context, {
+      goal: one, side: "right", shape: "relaxed", uses: [], variations: [],
+      opening: 0.5, contact: 0.5, back: 0.02,
+      trace: (t) => ({ x: t * 0.05, y: 0, z: t * 0.03 }),
+    })),
+  );
+  for (const time of [1, 0, 0.5]) {
+    const a = live!(posture, time);
+    const b = frozen!(posture, time);
+    assert.ok(AutoMovieCoreVector3.distance(a.point, b.point) <= AutoMovieCoreFilmTolerance.REFINEMENT);
+    assert.ok(AutoMovieCoreQuaternion.angle(a.rotation!, b.rotation!) <=
+      AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI / 180);
   }
 });

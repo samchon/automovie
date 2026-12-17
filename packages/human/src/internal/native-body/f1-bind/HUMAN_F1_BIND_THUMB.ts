@@ -1,3 +1,4 @@
+import { HUMAN_F1_PLACING_PATHS } from "../f1-placing/HUMAN_F1_PLACING_PATHS";
 import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
 
 /**
@@ -9,16 +10,13 @@ import type { AutoMovieHumanF1Bind } from "../f1/AutoMovieHumanF1Bind";
  */
 export const HUMAN_F1_BIND_THUMB: AutoMovieHumanF1Bind.IJoint = {
   name: "thumb.metacarpal",
-  chain: ["thumb1", "thumb2", "thumb3", "thumbEnd"],
+  chain: [...HUMAN_F1_PLACING_PATHS["finger.thumb"]!],
   rivals: [
     ["hand", "middle1"],
     ["lowerarm", "hand"],
-    ...["index", "middle", "ring", "pinky"].map((f: string): string[] => [
-      f + "1",
-      f + "2",
-      f + "3",
-      f + "End",
-    ]),
+    ...Object.entries(HUMAN_F1_PLACING_PATHS)
+      .filter(([name]): boolean => name.startsWith("finger.") && name !== "finger.thumb")
+      .map(([, path]): string[] => [...path]),
   ],
   owners:
     /^(hand|finger\.\w+|root\.finger\.\w+|wrist\.arm)(\.mirror)?$/,

@@ -19,7 +19,9 @@ export function prepareAuthoredHumanBalanceCentre(
 ): (
   props: IAutoMovieMotionHumanBalance.ICentre,
 ) => IAutoMovieMotionHumanBalance.ICentred {
-  const read: (posture: IAutoMovieMotionHumanPosture) => IAuthoredHumanBalanceRead =
+  const read: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IAuthoredHumanBalanceRead =
     prepareAuthoredHumanBalanceRead(context);
   return (
     props: IAutoMovieMotionHumanBalance.ICentre,

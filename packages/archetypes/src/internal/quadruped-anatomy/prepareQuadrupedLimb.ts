@@ -455,14 +455,20 @@ export function prepareQuadrupedLimb(
         const prepared: IQuadrupedLimbFold = {
           reach: { minimum: lower.minimum, maximum: lower.maximum },
           lowerLength: lower.lower,
-          solve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] => {
+          solve: (
+            root: IAutoMovieVector3,
+            endpoint: IAutoMovieVector3,
+          ): IAutoMovieVector3[] => {
             solve ??= AutoMovieCoreKinematics.prepareSolveTwoBoneIK(a, lower.lower);
             return checked([
               ...fit(root, target(endpoint), fold, lower, solve, true, supportPlane),
               { ...endpoint },
             ]);
           },
-          trySolve: (root: IAutoMovieVector3, endpoint: IAutoMovieVector3): IAutoMovieVector3[] | undefined => {
+          trySolve: (
+            root: IAutoMovieVector3,
+            endpoint: IAutoMovieVector3,
+          ): IAutoMovieVector3[] | undefined => {
             if (!supportPlane && !isAdmitted(endpoint)) return undefined;
             const goal: IAutoMovieVector3 = {
               x: endpoint.x - terminal.x,
@@ -496,7 +502,12 @@ export function prepareQuadrupedLimb(
   };
   return { success: true, value };
 
-  function refuse(value: unknown, suffix: string, reason: string, fix: string): AutoMovieArchetype.IAdmission<never> {
+  function refuse(
+    value: unknown,
+    suffix: string,
+    reason: string,
+    fix: string,
+  ): AutoMovieArchetype.IAdmission<never> {
     return {
       success: false,
       value: null,

@@ -68,7 +68,9 @@ export function admitQuadrupedRideAdmission(
         }));
   if (errors.length !== 0) return { success: false, value: null, errors };
   const domains: readonly IQuadrupedRideAdmissionDomain[] = species.table.order.map(
-    (which: AutoMovieArchetypeQuadrupedGait.Gait): IQuadrupedRideAdmissionDomain => ({
+    (
+      which: AutoMovieArchetypeQuadrupedGait.Gait,
+    ): IQuadrupedRideAdmissionDomain => ({
       gait: which,
       ...rangeQuadrupedGaitArchetype(species, which, withers),
     }),
@@ -96,7 +98,9 @@ export function admitQuadrupedRideAdmission(
           rig.limbs.leftHind[0]!.y,
         );
       if (species.table.gaits[which] === undefined) fixed(which, fastest);
-      else if (fastest >= rangeQuadrupedGaitArchetype(species, which, withers).minimum)
+      else if (
+        fastest >= rangeQuadrupedGaitArchetype(species, which, withers).minimum
+      )
         speed(leg.gait ?? gait, fastest);
     },
   );
@@ -144,7 +148,10 @@ export function admitQuadrupedRideAdmission(
         ...(warnings.length ? { warnings } : {}),
       };
 
-  function fixed(which: AutoMovieArchetypeQuadrupedGait.Gait, value: number): void {
+  function fixed(
+    which: AutoMovieArchetypeQuadrupedGait.Gait,
+    value: number,
+  ): void {
     const admitted: ReturnType<typeof readTimingQuadrupedGaitArchetype> =
       readTimingQuadrupedGaitArchetype(species, which, value, tempo, withers);
     warnings.push(...(admitted.warnings ?? []));

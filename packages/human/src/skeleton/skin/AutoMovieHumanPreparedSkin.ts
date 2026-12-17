@@ -1,9 +1,13 @@
 import type {
   IAutoMovieConstructionRealization,
+  IAutoMovieHumanBodyLaw,
+  IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
+import { AutoMovieHumanHeadEyeMargin } from "../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
+import { humanBodyLawSurface } from "../../internal/body-anatomy/body-law/humanBodyLawSurface";
 import type { IHumanSkinSubStageProfile } from "../../internal/skin-rig/IHumanSkinSubStageProfile";
 import type { IPrepareHumanSkinOptions } from "../../internal/skin-rig/IPrepareHumanSkinOptions";
 import type { IHumanSkinDecodeOptions } from "../../internal/skin-rig/archive/IHumanSkinDecodeOptions";
@@ -15,6 +19,10 @@ import { digestHumanSkin } from "../../internal/skin-rig/archive/digestHumanSkin
 import { digestHumanSkinSpec } from "../../internal/skin-rig/archive/digestHumanSkinSpec";
 import { encodeHumanSkin } from "../../internal/skin-rig/archive/encodeHumanSkin";
 import { prepareHumanSkin } from "../../internal/skin-rig/prepareHumanSkin";
+import { registerHumanBodyEyes } from "../../internal/skin-rig/registerHumanBodyEyes";
+import { registerHumanBodyFace } from "../../internal/skin-rig/registerHumanBodyFace";
+import { registerHumanBodyFrames } from "../../internal/skin-rig/registerHumanBodyFrames";
+import { registerHumanBodyMesh } from "../../internal/skin-rig/registerHumanBodyMesh";
 
 /**
  * Prepare an immutable skinned realistic Human shape for zero-regeneration
@@ -38,6 +46,74 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /** Partition stored preparations by this version before looking up an identity. */
   export const version: number = PREPARED_SKIN_VERSION;
+
+  /**
+   * Prepare the neutral body and both rigid globes from the same calibrated
+   * apertures. Pass mesh, frames and options to prepare and identity. Oral
+   * anatomy describes a closed mouth without articulated interior pieces.
+   */
+  export function bodyInputs(
+    body: IAutoMovieHumanBodyLaw.IDefinition,
+    detail: "reference" | "master" = "reference",
+  ): {
+    mesh: IAutoMovieConstructionRealization.IMesh;
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    options: IPrepareOptions;
+  } {
+    const plan = AutoMovieHumanHeadEyeMargin.prepareBody(body, detail);
+    const lidMargins: Record<string, { anterior: number; posterior: number }> = {};
+    const mesh = bodyMesh(
+      humanBodyLawSurface(body, detail, plan, (owner, anterior, posterior) => {
+        lidMargins[owner] = { anterior, posterior };
+      }),
+    );
+    const { frames, leftFrames } = bodyFrames(body.prepared);
+    const eyePieces = registerHumanBodyEyes(plan.openings.lids, detail);
+    return {
+      mesh,
+      frames,
+      options: { leftFrames, eyePieces, lidMargins, ...bodyFace(body.prepared) },
+    };
+  }
+
+  /**
+   * Register both sides of a body-law preparation in skin space (+Z right).
+   * Pass `frames` to prepare and `leftFrames` in its options. These maps
+   * describe the 55-bone rig's segment inputs in millimetres. The rig groups
+   * each foot's five metatarsal heads under one toe pivot. Its articulated
+   * head and jaw use the eye span and oral anatomy separately.
+   */
+  export function bodyFrames(
+    body: IAutoMovieHumanBodyPreparation.IOutput,
+  ): {
+    frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+    leftFrames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>;
+  } {
+    return registerHumanBodyFrames(body);
+  }
+
+  /**
+   * Register both eye margins, facial landmarks and closed oral anatomy from
+   * the same preparation as bodyFrames. Spread the result into prepare options.
+   * The crease locations estimate the deepest profile recess between landmarks.
+   * This does not build a mouth opening, lining or independent eye meshes.
+   */
+  export function bodyFace(
+    body: IAutoMovieHumanBodyPreparation.IOutput,
+  ): Pick<IPrepareOptions, "mouth" | "faceLandmarks"> {
+    return registerHumanBodyFace(body);
+  }
+
+  /**
+   * Register a body-law realization in the same +Z right skin space as
+   * bodyFrames. The returned mesh owns its arrays. Supply face and mouth
+   * measurements in this space as well.
+   */
+  export function bodyMesh(
+    mesh: IAutoMovieConstructionRealization.IMesh,
+  ): IAutoMovieConstructionRealization.IMesh {
+    return registerHumanBodyMesh(mesh);
+  }
 
   /**
    * Identify a preparation by the content of its pre-realization spec, before
@@ -103,7 +179,10 @@ export namespace AutoMovieHumanPreparedSkin {
 
   /**
    * Prepare one immutable skinned realistic Human from its realized neutral
-   * skin mesh and anatomical segment frames.
+   * skin mesh and anatomical segment frames. Supply axial and right frames
+   * in millimetres (+X forward, +Y up, +Z right). For asymmetric anatomy,
+   * pass the left eye, limb and digit frames in `options.leftFrames` using
+   * the same keys and world basis. Otherwise the right side is mirrored.
    *
    * A trim can leave points without incident triangles. The skin retains
    * only referenced vertices in source order, so locate attachments by their

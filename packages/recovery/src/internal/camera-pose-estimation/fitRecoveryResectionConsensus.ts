@@ -84,7 +84,9 @@ export function fitRecoveryResectionConsensus(
     required: number = Infinity;
   let stable: boolean = false;
   let refinement: IAutoMovieRecoveryResectionRefinement.IResult | null = null;
-  function finish(refusalReasons: string[]): IAutoMovieRecoveryResectionConsensus {
+  function finish(
+    refusalReasons: string[],
+  ): IAutoMovieRecoveryResectionConsensus {
     return {
       pose: refusalReasons.length === 0 ? pose : null,
       indices: best.indices,

@@ -3,8 +3,8 @@ import { entryPhysicalIcpPlannerCmps } from "../../internal/icp-planner/entryPhy
 import { preparePhysicalIcpPlannerCmpsBetween } from "../../internal/icp-planner/preparePhysicalIcpPlannerCmpsBetween";
 import { preparePhysicalIcpPlannerCmpsExit } from "../../internal/icp-planner/preparePhysicalIcpPlannerCmpsExit";
 import { preparePhysicalIcpPlannerCmpsStep } from "../../internal/icp-planner/preparePhysicalIcpPlannerCmpsStep";
-import type { AutoMovieCorePhysicalIcpPlannerTools } from "./AutoMovieCorePhysicalIcpPlannerTools";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../collision/AutoMovieCorePhysicalPlanarPolygon";
+import type { AutoMovieCorePhysicalIcpPlannerTools } from "./AutoMovieCorePhysicalIcpPlannerTools";
 
 /**
  * IHMC 201903's reference pivots, two per support: entry, exit and final.
@@ -75,7 +75,10 @@ export namespace AutoMovieCorePhysicalIcpPlannerCmps {
    * @param parameters The parameters.
    * @returns The entry pivot.
    */
-  export function entry(foot: IFoot, parameters: IParameters): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+  export function entry(
+    foot: IFoot,
+    parameters: IParameters,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
     return entryPhysicalIcpPlannerCmps(foot, parameters);
   }
 
@@ -101,7 +104,10 @@ export namespace AutoMovieCorePhysicalIcpPlannerCmps {
   }
 
   /** Share the sole geometry of a single-support step's two pivots. */
-  export function prepareStep(foot: IFoot, parameters: IParameters): IPreparedStep {
+  export function prepareStep(
+    foot: IFoot,
+    parameters: IParameters,
+  ): IPreparedStep {
     return preparePhysicalIcpPlannerCmpsStep(foot, parameters);
   }
 
@@ -121,7 +127,9 @@ export namespace AutoMovieCorePhysicalIcpPlannerCmps {
    * @param foot The foot.
    * @returns Its centroid.
    */
-  export function centroid(foot: IFoot): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
+  export function centroid(
+    foot: IFoot,
+  ): AutoMovieCorePhysicalIcpPlannerTools.IFloor {
     return centroidPhysicalIcpPlannerCmps(foot);
   }
 

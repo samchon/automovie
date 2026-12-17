@@ -23,7 +23,8 @@ export function prepareDecide(
   filmTime?: number,
 ) => ReturnType<typeof humanPropOutcomeRebound> {
   const body: IAutoMovieBody | undefined = prop.body;
-  if (body === undefined) return (): ReturnType<typeof humanPropOutcomeRebound> => ({ success: true, value: undefined });
+  if (body === undefined)
+    return (): ReturnType<typeof humanPropOutcomeRebound> => ({ success: true, value: undefined });
   const contact: IAutoMovieBodyContact | undefined =
     body.contact ?? undefined;
   const embed: number | undefined = contact?.embed;

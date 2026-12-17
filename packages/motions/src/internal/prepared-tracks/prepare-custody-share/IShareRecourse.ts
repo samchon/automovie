@@ -15,7 +15,10 @@ export interface IShareRecourse {
   props: IAutoMovieMotionHumanCustody.IShare<string>;
   setup: IShareHands;
   bindings: readonly IShareBinding[];
-  hands: (at: IShareHands["at"], bindings: readonly IShareBinding[]) => IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null>;
+  hands: (
+    at: IShareHands["at"],
+    bindings: readonly IShareBinding[],
+  ) => IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null>;
   prepareKeys: (
     at: ReturnType<typeof prepareHumanBeneathObservation>,
   ) => IAutoMovieResult<IShareHands["at"], IAutoMovieMotionError, null>;

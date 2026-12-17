@@ -8,7 +8,11 @@ export interface IArcheryFlightAimInput {
   /** Target world point, metres. */
   readonly target: IAutoMovieVector3;
 
-  /** Positive arrow launch speed relative to the archer, metres per second. */
+  /**
+   * Positive arrow launch speed relative to the archer, metres per second.
+   *
+   * @exclusiveMinimum 0
+   */
   readonly speed: number;
 
   /** Flatter (`direct`, default) or lobbed (`high`) ballistic arc. */

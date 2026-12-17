@@ -18,5 +18,6 @@ export function walkReachPivot(
     Math.abs(off) > WALK_REACH_TWIST
       ? off - Math.sign(off) * WALK_REACH_TWIST
       : 0;
-  return excess * Math.min(1, Math.max(0, -direction.pitch / WALK_REACH_HEEL_UP));
+  return excess *
+    Math.min(1, Math.max(0, -direction.pitch / WALK_REACH_HEEL_UP));
 }

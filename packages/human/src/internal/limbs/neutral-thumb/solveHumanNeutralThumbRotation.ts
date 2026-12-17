@@ -57,11 +57,11 @@ export function solveHumanNeutralThumbRotation(
     params,
   }: IHumanNeutralThumbInput = input;
 
-  if (layerPitchMm <= 0)
+  if (!Number.isFinite(layerPitchMm) || layerPitchMm <= 0)
     throw new Error("neutral thumb solver requires positive layerPitchMm");
-  if (params.footToleranceMm <= 0)
+  if (!Number.isFinite(params.footToleranceMm) || params.footToleranceMm <= 0)
     throw new Error("neutral thumb solver requires positive footToleranceMm");
-  if (params.clearanceMm < 0)
+  if (!Number.isFinite(params.clearanceMm) || params.clearanceMm < 0)
     throw new Error("neutral thumb solver requires non-negative clearanceMm");
   if (thumbFamily.centres.length < 2 || thumbFamily.knots.length < 2)
     throw new Error(

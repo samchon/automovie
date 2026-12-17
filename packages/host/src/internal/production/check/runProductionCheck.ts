@@ -1,4 +1,3 @@
-import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import type {
   IAutoMovieProductionCheck,
   IAutoMovieProductionCheckMeasurement,
@@ -13,6 +12,7 @@ import { hashFile } from "../../file/hashFile";
 import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
 import { readProductionRevision } from "../readProductionRevision";
+import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
 import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash";
 import { describeProductionValidation } from "./describeProductionValidation";

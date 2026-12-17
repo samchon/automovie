@@ -1,21 +1,21 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPartCustodyPlace,
   IAutoMovieMotionHumanPhases,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,
 } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { HOUSEHOLD_END_CUT } from "./HOUSEHOLD_END_CUT";
+import { prepareLaundryDeposit } from "./prepareLaundryDeposit";
 
 /**
  * Stage the laundry bundle's deposit, released grip and withdrawn hand.
@@ -46,24 +46,30 @@ export function prepareHumanLaundryLoad(
     "start" | "approach" | "loaded" | "released" | "end"
   > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.place(context, {
-          phases,
-          prop: bundle,
-          side,
-          via: baseSite,
-          target: { type: "rest", on: receiving },
-          freedom: { type: "fixed" },
-          start: "start",
-          time: "loaded",
-          holdEnd: "released",
-          end: "end",
-        }),
+    prepareLaundryDeposit(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyPlace",
+          get props(): IAutoMovieMotionHumanPartCustodyPlace<
+            "start" | "approach" | "loaded" | "released" | "end"
+          >["props"] {
+            return {
+              prop: bundle,
+              side,
+              via: baseSite,
+              target: { type: "rest", on: receiving },
+              freedom: { type: "fixed" },
+              start: "start",
+              time: "loaded",
+              holdEnd: "released",
+              end: "end",
+            };
+          },
+        } satisfies IAutoMovieMotionHumanPartCustodyPlace<
+          "start" | "approach" | "loaded" | "released" | "end"
+        >,
       ],
-      decisive: "loaded",
       interrupts: HOUSEHOLD_END_CUT,
     }),
     timing,

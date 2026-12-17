@@ -68,7 +68,9 @@ export function prepareLift(
   );
   const resting: IAutoMovieMotionFrameTarget = {
     type: "link",
-    entity: coupling.bearer === "second" ? props.partners.second! : props.partners.bearer,
+    entity: coupling.bearer === "second"
+      ? props.partners.second!
+      : props.partners.bearer,
     link: coupling.anchor,
   };
   const lift: ReturnType<typeof prepareHumanSettle> = prepareHumanSettle(

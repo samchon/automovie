@@ -22,5 +22,7 @@ export interface IHeldThrow {
   /** Optional flight attitude (velocity alignment, fixed, spin or whole half-turns). */
   attitude?: IAutoMovieMotionHumanThrowObjectParams["attitude"];
   /** The world point the prop's `point` passes, read at the release second. */
-  target: (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
+  target: (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>;
 }

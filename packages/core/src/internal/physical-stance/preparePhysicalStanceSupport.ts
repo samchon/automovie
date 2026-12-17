@@ -18,7 +18,9 @@ export function preparePhysicalStanceSupport(): <T>(
   const hullOf: (
     points: readonly IAutoMovieVector3[],
   ) => IAutoMovieVector3[] = prepareConvexHull2D();
-  return <T>(feet: readonly AutoMovieCorePhysicalStanceSupport.ISupportFeetItem<T>[]): AutoMovieCorePhysicalStanceSupport.ISupportResult<T> => {
+  return <T>(
+    feet: readonly AutoMovieCorePhysicalStanceSupport.ISupportFeetItem<T>[],
+  ): AutoMovieCorePhysicalStanceSupport.ISupportResult<T> => {
     const drawn = feet.map(({ limb, outline, flat, ankle, edge }) => ({
     limb,
     points:

@@ -30,17 +30,26 @@ export function preparePlanarSupportCandidate(
   const branches: readonly (-1 | 1)[] =
     props.bend === undefined ? [-1, 1] : [props.bend];
 
-  return (z4: number, fourth: number, lastTurn: number): AutoMovieCorePlanarSupport.IPose | undefined => {
+  return (
+    z4: number,
+    fourth: number,
+    lastTurn: number,
+  ): AutoMovieCorePlanarSupport.IPose | undefined => {
     const third: number = fourth - lastTurn;
     const terminalSine: number = Math.sin(fourth);
     const terminalDrop: number = terminal.length * Math.cos(fourth);
-    const y4: number = contact + readPlanarSupportRadialExtent(terminal, terminalSine) + Math.max(0, -terminalDrop);
+    const y4: number = contact +
+      readPlanarSupportRadialExtent(terminal, terminalSine) +
+      Math.max(0, -terminalDrop);
     const y3: number = y4 + terminalDrop;
     const z3: number = z4 - terminal.length * terminalSine;
     const middleSine: number = Math.sin(third);
     const y2: number = y3 + middle.length * Math.cos(third);
     const z2: number = z3 - middle.length * middleSine;
-    if (Math.min(y2, y3) - readPlanarSupportRadialExtent(middle, middleSine) < floor - roundoff)
+    if (
+      Math.min(y2, y3) - readPlanarSupportRadialExtent(middle, middleSine) <
+      floor - roundoff
+    )
       return undefined;
 
     const distance: number = Math.hypot(y2, z2);
@@ -95,7 +104,10 @@ export function preparePlanarSupportCandidate(
       Math.PI - triangle.bend * DEG2RAD,
     );
 
-    function solveBranches(lift: number, bendAngle: number): AutoMovieCorePlanarSupport.IPose | undefined {
+    function solveBranches(
+      lift: number,
+      bendAngle: number,
+    ): AutoMovieCorePlanarSupport.IPose | undefined {
       for (const bend of branches) {
         const first: number | undefined = liftPlanarSupportAngle(
           aim + bend * lift,

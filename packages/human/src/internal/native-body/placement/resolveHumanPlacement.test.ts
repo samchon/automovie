@@ -1,9 +1,5 @@
 import { nclose, throwsError } from "@automovie/config";
-import type {
-  AutoMovieMatrix3Tuple,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,6 +8,7 @@ import { humanSegmentFrameWorld } from "../../kinematics/segment-frame/humanSegm
 import type { IHumanPlacingTable } from "./IHumanPlacingTable";
 import { createHumanNeutralPose } from "./createHumanNeutralPose";
 import { createHumanNeutralTarget } from "./createHumanNeutralTarget";
+import { resolveHumanFrameLandmarks } from "./resolveHumanFrameLandmarks";
 import { resolveHumanPlacementDirection } from "./resolveHumanPlacementDirection";
 import { resolveHumanPlacementFrame } from "./resolveHumanPlacementFrame";
 import { resolveHumanPlacementFrames } from "./resolveHumanPlacementFrames";
@@ -81,13 +78,13 @@ const TABLE: IHumanPlacingTable = {
 
 describe("placement builders", () => {
   test("preserves rigid-body isometry under joint rotation and reuses reference frames when unposed", () => {
-    const reference: IAutoMovieHumanF1Placement.IFrames =
+    const reference: ReturnType<typeof humanSegmentFrameWorld> =
       humanSegmentFrameWorld(TABLE.chain, (): undefined => undefined);
     assert.strictEqual(
       resolveHumanPlacementFrames(TABLE.chain, reference),
       reference,
     );
-    const posed: IAutoMovieHumanF1Placement.IFrames =
+    const posed: ReturnType<typeof resolveHumanPlacementFrames> =
       resolveHumanPlacementFrames(
         TABLE.chain,
         reference,
@@ -135,6 +132,88 @@ describe("placement builders", () => {
     ]);
   });
 
+  test("transports all frame landmarks once from the supplied placement", () => {
+    type Landmarks = ReturnType<typeof resolveHumanFrameLandmarks>;
+    const names: readonly (keyof Landmarks)[] = [
+      "epicondyleLateral",
+      "epicondyleMedial",
+      "styloidRadial",
+      "styloidUlnar",
+      "femoralEpicondyleLateral",
+      "femoralEpicondyleMedial",
+      "pternion",
+      "suprasternale",
+      "pronasale",
+      "nasion",
+      "subnasale",
+      "stomion",
+      "cheilion",
+      "globe",
+      "endocanthion",
+      "exocanthion",
+      "metacarpalBase",
+      "tragion",
+    ];
+    const table: IHumanPlacingTable = {
+      ...TABLE,
+      points: Object.fromEntries(
+        names.map((name: string, index: number): [string, IHumanPlacingTable["points"][string]] =>
+          [name, { frame: "humerus", local: [index, -2, 3] }],
+        ),
+      ),
+    };
+    const frames: ReturnType<typeof humanSegmentFrameWorld> = humanSegmentFrameWorld(
+      table.chain,
+      (name: string): AutoMovieMatrix3Tuple | undefined =>
+        name === "humerus" ? ROT_Z_90 : undefined,
+    );
+    let reads: number = 0;
+    const landmarks: Landmarks = resolveHumanFrameLandmarks(
+      table,
+      frames,
+      (name: string): AutoMovieVector3Tuple => {
+        ++reads;
+        return table.points[name]!.local;
+      },
+    );
+    assert.equal(reads, 0);
+    assert.equal(Object.keys(landmarks).length, names.length);
+    for (const [index, name] of names.entries()) {
+      const point: AutoMovieVector3Tuple = landmarks[name];
+      // The quarter turn sends (i, -2, 3) to (2, i, 3) before adding the
+      // shoulder origin. These integer operations are exact in binary64.
+      assert.ok(vclose(point, [2, 1300 + index, 153], 0));
+      assert.strictEqual(landmarks[name], point);
+      assert.equal(reads, index + 1);
+    }
+    const incomplete: Landmarks = resolveHumanFrameLandmarks(TABLE, frames);
+    assert.throws((): AutoMovieVector3Tuple => incomplete.tragion, /no point tragion/u);
+  });
+
+  test("only bound targets can request clearance or reference rotations", () => {
+    let solves: number = 0;
+    const target: (name: string) => AutoMovieMatrix3Tuple = createHumanNeutralTarget(
+      TABLE.chain,
+      ["humerus", "forearm"],
+      new Map<string, () => AutoMovieMatrix3Tuple>([
+        ["humerus", (): AutoMovieMatrix3Tuple => {
+          ++solves;
+          return ROT_Z_90;
+        }],
+        ["pelvis", (): AutoMovieMatrix3Tuple => {
+          throw new Error("unexpected override");
+        }],
+      ]),
+    );
+    assert.strictEqual(target("forearm"), HUMAN_SEGMENT_FRAME_IDENTITY);
+    assert.throws((): AutoMovieMatrix3Tuple => target("bigtoe.proximal"), /not a bound joint/u);
+    assert.throws((): AutoMovieMatrix3Tuple => target("pelvis"), /not a bound joint/u);
+    assert.equal(solves, 0);
+    assert.strictEqual(target("humerus"), ROT_Z_90);
+    assert.strictEqual(target("humerus"), ROT_Z_90);
+    assert.equal(solves, 1);
+  });
+
   test("Neutral-0 pose and neutral target policies partition articulated, bound, override, and floor-contact joints", () => {
     const neutralPose = createHumanNeutralPose({
       articulated: ["humerus", "forearm", "bigtoe.proximal"],
@@ -157,7 +236,7 @@ describe("placement builders", () => {
   });
 
   test("refuses unknown segments, points, polylines, directions, and paths", () => {
-    const reference: IAutoMovieHumanF1Placement.IFrames =
+    const reference: ReturnType<typeof humanSegmentFrameWorld> =
       humanSegmentFrameWorld(TABLE.chain, (): undefined => undefined);
     assert.ok(
       throwsError(

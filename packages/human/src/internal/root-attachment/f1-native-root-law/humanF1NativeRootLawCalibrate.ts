@@ -6,11 +6,13 @@ import {
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitBand,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import { readHumanRootLevels } from "../root-level/readHumanRootLevels";
 
@@ -40,7 +42,9 @@ export function humanF1NativeRootLawCalibrate(
     surface: surface(input.child.name, childReader),
     station: input.rails[0]!,
     into: 1,
-    along: (phase: number): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
+    along: (
+      phase: number,
+    ): ReturnType<NonNullable<IAutoMovieConstructionSplitBand.ISide["along"]>> => ({
       success: true,
       value: childRail(phase),
     }),

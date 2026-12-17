@@ -21,8 +21,8 @@ import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHuman
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
 import {
-  type IPlacedHumanArmColliders,
   preparePlacedHumanArmColliders,
+  type IPlacedHumanArmColliders,
 } from "../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
@@ -32,13 +32,13 @@ import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECT
 import { HUMAN_CONTACT_TURN_STEP } from "../contact-freedom/HUMAN_CONTACT_TURN_STEP";
 import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { prepareBetween } from "../contact-freedom/prepareBetween";
-import { prepareHumanContactFreedomTwisted } from "../contact-freedom/prepareHumanContactFreedomTwisted";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
 import {
   prepareHumanContactFreedomPoint,
 } from "../contact-freedom/prepareHumanContactFreedomPoint";
+import { prepareHumanContactFreedomTwisted } from "../contact-freedom/prepareHumanContactFreedomTwisted";
 import { sampleHumanContactTurnSector } from "../contact-freedom/sampleHumanContactTurnSector";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
@@ -65,7 +65,8 @@ import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
  * actual rig and clearance at each candidate. Two additional circles retain the
  * incoming or authored hand attitude through native distal twist. A candidate's
  * contact is on its site within the region's disc and the model's tolerance,
- * the trajectory admission's own test.
+ * and each point the site limits within its allowance, the trajectory
+ * admission's own tests.
  * Parameter c: Original action geometry and physical bounds.
  * Parameter a: Arm index in trajectory order.
  * Parameter k: The contact frame on the original action clock.
@@ -75,9 +76,9 @@ import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
  * before choosing representatives of the clear arcs.
  * Parameter nearest: Stop at the nearest solution when the surrounding
  * free poses will be fitted again.
- * Returns: The reader, at source coordinates in the native arm chart, of the
- * nearest admitted continuation or representatives of the disconnected sampled
- * components.
+ * Returns: The reader at source coordinates and an optional pure joint-rate
+ * predicate. The predicate can see candidates before spatial admission.
+ * Material checks and observing callbacks stay after collision and sweep.
  */
 export function prepareHumanArmTrajectoryContactCircle(
   c: IHumanArmTrajectoryModelContext,
@@ -86,7 +87,10 @@ export function prepareHumanArmTrajectoryContactCircle(
   from?: number,
   accept?: (coordinates: readonly number[]) => boolean,
   nearest: boolean = from !== undefined,
-): (reference: readonly number[]) => number[][] {
+): (
+  reference: readonly number[],
+  withinRate?: (coordinates: readonly number[]) => boolean,
+) => number[][] {
   const authored: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   if (authored === undefined || authored.on !== undefined)
     return (): number[][] => [];
@@ -155,6 +159,30 @@ export function prepareHumanArmTrajectoryContactCircle(
   const held: ReturnType<typeof prepareHumanContactFreedomHeld> =
     prepareHumanContactFreedomHeld(site.freedom);
   const freedom = site.freedom;
+  // Each point the site limits, as the admission reads it at a site with no
+  // declared freedom (`prepareHumanArmTrajectoryLimits`): its pad on the
+  // hand, its place off the site's point in the asked frame, and the
+  // millimetres it may stand off that place before it fails.
+  const framed: IAutoMovieQuaternion | undefined =
+    freedom === undefined ? site.rotation : undefined;
+  const limited: readonly ILimited[] =
+    framed === undefined
+      ? []
+      : (site.limits ?? []).map(
+          ({ contact, bound }): ILimited => ({
+            pad: humanArmTrajectoryPairsPreparePad(contact),
+            point: AutoMovieCoreVector3.add(
+              site.point,
+              AutoMovieCoreQuaternion.rotateVector(
+                framed,
+                AutoMovieCoreVector3.subtract(contact, site.contact),
+              ),
+            ),
+            allowance:
+              Math.max(0, 1000 * bound - HUMAN_ARM_TRAJECTORY_TOLERANCE) +
+              HUMAN_ARM_TRAJECTORY_TOLERANCE,
+          }),
+        );
   const turning: ReturnType<typeof AutoMovieCoreQuaternion.prepareAxisAngle> | undefined =
     freedom?.type === "slab" || freedom?.type === "cone" || freedom?.type === "sphere"
       ? AutoMovieCoreQuaternion.prepareAxisAngle(
@@ -187,7 +215,7 @@ export function prepareHumanArmTrajectoryContactCircle(
     c.placeColliders?.(frame) ?? preparePlacedHumanArmColliders(frame);
   const placePrior: ReturnType<typeof preparePlacedHumanArmColliders> | undefined =
     from === undefined ? undefined : c.frames[a]![from] === frame ? place
-      : c.placeColliders?.(c.frames[a]![from]!) ?? preparePlacedHumanArmColliders(c.frames[a]![from]!);
+      : (c.placeColliders?.(c.frames[a]![from]!) ?? preparePlacedHumanArmColliders(c.frames[a]![from]!));
   const links:
     | ReturnType<ReturnType<typeof humanArmTrajectorySweepPrepareLinks>>
     | undefined =
@@ -223,7 +251,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       limit
     );
   }
-  return (reference: readonly number[]): number[][] => {
+  return (
+    reference: readonly number[],
+    withinRate?: (coordinates: readonly number[]) => boolean,
+  ): number[][] => {
     const prior: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
       priorAt?.(reference);
     // In a forward search every candidate leaves the same reference.
@@ -319,7 +350,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       return branch.encode(arm.upper);
     }
     // Travel relative to the arm's base in the interval's original direction.
-    function stepped(before: IAutoMovieVector3, here: IAutoMovieVector3): number {
+    function stepped(
+      before: IAutoMovieVector3,
+      here: IAutoMovieVector3,
+    ): number {
       return AutoMovieCoreVector3.length(
         forward ? travel!(before, here) : travel!(here, before),
       );
@@ -385,13 +419,15 @@ export function prepareHumanArmTrajectoryContactCircle(
       // The shoulder chart projects only the first three coordinates. The
       // remaining box bounds are independent of swivel, so the contact
       // branch keeps one projected forearm and hand rotation per root.
-      if (branch.hand === undefined)
+      if (branch.hand === undefined) {
+        if (withinRate !== undefined && !withinRate(q)) return reject();
         chain = (branch.swivel ??= resolve.prepareSwivel(q))(q);
-      else {
+      } else {
         // Distal projection changes the forearm twist and wrist only.
         const proximal: ReturnType<typeof resolve.proximal> =
           resolve.proximal(q);
         q = distal(proximal.upper, branch.hand, q);
+        if (withinRate !== undefined && !withinRate(q)) return reject();
         chain = resolve.fromProximal(q, proximal);
       }
       const palm: IAutoMovieVector3 = pad(chain);
@@ -399,6 +435,12 @@ export function prepareHumanArmTrajectoryContactCircle(
         AutoMovieCoreVector3.distance(palm, slid(palm, chain.hand)) > reach
       )
         return reject();
+      for (const limit of limited)
+        if (
+          1000 * AutoMovieCoreVector3.distance(limit.pad(chain), limit.point) >
+          limit.allowance
+        )
+          return reject();
       // A site that declares its contact's freedom holds the hand's frame in
       // every other turn (`HumanArmTrajectoryTerms.TURN`), and the swivel is the
       // arm's one freedom: a candidate whose wrist its range turns off the asked
@@ -440,7 +482,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       // bounding sphere shows it short of that is left unread (`refuses`).
       const colliders: IPlacedHumanArmColliders = place(placed);
       stations[k] = undefined;
-      for (const pair of deepest(placed, rejectsPair, undefined, colliders, stations))
+      for (
+        const pair of
+        deepest(placed, rejectsPair, undefined, colliders, stations)
+      )
         if (rejectsPair(pair.short)) return reject();
       for (const pair of embedded(placed, undefined, colliders, rejectsPair))
         if (rejectsPair(pair.short)) return reject();
@@ -557,7 +602,10 @@ export function prepareHumanArmTrajectoryContactCircle(
     // farther sweeps. The same check reads wrist range, probes and sweep.
     if (freedom?.type !== "slab" || freedom.turn === undefined) {
       const side = setup.bones.hand === "leftHand" ? "left" : "right";
-      for (const angle of humanFreedomChoiceTurns(HUMAN_CONTACT_TURN_STEP, side)) {
+      for (
+        const angle of
+        humanFreedomChoiceTurns(HUMAN_CONTACT_TURN_STEP, side)
+      ) {
         if (angle === 0) continue;
         const hand: IAutoMovieQuaternion =
           AutoMovieCoreQuaternion.multiply(askedHand, turning(angle));
@@ -570,17 +618,27 @@ export function prepareHumanArmTrajectoryContactCircle(
       // point on a cone, or slide the palm around the fixed sphere centre.
       const arc = freedom?.type === "sphere" && freedom.round !== undefined
         ? { axis: freedom.normal, from: 0, to: freedom.round.band }
-        : freedom?.type === "cone" ? freedom : undefined;
+        : freedom?.type === "cone"
+          ? freedom
+          : undefined;
       if (arc !== undefined && arc.from < arc.to) {
         const twist: ReturnType<typeof prepareHumanContactFreedomTwisted> =
           prepareHumanContactFreedomTwisted(arc.axis, undefined);
         for (const slope of [arc.from, (arc.from + arc.to) / 2, arc.to]) {
           const swung: IAutoMovieQuaternion =
-            prepareBetween(arc.axis, slope, slope)(site.rotation, chainBefore.hand);
+            prepareBetween(arc.axis, slope, slope)(
+              site.rotation,
+              chainBefore.hand,
+            );
           const tilted: IAutoMovieQuaternion = twist(swung, chainBefore.hand);
-          if (humanArmTrajectoryPairsAngle(tilted, askedHand) <= AutoMovieCoreRomTolerance)
+          if (
+            humanArmTrajectoryPairsAngle(tilted, askedHand) <=
+            AutoMovieCoreRomTolerance
+          )
             continue;
-          const candidates: number[][] = search(withTravel(handBranches(tilted)));
+          const candidates: number[][] = search(
+            withTravel(handBranches(tilted)),
+          );
           if (candidates.length !== 0) return candidates;
         }
       }
@@ -630,6 +688,27 @@ interface IBranch {
    * The elbow's circle about the swivel axis, prepared for continuation.
    */
   circle?: ICircle;
+}
+
+/**
+ * A point the site limits, as a candidate is read against it.
+ */
+interface ILimited {
+  /**
+   * The point on an arm placed.
+   */
+  pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
+
+  /**
+   * Its asked place in the world, metres.
+   */
+  point: IAutoMovieVector3;
+
+  /**
+   * How far it may stand off that place before the admission refuses it,
+   * millimetres.
+   */
+  allowance: number;
 }
 
 /**

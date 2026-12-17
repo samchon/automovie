@@ -11,7 +11,9 @@ import { prepareObjectRows } from "./prepareObjectRows";
 /** Bind one selector over a projection of only its own channels. */
 export function bindSelectorPlan(
   plan: ISelectorPlan,
-): (t: number) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null> {
   if (plan.objects === undefined) {
     const fixed = plan.bind([]);
     return (t) => fixed(t, () => []);

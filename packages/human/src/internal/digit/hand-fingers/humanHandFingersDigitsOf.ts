@@ -12,6 +12,7 @@ import type {
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
+import type { IHumanHandTerminals } from "../../hand/hand-construction/IHumanHandTerminals";
 import { humanHandMapHandPoint } from "../../hand/hand-map/humanHandMapHandPoint";
 import { humanFingerBonesOf } from "../finger-bones/humanFingerBonesOf";
 import { humanThumbBonesOf } from "../thumb-bones/humanThumbBonesOf";
@@ -30,6 +31,7 @@ export function humanHandFingersDigitsOf(
   measures: IAutoMovieHumanHandScales,
   law: IAutoMovieHumanHandWrist,
   joints: IAutoMovieHumanHandJoints,
+  terminals?: IHumanHandTerminals,
 ): IAutoMovieHumanHandFinger[] {
   const prior: IAutoMovieHumanArmPrior.IHandPrior =
     HUMAN_ARM_PRIOR_PRIOR.hand;
@@ -56,6 +58,7 @@ export function humanHandFingersDigitsOf(
       external,
       map,
       measures,
+      terminals,
     );
   }
 
@@ -67,7 +70,7 @@ export function humanHandFingersDigitsOf(
   return hand.digits.map(
     (d: IAutoMovieHumanHandDigit, i: number): IAutoMovieHumanHandFinger =>
       i === 0
-        ? humanThumbBonesOf(d, joints, measures, map)
+        ? humanThumbBonesOf(d, joints, measures, map, terminals)
         : i === 2
           ? middle
           : own(i, (): number => middle.external * prior.external[i - 1]!),

@@ -19,6 +19,7 @@ import { humanResultReason } from "../../result/humanResultReason";
 import { humanArmBreadthFit } from "../arm-breadth/humanArmBreadthFit";
 import { humanArmFrameCreate } from "../arm-frame/humanArmFrameCreate";
 import { humanArmHandControlsCreate } from "../arm-hand-controls/humanArmHandControlsCreate";
+import { humanArmInterimEllipseDepth } from "../arm-interim/humanArmInterimEllipseDepth";
 import { HUMAN_ARM_WALK_ORDER } from "./HUMAN_ARM_WALK_ORDER";
 
 /**
@@ -42,6 +43,8 @@ import { HUMAN_ARM_WALK_ORDER } from "./HUMAN_ARM_WALK_ORDER";
  *   fixed upper segment is carried rigidly to arms-down; the proximal pole
  *   through the humeral midpoint defines this model's deltoid region. A
  *   standalone limb without torso inputs omits this width solve.
+ * @param connection Shared frame and distal hand controls.
+ * @param inferDepth Whether proximal depths are inferred from the tapes.
  * @returns The same normalized scalar/section/frame controls consumed
  *   directly by arm publication and hand attachments.
  */
@@ -57,6 +60,7 @@ export function humanArmWalkPrepare(
   radial?: AutoMovieVector3Tuple,
   measuring?: IAutoMovieHumanArmWalk.IMeasuring,
   connection?: IAutoMovieHumanArmWalk.IShared,
+  inferDepth: boolean = false,
 ): IAutoMovieHumanArmWalk.IPrepared {
   // A shared frame is one its owner already created successfully.
   const arranged: IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput, IAutoMovieGeometryError, null> =
@@ -103,8 +107,14 @@ export function humanArmWalkPrepare(
       ? humanArmHandControlsCreate(arrangement)
       : undefined);
   if (handControls?.hand.controls === null) return handControls.hand;
-  const connected: IAutoMovieHumanSectionSource =
-    handControls?.connect(source.input) ?? source.input;
+  // A natural quintic can dip below zero between two nearly equal, positive
+  // deltoid and biceps shoulders. Bound its Bezier controls before lofting.
+  // Strictly interior knot values keep the entire span inside (0, 1), while
+  // the tape solves and the shared hand jets stay fixed.
+  const connected: IAutoMovieHumanSectionSource = {
+    ...(handControls?.connect(source.input) ?? source.input),
+    fullnessRange: { minimum: 0, maximum: 1 },
+  };
 
   /**
    * Original callers lacking a hand chart retain their direct whole-source
@@ -158,7 +168,26 @@ export function humanArmWalkPrepare(
       measuring.breadth,
       measuring.lateral,
     );
-  return !normalized.success
-    ? fail(humanResultReason(normalized))
-    : prepareInput(normalized.value.input);
+  if (!normalized.success) return fail(humanResultReason(normalized));
+  const fitted = normalized.value.input;
+  if (!inferDepth) return prepareInput(fitted);
+  // A closed curve through all four calipers is at least as long as
+  // their polygon, hence at least twice the diagonal of its bounding
+  // box. The measured width overrides only an inferred proximal depth.
+  // Keep the front/back split and let the native curve close the tape.
+  for (const site of fitted.sites) {
+    if ((site.site !== "deltoid" && site.site !== "biceps") ||
+        site.fullness.type !== "girth") continue;
+    const [front, left, back, right] = site.edges;
+    const width: number = left - right;
+    const girth: number = site.fullness.girth;
+    if (girth > 2 * Math.hypot(width, front - back)) continue;
+    if (girth <= 2 * width)
+      return fail("Upper arm tape cannot span its measured breadth");
+    const scale: number = humanArmInterimEllipseDepth(width, girth) /
+      (front -
+      back);
+    site.edges = [front * scale, left, back * scale, right];
+  }
+  return prepareInput(fitted);
 }

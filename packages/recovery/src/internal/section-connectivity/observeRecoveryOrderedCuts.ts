@@ -62,7 +62,9 @@ export function observeRecoveryOrderedCuts(
       throw new Error("Original face mapping is not a complete injection");
     inverse.set(id, i);
   }
-  function local(ids: readonly number[]): IAutoMovieResult<number[], IAutoMovieRecoveryError, null> {
+  function local(
+    ids: readonly number[],
+  ): IAutoMovieResult<number[], IAutoMovieRecoveryError, null> {
     const mapped: number[] = [];
     for (const id of ids) {
       const value: number | undefined = inverse.get(id);
@@ -165,7 +167,8 @@ export function observeRecoveryOrderedCuts(
       });
     if (!bound.success) return refuse(bound.errors);
     const section = bound.value;
-    if (section === null) throw new Error("Saved section binding produced no section.");
+    if (section === null)
+      throw new Error("Saved section binding produced no section.");
     const contours: IAutoMovieRecoveryOrderedContour[] = raw.map(
       (
         c: (typeof raw)[number],

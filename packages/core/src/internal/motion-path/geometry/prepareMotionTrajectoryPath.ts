@@ -79,7 +79,10 @@ export function prepareMotionTrajectoryPath(
   );
   if (transition !== undefined) {
     let longest: number = Infinity;
-    measures.forEach((measure: IMotionTrajectoryPathMeasure, index: number): void => {
+    measures.forEach((
+      measure: IMotionTrajectoryPathMeasure,
+      index: number,
+    ): void => {
       const ends: number =
         (steps[index] ? 1 : 0) + (steps[index + 1] === true ? 1 : 0);
       if (ends > 0) longest = Math.min(longest, (2 * measure.run) / ends);

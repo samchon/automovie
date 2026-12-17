@@ -10,7 +10,10 @@ export function readWorldFrameTarget(
   at: HumanFrameAtResult,
   performer?: string,
 ): IEntityReader {
-  function world(film: number, input?: HumanPostureAt): ReturnType<IEntityReader["at"]> {
+  function world(
+    film: number,
+    input?: HumanPostureAt,
+  ): ReturnType<IEntityReader["at"]> {
     const frame: ReturnType<HumanFrameAtResult> = at(film, input);
     return frame.success
       ? { ...frame, value: { type: "world", transform: frame.value } }

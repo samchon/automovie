@@ -5,7 +5,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Find the unit axis perpendicular from world up, using +Z when the axis is
  * near vertical.
  */
-export function readStrikingRollHandAside(along: IAutoMovieVector3): IAutoMovieVector3 {
+export function readStrikingRollHandAside(
+  along: IAutoMovieVector3,
+): IAutoMovieVector3 {
   return AutoMovieCoreVector3.normalize(
     AutoMovieCoreVector3.cross(
       along,

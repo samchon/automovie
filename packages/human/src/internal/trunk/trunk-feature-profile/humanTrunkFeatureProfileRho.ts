@@ -11,6 +11,12 @@
  * @param upper Reach above the centre, mm.
  * @returns The normalised radius.
  */
-export function humanTrunkFeatureProfileRho(u: number, v: number, half: number, lower: number, upper: number): number {
+export function humanTrunkFeatureProfileRho(
+  u: number,
+  v: number,
+  half: number,
+  lower: number,
+  upper: number,
+): number {
   return Math.hypot(u / half, v < 0 ? -v / lower : v / upper);
 }

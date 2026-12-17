@@ -27,7 +27,9 @@ import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-
 export function prepareInstancePosture<Body extends object>(
   props: IPrepareInstancePostureInput<Body>,
 ): IAutoMovieResult<
-  (t: number) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
+  (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>,
   IAutoMovieMotionError,
   null
 > {
@@ -88,7 +90,9 @@ export function prepareInstancePosture<Body extends object>(
   const spin: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
   )(turn);
-  function value(t: number): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
+  function value(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null> {
     const source: IAutoMovieMotionHumanPosture = shown(
       Math.min(end, Math.max(0, t)),
     );

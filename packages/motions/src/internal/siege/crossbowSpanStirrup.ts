@@ -9,11 +9,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanCrossbow } from "../../templates/siege/AutoMovieMotionHumanCrossbow";
 import { baseStand } from "../base/baseStand";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
@@ -56,7 +56,8 @@ export function crossbowSpanStirrup(
     context.params.draw ?? STIRRUP_DRAW_SECONDS,
     { kind: "range", minimum: 0, maximum: null, unit: "s", open: "minimum" },
   );
-  if (!drawSeconds.success) return humanValidationFailure(context, drawSeconds.errors);
+  if (!drawSeconds.success)
+    return humanValidationFailure(context, drawSeconds.errors);
 
   const clock: ReturnType<
     typeof AutoMovieMotionHumanPhases.sequenceResult<"approach" | "draw" | "spanned">
@@ -78,7 +79,8 @@ export function crossbowSpanStirrup(
   if (!base.success) return base;
 
   const hand: AutoMovieHumanSide = context.params.hand ?? "right";
-  const foot: AutoMovieHumanSide = context.params.foot ?? (hand === "right" ? "left" : "right");
+  const foot: AutoMovieHumanSide = context.params.foot ??
+    (hand === "right" ? "left" : "right");
   const freeSide: AutoMovieHumanSide = hand === "right" ? "left" : "right";
 
   const stringDrive: ReturnType<typeof AutoMovieMotionHumanGrip.drive> =
@@ -199,7 +201,9 @@ function resolveLeaderDrive(
     leaderEnd = leader.travel;
   if (leaderEnd < 0 && leaderEnd >= -TRAVEL_ROUNDING_TOLERANCE) leaderEnd = 0;
   const drives: IAutoMovieMotionHumanPreparedDrive[] = part.drives.map(
-    (drive: IAutoMovieMotionHumanPreparedDrive): IAutoMovieMotionHumanPreparedDrive =>
+    (
+      drive: IAutoMovieMotionHumanPreparedDrive,
+    ): IAutoMovieMotionHumanPreparedDrive =>
       drive.prop === propSubject && drive.articulation === "string"
         ? {
             ...drive,

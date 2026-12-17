@@ -5,7 +5,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter points: The via points.
  * Returns: The summed chord length.
  */
-export function humanTracePathLength(points: readonly IAutoMovieVector3[]): number {
+export function humanTracePathLength(
+  points: readonly IAutoMovieVector3[],
+): number {
   let sum: number = 0;
   for (let k: number = 1; k < points.length; ++k) {
     const a: IAutoMovieVector3 = points[k - 1]!;

@@ -2,22 +2,17 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCollapse,
+  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import {
+import type {
   AutoMovieMotionHumanAuthoring,
 } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import {
-  AutoMovieMotionHumanBase,
-} from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import {
   AutoMovieMotionHumanPhases,
 } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import {
-  AutoMovieMotionHumanTrunk,
-} from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
@@ -25,7 +20,14 @@ import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { COLLAPSE_FALL } from "./collapse/COLLAPSE_FALL";
+import { COLLAPSE_FALL_BRACED } from "./collapse/COLLAPSE_FALL_BRACED";
+import { COLLAPSE_FALL_SAGGING } from "./collapse/COLLAPSE_FALL_SAGGING";
+import { COLLAPSE_FALL_SAGGING_BRACED } from "./collapse/COLLAPSE_FALL_SAGGING_BRACED";
+import { COLLAPSE_FOLD } from "./collapse/COLLAPSE_FOLD";
+import { COLLAPSE_FOLD_SAGGING } from "./collapse/COLLAPSE_FOLD_SAGGING";
 import type { CollapseInstant } from "./collapse/CollapseInstant";
+import type { CollapsePlan } from "./collapse/CollapsePlan";
 import { HANDS } from "./collapse/HANDS";
 import { LANDED } from "./collapse/LANDED";
 import { SAG } from "./collapse/SAG";
@@ -102,45 +104,61 @@ export function collapse(
   const side: AutoMovieHumanSide = directed.value;
   const size: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base:
-      direction === "inPlace"
-        ? AutoMovieMotionHumanBase.entered(context, { phases })
-        : AutoMovieMotionHumanBase.lieDown(context, {
-            phases,
-            start: "sag",
-            route: route(direction, side),
-          }),
-    decisive: "knees",
-    physical: true,
-    physicalWindow: { start: 0, end: phases.time("down") },
+  const crouched: boolean = sag > 0;
+  const braces: boolean = (p.tone ??
+    "limp") === "protective" &&
+    direction !== "inPlace";
+  const operands: IAutoMovieMotionHumanOperand<CollapseInstant>[] = [
+    ...(direction === "inPlace"
+      ? []
+      : [{
+          type: "lieDown",
+          props: { start: "sag", route: route(direction, side) },
+        } as const]),
+    ...(crouched
+      ? [{
+          type: "trunkCrouch",
+          props: {
+            start: "start",
+            end: "knees",
+            rise: phases.time("sag"),
+            fall: phases.time("knees") - phases.time("sag"),
+            depth: {
+              type: "knee",
+              degrees: SAG.knee * size.value,
+              heels: "flat",
+            },
+            pitch: SAG.pitch * size.value,
+          },
+        } as const]
+      : []),
+    ...(direction === "inPlace"
+      ? [{ type: "poseKeys", props: folded(context) } as const]
+      : braces
+        ? [{ type: "add", props: braced(phases, direction, side, size.value) } as const]
+        : []),
+  ];
+  const plan: CollapsePlan = direction === "inPlace"
+    ? crouched
+      ? COLLAPSE_FOLD_SAGGING
+      : COLLAPSE_FOLD
+    : crouched
+      ? braces
+        ? COLLAPSE_FALL_SAGGING_BRACED
+        : COLLAPSE_FALL_SAGGING
+      : braces
+        ? COLLAPSE_FALL_BRACED
+        : COLLAPSE_FALL;
+  return withContactWarnings(plan(context, {
+    clocks: [phases],
+    parts: [prepareHumanPart({ variations: [size.use] })],
+    operands,
     accepts: defineHumanCuts({
       rows: [{ target: "any", window: "anytime", blend: "reflex" }],
     }),
-    parts: [
-      prepareHumanPart({ variations: [size.use] }),
-      ...(sag > 0
-        ? [
-            AutoMovieMotionHumanTrunk.crouch(context, {
-              phases,
-              start: "start",
-              end: "knees",
-              rise: phases.time("sag"),
-              fall: phases.time("knees") - phases.time("sag"),
-              depth: {
-                type: "knee",
-                degrees: SAG.knee * size.value,
-                heels: "flat",
-              },
-              pitch: SAG.pitch * size.value,
-            }),
-          ]
-        : []),
-      ...(direction === "inPlace" ? [folded(context, phases)] : []),
-      ...((p.tone ?? "limp") === "protective" && direction !== "inPlace"
-        ? [braced(context, phases, direction, side, size.value)]
-        : []),
-    ],
+    // Final assembly reads the window's end after the base.
+    get physicalWindow(): { start: number; end: number } {
+      return { start: 0, end: phases.time("down") };
+    },
   }), clock, directed);
 }

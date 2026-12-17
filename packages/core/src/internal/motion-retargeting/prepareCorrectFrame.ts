@@ -35,7 +35,9 @@ export function prepareCorrectFrame(
   // from which the prepared chains place their roots.
   const requested: Set<AutoMovieHumanoidBone> = new Set();
   const limbs: ReturnType<typeof prepareSeededChainFitLimb>[] = effectors.map(
-    ({ chain, effector }: IContactEffector): ReturnType<typeof prepareSeededChainFitLimb> => {
+    (
+      { chain, effector }: IContactEffector,
+    ): ReturnType<typeof prepareSeededChainFitLimb> => {
       requested.add(effector);
       const parent: AutoMovieHumanoidBone | null | undefined = skeleton.bones.find(
         (bone: IAutoMovieBone): boolean => bone.bone === chain.upper,

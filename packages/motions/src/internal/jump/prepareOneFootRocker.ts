@@ -42,10 +42,12 @@ export function prepareOneFootRocker(
   const entryAngle: number = Math.atan2(tipHeight, Math.abs(tipForward));
   const bendSign: number = tipForward < 0 ? -1 : 1;
   const jointed: boolean =
-    body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes && tipRadius > 0;
+    body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone === toes &&
+      tipRadius > 0;
 
   return (weight: number): IOneFootRoll => {
-    if (weight === 0) return { placement: flat, flexion: angles[0], offset: ball };
+    if (weight === 0)
+      return { placement: flat, flexion: angles[0], offset: ball };
     const pitch: number = weight * heel;
     const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
       flat.rotation,
@@ -59,7 +61,8 @@ export function prepareOneFootRocker(
     // proximal toe bears, the hinge cannot descend through the floor.
     // Keep the ball's horizontal anchor and articulate the tip only for
     // the remaining height change. The support checks the ball's travel.
-    const drop: number = hingeHeight - AutoMovieCoreQuaternion.rotateVector(rotation, hinge).y;
+    const drop: number = hingeHeight -
+      AutoMovieCoreQuaternion.rotateVector(rotation, hinge).y;
     const lift: number = jointed ? Math.max(0, drop - toeClearance) : 0;
     ankle.y += lift;
     const bend: number = jointed

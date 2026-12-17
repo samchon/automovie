@@ -64,7 +64,8 @@ export function prepareHumanPartContacts(
       return least;
     }
     function deformation(one: IPlacedPart, two: IPlacedPart): number {
-      return -(read(one.pose, two.pose, one.bounds, two.bounds, 0)?.distance ?? 0);
+      return -(read(one.pose, two.pose, one.bounds, two.bounds, 0)?.distance ??
+        0);
     }
     const depth: number = Math.max(
       0,

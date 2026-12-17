@@ -48,7 +48,8 @@ export function rideMovingWalkwayArchetype(
     });
   const velocity: number =
     (ride.direction === "backward" ? -1 : 1) * ride.speed;
-  const rail: number = walkway.dimensions.width! / 2 + MOVING_WALKWAY_RAIL_OFFSET;
+  const rail: number = walkway.dimensions.width! / 2 +
+    MOVING_WALKWAY_RAIL_OFFSET;
   const height: number = walkway.dimensions.handrail!;
   return {
     success: true,

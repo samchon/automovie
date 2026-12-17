@@ -88,7 +88,9 @@ export namespace AutoMovieMotionHumanVerdicts {
    */
   export function prepareTangle(
     body: IAutoMovieMotionHumanBody,
-  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanAuditTangle.IPair[] {
+  ): (
+    bones: IAutoMovieResolvedBones,
+  ) => IAutoMovieMotionHumanAuditTangle.IPair[] {
     return prepareTanglePose(body);
   }
 

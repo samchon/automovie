@@ -53,7 +53,11 @@ import { prepareHumanBeneathLimbTrack } from "./prepareHumanBeneathLimbTrack";
 export function prepareCustodyJuggle<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.IJuggle<Instant>,
-  velocity: (origin: IAutoMovieVector3, aim: IAutoMovieVector3, seconds: number) => IAutoMovieVector3,
+  velocity: (
+    origin: IAutoMovieVector3,
+    aim: IAutoMovieVector3,
+    seconds: number,
+  ) => IAutoMovieVector3,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const lead: AutoMovieHumanSide = props.lead ?? "right";
   const measured: ReturnType<typeof measureCustodyJuggle> = measureCustodyJuggle(
@@ -71,7 +75,10 @@ export function prepareCustodyJuggle<Instant extends string>(
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
-  if (props.props.length !== schedule.props || new Set(props.props).size !== schedule.props)
+  if (
+    props.props.length !== schedule.props ||
+    new Set(props.props).size !== schedule.props
+  )
     return decline(refuse("props", props.props.length, `the pattern needs ${schedule.props} distinct props`, "stage that many props", context.offset));
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.end;
@@ -107,7 +114,9 @@ export function prepareCustodyJuggle<Instant extends string>(
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     context,
   );
-  type HandFrame = (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  type HandFrame = (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
   const tracks: IAutoMovieMotionHumanPreparedLimb[] = [];
   const left: ReturnType<typeof prepareHandRead> = prepareHandRead("left");
   const right: ReturnType<typeof prepareHandRead> = prepareHandRead("right");
@@ -208,7 +217,8 @@ export function prepareCustodyJuggle<Instant extends string>(
     });
     ball.heldSince = caught;
     ball.caughtBy = beat.to;
-    ball.centreFromWrist = AutoMovieCoreRigidTransform.prepareLocalPoint(receiving)(target);
+    ball.centreFromWrist =
+      AutoMovieCoreRigidTransform.prepareLocalPoint(receiving)(target);
   }
 
   // A finite run may leave some balls in hand. A cascade with more balls

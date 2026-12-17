@@ -137,7 +137,9 @@ export namespace AutoMovieCoreDesignLineage {
    * @returns A `sha256:` digest of the canonical serialization; an invalid
    *   lineage throws an `Error` instead.
    */
-  export function designLineageDigest(lineage: IAutoMovieDesignLineage): string {
+  export function designLineageDigest(
+    lineage: IAutoMovieDesignLineage,
+  ): string {
     return designLineageDigestOwner(lineage);
   }
 

@@ -1,7 +1,6 @@
-import {
-  EvidenceFileGlob,
-  type IEvidenceClaim,
-  type IEvidenceMarkdownReference,
+import type {
+  IEvidenceClaim,
+  IEvidenceMarkdownReference,
 } from "@wrtnlabs/evidence";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,6 +14,7 @@ import { BODY_ROOT } from "../../manuscript/BODY_ROOT";
 import { PACKAGE_DOCS_ROOT } from "../../manuscript/PACKAGE_DOCS_ROOT";
 import { constructionStage } from "../../manuscript/constructionStage";
 import { createUnitFiles } from "../../manuscript/createUnitFiles";
+import { prepareReviewSelection } from "./prepareReviewSelection";
 
 /**
  * Creates the claims that record the evidence-stage reviews in the graph.
@@ -128,14 +128,15 @@ function selectReviewRoot(
 ): ISelectReviewRootResult | null {
   if (!fs.existsSync(directory)) return null;
   const selectors: string[] = [...files, "verdict/index.md"];
-  const glob: EvidenceFileGlob = new EvidenceFileGlob(selectors);
+  const select: ReturnType<typeof prepareReviewSelection> =
+    prepareReviewSelection(selectors);
   const depth: number = Math.max(
     ...selectors.map((selector: string): number => selector.split("/").length),
   );
   const entries: fs.Dirent[] = fs.readdirSync(directory, {
     withFileTypes: true,
   });
-  if (hasCurrentReview(directory, entries, glob, depth, ""))
+  if (hasCurrentReview(directory, entries, select, depth, ""))
     return {
       root: "",
       files: [
@@ -168,30 +169,29 @@ function selectReviewRoot(
 function hasCurrentReview(
   directory: string,
   entries: fs.Dirent[],
-  glob: EvidenceFileGlob,
+  select: ReturnType<typeof prepareReviewSelection>,
   depth: number,
   prefix: string,
 ): boolean {
   for (const entry of entries) {
     if (prefix === "" && /^round-\d+$/.test(entry.name)) continue;
     const relative: string = `${prefix}${entry.name}`;
-    const selected: boolean = glob.matches(relative);
-    const descendant: boolean =
-      depth > 1 && glob.couldMatchDescendant(relative);
-    if (!selected && !descendant) continue;
+    const { selected, descendant } = select(relative);
+    if (!selected && !(depth > 1 && descendant)) continue;
     const status: fs.Dirent | fs.Stats = entry.isSymbolicLink()
       ? fs.statSync(path.join(directory, entry.name))
       : entry;
     if (status.isFile() && selected) return true;
     if (
       status.isDirectory() &&
+      depth > 1 &&
       descendant &&
       hasCurrentReview(
         path.join(directory, entry.name),
         fs.readdirSync(path.join(directory, entry.name), {
           withFileTypes: true,
         }),
-        glob,
+        select,
         depth - 1,
         `${relative}/`,
       )

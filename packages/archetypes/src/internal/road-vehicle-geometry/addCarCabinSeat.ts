@@ -12,6 +12,7 @@ import { CAR_RECIPE_BACK_DEPTH } from "./CAR_RECIPE_BACK_DEPTH";
 import { CAR_RECIPE_BACK_HEIGHT } from "./CAR_RECIPE_BACK_HEIGHT";
 import { CAR_RECIPE_BACK_OFFSET } from "./CAR_RECIPE_BACK_OFFSET";
 import { CAR_SEAT_CLOTH } from "./CAR_SEAT_CLOTH";
+import type { CarEmission } from "./CarEmission";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 
 /**
@@ -36,17 +37,24 @@ export function addCarCabinSeat(
     AutoMovieArchetypeCar.Affordance,
     AutoMovieArchetypeCar.Dimension
   >,
-  l: ICarBodyLayout,
+  l: Pick<ICarBodyLayout, "d">,
   id: "driverSeat" | "passengerSeat" | "rearSeat",
   name: string,
   reference: IAutoMovieVector3,
   width: number,
   footrests?: IAutoMovieAffordance["footrests"],
   handholds?: IAutoMovieAffordance["handholds"],
+  emission: CarEmission = "both",
 ): void {
+  const parts: typeof builder | undefined = emission === "contacts"
+    ? undefined
+    : builder;
+  const contacts: typeof builder | undefined = emission === "parts"
+    ? undefined
+    : builder;
   const depth: number = 0.48;
   const rear: number = reference.z - CAR_RECIPE_BACK_OFFSET;
-  builder.box(
+  parts?.box(
     `cushion-${name}`,
     AutoMovieCoreVector3.create(width, 0.12, depth),
     AutoMovieCoreVector3.create(
@@ -56,9 +64,13 @@ export function addCarCabinSeat(
     ),
     { color: CAR_SEAT_CLOTH, density: 0.2 },
   );
-  builder.box(
+  parts?.box(
     `backrest-${name}`,
-    AutoMovieCoreVector3.create(width, CAR_RECIPE_BACK_HEIGHT, CAR_RECIPE_BACK_DEPTH),
+    AutoMovieCoreVector3.create(
+      width,
+      CAR_RECIPE_BACK_HEIGHT,
+      CAR_RECIPE_BACK_DEPTH,
+    ),
     AutoMovieCoreVector3.create(
       reference.x,
       reference.y + CAR_RECIPE_BACK_HEIGHT / 2,
@@ -66,7 +78,7 @@ export function addCarCabinSeat(
     ),
     { color: CAR_SEAT_CLOTH, density: 0.2 },
   );
-  builder.affordance({
+  contacts?.affordance({
     id,
     kind: "seat",
     frame: AutoMovieArchetypeFrame.upright(
@@ -81,8 +93,8 @@ export function addCarCabinSeat(
   });
 
   // A back whose recline is 0 does not recline, so it has no hinge: a hinge's travel must be positive.
-  if (l.d.recline! > 0)
-    builder.affordance({
+  if (contacts !== undefined && l.d.recline! > 0)
+    contacts.affordance({
       id: `${id}Back`,
       kind: "hinge",
       frame: AutoMovieArchetypeFrame.facing(

@@ -12,8 +12,19 @@ import { humanNativeSiteReachesPositive } from "./humanNativeSiteReachesPositive
  * @param from The reaches the extreme was laid at.
  * @param to The reaches it is carried to.
  */
-export function humanNativeSiteReachesExtreme(point: AutoMovieVector2Tuple, kind: "u" | "v", centre: AutoMovieVector2Tuple, from: AutoMovieHumanNativeSiteReaches.IReaches, to: AutoMovieHumanNativeSiteReaches.IReaches): AutoMovieVector2Tuple {
-  for (const reaches of [from, to]) for (const name of ["front", "back", "lateral", "medial"] as const) humanNativeSiteReachesPositive("the " + name + " reach", reaches[name]);
+export function humanNativeSiteReachesExtreme(
+  point: AutoMovieVector2Tuple,
+  kind: "u" | "v",
+  centre: AutoMovieVector2Tuple,
+  from: AutoMovieHumanNativeSiteReaches.IReaches,
+  to: AutoMovieHumanNativeSiteReaches.IReaches,
+): AutoMovieVector2Tuple {
+  for (const reaches of [from, to])
+    for (
+    const name of
+    ["front", "back", "lateral", "medial"] as const
+  )
+    humanNativeSiteReachesPositive("the " + name + " reach", reaches[name]);
   const [du, dv]: [number, number] = [
     point[0] - centre[0],
     point[1] - centre[1],
@@ -23,7 +34,9 @@ export function humanNativeSiteReachesExtreme(point: AutoMovieVector2Tuple, kind
     ? to.lateral / from.lateral
     : to.medial / from.medial;
   const meanAlong: number = (to.front / from.front + to.back / from.back) / 2;
-  const meanAcross: number = (to.lateral / from.lateral + to.medial / from.medial) / 2;
+  const meanAcross: number = (to.lateral / from.lateral +
+    to.medial / from.medial) /
+    2;
   return kind === "u"
     ? [centre[0] + du * along, centre[1] + dv * meanAcross]
     : [centre[0] + du * meanAlong, centre[1] + dv * across];

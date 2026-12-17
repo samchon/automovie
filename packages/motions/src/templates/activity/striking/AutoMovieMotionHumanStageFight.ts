@@ -11,10 +11,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { HumanStageProp } from "../../../internal/motion-vocabulary/choreography/HumanStageProp";
 import { stagePropCue } from "../../../internal/staged-motion/partner-sequences/stagePropCue";
+import { HUMAN_STAGE_TOUCH } from "../../../internal/touch-contact/HUMAN_STAGE_TOUCH";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
+import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanTouch } from "../../interaction/touch/AutoMovieMotionHumanTouch";
 import { AutoMovieMotionHumanStrike } from "./AutoMovieMotionHumanStrike";
 
@@ -112,13 +113,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.slap },
       "slap",
     );
   }
@@ -145,13 +140,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "handBack",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.backhand },
       "backhand",
     );
   }
@@ -179,11 +168,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "forefinger",
-        kind: "tap",
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.poke },
       "poke",
     );
   }
@@ -213,12 +198,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "press",
-        count: 1,
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.shove },
       "shove",
     );
   }
@@ -248,14 +228,7 @@ export namespace AutoMovieMotionHumanStageFight {
   > {
     return strike(
       context,
-      {
-        ...context.params,
-        effector: "palm",
-        kind: "tap",
-        count: 1,
-        tangent: "across",
-        clear: 0.5,
-      },
+      { ...context.params, ...HUMAN_STAGE_TOUCH.stageSlap },
       "stageSlap",
     );
   }
@@ -343,16 +316,14 @@ export namespace AutoMovieMotionHumanStageFight {
       IAutoMovieMotionHumanPrepared,
       IAutoMovieMotionError,
       IAutoMovieMotionHumanPrepared | null
-    > = AutoMovieMotionHumanTouch.touch(
-      {
-        ...context,
-        params: {
-          ...params,
-          target: aimed.value,
-          hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
-        },
+    > = AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: {
+        ...params,
+        target: aimed.value,
+        hand: AutoMovieMotionHumanDominance.hand(context, params.hand),
       },
-    );
+    });
     return aimed.warnings === undefined
       ? prepared
       : {
@@ -374,7 +345,8 @@ export namespace AutoMovieMotionHumanStageFight {
     key: string,
   ): IAutoMovieResult<IAutoMovieMotionTarget, IAutoMovieMotionError, null> {
     const variation: number = context.params.manner?.variation ?? 0;
-    if (target.kind !== "person" || variation <= 0) return { success: true, value: target };
+    if (target.kind !== "person" || variation <= 0)
+      return { success: true, value: target };
     const spread: IAutoMovieResult<
       IAutoMovieMotionHumanVariation.ITangent,
       IAutoMovieMotionError,

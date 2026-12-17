@@ -1,5 +1,8 @@
 /** The two oriented surface triangles of every lattice quad, in row order. */
-export function softBodyTriangleIndices(columns: number, rows: number): number[] {
+export function softBodyTriangleIndices(
+  columns: number,
+  rows: number,
+): number[] {
   const indices: number[] = [];
   for (let row: number = 0; row + 1 < rows; ++row)
     for (let column: number = 0; column + 1 < columns; ++column) {

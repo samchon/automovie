@@ -109,7 +109,9 @@ export function inspectFilmProduction(
         ? placedRoles
         : selectPlacedContactRoles(roleSource, seconds);
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-      roles.length === 0 && humanSource === undefined ? layers : layers.map((layer) => {
+      roles.length === 0 && humanSource === undefined ? layers : layers.map((
+        layer,
+      ) => {
         const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
         const roleWindows: IAutoMovieSceneCollision.IAllowance[] = [];
         for (const { first, second, ...role } of roles)

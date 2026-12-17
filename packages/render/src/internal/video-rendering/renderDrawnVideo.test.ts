@@ -117,6 +117,31 @@ describe("renderDrawnVideo", (): void => {
     return { events, files, props };
   }
 
+  test("draws the same whole-frame opening that its delivered cut records", async (): Promise<void> => {
+    const fps: number = 24000 / 1001;
+    for (const played of [9 / fps, 9009 / 24000]) {
+      const runtime: number = played + 7 / fps;
+      const { props, events }: IHost = host({
+        ...SUBJECT, fps, durationSeconds: runtime,
+        cut: {
+          runtime,
+          entries: [
+            { entry: 0, shot: "a", start: 0, played, offset: 0 },
+            { entry: 1, shot: "b", start: played, played: 7 / fps, offset: 0 },
+          ],
+        },
+      }, {});
+      const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      assert.equal(result.frames.length, 16);
+      assert.deepEqual(result.cut?.[0]?.liveFrames, [0, 9]);
+      assert.deepEqual(result.cut?.[1]?.liveFrames, [9, 16]);
+      assert.equal(result.frames[8]!.seconds, 8 / fps);
+      assert.equal(result.frames[9]!.seconds, played);
+      assert.equal(result.frames[10]!.seconds, 10 / fps);
+      assert.ok(events.includes("frame " + played + " beauty delivery undefined beauty"));
+    }
+  });
+
   test("draws, writes and reports every native frame in order, then encodes once", async (): Promise<void> => {
     const { events, files, props }: IHost = host(SUBJECT, {});
     const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));

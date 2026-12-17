@@ -36,7 +36,8 @@ export function observeInspectorDiagnostics(
     linkInspectorDiagnosticSample(previous, scope, time, playhead);
   const checked: Set<string> = new Set();
   for (const row of packet.coverage)
-    if (row.success) checked.add(AutoMovieRenderInspectionMarks.coverageKey(row));
+    if (row.success)
+      checked.add(AutoMovieRenderInspectionMarks.coverageKey(row));
 
   const next: Map<string, IInspectorDiagnosticEpisode> = new Map();
   for (const finding of packet.findings) {

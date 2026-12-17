@@ -11,6 +11,8 @@ export type * from "./IAutoMovieClosestSegmentPoints";
 export type * from "./IAutoMovieCopyDriver";
 export type * from "./IAutoMovieCreateQuadraticFactor";
 export type * from "./IAutoMovieCreateQuadraticMemory";
+export type * from "./IAutoMovieDependencyError";
+export type * from "./IAutoMovieDependencyPlan";
 export type * from "./IAutoMovieDestructibleTrait";
 export type * from "./IAutoMovieDiscriminated";
 export type * from "./IAutoMovieDrivenCurve";

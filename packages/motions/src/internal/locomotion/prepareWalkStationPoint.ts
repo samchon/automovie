@@ -65,7 +65,9 @@ export function prepareWalkStationPoint(
       span,
       WALK_STATION_DRESS_FREQUENCY,
     );
-  const point: (t: number) => IAutoMovieVector3 = (t: number): IAutoMovieVector3 => {
+  const point: (t: number) => IAutoMovieVector3 = (
+    t: number,
+  ): IAutoMovieVector3 => {
     const u: number = (t - start) / span;
     return humanFormationPlace(prepared.frame(t), {
       lateral: local.lateral + dress.bound * lateral(u),

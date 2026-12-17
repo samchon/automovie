@@ -41,6 +41,8 @@ export namespace IAutoMovieSoftSkin {
      * How far the particle may move from its skinned position, metres; not
      * negative. `0` holds it exactly there, and `Infinity` leaves only the back
      * stop.
+     *
+     * @minimum 0
      */
     maxDistance: number;
 
@@ -73,6 +75,8 @@ export namespace IAutoMovieSoftSkin {
      * How far behind the skinned position the sphere's surface begins, along
      * the negative normal, metres; not negative. `0` keeps the particle in
      * front of the skinned surface.
+     *
+     * @minimum 0
      */
     distance: number;
 
@@ -80,6 +84,8 @@ export namespace IAutoMovieSoftSkin {
      * The sphere's radius, metres; positive. A large radius approximates the
      * tangent plane, as Jolt's default of 40 m does; a small one approximates a
      * rounded limb.
+     *
+     * @exclusiveMinimum 0
      */
     radius: number;
   }

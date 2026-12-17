@@ -27,7 +27,10 @@ export function closeHumanBilabialRim(
     const z: number = positions[3 * v + 2]!;
     let best: number = opposite[0]!;
     for (const other of opposite)
-      if (Math.abs(positions[3 * other + 2]! - z) < Math.abs(positions[3 * best + 2]! - z))
+      if (
+        Math.abs(positions[3 * other + 2]! - z) <
+        Math.abs(positions[3 * best + 2]! - z)
+      )
         best = other;
     return best;
   }

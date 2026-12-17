@@ -1,26 +1,16 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanHammerTurn,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPartHandShape,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
+import { compileHammerHeldTurn } from "../motion-compiler/composition/compileHammerHeldTurn";
 import { SIDES } from "../reference-frames/SIDES";
-import { prepareReleaseHand } from "../throwing/prepareReleaseHand";
 import type { IHammerTurnPlan } from "./IHammerTurnPlan";
+import { compileHammerBareTurn } from "./compileHammerBareTurn";
 import { planHammerTurn } from "./planHammerTurn";
-import { planHammerTurnHeld } from "./planHammerTurnHeld";
 
 /** Place the heel-ball transfer, returning foot and the optional release. */
 export function prepareHammerTurn(
@@ -30,86 +20,34 @@ export function prepareHammerTurn(
   const planned: ReturnType<typeof planHammerTurn> = planHammerTurn(context);
   if (!planned.success) return planned;
   const { phases, support, decisive }: IHammerTurnPlan = planned.value;
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, support),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      const turning: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(context, [base]);
-      const hands: IAutoMovieMotionHumanAuthoring.IPartOutcome[] = p.implement === undefined
-        ? SIDES.flatMap((side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome[] => [
-            AutoMovieMotionHumanHand.shape(turning, {
-              phases, side, shape: "fist", start: "start", ...(p.release === true ? { end: "release" } : {}),
-            }),
-            ...(p.release === true ? [AutoMovieMotionHumanHand.shape(turning, {
-              phases, side, shape: "flat", start: "release",
-            })] : []),
-          ])
-        : prepareHammerCustody(turning, phases, p.implement, p.release === true);
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: hands,
-        family: "hammerTurn",
-        decisive,
-      });
-    },
-  );
+  const release: boolean = p.release === true;
+  const { implement }: IAutoMovieMotionHumanHammerTurn = p;
+  let prepared: ReturnType<typeof prepareHumanSupportedAction>;
+  if (implement === undefined)
+    prepared = compileHammerBareTurn[release ? 1 : 0]!(context, {
+      clocks: [phases],
+      operands: [
+        { type: "support", props: support },
+        ...SIDES.flatMap((
+          side: AutoMovieHumanSide,
+        ): IAutoMovieMotionHumanPartHandShape<string>[] => [
+          {
+            type: "handShape",
+            props: { side, shape: "fist", start: "start", ...(release ? { end: "release" } : {}) },
+          },
+          ...(release
+            ? [{ type: "handShape", props: { side, shape: "flat", start: "release" } } satisfies IAutoMovieMotionHumanPartHandShape<string>]
+            : []),
+        ]),
+      ],
+      decisive,
+    });
+  else prepared =
+    compileHammerHeldTurn(context, phases, support, implement, release, decisive);
   return planned.warnings === undefined
     ? prepared
     : {
         ...prepared,
         warnings: [...planned.warnings, ...(prepared.warnings ?? [])],
       };
-}
-
-function prepareHammerCustody(
-  context: IAutoMovieMotionHumanActionContext,
-  phases: IAutoMovieMotionHumanPhases<string>,
-  implement: IAutoMovieMotionHumanHammerTurn.IImplement,
-  release: boolean,
-): IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
-  const held: ReturnType<typeof planHammerTurnHeld> = planHammerTurnHeld(
-    context,
-    phases,
-    implement,
-    release,
-  );
-  if (!held.success) return [held];
-  const { lead, grip, launch }: typeof held.value = held.value;
-  const second: ReturnType<typeof AutoMovieMotionHumanGrip.on> = withContactWarnings(
-    AutoMovieMotionHumanGrip.on(context, grip),
-    held,
-  );
-  if (!second.success) return [second];
-  if (launch === undefined)
-    return [second, AutoMovieMotionHumanCustody.prepareCarry(context, {
-      phases, prop: implement.prop, sides: [lead], start: "start", end: "end",
-    })];
-  const thrown: ReturnType<typeof AutoMovieMotionHumanCustody.prepareLaunch> = AutoMovieMotionHumanCustody.prepareLaunch(
-    AutoMovieMotionHumanAuthoring.over(context, [second.value]),
-    launch,
-  );
-  if (!thrown.success) return [second, thrown];
-  const speed: number = AutoMovieCoreVector3.length(
-    thrown.value.launches[0]!.velocity,
-  );
-  const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "release.speed",
-    speed,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      open: "minimum",
-      unit: "m/s",
-    },
-  );
-  if (!admitted.success) return [second, {
-    ...admitted,
-    ...(thrown.warnings === undefined ? {} : { warnings: thrown.warnings }),
-  }];
-  return [second, ...prepareReleaseHand(context, {
-    phases, side: lead, shape: "flat", start: "release",
-  }, thrown)];
 }

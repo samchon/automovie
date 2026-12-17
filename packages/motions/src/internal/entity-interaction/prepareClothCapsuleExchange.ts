@@ -58,7 +58,8 @@ export function prepareClothCapsuleExchange<Link extends string>(
 
   function refused(): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     const result: ReturnType<typeof findings.toValidation> = findings.toValidation();
-    if (result.success) throw new Error("A refused cloth exchange needs a constraint error");
+    if (result.success)
+      throw new Error("A refused cloth exchange needs a constraint error");
     const combined: readonly IAutoMovieConstraintError[] = [
       ...warnings,
       ...(result.warnings ?? []),
@@ -232,7 +233,8 @@ export function prepareClothCapsuleExchange<Link extends string>(
   ): void => {
     let reached: number;
     try {
-      reached = attitude.distance(AutoMovieCoreVector3.subtract(point, position));
+      reached =
+        attitude.distance(AutoMovieCoreVector3.subtract(point, position));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       findings.push("physics", path, error.message, value);

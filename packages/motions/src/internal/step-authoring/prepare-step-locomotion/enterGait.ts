@@ -14,14 +14,18 @@ export function enterGait(
   plan: IAutoMovieMotionHumanActionPlan,
   entry: IAutoMovieMotionHumanEntryState,
 ): IAutoMovieMotionHumanActionPlan {
-  const release: number = plan.events.find(({ name }) => /ToeOff\d+$/.test(name))?.time ?? 0;
+  const release: number = plan.events.find(({ name }) => /ToeOff\d+$/.test(name))?.time ??
+    0;
   const initiated: (t: number) => number = prepareMotionIntervalProgress(
     0,
     release,
   );
   const passive: AutoMovieMotionHumanChannel[] = ["head"];
   for (const side of ["left", "right"] as const)
-    if (!plan.hands?.includes(side) && !plan.contacts.some(({ part }) => part === `${side}Hand`))
+    if (
+      !plan.hands?.includes(side) &&
+      !plan.contacts.some(({ part }) => part === `${side}Hand`)
+    )
       passive.push(`${side}Hand`);
   function bind(
     read: IAutoMovieMotionHumanActionPlan.Read,
@@ -57,7 +61,8 @@ export function enterGait(
       if (t < release && arms.length !== 0) {
         const share: number = initiated(t);
         for (const { bone, angles } of arms) {
-          const to: IPrepareStepLocomotionEnteredArm["angles"] = posture.joints[bone] ?? [0, 0, 0];
+          const to: IPrepareStepLocomotionEnteredArm["angles"] = posture.joints[bone] ??
+            [0, 0, 0];
           joints[bone] = [
             angles[0] + share * (to[0] - angles[0]),
             angles[1] + share * (to[1] - angles[1]),

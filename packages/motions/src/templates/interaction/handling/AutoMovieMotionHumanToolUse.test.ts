@@ -23,6 +23,12 @@ import type {
 
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";
 import { humanFixtureBody } from "../../../internal/test/motions/humanFixtureBody";
+import { prepareGraspDemandGrip } from "../../../internal/grasp/prepareGraspDemandGrip";
+import { prepareGraspDemandKey } from "../../../internal/grasp/prepareGraspDemandKey";
+import { prepareFit } from "../../../internal/body-kinematics/prepare-human-grasp-search/prepareFit";
+import { prepareGraspStance } from "../../../internal/body-kinematics/prepare-human-grasp-search/prepareGraspStance";
+import type { GraspTrial } from "../../../internal/body-kinematics/prepare-human-grasp-search/GraspTrial";
+import type { IStrokeKey } from "../../../internal/body-kinematics/prepare-human-grasp-search/IStrokeKey";
 import { refuseHumanMissing } from "../../../internal/human-performance-reading/refuseHumanMissing";
 import { motionActionContext } from "../../../internal/test/motions/motionActionContext";
 import { testAffordance } from "../../../internal/test/motions/testAffordance";
@@ -30,6 +36,70 @@ import { AutoMovieMotionHumanEvaluator } from "../../../primitives/human/perform
 import { AutoMovieMotionHumanToolUse } from "./AutoMovieMotionHumanToolUse";
 import { readMotionFinding } from "../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../internal/test/motions/requireMotionValue";
+
+test("stirring asks the pickup for the spoon's path inside a stationary vessel", async () => {
+  const body = await humanFixtureBody("m-average");
+  const spoon = driverWithFace({ x: 0, y: 0.24, z: 0 });
+  const floor = { x: -0.18, y: 0.9, z: 0.35 };
+  const bowl: IAutoMovieMotionHumanProp = {
+    subject: "bowl",
+    frame: { position: floor, rotation: spoon.frame.rotation },
+    points: {},
+    affordances: [
+      testAffordance("inside", "surface", { x: 0, y: 0, z: 0 }, undefined, { width: 0.2 }),
+      testAffordance("rim", "surface", { x: 0, y: 0.1, z: 0 }),
+    ],
+  };
+  const playing = AutoMovieMotionHumanToolUse.useToolPlaying({
+    tool: "stir", prop: spoon.subject, hand: "right",
+    on: { kind: "prop", subject: bowl.subject, point: "inside" },
+  });
+  const context = motionActionContext(body, {}, { props: [spoon, bowl] });
+  const demand = playing.demands![0]!;
+  assert.equal(demand.side, "right");
+  const read = demand.prepare(context);
+  assert.ok(read);
+  const fit = prepareFit(body, "right");
+  const stance = prepareGraspStance(body)(context.entry.posture);
+  let calls = 0;
+  const trial: GraspTrial = (goal) => {
+    ++calls;
+    return fit(goal, undefined, false, true, stance);
+  };
+  const grip = prepareGraspDemandGrip(context, spoon.subject, "right", context.entry.posture)({
+    point: spoon.frame.position, rotation: spoon.frame.rotation,
+  }, trial);
+  assert.equal(calls, 0);
+  const poses = read(grip);
+  assert.ok(calls > 0);
+  assert.equal(poses.length, 4);
+  const tips = poses.map(({ frame, tool }) => AutoMovieCoreVector3.add(
+    frame.point, AutoMovieCoreQuaternion.rotateVector(frame.rotation, tool.tip),
+  ));
+  for (const [i, tip] of tips.entries()) {
+    assert.ok(Math.abs(tip.y - 0.95) < 1e-12);
+    assert.ok(Math.abs(Math.hypot(tip.x - floor.x, tip.z - floor.z) - 0.05) < 1e-12);
+    assert.ok(Math.abs(AutoMovieCoreVector3.distance(tip, tips[(i + 1) % 4]!) - 0.05 * Math.SQRT2) < 1e-12);
+  }
+  const first = poses[0]!;
+  const key = prepareGraspDemandKey(body, "right");
+  const measured: IStrokeKey = key(first);
+  assert.ok(measured.trial);
+  assert.equal(measured.trial.read, trial);
+  const { score } = measured.trial;
+  const { miss, departure, judged } = prepareFit(body, "right")(key({ ...first }), undefined, false, true);
+  assert.deepEqual(score, { miss, departure, judged });
+  const from = first.frame.point.x;
+  first.frame.point.x += 0.01;
+  assert.equal((key(first) as IStrokeKey).trial, undefined);
+  first.frame.point.x = from;
+  assert.equal((prepareGraspDemandKey(body, "left")(first) as IStrokeKey).trial, undefined);
+  first.posture.root.z += 0.01;
+  assert.equal((key(first) as IStrokeKey).trial, undefined);
+  assert.equal(demand.prepare(motionActionContext(body, {}, {
+    props: [spoon, { ...bowl, motion: (t) => ({ ...bowl.frame, position: { ...floor, x: t } }) }],
+  })), undefined);
+});
 
 test("useTool reports the absent vessel for a held stirring tool", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

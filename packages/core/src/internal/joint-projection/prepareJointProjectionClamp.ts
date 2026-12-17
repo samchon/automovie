@@ -25,7 +25,8 @@ export function prepareJointProjectionClamp(
       admit = cachedAdmit;
     } else {
       nativeInitial = borrowClampJoint(initial) !== undefined;
-      admit = prepareReadJointProjectionClamp({ props, initial, nativeInitial });
+      admit =
+        prepareReadJointProjectionClamp({ props, initial, nativeInitial });
       cachedInitial = initial;
       cachedNative = nativeInitial;
       cachedAdmit = admit;

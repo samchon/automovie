@@ -9,6 +9,7 @@ import type {
 import { isHumanMissing } from "../human-performance-reading/isHumanMissing";
 import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import { HUMAN_SETTLEMENT_OBSERVERS } from "../part-composition/HUMAN_SETTLEMENT_OBSERVERS";
 
 /** Read a template's prepared output and publish the findings it supplied. */
 export function readAuthoredHumanMotion(
@@ -33,14 +34,17 @@ export function readAuthoredHumanMotion(
       notice,
     };
     if (onSettledRead !== undefined && callContext.settled !== true) {
+      const observe: () => void = onSettledRead;
+      function read(): undefined {
+        observe();
+        return undefined;
+      }
       Object.defineProperty(callContext, "settled", {
         configurable: true,
         enumerable: false,
-        get(): undefined {
-          onSettledRead();
-          return undefined;
-        },
+        get: read,
       });
+      HUMAN_SETTLEMENT_OBSERVERS.set(callContext, read);
     }
     const authored = template(callContext);
     if ("success" in authored) {
@@ -52,7 +56,8 @@ export function readAuthoredHumanMotion(
     if (!isHumanMotionAbort(error)) throw error;
     const subject: unknown = error.value;
     const missing: boolean = typeof subject === "string" && (
-      isHumanMissing(error, "prop", subject) || isHumanMissing(error, "performer", subject)
+      isHumanMissing(error, "prop", subject) ||
+        isHumanMissing(error, "performer", subject)
     );
     if (error.structural && !missing) throw error;
     value = null;
@@ -63,7 +68,9 @@ export function readAuthoredHumanMotion(
   }
   const metadata: Pick<IAutoMovieResult.ISuccess<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError>, "warnings"> =
     warnings === undefined ? {} : { warnings };
-  if (failures !== undefined) return { success: false, value, errors: failures, ...metadata };
-  if (value === null) throw new Error("A template with no prepared motion must report its failure.");
+  if (failures !== undefined)
+    return { success: false, value, errors: failures, ...metadata };
+  if (value === null)
+    throw new Error("A template with no prepared motion must report its failure.");
   return { success: true, value, ...metadata };
 }

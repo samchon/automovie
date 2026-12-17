@@ -2,9 +2,9 @@ import type { IAutoMovieBuildup } from "../../buildup/IAutoMovieBuildup";
 import type { IAutoMovieFilmSound } from "../../production/delivery/IAutoMovieFilmSound";
 import type { IAutoMoviePlaybackEvent } from "../../production/timeline/IAutoMoviePlaybackEvent";
 import type { IAutoMoviePlaybackTimeline } from "../../production/timeline/IAutoMoviePlaybackTimeline";
-import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 import type { IAutoMovieDeliveryContentAudit } from "../inspection/IAutoMovieDeliveryContentAudit";
 import type { IAutoMovieInspectionDrawable } from "../inspection/IAutoMovieInspectionDrawable";
+import type { IAutoMovieCaptureInstant } from "./IAutoMovieCaptureInstant";
 import type { IAutoMovieMixFilmSound } from "./IAutoMovieMixFilmSound";
 
 /**

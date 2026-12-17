@@ -26,7 +26,7 @@
     "@automovie/archetypes": "catalog:automovie",
     "@automovie/core": "catalog:automovie",
     "@automovie/human": "catalog:automovie",
-    "@automovie/ingest": "catalog:automovie",
+    "@automovie/exchange": "catalog:automovie",
     "@automovie/interface": "catalog:automovie",
     "@automovie/motions": "catalog:automovie",
     "@automovie/recovery": "catalog:automovie",

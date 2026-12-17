@@ -28,7 +28,9 @@ export function humanEyeGlobeSeat(radius: number): number {
   for (let i: number = 0; i < 100; ++i) {
     const rho: number = ((i + 0.5) / 100) * reach;
     // The band stays below the radial semi-axis, so the surface stands.
-    sum += rho * (Math.sqrt(radius ** 2 - rho ** 2) - humanEyeGlobeAnterior(rho)!);
+    sum +=
+      rho * (Math.sqrt(radius ** 2 - rho ** 2) -
+      humanEyeGlobeAnterior(rho)!);
     weight += rho;
   }
   return sum / weight;

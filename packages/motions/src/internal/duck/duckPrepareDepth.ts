@@ -22,7 +22,9 @@ import { prepareClearance } from "./prepareClearance";
 export function duckPrepareDepth(
   body: IAutoMovieMotionHumanBody,
   props: Pick<IAutoMovieMotionHumanDuck.IDepth, "posture" | "margin">,
-): (edge: IAutoMovieRigidTransform) => IAutoMovieResult<IAutoMovieMotionHumanDuck.IDuck, IAutoMovieMotionError, null> {
+): (
+  edge: IAutoMovieRigidTransform,
+) => IAutoMovieResult<IAutoMovieMotionHumanDuck.IDuck, IAutoMovieMotionError, null> {
   const bowed: (share: number) => IAutoMovieMotionHumanPosture =
     duckPrepareBowed(props.posture);
   const clearance: (
@@ -35,9 +37,12 @@ export function duckPrepareDepth(
     bowed(1),
   );
   const deepest: number = deepestDrop(body);
-  return (edge: IAutoMovieRigidTransform): IAutoMovieResult<IAutoMovieMotionHumanDuck.IDuck, IAutoMovieMotionError, null> => {
+  return (
+    edge: IAutoMovieRigidTransform,
+  ): IAutoMovieResult<IAutoMovieMotionHumanDuck.IDuck, IAutoMovieMotionError, null> => {
     const upright: number = standing(edge);
-    if (upright >= props.margin) return { success: true, value: { share: 0, drop: 0 } };
+    if (upright >= props.margin)
+      return { success: true, value: { share: 0, drop: 0 } };
     const full: number = folded(edge);
     if (full >= props.margin) {
       // The share at which the crown moves the contact tolerance.

@@ -32,7 +32,9 @@ export function solveTensionSecondDerivatives(
     const hb: number = periodicWidth(xs, n, period, before);
     const ha: number = periodicWidth(xs, n, period, after);
     scratch[r] = tensionAcrossCoefficient(hb, tension);
-    scratch[n + r] = tensionOwnCoefficient(hb, tension) + tensionOwnCoefficient(ha, tension);
+    scratch[n +
+      r] =
+      tensionOwnCoefficient(hb, tension) + tensionOwnCoefficient(ha, tension);
     scratch[2 * n + r] = tensionAcrossCoefficient(ha, tension);
     scratch[3 * n + r] =
       (ys[(after + 1) % n]! - ys[after]!) / ha -

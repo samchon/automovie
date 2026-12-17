@@ -1,6 +1,7 @@
+import { parseArgs } from "node:util";
+
 import type { AutoMovieHostCandidate } from "../../candidate/AutoMovieHostCandidate";
 import type { IAutoMovieHostCandidateRecord } from "../../candidate/IAutoMovieHostCandidateRecord";
-import { parseArgs } from "node:util";
 
 /**
  * Parse `pnpm run candidate` arguments.

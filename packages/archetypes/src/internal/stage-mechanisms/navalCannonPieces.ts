@@ -12,7 +12,10 @@ import type { CannonPiecesDrawn } from "./CannonPiecesDrawn";
  * @param builder The cannon under construction.
  * @param d The cannon's dimensions.
  */
-export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
+export function navalCannonPieces(
+  builder: CannonPiecesBuilder,
+  d: CannonPiecesDrawn,
+): void {
   const c: typeof CANNON_PIECES_ESTIMATES.carriage = CANNON_PIECES_ESTIMATES.carriage;
   const iron: IArchetypeBuilderTypesOptions = { color: "#3f4246" };
   const wood: IArchetypeBuilderTypesOptions = { color: "#6b5a3e" };
@@ -23,7 +26,9 @@ export function navalCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesD
   const length: number = d.length!;
   const outer: number = (d.bore! / 2) * CANNON_PIECES_ESTIMATES.tube;
   const trunnions: number = -length * CANNON_PIECES_ESTIMATES.trunnion;
-  const muzzle: number = trunnions + length / 2 + length * CANNON_PIECES_ESTIMATES.trunnion;
+  const muzzle: number = trunnions +
+    length / 2 +
+    length * CANNON_PIECES_ESTIMATES.trunnion;
   const breech: number = muzzle - length;
   builder.box(
     "carriage",

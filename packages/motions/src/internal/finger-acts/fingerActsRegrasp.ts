@@ -1,12 +1,10 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { recoveredCuts } from "./recoveredCuts";
+import { REGRASP } from "./REGRASP";
 
 /**
  * Move a held object within or with its hand on the entered base. The move's
@@ -40,24 +38,16 @@ export function fingerActsRegrasp(
   );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = REGRASP(
     context,
     {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.regrip(context, {
-          phases,
-          prop,
-          side,
-          move,
-          start: "start",
-          end: "end",
-        }),
+      clocks: [phases],
+      operands: [
+        {
+          type: "custodyRegrip",
+          props: { prop, side, move, start: "start", end: "end" },
+        },
       ],
-      family: "regrasp",
-      decisive: "regrasped",
-      interrupts: recoveredCuts("regrasped"),
     },
   );
   return clock.warnings === undefined

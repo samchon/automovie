@@ -32,7 +32,8 @@ export function wheelPivotOf(
   front.sort(
     (a: IWheelFront, b: IWheelFront): number => a.place.file - b.place.file,
   );
-  if (front.length === 0) return { success: true, value: walks[0]?.start ?? { x: 0, y: 0, z: 0 } };
+  if (front.length === 0)
+    return { success: true, value: walks[0]?.start ?? { x: 0, y: 0, z: 0 } };
   const side: WheelPivotOfSide = manoeuvre.pivot ?? "left";
   if (side === "centre") {
     const n: number = front.length;

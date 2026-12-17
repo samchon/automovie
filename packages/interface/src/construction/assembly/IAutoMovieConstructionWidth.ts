@@ -1,8 +1,8 @@
+import type { IAutoMovieConstructionStationWidth } from "../chart/IAutoMovieConstructionStationWidth";
 import type { IAutoMovieConstructionChord } from "./IAutoMovieConstructionChord";
 import type { IAutoMovieConstructionChordTable } from "./IAutoMovieConstructionChordTable";
 import type { IAutoMovieConstructionCurvatureWidth } from "./IAutoMovieConstructionCurvatureWidth";
 import type { IAutoMovieConstructionFoldWidth } from "./IAutoMovieConstructionFoldWidth";
-import type { IAutoMovieConstructionStationWidth } from "../chart/IAutoMovieConstructionStationWidth";
 
 /**
  * Where a join's rail stands on one surface, discriminated on `type`: a chord

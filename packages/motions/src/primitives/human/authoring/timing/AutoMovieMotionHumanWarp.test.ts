@@ -142,7 +142,7 @@ describe("warp effector", () => {
       const base = prepareHumanPlan({
         end: phases.end,
         events: [],
-        hands: ["right"],
+        hands: [props.effector.type === "hand" ? props.effector.side : "right"],
         posture,
         contacts: posture(FROM).limbs.leftLeg?.planted
           ? [
@@ -331,7 +331,31 @@ describe("warp effector", () => {
       AutoMovieCoreVector3.addScaled(palm(jointed(1)), REACH, share(1)),
       AutoMovieCoreFilmTolerance.REFINEMENT,
     );
-    measure("jointed hand landing", palm(carried.posture(AT)), hanging, 1e-9);
+    const landedRight = carried.posture(AT);
+    measure("jointed hand landing", palm(landedRight), hanging, 1e-9);
+    // A second preparation starts on the opposite arm. Its first read is
+    // the landing, then earlier keys and the landing again.
+    const leftSurface = humanHandPrepareFrame(body, "left", "palm", "relaxed");
+    const leftBones = body.poseResolution.prepareBones(["leftHand"]);
+    const leftPalm = (posture: IAutoMovieMotionHumanPosture) =>
+      leftSurface(leftBones.map(display(posture))).point;
+    const unheld = { ...free };
+    delete unheld.leftArm;
+    const mirrored = (t: number): IAutoMovieMotionHumanPosture => ({
+      ...jointed(t),
+      limbs: unheld,
+      root: { ...rest.root, x: rest.root.x - 0.03 * t },
+    });
+    const target = AutoMovieCoreVector3.add(leftPalm(mirrored(AT)), { ...REACH, x: -REACH.x });
+    const other = plan(mirrored, {
+      effector: { type: "hand", side: "left" },
+      target: point(target),
+    });
+    const landedLeft = other.posture(AT);
+    measure("left jointed hand landing", leftPalm(landedLeft), target, 1e-9);
+    measure("left jointed hand opening", leftPalm(other.posture(FROM)), leftPalm(mirrored(FROM)), 1e-9);
+    assert.deepEqual(other.posture(AT), landedLeft);
+    assert.deepEqual(carried.posture(AT), landedRight);
 
     // 4. The sole.
     const socket = body.surfaces.sockets.soleLeft;

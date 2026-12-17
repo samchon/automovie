@@ -14,6 +14,7 @@ import { collectOwnedResources } from "../scene-assembly/collectOwnedResources";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { isMesh } from "../three-kinds/isMesh";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
@@ -65,10 +66,26 @@ export function flattenInstancedModel(
     const parts: ReturnType<typeof collectSceneMeshes> = collectSceneMeshes(
       built.object,
     );
+    // Generated assemblies mix mapped hulls with unmapped primitives. Pad
+    // only owned, untextured standard surfaces whose shaders ignore UVs.
+    // Borrowed objects and custom materials retain the strict layout check.
+    if (
+      model.origin === "generated" &&
+      parts.some((part) => part.geometry.hasAttribute("uv"))
+    )
+      for (const { geometry, material } of parts)
+        if (!geometry.hasAttribute("uv") && geometry.hasAttribute("position") &&
+          !Array.isArray(material) && isMeshStandardMaterial(material) &&
+          !Object.hasOwn(material, "onBeforeCompile") &&
+          !Object.values(material).some((value) => value instanceof THREE.Texture))
+          geometry.setAttribute("uv", new THREE.BufferAttribute(
+            new Float32Array(2 * geometry.getAttribute("position").count), 2,
+          ));
     const flattened: ReturnType<typeof flattenRigidParts> = flattenRigidParts(
       parts,
       owner,
       path,
+      built.parts,
     );
     if (flattened.success) representation = flattened.value;
     else refusal = flattened;

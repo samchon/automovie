@@ -17,7 +17,11 @@ export namespace AutoMovieRecoveryBudgetCallback {
   export type Checkpoint = () => ICheckpointStatus;
 
   /** Report progress at one phase of a scene transaction. */
-  export type Progress = (phase: string, completed: number, total: number) => ICheckpointStatus;
+  export type Progress = (
+    phase: string,
+    completed: number,
+    total: number,
+  ) => ICheckpointStatus;
 
   /** Observe a detached proposal before or after numerical refinement. */
   export type Proposal = (

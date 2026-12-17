@@ -1,10 +1,10 @@
 import type { IAutoMovieSkeleton } from "../../skeleton/IAutoMovieSkeleton";
-import type { IAutoMovieCompiledShotSource } from "./IAutoMovieCompiledShotSource";
 import type { IAutoMovieFormationDesign } from "../formation/IAutoMovieFormationDesign";
 import type { IAutoMovieProductionDesign } from "../scene/IAutoMovieProductionDesign";
+import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
+import type { IAutoMovieCompiledShotSource } from "./IAutoMovieCompiledShotSource";
 import type { IAutoMovieShotContract } from "./IAutoMovieShotContract";
 import type { IAutoMovieShotSourceOutput } from "./IAutoMovieShotSourceOutput";
-import type { IAutoMovieWorldDesign } from "../scene/IAutoMovieWorldDesign";
 
 /**
  * What {@link realizeShotContract} grades: one shot contract against the

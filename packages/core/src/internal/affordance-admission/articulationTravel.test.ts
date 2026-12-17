@@ -18,6 +18,21 @@ const lid = affordance({ id: "lid", kind: "hinge", travel: 30 });
 const all: IAutoMovieAffordance[] = [door, handle, lid];
 
 describe("articulationTravel", (): void => {
+  test("rejects non-finite coordinates and each infeasible follower along the requested chain", () => {
+    const crank = affordance({ id: "crank", kind: "crank" });
+    const gear = affordance({ id: "gear", kind: "crank", follows: { id: "crank", type: "ratio", ratio: 2 } });
+    const linked = [crank, gear];
+    for (const value of [NaN, Infinity, -Infinity]) {
+      assert.equal(articulationTravel(linked, { crank: value }, "crank"), null);
+      assert.equal(articulationTravel(all, { door: value }, "handle"), null);
+    }
+    assert.equal(articulationTravel(linked, { crank: Number.MAX_VALUE }, "gear"), null);
+    assert.equal(articulationTravel(linked, { crank: 720 }, "gear"), 1440);
+    const short = affordance({ ...handle, travel: 80 });
+    assert.equal(articulationTravel([door, short], { door: 45 }, "handle"), null);
+    assert.equal(articulationTravel([door, short], { door: 40 }, "handle"), 80);
+  });
+
   test("an independent joint reads its authored travel", (): void => {
     assert.equal(articulationTravel(all, { door: 45 }, "door"), 45);
   });

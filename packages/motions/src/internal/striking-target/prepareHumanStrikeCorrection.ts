@@ -44,7 +44,9 @@ export function prepareHumanStrikeCorrection(
   const starts: number[] = units.map(({ start }): number => start);
   return {
     at,
-    add(curve: IAutoMovieMotionHumanPreparedCurve): IAutoMovieMotionHumanPreparedCurve {
+    add(
+      curve: IAutoMovieMotionHumanPreparedCurve,
+    ): IAutoMovieMotionHumanPreparedCurve {
       const degree: number = curve.degree;
       // On these cells the drive and every overlapping correction are
       // polynomials of degree at most that of the drive. Newton's forward
@@ -53,7 +55,10 @@ export function prepareHumanStrikeCorrection(
         .sort((a, b): number => a - b)
         .filter((t, i, sorted): boolean => i === 0 || t > sorted[i - 1]!);
       const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(curve);
-      const coefficients: number[] = times.slice(1).flatMap((last, i): number[] => {
+      const coefficients: number[] = times.slice(1).flatMap((
+        last,
+        i,
+      ): number[] => {
         const first: number = times[i]!;
         const span: number = last - first;
         const values: IAutoMovieVector3[] = Array.from(

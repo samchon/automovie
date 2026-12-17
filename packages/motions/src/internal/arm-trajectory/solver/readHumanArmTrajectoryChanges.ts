@@ -12,7 +12,8 @@ export function readHumanArmTrajectoryChanges(
   const count: number = current[0]?.length ?? 0;
   if (previous.length !== current.length) return undefined;
   for (let a: number = 0; a < current.length; ++a)
-    if (previous[a]!.length !== count || current[a]!.length !== count) return undefined;
+    if (previous[a]!.length !== count || current[a]!.length !== count)
+      return undefined;
   let changed: boolean[] | undefined;
   station: for (let k: number = 0; k < count; ++k) {
     for (let a: number = 0; a < current.length; ++a) {

@@ -13,9 +13,6 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import { DUAL_QUATERNION_SHADER_KEY } from "./DUAL_QUATERNION_SHADER_KEY";
 
-const EIGHT_SLOT_LINEAR_SHADER_KEY: string =
-  "automovie-eight-slot-linear-skinning";
-
 /**
  * A displayed surface must use the same admitted vertex method in its draw
  * path and CPU reader, covering both skinned meshes and unskinned meshes with
@@ -47,7 +44,10 @@ export function matchesStockDisplayShader(
   const ordered: string[] = patches.map(
     (patch: IAutoMovieRenderMaterialShaderPatch): string => patch.key,
   );
-  if (material.customProgramCacheKey() !== patches.map(shaderPatchKey).join("+"))
+  if (
+    material.customProgramCacheKey() !==
+    patches.map(shaderPatchKey).join("+")
+  )
     return false;
   const keys: Set<string> = new Set(ordered);
   if (keys.size !== patches.length) return false;
@@ -69,3 +69,6 @@ export function matchesStockDisplayShader(
   }
   return true;
 }
+
+const EIGHT_SLOT_LINEAR_SHADER_KEY: string =
+  "automovie-eight-slot-linear-skinning";

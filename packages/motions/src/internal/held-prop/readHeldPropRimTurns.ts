@@ -11,7 +11,9 @@ import { HUMAN_HELD_PROP_SIDES } from "./HUMAN_HELD_PROP_SIDES";
  * tries 45, so of two sides that hold the vessel alike the two hands took
  * sides that are not each other's mirror.
  */
-export function readHeldPropRimTurns(side: AutoMovieHumanSide): readonly number[] {
+export function readHeldPropRimTurns(
+  side: AutoMovieHumanSide,
+): readonly number[] {
   return side === "right"
     ? HUMAN_HELD_PROP_SIDES
     : HUMAN_HELD_PROP_SIDES.map((turn: number): number => (turn === 0

@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../../../../pose/IAutoMoviePose";
+import type { IAutoMovieMotionPropHold } from "../../../entity/prop/IAutoMovieMotionPropHold";
 import type { IAutoMovieMotionHumanContactWindow } from "../../contact/IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanPosture } from "../../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionPropHold } from "../../../entity/prop/IAutoMovieMotionPropHold";
 
 /**
  * The load a workout is done with: a prop the performer already holds (a

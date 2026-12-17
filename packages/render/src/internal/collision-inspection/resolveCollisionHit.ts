@@ -48,7 +48,8 @@ export function resolveCollisionHit(
   const observeAllowed: IFindCollisionWitnessProps["observeAllowed"] = props.allowances.length === 0
     ? undefined
     : (point, separation, mover, moverJoint, holderJoint): void => {
-        if (permitted !== undefined && separation >= permitted.separation) return;
+        if (permitted !== undefined && separation >= permitted.separation)
+          return;
         const allowance: number = named(mover, moverJoint, holderJoint);
         if (allowance > 0 && -separation <= allowance)
           permitted = {

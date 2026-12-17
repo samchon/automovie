@@ -9,6 +9,7 @@ import type {
 
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IArm } from "./IArm";
+import { limbRadius } from "./limbRadius";
 
 /**
  * One arm's fixed geometry on the quiet stance.
@@ -49,5 +50,10 @@ export function crossedArm(
     outward: { x: left ? 1 : -1, y: 0, z: 0 },
     palm,
     radius: body.measure.upperArmRadius,
+    forearm: limbRadius(
+      body,
+      left ? "leftLowerArm" : "rightLowerArm",
+      left ? "leftHand" : "rightHand",
+    ),
   };
 }

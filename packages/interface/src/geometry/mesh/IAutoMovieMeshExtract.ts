@@ -1,6 +1,6 @@
-import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 import type { IAutoMoviePlanarHermiteKnot } from "../curve/IAutoMoviePlanarHermiteKnot";
 import type { IAutoMovieScalarHermiteKnot } from "../curve/IAutoMovieScalarHermiteKnot";
+import type { AutoMovieVector3Tuple } from "../primitive/AutoMovieVector3Tuple";
 
 /**
  * Public result records for mesh sections and Hermite reduction. Sections use
@@ -79,6 +79,8 @@ export namespace IAutoMovieMeshExtract {
     /**
      * Owns points and tangent tuples in loop order, with at least four knots
      * and no repeated closing point.
+     *
+     * @minItems 4
      */
     knots: IAutoMoviePlanarHermiteKnot[];
 

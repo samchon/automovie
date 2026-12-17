@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import type { AutoMovieCoreKinematics } from "../../../kinematics/forward/AutoMovieCoreKinematics";
+import { AutoMovieCoreBoneIndex } from "../../../kinematics/skeleton/AutoMovieCoreBoneIndex";
 import { AutoMovieCoreVector3 } from "../../../math/algebra/AutoMovieCoreVector3";
 import type { IAirborneNativeHistory } from "../IAirborneNativeHistory";
 import type { IAirborneOwnedInstant } from "../IAirborneOwnedInstant";

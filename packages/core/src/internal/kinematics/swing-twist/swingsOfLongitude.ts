@@ -21,7 +21,8 @@ export function swingsOfLongitude(
   const most: number = Math.min(180, Math.max(first, second));
   if (least > most) return null;
   function at(t: number): number {
-    return Math.atan2(Math.sin(t / RAD2DEG), Math.abs(c) * Math.cos(t / RAD2DEG)) * RAD2DEG;
+    return Math.atan2(Math.sin(t / RAD2DEG), Math.abs(c) * Math.cos(t / RAD2DEG)) *
+      RAD2DEG;
   }
   return {
     low: Math.max(0, at(least) - SWING_TWIST_REACH_MARGIN),

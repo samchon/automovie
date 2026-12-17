@@ -20,7 +20,9 @@ import { smoothstep5 } from "./smoothstep5";
  * projection sent several forward sections to the same patch of palate.
  * Invert each vertex's helper skin map for the residual and its normals.
  */
-export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovieMeshMorphTarget {
+export function fitHumanTongueContact(
+  input: IHumanTongueContactFit,
+): IAutoMovieMeshMorphTarget {
   const { tongue, carried, posed, matrices, point, target, radius }: IHumanTongueContactFit = input;
   const count: number = posed.length / 3;
   const rest: ArrayLike<number> =
@@ -47,7 +49,10 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
   let crest: number = -Infinity;
   if (input.teeth !== undefined && advance > 0)
     for (let i: number = 0; i < input.teeth.length; i += 3)
-      if (input.teeth[i]! > carried[nearest]! && Math.abs(input.teeth[i + 2]!) < advance)
+      if (
+        input.teeth[i]! > carried[nearest]! &&
+        Math.abs(input.teeth[i + 2]!) < advance
+      )
         crest = Math.max(crest, input.teeth[i + 1]! + clearance);
   // Scalar Cramer 3x3 solve matching `AutoMovieCoreSolidVector.solve3` bit-for-bit
   // with zero per-vertex tuple allocations and cached `(x12, det)` across both
@@ -149,8 +154,13 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
     // A strictly increasing smooth maximum leaves the underside below the
     // dorsum as both pass over the lower incisor.
     if (crest > -Infinity && p[0] > carried[nearest]! - advance) {
-      const over: number = (p[1] + crest + Math.hypot(p[1] - crest, transition)) / 2;
-      p[1] += smoothstep5(1 + (p[0] - carried[nearest]!) / advance) * (over - p[1]);
+      const over: number = (p[1] +
+        crest +
+        Math.hypot(p[1] - crest, transition)) /
+        2;
+      p[1] +=
+        smoothstep5(1 + (p[0] - carried[nearest]!) / advance) * (over -
+        p[1]);
     }
     if (!admissible(p)) {
       const start: number = carried[i + 1]!;
@@ -161,7 +171,8 @@ export function fitHumanTongueContact(input: IHumanTongueContactFit): IAutoMovie
       const dx: number = p[0] - x;
       if (horizontal) {
         p[0] = x;
-        if (!admissible(p)) throw new Error(`No air-side anchor for ${input.name} at vertex ${v}`);
+        if (!admissible(p))
+          throw new Error(`No air-side anchor for ${input.name} at vertex ${v}`);
       }
       let inside: number = 0;
       let outside: number = 1;

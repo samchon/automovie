@@ -8,13 +8,20 @@
 export namespace IAutoMovieHumanShoulderCap {
   /** The arm's outer edge at the glenohumeral centre's height. */
   export interface IEdge {
+    /** Bind direction toward the elbow, in anterior, superior and lateral axes with negative Y. */
+    humerus: readonly [number, number, number];
+
     /** Height of the glenohumeral centre, mm. */
     y: number;
 
     /** Lateral place of the glenohumeral centre, mm. */
     z: number;
 
-    /** The upper arm's girth radius, mm: the biceps tape over 2 pi. */
+    /**
+     * Biceps circumference divided by 2 pi, mm.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
   }
 }

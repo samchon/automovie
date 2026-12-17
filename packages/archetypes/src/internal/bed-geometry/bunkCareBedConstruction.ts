@@ -24,15 +24,22 @@ import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
+export function bunkCareBedConstruction(
+  builder: CareBedConstructionBuilder,
+  d: CareBedConstructionDrawn,
+): void {
   const width: number = d.width!;
   const length: number = d.length!;
   const thick: number = d.thickness!;
-  const x: number = d.overallWidth! / 2 - CARE_BED_CONSTRUCTION_ESTIMATES.post / 2;
-  const z: number = d.overallLength! / 2 - CARE_BED_CONSTRUCTION_ESTIMATES.post / 2;
+  const x: number = d.overallWidth! / 2 -
+    CARE_BED_CONSTRUCTION_ESTIMATES.post / 2;
+  const z: number = d.overallLength! / 2 -
+    CARE_BED_CONSTRUCTION_ESTIMATES.post / 2;
   const lower: number = d.clearance!;
   const upper: number = lower + d.gap!;
-  const guard: number = upper + BED_BANDS.bunk.thickness!.maximum + CARE_BED_CONSTRUCTION_GUARD;
+  const guard: number = upper +
+    BED_BANDS.bunk.thickness!.maximum +
+    CARE_BED_CONSTRUCTION_GUARD;
   for (const [id, sx, sz] of [
     ["post-1", 1, 1],
     ["post-2", -1, 1],

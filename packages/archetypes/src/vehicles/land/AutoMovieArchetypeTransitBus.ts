@@ -1,8 +1,12 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { TRANSIT_BUS_FLOOR } from "../../internal/road-vehicle-geometry/TRANSIT_BUS_FLOOR";
 import { createTransitBusArchetype } from "../../internal/road-vehicle-geometry/createTransitBusArchetype";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */
 export namespace AutoMovieArchetypeTransitBus {
+  /** Height of the shared aisle and doorway thresholds above the road in metres, independent of aisle width. */
+  export const FLOOR: number = TRANSIT_BUS_FLOOR;
+
   /**
    * Builds a rigid, two-door low-floor city bus for boarding, standing and
    * seated passenger scenes. The origin is at road height under the center of

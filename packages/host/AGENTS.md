@@ -1,0 +1,22 @@
+# Host
+
+`@automovie/host` runs production commands in Node. `automovie` installs the scaffold and launches commands. `render` owns drawing and plans, and `viewer` owns the interactive display. [Package boundaries](../../.agents/skills/project/SKILL.md#packages)
+
+## Production commands
+
+Expose Node operations through the package root. Keep the [executable](src/executable/run.ts) compatible with the launcher's original argument vector. Resolve production paths from the supplied root and respect [production configuration](../../.agents/skills/project/SKILL.md#what-a-production-owns).
+
+Load only the selected operation in [dispatch](src/internal/command/runHostCommand.ts). Keep `@automovie/exchange`, `@automovie/render`, `esbuild`, `playwright-core`, `ffmpeg-static` and `vite` as optional peers. Require each tool only for commands that use it.
+
+Change drawing and plans in `render` before adapting a host. Keep process startup, resource cleanup and file publication here.
+
+## Skills
+
+| Skill | Use when |
+| --- | --- |
+| [commands](.agents/skills/commands/SKILL.md) | Publish files, handle interruption or drive a child process |
+| [reuse](.agents/skills/reuse/SKILL.md) | Change a cache, checkpoint, resume key, prepared archive or frame transfer, or reduce a command's cost |
+
+## Verify
+
+Run affected [unit tests](../../.agents/skills/development/testing/unit.md#suites) with `pnpm --filter @automovie/host test <path>` from the root. For dispatch changes, also check launcher resolution with `pnpm --filter automovie test loadProductionHost.test.ts`. When moving or renaming a skin preparation function, update [verifyHumanPreparation.ts](verifyHumanPreparation.ts), which the CI preparation check bundles. Verify external hosts and the installed SDK in [CI](../../.agents/skills/development/testing/running.md#ci).

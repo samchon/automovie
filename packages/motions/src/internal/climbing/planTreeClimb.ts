@@ -189,7 +189,8 @@ export function planTreeClimb(
     stances,
     context.offset,
   );
-  if (bound.value === null) return withContactWarnings(noHumanMotionValue(bound), { warnings }, ascent);
+  if (bound.value === null)
+    return withContactWarnings(noHumanMotionValue(bound), { warnings }, ascent);
   const route: IRoute = bound.value;
   // The staged holds are in the order of the support stances' contacts, so each
   // distinct contact of the plan (by its identity, as the support planner
@@ -255,7 +256,9 @@ export function planTreeClimb(
   const plan: IAutoMovieMotionHumanActionPlan = {
     ...source,
     contacts: source.contacts.map(
-      (window: IAutoMovieMotionHumanContactWindow): IAutoMovieMotionHumanContactWindow => {
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => {
         const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
           supports.get(window);
         return support === undefined ? window : { ...window, support };
@@ -266,7 +269,8 @@ export function planTreeClimb(
     const { base: _base, ...prefix }: IAutoMovieMotionHumanActionPlan = plan;
     return { ...prepared, value: prefix };
   }
-  if (drop) return { ...prepared, value: treeClimbDrop(context, plan, tree.bole.foot.y) };
+  if (drop)
+    return { ...prepared, value: treeClimbDrop(context, plan, tree.bole.foot.y) };
   function prepareBase(
     source: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {

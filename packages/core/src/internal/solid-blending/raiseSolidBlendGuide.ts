@@ -13,8 +13,6 @@ import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
 import { raiseSolidBlendGuidePositive } from "./raiseSolidBlendGuidePositive";
 
-const MID_CACHE_LIMIT: number = 256;
-
 /**
  * Raise a blend's interior without altering either incident owner.
  *
@@ -52,9 +50,7 @@ export function raiseSolidBlendGuide(
       : surface.jet(span, clock);
   if (!last.success) return last;
   const first: IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> =
-    readSurface1 !== undefined
-      ? readSurface1(0, clock)
-      : surface.jet(0, clock);
+    readSurface1 !== undefined ? readSurface1(0, clock) : surface.jet(0, clock);
   if (!first.success) return first;
   const chord: number = Vector.norm(Vector.sub(last.value.p, first.value.p));
   const lift: number = chord * guide.chordShare;
@@ -200,9 +196,7 @@ export function raiseSolidBlendGuide(
     jet,
     point: (u, v) => {
       const sample: ReturnType<typeof jet1> = jet1(u, v);
-      return sample.success
-        ? { success: true, value: sample.value.p }
-        : sample;
+      return sample.success ? { success: true, value: sample.value.p } : sample;
     },
   };
   solidSurfaceJet1.set(guided, jet1);
@@ -211,3 +205,5 @@ export function raiseSolidBlendGuide(
     value: guided,
   };
 }
+
+const MID_CACHE_LIMIT: number = 256;

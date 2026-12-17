@@ -20,7 +20,11 @@ export function selectTriangleRegion(
       "A triangle region needs complete triangles and distinct boundary vertices with nonnegative indices.",
       { path: "$input.indices", value: indices },
     );
-  if (boundary.length < 3 || new Set(boundary).size !== boundary.length || boundary.findIndex(invalidIndex) !== -1)
+  if (
+    boundary.length < 3 ||
+    new Set(boundary).size !== boundary.length ||
+    boundary.findIndex(invalidIndex) !== -1
+  )
     return refuseGeometry("mesh",
       "A triangle region needs complete triangles and distinct boundary vertices with nonnegative indices.",
       { path: "$input.boundary", value: boundary },

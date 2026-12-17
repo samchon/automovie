@@ -8,14 +8,14 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IInspectionRayTraversal } from "../collision-inspection/IInspectionRayTraversal";
-import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
-import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";
-import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
+import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
+import { prepareInspectionRayTraversal } from "../collision-inspection/prepareInspectionRayTraversal";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 import { frameInspectionRay } from "../diagnostic-overlays/frameInspectionRay";
+import type { ICameraRaySurface } from "./ICameraRaySurface";
 import type { INearSurfaceTally } from "./INearSurfaceTally";
 import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
 import { drawnHit } from "./drawnHit";
@@ -60,7 +60,7 @@ export function measureInspectionNearSurface(
         return nearest < distance && farthest > 0;
       },
       opaqueOnly: true,
-      triangleBudget,
+      query: { type: "budget", triangleBudget },
     });
   if (!snapshot.success)
     return refuseCameraMeasurement(
@@ -82,7 +82,9 @@ export function measureInspectionNearSurface(
       options: inspectionRayOptions(surface.materials, surface.mirrored),
     }),
   );
-  const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(surfaces);
+  const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(
+    surfaces,
+  );
   const step: THREE.Vector3 = new THREE.Vector3();
   const nodes: Map<string, INearSurfaceTally> = new Map<
     string,
@@ -108,9 +110,14 @@ export function measureInspectionNearSurface(
       if (reach < 0) continue;
       let winning: number = -1;
       let nearest: number = reach;
-      traverse(ray.origin, ray.direction, reach, 0, (surface: ICameraRaySurface, far: number): number => {
+      traverse(ray.origin, ray.direction, reach, 0, (
+        surface: ICameraRaySurface,
+        far: number,
+      ): number => {
         const hit: IAutoMovieMeshRayHit | null = drawnHit(surface, ray, far, surface.options);
-        if (hit !== null && (winning < 0 || hit.distance < nearest || (hit.distance === nearest && surface.ordinal < winning))) {
+        if (
+          hit !== null && (winning < 0 || hit.distance < nearest || (hit.distance === nearest && surface.ordinal < winning))
+        ) {
           winning = surface.ordinal;
           nearest = hit.distance;
         }
@@ -119,7 +126,10 @@ export function measureInspectionNearSurface(
       if (winning < 0) continue;
       const owner: ICameraRaySurface = surfaces[winning]!;
       if (held.has(owner.object)) continue;
-      at.set(...ray.origin).addScaledVector(step.set(...ray.direction), nearest);
+      at.set(...ray.origin).addScaledVector(
+        step.set(...ray.direction),
+        nearest,
+      );
       const depth: number = ray.depth(at);
       // The reach rounds; the depth decides.
       if (depth >= distance) continue;

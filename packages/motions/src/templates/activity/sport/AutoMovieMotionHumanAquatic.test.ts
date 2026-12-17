@@ -109,7 +109,8 @@ describe("sport aquatic surface plan", () => {
    *    by occurrence tempo, and sample its finite hip positions and horizontal
    *    pin out of order through the approach to `relax`.
    * 3. Refuse a dry entry, either occupied hand, a fractional or zero count,
-   *    and a second falter cycle beside the admitted single cycle.
+   *    and a second falter cycle beside the admitted single cycle. Report a
+   *    dry entry with both hands occupied as three ordered findings.
    * 4. Treading and back-floating select their fixed surface rows with the
    *    default count or two cycles at a changed tempo. Both inherit dry-entry
    *    and fractional-count refusals.
@@ -256,6 +257,16 @@ describe("sport aquatic surface plan", () => {
       const refusal: ReturnType<typeof readMotionFinding> = readMotionFinding(prepare(row, overrides));
       assert.deepStrictEqual([refusal.kind, refusal.axis], [kind, axis], `${row.kind} refuses ${axis}`);
     }
+    const entry: ReturnType<typeof prepare> = prepare(tread, {
+      base: { kind: "standing" },
+      holds: { left: "prop", right: "prop" },
+    });
+    assert.ok(!entry.success);
+    assert.deepStrictEqual(entry.errors.map(({ kind, axis }) => [kind, axis]), [
+      ["base", "base"],
+      ["affordance", "leftHand"],
+      ["affordance", "rightHand"],
+    ], "a dry entry with both hands in use reports every entry finding in order");
 
     function planAt(
       row: IRow,

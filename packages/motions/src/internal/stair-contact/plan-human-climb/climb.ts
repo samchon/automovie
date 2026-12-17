@@ -96,7 +96,8 @@ export function climb<Instant extends string>(
       values.start,
       values.count,
     );
-  if (!flight.success) return withContactWarnings(humanValidationFailure(context, flight.errors), opening, flight);
+  if (!flight.success)
+    return withContactWarnings(humanValidationFailure(context, flight.errors), opening, flight);
   const stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight = flight.value;
   const framed: IHumanFramePrepared = prepareHumanFrame(stairs.frame);
   const sign: number = stairs.direction === "up" ? 1 : -1;
@@ -343,13 +344,15 @@ export function climb<Instant extends string>(
   };
   const binding: ReturnType<typeof readHumanPropBinding> | undefined =
     p.on === undefined ? undefined : readHumanPropBinding(context, p.on);
-  if (binding?.success === false) return withContactWarnings(binding, opening, flight, composed);
+  if (binding?.success === false)
+    return withContactWarnings(binding, opening, flight, composed);
   const prop: IAutoMovieMotionHumanPropReader | undefined = binding?.value;
   const held: ReturnType<typeof prepareClimbStairsRail> | undefined =
     p.rail === undefined
       ? undefined
       : prepareClimbStairsRail(context, planned, p.rail, p.on, prop);
-  if (held?.success === false) return withContactWarnings(held, opening, flight, composed, binding);
+  if (held?.success === false)
+    return withContactWarnings(held, opening, flight, composed, binding);
   const railed: IAutoMovieMotionHumanActionPlan = held?.value ?? planned;
 
   // A flight on a moving prop is planned where it stood at the start and

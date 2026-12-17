@@ -15,7 +15,9 @@ import type { ICorrection as IHumanSupportAimCorrection } from "./ICorrection";
  */
 export function prepareCorrection(
   aim: IAutoMovieMotionHumanSupportAim.IAim,
-): (carry: IAutoMovieMotionHumanSupportCarry.ICarry) => IHumanSupportAimCorrection {
+): (
+  carry: IAutoMovieMotionHumanSupportCarry.ICarry,
+) => IHumanSupportAimCorrection {
   const line: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     aim.target,
     aim.pivot,

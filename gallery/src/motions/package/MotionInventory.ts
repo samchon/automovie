@@ -13,6 +13,7 @@ import {
   AutoMovieMotionHumanAerial,
   AutoMovieMotionHumanAquatic,
   AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanFace,
   AutoMovieMotionHumanGroup,
   AutoMovieMotionHumanHandling,
   AutoMovieMotionHumanHousehold,
@@ -20,6 +21,7 @@ import {
   AutoMovieMotionHumanRest,
   AutoMovieMotionHumanSocial,
   AutoMovieMotionHumanSport,
+  AutoMovieMotionHumanToolUse,
   AutoMovieMotionHumanUtensilTasks,
   AutoMovieMotionHumanWorkout,
 } from "@automovie/motions";
@@ -970,6 +972,26 @@ export namespace MotionInventory {
               undefined,
               AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying,
               "AutoMovieMotionHumanUtensilTasks.turnFastenerPlaying",
+            );
+          if (name === "useTool")
+            return action(
+              "toolUse",
+              name,
+              AutoMovieMotionHumanToolUse.useTool,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanToolUse.useToolPlaying,
+              "AutoMovieMotionHumanToolUse.useToolPlaying",
+            );
+          if (name === "photograph")
+            return action(
+              "face",
+              name,
+              AutoMovieMotionHumanFace.photograph,
+              `${owner}.${member}`,
+              undefined,
+              AutoMovieMotionHumanFace.photographPlaying,
+              "AutoMovieMotionHumanFace.photographPlaying",
             );
           if (name === "loadLaundry")
             return action(

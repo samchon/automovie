@@ -15,7 +15,10 @@ export function prepareRival(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
 ): (pose: IAutoMoviePose, coming: IAutoMovieHumanLimbGoal) => IAutoMovieVector3 {
-  const world: ReturnType<typeof prepareHumanLimbGoalWorld> = prepareHumanLimbGoalWorld(body, limb);
+  const world: ReturnType<typeof prepareHumanLimbGoalWorld> = prepareHumanLimbGoalWorld(
+    body,
+    limb,
+  );
   return (
     pose: IAutoMoviePose,
     coming: IAutoMovieHumanLimbGoal,

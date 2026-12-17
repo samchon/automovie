@@ -80,7 +80,9 @@ export function prepareHumanShuffleRoot(
           : feetWindows.find((foot: IHumanShuffleFootWindows): boolean => foot.side === side)!.windows;
       const swinging: (t: number) => IHumanShuffleSpan | undefined =
         AutoMovieCoreKeyframeSearch.prepareFirstContaining(windows);
-      const landing: ReadonlySet<number> = new Set(windows.map(({ end }): number => end));
+      const landing: ReadonlySet<number> = new Set(windows.map((
+        { end },
+      ): number => end));
       return {
         side,
         nominal: prepareReadPreparedVector(position),
@@ -111,13 +113,19 @@ export function prepareHumanShuffleRoot(
   const yaw: AutoMovieCoreMotionKeyCurve.IPrepared = yawed.value;
   const headingAt = (t: number): IAutoMovieQuaternion =>
     humanPostureHeading({ ...context.entry.posture, yaw: yaw.at(t) });
-  const parts: number = Math.max(1, Math.ceil(Math.abs(shuffle.turn) / HUMAN_SHUFFLE_SEGMENT_TURN));
+  const parts: number = Math.max(
+    1,
+    Math.ceil(Math.abs(shuffle.turn) / HUMAN_SHUFFLE_SEGMENT_TURN),
+  );
   const rotation: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve(
     {
       type: "rotation",
       keys: Array.from(
         { length: shuffle.count * parts + 1 },
-        (_unused: unknown, k: number): AutoMovieCoreMotionKeyCurve.IRotationKey => {
+        (
+          _unused: unknown,
+          k: number,
+        ): AutoMovieCoreMotionKeyCurve.IRotationKey => {
           const time: number = shuffle.lift + (k * shuffle.span) / parts;
           return { type: "stop", time, value: headingAt(time) };
         },
@@ -146,7 +154,8 @@ export function prepareHumanShuffleRoot(
   const leanOf: ReturnType<typeof prepareWalkLegLean> = prepareWalkLegLean(
     context.body,
   );
-  const dorsal: number = AutoMovieCoreAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE;
+  const dorsal: number = AutoMovieCoreAnkleDorsiflexion.unloaded -
+    WALK_LEG_ANKLE;
   const keys: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
   for (const [i, time] of times.entries()) {
     const ankles: IAutoMovieVector3[] = feet.map(
@@ -204,7 +213,8 @@ export function prepareHumanShuffleRoot(
       const highest: number = root.y - drop;
       if (highest > y && ranged.some((test): boolean => test(y) > dorsal)) {
         function excess(height: number): number {
-          return Math.max(...ranged.map((test): number => test(height))) - dorsal;
+          return Math.max(...ranged.map((test): number => test(height))) -
+            dorsal;
         }
         y = excess(highest) >= 0
           ? highest

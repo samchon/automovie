@@ -1,13 +1,18 @@
+import type { IAutoMovieHumanHeadIdentity } from "../head/IAutoMovieHumanHeadIdentity";
+import type { IAutoMovieHumanExtremityDimensions } from "../limb/IAutoMovieHumanExtremityDimensions";
+import type { IAutoMovieHumanPose } from "../rig/IAutoMovieHumanPose";
+import type { IAutoMovieHumanPigmentation } from "../skin/IAutoMovieHumanPigmentation";
 import type { IAutoMovieHumanAppearance } from "./IAutoMovieHumanAppearance";
 import type { IAutoMovieHumanBodyParameters } from "./IAutoMovieHumanBodyParameters";
-import type { IAutoMovieHumanExtremityDimensions } from "../limb/IAutoMovieHumanExtremityDimensions";
-import type { IAutoMovieHumanHeadIdentity } from "../head/IAutoMovieHumanHeadIdentity";
-import type { IAutoMovieHumanPigmentation } from "../skin/IAutoMovieHumanPigmentation";
-import type { IAutoMovieHumanPose } from "../rig/IAutoMovieHumanPose";
 
 /**
- * Complete Human input. Lengths, angles and unknown values retain each field's
- * documented units and meaning.
+ * A person's observations and an optional pose.
+ *
+ * AutoMovieHumanParameters.resolve keeps the pose outside the neutral author
+ * identity. Direct observations take precedence over survey predictions.
+ * Body defaults apply only at sites with neither. Other groups stay absent
+ * when omitted. Admission does not establish that a particular skin supports
+ * every observation or can realize the requested pose.
  */
 export interface IAutoMovieHumanParameters {
   /** Body tapes, lengths, skeletal breadths, landmark heights and composition. */
@@ -26,8 +31,8 @@ export interface IAutoMovieHumanParameters {
   pigmentation?: IAutoMovieHumanPigmentation;
 
   /**
-   * Clinical pose channels in degrees, except jaw distances in millimetres;
-   * omitted channels use the evaluator's neutral defaults.
+   * Joint angles in degrees, jaw distances in millimetres and dimensionless
+   * tongue weights. Omitted channels use the evaluator's neutral defaults.
    */
   pose?: IAutoMovieHumanPose;
 }

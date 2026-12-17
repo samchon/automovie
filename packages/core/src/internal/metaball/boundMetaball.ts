@@ -24,7 +24,8 @@ export function boundMetaball(
   let upper: number = 0;
   function visit(node: IAutoMovieMeshQueryHierarchy<IMetaballSupport>): void {
     for (let axis: number = 0; axis < 3; ++axis)
-      if (high[axis]! < node.low[axis]! || low[axis]! > node.high[axis]!) return;
+      if (high[axis]! < node.low[axis]! || low[axis]! > node.high[axis]!)
+        return;
     if (node.type === "branch") {
       visit(node.left);
       visit(node.right);

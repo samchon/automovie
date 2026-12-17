@@ -90,7 +90,8 @@ export function prepare(
       if (!reach.success) errors.push(...reach.errors);
     }
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   const placed: ReturnType<typeof placeHumanKeys> = placeHumanKeys({
     times: stops,
     error: (times: readonly number[]) => {
@@ -166,7 +167,10 @@ export function prepare(
         command,
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: keys.map(
-          ({ type, time, posture }: IPrepareStepFootworkStepKey, index: number): IHumanLimbKey => ({
+          (
+            { type, time, posture }: IPrepareStepFootworkStepKey,
+            index: number,
+          ): IHumanLimbKey => ({
             type,
             time,
             goal: prepareStepFootworkGoal(posture, leg),
@@ -179,7 +183,8 @@ export function prepare(
     if (!track.success) errors.push(...track.errors);
     else tracks.push(track.value);
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
 
   const support: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const contacts: IAutoMovieMotionHumanPreparedContact[] = [

@@ -56,7 +56,9 @@ export function prepareHumanClearanceSubjectsFramed(
     },
   };
 
-  function framed(laid: IHumanClearanceSubjectsLaid): readonly IHumanClearanceFramed[] {
+  function framed(
+    laid: IHumanClearanceSubjectsLaid,
+  ): readonly IHumanClearanceFramed[] {
     return laid.external.length === 0
       ? laid.clear
       : [...laid.clear, ...laid.external];

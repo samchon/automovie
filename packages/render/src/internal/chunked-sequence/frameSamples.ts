@@ -8,11 +8,9 @@ import type {
 import { frameName } from "../capture-guides/frameName";
 
 /**
- * Resolve every output frame in one forward sweep. Frame times come from
- * frameTimes (`i / fps`, strictly increasing), so a single
- * playbackCursor walks the timeline once, O(frames + entries) instead of
- * a per-frame scan, landing on the same live entry a per-frame resolve would,
- * so the samples are byte-identical.
+ * Resolve each output frame in one sweep. At a whole-frame hard cut the
+ * caller supplies the original editorial second. All other sample times stay
+ * on the output clock. The cursor advances through each occurrence once.
  */
 export function frameSamples(
   sequence: IAutoMovieSequence,

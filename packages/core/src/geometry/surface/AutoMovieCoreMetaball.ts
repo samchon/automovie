@@ -39,7 +39,9 @@ export namespace AutoMovieCoreMetaball {
      * A failure can retain an inspectable mesh when coverage is uncertain.
      * Sampling cannot certify the topology of the continuous level set.
      */
-    extract(options: IOptions): IAutoMovieResult<IAutoMovieMesh, IError, IAutoMovieMesh | null>;
+    extract(
+      options: IOptions,
+    ): IAutoMovieResult<IAutoMovieMesh, IError, IAutoMovieMesh | null>;
   }
 
   /** Density and its first derivative in the part's frame. */
@@ -56,7 +58,11 @@ export namespace AutoMovieCoreMetaball {
 
   /** Extraction limits apply to one call. Counts and bytes are integer ceilings. */
   export interface IOptions {
-    /** Positive lattice step in metres. */
+    /**
+     * Positive lattice step in metres.
+     *
+     * @exclusiveMinimum 0
+     */
     spacing: number;
     /** Maximum candidate lattice cells, default 8 million. */
     maxCells?: number;

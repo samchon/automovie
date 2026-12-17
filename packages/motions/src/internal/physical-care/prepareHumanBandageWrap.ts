@@ -2,22 +2,22 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
+  IAutoMovieMotionHumanPartCustodyCarry,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanTrace,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanBaseWithPart } from "../part-composition/prepareHumanBaseWithPart";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
+import { prepareBandageWrapping } from "./prepareBandageWrapping";
 
 /**
  * Follow a staged limb with the held roll's material site.
@@ -48,45 +48,36 @@ export function prepareHumanBandageWrap(
     context,
     effector,
   );
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
   if (!holder.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [holder] });
-  const held: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: roll,
-      sides: [holder.value],
-      start: "start",
-      end: "end",
-    },
-  );
-  if (!held.success)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [held],
+    return prepareHumanBaseWithPart<"wrap" | "wrapped">(context, {
+      clocks: [phases],
+      parts: [compileMotionFoundation("entered")(context, phases), holder],
     });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      // The hand that holds the roll keeps it round the limb.
-      held,
-      AutoMovieMotionHumanTrace.along(context, {
-        phases,
-        start: "wrap",
-        end: "wrapped",
-        frame: limb,
-        effector,
-        path,
-      }),
+  // A refused carry publishes only its prefix, without the timing findings.
+  return prepareBandageWrapping(context, {
+    clocks: [phases],
+    operands: [
+      {
+        type: "custodyCarry",
+        get props(): IAutoMovieMotionHumanPartCustodyCarry<"start" | "wrap" | "wrapped" | "end">["props"] {
+          return {
+            prop: roll,
+            sides: [holder.value],
+            start: "start",
+            end: "end",
+          };
+        },
+      },
+      {
+        type: "traceAlong",
+        get props(): IAutoMovieMotionHumanPartTraceAlong<"start" | "wrap" | "wrapped" | "end">["props"] {
+          return { start: "wrap", end: "wrapped", frame: limb, effector, path };
+        },
+      },
     ],
-    decisive: "wrapped",
-    family: "wrapBandage",
-    interrupts: prepareRepeatGripCut("wrapBandage"),
-  }), timing);
+    ...(timing.warnings === undefined ? {} : { assemblyWarnings: timing.warnings }),
+    get interrupts(): ReturnType<typeof prepareRepeatGripCut> {
+      return prepareRepeatGripCut("wrapBandage");
+    },
+  });
 }

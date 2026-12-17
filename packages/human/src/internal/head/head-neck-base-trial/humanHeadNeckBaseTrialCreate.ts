@@ -61,8 +61,12 @@ export function humanHeadNeckBaseTrialCreate(
   if (!backCentre.success) return backCentre;
   const backRadius = read(radial, backY);
   if (!backRadius.success) return backRadius;
-  const frontX: number = frontCentre.value.value + (frontRadius.value.value * extents.front) / r;
-  const backX: number = backCentre.value.value - (backRadius.value.value * extents.back) / r;
+  const frontX: number = frontCentre.value.value +
+    (frontRadius.value.value *
+    extents.front) / r;
+  const backX: number = backCentre.value.value -
+    (backRadius.value.value *
+    extents.back) / r;
   const sideX: number = backX + (frontX - backX) / 4;
   const sideRadius = read(radial, sideY);
   if (!sideRadius.success) return sideRadius;
@@ -146,7 +150,9 @@ export function humanHeadNeckBaseTrialCreate(
             i: number,
           ): IAutoMovieMeasureCurveLength64.ICheckedPiece<IAutoMovieGeometryError> => ({
             domain: { start: partition[i]!, end },
-            derivative(s: number): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
+            derivative(
+              s: number,
+            ): IAutoMovieResult<AutoMovieVector3Tuple, IAutoMovieGeometryError, null> {
               if (work !== undefined) {
                 work.baseFixedQueries++;
                 work.baseRadiusQueries++;

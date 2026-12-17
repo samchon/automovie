@@ -24,7 +24,8 @@ export namespace AutoMovieMotionWave {
    * Stage deep-water waves from authored Gerstner components or a seeded wind sea.
    *
    * Prepare once, then query by film second in any order. Use `at(x, z, t)`
-   * for height, normal and water velocity at a world XZ point. Use
+   * for height, normal and water velocity at a world XZ point. Bind
+   * `frame(t)` once for a mesh of such queries at one second. Use
    * `particle(x, z, t)` to move a mesh point from its rest XZ coordinates.
    * Pass `ground` as a vehicle's `surface` to bind support at each film second.
    * Coordinates and heights are in metres, with +Y up. Velocity is in m/s.

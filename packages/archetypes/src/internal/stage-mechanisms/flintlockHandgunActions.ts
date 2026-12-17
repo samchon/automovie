@@ -15,7 +15,10 @@ import { triggerHandgunActions } from "./triggerHandgunActions";
  * @param builder The handgun under construction.
  * @param d The handgun's dimensions.
  */
-export function flintlockHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn): void {
+export function flintlockHandgunActions(
+  builder: HandgunActionsBuilder,
+  d: HandgunActionsDrawn,
+): void {
   const bore: number = d.height! - HANDGUN_ACTIONS_ESTIMATES.bore;
   const muzzle: number = d.length!;
   const breech: number = muzzle - d.barrel!;

@@ -7,5 +7,9 @@ import type {
 export interface IClearRotation {
   readonly pivot: IAutoMovieVector3;
   angle(): number;
-  pose(origin: IAutoMovieVector3, phase: number, fraction: number): IAutoMovieRigidTransform;
+  pose(
+    origin: IAutoMovieVector3,
+    phase: number,
+    fraction: number,
+  ): IAutoMovieRigidTransform;
 }

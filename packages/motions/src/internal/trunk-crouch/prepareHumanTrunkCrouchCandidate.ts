@@ -1,3 +1,4 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionError,
@@ -16,6 +17,7 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareReadHumanStanceObservation } from "../foot-support/prepareReadHumanStanceObservation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkChange";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
@@ -23,15 +25,20 @@ import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkHeldPlants } from "../trunk-authoring/prepareHumanTrunkHeldPlants";
 import { prepareHumanTrunkInfluence } from "../trunk-authoring/prepareHumanTrunkInfluence";
 import { prepareHumanTrunkStanceKeys } from "../trunk-authoring/prepareHumanTrunkStanceKeys";
+import { prepareInfluenceKeyWeight } from "../trunk-authoring/prepareInfluenceKeyWeight";
+import type { IHumanTrunkPoseCrouchFit } from "../trunk-pose/IHumanTrunkPoseCrouchFit";
 import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
 import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
 import type { IHumanTrunkCrouchCandidate } from "./IHumanTrunkCrouchCandidate";
+import type { IHumanTrunkCrouchRoom } from "./IHumanTrunkCrouchRoom";
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLowering";
+import { prepareHumanTrunkCrouchRetreat } from "./prepareHumanTrunkCrouchRetreat";
+import { prepareHumanTrunkCrouchRoom } from "./prepareHumanTrunkCrouchRoom";
 
 /**
  * Lower the hips into a crouch over planted legs.
@@ -39,14 +46,24 @@ import { prepareHumanTrunkCrouchLowering } from "./prepareHumanTrunkCrouchLoweri
  * Squat depth follows Escamilla (2001). Ankle dorsiflexion follows Hyodo
  * et al. (2017), and descent joint order follows Zawadka et al. (2020).
  *
+ * A depth in metres with no `back` moves the hips back by the least retreat
+ * that keeps each planted ankle within its dorsiflexion range
+ * (`prepareHumanTrunkCrouchRetreat`), the key needing the most per unit of the
+ * influence's weight setting it; a crouch already within every range moves no
+ * farther back.
+ *
  * @returns The candidate or a finding of kind `parameter`: on `depth` or `pitch`
- *   when it is negative (fix: give 0 or more); on `depth.degrees` when a knee
- *   depth is not positive (fix: give the knee's flexion in positive degrees),
- *   or when its thigh leaves the hip's flexion range no room, with `feasible`
- *   the deepest knee flexion the heels allow (fix: crouch less deep, or raise
- *   the heels with `heels: "up"`); on `back` or `legs` given with a knee
- *   depth, which places the hips by the legs' geometry and plants both (fix:
- *   omit them, or give the depth in metres).
+ *   when it is negative (fix: give 0 or more); on `depth` when a depth in
+ *   metres still takes a planted leg's hip, knee or ankle past its flexion range
+ *   over the flat feet (`prepareHumanTrunkCrouchRoom`), with `feasible` the
+ *   deepest depth those feet allow at the hips' retreat (fix: crouch less deep, move the hips back,
+ *   or give a knee depth); on `depth.degrees` when a knee depth is not
+ *   positive (fix: give the knee's flexion in positive degrees), or when its
+ *   thigh leaves the hip's flexion range no room, with `feasible` the deepest
+ *   knee flexion the heels allow (fix: crouch less deep, or raise the heels
+ *   with `heels: "up"`); on `back` or `legs` given with a knee depth, which
+ *   places the hips by the legs' geometry and plants both (fix: omit them, or
+ *   give the depth in metres).
  */
 export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -125,43 +142,49 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
       ? props.pitch
       : Math.min(props.pitch, humanTrunkPoseKneeInclineReach());
   const stance: ReturnType<typeof prepareReadHumanStanceObservation> =
-    prepareReadHumanStanceObservation(context);
+    prepareReadHumanStanceObservation(context, props.phases.end);
   const initial: ReturnType<typeof stance> = stance(influence.start);
   if (!initial.success) return withContactWarnings(initial, timed, bent);
   const standing: IAutoMovieMotionHumanPosture = initial.value;
-  const lowered: (
+  // A depth in metres lowers the hips by it whatever the legs allow, so its
+  // keys are checked against the planted legs' ranges below. A knee depth
+  // places the hips by the legs' own geometry within those ranges.
+  function fitted(back: number | undefined): IHumanTrunkPoseCrouchFit {
+    return prepareHumanTrunkPoseCrouch(
+      {
+        body: context.body,
+        standing,
+        depth: typeof props.depth === "number" ? props.depth : 0,
+        pitch,
+        back,
+        legs,
+      },
+      null,
+    );
+  }
+  let metric: IHumanTrunkPoseCrouchFit | undefined;
+  let lowered: (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ) => IAutoMovieMotionHumanPosture =
-    angles === undefined || peaks === undefined
-      ? prepareHumanTrunkCrouchLowering(
-          influence,
-          prepareHumanTrunkPoseCrouch(
-            {
-              body: context.body,
-              standing,
-              depth: typeof props.depth === "number" ? props.depth : 0,
-              pitch,
-              back: props.back,
-              legs,
-            },
-            null,
-          ),
-        )
-      : prepareHumanTrunkCrouchBend(
-          influence,
-          peaks,
-          pitch,
-          prepareHumanTrunkPoseKneeLegs({
-            body: context.body,
-            yaw: standing.yaw,
-            heel,
-            dorsiflexion: angles.dorsiflexion,
-            shankTilt: angles.shankTilt,
-            thighTilt: angles.thighTilt,
-            standing,
-          }),
-        );
+  ) => IAutoMovieMotionHumanPosture;
+  if (angles === undefined || peaks === undefined) {
+    metric = fitted(props.back);
+    lowered = prepareHumanTrunkCrouchLowering(influence, metric);
+  } else
+    lowered = prepareHumanTrunkCrouchBend(
+      influence,
+      peaks,
+      pitch,
+      prepareHumanTrunkPoseKneeLegs({
+        body: context.body,
+        yaw: standing.yaw,
+        heel,
+        dorsiflexion: angles.dorsiflexion,
+        shankTilt: angles.shankTilt,
+        thighTilt: angles.thighTilt,
+        standing,
+      }),
+    );
   // The ankle and the pelvis peak early in the descent and leave their peak
   // late in the ascent, at keys of their own.
   const early: readonly IInfluenceKeyTime[] =
@@ -182,10 +205,14 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   const times: IInfluenceKeyTime[] = [...influenceKeyTimes(influence, false), ...early]
     .sort((a: IInfluenceKeyTime, b: IInfluenceKeyTime): number => a.time - b.time)
     .filter(
-      (key: IInfluenceKeyTime, i: number, all: readonly IInfluenceKeyTime[]): boolean =>
+      (
+        key: IInfluenceKeyTime,
+        i: number,
+        all: readonly IInfluenceKeyTime[],
+      ): boolean =>
         i === 0 || key.time > all[i - 1]!.time,
     );
-  const keys: ReturnType<typeof prepareHumanTrunkStanceKeys> =
+  let keys: ReturnType<typeof prepareHumanTrunkStanceKeys> =
     prepareHumanTrunkStanceKeys(
       times,
       stance,
@@ -194,6 +221,92 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
       lowered,
     );
   if (!keys.success) return withContactWarnings(keys, timed, bent, initial);
+  if (metric !== undefined) {
+    // Each key's hips against the planted legs' ranges. The refusal reports
+    // the depth that brings the worst key's hips onto the first limit, at
+    // that key's inclination.
+    const roomOf: ReturnType<typeof prepareHumanTrunkCrouchRoom> =
+      prepareHumanTrunkCrouchRoom(context.body, legs);
+    const weightOf: (t: number) => number = prepareInfluenceKeyWeight(
+      influence,
+    );
+    function worstOf(
+      fit: IHumanTrunkPoseCrouchFit,
+      read: readonly IHumanChangeKey[],
+    ): { time: number; room: IHumanTrunkCrouchRoom } | undefined {
+      let found: { time: number; room: IHumanTrunkCrouchRoom } | undefined;
+      for (const key of read) {
+        const room: IHumanTrunkCrouchRoom | undefined = roomOf(
+          key.changed,
+          fit.feet,
+        );
+        if (
+          room !== undefined &&
+          (found === undefined ||
+          room.drop < found.room.drop)
+        )
+          found = { time: key.time, room };
+      }
+      return found;
+    }
+    let worst: { time: number; room: IHumanTrunkCrouchRoom } | undefined =
+      worstOf(metric, keys.value);
+    if (
+      props.back === undefined &&
+      worst !== undefined &&
+      worst.room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT
+    ) {
+      // No retreat is stated, so the hips take the least one that keeps every
+      // planted ankle within its dorsiflexion range, scaled with the crouch's
+      // weight: the key that needs the most per unit weight sets it.
+      const retreatOf: ReturnType<typeof prepareHumanTrunkCrouchRetreat> =
+        prepareHumanTrunkCrouchRetreat(context.body, legs);
+      let displacement: number = 0;
+      for (const key of keys.value) {
+        const weight: number = weightOf(key.time);
+        if (weight > 0)
+          displacement = Math.max(
+            displacement,
+            retreatOf(key.changed, metric.feet) / weight,
+          );
+      }
+      if (displacement > 0 && Number.isFinite(displacement)) {
+        // The stance beneath each key is unchanged; only the change is
+        // fitted again.
+        metric = fitted(displacement);
+        const moved: ReturnType<typeof prepareHumanTrunkCrouchLowering> =
+          prepareHumanTrunkCrouchLowering(influence, metric);
+        keys = {
+          ...keys,
+          value: keys.value.map(
+            (key: IHumanChangeKey): IHumanChangeKey => ({
+              ...key,
+              changed: moved(key.beneath, key.time),
+            }),
+          ),
+        };
+        worst = worstOf(metric, keys.value);
+      }
+    }
+    if (
+      worst !== undefined &&
+      worst.room.drop < -AutoMovieCoreFilmTolerance.REFINEMENT
+    ) {
+      const { depth }: IHumanTrunkPoseCrouchFit = metric;
+      const weight: number = weightOf(worst.time);
+      const maximum: number = weight > 0
+        ? Math.min(depth, Math.max(0, depth + worst.room.drop / weight))
+        : 0;
+      return withContactWarnings(refuseHumanMotion({
+        kind: "parameter",
+        axis: "depth",
+        value: depth,
+        feasible: { kind: "range", minimum: 0, maximum, unit: "m" },
+        reason: `a crouch ${depth.toFixed(3)} m deep takes the planted ${worst.room.side} ${worst.room.joint} past its range; over these feet the hips sink at most ${maximum.toFixed(3)} m`,
+        fix: "crouch less deep, move the hips back with back, or give the depth as a knee flexion",
+      }, context.offset + worst.time), timed, bent, initial, keys);
+    }
+  }
   const trunk: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanTrunkChange(keys.value, influence.start, influence.end),
     // A crouch holds its feet on the entered ground, a knee depth's lifted

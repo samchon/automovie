@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { walkOrigin } from "../step-authoring/prepare-step-locomotion/walkOrigin";
@@ -79,7 +79,12 @@ export function hostageHeld(
   const right: ReturnType<typeof readRight> = readRight(held);
   const lastLeft: ReturnType<typeof readLeft> = readLeft(loosed);
   const lastRight: ReturnType<typeof readRight> = readRight(loosed);
-  if (!left.success || !right.success || !lastLeft.success || !lastRight.success)
+  if (
+    !left.success ||
+    !right.success ||
+    !lastLeft.success ||
+    !lastRight.success
+  )
     return withContactWarnings({
       success: false, value: null,
       errors: [
@@ -125,7 +130,9 @@ export function hostageHeld(
     context,
     phases,
     withContactWarnings(support, clock, left, right, lastLeft, lastRight),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
+    (
+      base: IAutoMovieMotionHumanPreparedPart,
+    ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
       AutoMovieMotionHumanAuthoring.prepareResult(context, {
         interrupts: {},
         phases,

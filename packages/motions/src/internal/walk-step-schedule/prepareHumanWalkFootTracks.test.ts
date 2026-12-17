@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreFilmTolerance, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -14,9 +15,59 @@ import { prepareHumanWalk } from "./prepareHumanWalk";
 import { LEAST } from "./prepare-human-walk/LEAST";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
+import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 
 describe("prepareHumanWalkFootTracks", async () => {
   const body = await humanFixtureBody("m-average");
+
+  test("a landing and its next action second remain distinct even when both subtract to one walk time", (): void => {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
+    const original: IHumanWalkPlan = requireMotionValue(planHumanWalk(context, {
+      mode: "walk", path: [{ x: 0, y: 0, z: 4 }],
+    }));
+    // A coupled walk reaches these two clocks after its opening support.
+    const start: number = 0.4925722880678145;
+    const duration: number = 4.548724153070958;
+    const arrival: number = start + duration;
+    const next: number = arrival + 2 ** -50; // One binary64 step between four and eight seconds.
+    assert.ok(arrival - start > duration);
+    // Zero seconds of error: these binary64 instants are adjacent.
+    // The event must repeat the landing and its shares must retain the
+    // exact dimensionless ratios. One rounding step could hide the gap.
+    assert.ok(nclose(next - start, arrival - start, 0));
+    const plan: IHumanWalkPlan = {
+      ...original, end: duration, period: original.period / original.end * duration,
+      steps: original.steps.map((step: IHumanWalkStep): IHumanWalkStep => ({
+        ...step, lifts: step.lifts / original.end * duration, lands: step.lands / original.end * duration,
+      })),
+    };
+    const side: IHumanWalkStep["side"] = plan.steps.at(-1)!.side;
+    for (const end of [arrival, next]) {
+      const part: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+        prepareHumanWalk(context, plan, { armSwing: 1, elbows: 0 }, start, end),
+      );
+      const foot: (typeof part.tracks)[number] | undefined = part.tracks.find(
+        (track): boolean => track.type === "limb" && track.limb === `${side}Leg`,
+      );
+      const toe: (typeof part.tracks)[number] | undefined = part.tracks.find(
+        (track): boolean => track.type === "joint" && track.bone === `${side}Toes`,
+      );
+      assert.ok(foot?.type === "limb" && toe?.type === "joint");
+      for (const curve of [foot.position, foot.rotation, toe.angles]) {
+        const tail: number[] = curve.times.filter((time: number): boolean => time >= arrival);
+        assert.equal(tail.length, end === arrival ? 1 : 2);
+        assert.ok(nclose(tail[0]!, arrival, 0) && nclose(tail.at(-1)!, end, 0));
+        assert.ok(curve.times.every((time: number, i: number): boolean => i === 0 || time > curve.times[i - 1]!));
+      }
+      const footfall: (typeof part.events)[number] | undefined =
+        part.events.find((event) => event.name === "lastFootfall");
+      assert.ok(footfall !== undefined && nclose(footfall.time, arrival, 0));
+      let landing: (typeof part.contacts)[number] | undefined;
+      for (const contact of part.contacts)
+        if (contact.part === `${side}Foot` && contact.kind === "plant") landing = contact;
+      assert.ok(landing !== undefined && nclose(landing.start, arrival / end, 0) && nclose(landing.end, 1, 0));
+    }
+  });
 
   test("carries a moving toe-off into the first swing key for both feet", () => {
     const context = motionActionContext(body, {});

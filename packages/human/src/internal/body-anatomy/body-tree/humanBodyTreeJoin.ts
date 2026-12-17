@@ -37,6 +37,7 @@ export function humanBodyTreeJoin(
             partFace: fold.partFace,
             hostFace: fold.hostFace,
             phase: fold.search.phase,
+            ...(fold.search.phases === undefined ? {} : { phases: fold.search.phases }),
             from: fold.search.from,
             to: fold.search.to,
           }

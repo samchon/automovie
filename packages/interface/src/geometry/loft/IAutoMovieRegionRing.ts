@@ -15,6 +15,9 @@ export interface IAutoMovieRegionRing {
   /**
    * Number of listed vertices in the ring span, at least three. Closure uses
    * the first point again by index.
+   *
+   * @minimum 3
+   * @multipleOf 1
    */
   count: number;
 }

@@ -393,7 +393,10 @@ export function smoothHumanSkinWeights(
   let touchedCount: number = 0;
 
   for (let iter: number = 0; iter < iterations; ++iter) {
-    const countRows: number = prefix?.[2 * iterations - iter - 1] ?? activeCount;
+    const countRows: number = prefix?.[2 * iterations -
+      iter -
+      1] ??
+      activeCount;
     for (let row: number = 0; row < countRows; ++row) {
       const s: number = prefix === undefined ? row : cursor[row]!;
       const start: number = offsets[s]!;

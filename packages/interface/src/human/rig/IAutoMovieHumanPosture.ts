@@ -14,7 +14,8 @@ export interface IAutoMovieHumanPosture {
    * tilts back, about 12 to 15 degrees under 50 and 20 to 25 at 80 (Asai et al.
    * 2017, PLoS ONE 12(6):e0178697).
    *
-   * Accepted range [-30, 60].
+   * @minimum -30
+   * @maximum 60
    */
   pelvicTilt: number;
 
@@ -24,7 +25,8 @@ export interface IAutoMovieHumanPosture {
    * spine leaves the sacrum perpendicular to the plate, leaning forward by this
    * angle.
    *
-   * Accepted range [0, 80].
+   * @minimum 0
+   * @maximum 80
    */
   sacralSlope: number;
 
@@ -33,7 +35,8 @@ export interface IAutoMovieHumanPosture {
    * the twelfth thoracic vertebra, degrees, positive for the normal backward
    * convexity. About 33 under 50 and 40 to 44 at 80 (Asai et al. 2017).
    *
-   * Accepted range [-20, 100].
+   * @minimum -20
+   * @maximum 100
    */
   thoracicKyphosis: number;
 
@@ -44,7 +47,8 @@ export interface IAutoMovieHumanPosture {
    * neck stands 10 to 20 mm behind the sacrum; at 80 and over 40 to 50 mm in
    * front (Asai et al. 2017).
    *
-   * Accepted range [-200, 400].
+   * @minimum -200
+   * @maximum 400
    */
   sagittalVerticalAxis: number;
 
@@ -54,7 +58,8 @@ export interface IAutoMovieHumanPosture {
    * carried further forward. About 48 to 50 in adults, falling 1.6 degrees a
    * decade (Zárate-Tejero et al. 2024, Appl Sci 14:8639).
    *
-   * Accepted range [10, 90].
+   * @minimum 10
+   * @maximum 90
    */
   craniovertebralAngle: number;
 }

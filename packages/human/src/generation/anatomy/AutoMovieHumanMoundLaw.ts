@@ -82,7 +82,11 @@ export namespace AutoMovieHumanMoundLaw {
    * @param prior A mound of the same form at another volume: the shape prior.
    * @param bounds The largest each base radius may be, mm, from the person's measures; absent members are unbounded.
    */
-  export function mound(target: number, prior: IMound, bounds: Partial<IRadii> | undefined = undefined): IMound {
+  export function mound(
+    target: number,
+    prior: IMound,
+    bounds: Partial<IRadii> | undefined = undefined,
+  ): IMound {
     return humanMoundLawMound(target, prior, bounds);
   }
 }

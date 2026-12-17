@@ -1,28 +1,21 @@
 import type {
-  IAutoMovieMotionError,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResult,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-/**
- * A hold whose friction lets it rub along its rail.
- */
+/** A stance's friction constraint on a bearing effector. */
 export interface IHangRubbing {
-  /** The second its stance takes it. */
-  time: number;
-
   /** Its support part. */
   part: IAutoMovieMotionHumanSupport.Part;
 
-  /** The bone it bears through; none for the pelvis. */
-  bone: number | undefined;
+  /** The limb bone it bears through. */
+  bone: number;
 
   /** Its friction coefficient. */
   friction: number;
 
-  /** Its place's world frame at an action second. */
-  frame: (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null>;
+  /** Where it bears, read when a stretch it bears alone is checked. */
+  target: IAutoMovieMotionHumanBase.IHoldTarget;
 
   /** The parameter axis it is refused on. */
   axis: string;

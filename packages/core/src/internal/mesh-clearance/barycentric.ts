@@ -4,7 +4,10 @@ import type { IProjectedClearanceTriangle } from "./IProjectedClearanceTriangle"
 /*
  * Barycentric weights of a projected point in a projected triangle.
  */
-export function barycentric(triangle: IProjectedClearanceTriangle, p: number[]): number[] {
+export function barycentric(
+  triangle: IProjectedClearanceTriangle,
+  p: number[],
+): number[] {
   const a: number[] = triangle.points[0]!;
   const b: number[] = triangle.points[1]!;
   const c: number[] = triangle.points[2]!;

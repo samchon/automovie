@@ -1,5 +1,6 @@
-import type { IAutoMovieHumanArmF1Lines } from "@automovie/interface";
-
+import type {
+  IAutoMovieHumanArmF1Lines,
+} from "../../native-body/f1-contracts/IAutoMovieHumanArmF1Lines";
 import { createHumanArmLineKey } from "../arm-f1-lines-data/createHumanArmLineKey";
 
 /**

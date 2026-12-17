@@ -53,7 +53,9 @@ export function washerDrumShell(
         8 * Number.EPSILON * angle,
     ),
   ].sort((a: number, b: number): number => a - b);
-  const stations: IWasherDrumStation[] = angles.map((angle: number): IWasherDrumStation => {
+  const stations: IWasherDrumStation[] = angles.map((
+    angle: number,
+  ): IWasherDrumStation => {
     const x: number = Math.cos(angle);
     const y: number = Math.sin(angle);
     const inner: number =

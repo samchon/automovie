@@ -14,9 +14,9 @@ import type {
   IAutoMovieSolidMesh,
 } from "@automovie/interface";
 
+import "../../../generation/hand/finger/AutoMovieHumanHandFingers";
 import "../../../generation/hand/palm/AutoMovieHumanHandDigitChain";
 import "../../../generation/hand/palm/AutoMovieHumanHandEvents";
-import "../../../generation/hand/finger/AutoMovieHumanHandFingers";
 import "../../../generation/hand/palm/AutoMovieHumanHandMap";
 import "../../../generation/hand/palm/AutoMovieHumanHandPalm";
 import "../../../generation/hand/palm/AutoMovieHumanHandSolve";
@@ -24,6 +24,7 @@ import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR
 import { humanBodySurfaceMesh } from "../../body-surface/body-surface/humanBodySurfaceMesh";
 import { humanHandDigitChainFingerOf } from "../../digit/hand-digit-chain/humanHandDigitChainFingerOf";
 import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
+import type { IHumanHandTerminals } from "../hand-construction/IHumanHandTerminals";
 import { humanHandEvents } from "../hand-events/humanHandEvents";
 import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
 import { humanHandPalmPalmOf } from "../hand-palm/humanHandPalmPalmOf";
@@ -53,6 +54,7 @@ export function humanHandSkinTargets(
   circumference: number,
   wristTape: number,
   makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
+  terminals?: IHumanHandTerminals,
 ): IAutoMovieResult<
   IAutoMovieHumanHandSkinTargets.ISkinTargetsResult,
   IAutoMovieSolidMesh.IError
@@ -76,6 +78,7 @@ export function humanHandSkinTargets(
       makeArm,
       targets,
       calibration.diagnostics,
+      terminals,
     );
     function map(q: readonly [number, number, number]): AutoMovieVector3Tuple {
       return humanHandMapHandPoint(q, measures, law.wrist);
@@ -85,6 +88,7 @@ export function humanHandSkinTargets(
       measures,
       law,
       joints,
+      terminals,
     );
     const chains: IAutoMovieLoftChain[] = [
       humanHandPalmPalmOf(hand, map, "left", 1),
@@ -92,7 +96,9 @@ export function humanHandSkinTargets(
         .slice(1)
         .map(
           (d: IAutoMovieHumanHandDigit, i: number): IAutoMovieLoftChain =>
-            humanHandDigitChainFingerOf(d, i + 1, fingers[i + 1]!, "left", 1),
+            humanHandDigitChainFingerOf(
+              d, i + 1, fingers[i + 1]!, "left", 1, terminals?.across,
+            ),
         ),
     ];
     // Breadth and tape need the complete mesh, but no shading field.

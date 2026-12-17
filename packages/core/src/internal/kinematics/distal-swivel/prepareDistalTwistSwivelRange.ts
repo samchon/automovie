@@ -65,7 +65,9 @@ export function prepareDistalTwistSwivelRange(
   const side: IAutoMovieVector3 = cross(u, meridian);
   const outer: readonly [number, number] | null =
     props.range[1] - props.range[0] >= 360 ? null : props.range;
-  return (carried: (swivel: number) => IAutoMovieVector3): IDistalTwistSwivelRange => {
+  return (
+    carried: (swivel: number) => IAutoMovieVector3,
+  ): IDistalTwistSwivelRange => {
     // x(s) = a + b cos s + c sin s, component by component.
     const zero: IAutoMovieVector3 = carried(0);
     const quarter: IAutoMovieVector3 = carried(90);

@@ -39,7 +39,10 @@ export function humanHeadSectionConstraintsFrontal(
       target
     );
   }
-  if (humanHeadSectionConstraintsAccepted(residual(weight), target)) return weight / (1 + weight);
+  if (humanHeadSectionConstraintsAccepted(residual(weight), target))
+    return weight /
+    (1 +
+    weight);
   let lo: number = weight;
   let hi: number = weight;
   for (let i: number = 0; residual(lo) > 0 && i < 64; i++) lo /= 2;

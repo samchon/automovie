@@ -29,8 +29,12 @@ export function controls(
     (touch !== undefined && touch.length !== 4) ||
     (quarters !== undefined &&
       (quarters.length !== 4 ||
-        quarters.some((list: readonly (readonly IAutoMovieViewSectionField.IStationJet[])[]): boolean =>
-          list.some((split: readonly IAutoMovieViewSectionField.IStationJet[]): boolean => split.length !== 4),
+        quarters.some((
+          list: readonly (readonly IAutoMovieViewSectionField.IStationJet[])[],
+        ): boolean =>
+          list.some((
+            split: readonly IAutoMovieViewSectionField.IStationJet[],
+          ): boolean => split.length !== 4),
         )))
   )
     return refuseGeometry("surface", "a chain section needs four extents, shoulders and touch offsets and four quarters of four-role split points");

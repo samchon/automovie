@@ -8,6 +8,8 @@ import { metachronal } from "./metachronal";
  * @see {@link metachronal} for reading the plan and placement requirements.
  * @see {@link https://polypedal.berkeley.edu/publications/013_Blickhan_LocomotionEnergeticsoftheGhostCrabII_JExpBiol_1987.pdf | Blickhan and Full, sideways crab gait discussion}
  */
-export function alternatingTetrapod(props: AutoMovieMotionCrab.IAlternatingTetrapod): AutoMovieMotionCrab.IResult {
+export function alternatingTetrapod(
+  props: AutoMovieMotionCrab.IAlternatingTetrapod,
+): AutoMovieMotionCrab.IResult {
   return metachronal({ ...props, lag: 0.5, opposition: 0.5 });
 }

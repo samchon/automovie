@@ -111,15 +111,17 @@ export namespace AutoMovieCoreLoftChain {
       IAutoMovieLoftSectionFrame,
       IAutoMovieGeometryError,
       null
-    > = implementation.frame(
-      chain,
-      s,
-    );
+    > = implementation.frame(chain, s);
     if (!frame.success) throw new Error(readGeometryFailureReason(frame));
     return frame.value;
   }
 
-  /** Read the frame and lifted axis at a station with their source findings. */
+  /**
+   * Read the frame and lifted coefficient centroid within the principal layers.
+   * An overshoot of at most 1e-9 mm uses the nearest principal endpoint for
+   * the frame, section and lift together. Farther stations return a surface
+   * finding even when a retained cap supplies a frame.
+   */
   export function placement(
     chain: IAutoMovieLoftChain,
     station: number,
@@ -127,7 +129,7 @@ export namespace AutoMovieCoreLoftChain {
     return implementation.placement(chain, station);
   }
 
-  /** Central-axis point `[x, y, z]` in mm at station s: the section centroid. */
+  /** Central-axis point in mm using the station tolerance of {@link placement}. */
   export function axis(
     chain: IAutoMovieLoftChain,
     s: number,
@@ -136,10 +138,7 @@ export namespace AutoMovieCoreLoftChain {
       AutoMovieVector3Tuple,
       IAutoMovieGeometryError,
       null
-    > = implementation.axis(
-      chain,
-      s,
-    );
+    > = implementation.axis(chain, s);
     if (!axis.success) throw new Error(readGeometryFailureReason(axis));
     return axis.value;
   }

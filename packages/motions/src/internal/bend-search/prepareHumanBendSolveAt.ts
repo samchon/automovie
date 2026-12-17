@@ -21,7 +21,11 @@ import {
 export function prepareHumanBendSolveAt(
   props: IFixed,
   preparePreset: IHumanBendArmPreset,
-): (placed: IPlaced) => (goal: IGoal) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  placed: IPlaced,
+) => (
+  goal: IGoal,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   const solve: ReturnType<typeof prepareHumanBendStrainSolver> = prepareHumanBendStrainSolver(
     props,
     preparePreset,

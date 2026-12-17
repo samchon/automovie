@@ -18,13 +18,13 @@ import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../huma
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 import { describeHumanArmTaskPoint } from "./describeHumanArmTaskPoint";
+import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import {
   prepareHumanArmCoordinateExcess,
 } from "./prepareHumanArmCoordinateExcess";
 import {
   prepareHumanArmTrajectoryLimits,
 } from "./prepareHumanArmTrajectoryLimits";
-import { nameEmbeddedArmPair } from "./nameEmbeddedArmPair";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 
 /**

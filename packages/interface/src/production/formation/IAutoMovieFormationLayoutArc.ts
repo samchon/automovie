@@ -5,7 +5,11 @@ export interface IAutoMovieFormationLayoutArc {
   /** Arc layout. */
   kind: "arc";
 
-  /** Finite arc radius in meters, strictly above zero. */
+  /**
+   * Finite arc radius in meters, strictly above zero.
+   *
+   * @exclusiveMinimum 0
+   */
   radius: number;
 
   /**

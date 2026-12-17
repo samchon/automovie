@@ -20,8 +20,8 @@ import type {
 import { prepare as humanForcePrepare } from "../force-exchange/human-force/prepare";
 import { prepareWithin as humanForcePrepareWithin } from "../force-exchange/human-force/prepareWithin";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { isHumanMotionAbort } from "../human-refusal-diagnostics/isHumanMotionAbort";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import {
   prepareAssembleHumanPosture,
@@ -74,8 +74,10 @@ export function readHumanPushImpulse(
         fix: "pass the other performer's pushes explicitly",
       });
   }
-  if (findings.length !== 0) return humanValidationFailure(context, findings, start);
-  const body: IAutoMovieMotionHumanActionContext["body"] = other?.body ?? context.body;
+  if (findings.length !== 0)
+    return humanValidationFailure(context, findings, start);
+  const body: IAutoMovieMotionHumanActionContext["body"] = other?.body ??
+    context.body;
   const pushes: readonly IAutoMovieMotionHumanForce[] =
     props.pushes?.map(humanForcePrepare) ?? context.forces?.(start, end) ?? [];
   const from: number = start + context.offset;
@@ -104,7 +106,9 @@ export function readHumanPushImpulse(
       : undefined;
     const memberBones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> | undefined =
       other?.prepareBones([frame.bone]);
-    function height(t: number): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    function height(
+      t: number,
+    ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
       const observed: ReturnType<typeof read> | undefined =
         memberBones === undefined ? read(t - context.offset) : undefined;
       if (observed?.success === false) return observed;
@@ -137,12 +141,15 @@ export function readHumanPushImpulse(
       {
         start: opened,
         end: closed,
-        read: (t: number): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+        read: (
+          t: number,
+        ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
           const value: IAutoMovieVector3 = force.type === "constant"
             ? force.value
             : force.read(t);
           const size: number = AutoMovieCoreVector3.length(value);
-          if (size === 0) return { success: true, value: [value.x, value.y, value.z, size, 0] };
+          if (size === 0)
+            return { success: true, value: [value.x, value.y, value.z, size, 0] };
           const sample: ReturnType<typeof height> = height(t);
           if (!sample.success) return sample;
           return { ...sample, value: [value.x, value.y, value.z, size, size * sample.value] };

@@ -5,6 +5,17 @@ import { describe, test } from "vitest";
 import { copyHumanSkinSurface } from "./copyHumanSkinSurface";
 
 describe("copyHumanSkinSurface", (): void => {
+  test("rejects absent material coordinates on a retained triangle", (): void => {
+    for (const missing of [0, 1, 2]) {
+      const coordinates: number[] = [0, 0, 0, 0, 10, 0, 0, 10, 1];
+      coordinates[missing] = Infinity;
+      assert.throws(() => copyHumanSkinSurface({
+        positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+        indices: [0, 1, 2], coordinates, owners: ["skin"],
+      }), /material coordinate/u);
+    }
+  });
+
   test("compacts unreferenced vertices in original order and remaps every attribute", (): void => {
     // Open3D v0.19.0 TriangleMesh::RemoveUnreferencedVertices order:
     // vertices 0, 2, 4, 6 are unreferenced; surviving vertices 1, 3, 5, 7 keep
@@ -37,8 +48,15 @@ describe("copyHumanSkinSurface", (): void => {
       owners: ["body.a", "body.b"],
     };
 
-    const compacted: IAutoMovieConstructionRealization.IMesh =
-      copyHumanSkinSurface(source);
+    const maps: (Int32Array | null)[] = [];
+    const compacted: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(source, (map: Int32Array | null): void => {
+      maps.push(map);
+    });
+    assert.deepEqual(maps, [Int32Array.of(-1, 0, -1, 1, -1, 2, -1, 3)]);
+    assert.deepEqual(
+      compacted.normalizedCoordinates,
+      Float64Array.of(0, 0, 0.1, 0, 1, 0.3, 1, 0, 0.5, 1, 1, 0.7),
+    );
 
     assert.deepEqual(compacted.positions, [
       0, 0, 0,
@@ -104,8 +122,12 @@ describe("copyHumanSkinSurface", (): void => {
       owners: ["tri"],
     };
 
-    const copy: IAutoMovieConstructionRealization.IMesh =
-      copyHumanSkinSurface(source);
+    const maps: (Int32Array | null)[] = [];
+    const copy: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface(source, (map: Int32Array | null): void => {
+      maps.push(map);
+    });
+    assert.deepEqual(maps, [null]);
+    assert.deepEqual(Array.from(copy.normalizedCoordinates), source.coordinates);
 
     assert.notEqual(copy.positions, source.positions);
     assert.notEqual(copy.indices, source.indices);
@@ -113,6 +135,29 @@ describe("copyHumanSkinSurface", (): void => {
     assert.deepEqual(copy.indices, source.indices);
     assert.deepEqual(copy.coordinates, source.coordinates);
     assert.deepEqual(copy.owners, source.owners);
+  });
+
+  test("normalizes each retained chart without changing its binding stations or phase", (): void => {
+    const coordinates: number[] = [
+      2, -4, -Math.PI, 0, 0, 0, 2, -1, Math.PI,
+      0, 1e-9, -0, 2, 8, 0, 3, 7, 1,
+    ];
+    for (const trim of [false, true]) {
+      const mesh: ReturnType<typeof copyHumanSkinSurface> = copyHumanSkinSurface({
+        positions: new Array<number>(trim ? 21 : 18).fill(0),
+        coordinates: trim ? [...coordinates, 2, 99, 1] : [...coordinates],
+        indices: [5, 4, 3, 2, 1, 0],
+        owners: ["short", "unused", "full", "single"],
+      });
+      assert.deepEqual(mesh.coordinates, coordinates);
+      assert.deepEqual(
+        mesh.normalizedCoordinates,
+        Float64Array.of(
+          2, 0, -Math.PI, 0, 0, 0, 2, 0.25, Math.PI,
+          0, 0, -0, 2, 1, 0, 3, 0, 1,
+        ),
+      );
+    }
   });
 
   test("refuses a triangle referencing a missing vertex index", (): void => {

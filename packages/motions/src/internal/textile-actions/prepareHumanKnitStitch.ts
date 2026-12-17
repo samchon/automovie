@@ -3,26 +3,24 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPartPoseKeys,
+  IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanPose,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanTrace,
 } from "../../primitives/human/authoring";
 import type { AutoMovieMotionHumanTasks } from "../../templates/everyday/tasks/AutoMovieMotionHumanTasks";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanStrokeSideOf } from "../repeat-placement/humanStrokeSideOf";
+import { KNIT_STITCH } from "./KNIT_STITCH";
 
 /**
  * Stage the working needle relative to the resting needle's frame.
@@ -59,30 +57,24 @@ export function prepareHumanKnitStitch(
   );
   if (!timing.success) return timing;
   const phases: IAutoMovieMotionHumanPhases<AutoMovieMotionHumanTasks.KnitInstant> = timing.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
-  const working: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> = AutoMovieMotionHumanCustody.prepareCarry(
-    context,
-    {
-      phases,
-      prop: needle,
-      sides: [side],
-      start: "start",
-      end: "end",
-    },
-  );
-  const carried: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry>[] = [
-    working,
-  ];
-  if (restingNeedle.type === "held") {
-    const support: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
-      context,
-      restingNeedle,
-    );
-    carried.push(
-      support.success
+  // The trace reads the support arm before the ordinary carry layer runs.
+  // Key only its solved shoulder, elbow and wrist. The grip owns the
+  // fingers, and the working arm must not inherit another reach goal.
+  const arm: AutoMovieHumanSide = side === "right" ? "left" : "right";
+  // Both grips are fitted before either is inspected. A refused grip publishes
+  // its admitted sibling first, a refused steady arm stops before the trace,
+  // and a refused trace never reads the digit keys.
+  return KNIT_STITCH[restingNeedle.type === "held" ? 1 : 0](context, {
+    clocks: [phases],
+    admittedWarnings: timing.warnings,
+    // The resting grip is fitted only after the working grip.
+    get parts(): readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[] {
+      if (restingNeedle.type !== "held") return [];
+      const support: ReturnType<typeof humanStrokeSideOf> = humanStrokeSideOf(
+        context,
+        restingNeedle,
+      );
+      return [support.success
         ? AutoMovieMotionHumanCustody.prepareCarry(context, {
             phases,
             prop: restingNeedle.prop,
@@ -90,86 +82,64 @@ export function prepareHumanKnitStitch(
             start: "start",
             end: "end",
           })
-        : support,
-    );
-  }
-  const resting: ReturnType<typeof AutoMovieMotionHumanCustody.prepareCarry> | undefined = carried[1];
-  if (!working.success || resting?.success === false)
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: !working.success && resting?.success === true
-        ? [resting, working]
-        : carried,
-    });
-  const ratio: (time: number) => number = phases.linear("start", "end");
-  // The trace reads the support arm before the ordinary carry layer runs.
-  // Key only its solved shoulder, elbow and wrist. The grip owns the
-  // fingers, and the working arm must not inherit another reach goal.
-  const arm: AutoMovieHumanSide = side === "right" ? "left" : "right";
-  const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-    AutoMovieMotionHumanReach.prepareAngles(arm)(context.entry.pose);
-  const posture: IAutoMovieMotionHumanPosture = {
-    ...context.entry.posture,
-    limbs: {},
-    digits: {},
-    joints: {
-      [`${arm}UpperArm`]: angles.upper,
-      [`${arm}LowerArm`]: angles.lower,
-      [`${arm}Hand`]: angles.hand,
+        : support];
     },
-  };
-  const steady: ReturnType<typeof AutoMovieMotionHumanPose.keys> =
-    AutoMovieMotionHumanPose.keys(context, {
-      phases,
-      channels: [`${arm}Arm`],
-      keys: [
-        { time: "start", posture },
-        { time: "end", posture },
-      ],
-    });
-  if (!steady.success)
-    return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases, base, parts: [...carried, steady],
-    }), timing);
-  const trace: ReturnType<typeof AutoMovieMotionHumanTrace.along> =
-    AutoMovieMotionHumanTrace.along(context, {
-      phases,
-      start: "start",
-      end: "end",
-      frame: restingNeedle,
-      effector: { type: "held", prop: needle, site: tip },
-      elbow: { type: "strain" },
-      path: {
-        type: "polyline",
-        points: [ready, inserted, wrapped, drawn, slipped],
+    operands: [
+      {
+        type: "poseKeys",
+        // The entry arm is read only once both grips are admitted.
+        get props(): IAutoMovieMotionHumanPartPoseKeys<AutoMovieMotionHumanTasks.KnitInstant>["props"] {
+          const angles: IAutoMovieMotionHumanArmAngles.IAngles =
+            AutoMovieMotionHumanReach.prepareAngles(arm)(context.entry.pose);
+          const posture: IAutoMovieMotionHumanPosture = {
+            ...context.entry.posture,
+            limbs: {},
+            digits: {},
+            joints: {
+              [`${arm}UpperArm`]: angles.upper,
+              [`${arm}LowerArm`]: angles.lower,
+              [`${arm}Hand`]: angles.hand,
+            },
+          };
+          return {
+            channels: [`${arm}Arm`],
+            keys: [
+              { time: "start", posture },
+              { time: "end", posture },
+            ],
+          };
+        },
       },
-      ratios: [
-        0,
-        ratio(phases.time("inserted")),
-        ratio(phases.time("wrapped")),
-        ratio(phases.time("drawn")),
-        1,
-      ],
-    });
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base,
-    parts: [
-      ...carried,
-      steady,
-      trace,
-      // The fingers move on their own keys only when the author gives some;
-      // without any, the grip holds as the carry set it.
-      ...(!trace.success || digits.length === 0
-        ? []
-        : [
-            AutoMovieMotionHumanHand.sequence(
-              AutoMovieMotionHumanAuthoring.over(context, [trace.value]),
-              { phases, side, prop: needle, keys: digits },
-            ),
-          ]),
+      {
+        type: "traceAlong",
+        // The ratios are read only once the steady arm is admitted.
+        get props(): IAutoMovieMotionHumanPartTraceAlong<AutoMovieMotionHumanTasks.KnitInstant>["props"] {
+          const ratio: (time: number) => number = phases.linear("start", "end");
+          return {
+            start: "start",
+            end: "end",
+            frame: restingNeedle,
+            effector: { type: "held", prop: needle, site: tip },
+            elbow: { type: "strain" },
+            path: {
+              type: "polyline",
+              points: [ready, inserted, wrapped, drawn, slipped],
+            },
+            ratios: [
+              0,
+              ratio(phases.time("inserted")),
+              ratio(phases.time("wrapped")),
+              ratio(phases.time("drawn")),
+              1,
+            ],
+          };
+        },
+      },
+      { type: "handSequence", props: { side, prop: needle, keys: digits } },
+      {
+        type: "custodyCarry",
+        props: { prop: needle, sides: [side], start: "start", end: "end" },
+      },
     ],
-    decisive: "drawn",
-  }), timing);
+  });
 }

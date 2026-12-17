@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanArmAxis } from "./IAutoMovieHumanArmAxis";
 import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
+import type { IAutoMovieHumanArmAxis } from "./IAutoMovieHumanArmAxis";
 
 /**
  * One span of the arm between two named anatomical loci, built from fixed

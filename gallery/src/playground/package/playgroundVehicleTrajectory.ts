@@ -194,11 +194,13 @@ export function playgroundVehicleTrajectory(
       return { position: pose.translation, rotation: pose.rotation };
     },
     contact: (id: string) =>
-      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform =>
-        archetypes.AutoMovieArchetypeFrame.compose(
-          at(seconds).placement,
-          posed(seconds, given).affordance(id).frame,
-        ),
+      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform => {
+        const sample = at(seconds);
+        const local = sample.frame !== undefined && keyed.size === 0 && Object.keys(given).length === 0
+          ? sample.frame(id)
+          : posed(seconds, given).affordance(id).frame;
+        return archetypes.AutoMovieArchetypeFrame.compose(sample.placement, local);
+      },
     model: posed,
     gaits: (begins === undefined ? [] : ride.instants)
       .filter((instant: ArchetypeRegistry.IInstant): boolean =>
@@ -326,9 +328,10 @@ function drive(
     vehicle.value,
     trajectory,
     object.subject,
-    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => ({
-      height: (x, z): number => ocean.at(x, z, time).height,
-    }),
+    ocean === undefined ? undefined : (time): IAutoMovieMotionGround => {
+      const at = ocean.frame(time);
+      return { height: (x, z): number => at(x, z).height };
+    },
   );
   return { ...planned, warnings: [...(vehicle.warnings ?? []), ...(planned.warnings ?? [])] };
 }

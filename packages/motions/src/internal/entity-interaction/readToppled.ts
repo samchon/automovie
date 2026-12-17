@@ -59,7 +59,10 @@ export function readToppled(
       continue;
     }
     measured = true;
-    if (AutoMovieCoreQuaternion.rotateVector(root.rotation, UP).y < Math.cos(tilt.value))
+    if (
+      AutoMovieCoreQuaternion.rotateVector(root.rotation, UP).y <
+      Math.cos(tilt.value)
+    )
       value.push(pin.id);
   }
   return errors.length === 0

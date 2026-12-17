@@ -8,6 +8,8 @@ import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyWear,
+  IAutoMovieMotionHumanPartCustodyPlace,
+  IAutoMovieMotionHumanPartReachArm,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSlipRing,
@@ -16,20 +18,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { readWardrobeHoldingHand } from "../wardrobe/readWardrobeHoldingHand";
 import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
 import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
 import type { IFinger } from "./slip-ring/IFinger";
+import type { SlipRingInstant } from "./slip-ring/SlipRingInstant";
+import type { SlipRingPhase } from "./slip-ring/SlipRingPhase";
 import { fingerFrame } from "./slip-ring/fingerFrame";
 import { fingerOf } from "./slip-ring/fingerOf";
+import { prepareSlipRingWear } from "./slip-ring/prepareSlipRingWear";
 import { ringRoll } from "./slip-ring/ringRoll";
 import { underside } from "./slip-ring/underside";
 
@@ -152,21 +154,24 @@ export function slipRing(
   const segmentAt: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, { target: segment })(
     0,
   );
-  if (!segmentAt.success) return withContactWarnings(segmentAt, held, wornAt, tipAt, offset);
+  if (!segmentAt.success)
+    return withContactWarnings(segmentAt, held, wornAt, tipAt, offset);
   const forearm: IAutoMovieMotionFrameTargetSegment = {
     ...segment,
     face: underside(segmentAt.value.rotation),
   };
 
   const roll = ringRoll(context, side);
-  if (!roll.success) return withContactWarnings(roll, held, wornAt, tipAt, offset, segmentAt);
+  if (!roll.success)
+    return withContactWarnings(roll, held, wornAt, tipAt, offset, segmentAt);
   const carrying: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: seat,
     effector: { type: "held", prop: params.prop, site: "wear" },
   })(0);
-  if (!carrying.success) return withContactWarnings(carrying, held, wornAt, tipAt, offset, segmentAt, roll);
+  if (!carrying.success)
+    return withContactWarnings(carrying, held, wornAt, tipAt, offset, segmentAt, roll);
   const ringReach: number = carrying.value.travel;
   const freedom: IAutoMovieMotionContactFreedomSlab | undefined = roll.value;
   const bracing: ReturnType<ReturnType<typeof AutoMovieMotionHumanReach.prepareMeasure>> = AutoMovieMotionHumanReach.prepareMeasure(
@@ -177,10 +182,11 @@ export function slipRing(
       target: forearm,
     },
   )(0);
-  if (!bracing.success) return withContactWarnings(bracing, held, wornAt, tipAt, offset, segmentAt, roll, carrying);
+  if (!bracing.success)
+    return withContactWarnings(bracing, held, wornAt, tipAt, offset, segmentAt, roll, carrying);
   const steadyReach: number = bracing.value.travel;
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, "ready">> =
-    AutoMovieMotionHumanPhases.sequenceResult<string, "ready">(context, {
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<SlipRingPhase, "ready">> =
+    AutoMovieMotionHumanPhases.sequenceResult<SlipRingPhase, "ready">(context, {
       phases: [
         {
           name: "lead",
@@ -209,16 +215,13 @@ export function slipRing(
       ],
       names: { strokeStart: "ready" },
     });
-  if (!timed.success) return withContactWarnings(timed, held, wornAt, tipAt, offset, segmentAt, roll, carrying, bracing);
-  const phases: IAutoMovieMotionHumanPhases<string> = timed.value;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "slipRing",
-    interrupts: {},
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
+  if (!timed.success)
+    return withContactWarnings(timed, held, wornAt, tipAt, offset, segmentAt, roll, carrying, bracing);
+  const phases: IAutoMovieMotionHumanPhases<SlipRingInstant> = timed.value;
+  const steadying: IAutoMovieMotionHumanPartReachArm<SlipRingInstant> = {
+    type: "reachArm",
+    get props(): IAutoMovieMotionHumanPartReachArm<SlipRingInstant>["props"] {
+      return {
         side: steady,
         shape: "flat",
         stages: [
@@ -242,9 +245,13 @@ export function slipRing(
         ],
         start: "start",
         back: "end",
-      }),
-      AutoMovieMotionHumanCustody.place(context, {
-        phases,
+      };
+    },
+  };
+  const place: IAutoMovieMotionHumanPartCustodyPlace<SlipRingInstant> = {
+    type: "custodyPlace",
+    get props(): IAutoMovieMotionHumanPartCustodyPlace<SlipRingInstant>["props"] {
+      return {
         prop: params.prop,
         side,
         target: destination,
@@ -255,12 +262,14 @@ export function slipRing(
         start: "approach",
         time: "strokeEnd",
         end: "release",
-      }),
-    ],
-    decisive: "strokeEnd",
-  });
+      };
+    },
+  };
   return withContactWarnings(
-    prepared,
+    prepareSlipRingWear(context, {
+      clocks: [phases],
+      operands: [steadying, place],
+    }),
     held,
     wornAt,
     tipAt,

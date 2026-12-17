@@ -64,14 +64,18 @@ export function prepareHumanKeyedSupportFlights<Instant extends string>(
       ).errors);
       continue;
     }
-    if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.end === flight.start))
+    if (
+      !contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.end === flight.start)
+    )
       errors.push(...parameter(
         context, axis, flight.start,
         "no contact ends at the take-off, so nothing launches the flight",
         "end the take-off's contacts at the flight's start",
         flight.start,
       ).errors);
-    if (!contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start === flight.end))
+    if (
+      !contacts.some((contact: IHumanKeyedSupportContact): boolean => contact.start === flight.end)
+    )
       errors.push(...parameter(
         context, axis, flight.end,
         "no contact starts at the landing, so nothing catches the flight",

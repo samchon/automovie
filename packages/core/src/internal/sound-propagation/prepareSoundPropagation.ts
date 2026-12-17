@@ -59,8 +59,10 @@ export function prepareSoundPropagation(
   errors.push(...(profileFindings ?? soundPropagationProfileFindings(profile)));
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const delaySeconds: number = props.distanceMeters / profile.speedOfSoundMetersPerSecond;
-  const arrivalFrame: number = props.emissionFrame + Math.round(delaySeconds * props.fps);
+  const delaySeconds: number = props.distanceMeters /
+    profile.speedOfSoundMetersPerSecond;
+  const arrivalFrame: number = props.emissionFrame +
+    Math.round(delaySeconds * props.fps);
   if (arrivalFrame >= props.totalFrames)
     return { success: false, value: null, errors: [productionSoundFinding(
       "temporal", "$input.distanceMeters", props.distanceMeters, "An arrival on the film's frame grid",

@@ -9,6 +9,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 
 import { local } from "./local";
+import { entry } from "./entry";
+import { observeStrokeGoal } from "./observeStrokeGoal";
 import type { IHumanStrokeArm } from "./IHumanStrokeArm";
 import type { IStrokeRead } from "./IStrokeRead";
 import { prepareCarried } from "./prepareCarried";
@@ -21,6 +23,38 @@ describe("prepareStrokeRead", () => {
     amplitudes: [1.0],
     variations: [],
   };
+
+  test("a wrist-centred target refuses at binding or at the live observation time", async () => {
+    const body = await humanFixtureBody("m-average");
+    const context = motionActionContext(body, {});
+    const base = entry(context, "right");
+    const site = base(context.entry.posture, 0).point;
+    const target = { type: "world", transform: { position: site, rotation: identity } } as const;
+    const common = {
+      type: "aim",
+      effector: { type: "hand", side: "right", surface: "palm" },
+      axis: { x: 0, y: 0, z: 1 },
+    } as const;
+    const centered = { ...common, mode: "centered", target, span: 30 } as const;
+    const props: IHumanStrokeArm = {
+      stroke: centered,
+      count: 1,
+      start: 0,
+      end: 1,
+      reader: () => ({ success: true, value: base }),
+    };
+    const fixed = prepareStrokeRead(context, props, clock);
+    assert.ok(!fixed.success);
+    assert.equal(fixed.errors[0]?.axis, "stroke.target");
+    assert.equal(fixed.errors[0]?.location?.filmTime, context.offset);
+    for (const stroke of [centered, { ...common, between: [target, target] }] as const) {
+      const live = requireMotionValue(prepareStrokeRead(context, { ...props, base, stroke }, clock));
+      const sampled = observeStrokeGoal(live.read, context.entry.posture, 0.75);
+      assert.ok(!sampled.success);
+      assert.equal(sampled.errors.length, stroke === centered ? 1 : 2);
+      assert.equal(sampled.errors[0]?.location?.filmTime, context.offset + 0.75);
+    }
+  });
 
   test("interpolates between, slide, and twist stroke limb goals cleanly from start to cycle apex and back", async () => {
     const body = await humanFixtureBody("m-average");

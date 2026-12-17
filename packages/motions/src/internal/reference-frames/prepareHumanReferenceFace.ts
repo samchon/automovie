@@ -17,8 +17,12 @@ import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 export function prepareHumanReferenceFace(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
-): (t: number) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
-  type Read = (t: number) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null>;
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null> {
+  type Read = (
+    t: number,
+  ) => IAutoMovieResult<IAutoMovieMotionHumanFrame.IFace | null, IAutoMovieMotionError, null>;
   const bind: () => Read = prepareFirstHumanBinding((): Read => {
     const prop: ReturnType<typeof readHumanPropBinding> =
       readHumanPropBinding({ prop: context.prop }, props.prop);

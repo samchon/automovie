@@ -10,6 +10,7 @@ export function disposeFilmIndirectStage(stage: IFilmIndirectStage): void {
   for (const byMode of stage.normalVariants.values())
     for (const variant of byMode.values()) variant.dispose();
   stage.normalVariants.clear();
+  stage.lastNormalVariants.clear();
   stage.occlusion.dispose();
   stage.blur.dispose();
   stage.quad.geometry.dispose();

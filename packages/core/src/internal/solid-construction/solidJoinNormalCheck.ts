@@ -16,54 +16,6 @@ const BLEND_BASIS_BY_SHARES: Map<
   readonly (readonly [readonly number[], readonly number[]])[]
 > = new Map();
 
-function readBlendBasisRows(
-  shares: number,
-): readonly (readonly [readonly number[], readonly number[]])[] {
-  const cached:
-    | readonly (readonly [readonly number[], readonly number[]])[]
-    | undefined = BLEND_BASIS_BY_SHARES.get(shares);
-  if (cached !== undefined) return cached;
-  const rows: (readonly [readonly number[], readonly number[]])[] = [];
-  for (let k: number = 0; k <= shares; ++k) {
-    const basis: number[][] = solidBlendBasis(k / shares);
-    rows.push([basis[0]!, basis[1]!]);
-  }
-  if (BLEND_BASIS_BY_SHARES.size < 16) BLEND_BASIS_BY_SHARES.set(shares, rows);
-  return rows;
-}
-
-function evalBlendRow(
-  row: readonly number[],
-  start: IAutoMovieBlendCrossJet,
-  end: IAutoMovieBlendCrossJet,
-  out: AutoMovieVector3Tuple,
-): void {
-  const h0: number = row[0]!;
-  const h1: number = row[1]!;
-  const h2: number = row[2]!;
-  const h3: number = row[3]!;
-  const h4: number = row[4]!;
-  const h5: number = row[5]!;
-  out[0] = h0 * start.point[0] +
-      h1 * start.first[0] +
-      h2 * start.second[0] +
-      h3 * end.second[0] +
-      h4 * end.first[0] +
-      h5 * end.point[0];
-  out[1] = h0 * start.point[1] +
-      h1 * start.first[1] +
-      h2 * start.second[1] +
-      h3 * end.second[1] +
-      h4 * end.first[1] +
-      h5 * end.point[1];
-  out[2] = h0 * start.point[2] +
-      h1 * start.first[2] +
-      h2 * start.second[2] +
-      h3 * end.second[2] +
-      h4 * end.first[2] +
-      h5 * end.point[2];
-}
-
 /**
  * Observe the join's original consecutive-normal dot predicate at its sampled
  * columns, preserving the rail/blend reads and their evaluation order.
@@ -254,4 +206,52 @@ export function solidJoinNormalCheck(
     }
   }
   return null;
+}
+
+function readBlendBasisRows(
+  shares: number,
+): readonly (readonly [readonly number[], readonly number[]])[] {
+  const cached:
+    | readonly (readonly [readonly number[], readonly number[]])[]
+    | undefined = BLEND_BASIS_BY_SHARES.get(shares);
+  if (cached !== undefined) return cached;
+  const rows: (readonly [readonly number[], readonly number[]])[] = [];
+  for (let k: number = 0; k <= shares; ++k) {
+    const basis: number[][] = solidBlendBasis(k / shares);
+    rows.push([basis[0]!, basis[1]!]);
+  }
+  if (BLEND_BASIS_BY_SHARES.size < 16) BLEND_BASIS_BY_SHARES.set(shares, rows);
+  return rows;
+}
+
+function evalBlendRow(
+  row: readonly number[],
+  start: IAutoMovieBlendCrossJet,
+  end: IAutoMovieBlendCrossJet,
+  out: AutoMovieVector3Tuple,
+): void {
+  const h0: number = row[0]!;
+  const h1: number = row[1]!;
+  const h2: number = row[2]!;
+  const h3: number = row[3]!;
+  const h4: number = row[4]!;
+  const h5: number = row[5]!;
+  out[0] = h0 * start.point[0] +
+      h1 * start.first[0] +
+      h2 * start.second[0] +
+      h3 * end.second[0] +
+      h4 * end.first[0] +
+      h5 * end.point[0];
+  out[1] = h0 * start.point[1] +
+      h1 * start.first[1] +
+      h2 * start.second[1] +
+      h3 * end.second[1] +
+      h4 * end.first[1] +
+      h5 * end.point[1];
+  out[2] = h0 * start.point[2] +
+      h1 * start.first[2] +
+      h2 * start.second[2] +
+      h3 * end.second[2] +
+      h4 * end.first[2] +
+      h5 * end.point[2];
 }

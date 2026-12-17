@@ -4,12 +4,14 @@ import {
 } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1NativeRoot,
   IAutoMovieLoftViewFullSource,
   IAutoMovieViewAxis,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1NativeRoot,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1NativeRoot";
 import { humanCalibratedValue } from "../../result/humanCalibratedValue";
 import type { IHumanF1RootAffine } from "../f1-native-root-control/IHumanF1RootAffine";
 import { prepareHumanF1RootControls } from "../f1-native-root-control/prepareHumanF1RootControls";

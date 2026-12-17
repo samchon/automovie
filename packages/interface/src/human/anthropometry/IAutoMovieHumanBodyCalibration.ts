@@ -2,15 +2,15 @@ import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovie
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
 import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieHumanBranchEvent } from "../construction/IAutoMovieHumanBranchEvent";
-import type { IAutoMovieHumanCalibrationBone } from "./IAutoMovieHumanCalibrationBone";
 import type { IAutoMovieHumanEyeSeat } from "../face/IAutoMovieHumanEyeSeat";
-import type { IAutoMovieHumanHeadAttachmentLandmarks } from "./IAutoMovieHumanHeadAttachmentLandmarks";
-import type { IAutoMovieHumanLoftAperture } from "../lofting/IAutoMovieHumanLoftAperture";
-import type { IAutoMovieHumanNailWindow } from "../hand/IAutoMovieHumanNailWindow";
 import type { IAutoMovieHumanOralAnatomy } from "../face/IAutoMovieHumanOralAnatomy";
+import type { IAutoMovieHumanNailWindow } from "../hand/IAutoMovieHumanNailWindow";
+import type { IAutoMovieHumanLoftAperture } from "../lofting/IAutoMovieHumanLoftAperture";
 import type { IAutoMovieHumanSurfaceAppendage } from "../lofting/IAutoMovieHumanSurfaceAppendage";
 import type { IAutoMovieHumanSurfaceMerge } from "../lofting/IAutoMovieHumanSurfaceMerge";
 import type { IAutoMovieHumanSurfacePole } from "../lofting/IAutoMovieHumanSurfacePole";
+import type { IAutoMovieHumanCalibrationBone } from "./IAutoMovieHumanCalibrationBone";
+import type { IAutoMovieHumanHeadAttachmentLandmarks } from "./IAutoMovieHumanHeadAttachmentLandmarks";
 import type { IAutoMovieHumanTrunkLandmarks } from "./IAutoMovieHumanTrunkLandmarks";
 
 /**

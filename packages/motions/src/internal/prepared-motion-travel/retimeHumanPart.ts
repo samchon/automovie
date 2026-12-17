@@ -18,6 +18,7 @@ import type {
 
 import type { IHumanRetiming } from "../action-admission/IHumanRetiming";
 import { admitHumanRetiming } from "../action-admission/admitHumanRetiming";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareRetimeHumanShare } from "./prepareRetimeHumanShare";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 import { retimeHumanLaunch } from "./retimeHumanLaunch";
@@ -45,6 +46,10 @@ export function retimeHumanPart(
   );
   if (!admitted.success) return admitted;
   const { offset, scale }: IHumanRetiming = retiming;
+  let lost: boolean = false;
+  function onLoss(): void {
+    lost = true;
+  }
   const retimeShare: (ratio: number) => number =
     prepareRetimeHumanShare(retiming);
   const value: IAutoMovieMotionHumanPreparedPart = {
@@ -52,7 +57,7 @@ export function retimeHumanPart(
     tracks: part.tracks.map(
       (
         track: IAutoMovieMotionHumanPreparedTrack,
-      ): IAutoMovieMotionHumanPreparedTrack => retimeHumanTrack(track, retiming),
+      ): IAutoMovieMotionHumanPreparedTrack => retimeHumanTrack(track, retiming, onLoss),
     ),
     events: part.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
@@ -106,7 +111,7 @@ export function retimeHumanPart(
         drive: IAutoMovieMotionHumanPreparedDrive,
       ): IAutoMovieMotionHumanPreparedDrive => ({
         ...drive,
-        travel: retimeHumanCurve(drive.travel, offset, scale),
+        travel: retimeHumanCurve(drive.travel, offset, scale, onLoss),
       }),
     ),
     launches: part.launches.map(
@@ -142,5 +147,11 @@ export function retimeHumanPart(
         retimeHumanSpan(force, retiming),
     ),
   };
+  if (lost)
+    return refuseHumanMotion({
+      kind: "parameter", axis: "retiming", value: { offset, scale },
+      reason: "the new clock cannot retain the curve's ordered times or coefficients",
+      fix: "choose an offset and scale that preserve the key intervals and polynomial terms",
+    });
   return { ...admitted, value };
 }

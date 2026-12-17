@@ -1,15 +1,13 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanClimbStairs,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareClimbStairs } from "./prepareClimbStairs";
 
 /**
  * Climb a flight of stairs up or down from standing before its first
@@ -24,7 +22,7 @@ export function terrainClimbStairs(
     AutoMovieMotionHumanStep.climbing(context, flight);
   if (!measured.success) return measured;
   const climbed: typeof measured.value = measured.value;
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string>> =
+  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"climb" | "arrived">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
       ...(manner === undefined ? {} : { manner }),
       phases: [
@@ -33,34 +31,9 @@ export function terrainClimbStairs(
       ],
     });
   if (!clock.success) return withContactWarnings(clock, measured);
-  const phases: IAutoMovieMotionHumanPhases<string> = clock.value;
-  return withContactWarnings(AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanStep.climb(context, {
-        ...flight,
-        phases,
-        end: "arrived",
-      }),
-    ],
-    decisive: "arrived",
-    // The climb ends into standing or walking once both feet are on the last
-    // tread.
-    interrupts: defineHumanCuts({
-      rows: [
-        {
-          target: "stand",
-          window: { start: "arrived", end: 1 },
-          blend: "deliberate",
-        },
-        {
-          target: "walk",
-          window: { start: "arrived", end: 1 },
-          blend: "deliberate",
-        },
-      ],
-    }),
+  return withContactWarnings(prepareClimbStairs(context, {
+    clocks: [clock.value],
+    operands: [{ type: "stepClimb", props: { ...flight, end: "arrived" } }],
     // A hand on the rail is the rail's; the other arm stays free.
     ...(flight.rail === undefined
       ? { yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"] }

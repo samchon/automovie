@@ -1,0 +1,178 @@
+import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
+import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
+import { compareMarks } from "@automovie/recovery/photo";
+import { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { column, place } from "./photoMarks";
+import type { IMarks, IPhotoSheet, Orientation } from "./photoMarks";
+import { readMeasurements } from "./readMeasurements";
+import { resolvePhotoParameters } from "./resolvePhotoParameters";
+import type { IHead } from "./resolvePhotoParameters";
+
+function sheet(type: Orientation, marks: IMarks): IPhotoSheet {
+  return { id: type === "front" ? 1 : 2, file: new File([], "local.jpg"), type, marks };
+}
+
+test("every Human hair swatch maps back to the same author color", async () => {
+  const { HUMAN_HAIR_SWATCHES } = await import("@automovie/human");
+  const { matchPhotoHair } = await import("./photoHairPalette");
+  for (const [color, hex] of Object.entries(HUMAN_HAIR_SWATCHES)) {
+    const rgb = Number.parseInt(hex.slice(1), 16);
+    const sample = new Uint8ClampedArray([rgb >>> 16, (rgb >>> 8) & 255, rgb & 255, 255]);
+    assert.equal(matchPhotoHair(sample)?.color, color);
+  }
+});
+
+test("face and hair edits survive Human admission and JSON reload with and without survey predictions", async () => {
+  const source = PLAYGROUND_BODIES.f1!.parameters;
+  const head = { ...source.head, face: { ...source.head.face, intercanthalWidth: 32 } };
+  const baseline = { id: "portrait", head, sex: source.body.anatomy.sex };
+  const appearance = source.appearance!;
+  const edited = { ...appearance, hair: { ...appearance.hair, color: "auburn" as const } };
+  const result = await readMeasurements([sheet("front", front)], 1600);
+  assert.ok("measurement" in result);
+  for (const input of [
+    { baseline, appearance: edited },
+    { baseline, appearance: edited, measurement: result.measurement,
+      prior: { type: "mass" as const, ageYears: 30, massKg: 64 } },
+  ]) {
+    const resolved = await resolvePhotoParameters(input);
+    if (typeof resolved === "string") assert.fail(resolved);
+    assert.equal(!!resolved.estimate, !!input.prior);
+    const neutral = await resolvePhotoParameters(resolved.author.identity);
+    if (typeof neutral === "string") assert.fail(neutral);
+    assert.equal(neutral.author.identity, resolved.author.identity);
+    assert.deepEqual(neutral.parameters, resolved.author.parameters);
+    assert.equal(neutral.estimate, undefined);
+    assert.equal(neutral.parameters.appearance?.hair.color, "auburn");
+    assert.doesNotMatch(neutral.author.identity, /local\.jpg|silhouette|faceFindings|readings/);
+    const portrait = await Photo.portraitEvidence(resolved.author, {
+      head,
+      pose: null,
+      lipGap: null,
+      scale: { type: "measured", mmPerPixel: 0.5 },
+      estimates: [{ field: "face.intercanthalWidth", value: 32, learned: true }],
+      omissions: [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }],
+    });
+    assert.ok(portrait);
+    assert.doesNotMatch(neutral.author.identity, /automovie-portrait|corrected|mmPerPixel/);
+    assert.deepEqual(await Photo.portraitEvidence(neutral.author, portrait.document), portrait);
+    const change = await resolvePhotoParameters(JSON.stringify({
+      ...neutral.parameters, head: { ...head, face: { ...head.face, intercanthalWidth: 33 } },
+    }));
+    if (typeof change === "string") assert.fail(change);
+    assert.equal(await Photo.portraitEvidence(change.author, portrait.document), null);
+    const retained = await Photo.portraitEvidence(change.author, portrait.document, neutral.author);
+    assert.ok(retained);
+    assert.deepEqual(retained.fields, [{ field: "face.mouth.upperVermilionHeight", source: "depth" }]);
+    assert.deepEqual(await Photo.portraitEvidence(change.author, retained.document), retained);
+    if (resolved.estimate) {
+      const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
+      if (typeof replay === "string") assert.fail(replay);
+      assert.deepEqual(replay.parameters, resolved.parameters);
+      assert.equal(replay.estimate?.identity, resolved.estimate.identity);
+      for (const prediction of resolved.estimate.inferred)
+        assert.ok(!Object.hasOwn(neutral.parameters.body.anatomy, prediction.key));
+    }
+    const saved = await resolvePhotoParameters(JSON.stringify(resolved.parameters));
+    if (typeof saved === "string") assert.fail(saved);
+    assert.equal(saved.parameters.appearance?.hair.color, "auburn");
+    assert.equal(saved.parameters.head.face.intercanthalWidth, 32);
+    assert.deepEqual(saved.parameters.appearance?.browPair, appearance.browPair);
+  }
+});
+
+// A 1.60 m standing subject photographed at 1 and 2 mm per pixel.
+const front: IMarks = {
+  levels: { stature: 100, floor: 1700, waistHeight: 700, crotch: 900, malleolus: 1600 },
+  spans: {},
+};
+const side: IMarks = {
+  levels: { stature: 40, floor: 840 },
+  spans: { chestDepth: { left: 40, right: 140, y: 210 } },
+};
+
+test("pixel centres, corrected spans and a partially hidden row survive independent scaling", async () => {
+  const left: IMarks = place(front, "chestBreadth", column(100.5 / 512, 512), 390);
+  const complete: IMarks = place(left, "chestBreadth", 380, 400);
+  const hidden: IMarks = place(complete, "chestBreadth", 105, 400);
+  const measured = await readMeasurements([sheet("front", complete), sheet("side", side)], 1600);
+  assert.ok("measurement" in measured);
+  const { anatomy } = measured.measurement;
+  assert.ok(Math.abs(anatomy.chestBreadth! - 280) < 1e-9);
+  assert.ok(Math.abs(anatomy.chestDepth! - 200) < 1e-9);
+  assert.ok(Math.abs(anatomy.inseam! - 700) < 1e-9);
+  assert.equal(anatomy.chestCircumference, undefined);
+  const partial = await readMeasurements([sheet("front", hidden)], 1600);
+  assert.ok("measurement" in partial);
+  assert.equal(partial.measurement.anatomy.chestBreadth, undefined);
+  assert.equal(partial.measurement.anatomy.chestDepth, undefined);
+});
+
+test("an unscaled view reports relative dimensions until another view supplies a reference", async () => {
+  const unscaled = await readMeasurements([sheet("side", side)]);
+  assert.ok("measurement" in unscaled);
+  assert.equal(unscaled.measurement.anatomy.stature, undefined);
+  const depth = unscaled.measurement.fields.find((f) => f.field === "chestDepth");
+  assert.ok(depth?.type === "relative");
+  assert.ok(Math.abs(depth.ratios[0]!.ratio - 0.125) < 1e-12);
+  const scaled = await readMeasurements([
+    sheet("front", { ...front, length: 300, pixels: 300 }), sheet("side", side),
+  ]);
+  assert.ok("measurement" in scaled);
+  assert.ok(Math.abs(scaled.measurement.anatomy.chestDepth! - 200) < 1e-9);
+});
+
+test("an incomplete reference and reversed edges identify the photo preventing a fit", async () => {
+  for (const marks of [
+    { ...side, pixels: 25 },
+    { ...side, pixels: 0, length: 50 },
+    { ...side, spans: { chestDepth: { y: 320, left: 30, right: 10 } } },
+  ]) {
+    const result = await readMeasurements([sheet("front", front), sheet("side", marks)], 1600);
+    assert.ok("problem" in result);
+    assert.match(result.problem, /Photo 2/);
+  }
+});
+
+test("compact conversion keeps photo heights and round-trips the edited Human document", async () => {
+  const measured = await readMeasurements([sheet("front", front), sheet("side", side)], 1600);
+  assert.ok("measurement" in measured);
+  const measurement: IAutoMovieRecoveryHumanPhotoMeasurement = measured.measurement;
+  const { head, body } = PLAYGROUND_BODIES.f1!.parameters;
+  const baseline: IHead = { id: "f1", head, sex: body.anatomy.sex };
+  const basic = await resolvePhotoParameters({ measurement, baseline });
+  if (typeof basic === "string") assert.fail(basic);
+  assert.equal(basic.parameters.body.anatomy.neckCircumference, undefined);
+  const result = await resolvePhotoParameters({
+    measurement, baseline, prior: { type: "mass", ageYears: 30, massKg: 64 },
+  });
+  if (typeof result === "string") assert.fail(result);
+  assert.ok(Math.abs(result.estimate!.observed.waistHeight! - 1000) < 1e-9);
+  assert.ok(result.estimate!.inferred.length > 0);
+  const restored = await resolvePhotoParameters(JSON.stringify(result.parameters));
+  if (typeof restored === "string") assert.fail(restored);
+  assert.ok(Math.abs(restored.measures.waistHeight - 1000) < 1e-9);
+  assert.ok(Math.abs(restored.measures.neckCircumference - result.measures.neckCircumference) < 1e-9);
+  const edited = await resolvePhotoParameters(JSON.stringify({
+    head, body: { anatomy: { ...result.parameters.body.anatomy, waistHeight: 980 } },
+  }));
+  if (typeof edited === "string") assert.fail(edited);
+  assert.ok(Math.abs(edited.measures.waistHeight - 980) < 1e-9);
+  const stale = await resolvePhotoParameters(edited.author.identity, result.estimate!.identity);
+  assert.equal(typeof stale, "string", "Different body measurements cannot reuse the same survey evidence.");
+  const version = JSON.parse(result.author.identity);
+  ++version.schema;
+  assert.equal(typeof await resolvePhotoParameters(JSON.stringify(version)), "string");
+  const comparison = compareMarks([sheet("front", front), sheet("side", side)],
+    edited.measures, measurement.anatomy.stature);
+  assert.ok(comparison.success);
+  const height = comparison.value.find((row) => row.field === "waistHeight");
+  const depth = comparison.value.find((row) => row.field === "chestDepth");
+  // The edit lowers the waist by 20 px in front. It leaves the side span unchanged.
+  assert.ok(height && Math.abs(height.residual + 20) < 1e-9 && Math.abs(height.minimumShift - 10) < 1e-9);
+  assert.ok(depth && Math.abs(depth.residual) < 1e-9);
+  assert.equal(typeof await resolvePhotoParameters('{"body":{}}'), "string");
+});

@@ -104,6 +104,32 @@ describe("AutoMovieHumanRootMerge.register", (): void => {
     { knot: 1, side: 0, proud: 1, arc: true },
   ];
 
+  test("refuses missed wall constraints and retries against the current scaled parent", (): void => {
+    const child: IAutoMovieHumanConicLoft.IFamily = {
+      ...makeChild(), centres: [[0, 30, 0], [0, 75, 0]], up: [1, 0, 0],
+    };
+    const parent: IAutoMovieHumanConicLoft.IFamily = makeParent();
+    const distant: IAutoMovieHumanConicLoft.IFamily = {
+      ...parent, centres: [[0, 180, 0], [0, 270, 0]],
+    };
+    for (const arc of [false, true])
+      assert.throws(() => AutoMovieHumanRootMerge.register(child, distant, [
+        { knot: 0, side: 0, proud: 1, arc },
+      ]), /synthetic.child.*knot 0.*side 0.*synthetic.parent/);
+    for (const scale of [1, 1.5]) {
+      const current: IAutoMovieHumanConicLoft.IFamily = {
+        ...parent,
+        values: parent.values.map((row: number[], i: number): number[] =>
+          i < 8 ? row.map((v: number): number => v * scale) : row),
+      };
+      const result: IAutoMovieHumanConicLoft.IFamily =
+        AutoMovieHumanRootMerge.register(child, current, [{ knot: 0, side: 0, proud: 1 }]);
+      // The ray crosses the positive u anchor at the second parent knot.
+      assert.ok(Math.abs(result.values[0]![0]! - (27 * scale + 1)) < 1e-11);
+    }
+    assert.equal(child.values[0]![0], 8);
+  });
+
   test("shares one child frame between the centre, side and arc at each knot", (): void => {
     const child: IAutoMovieHumanConicLoft.IFamily = makeChild();
     const parent: IAutoMovieHumanConicLoft.IFamily = makeParent();

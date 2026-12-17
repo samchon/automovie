@@ -150,7 +150,10 @@ function plan(
     AutoMovieMotionHumanDefaults.number(context, { key: "rope.hooked" });
   const arm: number = measure.upperArm + measure.forearm;
   const step: number = stepped.value * arm;
-  if (!fromHanging && line.low.y - context.entry.posture.root.y > measure.shoulderHeight + arm)
+  if (
+    !fromHanging &&
+    line.low.y - context.entry.posture.root.y > measure.shoulderHeight + arm
+  )
     return refuseCrossing(
       "line",
       p.line,
@@ -221,10 +224,12 @@ function plan(
     return withContactWarnings(refuseCrossing("along", p.along, "the traverse runs past the rope's end"), entry, preparedHold);
   const arms: ReturnType<typeof readRopeEntryPair> | undefined =
     entered === undefined ? readRopeEntryPair(context, "UpperArm") : undefined;
-  if (arms?.success === false) return withContactWarnings(arms, entry, preparedHold);
+  if (arms?.success === false)
+    return withContactWarnings(arms, entry, preparedHold);
   const toes: ReturnType<typeof readRopeEntryPair> | undefined =
     entered === undefined ? readRopeEntryPair(context, "Toes") : undefined;
-  if (toes?.success === false) return withContactWarnings(toes, entry, preparedHold, arms);
+  if (toes?.success === false)
+    return withContactWarnings(toes, entry, preparedHold, arms);
   function shoulder(side: AutoMovieHumanSide): number {
     return AutoMovieCoreVector3.dot(arms!.value![side], line.axis);
   }
@@ -247,7 +252,12 @@ function plan(
       ? Math.max(place.left, place.right)
       : Math.min(place.left, place.right);
   }
-  if (monkey && entered === undefined && (Math.min(start.left, start.right) < 0 || Math.max(start.left, start.right) > line.length))
+  if (
+    monkey &&
+    entered === undefined &&
+    (Math.min(start.left, start.right) < 0 ||
+    Math.max(start.left, start.right) > line.length)
+  )
     return withContactWarnings(refuseCrossing("line", p.line, "the opening hand span falls outside the rope"), entry, preparedHold, arms, toes);
   if (monkey && sign * (end - front(start)) <= 1e-6)
     return withContactWarnings(refuseCrossing("along", p.along, "the destination must pass the opening leading hand"), entry, preparedHold, arms, toes);
@@ -351,7 +361,8 @@ function plan(
     ),
     p.manner,
   );
-  if (!timed.success) return withContactWarnings(timed, entry, preparedHold, arms, toes);
+  if (!timed.success)
+    return withContactWarnings(timed, entry, preparedHold, arms, toes);
   const clock: IClock = timed.value;
   if (monkey) {
     const rest: boolean = reader.restsThrough?.(
@@ -362,7 +373,8 @@ function plan(
       reader.prop.poseAt === undefined &&
       reader.prop.tracks === undefined &&
       reader.prop.articulateSite === undefined &&
-      (reader.prop.articulate === undefined || reader.prop.hasArticulations === false)
+      (reader.prop.articulate === undefined ||
+        reader.prop.hasArticulations === false)
     );
     if (!rest)
       return withContactWarnings(refuseCrossing("line", p.line, "the crawl needs a stationary rope"), entry, preparedHold, arms, toes, timed);
@@ -395,7 +407,11 @@ function plan(
   };
   return { ...prepared, value };
 
-  function refuseCrossing(axis: string, value: unknown, reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuseCrossing(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return ropeCourseRefusal(
       context,
       "reach",

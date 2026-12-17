@@ -29,6 +29,8 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { type ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { SUPPORT_KEY_BRACED } from "../locomotion/SUPPORT_KEY_BRACED";
 import { admittedSupportPosture } from "../locomotion/admittedSupportPosture";
+import { DOWN } from "../reference-frames/DOWN";
+import { ZERO } from "../reference-frames/ZERO";
 import type { ContactPoint } from "./ContactPoint";
 import { type ISupportContactForm } from "./ISupportContactForm";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -40,6 +42,7 @@ import { prepareDirectFloorSupport } from "./prepareDirectFloorSupport";
 import { prepareFastSupportMerit } from "./prepareFastSupportMerit";
 import { preparePairedFloorSupport } from "./preparePairedFloorSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { prepareSupportThighClearance } from "./prepareSupportThighClearance";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /**
@@ -52,6 +55,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
  * plan, so the fit keeps the preferred posture's roll (`BRACED`).
  * Parameter fixedStation: A contact whose authored point must remain fixed.
  * Parameter bodyShapes: The floor geometry shared by the keys and intervals.
+ * Parameter retainBall: Preserve the forefoot support of a person being helped up.
  * Returns: The solver of one key.
  */
 export function prepareSupportKeySolved(
@@ -61,10 +65,13 @@ export function prepareSupportKeySolved(
   braced: boolean = false,
   fixedStation?: (contact: ISupportContactPlaced) => boolean,
   occurrence?: Pick<IAutoMovieMotionHumanActionContext, "subject" | "offset">,
-  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(body),
+  bodyShapes: ReturnType<typeof prepareBodyFloorShapes> = prepareBodyFloorShapes(
+    body,
+  ),
+  retainBall: boolean = false,
 ): SupportKeySolve {
   const heels: ReturnType<typeof prepareSupportKeyHeels> =
-    prepareSupportKeyHeels(body, miss);
+    prepareSupportKeyHeels(body, miss, retainBall);
   const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] = braced
     ? SUPPORT_KEY_BRACED
     : HUMAN_FIT_VARIABLES_BODY;
@@ -77,7 +84,9 @@ export function prepareSupportKeySolved(
   function bears(pattern: RegExp): boolean {
     // Stateful expressions supplied by a custom form consume lastIndex.
     const stable: boolean = !pattern.global && !pattern.sticky;
-    const known: boolean | undefined = stable ? displayed.get(pattern) : undefined;
+    const known: boolean | undefined = stable
+      ? displayed.get(pattern)
+      : undefined;
     if (known !== undefined) return known;
     const found: boolean = body.colliders.segments.some(
       ({ bone, shapes }: typeof body.colliders.segments[number]): boolean =>
@@ -91,6 +100,7 @@ export function prepareSupportKeySolved(
   let seedOfReader: ReturnType<typeof prepareSupportSeed> | undefined;
   let bilateralReader: ReturnType<typeof prepareBilateralSupport> | undefined;
   let fitReader: ReturnType<typeof prepareHumanBodyFitFit> | undefined;
+  let clearThighs: ReturnType<typeof prepareSupportThighClearance> | undefined;
   function getFit(): ReturnType<typeof prepareHumanBodyFitFit> {
     return (fitReader ??= prepareHumanBodyFitFit({
       body,
@@ -132,7 +142,10 @@ export function prepareSupportKeySolved(
         return missing(contacts[k]!, points[k]!);
       floors.push(bearing === undefined ? undefined : floorIndex++);
     }
-    function missing(contact: ISupportContactPlaced, point: ContactPoint): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+    function missing(
+      contact: ISupportContactPlaced,
+      point: ContactPoint,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
       return refuseHumanMotion({
         kind: "base",
         axis: "stances",
@@ -165,11 +178,31 @@ export function prepareSupportKeySolved(
       placedHeels,
       stancePrefer,
     );
+    // A toe can stay level as the heel rises. When both feet remain on
+    // the floor and the stance explicitly returns to neutral toes, level
+    // the soles too. Otherwise the next plant inherits a raised sole
+    // point even though the toes were bearing on the floor.
+    const levelSoles: boolean =
+      stancePrefer && contacts.length === 2 && floorFootBones.size === 4 &&
+      swings.length === 0 && preferred.pitch === 0 && preferred.roll === 0 &&
+      preferred.joints.leftToes?.[0] === 0 && preferred.joints.rightToes?.[0] === 0 &&
+      contacts.every((c) => c.target === undefined && c.step !== true);
     const holding: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...forms.map(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
           f.target,
       ),
+      ...(levelSoles
+        ? [body.surfaces.sockets.soleLeft, body.surfaces.sockets.soleRight].map(
+            (sole): IAutoMovieMotionHumanBodyFitTypes.ITarget => ({
+              bone: sole.bone,
+              point: sole.point,
+              axes: [],
+              goal: ZERO,
+              normal: { local: sole.normal, world: DOWN },
+            }),
+          )
+        : []),
       // Omit redundant skin-socket y-only rows on feet that already carry a
       // rigid floor collider bearing, avoiding skin-vs-collider datum conflict.
       ...resolvedHeels.filter(
@@ -399,7 +432,10 @@ export function prepareSupportKeySolved(
         return gap === null || gap > miss;
       });
     }
-    function measured(r: IAutoMovieMotionHumanBodyFitTypes.IResult, k: number): number | null {
+    function measured(
+      r: IAutoMovieMotionHumanBodyFitTypes.IResult,
+      k: number,
+    ): number | null {
       const floor: number | undefined = floors[k];
       const height: number | null = floor === undefined
         ? 0
@@ -417,6 +453,11 @@ export function prepareSupportKeySolved(
     // is the supports' posture without it, and a contact that misses there
     // is refused.
     let result: IAutoMovieMotionHumanBodyFitTypes.IResult = fitted(targets);
+    if (!braced && result.feasible && allFloor && swings.length > 0 &&
+        contacts.length === 1 && contacts[0]!.part.endsWith("Foot"))
+      result = (clearThighs ??= prepareSupportThighClearance(body))(
+        result, { posture: preferred, targets, bearing },
+      );
     if (swings.length > 0 && misses(result)) result = fitted(holding);
     // The preceding support can leave a limb against its range boundary.
     // The authored stance supplies its own articulation on the other side
@@ -465,7 +506,10 @@ export function prepareSupportKeySolved(
       // in the floor plane. A tighter station alone needs only its own lock.
       const angles: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [];
       const locked: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holding.map(
-        (target: IAutoMovieMotionHumanBodyFitTypes.ITarget, k: number): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
+        (
+          target: IAutoMovieMotionHumanBodyFitTypes.ITarget,
+          k: number,
+        ): IAutoMovieMotionHumanBodyFitTypes.ITarget => {
           if (stations?.[k] !== true &&
             (!missedPoint || k >= points.length || points[k] === null)) return target;
           const { normal, rotation, ...point } = target;

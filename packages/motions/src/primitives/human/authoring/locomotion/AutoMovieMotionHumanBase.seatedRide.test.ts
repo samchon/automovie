@@ -9,7 +9,9 @@ import type {
   IAutoMovieMotionHumanRide,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../../index";
+import { AutoMovieMotionHumanAuthoring, AutoMovieMotionHumanBase } from "../../../../index";
+import { handover } from "../../../../internal/action-placement/prepare-pace-human-motion/handover";
+import { readAuthoredHumanMotion } from "../../../../internal/action-placement/readAuthoredHumanMotion";
 import { toHumanMotionError } from "../../../../internal/human-refusal-diagnostics/toHumanMotionError";
 import { readMotionFinding } from "../../../../internal/test/motions/readMotionFinding";
 import { requireMotionValue } from "../../../../internal/test/motions/requireMotionValue";
@@ -143,6 +145,20 @@ describe("AutoMovieMotionHumanBase.seatedRide", () => {
     assert.ok(nclose(ride.phases.time("riding"), 0, 1e-9));
     assert.ok(nclose(ride.phases.end, 2, 1e-9));
     assert.equal(ride.base.ends?.kind, "seated");
+
+    // Only the ride's stationary-tail decision probes settlement while placing.
+    const placing = { ...context, handover: handover(undefined, undefined, true) };
+    delete placing.settled;
+    let observed: boolean = false;
+    const attempt: ReturnType<typeof readAuthoredHumanMotion> = readAuthoredHumanMotion(placing, (active) => {
+      const entered: IAutoMovieMotionHumanBase.IPreparedSeatedRide =
+        requireMotionValue(AutoMovieMotionHumanBase.seatedRide(active, params));
+      assert.ok(observed);
+      return AutoMovieMotionHumanAuthoring.prepareResult(active, { ...entered, parts: [] });
+    }, () => {
+      observed = true;
+    });
+    assert.ok(attempt.success);
 
     function refuse(
       props: IAutoMovieMotionHumanRide.IParams,

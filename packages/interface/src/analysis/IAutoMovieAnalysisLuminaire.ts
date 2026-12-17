@@ -18,6 +18,8 @@ export interface IAutoMovieAnalysisLuminaire {
   /**
    * Luminous intensity in candela, equal in every direction; finite, at or
    * above zero.
+   *
+   * @minimum 0
    */
   intensity: number;
 }

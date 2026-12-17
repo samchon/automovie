@@ -22,7 +22,9 @@ export function prepareStill<Instant extends string>(
     stage,
     prop,
   );
-  return (t: number): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
+  return (
+    t: number,
+  ): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
     const motion: ReturnType<typeof carried> = carried(t);
     if (!motion.success) return motion;
     return {

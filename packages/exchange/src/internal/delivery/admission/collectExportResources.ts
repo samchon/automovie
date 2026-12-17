@@ -1,0 +1,146 @@
+import {
+  AutoMovieCoreModelValidation,
+  AutoMovieCoreSha256DigestPattern,
+  AutoMovieCoreText,
+} from "@automovie/core";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportResource,
+  IAutoMovieImage,
+  IAutoMovieImportedModelLod,
+  IAutoMovieMaterial,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+  IAutoMoviePropSpec,
+} from "@automovie/interface";
+
+import type { IExportCatalog } from "./IExportCatalog";
+import type { IExportSelection } from "./IExportSelection";
+import { exportError } from "./exportError";
+import { indexExportRecords } from "./indexExportRecords";
+
+/** Visit geometry and material bindings once per selected model and part. */
+export function collectExportResources(
+  models: ReadonlyMap<IAutoMovieModel, IExportSelection>,
+  props: ReadonlyMap<string, IAutoMoviePropSpec>,
+  external: Set<string>,
+  resources: readonly IAutoMovieExportResource[],
+  errors: IAutoMovieExportError[],
+  catalog: IExportCatalog,
+): IAutoMovieExportResource[] {
+  const available: Map<string, IAutoMovieExportResource> = indexExportRecords(
+    resources,
+    (resource: IAutoMovieExportResource): string => resource.id,
+    "resources",
+    errors,
+    catalog.resources,
+  );
+  const embedded: Map<string, string> = new Map();
+  for (const [model, { selection, parts }] of models) {
+    const path: string = JSON.stringify(["model", model.id]);
+    const materials: Map<string, IAutoMovieMaterial> = indexExportRecords(
+      model.materials,
+      (material: IAutoMovieMaterial): string => material.id,
+      path + ".materials",
+      errors,
+    );
+    const images: Map<string, IAutoMovieImage> = indexExportRecords(
+      model.images ?? [],
+      (image: IAutoMovieImage): string => image.id,
+      path + ".images",
+      errors,
+    );
+    const selectedParts: IAutoMovieModelPart[] | undefined =
+      selection && selection.size < parts.size ? [] : undefined;
+    const externalAsset: string | undefined = model.asset ?? props.get(model.id)?.modelRef
+      ?? model.imported?.lod.find((
+        entry: IAutoMovieImportedModelLod,
+      ): boolean => entry.level === "hero")?.asset
+      ?? (model.origin === "imported" || model.imported ? model.id : undefined);
+    catalog.appearances.set(model, {
+      materials,
+      images,
+      selectedParts,
+      externalAsset,
+    });
+    if (model.origin === "imported") {
+      // A collision proxy cannot stand in for the sealed appearance. Until
+      // decoding, the ledger is the only complete source of sidecar identities.
+      const sealed: Map<string, string> = new Map();
+      for (const member of model.imported?.assets ?? []) {
+        sealed.set(member.path, member.digest);
+        external.add(member.path);
+        if (
+          available.has(member.path) &&
+          available.get(member.path)!.digest !== member.digest
+        )
+          errors.push(exportError("resource", path + ".imported", member.path,
+            "The digest sealed by ingest", "The registered bytes differ from this appearance.",
+            "Restore the original asset or ingest the updated appearance."));
+      }
+      if (model.asset === null || !sealed.has(model.asset))
+        errors.push(exportError("resource", path + ".asset", model.asset,
+          "A sealed imported appearance", "No sealed entry identifies the selected model.",
+          "Ingest the appearance and bind its full byte closure."));
+      continue;
+    }
+    const used: Set<string> = new Set();
+    for (const [partId, part] of parts) {
+      if (selection !== null && !selection.has(partId)) continue;
+      selectedParts?.push(part);
+      if (part.geometry.type === "mesh") {
+        const { skin, partSkin } = part.geometry.mesh;
+        if (
+          Number(skin !== null) + Number(partSkin !== undefined) + Number(part.attachedBone !== null) >
+          1
+        )
+          errors.push(exportError("binding", path + ".parts", partId, "One deformation binding",
+            "Rigid attachment and skinning would compete.", "Choose one attachment or one skin."));
+      }
+      if (part.material !== null) used.add(part.material);
+    }
+    for (const id of used) {
+      const material: IAutoMovieMaterial | undefined = materials.get(id);
+      if (material === undefined) {
+        errors.push(
+          exportError(
+            "binding",
+            path + ".materials",
+            id,
+            "An admitted material",
+            "The selected geometry references a missing material.",
+            "Supply its material definition.",
+          ),
+        );
+        continue;
+      }
+      for (
+        const { reference } of
+        AutoMovieCoreModelValidation.materialTextureSlots(material)
+      ) {
+        const asset: string = reference.asset;
+        const image: IAutoMovieImage | undefined = images.get(asset);
+        if (image === undefined) external.add(asset);
+        else if (embedded.has(asset) && embedded.get(asset) !== image.data)
+          errors.push(exportError("resource", path + ".images", asset, "One image per ID",
+            "Two embedded images disagree.", "Give different images distinct IDs."));
+        else embedded.set(asset, image.data);
+      }
+    }
+  }
+  const required: IAutoMovieExportResource[] = [];
+  for (
+    const id of
+    Array.from(external).sort(AutoMovieCoreText.compareCodeUnits)
+  ) {
+    const resource: IAutoMovieExportResource | undefined = available.get(id);
+    if (embedded.has(id) || resource === undefined || !resource.distributable
+      || !AutoMovieCoreSha256DigestPattern.test(resource.digest) || resource.mimeType.length === 0
+      || !Number.isSafeInteger(resource.bytes) || resource.bytes <= 0)
+      errors.push(exportError("resource", "resources", id, "One permitted, pinned external asset",
+        "The resource identity is missing, conflicting, incomplete or restricted.",
+        "Supply a unique authorized asset with its byte length, media type and digest."));
+    else required.push(resource);
+  }
+  return required;
+}

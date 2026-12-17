@@ -18,7 +18,10 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Bound the rigid sweep and its wrist fit's allowed positional drift. */
-export function certifyLift(garment: string, { shapes, colliders, seated, raised }: IRemovalCourse): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+export function certifyLift(
+  garment: string,
+  { shapes, colliders, seated, raised }: IRemovalCourse,
+): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const floor: number = -AutoMovieCoreFilmTolerance.RIGID;
   const gap: ReturnType<typeof AutoMovieCorePhysics.preparePhysicalShapeGjk> =
     AutoMovieCorePhysics.preparePhysicalShapeGjk(floor);
@@ -38,7 +41,9 @@ export function certifyLift(garment: string, { shapes, colliders, seated, raised
       read(raised),
       AutoMovieCoreFilmTolerance.REFINEMENT,
     );
-    if (obstacles.some((other: AutoMovieCorePhysicsGjkTypes.ISolid): boolean => gap(swept, other).lower < floor))
+    if (
+      obstacles.some((other: AutoMovieCorePhysicsGjkTypes.ISolid): boolean => gap(swept, other).lower < floor)
+    )
       return refuseHumanMotion(wardrobeFinding("reach", garment, "the collar rim cannot clear the displayed head or upper body during removal"));
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
       AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(ORIGIN);

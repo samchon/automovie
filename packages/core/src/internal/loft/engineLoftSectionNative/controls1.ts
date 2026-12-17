@@ -52,7 +52,9 @@ export function controls1(
             list: readonly (readonly IAutoMovieViewSectionField.IStationJet[])[],
           ): boolean =>
             list.some(
-              (split: readonly IAutoMovieViewSectionField.IStationJet[]): boolean =>
+              (
+                split: readonly IAutoMovieViewSectionField.IStationJet[],
+              ): boolean =>
                 split.length !== 4,
             ),
         )))

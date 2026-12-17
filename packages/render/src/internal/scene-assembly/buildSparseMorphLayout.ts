@@ -146,7 +146,12 @@ export function buildSparseMorphLayout(
     const positions: ArrayLike<number> = target.positions;
     const normals: ArrayLike<number> | null = target.normals;
     const count: number = indices === null ? vertexCount : indices.length;
-    if (!hasNorm || normals === null || normEntries === null || normCursor === null) {
+    if (
+      !hasNorm ||
+      normals === null ||
+      normEntries === null ||
+      normCursor === null
+    ) {
       for (let k: number = 0; k < count; ++k) {
         const o: number = 3 * k;
         const dx: number = positions[o]!;

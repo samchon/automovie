@@ -181,7 +181,8 @@ export function createConstructionPortBand(
         phase(from)[0],
         phase(to)[0],
       );
-      const reach: number = CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END * gb.range(from, to)[1];
+      const reach: number = CREATE_CONSTRUCTION_PORT_BAND_SIGMA_END *
+        gb.range(from, to)[1];
       if (
         rho[0] - Math.max(0, -child.into * reach) < child.surface.domain[0] ||
         rho[1] + Math.max(0, child.into * reach) > child.surface.domain[1]
@@ -256,7 +257,9 @@ export function createConstructionPortBand(
             [0, 0, 0],
           ]
         : offsets.map(
-            (o: IAutoMovieConstructionPortField.IField): [number, number, number] =>
+            (
+              o: IAutoMovieConstructionPortField.IField,
+            ): [number, number, number] =>
               o.at(c),
           );
     return {
@@ -374,7 +377,9 @@ export function createConstructionPortBand(
             [0, 0, 0],
           ]
         : offsets.map(
-            (o: IAutoMovieConstructionPortField.IField): [number, number, number] =>
+            (
+              o: IAutoMovieConstructionPortField.IField,
+            ): [number, number, number] =>
               o.at(c),
           );
     return {

@@ -1,14 +1,16 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
   IAutoMovieHumanConicSection,
   IAutoMovieLoftSectionFrame,
   IAutoMovieViewAxis,
 } from "@automovie/interface";
-import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
+
+import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import { AutoMovieHumanConicLoft } from "../../../generation/body/surface/AutoMovieHumanConicLoft";
 import { AutoMovieHumanConicSection } from "../../../generation/body/surface/AutoMovieHumanConicSection";
+import type { IHumanConicLoftResolver } from "../../conic/conic-loft/IHumanConicLoftResolver";
 import type { IHumanConstructionPhaseTimer } from "../../construction-cache/IHumanConstructionPhaseTimer";
-import type { AutoMovieHumanRootMerge } from "../../../generation/anatomy/AutoMovieHumanRootMerge";
 import type { HumanRootCast } from "./HumanRootCast";
 import { prepareHumanRootCast } from "./prepareHumanRootCast";
 import { solveHumanRootShoulder } from "./solveHumanRootShoulder";
@@ -39,7 +41,9 @@ export function humanRootMergeRegister(
   const offsets: IAutoMovieHumanConicSection.IOffsetsResult =
     AutoMovieHumanConicSection.offsets(child.layout);
   let section: ReturnType<typeof AutoMovieHumanConicSection.prepare> | undefined;
-  function resolve(fields: readonly number[]): IAutoMovieHumanConicSection.IChain {
+  function resolve(
+    fields: readonly number[],
+  ): IAutoMovieHumanConicSection.IChain {
     section ??= AutoMovieHumanConicSection.prepare(child.layout);
     return section(fields);
   }
@@ -52,6 +56,16 @@ export function humanRootMergeRegister(
   ]);
   for (const { knot, side, proud, arc } of places) {
     const frame: IAutoMovieLoftSectionFrame = frames.get(knot)!;
+    function target(direction: AutoMovieVector3Tuple): number {
+      const skin: number | null = cast(frame.origin, direction);
+      const reach: number = skin === null ? NaN : skin + proud;
+      if (!(Number.isFinite(reach) && reach > 0))
+        throw new Error(
+          `root merge: ${child.name} knot ${knot} side ${side}${arc ? " arc" : ""} ` +
+          (skin === null ? `misses ${parent.name}` : `has invalid reach ${reach} mm against ${parent.name}`),
+        );
+      return reach;
+    }
     if (arc === true) {
       solveHumanRootShoulder(
         child,
@@ -60,9 +74,8 @@ export function humanRootMergeRegister(
         values,
         knot,
         side,
-        proud,
         frame,
-        cast,
+        target,
       );
       continue;
     }
@@ -70,14 +83,13 @@ export function humanRootMergeRegister(
     const u: number = values[f]![knot]!;
     const v: number = values[f + 1]![knot]!;
     const size: number = Math.hypot(u, v);
-    const skin: number | null = cast(frame.origin, [
+    const reach: number = target([
       (u * frame.u[0] + v * frame.v[0]) / size,
       (u * frame.u[1] + v * frame.v[1]) / size,
       (u * frame.u[2] + v * frame.v[2]) / size,
     ]);
-    if (skin === null) continue;
-    values[f]![knot] = (u * (skin + proud)) / size;
-    values[f + 1]![knot] = (v * (skin + proud)) / size;
+    values[f]![knot] = (u * reach) / size;
+    values[f + 1]![knot] = (v * reach) / size;
   }
   return { ...child, values };
 }

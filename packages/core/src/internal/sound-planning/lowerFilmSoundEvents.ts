@@ -177,7 +177,9 @@ export function lowerFilmSoundEvents(
           const measured: ReturnType<typeof sampleSoundOccurrence> =
             sampleSoundOccurrence(occurrence, source.listenerAt);
           if (!measured.success) {
-            errors.push(...measured.errors.map((finding): IAutoMovieConstraintError => ({
+            errors.push(...measured.errors.map((
+              finding,
+            ): IAutoMovieConstraintError => ({
               ...finding, path: `${shotPath}${finding.path.slice("$input".length)}`,
               location: { ...finding.location, filmTime: frame / props.fps },
             })));
@@ -189,7 +191,9 @@ export function lowerFilmSoundEvents(
         if (profile !== undefined) {
           if (profileFindings === undefined) {
             profileFindings = soundPropagationProfileFindings(profile);
-            errors.push(...profileFindings.map((finding): IAutoMovieConstraintError => ({
+            errors.push(...profileFindings.map((
+              finding,
+            ): IAutoMovieConstraintError => ({
               ...finding, path: finding.path.replace("$input.profile", "$input.propagationProfile"),
             })));
           }

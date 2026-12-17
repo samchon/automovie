@@ -118,7 +118,9 @@ export function solidRailExplain(
     const readA: ISolidSurfaceJet1 | null = readJet1(part, curve.s, curve.phi);
     if (readA === null) return refuse("the part has no jet at the curve point");
     const aWarnings: readonly IAutoMovieGeometryError[] | undefined =
-      warnings.length > aWarningsStart ? warnings.slice(aWarningsStart) : undefined;
+      warnings.length > aWarningsStart
+        ? warnings.slice(aWarningsStart)
+        : undefined;
     const surface: IAutoMovieSolidSurface = host.faces[curve.face]!;
     const bWarningsStart: number = warnings.length;
     const readB: ISolidSurfaceJet1 | null = readJet1(
@@ -129,7 +131,9 @@ export function solidRailExplain(
     if (readB === null)
       return refuse("the host face has no jet at the curve point");
     const bWarnings: readonly IAutoMovieGeometryError[] | undefined =
-      warnings.length > bWarningsStart ? warnings.slice(bWarningsStart) : undefined;
+      warnings.length > bWarningsStart
+        ? warnings.slice(bWarningsStart)
+        : undefined;
     const outA: AutoMovieVector3Tuple | null = AutoMovieCoreSolidVector.unit(
       AutoMovieCoreSolidVector.cross(readA.u, readA.v),
     );
@@ -341,7 +345,9 @@ export function solidRailExplain(
       hostSquareQuantities,
       "host",
     );
-    for (const [k, v] of Object.entries(hostSquareQuantities)) quantities[k] = v;
+    for (const [k, v] of Object.entries(hostSquareQuantities))
+      quantities[k] =
+      v;
     if (across === null) {
       if (activeContact !== undefined) {
         activeContact.hostComputed = true;

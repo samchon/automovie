@@ -4,10 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanDressing } from "../../templates/everyday/dressing/AutoMovieMotionHumanDressing";
+import { SEPARATING_ZIP_CLOSE } from "./SEPARATING_ZIP_CLOSE";
+import { SEPARATING_ZIP_OPEN } from "./SEPARATING_ZIP_OPEN";
+import type { SeparatingZipPhase } from "./SeparatingZipPhase";
 
 /** Time the two strokes and keep the named decisive cue at the requested stop. */
 export function prepareSeparatingZipAction(
@@ -15,11 +16,7 @@ export function prepareSeparatingZipAction(
 ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const { approach, firstStroke, secondStroke, settle, ...zip }: AutoMovieMotionHumanDressing.ISeparatingZip =
     context.params;
-  const decisive: string = zip.direction === "close"
-    ? "zipClosed"
-    : "pinRemoved";
-  type Phase = "approach" | "first" | "transfer" | "finish";
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<Phase, "relax">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<SeparatingZipPhase, "relax">> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
       phases: [
@@ -32,26 +29,23 @@ export function prepareSeparatingZipAction(
     },
   );
   if (!timed.success) return timed;
-  const phases: IAutoMovieMotionHumanPhases<Phase | "start" | "end" | "relax"> = timed.value;
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    family: "fasten",
-    interrupts: {
-      any: [
-        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+  const phases: IAutoMovieMotionHumanPhases<SeparatingZipPhase | "start" | "end" | "relax"> = timed.value;
+  return (zip.direction === "close" ? SEPARATING_ZIP_CLOSE : SEPARATING_ZIP_OPEN)(
+    context,
+    {
+      clocks: [phases],
+      operands: [
+        {
+          type: "handSeparatingZip",
+          props: {
+            ...zip,
+            start: "start",
+            first: "first",
+            transfer: "transfer",
+            finish: "finish",
+          },
+        },
       ],
     },
-    phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanHand.separatingZip(context, {
-        ...zip,
-        phases,
-        start: "start",
-        first: "first",
-        transfer: "transfer",
-        finish: "finish",
-      }),
-    ],
-    decisive,
-  });
+  );
 }

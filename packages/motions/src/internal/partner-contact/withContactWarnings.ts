@@ -10,7 +10,9 @@ export function withContactWarnings<Result extends IAutoMovieResult<unknown, IAu
 ): Result {
   const warnings: readonly IAutoMovieMotionError[] = [
     ...earlier.flatMap(
-      (stage: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> | undefined): readonly IAutoMovieMotionError[] => stage?.warnings ?? [],
+      (
+        stage: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> | undefined,
+      ): readonly IAutoMovieMotionError[] => stage?.warnings ?? [],
     ),
     ...(result.warnings ?? []),
   ];

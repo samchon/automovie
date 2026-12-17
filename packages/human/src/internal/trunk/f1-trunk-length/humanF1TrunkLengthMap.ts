@@ -1,12 +1,12 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Placement,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { AutoMovieHumanPathRuns } from "../../../generation/body/surface/AutoMovieHumanPathRuns";
-import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import { humanPathRunsIdentity } from "../../kinematics/path-runs/humanPathRunsIdentity";
+import type {
+  IAutoMovieHumanF1Placement,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Placement";
 import { HUMAN_F1_PLACEMENT_REFERENCE } from "../../native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
+import { HUMAN_F1_TRUNK_LENGTH_PARAMS } from "../../native-body/f1/HUMAN_F1_TRUNK_LENGTH_PARAMS";
 import type { IHumanTrunkLengthParams } from "../../trunk-connections/trunk-length/IHumanTrunkLengthParams";
 import { buildHumanTrunkLengthMap } from "../../trunk-connections/trunk-length/buildHumanTrunkLengthMap";
 import type { IHumanF1TrunkLengthReading } from "./IHumanF1TrunkLengthReading";
@@ -21,19 +21,16 @@ export function humanF1TrunkLengthMap(
   crown?: AutoMovieVector3Tuple,
   params: IHumanTrunkLengthParams = HUMAN_F1_TRUNK_LENGTH_PARAMS,
 ): AutoMovieHumanPathRuns.IMap {
-  if (frames === HUMAN_F1_PLACEMENT_REFERENCE && crown === undefined)
+  if (
+    frames === HUMAN_F1_PLACEMENT_REFERENCE &&
+    crown === undefined &&
+    params === HUMAN_F1_TRUNK_LENGTH_PARAMS
+  )
     return humanPathRunsIdentity;
   const read: IHumanF1TrunkLengthReading = humanF1TrunkLengthReading(
     frames,
     crown,
-  );
-  return buildHumanTrunkLengthMap(
-    {
-      shift: read.shift,
-      trunk: read.trunk,
-      neck: read.neck,
-      head: read.head,
-    },
     params,
   );
+  return buildHumanTrunkLengthMap(read, params);
 }

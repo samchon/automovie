@@ -86,14 +86,18 @@ export function carrySolidBlendRail(
       ISolidSurfaceJet1,
       IAutoMovieGeometryError,
       null
-    > = readParent1 !== undefined ? readParent1(p[0], p[1]) : parent.jet(p[0], p[1]);
+    > = readParent1 !== undefined
+      ? readParent1(p[0], p[1])
+      : parent.jet(p[0], p[1]);
     if (!first.success) return first;
     const partPt: readonly [number, number] = blend.part.chart[k]!;
     const last: IAutoMovieResult<
       ISolidSurfaceJet1,
       IAutoMovieGeometryError,
       null
-    > = readPart1 !== undefined ? readPart1(partPt[0], partPt[1]) : part.jet(partPt[0], partPt[1]);
+    > = readPart1 !== undefined
+      ? readPart1(partPt[0], partPt[1])
+      : part.jet(partPt[0], partPt[1]);
     if (!last.success) return last;
     const a: ISolidSurfaceJet1 = first.value;
     const b: ISolidSurfaceJet1 = last.value;
@@ -111,7 +115,8 @@ export function carrySolidBlendRail(
   const startSign: number = -strip.orientation * parent.orientation;
   const endSign: number = strip.orientation * part.orientation;
   const startRegular: boolean =
-    left === null || carrySolidBlendRailTransverse(from, left, startSign, count);
+    left === null ||
+      carrySolidBlendRailTransverse(from, left, startSign, count);
   const endRegular: boolean =
     right === null || carrySolidBlendRailTransverse(to, right, endSign, count);
   const folded: boolean = !startRegular || !endRegular;

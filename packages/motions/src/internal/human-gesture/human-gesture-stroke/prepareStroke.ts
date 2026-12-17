@@ -23,8 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
@@ -156,7 +156,8 @@ export function prepareStroke(
     rhythm,
     AutoMovieMotionHumanDominance.hand(context, undefined),
   );
-  if (!admitted.success) return humanValidationFailure(context, admitted.errors);
+  if (!admitted.success)
+    return humanValidationFailure(context, admitted.errors);
   const { cycles, hold, depth, sides }: IAdmittedGesture = admitted.value;
   // Only the wave's free oscillation spends this gain. Its starting place,
   // contact-free stroke duration and ending place are unchanged.
@@ -187,7 +188,8 @@ export function prepareStroke(
   // are as named until then.
   const variation: ReturnType<typeof motionHumanVariation> =
     motionHumanVariation(context, p.manner);
-  if (!variation.success) return withContactWarnings(variation, admitted, initial);
+  if (!variation.success)
+    return withContactWarnings(variation, admitted, initial);
   const source: IAutoMovieMotionHumanVariation.ISource | undefined = variation.value;
   // A moving hand's stroke input at a second, for the arrival the place
   // offset is read from (absent: the places as named).
@@ -274,7 +276,8 @@ export function prepareStroke(
     : AutoMovieMotionHumanPhases.sequenceResult(context, {
         phases: [{ name: "probe", length: 1, fixed: true }],
       });
-  if (probe?.success === false) return withContactWarnings(probe, admitted, initial, variation);
+  if (probe?.success === false)
+    return withContactWarnings(probe, admitted, initial, variation);
   const stand: ReturnType<typeof prepareStand> | undefined =
     context.carrier === undefined &&
     over.length === 0 &&
@@ -311,7 +314,8 @@ export function prepareStroke(
   const starting: ReturnType<typeof under> | undefined = probe === undefined
     ? undefined
     : under(probe.value.end);
-  if (starting?.success === false) return withContactWarnings(starting, admitted, initial, variation, probe);
+  if (starting?.success === false)
+    return withContactWarnings(starting, admitted, initial, variation, probe);
   const entry: ReturnType<NonNullable<IGestureBase["observe"]>> | undefined =
     starting?.value.observe?.(0);
   if (entry?.success === false)
@@ -458,7 +462,8 @@ export function prepareStroke(
   const period: ReturnType<typeof humanTimingSeconds> = humanTimingSeconds(
     rhythm.period,
   );
-  if (!period.success) return withContactWarnings(period, admitted, initial, variation, probe, starting, entry);
+  if (!period.success)
+    return withContactWarnings(period, admitted, initial, variation, probe, starting, entry);
   const stroke: number = mods.tempo * cycles * period.value;
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<IAutoMovieMotionHumanGesture.Instant>> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {

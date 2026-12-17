@@ -90,7 +90,8 @@ export function prepareHumanFlightArrest<Instant extends string>(
     maximum: bound,
     unit: "m/s²",
   });
-  if (!admitted.success) return withContactWarnings({ ...admitted, value: prefixFall() }, entered);
+  if (!admitted.success)
+    return withContactWarnings({ ...admitted, value: prefixFall() }, entered);
   const stopped: number = caught + speed / braking;
   const lowering: number = stopped + hold;
   const finishes = admitHumanNumericRange("end", end, {
@@ -100,7 +101,8 @@ export function prepareHumanFlightArrest<Instant extends string>(
     unit: "s",
     open: "minimum",
   });
-  if (!finishes.success && end <= caught) return withContactWarnings({ ...finishes, value: prefixFall() }, entered);
+  if (!finishes.success && end <= caught)
+    return withContactWarnings({ ...finishes, value: prefixFall() }, entered);
   times.push(caught, Math.min(stopped, end));
   segment(y, 0, -g / 2);
   segment(stopMaximum, -speed, braking / 2);
@@ -110,7 +112,8 @@ export function prepareHumanFlightArrest<Instant extends string>(
     times.push(Math.min(lowering, end));
     segment(stop);
   }
-  if (!finishes.success) return withContactWarnings({ ...finishes, value: place(false) }, entered);
+  if (!finishes.success)
+    return withContactWarnings({ ...finishes, value: place(false) }, entered);
   times.push(end);
   // Flash and Hogan (1985), minimum jerk between two stops. Express the
   // quintic in seconds, in the same power basis as the fall and brake.

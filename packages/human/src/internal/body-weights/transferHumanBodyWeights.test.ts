@@ -17,6 +17,63 @@ import { inpaintHumanBodyWeights } from "./inpaintHumanBodyWeights";
 import { prepareHumanBodyWeightQuery } from "./prepareHumanBodyWeightQuery";
 import { transferHumanBodyWeights } from "./transferHumanBodyWeights";
 
+test("an entirely locked region requires no donor registration or bounds scan", (): void => {
+  const positions: number[] = [0, 0, 0];
+  let reads: number = 0;
+  Object.defineProperty(positions, 0, { get(): number { ++reads; return 0; } });
+  const weights: number[] = [1, 0, 0, 0];
+  const phases: string[] = [];
+  transferHumanBodyWeights({
+    positions, weights, indices: [], normals: [], coincident: Int32Array.of(0),
+    jointPositions: new Map(), palette: ["head"], paletteIndex: new Map([["head", 0]]),
+    boneIndices: [0, 0, 0, 0],
+  }, undefined, (entry: IHumanSkinSubStageProfile): void => {
+    phases.push(entry.subStage);
+  });
+  assert.equal(reads, 0);
+  assert.equal(weights[0], 1);
+  assert.deepEqual(phases, ["vertexQuery"]);
+});
+
+test("a donor with no mapped joint remains free in the boundary solve", (): void => {
+  const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
+  const vertices: number[] = Array.from(new Float32Array(
+    Uint8Array.from(Buffer.from(data.positions, "base64")).buffer,
+  ));
+  const triangles: number[] = Array.from(new Uint16Array(
+    Uint8Array.from(Buffer.from(data.indices, "base64")).buffer,
+  ));
+  // This CC0 donor row has only thigh and shin influences. Neither exists
+  // in the reduced target palette. Both fixed neighbours have unit head
+  // weight, so the Dirichlet minimizer is the constant one on that column.
+  const [x, y, z]: number[] = vertices.slice(3 * 4584, 3 * 4585);
+  const normal: number[] = AutoMovieCoreGeometry.createSignedMeshQuery({
+    positions: vertices, indices: triangles, uvs: null, normals: null, skin: null,
+  }, { boundary: "open" })([x!, y!, z!]).normal;
+  const landmarks: Map<AutoMovieSkinJoint, AutoMovieVector3Tuple> = new Map();
+  for (const joint of data.palette) landmarks.set(joint, data.landmarks[joint]!);
+  const counts: Record<string, number>[] = [];
+  const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(3);
+  transferHumanBodyWeights({
+    positions: [x!, y!, z!, x! + 1, y!, z!, x!, y! + 1, z!],
+    normals: [...normal, 0, 0, 1, 0, 0, 1],
+    indices: [0, 1, 2], coincident: Int32Array.of(0, 1, 2),
+    jointPositions: landmarks, palette: ["hips", "head"],
+    paletteIndex: new Map([["hips", 0], ["head", 1]]),
+    boneIndices: [0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    weights: [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0],
+    denseRowsCsr: rows,
+  }, undefined, (entry: IHumanSkinSubStageProfile): void => {
+    if (entry.subStage === "vertexQuery" && entry.counts) counts.push(entry.counts);
+  });
+  assert.equal(counts[0]!.kdSampleCalls, 1);
+  assert.equal(counts[0]!.missingVertices, 1);
+  assert.equal(counts[0]!.matchedVertices, 0);
+  assert.equal(rows.counts[0], 1);
+  assert.equal(rows.slots[rows.starts[0]!], 1);
+  assert.equal(rows.weights[rows.starts[0]!], 1);
+});
+
 test("registering HM08 onto itself reproduces every untruncated MPFB2 weight row", (): void => {
   const data: typeof HUMAN_BODY_WEIGHTS_HM08 = HUMAN_BODY_WEIGHTS_HM08;
   function raw(field: string): ArrayBuffer {

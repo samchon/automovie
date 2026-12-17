@@ -88,6 +88,16 @@ test("a draft cart uses the animal's posed hitch and film span", () => {
   assert.deepEqual(fast.errors[0]!.feasible, {
     kind: "range", minimum: 0.71, maximum: 0.71, unit: "m/s",
   });
+  // A refused move still owes the independently requested hitch check.
+  const both: typeof result = AutoMovieMotionAnimalDraft.prepare({
+    animal: { ...animal, trajectory: course(0.9), neck: "neck", tail: "tail" },
+    cart: { ...tow, site: "missing" },
+  });
+  assert.equal(both.success, false);
+  assert.equal(both.value, null);
+  assert.equal(both.errors.length, 2);
+  assert.deepEqual(both.errors[0], fast.errors[0]);
+  assert.equal(both.errors[1]!.path, "$input.cart.site");
   if (!result.success) assert.fail(result.errors.map(({ reason }) => reason).join("\n"));
   const { animal: { plan }, cart: drawn } = result.value;
   assert.ok(nclose(plan.end - plan.start, 4 / 0.71));

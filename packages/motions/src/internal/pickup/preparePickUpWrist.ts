@@ -26,26 +26,35 @@ export function preparePickUpWrist(
   fixed: boolean = false,
 ) {
   const degrees: number = 180 / Math.PI;
-  const curve: IAutoMovieMotionHumanPreparedCurve = track.wrist ?? track.rotation;
+  const curve: IAutoMovieMotionHumanPreparedCurve = track.wrist ??
+    track.rotation;
   const read: IAutoMovieVector3 = prepareReadPreparedVector(curve)(time);
   const find: (t: number) => number = prepareFindPreparedSegment(curve);
   const index: number = find(time);
   const from: number = track.wrist === undefined && index > 0
-    ? Math.max(start, curve.times[index]!) : start;
+    ? Math.max(start, curve.times[index]!)
+    : start;
   const to: number = track.wrist === undefined && index + 2 < curve.times.length
-    ? Math.min(end, curve.times[index + 1]!) : end;
+    ? Math.min(end, curve.times[index + 1]!)
+    : end;
   const free: boolean = from < time && time < to;
   const origin: IAutoMovieQuaternion | undefined = curve.origins === undefined
-    ? undefined : {
-        x: curve.origins[index * 4]!, y: curve.origins[index * 4 + 1]!,
-        z: curve.origins[index * 4 + 2]!, w: curve.origins[index * 4 + 3]!,
+    ? undefined
+    : {
+        x: curve.origins[index * 4]!,
+        y: curve.origins[index * 4 + 1]!,
+        z: curve.origins[index * 4 + 2]!,
+        w: curve.origins[index * 4 + 3]!,
       };
   function goal(delta: IAutoMovieVector3) {
     if (origin === undefined)
       return { wrist: AutoMovieCoreVector3.addScaled(read, delta, degrees) };
     const vector: IAutoMovieVector3 = AutoMovieCoreVector3.add(read, delta);
     const rotation: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
-      origin, AutoMovieCoreQuaternion.prepareAxisAngle(vector)(AutoMovieCoreVector3.length(vector) * degrees),
+      origin,
+      AutoMovieCoreQuaternion.prepareAxisAngle(vector)(
+        AutoMovieCoreVector3.length(vector) * degrees,
+      ),
     );
     return { rotation };
   }
@@ -59,8 +68,13 @@ export function preparePickUpWrist(
     prepared = preparePickUpBend(coordinates, from, time, to, true);
     return prepared(change);
   }
-  function bend(delta: IAutoMovieVector3): Pick<IAutoMovieMotionHumanPreparedLimb, "rotation" | "wrist"> {
-    if (!free || (delta.x === 0 && delta.y === 0 && delta.z === 0)) return track;
+  function bend(
+    delta: IAutoMovieVector3,
+  ): Pick<IAutoMovieMotionHumanPreparedLimb, "rotation" | "wrist"> {
+    if (!free || (delta.x === 0 &&
+      delta.y === 0 &&
+      delta.z === 0))
+      return track;
     const change: number[] = [delta.x, delta.y, delta.z];
     if (track.wrist !== undefined)
       return {

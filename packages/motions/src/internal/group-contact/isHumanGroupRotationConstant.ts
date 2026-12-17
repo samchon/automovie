@@ -3,7 +3,9 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import { isHumanGroupCurveConstant } from "./isHumanGroupCurveConstant";
 
 /** A rotation vector on one cell is fixed when its higher powers vanish. */
-export function isHumanGroupRotationConstant(curve: IAutoMovieMotionHumanPreparedCurve): boolean {
+export function isHumanGroupRotationConstant(
+  curve: IAutoMovieMotionHumanPreparedCurve,
+): boolean {
   const stride: number = curve.degree + 1;
   if (isHumanGroupCurveConstant(curve)) return true;
   if (curve.times.length === 2)

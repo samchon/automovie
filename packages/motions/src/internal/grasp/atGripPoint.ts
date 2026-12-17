@@ -6,6 +6,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
+import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
+
 /** Bind a translated grasp marker for candidate geometry, keeping the solid fixed. */
 export function atGripPoint(
   context: IAutoMovieMotionHumanActionContext,
@@ -41,9 +43,9 @@ export function atGripPoint(
       ),
     },
   };
-  return {
+  return preserveHumanSettlement(context, {
     ...context,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
       subject === original.subject ? bound : context.prop(subject),
-  };
+  });
 }

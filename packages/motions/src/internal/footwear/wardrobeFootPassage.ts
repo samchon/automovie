@@ -31,6 +31,7 @@ import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -142,6 +143,14 @@ export function wardrobeFootPassage(
     prepareFootwearHeelFrame(body, side, place, [...footBones, ...socketBones]);
   const readFootprint: ReturnType<typeof prepareReadFootBones> =
     prepareReadFootBones(body, footBones);
+  const slide = remove ? undefined : material?.slide;
+  const moving = slide === undefined
+    ? undefined
+    : prepareHumanColliderPlacementPlace(
+        body.colliders.segments.filter(
+          ({ bone }) => bone === part || bone === `${side}Toes`,
+        ),
+      );
   const { share }: ReturnType<
     typeof AutoMovieCoreMotionSampling.prepareMinimumJerk
   > = AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -434,7 +443,8 @@ export function wardrobeFootPassage(
       originalHand;
     const rolled: boolean = seatedHand !== originalHand;
     const pulled: number =
-      Math.max(pullHeight, fingerHeight(placed, seatedHand, rolled)) - seatHeight;
+      Math.max(pullHeight, fingerHeight(placed, seatedHand, rolled)) -
+        seatHeight;
 
     // The hover: the foot turned heel up about its toe tip by the least angle
     // whose heel clears the pull and its gripping fingers by the air once
@@ -490,11 +500,24 @@ export function wardrobeFootPassage(
     // Place the shoe beside the working foot on the reaching arm's side.
     const outward: number =
       AutoMovieCoreVector3.dot(across, workingSide) >= 0 ? 1 : -1;
-    const beside: IAutoMovieRigidTransform = {
+    const hovered: IFootPose = hover(1, 1);
+    const hovering: IAutoMovieMotionHumanPosture = withFoot(
+      upright,
+      hovered,
+      bend,
+    );
+    const direction: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+      across,
+      outward,
+    );
+    const fittedSlide = slide?.(placed, direction, opening.width!, () =>
+      moving!(readFootprint(hovering)),
+    );
+    // A blocked nominal path can still determine the heel yaw or the
+    // supported height of a clear one. Only the certified path may play.
+    const beside: IAutoMovieRigidTransform = fittedSlide ?? {
       position: AutoMovieCoreVector3.addScaled(
-        placed.position,
-        across,
-        outward * (opening.width! + WARDROBE_FOOT_AIR),
+        placed.position, direction, opening.width! + WARDROBE_FOOT_AIR,
       ),
       rotation: placed.rotation,
     };
@@ -516,14 +539,11 @@ export function wardrobeFootPassage(
           AutoMovieCoreVector3.subtract(beside.position, placed.position),
         )
       : besideGrip.value.wrist.point;
-    const hovered: IFootPose = hover(1, 1);
-    const hovering: IAutoMovieMotionHumanPosture = withFoot(
-      upright,
-      hovered,
-      bend,
-    );
     const toesPlanted = withFoot(upright, hover(0, 1), bend);
-    if (legFeasible !== undefined && ![wearing, toesPlanted, hovering].every(legFeasible))
+    if (
+      legFeasible !== undefined &&
+      ![wearing, toesPlanted, hovering].every(legFeasible)
+    )
       return { ...legRefusal(), ...findings };
     const pelvisRoom: number = Math.min(
       hingeRoom(withFoot(upright, plantFoot, bend)),
@@ -549,7 +569,8 @@ export function wardrobeFootPassage(
       if (outboard === undefined) return crossBend;
       const known = bends.get(pitch);
       if (known !== undefined) return known;
-      const bend = toward * wardrobeFootSideBend(requiredOffset, sideRoom, lateralOffset(pitch, pelvisRoom));
+      const bend = toward *
+        wardrobeFootSideBend(requiredOffset, sideRoom, lateralOffset(pitch, pelvisRoom));
       bends.set(pitch, bend);
       return bend;
     }
@@ -599,6 +620,7 @@ export function wardrobeFootPassage(
       bend,
       placed,
       beside,
+      blockedSlide: slide !== undefined && fittedSlide === undefined,
       ...(rolled ? { rolledWrist: seatedHand } : {}),
       pelvisRoom,
       sideBend,
@@ -634,7 +656,8 @@ export function wardrobeFootPassage(
     let warnings: typeof prepared.warnings = prepared.warnings;
     let exchangeHeight: number = 0;
     if (presentation.raised === true) {
-      const heights: Map<number, ReturnType<typeof footing>> = heightsByFooting.get(at) ?? new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
+      const heights: Map<number, ReturnType<typeof footing>> = heightsByFooting.get(at) ??
+        new Map<number, ReturnType<typeof footing>>([[0, prepared]]);
       heightsByFooting.set(at, heights);
       function readHeight(height: number): ReturnType<typeof footing> {
         const known: ReturnType<typeof heights.get> = heights.get(height);
@@ -861,6 +884,7 @@ export function wardrobeFootPassage(
       groundY: placed.position.y - exchangeHeight,
       placed,
       beside,
+      blockedSlide: at.blockedSlide,
       ...(rolledWrist === undefined ? {} : { rolledWrist }),
       footprint: (): IWardrobeFootprint =>
         prepareBounds(place(readFootprint(wornPosture), placed))({

@@ -7,7 +7,10 @@ import type {
 
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
-import { prepareHumanArmShapeNormal, readHumanArmShapeSegment } from "../../arm-shape/HumanArmShapes";
+import {
+  prepareHumanArmShapeNormal,
+  readHumanArmShapeSegment,
+} from "../../arm-shape/HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -17,8 +20,8 @@ import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-traject
 import { prepareLinks as humanArmTrajectorySweepPrepareLinks } from "../human-arm-trajectory-sweep/prepareLinks";
 import type { IHumanArmSwivelKey } from "../kinematics/IHumanArmSwivelKey";
 import type { IHumanArmSwivelKeyFrame } from "../kinematics/IHumanArmSwivelKeyFrame";
-import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
 import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
+import { prepareHumanArmSwivelKey } from "../kinematics/prepareHumanArmSwivelKey";
 import { prepareHumanArmTrajectoryContactCircle } from "../prepareHumanArmTrajectoryContactCircle";
 import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
@@ -158,7 +161,11 @@ export function prepareKeyedHumanArmTransports(
         const left: IKey = list[i]!;
         const right: IKey | undefined = list[i + 1];
         const end: number = right?.at ?? run.to + 1;
-        for (let k: number = Math.max(left.at + 1, run.from); k < end && k <= run.to; ++k)
+        for (
+          let k: number = Math.max(left.at + 1, run.from);
+          k < end && k <= run.to;
+          ++k
+        )
           for (let a: number = 0; a < x.length; ++a) {
             const l: IShift = left.shifts[a]!;
             const r: IShift = right?.shifts[a] ?? l;
@@ -223,7 +230,9 @@ export function prepareKeyedHumanArmTransports(
         const first: number | undefined = failingIn(evaluation, run);
         if (first === undefined) continue;
         let end: number = first;
-        while (end + 1 <= last(run) && evaluation.placementFailing[end + 1]) ++end;
+        while (end + 1 <= last(run) && evaluation.placementFailing[end +
+          1])
+          ++end;
         const m: number = Math.min(
           run.to,
           Math.max(run.from, Math.floor((first + end) / 2)),
@@ -239,8 +248,12 @@ export function prepareKeyedHumanArmTransports(
           // A neighbouring free station will move with this correction.
           // Only an existing key constrains the new pose directly. The
           // next full reading checks both re-laid intervals and their pace.
-          const checkOutgoing: boolean = list.some((key: IKey): boolean => key.at === m + 1);
-          const checkIncoming: boolean = list.some((key: IKey): boolean => key.at === m - 1);
+          const checkOutgoing: boolean = list.some(
+            (key: IKey): boolean => key.at === m + 1,
+          );
+          const checkIncoming: boolean = list.some(
+            (key: IKey): boolean => key.at === m - 1,
+          );
           let outgoingAccept:
             | ((coordinates: readonly number[]) => boolean)
             | undefined;
@@ -262,7 +275,10 @@ export function prepareKeyedHumanArmTransports(
               new Array(c.n);
             placedSlice[m + 1] = nextPlaced;
             const travel: ReturnType<typeof prepareReadHumanArmTravelStep> =
-              prepareReadHumanArmTravelStep(c.frames[a]![m]!, c.frames[a]![m + 1]!);
+              prepareReadHumanArmTravelStep(
+                c.frames[a]![m]!,
+                c.frames[a]![m + 1]!,
+              );
             const limit: number = evaluation.steps[m]!.distance;
             outgoingAccept = (coordinates: readonly number[]): boolean => {
               const here: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHere(coordinates);
@@ -337,7 +353,8 @@ export function prepareKeyedHumanArmTransports(
                 const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = embedded.short;
-                witness = embedded.owner === "hand" ? embedded.point : undefined;
+                witness =
+                  embedded.owner === "hand" ? embedded.point : undefined;
                 escapeNormal = AutoMovieCoreVector3.scale(candidate, 1 / len);
               }
               const frame = c.frames[a]![m]!;
@@ -358,7 +375,8 @@ export function prepareKeyedHumanArmTransports(
                 const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = pair.short;
-                witness = readHumanArmShapeSegment(frame, pair.probe) === "hand" ? probePoint : undefined;
+                witness =
+                  readHumanArmShapeSegment(frame, pair.probe) === "hand" ? probePoint : undefined;
                 escapeNormal = AutoMovieCoreVector3.scale(candidate, 1 / len);
               }
             }
@@ -377,7 +395,9 @@ export function prepareKeyedHumanArmTransports(
                   c.frames[a]![stepIdx]!.shapes[swept.shape];
                 if (shape === undefined) continue;
                 const candidate: IAutoMovieVector3 =
-                  prepareHumanArmSweepEnds(shape)(swept)[swept.from === m ? 0 : 1];
+                  prepareHumanArmSweepEnds(shape)(swept)[swept.from === m
+                    ? 0
+                    : 1];
                 const len: number = AutoMovieCoreVector3.length(candidate);
                 if (len <= 1e-9) continue;
                 worstDepthMm = shortMm;
@@ -396,7 +416,9 @@ export function prepareKeyedHumanArmTransports(
               );
               const minReach: number = Math.abs(upperLen - lowerLen) + 0.015;
               const maxReach: number = upperLen + lowerLen - 0.015;
-              const clampReach = (target: IAutoMovieVector3): IAutoMovieVector3 => {
+              const clampReach = (
+                target: IAutoMovieVector3,
+              ): IAutoMovieVector3 => {
                 const offset: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
                   target,
                   placed.shoulder,
@@ -447,17 +469,28 @@ export function prepareKeyedHumanArmTransports(
               // offset witness (Schulman et al. 2014, section IV-B).
               // Refit the residual translation after that rotation.
               if (witness !== undefined) {
-                const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(witness, placed.wrist);
+                const lever: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
+                  witness,
+                  placed.wrist,
+                );
                 const moved: IAutoMovieVector3 =
-                  AutoMovieCoreVector3.addScaled(lever, escapeNormal, worstDepthMm / 1000);
-                const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(lever, moved);
+                  AutoMovieCoreVector3.addScaled(
+                    lever,
+                    escapeNormal,
+                    worstDepthMm / 1000,
+                  );
+                const axis: IAutoMovieVector3 = AutoMovieCoreVector3.cross(
+                  lever,
+                  moved,
+                );
                 const sine: number = AutoMovieCoreVector3.length(axis);
                 if (sine > 0) {
                   const turn: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle(
                     AutoMovieCoreVector3.scale(axis, 1 / sine),
                   )(Math.atan2(sine, AutoMovieCoreVector3.dot(lever, moved)) * 180 / Math.PI);
                   const displacement: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
-                    moved, AutoMovieCoreQuaternion.rotateVector(turn, lever),
+                    moved,
+                    AutoMovieCoreQuaternion.rotateVector(turn, lever),
                   );
                   clear = clearAt(
                     clampReach(AutoMovieCoreVector3.add(placed.wrist, displacement)),

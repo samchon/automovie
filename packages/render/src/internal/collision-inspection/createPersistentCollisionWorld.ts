@@ -104,7 +104,8 @@ export function createPersistentCollisionWorld(
       object.userData[ASSEMBLY];
     const jointedRecord: IJointedRecord | undefined = object.userData[JOINTED];
     const children: readonly THREE.Object3D[] = object.children;
-    const excluded: boolean = readCollisionIntangible(object) || opaque?.has(object) === true;
+    const excluded: boolean = readCollisionIntangible(object) ||
+      opaque?.has(object) === true;
     nodes.push({
       object,
       excluded,

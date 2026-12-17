@@ -8,7 +8,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * @param depth Along `Z`, metres.
  * @returns Four corners.
  */
-export function rectangleApplianceConstruction(width: number, depth: number): IAutoMovieVector3[] {
+export function rectangleApplianceConstruction(
+  width: number,
+  depth: number,
+): IAutoMovieVector3[] {
   return [
     AutoMovieCoreVector3.create(-width / 2, 0, -depth / 2),
     AutoMovieCoreVector3.create(width / 2, 0, -depth / 2),

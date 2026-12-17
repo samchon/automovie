@@ -11,7 +11,9 @@ import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalSh
 export function prepareReadPhysicalFloorEscape(
   shape: IAutoMoviePhysicalShape,
   floor: IAutoMoviePhysicalSimulationInput.IInput["floorBounds"],
-): (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult | null {
+): (
+  pose: IAutoMovieRigidTransform,
+) => IAutoMoviePhysicalShapeBounds.IResult | null {
   const boundsOf = preparePhysicalShapeBounds(shape);
   return (pose) => {
     const bounds = boundsOf(pose);

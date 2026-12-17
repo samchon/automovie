@@ -14,6 +14,10 @@ export interface IAutoMovieDecodedFrame {
   /** Presentation duration, time-base ticks. */
   duration: number;
 
-  /** Lowercase MD5 of the decoded image bytes. */
+  /**
+   * Lowercase MD5 of the decoded image bytes.
+   *
+   * @pattern ^[0-9a-f]{32}$
+   */
   md5: string;
 }

@@ -60,7 +60,10 @@ export function walkLevelSupport(
   if (carrier === undefined) {
     if (support.kind !== "ground") return plan(context);
   } else {
-    if (support.kind !== "prop" || support.subject !== carrier.reader.prop.subject)
+    if (
+      support.kind !== "prop" ||
+      support.subject !== carrier.reader.prop.subject
+    )
       return plan(context);
     const read: IAutoMovieMotionHumanPropReader = carrier.reader;
     if (
@@ -194,7 +197,9 @@ export function walkLevelSupport(
         };
   }
 
-  function liftPlan(localPlan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+  function liftPlan(
+    localPlan: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
     return {
       ...localPlan,
       ...(ground

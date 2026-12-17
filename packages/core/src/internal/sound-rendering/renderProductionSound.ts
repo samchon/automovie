@@ -111,7 +111,8 @@ export function renderProductionSound(
   for (const event of props.plan.events) {
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
-    if (room === undefined) mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame);
+    if (room === undefined)
+      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame);
     else {
       const dry: Float32Array<ArrayBuffer> = new Float32Array(pcm.length);
       mixEvent(dry, props.plan.sampleRate, event, sampleAtFrame);
@@ -123,8 +124,11 @@ export function renderProductionSound(
           response: room,
         });
       if (!responded.success || responded.warnings?.length) {
-        const filmTime: number = sampleAtFrame(event.frame) / props.plan.sampleRate;
-        const locate = (finding: IAutoMovieConstraintError): IAutoMovieConstraintError => ({
+        const filmTime: number = sampleAtFrame(event.frame) /
+          props.plan.sampleRate;
+        const locate = (
+          finding: IAutoMovieConstraintError,
+        ): IAutoMovieConstraintError => ({
           ...finding,
           location: {
             ...finding.location,

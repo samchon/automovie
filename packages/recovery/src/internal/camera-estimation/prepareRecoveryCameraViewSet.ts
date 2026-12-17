@@ -34,7 +34,9 @@ export function prepareRecoveryCameraViewSet(
   let pixels: number = 0;
   for (const [index, view] of input.views.entries()) {
     const path: string = "$input.views[" + index + "]";
-    const reason: string = "camera-admission: view " + index + " requires a unique ID, matching RGB8 bytes and a positive calibration";
+    const reason: string = "camera-admission: view " +
+      index +
+      " requires a unique ID, matching RGB8 bytes and a positive calibration";
     if (!view.id.trim() || ids.has(view.id))
       return refuseRecoveryAdmission(path + ".id", view.id, "A nonempty unique view ID.", reason, "Give each view a distinct name.");
     if (!view.pixelProvenance.trim())

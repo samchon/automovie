@@ -5,7 +5,11 @@ import { up } from "./up";
 /**
  * Round every coefficient, multiplication and addition outward.
  */
-export function blendBounds(a: IFloatInterval, b: IFloatInterval, at: number): IFloatInterval {
+export function blendBounds(
+  a: IFloatInterval,
+  b: IFloatInterval,
+  at: number,
+): IFloatInterval {
   if (at === 0) return a;
   if (at === 1) return b;
   const lo: number = Math.max(0, down(1 - at));

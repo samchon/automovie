@@ -26,6 +26,9 @@ export interface IHumanMotionFinding {
   /** Solver termination that prevented a trajectory refinement. */
   quadratic?: IAutoMovieMotionError.IQuadraticTermination;
 
+  /** The nearest refused trial, where a repair came nearer than the refusal. */
+  nearest?: IAutoMovieMotionError.INearest;
+
   /** The authored or measured field. */
   axis: string;
 

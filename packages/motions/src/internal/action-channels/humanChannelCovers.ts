@@ -19,7 +19,8 @@ export function humanChannelCovers(
   bone: AutoMovieHumanoidBone,
 ): boolean {
   if (claims.includes(motionHumanChannel(bone))) return true;
-  if (claims.includes("trunkTurn") && HUMAN_CHANNEL_TURN.includes(bone)) return true;
+  if (claims.includes("trunkTurn") && HUMAN_CHANNEL_TURN.includes(bone))
+    return true;
   const own: AutoMovieHumanDigit | undefined = humanChannelDigit(bone);
   return own !== undefined && claims.includes(own);
 }

@@ -14,6 +14,10 @@ export interface IAutoMovieWorldEffectZone {
   /** World-space volume. */
   bounds: IAutoMovieWorldBounds;
 
-  /** Explicit non-negative safe-integer deterministic zone seed. */
+  /**
+   * Explicit non-negative safe-integer deterministic zone seed.
+   *
+   * @minimum 0
+   */
   seed: number;
 }

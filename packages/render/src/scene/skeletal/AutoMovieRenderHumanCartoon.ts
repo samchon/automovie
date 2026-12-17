@@ -110,7 +110,10 @@ export namespace AutoMovieRenderHumanCartoon {
   }
 
   /** Read any film second at the actual head transform, in any order. */
-  export type FaceDriver = (filmTime: number, head: IAutoMovieRigidTransform) => IFaceSample;
+  export type FaceDriver = (
+    filmTime: number,
+    head: IAutoMovieRigidTransform,
+  ) => IFaceSample;
 
   /**
    * Prepare time-based eye, jaw and face action channels.

@@ -1,0 +1,164 @@
+name: photo-fit
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/photo-fit.yml"
+      - "packages/core/src/random/**"
+      - "packages/recovery/build/**"
+      - "packages/recovery/src/internal/photo-training/**"
+      - "packages/recovery/src/internal/photo-runtime/face-fit/**"
+      - "packages/recovery/src/internal/photo-runtime/photo-fit/tensor/**"
+  push:
+    branches: [ci/photo-fit-smoke, ci/photo-fit-full, ci/photo-fit-check]
+  workflow_dispatch:
+    inputs:
+      stage:
+        type: choice
+        options: [preview, release]
+        default: preview
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: photo-fit-${{ github.event_name == 'pull_request' && github.ref || 'publication' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MPFB_REVISION: d9648f3257a0b9712281d466245f30d656250154
+
+jobs:
+  reproduce:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24.18.0
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - name: Read the pinned synthetic training assets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: ${{ env.MPFB_REVISION }}
+          path: mpfb-assets
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE.md
+            /LICENSE.ASSETS.md
+            /src/mpfb/data/3dobjs/base.obj
+            /src/mpfb/data/targets/macrodetails/
+            /src/mpfb/data/targets/eyes/
+            /src/mpfb/data/targets/mouth/
+            /src/mpfb/data/targets/nose/
+      - name: Reproduce the packaged face coefficients and independent evaluation
+        run: pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/checkFaceAsset.ts "$env:GITHUB_WORKSPACE/mpfb-assets"
+
+  consumer:
+    if: github.ref == 'refs/heads/ci/photo-fit-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+        id: install
+      - run: pnpm --filter @automovie/recovery exec ttsc --noEmit -p build/tsconfig.json
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/website typecheck
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/recovery exec vitest run src/photo src/internal/photo-runtime src/internal/photo-training src/internal/human-photo
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/website exec vitest run src/components/photo
+      - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: pnpm --filter @automovie/recovery models "$env:RUNNER_TEMP/photo-preview"
+
+  coefficients:
+    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/ci/photo-fit-check'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      STAGE: ${{ inputs.stage || 'preview' }}
+      SAMPLE_SET: ${{ github.ref == 'refs/heads/ci/photo-fit-smoke' && 'smoke' || 'full' }}
+      DESTINATION: ${{ github.ref == 'refs/heads/ci/photo-fit-smoke' && 'smoke' || inputs.stage || 'preview' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restrict release publication to master
+        if: env.STAGE == 'release' && github.ref != 'refs/heads/master'
+        run: throw "Release coefficients must come from master."
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install --frozen-lockfile
+      - name: Check the sampler, geometry and TensorFlow regression
+        run: pnpm --filter @automovie/recovery exec vitest run src/internal/photo-runtime/photo-fit src/internal/photo-runtime/face-fit src/internal/photo-training src/photo/fit
+      - name: Read the pinned CC0 body and macro displacements
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: makehumancommunity/mpfb2
+          ref: ${{ env.MPFB_REVISION }}
+          path: mpfb-assets
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /LICENSE.md
+            /LICENSE.ASSETS.md
+            /src/mpfb/data/3dobjs/base.obj
+            /src/mpfb/data/targets/macrodetails/
+            /src/mpfb/data/targets/eyes/
+            /src/mpfb/data/targets/mouth/
+            /src/mpfb/data/targets/nose/
+      - name: Fit and replay the serialized model
+        run: |
+          pnpm --filter @automovie/recovery exec ttsx --no-plugins -P build/tsconfig.json build/trainPhotoFit.ts "$env:GITHUB_WORKSPACE/mpfb-assets" "$env:GITHUB_WORKSPACE/coefficients" $env:STAGE
+      - name: Retain the candidate face model for review with its decoder
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: face-projection-${{ env.DESTINATION }}
+          path: coefficients/face-v2.json.gz
+          if-no-files-found: error
+      - name: Stage only the rolling body model
+        run: |
+          New-Item -ItemType Directory -Path publication
+          Copy-Item -LiteralPath coefficients/body-v1.json.gz -Destination publication/
+      - name: Store the fitted body coefficients and evaluation metadata
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
+        with:
+          branch: photo-models
+          folder: publication
+          target-folder: ${{ env.DESTINATION }}
+          # Existing 0.5.x installers still download face-v1 from this directory.
+          clean: false
+      - name: Verify the published bytes
+        run: |
+          git fetch --depth=1 origin refs/heads/photo-models
+          $file = "body-v1.json.gz"
+          $published = git rev-parse "FETCH_HEAD:$env:DESTINATION/$file"
+          $expected = git hash-object "publication/$file"
+          if (!$published -or $published -ne $expected) { throw "Published blob mismatch for $file" }
+          "Verified $file $published on photo-models ($env:DESTINATION)" >> $env:GITHUB_STEP_SUMMARY

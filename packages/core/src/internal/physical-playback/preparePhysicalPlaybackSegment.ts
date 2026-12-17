@@ -75,7 +75,9 @@ function prepareCubic(
   const third: number = h / 3;
   const perSecond: number = 1 / h;
   return (a, b) => {
-    function prepareAxis(key: "x" | "y" | "z"): (u: number) => [number, number] {
+    function prepareAxis(
+      key: "x" | "y" | "z",
+    ): (u: number) => [number, number] {
       const velocityA = a.velocity[key];
       const velocityB = b.velocity[key];
       const travel = a.position[key] - b.position[key];

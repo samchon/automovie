@@ -123,9 +123,15 @@ export function prepareHumanEquestrianRide(
       warnings.push(...(result.warnings ?? []));
       if (!result.success) errors.push(...result.errors);
     }
-    if (!approaching.success || !leaving.success || !returning.success || !recovering.success)
+    if (
+      !approaching.success ||
+      !leaving.success ||
+      !returning.success ||
+      !recovering.success
+    )
       return { success: false, value: null, errors, ...(warnings.length === 0 ? {} : { warnings }) };
-    jump = [approaching.value, leaving.value, returning.value, recovering.value];
+    jump =
+      [approaching.value, leaving.value, returning.value, recovering.value];
     if (jump[0] >= jump[1] || jump[1] >= jump[2] || jump[2] >= jump[3])
       return {
         ...refuse(
@@ -146,7 +152,8 @@ export function prepareHumanEquestrianRide(
       "equestrian.lookBack.cue",
     );
     warnings.push(...(cue.warnings ?? []));
-    if (!cue.success) return { ...cue, ...(warnings.length === 0 ? {} : { warnings }) };
+    if (!cue.success)
+      return { ...cue, ...(warnings.length === 0 ? {} : { warnings }) };
     const peak: number = cue.value;
     const length: number = options.lookBack.duration;
     const half: number = length / 2;
@@ -170,7 +177,10 @@ export function prepareHumanEquestrianRide(
     AutoMovieCoreVector3.subtract(saddle, origin.position),
   );
   // Each of the four joints' range, which no second changes, and where its twist ends when the rider looks back.
-  function prepareJoint(bone: AutoMovieHumanoidBone, weight: number): ITrunkJoint {
+  function prepareJoint(
+    bone: AutoMovieHumanoidBone,
+    weight: number,
+  ): ITrunkJoint {
     const limits: ReturnType<typeof AutoMovieCoreKinematics.getConstraint> =
       AutoMovieCoreKinematics.getConstraint(
         bone,

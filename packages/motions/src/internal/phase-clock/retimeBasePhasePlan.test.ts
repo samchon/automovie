@@ -67,6 +67,17 @@ test("keeps whole-action contact ends and retimes the shares between them", (): 
   assert.ok(Math.abs(between!.end * 4 - 3.6) < 1e-8);
 });
 
+test("includes the whole displayed hold of an instantaneous source contact", (): void => {
+  const plan = requireMotionValue(retimeBasePhasePlan({
+    ...PLAN,
+    contacts: [contact("leftHand", 1, 1), contact("rightFoot", 0.5, 0.5)],
+  }, [
+    { time: 0, source: 0 }, { time: 1, source: 1 }, { time: 2, source: 1 },
+    { time: 3, source: 2 }, { time: 4, source: 2 },
+  ], 5, []));
+  assert.deepEqual(plan.contacts.map(({ start, end }) => [start * 5, end * 5]), [[3, 5], [1, 2]]);
+});
+
 test("reads the source posture at the source second each authored second maps to", (): void => {
   const retimed: IHumanPlan = requireMotionValue(retimeBasePhasePlan(
     { ...PLAN, preparePosture: (): typeof read => read },

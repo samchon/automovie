@@ -12,7 +12,9 @@ export function barrelQuadrupedBodyArchetype(
   const parents: Readonly<
     Record<QuadrupedAttachmentsParent, IQuadrupedAttachmentsBarrel>
   > = solidsQuadrupedAttachments(rig);
-  function part(solid: IQuadrupedAttachmentsBarrel): AutoMovieArchetypeQuadrupedBody.IBarrelPart {
+  function part(
+    solid: IQuadrupedAttachmentsBarrel,
+  ): AutoMovieArchetypeQuadrupedBody.IBarrelPart {
     return {
       section: { ...rig.barrel },
       length: AutoMovieCoreVector3.length(

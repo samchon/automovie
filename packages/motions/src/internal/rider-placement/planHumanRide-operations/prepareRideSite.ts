@@ -21,20 +21,30 @@ import { mean } from "./mean";
 export function prepareRideSite(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IRide<string>,
-): (t: number) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> {
+): (
+  t: number,
+) => IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, IAutoMovieRigidTransform | null> {
   type IBinding = ReturnType<typeof readHumanPropBinding> | undefined;
   type Site = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>;
   type ISample = ReturnType<Site>;
 
   function bind(target: IAutoMovieMotionFrameTargetSite): IBinding {
     const entity: string | undefined = target.entity;
-    if (entity === undefined || entity === context.subject || isPerformer(context, entity))
+    if (
+      entity === undefined ||
+      entity === context.subject ||
+      isPerformer(context, entity)
+    )
       return undefined;
     return readHumanPropBinding(context, entity);
   }
 
-  function single(target: IAutoMovieMotionFrameTargetSite, binding: IBinding): Site {
-    if (binding !== undefined && !binding.success) return (): ISample => binding;
+  function single(
+    target: IAutoMovieMotionFrameTargetSite,
+    binding: IBinding,
+  ): Site {
+    if (binding !== undefined && !binding.success)
+      return (): ISample => binding;
     const read: Site | undefined = binding?.value.prepareSite?.(target.site);
     if (read === undefined) return prepareHumanFrame(context, target)().at;
     return (t: number): ISample => read(context.offset + t);

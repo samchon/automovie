@@ -5,12 +5,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { ROPE_LANDING_CUTS } from "./ROPE_LANDING_CUTS";
+import { prepareRopeSwing } from "./prepareRopeSwing";
 
 /**
  * Swing from both entered rope grips, let go and land.
@@ -40,19 +40,20 @@ export function apparatusRopeSwing(
     "start" | "swing" | "release" | "end" | "relax"
   > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanFlight.swing(context, {
-        ...rope,
-        phases,
-        start: "start",
-        release: "release",
-        end: "end",
-      }),
-      parts: [],
-      family: "ropeSwing",
-      decisive: "release",
+    prepareRopeSwing(context, {
+      clocks: [phases],
       interrupts: ROPE_LANDING_CUTS,
+      operands: [
+        {
+          type: "flightSwing",
+          props: {
+            ...rope,
+            start: "start",
+            release: "release",
+            end: "end",
+          },
+        },
+      ],
     }),
     timing,
   );

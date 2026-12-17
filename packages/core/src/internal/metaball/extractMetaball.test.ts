@@ -7,6 +7,26 @@ import type { IMetaballSupport } from "./IMetaballSupport";
 import { extractMetaball } from "./extractMetaball";
 
 describe("extractMetaball", (): void => {
+  test("invalid spacing is a caller error before either empty-field or budget findings", (): void => {
+    const ball: IMetaballSupport = {
+      centre: [0, 0, 0],
+      low: [-1, -1, -1],
+      high: [1, 1, 1],
+      radius: 1, strength: 8, derivative: -48,
+    };
+    for (const supports of [[], [ball]]) {
+      const root = buildMeshQueryHierarchy(supports);
+      for (const spacing of [NaN, Infinity, -Infinity, 0, -1])
+        assert.throws(
+          () => extractMetaball(root, supports, { spacing, maxCells: 0 }),
+          { name: "RangeError", message: /spacing/ },
+        );
+      const refused = extractMetaball(root, supports, { spacing: 0.25, maxCells: 0 });
+      assert.ok(!refused.success);
+      assert.equal(refused.errors[0]!.type, supports.length ? "budget" : "empty");
+    }
+  });
+
   test("skips interleaved duplicate centres after the hierarchy sorts another axis", (): void => {
     for (const count of [16, 64]) {
       let reads: number = 0;

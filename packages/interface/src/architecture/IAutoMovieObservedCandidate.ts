@@ -24,7 +24,12 @@ export interface IAutoMovieObservedCandidate {
    */
   semantic: string;
 
-  /** Primitive ids this reading is built from; at least one, distinct. */
+  /**
+   * Primitive ids this reading is built from; at least one, distinct.
+   *
+   * @minItems 1
+   * @uniqueItems
+   */
   primitives: string[];
 
   /**

@@ -32,6 +32,37 @@ function frame(subject: string, surface: IAutoMovieSoftBodySurface, cordRadius?:
 }
 
 describe("buildSceneSoftProps", (): void => {
+  test("seeking from a finished garment to a plain surface restores the cold material", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const props: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSoftProps(scene);
+    const plain: IAutoMovieRenderSoftPropFrame = frame("panel", sheet);
+    try {
+      props.update([plain]);
+      const [mesh] = scene.children;
+      assert.ok(mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshStandardMaterial);
+      const material: THREE.MeshStandardMaterial = mesh.material;
+      const original: THREE.Color = material.color.clone();
+      const { roughness, metalness } = material;
+      props.update([{
+        ...plain,
+        finish: {
+          id: "indigo", baseColor: { r: 0.05, g: 0.1, b: 0.24, a: 1, hex: null },
+          roughness: 0.6, metallic: 0.2,
+        },
+      }]);
+      assert.ok(nclose(material.color.b, 0.24, 1e-12));
+      assert.ok(nclose(material.roughness, 0.6, 1e-12));
+      assert.ok(nclose(material.metalness, 0.2, 1e-12));
+      props.update([plain]);
+      assert.equal(mesh.material, material);
+      assert.ok(material.color.equals(original));
+      assert.ok(nclose(material.roughness, roughness, 1e-12));
+      assert.ok(nclose(material.metalness, metalness, 1e-12));
+    } finally {
+      props.dispose();
+    }
+  });
+
   test("mounts each subject once, shadow-participating, and updates it in place", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const props: IAutoMovieRenderSceneSoftProps = AutoMovieRenderSceneLayout.buildSoftProps(scene);

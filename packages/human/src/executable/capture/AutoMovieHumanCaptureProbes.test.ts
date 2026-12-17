@@ -1,7 +1,7 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanConicLoft,
-  IAutoMovieHumanF1,
+  IAutoMovieHumanConstruction,
   IAutoMovieMark,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -66,7 +66,7 @@ function box(
   name: string,
   min: AutoMovieVector3Tuple,
   max: AutoMovieVector3Tuple,
-): IAutoMovieHumanF1.IPiece {
+): IAutoMovieHumanConstruction.IPiece {
   const positions: number[] = [];
   for (let k = 0; k < 2; ++k)
     for (let j = 0; j < 2; ++j)
@@ -112,7 +112,7 @@ const TWIN: AutoMovieVector3Tuple = [0, 75, -500];
 /** On the median plane between the tube and its twin. */
 const MEDIAN: AutoMovieVector3Tuple = [0, 75, 0];
 
-const EVERYTHING: IAutoMovieHumanF1.IPiece = box("all", [-2, -2, -2], [2, 2, 2]);
+const EVERYTHING: IAutoMovieHumanConstruction.IPiece = box("all", [-2, -2, -2], [2, 2, 2]);
 
 describe("AutoMovieHumanCaptureProbes.mark", () => {
   test("gives no mark without a placed probe", () => {

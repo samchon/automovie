@@ -98,7 +98,9 @@ export function prepareLowerSoftFurnishing(
       surface: state === null ? null : surfaceOf(state),
     };
   }
-  function held(report: IAutoMovieSoftAnalysis): () => IAutoMovieSoftFurnishingFrame {
+  function held(
+    report: IAutoMovieSoftAnalysis,
+  ): () => IAutoMovieSoftFurnishingFrame {
     try {
       const prepared = frame(report, simulate(0));
       return () => structuredClone(prepared);

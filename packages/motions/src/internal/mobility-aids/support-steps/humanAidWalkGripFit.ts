@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanMountRider,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -18,7 +17,7 @@ import type {
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
-import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
+import { prepareHumanMountRiderGrip } from "../../rider-placement/mount-transfers/prepareHumanMountRiderGrip";
 import { refuse } from "./HumanAidWalk-operations/refuse";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
@@ -55,16 +54,13 @@ export function humanAidWalkGripFit(
     if (affordance === undefined)
       return withContactWarnings(refuse("prop", subject, `the placed aid does not declare ${id}`), { warnings });
     const length: number = affordance.length ?? 0;
-    // A walker rail and a cane handle are rods the hand can take anywhere
-    // along and at any roll about, so both search stations and approaches.
-    // A cane that turns with its walker's stations needs that roll: its
-    // straight-on approach leaves one turned station 13 mm off the rod.
-    // A forearm crutch's grip is seated by the measured palm frame alone.
-    const searched: boolean = kind !== "crutch";
-    const offsets: readonly number[] = searched
-      ? [0, -1, 1, -2, 2, -3, 3].map((step): number => (step * length) / 8)
+    // Keep half a hand on each side of the centre. A short or unmeasured
+    // handle has no sliding freedom. The forearm cuff limits crutch roll.
+    const travel: number = (length - body.measure.handBreadth) / 2;
+    const offsets: readonly number[] = travel > 0
+      ? [0, -1, 1, -2, 2, -3, 3].map((step): number => (step * travel) / 3)
       : [0];
-    const angles: readonly number[] = searched
+    const angles: readonly number[] = kind !== "crutch"
       ? [0, -15, 15, -30, 30, -45, 45, -60, 60, -75, 75, -90, 90]
       : [0];
     const palm: IAutoMovieHumanoidSurfaces.IFrame =
@@ -92,8 +88,8 @@ export function humanAidWalkGripFit(
       body,
       side,
     );
-    const hold: ReturnType<typeof prepareHumanMountRiderHold> =
-      prepareHumanMountRiderHold(body, side);
+    const hold: ReturnType<typeof prepareHumanMountRiderGrip> =
+      prepareHumanMountRiderGrip(body, side);
     const palmPoint: ReturnType<
       typeof AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
     > =
@@ -114,34 +110,44 @@ export function humanAidWalkGripFit(
     let best: (IChoice & { warnings: readonly IAutoMovieMotionError[] }) | undefined;
     let rejected: IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined;
     let miss: number = Infinity;
+    let critical = 0;
     for (const offset of offsets)
       candidate: for (const angle of angles) {
         const findings: IAutoMovieMotionError[] = [];
         const limit: number = best?.worst ?? GRIP_GAP;
         let worst: number = 0;
-        const grip: ReturnType<typeof prepareHumanAidWalkGripTarget> = prepareHumanAidWalkGripTarget(
+        const grip = prepareHumanAidWalkGripTarget(
           affordance,
           offset,
           angle,
           measured,
+          side,
         );
-        for (const { station, distance } of walk) {
-          const selected: IAutoMovieMotionHumanMountRider.IHoldGrip = grip(
-            station.frame,
-          );
-          const { arm }: IAutoMovieMotionHumanMountRider.IHoldResult =
-            hold(station.body, selected, 1, {});
-          const wrist: ReturnType<typeof placePalm> = placePalm(
+        // Keep refusal evidence in author order until one grip qualifies.
+        // Then the last limiting station can eliminate another candidate
+        // alone. A surviving grip still visits every station once, and
+        // emits warnings in the original order.
+        const first = best === undefined ? 0 : critical;
+        let delayed: readonly IAutoMovieMotionError[] = [];
+        for (let k = 0; k < walk.length; k++) {
+          const index = k === 0 ? first : k <= first ? k - 1 : k;
+          const { station, distance } = walk[index]!;
+          const wrist = placePalm(
             station.body,
-            arm,
+            hold(station.body, grip(station.frame)),
           );
           if (!wrist.success) {
+            critical = index;
             rejected ??= withContactWarnings(wrist, { warnings: findings });
             continue candidate;
           }
-          findings.push(...(wrist.warnings ?? []));
-          const contact: IAutoMovieVector3 = palmPoint(wrist.value);
-          worst = Math.max(worst, Math.abs(distance(contact, contact)));
+          if (k === 0 && first !== 0) delayed = wrist.warnings ?? [];
+          else findings.push(...(wrist.warnings ?? []));
+          if (k === first) findings.push(...delayed);
+          const contact = palmPoint(wrist.value);
+          const gap = Math.abs(distance(contact, contact));
+          if (gap > worst) critical = index;
+          worst = Math.max(worst, gap);
           if (worst > limit) break;
         }
         if (worst > limit) miss = Math.min(miss, worst);
@@ -186,7 +192,7 @@ export function humanAidWalkGripFit(
         shapes,
       )(
         entry,
-        prepareHumanAidWalkGripTarget(affordance, best.offset, best.angle, measured)(start),
+        prepareHumanAidWalkGripTarget(affordance, best.offset, best.angle, measured, side)(start),
         start,
       ),
     });

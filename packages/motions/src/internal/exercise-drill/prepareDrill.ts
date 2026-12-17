@@ -4,18 +4,16 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { STANDING_WORKOUT_CUTS } from "../workout-planning/standing-workout/STANDING_WORKOUT_CUTS";
 import { standingWorkoutUpright } from "../workout-planning/standing-workout/standingWorkoutUpright";
+import { DRILL_SUPPORTED } from "./DRILL_SUPPORTED";
 import type { IDrillOptions } from "./IDrillOptions";
 import type { IDrillRow } from "./IDrillRow";
 
@@ -27,7 +25,7 @@ export function prepareDrill(
   context: IAutoMovieMotionHumanActionContext,
   row: IDrillRow,
   options: IDrillOptions,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const entry: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["standing"],
@@ -58,33 +56,33 @@ export function prepareDrill(
     });
   if (!repeated.success) return repeated;
   const { phases, keys }: IAutoMovieMotionHumanPhases.IRepeated<IAutoMovieMotionHumanExerciseKey.IKey> = repeated.value;
-  const prepared: ReturnType<typeof prepareHumanSupportedAction> = prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-      phases,
-      contacts: row.feet.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string> =>
-          AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
-      ),
-      keys: keys.map(
-        ({ time, value }): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
-          time,
-          posture: value,
-          stop: true,
-        }),
-      ),
-      balance: "free",
-      ends: "standing",
-    }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        interrupts: STANDING_WORKOUT_CUTS,
-      }),
-  );
+  const prepared: ReturnType<typeof DRILL_SUPPORTED> = DRILL_SUPPORTED(context, {
+    clocks: [phases],
+    operands: [{
+      type: "support",
+      props: {
+        contacts: row.feet.map(
+          (
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanBase.ISupportContact<string> =>
+            AutoMovieMotionHumanFoot.entryContact(context, side, row.point),
+        ),
+        keys: keys.map(
+          (
+            { time, value }: IAutoMovieMotionHumanPhases.IRepeatedKey<IAutoMovieMotionHumanExerciseKey.IKey>,
+          ): IAutoMovieMotionHumanBase.ISupportKey<string> => ({
+            time,
+            posture: value,
+            stop: true,
+          }),
+        ),
+        balance: "free",
+        ends: "standing",
+      },
+    }],
+    // The shared table keeps its identity in every occurrence.
+    interrupts: STANDING_WORKOUT_CUTS,
+  });
   return repeated.warnings === undefined
     ? prepared
     : {

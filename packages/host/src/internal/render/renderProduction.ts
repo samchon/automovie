@@ -1,19 +1,24 @@
 import type {
   IAutoMovieDeliveryDecodeError,
-  IAutoMovieVideoEncodingError,
   IAutoMovieInspectionViewError,
   IAutoMovieResult,
+  IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 import type { AutoMovieRenderVideo } from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovieHostCaptureSessionInput";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import type { IOpenedCaptureHost } from "../capture/IOpenedCaptureHost";
+import { closeCaptureHost } from "../capture/closeCaptureHost";
+import { openCaptureHost } from "../capture/openCaptureHost";
+import { openCaptureSession } from "../capture/openCaptureSession";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { hashText } from "../file/hashText";
 import { parseJsonFile } from "../file/parseJsonFile";
+import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
+import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
@@ -80,6 +85,7 @@ export async function renderProduction(
   // Open the host within the attempt so build and launch failures can leave a
   // report when the output folder is known.
   const owner: IProductionRenderOwner = {};
+  const slot: IFrameBufferSlot = createFrameBufferSlot();
   try {
     const written: IAutoMovieResult<
       AutoMovieHostRender.IRenderVideoResult,
@@ -91,7 +97,7 @@ export async function renderProduction(
         async session(
           sessionProps: IAutoMovieHostCaptureSessionInput,
         ): Promise<AutoMovieHostRender.IRenderVideoSession> {
-          owner.opening ??= AutoMovieHostCaptureSession.open({
+          owner.opening ??= openCaptureHost({
             root,
             module: options.module,
             backend: options.backend,
@@ -103,16 +109,16 @@ export async function renderProduction(
             // One host serves every session of the render; reuse its
             // prepared skins instead of re-reading them per session.
             reuseSkinArchives: true,
-          }).then(
+          }, slot).then(
             (
-              host: AutoMovieHostCaptureSession,
-            ): AutoMovieHostCaptureSession => {
+              host: IOpenedCaptureHost,
+            ): IOpenedCaptureHost => {
               owner.host = host;
               return host;
             },
           );
-          const host: AutoMovieHostCaptureSession = await owner.opening;
-          return host.session(sessionProps);
+          const host: IOpenedCaptureHost = await owner.opening;
+          return openCaptureSession(host, sessionProps);
         },
       },
       root,
@@ -124,10 +130,10 @@ export async function renderProduction(
       background: options.background,
       ...(checkpoint === undefined ? {} : { checkpoint }),
       ...(props.observe === undefined ? {} : { observe: props.observe }),
-    });
+    }, undefined, slot);
     return { type: "video", result: written, passes };
   } finally {
-    await owner.host?.close();
+    if (owner.host !== undefined) await closeCaptureHost(owner.host);
   }
 }
 
@@ -137,6 +143,6 @@ interface IProductionRender extends AutoMovieHostRender.IRenderVideoRenderer {
 }
 
 interface IProductionRenderOwner {
-  opening?: Promise<AutoMovieHostCaptureSession>;
-  host?: AutoMovieHostCaptureSession;
+  opening?: Promise<IOpenedCaptureHost>;
+  host?: IOpenedCaptureHost;
 }

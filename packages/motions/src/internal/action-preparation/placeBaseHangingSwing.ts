@@ -27,7 +27,9 @@ import { prepareHumanPlan } from "./prepareHumanPlan";
 export function placeBaseHangingSwing<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISwingWindow<Instant>,
-  read: (end: number) => IAutoMovieResult<IBaseHangingSwingPlan, IAutoMovieMotionError, null>,
+  read: (
+    end: number,
+  ) => IAutoMovieResult<IBaseHangingSwingPlan, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { phases } = props;
   const start: number = phases.time(props.start);
@@ -60,7 +62,10 @@ export function placeBaseHangingSwing<Instant extends string>(
   ];
   if (!admitted.success) return withWarnings(admitted);
   const amplitude: number = profile.at(0).value;
-  if (props.draw === undefined && Math.abs(Math.abs(opening) - amplitude) > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE)
+  if (
+    props.draw === undefined &&
+    Math.abs(Math.abs(opening) - amplitude) > AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE
+  )
     return withWarnings(humanValidationFailure(context, [{
       kind: "parameter", axis: "amplitude", value: amplitude,
       reason: "the displayed body must begin at the requested turning angle",
@@ -85,7 +90,7 @@ export function placeBaseHangingSwing<Instant extends string>(
     : AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const terminal: IAutoMovieMotionHumanPosture = turned(end);
   const events: IAutoMovieMotionEvent[] = [];
-  for (let i: number = 0; ; i++) {
+  for (let i: number = 0;; i++) {
     const time: number = start + (i / 2 + 0.25) * profile.period;
     if (time > end) break;
     events.push({ name: `bottom${i + 1}`, time });

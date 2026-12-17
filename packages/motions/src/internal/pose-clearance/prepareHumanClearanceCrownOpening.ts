@@ -27,7 +27,9 @@ export function prepareHumanClearanceCrownOpening({
   read,
   bow,
   refuse,
-}: IPrepareHumanClearanceCrownOpeningProps): IAutoMovieResult<(t: number) => number, IAutoMovieMotionError, null> {
+}: IPrepareHumanClearanceCrownOpeningProps): IAutoMovieResult<(
+  t: number,
+) => number, IAutoMovieMotionError, null> {
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =

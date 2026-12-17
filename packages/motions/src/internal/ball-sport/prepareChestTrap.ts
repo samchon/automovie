@@ -2,17 +2,15 @@ import { AutoMovieCoreQuaternion } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanChestTrap,
-  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPartCustodyStrike,
+  IAutoMovieMotionHumanPartTrunkLean,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import type { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
+import { CHEST_TRAP } from "./CHEST_TRAP";
 
 /** Prepare the planted trunk contact and the ball's deflection together. */
 export function prepareChestTrap(
@@ -49,60 +47,49 @@ export function prepareChestTrap(
   );
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
-  const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-    context,
-    { phases },
-  );
+  // The lean's goal and the deflection share one effector.
   const effector: { readonly type: "chest" } = { type: "chest" };
-  const trunk: ReturnType<typeof AutoMovieMotionHumanTrunk.lean> =
-    AutoMovieMotionHumanTrunk.lean(
-      AutoMovieMotionHumanAuthoring.over(context, [base]),
+  // Each operand is read only when the composition reaches it.
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = CHEST_TRAP(context, {
+    clocks: [phases],
+    operands: [
       {
-        phases,
-        start: "start",
-        end: "end",
-        rise: p.impact,
-        fall: p.recovery,
-        within: [
-          {
-            effector,
-            target: {
-              type: "world",
-              transform: {
-                position: p.point,
-                rotation: AutoMovieCoreQuaternion.identity(),
+        type: "trunkLean",
+        get props(): IAutoMovieMotionHumanPartTrunkLean<"prepare" | "trap" | "relax" | "start" | "end">["props"] {
+          return {
+            start: "start",
+            end: "end",
+            rise: p.impact,
+            fall: p.recovery,
+            within: [
+              {
+                effector,
+                target: {
+                  type: "world",
+                  transform: {
+                    position: p.point,
+                    rotation: AutoMovieCoreQuaternion.identity(),
+                  },
+                },
               },
-            },
-          },
-        ],
-      },
-    );
-  const ball: ReturnType<typeof AutoMovieMotionHumanCustody.strike> | undefined = trunk.success
-    ? AutoMovieMotionHumanCustody.strike(
-        AutoMovieMotionHumanAuthoring.over(context, [base, trunk.value]),
-        {
-          phases,
-          prop: p.ball,
-          effector,
-          time: "trap",
-          aim: { type: "deflect", restitution: 0 },
-          contact: "sphere",
+            ],
+          };
         },
-      )
-    : undefined;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base,
-      parts: ball === undefined ? [trunk] : [trunk, ball],
-      family: "chestTrap",
-      decisive: "trap",
-      interrupts: defineHumanCuts({
-        rows: [{ target: "stand", window: "fromRelax", blend: "deliberate" }],
-      }),
-    },
-  );
+      } satisfies IAutoMovieMotionHumanPartTrunkLean<"prepare" | "trap" | "relax" | "start" | "end">,
+      {
+        type: "custodyStrike",
+        get props(): IAutoMovieMotionHumanPartCustodyStrike<"prepare" | "trap" | "relax" | "start" | "end">["props"] {
+          return {
+            prop: p.ball,
+            effector,
+            time: "trap",
+            aim: { type: "deflect", restitution: 0 },
+            contact: "sphere",
+          };
+        },
+      } satisfies IAutoMovieMotionHumanPartCustodyStrike<"prepare" | "trap" | "relax" | "start" | "end">,
+    ],
+  });
   return clock.warnings === undefined
     ? prepared
     : {

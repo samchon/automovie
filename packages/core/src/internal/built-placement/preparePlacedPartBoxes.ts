@@ -35,7 +35,9 @@ export function preparePlacedPartBoxes(
         ? { success: true, value: realizeGeometry(part.geometry) }
         : AutoMovieCoreGeometry.realizeGeometry(part.geometry);
     const path: string = `${modelPath}.parts[${index}].geometry`;
-    const locate = (finding: IAutoMovieGeometryError): IAutoMovieGeometryError => {
+    const locate = (
+      finding: IAutoMovieGeometryError,
+    ): IAutoMovieGeometryError => {
       const suffix: string = finding.path.startsWith("$")
         ? finding.path.replace(/^\$[^.[]*/u, "")
         : `.${finding.path}`;

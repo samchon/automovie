@@ -18,7 +18,10 @@ import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
  * @param builder The builder to fill.
  * @param d The drawn dimensions.
  */
-export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, d: MarchingConstructionDrawn): void {
+export function bugleMarchingConstruction(
+  builder: MarchingConstructionBuilder,
+  d: MarchingConstructionDrawn,
+): void {
   const length: number = d.length!;
   const bell: number = d.bell! / 2;
   const r: number = MARCHING_CONSTRUCTION_ESTIMATES.tube / 2;

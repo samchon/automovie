@@ -29,6 +29,7 @@ import { prepare } from "./prepare";
  */
 export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
+  inspect?: (curve: IAutoMovieViewConic.ICurve) => void,
 ): IAutoMovieResult<
   IAutoMovieLoftSectionNative.Reader<AutoMovieVector2Tuple>,
   IAutoMovieGeometryError,
@@ -59,7 +60,9 @@ export function point(
         if (offset < 0) offset += twoPi;
         const p: number = firstPhase + offset;
         cursor = locateCompiledArc(spanStart, arcCount, p, cursor);
-        if (!solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true))
+        if (
+          !solveCompiledArcRay(compiled, cursor, p, Math.cos(p), Math.sin(p), true)
+        )
           return refuseGeometry(
             "surface",
             "The split-quarter chain has no admitted phase reading.",
@@ -85,6 +88,7 @@ export function point(
   > = prepare(inputs);
   if (!prepared.success) return prepared;
   const geometry: IAutoMovieViewConic.ICurve = prepared.value;
+  inspect?.(geometry);
   return {
     ...prepared,
     value(

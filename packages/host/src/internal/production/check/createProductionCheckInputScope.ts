@@ -1,4 +1,3 @@
-import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
@@ -7,6 +6,7 @@ import * as path from "node:path";
 import { hashFile } from "../../file/hashFile";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
 import { readProductionSdkIdentity } from "../imports/readProductionSdkIdentity";
+import type { ICreateProductionCheckInputScopeResult } from "./ICreateProductionCheckInputScopeResult";
 
 /**
  * Resolve explicitly named verification inputs to files in the production or

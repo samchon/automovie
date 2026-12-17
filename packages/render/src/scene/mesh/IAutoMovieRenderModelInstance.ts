@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../assembly/IAutoMovieRenderDetachedGpuBytes";
-import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderShapeUpdate } from "../geometry/IAutoMovieRenderShapeUpdate";
+import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 
 /**
  * One independent runtime instance instantiated from an immutable
@@ -25,9 +25,24 @@ export interface IAutoMovieRenderModelInstance {
   /**
    * Deterministic count of GPU bytes owned exclusively by this instance's
    * detached geometries and CSR morph entry textures (#5149, #5154). Zero on
-   * fresh instances before `applyShape` detaches any buffer.
+   * a fresh instance. Contact projection under `applyPose` and `applyShape`
+   * each detach the buffers they first write, so a detached piece does not
+   * mean a changed rest shape; read {@link shapeRevision} for that.
    */
   readonly detachedGpuBytes?: IAutoMovieRenderDetachedGpuBytes;
+
+  /**
+   * Number of `applyShape` calls that changed this instance's rest shape.
+   *
+   * Zero on a fresh instance. A call advances it once when it writes rest
+   * positions, normals or morph deltas, moves a bone rest or rebinds rest
+   * frames, even when a piece's first write repeats its current values, and
+   * when it fails after validation, since its writes may then be partial. A
+   * refused call or one that writes nothing keeps it, and so does contact
+   * projection, which copies the pieces it writes but leaves the rest shape.
+   * Reading it after disposal throws.
+   */
+  readonly shapeRevision: number;
 
   /**
    * Apply a pose directly onto this instance's bones, roll helpers and driven
@@ -59,7 +74,8 @@ export interface IAutoMovieRenderModelInstance {
    * inverse binds and rebind the pose writer, while the live pose and morph
    * influences carry over. Bounds, culling and vertex queries recompute on
    * next read, as they do after `applyPose`; update the world matrices before
-   * reading them, as after `applyPose`.
+   * reading them, as after `applyPose`. A change advances
+   * {@link shapeRevision}.
    *
    * @param shape The new rest positions and optional normals by part, and
    *   optional bone rest frames. An empty update does nothing.

@@ -5,17 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanPhases,
-} from "../../primitives/human/authoring";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring";
 import type {
   AutoMovieMotionHumanHousehold,
 } from "../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { HOUSEHOLD_END_CUT } from "../household-placement/HOUSEHOLD_END_CUT";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { BOARD_CHOP } from "./BOARD_CHOP";
+import type { BoardChopPhase } from "./BoardChopPhase";
 
 /**
  * Guide the blade material point over the board's authored contact course.
@@ -24,13 +21,13 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
  */
 export function prepareHumanBoardChop(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanHousehold.IChopOnBoard>,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof BOARD_CHOP> {
   const {
     knife, side, board, raised, cut, clear, raiseSeconds, cutSeconds,
     liftSeconds,
   }: AutoMovieMotionHumanHousehold.IChopOnBoard = context.params;
   const timing: IAutoMovieResult<IAutoMovieMotionHumanPhases<
-    "start" | "raise" | "raised" | "cut" | "end"
+    BoardChopPhase | "start" | "end"
   >, IAutoMovieMotionError, null> = AutoMovieMotionHumanPhases.sequenceResult(
     context,
     {
@@ -42,27 +39,24 @@ export function prepareHumanBoardChop(
     },
   );
   if (!timing.success) return timing;
-  const phases: IAutoMovieMotionHumanPhases<
-    "start" | "raise" | "raised" | "cut" | "end"
-  > = timing.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: knife,
-          lead: side,
-          frame: board,
-          path: [
-            { time: "raised", pose: raised },
-            { time: "cut", pose: cut },
-            { time: "end", pose: clear },
-          ],
-        }),
+    BOARD_CHOP(context, {
+      clocks: [timing.value],
+      operands: [
+        {
+          type: "custodyMove",
+          props: {
+            prop: knife,
+            lead: side,
+            frame: board,
+            path: [
+              { time: "raised", pose: raised },
+              { time: "cut", pose: cut },
+              { time: "end", pose: clear },
+            ],
+          },
+        },
       ],
-      decisive: "cut",
       interrupts: HOUSEHOLD_END_CUT,
     }),
     timing,

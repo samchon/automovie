@@ -167,7 +167,9 @@ export function admitFormation(
     }
     const nearest: (t: number) => number[] = (t: number): number[] => {
       const points: IAutoMovieVector3[] = readers.map(
-        (at: (t: number) => IAutoMovieMotionHumanFormation.ISlot): IAutoMovieVector3 =>
+        (
+          at: (t: number) => IAutoMovieMotionHumanFormation.ISlot,
+        ): IAutoMovieVector3 =>
           at(t).at,
       );
       return AutoMovieCoreMath.assignMinimumCost(

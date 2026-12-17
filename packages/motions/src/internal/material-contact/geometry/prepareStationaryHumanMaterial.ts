@@ -41,7 +41,9 @@ export function prepareStationaryHumanMaterial(
       second,
       sites.map((site) => site.second.bone),
     );
-  const queries: readonly StationaryMaterial[] = sites.map(({ first: a, second: b }) => {
+  const queries: readonly StationaryMaterial[] = sites.map((
+    { first: a, second: b },
+  ) => {
     const own: number = AutoMovieCoreBoneIndex[a.bone];
     const other: number = AutoMovieCoreBoneIndex[b.bone];
     const normalA =

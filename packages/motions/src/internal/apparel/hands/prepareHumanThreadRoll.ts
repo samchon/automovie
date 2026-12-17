@@ -44,7 +44,8 @@ export function prepareHumanThreadRoll(
         miss = Math.max(miss, AutoMovieCoreVector3.distance(actual, position));
         if (miss >= least) break;
       }
-      if (miss <= AutoMovieCoreFilmTolerance.SITE) return { success: true, value: rotation };
+      if (miss <= AutoMovieCoreFilmTolerance.SITE)
+        return { success: true, value: rotation };
       least = Math.min(least, miss);
     }
     return refuseHumanMotion(wardrobeFinding(

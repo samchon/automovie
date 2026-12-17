@@ -13,7 +13,9 @@ import type { IStraightDigit } from "./IStraightDigit";
 export function pressWristReader(
   digits: readonly IStraightDigit[],
   props: Pick<IAutoMovieMotionHumanHand.IPressWrist, "side" | "hover">,
-): (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+): (
+  press: IAutoMovieMotionHumanHand.ISitePress,
+) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
   return (
     press: IAutoMovieMotionHumanHand.ISitePress,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> => {

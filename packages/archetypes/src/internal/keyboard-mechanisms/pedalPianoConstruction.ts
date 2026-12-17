@@ -13,9 +13,13 @@ import type { PianoPedalBuilder } from "./PianoPedalBuilder";
  * @param builder The instrument builder.
  * @param front The case's front plane along local +Z, metres.
  */
-export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number): void {
+export function pedalPianoConstruction(
+  builder: PianoPedalBuilder,
+  front: number,
+): void {
   const centre: number = front + PIANO_PEDAL_DIMENSIONS.projection;
-  const y: number = PIANO_PEDAL_DIMENSIONS.restHeight - PIANO_PEDAL_DIMENSIONS.thickness / 2;
+  const y: number = PIANO_PEDAL_DIMENSIONS.restHeight -
+    PIANO_PEDAL_DIMENSIONS.thickness / 2;
   const color: string = "#ad8a46";
   builder.box(
     "damper-pedal-neck",

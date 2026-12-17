@@ -98,7 +98,9 @@ export function deriveHumanBodyRig(props: {
     ] => [b.bone, b]),
   );
   const bones: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    props.bones.map((bone: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] =>
+    props.bones.map((
+      bone: IAutoMovieBone,
+    ): [AutoMovieHumanoidBone, IAutoMovieBone] =>
       [bone.bone, bone],
     ),
   );
@@ -141,10 +143,7 @@ export function deriveHumanBodyRig(props: {
   function reverseLength(seg: IHumanBodySegment): number {
     const cached: number | undefined = reflected.get(seg.bone);
     if (cached !== undefined) return cached;
-    const distance: number = restQuery().cast(
-      seg.origin,
-      scale(seg.along, -1),
-    );
+    const distance: number = restQuery().cast(seg.origin, scale(seg.along, -1));
     const length: number = Math.min(seg.reference, distance);
     reflected.set(seg.bone, length);
     return length;
@@ -304,7 +303,10 @@ export function deriveHumanBodyRig(props: {
                   vector(slideWorld),
                 );
                 const bound = reach.get(bone) ?? { min: [0, 0, 0], max: [0, 0, 0] };
-                [translation.x, translation.y, translation.z].forEach((v: number, k: number): void => {
+                [translation.x, translation.y, translation.z].forEach((
+                  v: number,
+                  k: number,
+                ): void => {
                   bound.min[k] = Math.min(bound.min[k]!, v);
                   bound.max[k] = Math.max(bound.max[k]!, v);
                 });
@@ -377,6 +379,8 @@ export function deriveHumanBodyRig(props: {
         families.push(prepareFamily(law, segments, side));
   }
   return {
+    helperLaws,
+    weightLaws,
     helpers,
     drivers,
     segments,
@@ -534,7 +538,9 @@ interface IPreparedFamily {
     point: readonly [number, number, number],
     weights: Map<AutoMovieSkinJoint, number>,
   ): void;
-  bindSlots(paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>): IBoundFamily;
+  bindSlots(
+    paletteIndex: ReadonlyMap<AutoMovieSkinJoint, number>,
+  ): IBoundFamily;
 }
 
 /**
@@ -764,7 +770,10 @@ function frameOf(bone: IAutoMovieResolvedBone): IFrame {
 }
 
 /** The shortest rotation taking unit `a` to unit `b`. */
-function fromTo(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): IAutoMovieQuaternion {
+function fromTo(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): IAutoMovieQuaternion {
   const c: AutoMovieVector3Tuple = cross(a, b);
   const w: number = 1 + dot(a, b);
   if (w < 1e-12) {
@@ -778,7 +787,10 @@ function fromTo(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): IAutoMovieQ
   return Q.normalize({ x: c[0], y: c[1], z: c[2], w });
 }
 
-function fromSegment(seg: IHumanBodySegment, c: readonly number[]): AutoMovieVector3Tuple {
+function fromSegment(
+  seg: IHumanBodySegment,
+  c: readonly number[],
+): AutoMovieVector3Tuple {
   return [
     seg.along[0] * c[0]! + seg.anterior[0] * c[1]! + seg.outward[0] * c[2]!,
     seg.along[1] * c[0]! + seg.anterior[1] * c[1]! + seg.outward[1] * c[2]!,
@@ -790,11 +802,17 @@ function vector(a: AutoMovieVector3Tuple): IAutoMovieVector3 {
   return { x: a[0], y: a[1], z: a[2] };
 }
 
-function add(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function add(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 }
 
-function sub(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function sub(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
 
@@ -806,7 +824,10 @@ function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function cross(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   return [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],

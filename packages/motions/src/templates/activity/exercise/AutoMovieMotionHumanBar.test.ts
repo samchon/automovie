@@ -11,6 +11,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBones,
@@ -48,6 +49,7 @@ function at(plan: IAutoMovieMotionHumanPrepared, name: string): number {
 /** A standing performer at the origin facing +Z, the bars staged over or around it. */
 async function athlete<P extends object>(
   params: P,
+  entry: motionActionContext.IOptions = {},
 ): Promise<IAutoMovieMotionHumanActionContext<P>> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const props: IAutoMovieMotionHumanProp[] = [
@@ -66,7 +68,7 @@ async function athlete<P extends object>(
       { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
     ),
   ];
-  return motionActionContext(body, params, { props });
+  return motionActionContext(body, params, { ...entry, props });
 }
 
 /** A plan's world bones at an action second. */
@@ -121,12 +123,16 @@ function ankles(bones: IAutoMovieResolvedBones): number {
  *    reaches the bar at each `top<i>` with the elbows bent past square, the
  *    body returns to the hang at `bottom<i>`, and it stands again at `stood`.
  * 2. A chin-up takes the bar 0.4 m apart and stays hanging at the end.
- * 3. A hanging knee raise brings the knees up level with the hips.
- * 4. Two dips: the palms press on the parallel bars, the arms straighten
+ * 3. A second chin-up entered hanging from the first skips the mount: its
+ *    clock starts at `top1` and ends hanging at `bottom1`.
+ * 4. A hanging knee raise brings the knees up level with the hips.
+ * 5. Two dips: the palms press on the parallel bars, the arms straighten
  *    into the support with the feet off the floor, and each bottom lowers
  *    the shoulders with the elbows square.
- * 5. Supported knee raises bring the knees level in the support.
- * 6. A count that is not a positive whole number is refused.
+ * 6. Supported knee raises bring the knees level in the support.
+ * 7. A count that is not a positive whole number is refused.
+ * 8. The same bar raised 0.8 m, beyond a standing adult's reach, refuses
+ *    the hands' hold as the hang does, and the feet never leave the floor.
  */
 describe("AutoMovieMotionHumanBar", () => {
   test("pull-ups take the bar, lift the chin to it and come back down", async () => {
@@ -206,6 +212,37 @@ describe("AutoMovieMotionHumanBar", () => {
     assert.ok(ankles(sample(4.1)) > ankles(sample(0)) + 0.1, "the body still hangs at the end");
   });
 
+  test("a set entered on the bar skips the mount and starts at its first repetition", async () => {
+    const params: AutoMovieMotionHumanBar.IPullUp = {
+      bar: { type: "site", entity: "bar", site: "bar" },
+      count: 1,
+      grip: "underhand",
+      stay: true,
+    };
+    const standing = await athlete<AutoMovieMotionHumanBar.IPullUp>(params);
+    const first: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.pullUp(standing));
+    const supports: IAutoMovieMotionHumanEntryState.ISupport[] = first.contacts
+      .filter(({ part, end }) => (part === "leftHand" || part === "rightHand") && nclose(end, 1, 1e-9))
+      .map(({ part, kind, support }): IAutoMovieMotionHumanEntryState.ISupport => ({ part, kind, support }));
+    assert.equal(supports.length, 2, "both hands still hold the bar at the end of the first set");
+    const posture = AutoMovieMotionHumanEvaluator.prepareRead(standing.body, first)(
+      first.end, [], undefined, standing.entry.posture,
+    );
+    const held = await athlete<AutoMovieMotionHumanBar.IPullUp>(params, {
+      posture,
+      base: { kind: "hanging" },
+      supports,
+    });
+    const plan: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanBar.pullUp(held));
+    // Without the mount, the clock is the repetition alone: 1 s up, 1.5 s down.
+    assert.equal(at(plan, "grip"), -1, "a held entry does not take the bar again");
+    assert.equal(at(plan, "hang"), -1, "a held entry does not leave the floor again");
+    assert.ok(nclose(at(plan, "top1"), 1, SECONDS), `top1 at 1 s, not ${at(plan, "top1")}`);
+    assert.ok(nclose(at(plan, "bottom1"), 2.5, SECONDS), `bottom1 at 2.5 s, not ${at(plan, "bottom1")}`);
+    assert.ok(nclose(plan.end, 2.5, SECONDS), "the second set ends hanging at bottom1");
+    assert.equal(plan.ends?.kind, "hanging");
+  });
+
   test("a hanging knee raise brings the knees up level with the hips", async () => {
     const context = await athlete<AutoMovieMotionHumanBar.IOverhead>({
       bar: { type: "site", entity: "bar", site: "bar" },
@@ -276,5 +313,23 @@ describe("AutoMovieMotionHumanBar", () => {
       const refused: IAutoMovieMotionError = readMotionFinding(AutoMovieMotionHumanBar.pullUp(context));
       assert.deepEqual([refused.kind, refused.axis], ["parameter", "count"], `count ${count}`);
     }
+  });
+
+  test("refuses a bar beyond the standing reach as the hang does", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const high: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+      "bar",
+      requireArchetypeFixture(AutoMovieArchetypePullUpBar.create({ kind: "gym", height: BAR_HEIGHT, length: 1.2 })),
+      { at: { x: 0, y: 0.8, z: 0 }, yaw: 0, fixed: true },
+    );
+    const refused: ReturnType<typeof AutoMovieMotionHumanBar.pullUp> = AutoMovieMotionHumanBar.pullUp(
+      motionActionContext(body, { bar: { type: "site", entity: "bar", site: "bar" }, count: 1 }, { props: [high] }),
+    );
+    const finding: IAutoMovieMotionError = readMotionFinding(refused);
+    assert.deepEqual([finding.kind, finding.axis], ["reach", "stances"]);
+    assert.ok(
+      !(refused.value?.events ?? []).some(({ name }): boolean => name === "hang"),
+      "the refused set never hangs from the bar",
+    );
   });
 });

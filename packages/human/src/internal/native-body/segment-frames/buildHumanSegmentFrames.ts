@@ -1,7 +1,6 @@
 import { AutoMovieCoreSolidVector } from "@automovie/core";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Frames,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
@@ -13,6 +12,7 @@ import { humanSegmentFrameFromYZ } from "../../kinematics/segment-frame/humanSeg
 import { humanSegmentFrameHumerus } from "../../kinematics/segment-frame/humanSegmentFrameHumerus";
 import { humanSegmentFrameParallel } from "../../kinematics/segment-frame/humanSegmentFrameParallel";
 import { humanSegmentFrameUnit } from "../../kinematics/segment-frame/humanSegmentFrameUnit";
+import type { IAutoMovieHumanF1Frames } from "../f1-contracts/IAutoMovieHumanF1Frames";
 import type { IHumanSegmentFrameParams } from "./IHumanSegmentFrameParams";
 
 /**

@@ -190,10 +190,10 @@ export namespace IAutoMovieHumanArmPrior {
 
   /**
    * A digit section's palmar depth over its dorsal depth from the bone, by
-   * phalanx, read on f1's bone-normal digit sections (the fingers' means): the
-   * palmar pad is the fuller half over the proximal and middle phalanges, and
-   * over the distal phalanx the dorsal skin thins on the nail bed toward its
-   * middle before the tip rounds.
+   * phalanx, read on one reference hand's bone-normal digit sections (the
+   * fingers' means): the palmar pad is the fuller half over the proximal and
+   * middle phalanges, and over the distal phalanx the dorsal skin thins on
+   * the nail bed toward its middle before the tip rounds.
    */
   export interface IPalmar {
     /** Over the proximal phalanx. */

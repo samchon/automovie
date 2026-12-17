@@ -105,3 +105,22 @@ test("refuses a count that is not whole and a negative hold", () => {
     assert.deepEqual([finding.kind, finding.axis], ["parameter", axis]);
   }
 });
+
+test("retains coincident arrivals and departures until generated names collide", () => {
+  const spec = {
+    enter: { name: "in", length: 0 },
+    steps: [{ leave: "a", arrive: "a1", seconds: 1, key: 1 }] as const,
+    end: "out",
+  };
+  const { phases } = requireMotionValue(repeatHumanPhases(context, { ...spec, count: 10 }));
+  assert.deepEqual(
+    phases.events().filter(({ time }) => time === 1).map(({ name }) => name),
+    ["a11", "a2"],
+  );
+  assert.equal(phases.time("a11"), 1);
+  assert.equal(phases.time("a2"), 1);
+  // The eleventh departure would take the first arrival's name.
+  const finding = readMotionFinding(repeatHumanPhases(context, { ...spec, count: 11 }));
+  assert.equal(finding.axis, "phases[21].name");
+  assert.equal(finding.value, "a11");
+});

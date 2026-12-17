@@ -6,7 +6,10 @@ import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 /**
  * A model-space vector in the trunk's frame.
  */
-export function toBodyEquineHeadReach(bars: IEquineHeadReachBars, vector: IAutoMovieVector3): IAutoMovieVector3 {
+export function toBodyEquineHeadReach(
+  bars: IEquineHeadReachBars,
+  vector: IAutoMovieVector3,
+): IAutoMovieVector3 {
   return AutoMovieCoreQuaternion.rotateVector(
     AutoMovieCoreQuaternion.inverse(bars.body),
     vector,

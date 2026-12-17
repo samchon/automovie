@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
-import type { IAutoMovieMotionHumanFanSelfHeld } from "../templates/interaction/IAutoMovieMotionHumanFanSelfHeld";
 import type { IAutoMovieMotionHumanGesture } from "../authoring/IAutoMovieMotionHumanGesture";
 import type { IAutoMovieMotionHumanHandToFace } from "../hand/IAutoMovieMotionHumanHandToFace";
-import type { IAutoMovieMotionHumanSeatedHeelBounce } from "../templates/locomotion/IAutoMovieMotionHumanSeatedHeelBounce";
+import type { IAutoMovieMotionHumanFanSelfHeld } from "../templates/interaction/IAutoMovieMotionHumanFanSelfHeld";
 import type { IAutoMovieMotionHumanTouch } from "../templates/interaction/IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanSeatedHeelBounce } from "../templates/locomotion/IAutoMovieMotionHumanSeatedHeelBounce";
 import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 
 /**

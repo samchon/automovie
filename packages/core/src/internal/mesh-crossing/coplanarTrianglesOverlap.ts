@@ -50,7 +50,10 @@ export function coplanarTrianglesOverlap(
   const there: number[][] = second.map((point: number[]): number[] =>
     dropAxis(point, drop),
   );
-  if (strictlyInsideTriangle2D(here, there[0]!) || strictlyInsideTriangle2D(there, here[0]!))
+  if (
+    strictlyInsideTriangle2D(here, there[0]!) ||
+    strictlyInsideTriangle2D(there, here[0]!)
+  )
     return true;
   for (let a: number = 0; a < 3; a++)
     for (let b: number = 0; b < 3; b++)

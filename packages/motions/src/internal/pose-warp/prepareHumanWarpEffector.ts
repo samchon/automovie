@@ -4,6 +4,7 @@ import {
   AutoMovieCoreMotionWarp,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -26,6 +27,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -142,7 +144,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
     posture: IAutoMovieMotionHumanPosture,
     frames: readonly IAutoMovieMotionFrameSample[],
   ) => IEffectorWarpSample;
-  function bind(inputs: readonly IAutoMovieMotionHumanPreparedInput[]): Project {
+  function bind(
+    inputs: readonly IAutoMovieMotionHumanPreparedInput[],
+  ): Project {
     const index: number = input === undefined ? -1 : inputs.indexOf(input);
     if (input !== undefined && index === -1)
       throw new Error("The lower limb must use a joined input.");
@@ -175,8 +179,11 @@ export function prepareHumanWarpEffector<Instant extends string>(
       AutoMovieCoreQuaternion.rotateVector(bone.worldRotation, lever),
     );
   }
-  function point(t: number): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-    if (t === start || t === landTime) return { success: true, value: t === start ? opening : landing };
+  function point(
+    t: number,
+  ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
+    if (t === start || t === landTime)
+      return { success: true, value: t === start ? opening : landing };
     const measured: ReturnType<typeof source> = source(t);
     return measured.success
       ? { ...measured, value: measured.value.point }
@@ -192,7 +199,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
     mode === "skew"
       ? prepareHumanWarpSkew(point, start, landTime, context.offset)
       : undefined;
-  if (length?.success === false) return withContactWarnings(length, { warnings });
+  if (length?.success === false)
+    return withContactWarnings(length, { warnings });
   warnings.push(...(length?.warnings ?? []));
   const skew: ((t: number) => number) | undefined = length?.value;
   const target: IHumanFrameReader["at"] = prepareHumanFrame(
@@ -200,7 +208,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
     props.target,
   )().at;
   const targetAtLanding: ReturnType<typeof target> = target(landTime);
-  if (!targetAtLanding.success) return withContactWarnings(targetAtLanding, { warnings });
+  if (!targetAtLanding.success)
+    return withContactWarnings(targetAtLanding, { warnings });
   const translated: IAutoMovieMotionWarp.IMask = {
     translation: mask?.translation,
     rotation: 0,
@@ -225,7 +234,12 @@ export function prepareHumanWarpEffector<Instant extends string>(
   const share: (t: number) => number =
     AutoMovieCoreMotionWarp.prepareShare(start, landTime);
   // The world shift of the effector at a second from where it is then.
-  function shift(t: number, posture: IAutoMovieMotionHumanPosture, now: IAutoMovieVector3, aim: IAutoMovieRigidTransform): IAutoMovieVector3 {
+  function shift(
+    t: number,
+    posture: IAutoMovieMotionHumanPosture,
+    now: IAutoMovieVector3,
+    aim: IAutoMovieRigidTransform,
+  ): IAutoMovieVector3 {
     const whole: IAutoMovieVector3 = displacement(
       { position: landing, rotation: aim.rotation },
       aim,
@@ -248,7 +262,10 @@ export function prepareHumanWarpEffector<Instant extends string>(
       ? prepareHumanNaturalBend(context, side)
       : (): null => null;
   warnings.push(...(targetAtLanding.warnings ?? []));
-  function offsetAt(t: number, sample: IEffectorWarpSample): IAutoMovieResult<IHumanWarpOffset, IAutoMovieMotionError, null> {
+  function offsetAt(
+    t: number,
+    sample: IEffectorWarpSample,
+  ): IAutoMovieResult<IHumanWarpOffset, IAutoMovieMotionError, null> {
     const aim: ReturnType<typeof target> = t >= landTime
       ? targetAtLanding
       : target(t);
@@ -262,7 +279,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
       },
     };
   }
-  function key(t: number): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
+  function key(
+    t: number,
+  ): IAutoMovieResult<IHumanLimbKey, IAutoMovieMotionError, null> {
     const observed: ReturnType<typeof source> = t === start
       ? opened
       : t === landTime
@@ -360,6 +379,10 @@ export function prepareHumanWarpEffector<Instant extends string>(
       : AutoMovieCoreFilmTolerance.REFINEMENT / 2;
     let next: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } =
       goal;
+    // Re-aiming one socket refines one elbow path. Sweeping again at every
+    // correction can alternate between two swivels even as the target
+    // converges. A different key starts its own search on its own base.
+    let near: IAutoMovieSwivelNear | undefined;
     let error: number = Infinity;
     for (let i: number = 0; i < FIT_ROUNDS; ++i) {
       context.work?.({
@@ -372,7 +395,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
         next,
         [],
         undefined,
-        undefined,
+        near,
         context.offset + t,
       );
       if (!result.success) return result;
@@ -396,6 +419,8 @@ export function prepareHumanWarpEffector<Instant extends string>(
             }),
           },
         };
+      if (props.effector.type === "hand")
+        near = { ...fitted.seed, tolerance: AutoMovieCoreRomTolerance };
       next = {
         ...next,
         point: AutoMovieCoreVector3.add(next.point, miss),
@@ -437,7 +462,9 @@ export function prepareHumanWarpEffector<Instant extends string>(
       certified = track.value;
       const lay: ReturnType<typeof prepareLayPreparedLimb> =
         prepareLayPreparedLimb(body, input === undefined ? track.value : { ...track.value, source: 0 });
-      function deviation(t: number): ReturnType<HumanFittedKeyProbe<IHumanLimbKey>> {
+      function deviation(
+        t: number,
+      ): ReturnType<HumanFittedKeyProbe<IHumanLimbKey>> {
         const sampled: IAutoMovieResult<IEffectorWarpSample, IAutoMovieMotionError, null> =
           source(t);
         if (!sampled.success) return sampled;

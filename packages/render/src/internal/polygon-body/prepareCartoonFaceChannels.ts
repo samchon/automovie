@@ -38,7 +38,8 @@ export function prepareCartoonFaceChannels(
       );
       return;
     }
-    const pair: Partial<AutoMovieRenderHumanCartoon.IBilateralMouthIntensity> = values.get(unit) ?? {};
+    const pair: Partial<AutoMovieRenderHumanCartoon.IBilateralMouthIntensity> = values.get(unit) ??
+      {};
     const sides: readonly ("left" | "right")[] = side === "both"
       ? ["left", "right"]
       : [side];

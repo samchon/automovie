@@ -17,8 +17,14 @@ import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
  * @returns The bar's ends; `from` is the rotation centre, the blade's joint
  * origin.
  */
-export function barQuadrupedScapula(glenoid: IAutoMovieVector3, withers: number): IQuadrupedScapulaBar {
-  const reach: number = (1 - QUADRUPED_SCAPULA_CENTRE) * QUADRUPED_SCAPULA_LENGTH * withers;
+export function barQuadrupedScapula(
+  glenoid: IAutoMovieVector3,
+  withers: number,
+): IQuadrupedScapulaBar {
+  const reach: number = (1 -
+    QUADRUPED_SCAPULA_CENTRE) *
+    QUADRUPED_SCAPULA_LENGTH *
+    withers;
   const slope: number = (QUADRUPED_SCAPULA_SLOPE * Math.PI) / 180;
   const from: IAutoMovieVector3 = {
     x: 0,

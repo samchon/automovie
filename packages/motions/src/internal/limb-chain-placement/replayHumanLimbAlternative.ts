@@ -17,12 +17,6 @@ import type {
 
 import { TOLERANCE } from "./refine-human-limb-socket-contact/TOLERANCE";
 
-interface IReplaySocket {
-  anchor: IAutoMovieVector3;
-  contact: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-}
-
 /**
  * Replay the winning bend at the target that produced it.
  *
@@ -41,7 +35,11 @@ export function replayHumanLimbAlternative(
   // upper rotation onto the requested axis (ozz-animation 744eb9d99f60,
   // ComputeStartJoint) and select the bend branch at that distance.
   const seed: IAutoMovieSwivelSeed | null =
-    AutoMovieCoreMotionKinematics.readFittedSeed(workspace, alternative.pose, target);
+    AutoMovieCoreMotionKinematics.readFittedSeed(
+      workspace,
+      alternative.pose,
+      target,
+    );
   if (seed === null) return alternative;
   // Socket refinement can pivot a free wrist. Its rotation is bound when
   // the placer is prepared, so a replay at that pivot needs its own source.
@@ -101,11 +99,15 @@ export function replayHumanLimbAlternative(
   for (const sign of [-1, 1]) {
     let hi: number = step;
     let lo: number = 0;
-    let candidate: IAutoMovieSeededChainFit | null = replay(seed.swivel + sign * hi);
+    let candidate: IAutoMovieSeededChainFit | null = replay(
+      seed.swivel + sign * hi,
+    );
     if (candidate === null) continue;
     while (hi - lo > AutoMovieCoreHingedArmSwivel.RESOLUTION) {
       const mid: number = (lo + hi) / 2;
-      const trial: IAutoMovieSeededChainFit | null = replay(seed.swivel + sign * mid);
+      const trial: IAutoMovieSeededChainFit | null = replay(
+        seed.swivel + sign * mid,
+      );
       if (trial === null) lo = mid;
       else {
         hi = mid;
@@ -118,4 +120,10 @@ export function replayHumanLimbAlternative(
     }
   }
   return best;
+}
+
+interface IReplaySocket {
+  anchor: IAutoMovieVector3;
+  contact: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
 }

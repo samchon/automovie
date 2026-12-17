@@ -1,13 +1,13 @@
+import type { IAutoMovieMotionHumanStep } from "../../foot/IAutoMovieMotionHumanStep";
+import type { IAutoMovieMotionHumanStagger } from "../expression/IAutoMovieMotionHumanStagger";
 import type { IAutoMovieMotionHumanClinch } from "../interaction/IAutoMovieMotionHumanClinch";
-import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
 import type { IAutoMovieMotionHumanCrouch } from "../interaction/IAutoMovieMotionHumanCrouch";
 import type { IAutoMovieMotionHumanGive } from "../interaction/IAutoMovieMotionHumanGive";
 import type { IAutoMovieMotionHumanLieDown } from "../interaction/IAutoMovieMotionHumanLieDown";
+import type { IAutoMovieMotionHumanTouch } from "../interaction/IAutoMovieMotionHumanTouch";
+import type { IAutoMovieMotionHumanCloseStrike } from "./IAutoMovieMotionHumanCloseStrike";
 import type { IAutoMovieMotionHumanPunch } from "./IAutoMovieMotionHumanPunch";
 import type { IAutoMovieMotionHumanStageBladeFootwork } from "./IAutoMovieMotionHumanStageBladeFootwork";
-import type { IAutoMovieMotionHumanStagger } from "../expression/IAutoMovieMotionHumanStagger";
-import type { IAutoMovieMotionHumanStep } from "../../foot/IAutoMovieMotionHumanStep";
-import type { IAutoMovieMotionHumanTouch } from "../interaction/IAutoMovieMotionHumanTouch";
 
 /** The parameter and preset types of the family's methods. */
 export namespace IAutoMovieMotionHumanStageFight {

@@ -10,13 +10,21 @@ import type {
 } from "@automovie/interface";
 
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import type { HumanReachEffectorFrame } from "./HumanReachEffectorFrame";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachSample } from "./IHumanReachSample";
 import { observeHumanReach } from "./observeHumanReach";
 
-/** Resolve the target and bend on the same carried posture before fitting. */
+/**
+ * Resolve the target and bend on the same carried posture before fitting.
+ *
+ * A trace's step is stated in the goal's frame: it moves the whole goal,
+ * including the bend, by the effector frame that placed it less the
+ * effector's own turn there (`HumanReachEffectorFrame.face`), so the path
+ * runs along the frame it names however the effector is laid on it.
+ */
 export function prepareHumanReachGoalSample<Hint>(
-  frame: IHumanReachSample<IAutoMovieRigidTransform>,
+  frame: HumanReachEffectorFrame,
   hint: IHumanReachSample<Hint>,
   trace: ((time: number) => IAutoMovieVector3) | undefined,
   goal: (
@@ -26,8 +34,11 @@ export function prepareHumanReachGoalSample<Hint>(
     hint: Hint,
   ) => IAutoMovieResult<IAutoMovieHumanLimbGoal, IAutoMovieMotionError, null>,
 ): HumanReachTrajectoryRead {
-  // The trace moves the whole goal, including the bend, in the very
-  // frame that placed it. One observation supplies both operations.
+  const unface: IAutoMovieQuaternion | undefined =
+    trace === undefined || frame.face === undefined
+      ? undefined
+      : AutoMovieCoreQuaternion.inverse(frame.face);
+  // One observation supplies both the goal and its trace step.
   function place(
     posture: IAutoMovieMotionHumanPosture,
     time: number,
@@ -38,7 +49,9 @@ export function prepareHumanReachGoalSample<Hint>(
     if (!result.success || trace === undefined) return result;
     const placed: IAutoMovieHumanLimbGoal = result.value;
     const shift: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-      at.rotation,
+      unface === undefined
+        ? at.rotation
+        : AutoMovieCoreQuaternion.multiply(at.rotation, unface),
       trace(time),
     );
     return {
@@ -50,14 +63,18 @@ export function prepareHumanReachGoalSample<Hint>(
       },
     };
   }
-  function read(posture: IAutoMovieMotionHumanPosture, time: number): IAutoMovieHumanLimbGoal {
+  function read(
+    posture: IAutoMovieMotionHumanPosture,
+    time: number,
+  ): IAutoMovieHumanLimbGoal {
     const admitted: ReturnType<typeof goal> = place(
       posture,
       time,
       frame(posture, time),
       hint(posture, time),
     );
-    if (!admitted.success) throw new Error("Playback requested a reach goal outside its admitted trajectory.");
+    if (!admitted.success)
+      throw new Error("Playback requested a reach goal outside its admitted trajectory.");
     return admitted.value;
   }
   function observe(

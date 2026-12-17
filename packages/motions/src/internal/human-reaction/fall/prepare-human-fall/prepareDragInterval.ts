@@ -28,7 +28,10 @@ export function prepareDragInterval(
         relative: 0,
         absolute: AutoMovieCoreFilmTolerance.REFINEMENT / 100,
       },
-      f: (t: number, state: readonly number[]): IAutoMovieIntegrateMotionTrajectory.IRate => {
+      f: (
+        t: number,
+        state: readonly number[],
+      ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const vx: number = state[3]!;
         const vy: number = state[4]!;
         const vz: number = state[5]!;

@@ -19,7 +19,9 @@ import type { IFreePress } from "./IFreePress";
 export function fingerSites(
   presses: readonly IFreePress[],
   free: readonly IAutoMovieMotionHumanHand.DigitSurface[],
-  wrist: (press: IAutoMovieMotionHumanHand.ISitePress) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
+  wrist: (
+    press: IAutoMovieMotionHumanHand.ISitePress,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
 ): IAutoMovieResult<readonly IAutoMovieMotionHumanHand.DigitSurface[], IAutoMovieMotionError, null> {
   const warnings: IAutoMovieMotionError[] = [];
   const errors: IAutoMovieMotionError[] = [];
@@ -39,7 +41,8 @@ export function fingerSites(
   const notices: Pick<ReturnType<typeof fingerSites>, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (errors.length !== 0) return { success: false, value: null, errors, ...notices };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, ...notices };
   let suffix: readonly IFingerStep[] = [];
   for (let i: number = layers.length - 1; i >= 0; --i) {
     const layer: IFingerStep[] = layers[i]!;
@@ -48,7 +51,8 @@ export function fingerSites(
       let next: IFingerStep | undefined;
       for (const candidate of suffix) {
         const travel: number =
-          AutoMovieCoreVector3.distance(step.place, candidate.place) + candidate.cost;
+          AutoMovieCoreVector3.distance(step.place, candidate.place) +
+            candidate.cost;
         // The layer is in finger order, so equal costs keep the earlier suffix.
         if (next === undefined || travel < cost) {
           cost = travel;
@@ -61,12 +65,19 @@ export function fingerSites(
     suffix = layer;
   }
   const first: IFingerStep | undefined = suffix.reduce<IFingerStep | undefined>(
-    (best: IFingerStep | undefined, step: IFingerStep): IFingerStep | undefined =>
+    (
+      best: IFingerStep | undefined,
+      step: IFingerStep,
+    ): IFingerStep | undefined =>
       best === undefined || step.cost < best.cost ? step : best,
     undefined,
   );
   const digits: IAutoMovieMotionHumanHand.DigitSurface[] = [];
-  for (let step: IFingerStep | undefined = first; step !== undefined; step = step.next)
+  for (
+    let step: IFingerStep | undefined = first;
+    step !== undefined;
+    step = step.next
+  )
     digits.push(step.digit);
   return { success: true, value: digits, ...notices };
 }

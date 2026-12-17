@@ -1,8 +1,8 @@
-import type {
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1SegmentLengths,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type {
+  IAutoMovieHumanF1SegmentLengths,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1SegmentLengths";
 import { HUMAN_F1_SEGMENT_LENGTH_SPEC } from "../../native-body/f1/HUMAN_F1_SEGMENT_LENGTH_SPEC";
 import { scaleHumanSegmentLengthLocal } from "../../native-body/segment-lengths/scaleHumanSegmentLengthLocal";
 import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "./HUMAN_F1_SEGMENT_LENGTHS_F1";

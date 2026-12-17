@@ -11,10 +11,10 @@ import type { WornPropDrawAffordance } from "../../internal/wearable-geometry/Wo
 import type { WornPropDrawDimension } from "../../internal/wearable-geometry/WornPropDrawDimension";
 import type { WornPropDrawKind } from "../../internal/wearable-geometry/WornPropDrawKind";
 import { createWearableArchetype } from "../../internal/wearable-geometry/createWearableArchetype";
+import { AutoMovieArchetypeWatch } from "../instrument/AutoMovieArchetypeWatch";
 import { AutoMovieArchetypeCyclingHelmet } from "./AutoMovieArchetypeCyclingHelmet";
 import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
 import { AutoMovieArchetypeSpectacles } from "./AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeWatch } from "../instrument/AutoMovieArchetypeWatch";
 
 /** Replays saved watches, hats, spectacles and cycling helmets. */
 export namespace AutoMovieArchetypeWearable {

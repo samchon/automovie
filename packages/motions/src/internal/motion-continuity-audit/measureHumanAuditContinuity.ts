@@ -147,7 +147,8 @@ export function measureHumanAuditContinuity(
           const opposed: number = -AutoMovieCoreVector3.dot(out, back);
           if (opposed <= 0) continue;
           const reversal: number =
-            opposed / Math.max(readHumanAuditDisplacementLength(out), readHumanAuditDisplacementLength(back));
+            opposed /
+              Math.max(readHumanAuditDisplacementLength(out), readHumanAuditDisplacementLength(back));
           if (reversal > result.reversal.value)
             result.reversal = {
               value: reversal,

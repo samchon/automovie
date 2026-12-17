@@ -1,5 +1,5 @@
-import type { IAutoMovieHumanTrunkQuadrant } from "./IAutoMovieHumanTrunkQuadrant";
 import type { IAutoMovieHumanTrunkSection } from "../lofting/IAutoMovieHumanTrunkSection";
+import type { IAutoMovieHumanTrunkQuadrant } from "./IAutoMovieHumanTrunkQuadrant";
 
 /**
  * Closed left-side guide identities and the sector pairs that carry crotch-fold

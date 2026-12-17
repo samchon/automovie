@@ -1,5 +1,11 @@
-import { AutoMovieCoreMath, AutoMovieCoreSolidVector as V } from "@automovie/core";
-import type { AutoMovieVector3Tuple as Point, IAutoMovieMetaball } from "@automovie/interface";
+import {
+  AutoMovieCoreMath,
+  AutoMovieCoreSolidVector as V,
+} from "@automovie/core";
+import type {
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
 
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballProbe } from "./IMetaballProbe";
@@ -16,7 +22,9 @@ export function stepMetaballFit(
   damping: number,
 ): IAutoMovieMetaball.IBall | null {
   const right: number[] = [0, 0, 0, 0];
-  const matrix: number[][] = right.map((_, i) => right.map((_, j) => i === j ? damping : 0));
+  const matrix: number[][] = right.map((_, i) =>
+    right.map((_, j) => i === j ? damping : 0),
+  );
   function accumulate(r: number, weight: number, jacobian: number[]): void {
     const robust: number = weight / (1 + r * r);
     for (const [i, row] of matrix.entries()) {
@@ -30,7 +38,11 @@ export function stepMetaballFit(
     for (let k: number = 0; k < 3; ++k) {
       const residual: number = evaluation.values[6 * i + k]!;
       if (k !== 0 && residual === 0) continue;
-      const point: Point = k === 0 ? probe.centroid : k === 1 ? probe.inside : probe.outside;
+      const point: Point = k === 0
+        ? probe.centroid
+        : k === 1
+          ? probe.inside
+          : probe.outside;
       const u: Point = V.scale(V.sub(point, ball.center), inverse);
       const squared: number = V.dot(u, u);
       const q: number = 1 - squared;
@@ -38,7 +50,11 @@ export function stepMetaballFit(
       // D = w q³, q = 1 - u.u. Its four derivatives are 6w q² (u, u.u).
       const factor: number = 6 * ball.strength * q * q;
       const terms: number[] = [...u, squared];
-      accumulate(residual, probe.weight, terms.map(t => factor * t));
+      accumulate(
+        residual,
+        probe.weight,
+        terms.map((t) => factor * t),
+      );
       if (k !== 0) continue;
       const { normal, gradient } = evaluation.surfaces[i]!;
       if (normal === null) continue;
@@ -46,15 +62,26 @@ export function stepMetaballFit(
       // the tangent plane of the normalized total negative gradient.
       const scale: number = probe.alignment * inverse / V.norm(gradient);
       const columns: Point[] = terms.map((t, j): Point => {
-        const delta: Point = V.scale(u, 24 * ball.strength * q * t - (j === 3 ? 2 * factor : 0));
+        const delta: Point = V.scale(
+          u,
+          24 * ball.strength * q * t - (j === 3 ? 2 * factor : 0),
+        );
         if (j < 3) delta[j] = delta[j]! - factor;
-        return V.scale(V.sub(delta, V.scale(normal, V.dot(delta, normal))), scale);
+        return V.scale(
+          V.sub(delta, V.scale(normal, V.dot(delta, normal))),
+          scale,
+        );
       });
       for (let d: number = 0; d < 3; ++d)
-        accumulate(evaluation.values[6 * i + 3 + d]!, probe.weight, columns.map(col => col[d]!));
+        accumulate(evaluation.values[6 * i + 3 + d]!, probe.weight, columns.map((
+          col,
+        ) => col[d]!));
     }
   }
-  const step: number[] | null = AutoMovieCoreMath.solveLinearSystem(matrix, right);
+  const step: number[] | null = AutoMovieCoreMath.solveLinearSystem(
+    matrix,
+    right,
+  );
   if (step === null) return null;
   return {
     ...ball,

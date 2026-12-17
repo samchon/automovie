@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 import type { IInputs } from "./IInputs";
 import type { IPath as IStationarySeatAdmissionPath } from "./IPath";
@@ -10,4 +13,5 @@ export interface IAdmission {
   body: IAutoMovieMotionHumanBody;
   inputs: IInputs;
   path: IStationarySeatAdmissionPath;
+  writes: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
 }

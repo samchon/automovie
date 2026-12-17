@@ -68,14 +68,18 @@ export function observeRecoveryCameraSet(
   // Each eligible target compares against every descriptor outside its own view.
   let required: number = 0;
   for (const feature of features)
-    required += countRecoveryImageDescriptorComparisons(descriptors - feature.points.length, feature.points.length);
+    required +=
+      countRecoveryImageDescriptorComparisons(descriptors - feature.points.length, feature.points.length);
   if (required > maximumComparisons)
     return interrupted(refuseRecoveryCameraBudget(
       maximumPath, required, maximumComparisons, "camera-map: aggregate descriptor pair budget exhausted",
     ));
   const path: string = `${budgetPath}.maxDescriptorPairs`;
   const pairCount: number = (views.length * (views.length - 1)) / 2;
-  function match(source: number, target: number): ReturnType<typeof matchRecoveryImageFeatures> {
+  function match(
+    source: number,
+    target: number,
+  ): ReturnType<typeof matchRecoveryImageFeatures> {
     const first: (typeof features)[number] = features[source]!;
     const second: (typeof features)[number] = features[target]!;
     const count: number = countRecoveryImageDescriptorComparisons(

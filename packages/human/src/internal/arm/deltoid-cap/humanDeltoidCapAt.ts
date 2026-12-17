@@ -1,29 +1,40 @@
 import type { IAutoMovieHumanDeltoidCap } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_CAP_STRETCH } from "../shoulder-cap/HUMAN_SHOULDER_CAP_STRETCH";
+import type { IHumanArmRootCut } from "../arm-root-oval/IHumanArmRootCut";
+import { humanArmRootCut } from "../arm-root-oval/humanArmRootCut";
+import { humanArmRootSection } from "../arm-root-oval/humanArmRootSection";
 
 /**
  * The cap's ellipse at a height above the glenohumeral centre.
  *
  * @param input The centre and the outline.
  * @param y Height, mm.
- * @returns The ellipse, or null at and above the shoulder point and where it is too small to keep.
+ * @param cut The same arm's precomputed drift and ellipse factors.
+ * @returns The ellipse until its lateral radius vanishes or the shoulder point is reached.
  */
 export function humanDeltoidCapAt(
   input: IAutoMovieHumanDeltoidCap.IInput,
   y: number,
+  cut: IHumanArmRootCut = humanArmRootCut(input.humerus),
 ): IAutoMovieHumanDeltoidCap.IOval | null {
-  const [x, , gz]: readonly [number, number, number] = input.glenohumeral;
+  const [x, gy, gz] = input.glenohumeral;
+  if (!Number.isFinite(y) || y < gy || !(input.outline.to > gy))
+    throw new RangeError("The cap needs a height at or above the humeral centre");
   if (y >= input.outline.to) return null;
 
-  // The ellipse reaches the outline from the fixed centre.
-  const rz: number = input.outline.at(y).value - gz;
-  if (rz < MINIMUM) return null;
-
-  return { x, z: gz, rx: rz / HUMAN_SHOULDER_CAP_STRETCH, rz };
+  // Derived: quintic Hermite basis for the initial slope. Continue the
+  // humeral axis with zero curvature, returning its offset and first two
+  // derivatives to zero at the shoulder. The outline owns lateral support.
+  const t: number = (y - gy) / (input.outline.to - gy);
+  const u: number = 1 - t;
+  const descent: number = (gy - y) * u * u * u * (1 + 3 * t);
+  const z: number = gz + descent * cut.lateral;
+  const rz: number = input.outline.at(y).value - z;
+  if (rz <= 0) return null;
+  return humanArmRootSection(
+    cut,
+    x + descent * cut.forward,
+    z,
+    rz / cut.stretch,
+  );
 }
-
-/**
- * Smallest lateral half size kept, mm: under it the cap is the girdle's.
- */
-const MINIMUM: number = 0.5;

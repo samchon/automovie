@@ -50,7 +50,9 @@ export function prepareCourse<Instant extends string>(
     props.path !== undefined && target !== undefined
       ? AutoMovieMotionHumanFrame.prepareAt(context, { target })
       : undefined;
-  function root(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform {
+  function root(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieRigidTransform {
     return { position: posture.root, rotation: humanPostureHeading(posture) };
   }
   const explicit: readonly ICourseKey[] | undefined = props.path?.map(
@@ -156,7 +158,10 @@ export function prepareCourse<Instant extends string>(
     times,
     ...(input === undefined ? {} : { input }),
     ...(arrived === undefined ? {} : { opening: arrived.value }),
-    at: (t: number, posture?: IAutoMovieMotionHumanPosture): ReturnType<IPushCourse["at"]> => {
+    at: (
+      t: number,
+      posture?: IAutoMovieMotionHumanPosture,
+    ): ReturnType<IPushCourse["at"]> => {
       const pose: IAutoMovieRigidTransform = {
         position: position(t),
         rotation: rotation(t),

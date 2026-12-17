@@ -2,6 +2,7 @@ import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
   AutoMovieCoreMotionSampling,
+  AutoMovieCorePhysics,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
   AutoMovieCoreRomTolerance,
@@ -31,6 +32,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
@@ -253,7 +255,9 @@ export function prepareWardrobeFoot(
     AutoMovieCoreMotionSampling.prepareMinimumJerk().share;
   const shoulderOf: ReturnType<typeof preparePickUpPostureShoulder> =
     preparePickUpPostureShoulder(context, hand);
-  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(hand);
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> = prepareHumanArmAnglesAngles(
+    hand,
+  );
   const rest: ReturnType<typeof angles> = angles(entry.pose);
   let readApproach: ReturnType<typeof prepareReadHumanLimbSeed> | undefined;
   const elbowBone: AutoMovieHumanoidBone = `${hand}LowerArm`;
@@ -274,7 +278,8 @@ export function prepareWardrobeFoot(
     picked === undefined
       ? undefined
       : AutoMovieCoreRigidTransform.prepareCompose(resting.grip)(picked.frame);
-  const entryShoe: IAutoMovieRigidTransform = heldEntryShoe ?? reader.frame(context.entry.time);
+  const entryShoe: IAutoMovieRigidTransform = heldEntryShoe ??
+    reader.frame(context.entry.time);
   const entryAttachment: IAutoMovieMotionHumanColliders.IFramed | undefined = remove
     ? undefined
     : {
@@ -283,7 +288,12 @@ export function prepareWardrobeFoot(
         )(entryShoe),
         shapes: reader.prop.shapes ?? [],
       };
-  const handEnvelope = prepareWardrobeFootHandEnvelope(body, hand, entry.pose, entryAttachment);
+  const handEnvelope = prepareWardrobeFootHandEnvelope(
+    body,
+    hand,
+    entry.pose,
+    entryAttachment,
+  );
   const seat: ReturnType<typeof prepareWardrobeFootSeat> = prepareWardrobeFootSeat(
     context,
   );
@@ -299,8 +309,16 @@ export function prepareWardrobeFoot(
     entryShoe,
     chair,
   );
+  if (!remove && material.entryObstruction !== undefined)
+    return materialRefusal(material.entryObstruction, 0, context.offset, entryShoe.position);
   const relaxedFingers: IAutoMovieMotionHumanPosture["joints"] | undefined =
     remove ? undefined : prepareHumanHandFingers(hand, "relaxed", 0)(1);
+  const releaseDuration = remove || round === undefined
+    ? undefined
+    : AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
+  const openFingers = releaseDuration === undefined
+    ? undefined
+    : prepareHumanHandFingers(hand, "bridge", 0)(1);
   const releaseBones: readonly AutoMovieHumanoidBone[] = relaxedFingers === undefined
     ? []
     : Object.keys(relaxedFingers) as AutoMovieHumanoidBone[];
@@ -417,7 +435,6 @@ export function prepareWardrobeFoot(
   let raisedFront: typeof crossBodyFront = crossBodyFront;
   let raisedArmRoom: typeof crossBodyArmRoom = crossBodyArmRoom;
   let insertionRoom: ReturnType<typeof prepareWardrobeFootArmRoom> | undefined;
-  let insertionBones: ReturnType<typeof preparePoseBones> | undefined;
   const resolve = prepareResolveHumanPosture(body);
   const readBones = preparePoseBones(body);
   const gripPoint = humanHandPreparePoint(body, hand, "grip");
@@ -462,18 +479,30 @@ export function prepareWardrobeFoot(
     while (next < floor.length && pair.length < 2) {
       const { footing, presentation } = floor[next++]!;
       const candidate: Admitted<IWardrobeFootPreparation> | undefined = fitKeys(
-        footing, presentation,
+        footing,
+        presentation,
       );
       if (terminal.result !== undefined) return terminal.result;
       if (candidate !== undefined) pair.push({ candidate, presentation });
     }
-    if (pair.length === 2 && ranks(pair[1]!.candidate.value, pair[0]!.candidate.value))
+    if (
+      pair.length === 2 &&
+      ranks(pair[1]!.candidate.value, pair[0]!.candidate.value)
+    )
       pair.reverse();
     for (const { candidate, presentation } of pair) {
-      const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(candidate, presentation);
+      const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(
+        candidate,
+        presentation,
+      );
       let shown = certified(turned, presentation, "yaw");
       if (terminal.result !== undefined) return terminal.result;
-      if (!remove && round !== undefined && turned?.value.depth === 0 && shown === undefined)
+      if (
+        !remove &&
+        round !== undefined &&
+        turned?.value.depth === 0 &&
+        shown === undefined
+      )
         clearKeys.push(presentation);
       shown ??= certified(candidate, presentation, "path");
       if (terminal.result !== undefined) return terminal.result;
@@ -481,7 +510,8 @@ export function prepareWardrobeFoot(
       // Ordinary round pulls only certify the laid path. Retain one
       // grip-valid route, with the least interference at its fitted keys.
       if (!remove && round !== undefined &&
-          (bestFloor === undefined || candidate.value.depth < bestFloor.value.depth)) {
+          (bestFloor === undefined ||
+            candidate.value.depth < bestFloor.value.depth)) {
         bestFloor = candidate;
         bestPresentation = presentation;
       }
@@ -492,9 +522,19 @@ export function prepareWardrobeFoot(
   // forward, abduction shifts it sideways. Refit the whole body at the
   // midpoint rather than interpolating poses across a planted support.
   const refined: IWardrobeFootPresentation[] = [];
+  // At the boundary of seated reach a whole knee step can separate
+  // an unreachable wrist from a trapped elbow. Refine the intervening
+  // edge as well, without changing either the grip or the foot.
+  if (!remove && round !== undefined)
+    for (const { presentation, stage, errors } of rejected)
+      if (stage === "opening" && errors[0]?.path === "prop" &&
+          !clearKeys.includes(presentation))
+        clearKeys.push(presentation);
   for (const clear of clearKeys)
     for (const axis of ["knee", "abduction"] as const) {
-      const fixedAxis: "abduction" | "knee" = axis === "knee" ? "abduction" : "knee";
+      const fixedAxis: "abduction" | "knee" = axis === "knee"
+        ? "abduction"
+        : "knee";
       for (const sign of [1, -1]) {
         let distance: number = Infinity;
         for (const other of presentations) {
@@ -513,16 +553,28 @@ export function prepareWardrobeFoot(
         const result: ReturnType<typeof probe> = probe(midpoint);
         if (!result.success)
           rejected.push({ presentation: midpoint, stage: "opening", errors: result.errors });
-        const placed: Admitted<IWardrobeFootPassage> | undefined = admitted(result);
+        const placed: Admitted<IWardrobeFootPassage> | undefined = admitted(
+          result,
+        );
         if (terminal.result !== undefined) return terminal.result;
         if (placed === undefined) continue;
-        const fitted: Admitted<IWardrobeFootPreparation> | undefined = fitKeys(placed, midpoint);
+        const fitted: Admitted<IWardrobeFootPreparation> | undefined = fitKeys(
+          placed,
+          midpoint,
+        );
         if (terminal.result !== undefined) return terminal.result;
         if (fitted === undefined) continue;
-        const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(fitted, midpoint);
+        const turned: Admitted<IWardrobeFootPreparation> | undefined = straightened(
+          fitted,
+          midpoint,
+        );
         if (terminal.result !== undefined) return terminal.result;
         if (turned === undefined || turned.value.depth > 0) continue;
-        const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(turned, midpoint, "yaw");
+        const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(
+          turned,
+          midpoint,
+          "yaw",
+        );
         if (terminal.result !== undefined) return terminal.result;
         if (shown !== undefined) return shown;
       }
@@ -549,7 +601,9 @@ export function prepareWardrobeFoot(
         fitKeys(footing, presentation);
       if (terminal.result !== undefined) return terminal.result;
       const shown: Admitted<IWardrobeFootPreparation> | undefined = certified(
-        candidate, presentation, "path",
+        candidate,
+        presentation,
+        "path",
       );
       if (terminal.result !== undefined) return terminal.result;
       if (shown !== undefined) return shown;
@@ -561,7 +615,8 @@ export function prepareWardrobeFoot(
   // A duration refusal belongs to the pacing handover by identity. Keep
   // all findings in their original order and summarize the alternatives
   // only when the entire search fails.
-  if (first === undefined || first.axis === "duration" || rejected.length < 2) return failure;
+  if (first === undefined || first.axis === "duration" || rejected.length < 2)
+    return failure;
   const alternatives: Map<string, string[]> = new Map();
   for (const { presentation, stage, errors, depth } of rejected) {
     const { raised, knee, abduction, lean }: IWardrobeFootPresentation = presentation;
@@ -579,7 +634,10 @@ export function prepareWardrobeFoot(
     details.push(`${keys.join(", ")} — ${reason}`);
   return {
     ...failure,
-    errors: [{ ...first, reason: [first.reason, ...details].join("\n") }, ...failure.errors.slice(1)],
+    errors: [
+      { ...first, reason: [first.reason, ...details].join("\n") },
+      ...failure.errors.slice(1),
+    ],
   };
 
   function fitKeys(
@@ -588,7 +646,8 @@ export function prepareWardrobeFoot(
   ): Admitted<IWardrobeFootPreparation> | undefined {
     const result: ReturnType<typeof present> =
       keepWarnings(footing.warnings, present(footing.value));
-    if (!result.success) rejected.push({ presentation, stage: "keys", errors: result.errors });
+    if (!result.success)
+      rejected.push({ presentation, stage: "keys", errors: result.errors });
     return admitted(result, true);
   }
 
@@ -615,13 +674,19 @@ export function prepareWardrobeFoot(
     )
       return undefined;
     const turned: ReturnType<typeof probe> = probe(presentation, heelYaw);
-    if (!turned.success) rejected.push({ presentation, stage: "yaw", errors: turned.errors });
-    const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(turned);
+    if (!turned.success)
+      rejected.push({ presentation, stage: "yaw", errors: turned.errors });
+    const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(
+      turned,
+    );
     if (footing === undefined) return undefined;
     const result: ReturnType<typeof present> =
       keepWarnings(footing.warnings, present(footing.value, true));
-    if (!result.success) rejected.push({ presentation, stage: "yaw", errors: result.errors });
-    const corrected: Admitted<IWardrobeFootPreparation> | undefined = admitted(result);
+    if (!result.success)
+      rejected.push({ presentation, stage: "yaw", errors: result.errors });
+    const corrected: Admitted<IWardrobeFootPreparation> | undefined = admitted(
+      result,
+    );
     return corrected !== undefined && Math.abs(corrected.value.heelYaw ?? 0) < Math.abs(heelYaw)
       ? corrected
       : undefined;
@@ -655,7 +720,12 @@ export function prepareWardrobeFoot(
       if (!isHumanMotionAbort(error) || error.structural) throw error;
       const errors: IAutoMovieMotionError[] = [];
       recordHumanRefusal({ diagnostics: errors }, error);
-      rejected.push({ presentation, stage, errors, depth: candidate.value.depth });
+      rejected.push({
+        presentation,
+        stage,
+        errors,
+        depth: candidate.value.depth,
+      });
       return admitted<never>(
         keepWarnings(candidate.warnings, {
           success: false,
@@ -674,8 +744,11 @@ export function prepareWardrobeFoot(
     const candidates: ReturnType<typeof reachable> = [];
     for (const presentation of options) {
       const result: ReturnType<typeof probe> = probe(presentation);
-      if (!result.success) rejected.push({ presentation, stage: "opening", errors: result.errors });
-      const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(result);
+      if (!result.success)
+        rejected.push({ presentation, stage: "opening", errors: result.errors });
+      const footing: Admitted<IWardrobeFootPassage> | undefined = admitted(
+        result,
+      );
       if (terminal.result !== undefined) return candidates;
       if (footing !== undefined) candidates.push({ footing, presentation });
     }
@@ -684,7 +757,10 @@ export function prepareWardrobeFoot(
     );
   }
 
-  function probe(presentation: IWardrobeFootPresentation, yaw?: number): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
+  function probe(
+    presentation: IWardrobeFootPresentation,
+    yaw?: number,
+  ): IAutoMovieResult<IWardrobeFootPassage, IAutoMovieMotionError, null> {
     const fitted = passage(presentation, yaw);
     if (!fitted.success) return fitted;
     const footing = fitted.value;
@@ -713,7 +789,10 @@ export function prepareWardrobeFoot(
       : { ...result, warnings: [...warnings, ...(result.warnings ?? [])] };
   }
 
-  function admitted<T>(result: IAutoMovieResult<T, IAutoMovieMotionError, null>, key: boolean = false): Admitted<T> | undefined {
+  function admitted<T>(
+    result: IAutoMovieResult<T, IAutoMovieMotionError, null>,
+    key: boolean = false,
+  ): Admitted<T> | undefined {
     if (result.success) return result;
     if (result.errors.some((error) =>
       error.kind !== "reach" && !(error.kind === "affordance" && error.axis === "opening"),
@@ -732,7 +811,8 @@ export function prepareWardrobeFoot(
       const previous: IAutoMovieMotionError | undefined = nearestKey?.errors.find(
         (finding) => finding.kind === "reach",
       );
-      if (previous === undefined || nearer(error, previous)) nearestKey = result;
+      if (previous === undefined || nearer(error, previous))
+        nearestKey = result;
     } else {
       const previous: IAutoMovieMotionError | undefined = nearest?.errors.find(
         (finding) => finding.kind === "reach",
@@ -756,8 +836,6 @@ export function prepareWardrobeFoot(
     const armRoom: typeof crossBodyArmRoom = passage.raised
       ? (raisedArmRoom ??= prepareWardrobeFootArmRoom(body, hand))
       : crossBodyArmRoom;
-    const checkMaterial: ReturnType<typeof wardrobeFootMaterial> | undefined =
-      round === undefined || passage.raised ? material : undefined;
     const natural: IAutoMovieMotionHumanActionPlan = passage.plan;
     const raised: number = event(natural, "footRaised");
     const lowering: number = event(natural, "footLowering");
@@ -777,7 +855,7 @@ export function prepareWardrobeFoot(
       clock === undefined
         ? (time: number): number => time
         : prepareFootwearTime(suggested, clock);
-    const base: IAutoMovieMotionHumanActionPlan =
+    const placedBase: IAutoMovieMotionHumanActionPlan =
       clock === undefined
         ? natural
         : placeFootwearBase(
@@ -792,6 +870,33 @@ export function prepareWardrobeFoot(
     const passTime: number = clock?.opening ?? suggested.opening;
     const finish: number = clock?.clear ?? suggested.clear;
     const transition: number = write(passage.transition);
+    // As in put-down, the support receives the load before the fingers open.
+    // The round pull stays still under the open hand. Let the trunk recover
+    // only once the hooked pads can leave it, keeping authored times fixed.
+    const unhook = passage.raised ? undefined : releaseDuration;
+    const opened = finish + (unhook?.value ?? 0);
+    const relaxFingers = unhook === undefined ? finish : lowerTime;
+    let unlatched = opened;
+    let exitPath: ((t: number) => IAutoMovieRigidTransform) | undefined;
+    if (unhook !== undefined && opened >= lowerTime)
+      return refuseHumanMotion({
+        kind: "reach", axis: "duration", value: lowerTime - finish,
+        feasible: { kind: "range", minimum: unhook.value, maximum: null, unit: "s", open: "minimum" },
+        reason: "the shoe receives the foot too late for the fingers to open before withdrawal",
+        fix: "leave the hand time to open before lifting it",
+      }, context.offset + finish, passage.placed.position);
+    const base: IAutoMovieMotionHumanActionPlan = unhook === undefined
+      ? placedBase
+      : {
+          ...placedBase,
+          defaults: [...(placedBase.defaults ?? []), unhook.use],
+          posture: (time, projection, evaluation) => placedBase.posture(
+            time <= finish ? time : time <= opened ? finish :
+              finish + (time - opened) * (placedBase.end - finish) / (placedBase.end - opened),
+            projection,
+            evaluation,
+          ),
+        };
     // Before seating, the carried shoe can turn with the hand while staying
     // attached. The seating attitude is exact while the foot uses the opening.
     const firstLocked: number = passage.raised && !remove ? passTime : gripTime;
@@ -799,7 +904,7 @@ export function prepareWardrobeFoot(
     const carriedTo: number = remove
       ? base.end
       : round !== undefined && !passage.raised
-        ? passTime
+        ? holdStart
         : firstLocked;
     const atWork: IAutoMovieMotionHumanPosture = passage.worn;
     const seated: IAutoMovieRigidTransform = passage.placed;
@@ -833,7 +938,8 @@ export function prepareWardrobeFoot(
       remove && removal !== undefined && removal.grip === "precision"
         ? readWardrobeAffordance(reader.prop, removal.site, "handle")
         : undefined;
-    if (releasedGrip !== undefined && !releasedGrip.success) return releasedGrip;
+    if (releasedGrip !== undefined && !releasedGrip.success)
+      return releasedGrip;
     const removalPinch = releasedGrip?.value;
     const fixedAttachment: boolean =
       fixed || (passage.raised && remove && removalPinch === undefined);
@@ -947,7 +1053,9 @@ export function prepareWardrobeFoot(
         axis: AutoMovieCoreQuaternion.rotateVector(inGrip.rotation, pivotAxisLocal),
       };
     })();
-    function pullAt(time: number): Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> | undefined {
+    function pullAt(
+      time: number,
+    ): Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> | undefined {
       if (pullContact === undefined || time < firstLocked || lastLocked < time)
         return undefined;
       const { contact, axis } = pullContact;
@@ -1074,7 +1182,7 @@ export function prepareWardrobeFoot(
         ? rejoin
         : (t: number): IAutoMovieRigidTransform =>
             t < withdrawal.time
-              ? releaseLift!((t - finish) / (withdrawal.time - finish))
+              ? releaseLift!((t - opened) / (withdrawal.time - opened))
               : rejoin(t);
     const heldGrip: IAutoMovieRigidTransform = (remove ? pass : finishGrip)(0);
     const heldWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
@@ -1090,6 +1198,13 @@ export function prepareWardrobeFoot(
         return remove
           ? finishGrip((t - passTime) / (finish - passTime))
           : heldGrip;
+      if (t <= opened && !remove) return terminal;
+      if (
+        exitPath !== undefined &&
+        withdrawal !== undefined &&
+        t < withdrawal.time
+      )
+        return exitPath(t);
       return retract(t);
     }
     function lifted(
@@ -1182,7 +1297,8 @@ export function prepareWardrobeFoot(
         rotation: resting.grip.rotation,
       };
       const outside = bind(clearPlane(free, finish, lowerTime, farSide));
-      if (!corrected && outside !== undefined && outside.room >= 0) return outside;
+      if (!corrected && outside !== undefined && outside.room >= 0)
+        return outside;
       const forwardExit: IAutoMovieRigidTransform | undefined = corrected
         ? clearPlane(free, finish, lowerTime, bodyHeading)
         : undefined;
@@ -1217,7 +1333,9 @@ export function prepareWardrobeFoot(
           extension,
         ),
       });
-      return extended !== undefined && extended.room > best.room ? extended : best;
+      return extended !== undefined && extended.room > best.room
+        ? extended
+        : best;
 
       function bind(
         grip: IAutoMovieRigidTransform,
@@ -1232,7 +1350,7 @@ export function prepareWardrobeFoot(
         );
         if (leave === 0 || rejoin === 0) return undefined;
         const time: number =
-          finish + ((lowerTime - finish) * leave) / (leave + rejoin);
+          opened + ((lowerTime - opened) * leave) / (leave + rejoin);
         const wrist = wristAt(grip.position, grip.rotation);
         return {
           time,
@@ -1259,15 +1377,32 @@ export function prepareWardrobeFoot(
       if (outside !== undefined && outside.room >= 0) return outside;
       // A guide seeds the swept solve. Keep the original if no alternative
       // improves it, so final admission can still repair a blocked bend.
-      return outside !== undefined && outside.room > direct.room ? outside : direct;
+      return outside !== undefined && outside.room > direct.room
+        ? outside
+        : direct;
 
-      function bind(grip: IAutoMovieRigidTransform): IWardrobeFootFreeKey | undefined {
-        const enter: number = AutoMovieCoreVector3.distance(from.position, grip.position);
-        const leave: number = AutoMovieCoreVector3.distance(grip.position, taking.position);
+      function bind(
+        grip: IAutoMovieRigidTransform,
+      ): IWardrobeFootFreeKey | undefined {
+        const enter: number = AutoMovieCoreVector3.distance(
+          from.position,
+          grip.position,
+        );
+        const leave: number = AutoMovieCoreVector3.distance(
+          grip.position,
+          taking.position,
+        );
         if (enter === 0 || leave === 0) return undefined;
-        const time: number = holdStart + ((gripTime - holdStart) * enter) / (enter + leave);
+        const time: number = holdStart +
+          ((gripTime -
+          holdStart) *
+          enter) / (enter +
+          leave);
         const at: IAutoMovieMotionHumanPosture = support(time);
-        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(grip.position, grip.rotation);
+        const wrist: IAutoMovieMotionHumanHand.IWrist = wristAt(
+          grip.position,
+          grip.rotation,
+        );
         const outward: IAutoMovieVector3 = crossingBounds!(at).axis;
         // Keep the elbow on the carrying shoulder's side while the wrist
         // crosses the lap. The other side is still available if obstructed.
@@ -1298,7 +1433,10 @@ export function prepareWardrobeFoot(
         rotation: grip.rotation,
       };
     }
-    function nearestClear(grip: IAutoMovieRigidTransform, time: number): IAutoMovieRigidTransform {
+    function nearestClear(
+      grip: IAutoMovieRigidTransform,
+      time: number,
+    ): IAutoMovieRigidTransform {
       const at: IAutoMovieMotionHumanPosture = support(time);
       const shoulder: IAutoMovieVector3 = shoulderOf(at);
       const wrist = wristAt(grip.position, grip.rotation);
@@ -1346,7 +1484,11 @@ export function prepareWardrobeFoot(
       if (best.room >= 0) return best;
       if (bothSides) {
         const across: typeof best = place(
-          AutoMovieCoreVector3.addScaled(wrist.point, away, -body.measure.upperArm),
+          AutoMovieCoreVector3.addScaled(
+            wrist.point,
+            away,
+            -body.measure.upperArm,
+          ),
         );
         if (across.room >= 0) return across;
         if (across.room > best.room) best = across;
@@ -1375,11 +1517,16 @@ export function prepareWardrobeFoot(
       if (known !== undefined) return known;
       const at: IAutoMovieMotionHumanPosture = base.posture(t);
       if (relaxedFingers !== undefined && t > finish) {
-        const progress = recoveryProgress((t - finish) / (base.end - finish));
+        const opening = t <= opened;
+        const progress = opening
+          ? recoveryProgress((t - finish) / (opened - finish))
+          : recoveryProgress((t - relaxFingers) / (base.end - relaxFingers));
         const joints = { ...at.joints };
         for (const bone of releaseBones) {
-          const relaxed = relaxedFingers[bone]!;
-          const entered = joints[bone] ?? relaxed;
+          const relaxed = opening ? openFingers![bone]! : relaxedFingers[bone]!;
+          const entered = unhook !== undefined && !opening
+            ? openFingers![bone]!
+            : (joints[bone] ?? relaxed);
           joints[bone] = [
             entered[0] + (relaxed[0] - entered[0]) * progress,
             entered[1] + (relaxed[1] - entered[1]) * progress,
@@ -1446,7 +1593,11 @@ export function prepareWardrobeFoot(
       if (time >= passTime) return seated;
       return donningSlide!((time - gripTime) / (passTime - gripTime));
     }
-    function heldRefusal(time: number, obstruction: string, point: IAutoMovieVector3): Declined {
+    function heldRefusal(
+      time: number,
+      obstruction: string,
+      point: IAutoMovieVector3,
+    ): Declined {
       return refuseHumanMotion({
         kind: "reach",
         axis: "hand",
@@ -1470,8 +1621,7 @@ export function prepareWardrobeFoot(
         fittedKeys.push(arrival);
         // The next fit chooses among valid swivels by distance to this
         // approach, not to a fresh unconstrained fit at the pull site.
-        if (corrected && !remove)
-          previousHeld = angles(arrival.pose);
+        if (corrected && !remove) previousHeld = angles(arrival.pose);
         continue;
       }
       if (withdrawal !== undefined && time === withdrawal.time) {
@@ -1481,6 +1631,16 @@ export function prepareWardrobeFoot(
       const grip = target(time);
       const wrist = wristFor(grip);
       const at = support(time);
+      if (
+        round !== undefined &&
+        !remove &&
+        time === holdStart &&
+        crossingBounds !== undefined
+      ) {
+        const clear = freeElbow(at, wrist, crossingBounds(at).axis, true);
+        fittedKeys.push({ time, grip, ...clear });
+        continue;
+      }
       if (bodyFront !== undefined && time === lowerTime) {
         fittedKeys.push({ time, grip, ...freeElbow(at, wrist, bodyHeading) });
         continue;
@@ -1507,7 +1667,8 @@ export function prepareWardrobeFoot(
           passage.groundY,
           handEnvelope,
         );
-        if (sector === undefined) return heldRefusal(time, "floor-clear", grip.position);
+        if (sector === undefined)
+          return heldRefusal(time, "floor-clear", grip.position);
         requested = sector.wrist;
         constraint = {
           contact: pullContact.contact,
@@ -1519,32 +1680,23 @@ export function prepareWardrobeFoot(
         // The rounded pull can satisfy the probe tolerance while a solid
         // forearm still crosses the entering leg. Test that pair on the
         // elbow circle before selecting the nearest feasible swivel.
-        const inserting: boolean = !remove && passTime <= time && time <= finish;
-        if (inserting) {
+        const inserting: boolean = !remove &&
+          passTime <= time &&
+          time <= finish;
+        if (inserting)
           insertionRoom ??= prepareWardrobeFootArmRoom(body, hand, side);
-          if (checkMaterial === undefined)
-            insertionBones ??= preparePoseBones(body, [elbowBone, `${side}UpperLeg`, `${side}LowerLeg`]);
-        }
         const held = fitHeld(
           gripping(resolve(aimed).pose),
           aimed.limbs[limb]!,
           previousHeld,
-          checkMaterial === undefined && !inserting
-            ? undefined
-            : (pose: IAutoMoviePose): boolean => {
-                const bones: IAutoMovieResolvedBones = checkMaterial === undefined
-                  ? insertionBones!(pose)
-                  : readBones(pose);
-                if (inserting && insertionRoom!(bones) < 0) return false;
-                if (checkMaterial === undefined) return true;
-                const shoePose: IAutoMovieRigidTransform =
-                  pullContact === undefined
-                    ? attached(bones, offset)
-                    : shoeAt(time);
-                if (heldContact !== undefined && precisePull && !clearsFloor(bones))
-                  return false;
-                return checkMaterial(bones, shoePose, !remove || gripTime <= time) === undefined;
-              },
+          (pose: IAutoMoviePose): boolean => {
+            const bones: IAutoMovieResolvedBones = readBones(pose);
+            if (inserting && insertionRoom!(bones) < 0) return false;
+            const shoePose: IAutoMovieRigidTransform =
+              pullContact === undefined ? attached(bones, offset) : shoeAt(time);
+            if (heldContact !== undefined && !clearsFloor(bones)) return false;
+            return material(bones, shoePose, !remove || gripTime <= time) === undefined;
+          },
           // Use the identical hand-local shell as the transport arriving
           // here. A bare-hand endpoint can place the shoe inside a planted
           // foot before the swept solver even begins its descent.
@@ -1552,7 +1704,8 @@ export function prepareWardrobeFoot(
         );
         // Exhaust this presentation before starting trajectory work, then try
         // the next presentation as in MoveIt Task Constructor's Fallbacks.
-        if (held === undefined) return heldRefusal(time, "collision-free", grip.position);
+        if (held === undefined)
+          return heldRefusal(time, "collision-free", grip.position);
         previousHeld = held.angles;
         if (time === firstLocked) holdSeed = held.seed;
         const turn = heldContact === undefined || pullContact === undefined
@@ -1596,6 +1749,54 @@ export function prepareWardrobeFoot(
           bones: readBones(held.pose),
           ...(turn === undefined ? {} : { turn }),
         });
+        if (unhook !== undefined && time === finish && withdrawal !== undefined) {
+          // Lift the opened digits past the pull before turning the wrist.
+          // The fitted wrist can be rolled about the handle. Using the nominal
+          // attachment here would rotate the fingers back through the bar.
+          const from = gripFrame(readBones(held.pose));
+          const openPose = resolve({
+            ...raw,
+            joints: support(opened).joints,
+          }).pose;
+          const envelope = prepareWardrobeFootHandEnvelope(
+            body,
+            hand,
+            openPose,
+          );
+          const floor = held.wrist.point.y + envelope.lowest(from.rotation);
+          let top: number = -Infinity;
+          for (const shape of reader.prop.shapes ?? [])
+            top =
+              Math.max(top, AutoMovieCorePhysics.preparePhysicalShapeBounds(shape)(seated).max.y);
+          const rise = top + AutoMovieCoreFilmTolerance.RIGID - floor;
+          if (rise > 0 && withdrawal.time > opened) {
+            const grip = {
+              position: { ...from.position, y: from.position.y + rise },
+              rotation: from.rotation,
+            };
+            // For two minimum-jerk legs the peak acceleration scales with
+            // distance over duration squared. Equalize it across the stop.
+            const after = AutoMovieCoreVector3.distance(
+              grip.position,
+              withdrawal.grip.position,
+            );
+            unlatched =
+              opened + (withdrawal.time -
+              opened) / (1 +
+              Math.sqrt(after / rise));
+            exitPath =
+              prepareVia(from, grip, withdrawal.grip, opened, unlatched, withdrawal.time);
+            const bend = held.elbow;
+            fittedKeys.push({
+              time: unlatched,
+              grip,
+              bend,
+              aimed: armGrip(support(unlatched), wristFor(grip), bend, {
+                freedom: { type: "fixed" },
+              }),
+            });
+          }
+        }
         continue;
       }
       fittedKeys.push({
@@ -1628,9 +1829,21 @@ export function prepareWardrobeFoot(
     );
     let samples: Map<number, IAutoMovieMotionHumanPosture> | undefined = new Map();
     function posture(t: number): IAutoMovieMotionHumanPosture {
-      const known: IAutoMovieMotionHumanPosture | undefined = fittedPostures.get(t) ?? samples?.get(t);
+      const known: IAutoMovieMotionHumanPosture | undefined = fittedPostures.get(t) ??
+        samples?.get(t);
       if (known !== undefined) return known;
+      if (finish < t && t <= opened) {
+        const held = fittedPostures.get(finish)!;
+        return { ...held, joints: support(t).joints };
+      }
       const wrist = wristFor(target(t));
+      if (
+        exitPath !== undefined &&
+        withdrawal !== undefined &&
+        t > opened &&
+        t < withdrawal.time
+      )
+        return armGrip(support(t), wrist, elbow(t), t <= unlatched ? { freedom: { type: "fixed" } } : undefined);
       const aimed: IAutoMovieMotionHumanPosture = armGrip(
         support(t),
         positionWrist?.(wrist, t) ?? wrist,
@@ -1654,7 +1867,10 @@ export function prepareWardrobeFoot(
     const posedKeys: IWardrobeFootKeyPose[] = [];
     let maximumDepth: number = 0;
     let heelYaw: number | undefined;
-    for (const { time, grip, aimed, pose: fitted, bones: fittedBones } of fittedKeys) {
+    for (
+      const { time, grip, aimed, pose: fitted, bones: fittedBones } of
+      fittedKeys
+    ) {
       const pose: IAutoMoviePose = fitted ?? resolve(aimed).pose;
       const bones: IAutoMovieResolvedBones = fittedBones ?? readBones(pose);
       const contact: IAutoMovieVector3 | undefined = pullAt(time)?.contact;
@@ -1693,7 +1909,11 @@ export function prepareWardrobeFoot(
             : "work the footwear from a body that reaches its grip beside the heel: a lower seat, or the foot presented nearer the hand",
         }, context.offset + time, displayed);
       }
-      if (bodyFront !== undefined && time === finish && pullContact !== undefined) {
+      if (
+        bodyFront !== undefined &&
+        time === finish &&
+        pullContact !== undefined
+      ) {
         const requestedAxis = AutoMovieCoreQuaternion.rotateVector(
           grip.rotation,
           pullContact.axis,
@@ -1791,7 +2011,7 @@ export function prepareWardrobeFoot(
       };
     }
     // The footwear rides the hand as an attached body while the foot is clear
-    // of it: from the start of donning until the toes reach the opening, and
+    // of it: until the round pull starts to roll in the hand, and
     // from the heel's clearing to the end of a removal. Its pose in the hand's
     // frame is fixed at the grip key and its shapes are the prop's own, as
     // MoveIt fixes an attached body in its link's frame when the grip closes
@@ -1813,7 +2033,8 @@ export function prepareWardrobeFoot(
         shapes: reader.prop.shapes ?? [],
       };
     }
-    const heldShoe: IAutoMovieMotionHumanColliders.IFramed = entryAttachment ?? removedShoe();
+    const heldShoe: IAutoMovieMotionHumanColliders.IFramed = entryAttachment ??
+      removedShoe();
     // Each transport is admitted with the displayed supports and its own
     // swept path. The held grip keeps its branch through the slide and passage.
     const lay = (
@@ -1882,20 +2103,20 @@ export function prepareWardrobeFoot(
               {
                 start: firstLocked,
                 ready: firstLocked,
-                relax: finish,
-                end: retreats ? finish : base.end,
+                relax: opened,
+                end: retreats ? opened : base.end,
                 knots: knots.filter(
-                  (time) => firstLocked < time && (!retreats || time < finish),
+                  (time) => firstLocked < time && (!retreats || time < opened),
                 ),
                 hold: holdSeed,
               },
               ...(retreats
                 ? [{
-                    start: finish,
-                    ready: finish,
-                    relax: finish,
+                    start: opened,
+                    ready: opened,
+                    relax: opened,
                     end: base.end,
-                    knots: knots.filter((time) => finish < time),
+                    knots: knots.filter((time) => opened < time),
                   }]
                 : []),
             ]
@@ -1926,8 +2147,19 @@ export function prepareWardrobeFoot(
       if (holdSeed !== undefined || passage.raised || transportArrival) {
         if (arrival !== undefined && arrival.time < firstLocked)
           layout = splitWardrobeFootSpans(layout, arrival.time);
-        if (!transportArrival && retreats && withdrawal !== undefined)
+        if (retreats && withdrawal !== undefined)
           layout = splitWardrobeFootSpans(layout, withdrawal.time);
+      }
+      if (unhook !== undefined && holdSeed !== undefined) {
+        // Opening the fingers must not change the retiming problem of
+        // the preceding shoe insertion or relax the lift into a free arc.
+        layout = splitWardrobeFootSpans(layout, finish);
+        if (unlatched > opened)
+          layout = splitWardrobeFootSpans(layout, unlatched).map((span) =>
+            span.start === opened && span.end === unlatched
+              ? { ...span, relax: unlatched }
+              : span,
+          );
       }
       // A split alone only pins the wrist. At a clear crossing preserve
       // the fitted elbow branch too, otherwise the transport may choose
@@ -1938,7 +2170,9 @@ export function prepareWardrobeFoot(
         const seedOf: typeof readApproach = readApproach;
         layout = splitWardrobeFootSpans(layout, holdStart).map(
           (step: (typeof layout)[number]): (typeof layout)[number] => {
-            if (step.ready !== step.end || (step.end !== holdStart && step.end !== arrival.time))
+            if (
+              step.ready !== step.end || (step.end !== holdStart && step.end !== arrival.time)
+            )
               return step;
             const key: IWardrobeFootKeyPose | undefined = posedKeys.find(
               (item: IWardrobeFootKeyPose): boolean => item.time === step.end,
@@ -2006,13 +2240,17 @@ export function prepareWardrobeFoot(
           : {
               prepare: (): ReturnType<typeof mapPreparedHumanPlan> => mapPreparedHumanPlan(
                 source,
-                (plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan =>
+                (
+                  plan: IAutoMovieMotionHumanActionPlan,
+                ): IAutoMovieMotionHumanActionPlan =>
                   prepareShown(plan, contact),
               ),
             }),
       };
     }
-    function gripFrame(bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform {
+    function gripFrame(
+      bones: IAutoMovieResolvedBones,
+    ): IAutoMovieRigidTransform {
       return {
         position: gripPoint(bones),
         rotation: bones[AutoMovieCoreBoneIndex[handBone]]!.worldRotation,
@@ -2030,10 +2268,9 @@ export function prepareWardrobeFoot(
       source: IAutoMovieMotionHumanActionPlan,
       activeContact: IAutoMovieMotionHumanContactWindow,
     ): Declined | undefined {
-      if (checkMaterial === undefined) return;
       const index: number = AutoMovieCoreBoneIndex[foot];
       const transfer: number = remove ? gripTime : finish;
-      const events: number[] = [...new Set([0, ...keys, lowerTime, base.end])]
+      const events: number[] = [...new Set([0, ...keys, opened, unlatched, lowerTime, base.end])]
         .sort((a, b) => a - b);
       const samples: Set<number> = new Set(events);
       // Read signed material at the arm audit frames and all transfer seams.
@@ -2045,7 +2282,9 @@ export function prepareWardrobeFoot(
         const pose: IAutoMoviePose = resolve(source.posture(time)).pose;
         return readBones(remove && time >= transfer ? gripping(pose) : pose);
       };
-      const footFrame = (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
+      const footFrame = (
+        bones: IAutoMovieResolvedBones,
+      ): IAutoMovieRigidTransform =>
         AutoMovieCoreRigidTransform.bone(bones[index]!);
       function carriedAt(
         bones: IAutoMovieResolvedBones,
@@ -2075,7 +2314,7 @@ export function prepareWardrobeFoot(
       )(shoeAtTransfer);
       const release = remove
         ? undefined
-        : checkMaterial.prepareRelease(handover, shoeAtTransfer);
+        : material.prepareRelease(handover, shoeAtTransfer);
       for (const time of [...samples].sort((a, b) => a - b)) {
         const bones: IAutoMovieResolvedBones = time === transfer
           ? handover
@@ -2086,7 +2325,12 @@ export function prepareWardrobeFoot(
           : AutoMovieCoreRigidTransform.prepareCompose(footFrame(bones))(
               remove ? wornOffset! : received,
             );
-        if (precisePull && firstLocked <= time && time <= lastLocked && !clearsFloor(bones))
+        if (
+          pullContact !== undefined &&
+          firstLocked <= time &&
+          time <= lastLocked &&
+          !clearsFloor(bones)
+        )
           return heldRefusal(time, "floor-clear", shoe.position);
         const obstruction: IWardrobeFootMaterialWitness | undefined =
           release !== undefined && transfer <= time
@@ -2095,8 +2339,9 @@ export function prepareWardrobeFoot(
                 shoe,
                 recoveryProgress((time - transfer) / (base.end - transfer)),
               )
-            : checkMaterial(bones, shoe, carries);
-        if (obstruction !== undefined) return materialRefusal(obstruction, time, context.offset + time, shoe.position);
+            : material(bones, shoe, carries);
+        if (obstruction !== undefined)
+          return materialRefusal(obstruction, time, context.offset + time, shoe.position);
       }
       return undefined;
     }
@@ -2106,6 +2351,15 @@ export function prepareWardrobeFoot(
       keys: posedKeys,
       ...(heelYaw === undefined ? {} : { heelYaw }),
       certify: () => {
+        if (passage.blockedSlide)
+          return refuseHumanMotion({
+            kind: "reach",
+            axis: "prop",
+            value: undefined,
+            feasible: null,
+            reason: "the footwear cannot slide past the planted foot with the opening clear",
+            fix: "allow more room between the feet for the footwear",
+          });
         if (repairing === value) {
           supports = new Map();
           samples = new Map();
@@ -2119,18 +2373,16 @@ export function prepareWardrobeFoot(
         const settled: ReturnType<typeof readPreparedHumanPlan> = readPreparedHumanPlan(shown);
         if (!settled.success) return { ...settled, value: null };
         const prepared: IAutoMovieMotionHumanActionPlan = prepareShown(settled.value, contact);
-        if (checkMaterial !== undefined) {
-          const activeContact: IAutoMovieMotionHumanContactWindow =
-            prepared.contacts.find(
-              (window: IAutoMovieMotionHumanContactWindow): boolean =>
-                window.kind === "grip" &&
-                window.support.kind === "prop" &&
-                window.support.subject === params.prop,
-            ) ?? contact;
-          const obstruction: Declined | undefined = checkShown(prepared, activeContact);
-          if (obstruction !== undefined)
-            return keepWarnings<() => IAutoMovieMotionHumanActionPlan>(settled.warnings, obstruction);
-        }
+        const activeContact: IAutoMovieMotionHumanContactWindow =
+          prepared.contacts.find(
+            (window: IAutoMovieMotionHumanContactWindow): boolean =>
+              window.kind === "grip" &&
+              window.support.kind === "prop" &&
+              window.support.subject === params.prop,
+          ) ?? contact;
+        const obstruction: Declined | undefined = checkShown(prepared, activeContact);
+        if (obstruction !== undefined)
+          return keepWarnings<() => IAutoMovieMotionHumanActionPlan>(settled.warnings, obstruction);
         return { ...settled, value: (): IAutoMovieMotionHumanActionPlan => prepared };
       },
     };

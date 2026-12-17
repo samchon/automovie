@@ -10,7 +10,7 @@ import { readErrorCode } from "../file/readErrorCode";
 export async function readMotionTakeInstalledLock(
   root: string,
 ): Promise<string | undefined> {
-  for (let directory: string = root; ; directory = path.dirname(directory)) {
+  for (let directory: string = root;; directory = path.dirname(directory)) {
     const workspace: boolean = await access(
       path.join(directory, "pnpm-workspace.yaml"),
     )

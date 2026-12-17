@@ -45,11 +45,15 @@ export function prepareWalkLegBindingInside(
     );
 
     // A point outside the sphere about the hull's vertices lies outside it.
-    if (AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(point, hull.centre)) >= hull.radius)
+    if (
+      AutoMovieCoreVector3.length(AutoMovieCoreVector3.subtract(point, hull.centre)) >=
+      hull.radius
+    )
       return 0;
     let depth: number = Infinity;
     for (const f of hull.faces) {
-      depth = Math.min(depth, f.offset - AutoMovieCoreVector3.dot(f.normal, point));
+      depth =
+        Math.min(depth, f.offset - AutoMovieCoreVector3.dot(f.normal, point));
       if (depth <= floor) break;
     }
     return Math.max(0, depth);

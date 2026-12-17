@@ -5,7 +5,10 @@ import {
 } from "../exact-polynomials/motionKeyFraction";
 import type { IFirstProjectilePlaneContactPlaneGap } from "./IFirstProjectilePlaneContactPlaneGap";
 
-export function valueFirstProjectilePlaneContactAt(gap: IFirstProjectilePlaneContactPlaneGap, time: IMotionKeyFraction): IMotionKeyFraction {
+export function valueFirstProjectilePlaneContactAt(
+  gap: IFirstProjectilePlaneContactPlaneGap,
+  time: IMotionKeyFraction,
+): IMotionKeyFraction {
   return addMotionKeyFractions(
     multiplyMotionKeyFractions(
       addMotionKeyFractions(

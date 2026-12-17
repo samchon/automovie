@@ -14,7 +14,12 @@ export function readRenderDraftOptions(
     throw new Error(`Render --size "${dimensions}" needs an even <width>x<height> raster`);
   const width: number = Number(match[1]);
   const height: number = Number(match[2]);
-  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width % 2 !== 0 || height % 2 !== 0)
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width % 2 !== 0 ||
+    height % 2 !== 0
+  )
     throw new Error(`Render --size "${dimensions}" needs positive even pixel dimensions`);
 
   const text: string = speed ?? "1";

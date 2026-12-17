@@ -40,7 +40,10 @@ export function closeRecoveryChartRefinement(
   }
   if (input.leaves.length === 0)
     return refuse("$input.leaves", input.leaves, "A covering private partition is required");
-  if (!Number.isSafeInteger(input.maxLeaves) || input.maxLeaves < input.leaves.length)
+  if (
+    !Number.isSafeInteger(input.maxLeaves) ||
+    input.maxLeaves < input.leaves.length
+  )
     return refuse("$input.maxLeaves", input.maxLeaves, "The private partition requires a safe leaf budget");
   const leaves: Map<string, Leaf> = new Map(),
     names: Set<string> = new Set(),
@@ -156,7 +159,9 @@ export function closeRecoveryChartRefinement(
   }
   const invalidCover: ReturnType<typeof coverage> = coverage();
   if (invalidCover) return invalidCover;
-  function split(request: Split): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> | undefined {
+  function split(
+    request: Split,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> | undefined {
     const parent: Leaf | undefined = leaves.get(request.leaf);
     if (!parent || (request.axis !== 0 && request.axis !== 1))
       return refuse(

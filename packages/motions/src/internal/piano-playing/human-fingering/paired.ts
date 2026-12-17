@@ -37,7 +37,12 @@ export function paired(
       const upper: number = lower === k ? k + 1 : k;
       const lowerFinger: number = lower === k ? f : g;
       const upperFinger: number = upper === k ? f : g;
-      if (!black[lower] && lowerFinger !== 1 && black[upper] && upperFinger === 1)
+      if (
+        !black[lower] &&
+        lowerFinger !== 1 &&
+        black[upper] &&
+        upperFinger === 1
+      )
         points += 3;
     }
   }

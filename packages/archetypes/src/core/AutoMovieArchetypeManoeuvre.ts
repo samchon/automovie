@@ -81,7 +81,12 @@ export namespace AutoMovieArchetypeManoeuvre {
      */
     spacing: number;
 
-    /** The number of files, at least one. */
+    /**
+     * The number of files, at least one.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
     files: number;
 
     /** The signed angle the line wheels, degrees. */

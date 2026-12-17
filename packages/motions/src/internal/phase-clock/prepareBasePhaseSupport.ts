@@ -38,7 +38,12 @@ export function prepareBasePhaseSupport(
     left,
   );
   if (!first.success) return first;
-  if (left.kind !== right.kind || (left.kind !== "ground" && right.kind !== "ground" && left.subject !== right.subject)) {
+  if (
+    left.kind !== right.kind ||
+    (left.kind !== "ground" &&
+    right.kind !== "ground" &&
+    left.subject !== right.subject)
+  ) {
     const second: ReturnType<typeof admitBaseFootSupport> = admitBaseFootSupport(
       context,
       end,

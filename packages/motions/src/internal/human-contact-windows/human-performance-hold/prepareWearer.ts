@@ -28,11 +28,14 @@ export function prepareWearer(
     prepareGuideHumanSharedCarry(state?.sharedCarry ?? []);
   const flying: ReturnType<typeof humanPropFlightPrepareActive> =
     humanPropFlightPrepareActive(self, subject);
-  return (t: number): ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> => {
+  return (
+    t: number,
+  ): ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["wearerAt"]>> => {
     const custody: IHumanCustody = select(t);
     const { active, since }: IHumanCustody = custody;
     const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
-    if (active?.bone === undefined || t < settled || active.start < settled) return undefined;
+    if (active?.bone === undefined || t < settled || active.start < settled)
+      return undefined;
     const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined = guided(
       t,
       custody,

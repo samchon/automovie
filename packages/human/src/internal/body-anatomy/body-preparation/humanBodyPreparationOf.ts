@@ -5,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { humanBodyAnatomyPrepare } from "../body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyPreparationComplete } from "./humanBodyPreparationComplete";
 import { humanBodyPreparationPrepareSources } from "./humanBodyPreparationPrepareSources";
 
@@ -13,6 +14,9 @@ export function humanBodyPreparationOf(
   input: IAutoMovieHumanBodySources.IInput,
 ): IAutoMovieResult<IAutoMovieHumanBodyPreparation.IOutput, IAutoMovieGeometryError, null> {
   return humanBodyPreparationComplete(
-    humanBodyPreparationPrepareSources(input),
+    humanBodyPreparationPrepareSources(
+      humanBodyAnatomyPrepare(input.params),
+      () => input,
+    ),
   );
 }

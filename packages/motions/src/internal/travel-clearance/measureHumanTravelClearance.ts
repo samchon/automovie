@@ -28,7 +28,10 @@ export function measureHumanTravelClearance(
   const landmarks: number[] = [...new Set([
     ...knots,
     ...obstacles.flatMap((obstacle: IHumanTravelObstacle): readonly number[] => obstacle.knots ?? []),
-  ])].filter((time: number): boolean => start < time && time < end).sort((a, b) => a - b);
+  ])].filter((time: number): boolean => start < time && time < end).sort((
+    a,
+    b,
+  ) => a - b);
   let nearest: IHumanTravelClearance | undefined;
   let before: number = start;
   let from: IAutoMovieVector3 = read(start);
@@ -53,7 +56,11 @@ export function measureHumanTravelClearance(
   }
   return { success: true, value: nearest };
 
-  function witness(point: IAutoMovieVector3, time: number, obstacle: IHumanTravelObstacle): void {
+  function witness(
+    point: IAutoMovieVector3,
+    time: number,
+    obstacle: IHumanTravelObstacle,
+  ): void {
     const gap: number = obstacle.distance(point, time) - radius;
     if (nearest === undefined || gap < nearest.gap)
       nearest = { gap, point, time, obstacle };

@@ -24,7 +24,7 @@ import { humanArmRootArcCreate } from "../../internal/arm/arm-root-arc/humanArmR
  * of its centre, the posterior as far behind it. Each guide keeps the torso's
  * own jet there, so the arc joins the torso's sectors G1 and the fold's
  * softness is the arc's own. The lateral guide is the ellipse's extreme:
- * tangent along the body, curvature `rz / rx^2`. Each sector is the quintic
+ * tangent along the body, curvature `rz / halfChord²`. Each sector is the quintic
  * Hermite of its guides whose end speed is the arc length of a quarter turn
  * over the chord, `pi / (2 sqrt 2)` times the chord (a quarter circle's arc
  * over its chord).

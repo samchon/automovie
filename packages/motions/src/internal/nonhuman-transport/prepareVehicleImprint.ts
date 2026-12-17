@@ -52,10 +52,18 @@ export function prepareVehicleImprint<Link extends string>(
   const rejected: Set<number> = new Set();
   const yielding: boolean = material.compliance > 0 && material.depth > 0;
   let previous: number = plan.start;
-  for (const [index, { start, end, wheel, load, outline }] of props.contacts.entries()) {
+  for (
+    const [index, { start, end, wheel, load, outline }] of
+    props.contacts.entries()
+  ) {
     const prefix: string = `contacts[${index}]`;
     const before: number = errors.length;
-    if (!Number.isFinite(start) || start < previous || start < 0 || start >= plan.end)
+    if (
+      !Number.isFinite(start) ||
+      start < previous ||
+      start < 0 ||
+      start >= plan.end
+    )
       errors.push(refuseImprintContact(
         `${prefix}.start`,
         start,
@@ -138,7 +146,8 @@ export function prepareVehicleImprint<Link extends string>(
         -wheels.get(wheel)! / length,
       );
       const height: number =
-        ground.sample?.(tread.x, tread.z).height ?? ground.height(tread.x, tread.z);
+        ground.sample?.(tread.x, tread.z).height ??
+          ground.height(tread.x, tread.z);
       const gap: number = tread.y - height;
       if (Math.abs(gap) > AutoMovieCoreFilmTolerance.RIGID) {
         errors.push(

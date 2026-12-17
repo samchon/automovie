@@ -11,7 +11,9 @@ import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
  * Parameter arm: The readings.
  * Returns: Whether it drinks.
  */
-export function humanDrinkingArmDrinks(arm: IAutoMovieMotionHumanDrinkingArm.IArm): boolean {
+export function humanDrinkingArmDrinks(
+  arm: IAutoMovieMotionHumanDrinkingArm.IArm,
+): boolean {
   return (
     arm.flexion <= HUMAN_DRINKING_ARM_FLEXION &&
     arm.abduction <= HUMAN_DRINKING_ARM_ABDUCTION &&

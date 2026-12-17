@@ -14,12 +14,16 @@ import { prepareLiveHumanFrame } from "./prepareLiveHumanFrame";
 export function prepareObservedHumanFrameSample(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
-): (before: ReturnType<typeof prepareHumanBeneathObservation>) => IHumanFrameReader["sample"] {
+): (
+  before: ReturnType<typeof prepareHumanBeneathObservation>,
+) => IHumanFrameReader["sample"] {
   const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
     context,
     target,
   );
-  return (before: ReturnType<typeof prepareHumanBeneathObservation>): IHumanFrameReader["sample"] =>
+  return (
+    before: ReturnType<typeof prepareHumanBeneathObservation>,
+  ): IHumanFrameReader["sample"] =>
     prepareHumanFrameDifference(context.offset, (
       _film: number,
       time: number,

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 import type { IAutoMovieMotionFrameTarget } from "../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFreedom";
 
 /**
  * A flat face on a plane (a palm pressed on a table or a wall, a phone's

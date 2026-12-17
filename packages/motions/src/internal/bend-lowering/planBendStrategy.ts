@@ -101,7 +101,8 @@ export function planBendStrategy(
       unit: "s",
     },
   );
-  if (!heldDuration.success) return humanValidationFailure(context, heldDuration.errors);
+  if (!heldDuration.success)
+    return humanValidationFailure(context, heldDuration.errors);
   const sway: number | undefined = authored === undefined ? undefined : 0;
   const planted: ReturnType<typeof prepareStandKeys> = prepareStandKeys(
     context,
@@ -153,7 +154,8 @@ export function planBendStrategy(
   );
   // Admit the arm trajectory on the same clock that will drive playback.
   const aimed: number =
-    humanSkillQuantity(context.skill, "speed", 1.4, 1.0) * prepareHumanTimingAimed(0)(D);
+    humanSkillQuantity(context.skill, "speed", 1.4, 1.0) *
+      prepareHumanTimingAimed(0)(D);
   const down: number = authored?.down ?? aimed;
   const travelTime: number = authored?.duration ?? 2 * down;
   const duration: number = travelTime + hold;
@@ -259,7 +261,8 @@ export function planBendStrategy(
   function ratio(t: number): number {
     // The last instant of the bend is read by clamping.
     const clamped: number = Math.min(moving, Math.max(0, t));
-    return 1 - share(Math.max((down - clamped) / down, (clamped - rise) / returning, 0));
+    return 1 -
+      share(Math.max((down - clamped) / down, (clamped - rise) / returning, 0));
   }
 
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -491,8 +494,11 @@ export function planBendStrategy(
   // Nothing changes while holding a bend. Measure one actual lowest
   // body with both hands placed. The reaching and returning trajectories
   // meet on this single key regardless of how long it is held.
-  const held: IAutoMovieMotionHumanPosture = braced?.value ?? trajectory.posture(down);
-  const withHold = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+  const held: IAutoMovieMotionHumanPosture = braced?.value ??
+    trajectory.posture(down);
+  const withHold = (
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read =>
     (t, projection, evaluation) =>
       t < down || down + hold <= t
         ? read(t < down ? t : t - hold, projection, evaluation)

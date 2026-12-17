@@ -25,7 +25,11 @@ export function createWindowArchetype(
   AutoMovieArchetypeWindow.Dimension
 > {
   const errors: IAutoMovieArchetypeError[] = [];
-  if (params.fractureEnergy !== undefined && !(Number.isFinite(params.fractureEnergy) && params.fractureEnergy > 0))
+  if (
+    params.fractureEnergy !== undefined &&
+    !(Number.isFinite(params.fractureEnergy) &&
+    params.fractureEnergy > 0)
+  )
     errors.push(createArchetypeError({
       kind: "parameter",
       archetype: "window",

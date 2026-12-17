@@ -1,3 +1,4 @@
+import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieModelPart, IAutoMoviePrimitiveShape } from "@automovie/interface";
@@ -23,6 +24,68 @@ function boxPart(id: string, width: number, height: number, depth: number, x: nu
 }
 
 describe("resolveArchetypeMasses", (): void => {
+  test("a rounded zero part mass can still contribute a finite parallel-axis moment", (): void => {
+    // The far cube's 2^-1200 kg allocation times its squared distance contributes 1 kg m².
+    const parts: IAutoMovieModelPart[] = [boxPart("near", 1, 1, 1, 0), boxPart("far", 1, 1, 1, 2 ** 600)];
+    const shares: Record<string, number> = { near: 2 ** 600, far: 2 ** -600 };
+    const result: ReturnType<typeof resolveArchetypeMasses> = resolveArchetypeMasses(parts, 1, {}, shares);
+    // The normalized near share is exactly one. The far share underflows to positive zero.
+    assert.deepEqual(Object.keys(result.masses), ["near", "far"]);
+    assert.ok(nclose(result.masses.near!, 1, 0));
+    assert.ok(Object.is(result.masses.far, 0));
+    assert.equal(result.properties.centerOfMass.x, 2 ** -600);
+    assert.equal(result.properties.inertia.xx, 1 / 6);
+    assert.equal(result.properties.inertia.yy, 1 + 1 / 6);
+  });
+
+  test("keeps zero-weight centres in the coordinate scale of the ordered mean", (): void => {
+    const parts: IAutoMovieModelPart[] = [boxPart("load", 1, 1, 1, 3), boxPart("empty", 1, 1, 1, 47)];
+    const shares: Record<string, number> = { empty: 0 };
+    const combined: ReturnType<typeof resolveArchetypeMasses> = resolveArchetypeMasses(parts, 4, {}, shares);
+    // The zero-weight centre sets the scale. Rounding gives the predecessor of 3.
+    assert.equal(combined.properties.centerOfMass.x, 2.9999999999999996);
+    assert.equal(ofMassArchetype(parts, 4, {}, shares).centerOfMass.x, 2.9999999999999996);
+    // An explicit zero share leaves the entire exact four kilograms on the load.
+    assert.deepEqual(Object.keys(combined.masses), ["load", "empty"]);
+    assert.ok(nclose(combined.masses.load!, 4, 0));
+    assert.ok(Object.is(combined.masses.empty, 0));
+  });
+
+  test("a part-only read requires neither placements nor a representable world tensor", (): void => {
+    const near: IAutoMovieModelPart = boxPart("near", 1, 1, 1, 0);
+    const far: IAutoMovieModelPart = boxPart("far", 1, 1, 1, 2 ** 600);
+    const local: IAutoMovieModelPart = {
+      ...far,
+      get transform(): IAutoMovieModelPart["transform"] {
+        throw new Error("placement read");
+      },
+    };
+    // Equal unit volumes split the power-of-two mass exactly.
+    const masses: Record<string, number> = partsMassArchetype([near, local], 4);
+    assert.deepEqual(Object.keys(masses), ["near", "far"]);
+    assert.ok(nclose(masses.near!, 2, 0));
+    assert.ok(nclose(masses.far!, 2, 0));
+    for (const read of [resolveArchetypeMasses, ofMassArchetype]) {
+      assert.throws(() => read([near, local], 4), /placement read/);
+      assert.throws(() => read([near, far], 4), /tensor is not representable/);
+    }
+  });
+
+  test("invalid total and local weights fail before later geometry is read", (): void => {
+    const first: IAutoMovieModelPart = boxPart("first", 1, 1, 1, 0);
+    const later: IAutoMovieModelPart = {
+      ...first,
+      id: "later",
+      get geometry(): IAutoMovieModelPart["geometry"] {
+        throw new Error("later geometry read");
+      },
+    };
+    for (const read of [resolveArchetypeMasses, ofMassArchetype, partsMassArchetype]) {
+      assert.throws(() => read([later], 0), /positive total mass/);
+      assert.throws(() => read([first, later], 1, { first: -1 }), /positive relative density/);
+    }
+  });
+
   test("matches ofMassArchetype and partsMassArchetype bit-for-bit across primitives, convex cells, densities, shares and planes", (): void => {
     const cell: AutoMovieArchetypeConvexCell.ICell = ofConvexCellArchetype(
       archetypeBoxCorners({ x: 0.4, y: 0.5, z: 0.6 }, { x: 0.1, y: 0, z: 0 }),

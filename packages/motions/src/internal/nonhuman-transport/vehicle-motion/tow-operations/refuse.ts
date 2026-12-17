@@ -1,5 +1,5 @@
-import { refuseVehicleDriveError } from "../../refuseVehicleDriveError";
 import type { VehicleDriveRefusal } from "../../VehicleDriveRefusal";
+import { refuseVehicleDriveError } from "../../refuseVehicleDriveError";
 
 /** A refusal at a field. */
 export function refuse(

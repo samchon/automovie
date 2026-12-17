@@ -28,7 +28,7 @@ export function applyRotationVectorJacobian(
   if (theta <= Math.PI) {
     b = 1 / 6;
     let term: number = b;
-    for (let order: number = 4; ; order += 2) {
+    for (let order: number = 4;; order += 2) {
       term *= -square / (order * (order + 1));
       const next: number = b + term;
       if (next === b) break;

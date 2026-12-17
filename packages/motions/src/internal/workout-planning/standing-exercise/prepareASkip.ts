@@ -6,26 +6,24 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { SIDES } from "../../reference-frames/SIDES";
 import { standingWorkoutUpright } from "../standing-workout/standingWorkoutUpright";
+import { A_SKIP_SUPPORTED } from "./A_SKIP_SUPPORTED";
 import { standingExerciseFeet } from "./standingExerciseFeet";
 
 /** Lay the alternating single-foot hop over the keyed support command. */
 export function prepareASkip(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConditioning.ISkip>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
   const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["standing"],
@@ -140,39 +138,42 @@ export function prepareASkip(
     },
   );
   const contacts: readonly IAutoMovieMotionHumanBase.ISupportContact<string>[] = SIDES.flatMap(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
-      standingExerciseFeet(context, side, reps.map((n: number): IAutoMovieMotionHumanFoot.IPatternWindow<string> => side === driven(n)
+    (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
+      standingExerciseFeet(context, side, reps.map((
+        n: number,
+      ): IAutoMovieMotionHumanFoot.IPatternWindow<string> => side === driven(n)
         ? { leave: `drive${n}`, time: reset(n) }
         : { leave: `takeoff${n}`, time: `landed${n}` }), "ball").filter(
-          ({ start, end }: IAutoMovieMotionHumanBase.ISupportContact<string>): boolean => (start === undefined ? 0 : phases.time(start)) <
+          (
+            { start, end }: IAutoMovieMotionHumanBase.ISupportContact<string>,
+          ): boolean => (start === undefined ? 0 : phases.time(start)) <
             (end === undefined ? phases.end : phases.time(end)),
         ),
   );
   return withContactWarnings(
-    prepareHumanSupportedAction(
-      context,
-      phases,
-      AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts,
-        keys,
-        balance: "static",
-        ends: "standing",
-        flights: reps.map(
-          (n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({
-            start: `takeoff${n}`,
-            end: `landed${n}`,
-          }),
-        ),
-      }),
-      (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-        AutoMovieMotionHumanAuthoring.prepareResult(context, {
-          phases,
-          base,
-          parts: [],
-          decisive: `landed${count}`,
-        }),
-    ),
+    A_SKIP_SUPPORTED(context, {
+      clocks: [phases],
+      operands: [{
+        type: "support",
+        props: {
+          contacts,
+          keys,
+          balance: "static",
+          ends: "standing",
+          flights: reps.map(
+            (n: number): IAutoMovieMotionHumanBase.ISupportFlight<string> => ({
+              start: `takeoff${n}`,
+              end: `landed${n}`,
+            }),
+          ),
+        },
+      }],
+      get decisive(): string {
+        return `landed${count}`;
+      },
+    }),
     clock,
   );
 }

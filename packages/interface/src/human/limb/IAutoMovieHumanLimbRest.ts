@@ -2,15 +2,15 @@ import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMo
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
 import type { AutoMovieHumanSide } from "../anatomy/AutoMovieHumanSide";
-import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
 import type { IAutoMovieHumanArmConstruction } from "../construction/IAutoMovieHumanArmConstruction";
-import type { IAutoMovieHumanFootBones } from "../skeleton/IAutoMovieHumanFootBones";
 import type { IAutoMovieHumanFootConstruction } from "../construction/IAutoMovieHumanFootConstruction";
+import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
+import type { AutoMovieHumanSex } from "../parameters/AutoMovieHumanSex";
+import type { IAutoMovieHumanArmBones } from "../skeleton/IAutoMovieHumanArmBones";
+import type { IAutoMovieHumanFootBones } from "../skeleton/IAutoMovieHumanFootBones";
 import type { IAutoMovieHumanHandBones } from "../skeleton/IAutoMovieHumanHandBones";
 import type { IAutoMovieHumanLegBones } from "../skeleton/IAutoMovieHumanLegBones";
-import type { IAutoMovieHumanLegConstruction } from "../construction/IAutoMovieHumanLegConstruction";
 
 /**
  * Sided limb-rest requests and the shoulder and lower-body attachment inputs,
@@ -38,7 +38,9 @@ export namespace IAutoMovieHumanLimbRest {
    */
   export interface IOutput {
     /** Resolve only this arm and hand from their direct attachment definition. */
-    arm(side: AutoMovieHumanSide): IAutoMovieResult<IArm, IAutoMovieGeometryError, null>;
+    arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieResult<IArm, IAutoMovieGeometryError, null>;
 
     /** Resolve only this leg and foot from the shared lower-body datum. */
     leg(side: AutoMovieHumanSide): ILeg;
@@ -47,7 +49,9 @@ export namespace IAutoMovieHumanLimbRest {
   /** Rest requests when the supplied shoulder is already admitted. */
   export interface IAdmittedOutput extends IOutput {
     /** Prepare the actual arm from its admitted attachment. */
-    arm(side: AutoMovieHumanSide): IAutoMovieResult.ISuccess<IArm, IAutoMovieGeometryError>;
+    arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieResult.ISuccess<IArm, IAutoMovieGeometryError>;
   }
 
   /** Actual side-qualified arm and hand, before any source curve. */

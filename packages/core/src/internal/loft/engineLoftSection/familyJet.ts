@@ -22,7 +22,9 @@ export function familyJet(
   };
   return {
     success: true,
-    value: (phi: number): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
+    value: (
+      phi: number,
+    ): IAutoMovieResult<IAutoMovieLoftSectionJet, IAutoMovieGeometryError, null> =>
       ({ success: true, value: legacyJet(basis, phi) }),
   };
 }

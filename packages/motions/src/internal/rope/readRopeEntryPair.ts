@@ -30,7 +30,9 @@ export function readRopeEntryPair(
       },
     };
   }
-  function entered(side: AutoMovieHumanSide): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+  function entered(
+    side: AutoMovieHumanSide,
+  ): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
     return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "link", link: `${side}${part}` },
     })(0);

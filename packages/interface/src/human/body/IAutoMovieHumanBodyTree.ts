@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionNode } from "../../construction/assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieLoftChain } from "../../construction/assembly/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieSolidBody } from "../../construction/solid/IAutoMovieSolidBody";
 import type { IAutoMovieHumanMassSource } from "../anthropometry/IAutoMovieHumanMassSource";
 
 /**
@@ -43,6 +43,8 @@ export namespace IAutoMovieHumanBodyTree {
 
   /** The search object of {@link IFold}. */
   export interface IFoldSearch {
+    /** Equally spaced section rays to try, starting at phase. */
+    phases?: number;
     /**
      * Section phase in radians, increasing according to the source curve's
      * orientation.
@@ -65,6 +67,9 @@ export namespace IAutoMovieHumanBodyTree {
     /**
      * Points of each trace per turn and columns of each blend, a multiple of 4
      * of at least 8.
+     *
+     * @minimum 8
+     * @multipleOf 4
      */
     count: number;
 

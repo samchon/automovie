@@ -1,4 +1,7 @@
-import type { IAutoMovieMeshRayHit, IAutoMovieMeshRayQueryOptions } from "@automovie/interface";
+import type {
+  IAutoMovieMeshRayHit,
+  IAutoMovieMeshRayQueryOptions,
+} from "@automovie/interface";
 
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import { inspectionRayOptions } from "../collision-inspection/inspectionRayOptions";
@@ -13,7 +16,16 @@ export function drawnHit(
   surface: IInspectionSurface,
   ray: IInspectionFrameRay,
   maximum: number,
-  options: IAutoMovieMeshRayQueryOptions = inspectionRayOptions(surface.materials, surface.mirrored),
+  options: IAutoMovieMeshRayQueryOptions = inspectionRayOptions(
+    surface.materials,
+    surface.mirrored,
+  ),
 ): IAutoMovieMeshRayHit | null {
-  return surface.caster.nearestHit(ray.origin, ray.direction, maximum, 0, options);
+  return surface.caster.nearestHit(
+    ray.origin,
+    ray.direction,
+    maximum,
+    0,
+    options,
+  );
 }

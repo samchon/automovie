@@ -18,7 +18,8 @@ export function prepareDrawPlacementMarks(
     return undefined;
   const subject: IAutoMovieRenderDrawScene = placement.scene;
   const factory: IAutoMovieRenderDrawScene["prepareMarks"] = subject.prepareMarks;
-  if (factory === undefined) return prepareDrawInspectionMarks(subject, request);
+  if (factory === undefined)
+    return prepareDrawInspectionMarks(subject, request);
   const previous: IDrawMarkSelection | undefined = placement.markSelection;
   if (
     previous?.factory === factory &&

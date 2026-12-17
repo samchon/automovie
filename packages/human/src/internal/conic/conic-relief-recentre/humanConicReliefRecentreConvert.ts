@@ -19,19 +19,28 @@ import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
 /**
  * Every stored net re-expressed on the made wall, in the stored order (the namespace's text).
  */
-export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicReliefRecentre.IProps): INet[] {
+export function humanConicReliefRecentreConvert(
+  props: AutoMovieHumanConicReliefRecentre.IProps,
+): INet[] {
   const samples: number = props.samples ?? 4;
-  if (samples < 2) throw new Error("relief recentre: at least two samples per span are needed");
+  if (samples < 2)
+    throw new Error("relief recentre: at least two samples per span are needed");
   const out: INet[] = [];
   const made: IAutoMovieLoftRelief[] = [];
   props.reliefs.forEach((stored: IAutoMovieLoftRelief, index: number): void => {
     const laid: IAutoMovieLoftRelief = props.lay === undefined ? humanConicReliefRecentreLay(props, index) : props.lay(humanConicReliefRecentreLay(props, index), stored);
     const kept: boolean =
-      stored.turn === undefined && laid.turn === undefined && laid.axis.every((x: number, c: number): boolean => x === stored.axis[c]);
+      stored.turn === undefined && laid.turn === undefined && laid.axis.every((
+        x: number,
+        c: number,
+      ): boolean => x === stored.axis[c]);
     const sampled: IConvertSampled = humanConicReliefRecentreRows(props, laid);
     const columns: number = samples * (laid.columns - 3);
     const width: number = laid.phases.end - laid.phases.start;
-    const phases: number[] = Array.from({ length: columns }, (_: unknown, j: number): number => laid.phases.start + (width * (j + 0.5)) / columns);
+    const phases: number[] = Array.from({ length: columns }, (
+      _: unknown,
+      j: number,
+    ): number => laid.phases.start + (width * (j + 0.5)) / columns);
     let mode: INet["mode"] = kept ? "carried" : "cast";
     const targets: number[][] = [];
     const observed: number[] = [];
@@ -47,20 +56,25 @@ export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicRelief
         let height: number | null = null;
         if (kept) {
           // The stored address of the same skin point: the nearest point of the stored skin before this net, in the section plane.
-          if (!flat) throw new Error("relief recentre: " + stored.name + " keeps its axis on skin that left its section plane at station " + s);
+          if (!flat)
+            throw new Error("relief recentre: " + stored.name + " keeps its axis on skin that left its section plane at station " + s);
           function offset(tau: number): number {
             const [p0, p1]: AutoMovieHumanConicReliefRecentre.V3[] = [humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau - 1e-6), humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau + 1e-6)];
             return AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index, s, tau), q), unit(AutoMovieCoreSolidVector.sub(p1!, p0!)));
           }
           const tau: number | null = root(offset, start, 1e-5);
-          if (tau !== null) height = AutoMovieCoreLoftRelief.height(stored, s, tau)[0];
+          if (tau !== null)
+            height = AutoMovieCoreLoftRelief.height(stored, s, tau)[0];
         } else {
           const e: AutoMovieHumanConicReliefRecentre.V3 = humanCalibratedValue(AutoMovieCoreLoftRelief.along(laid, s, t));
-          if (flat && Math.abs(AutoMovieCoreSolidVector.dot(e, normal)) <= PLANAR && Math.abs(AutoMovieCoreSolidVector.dot(stored.axis, normal)) <= PLANAR && (stored.turn === undefined || Math.abs(AutoMovieCoreSolidVector.dot(stored.turn, normal)) <= PLANAR)) {
+          if (
+            flat && Math.abs(AutoMovieCoreSolidVector.dot(e, normal)) <= PLANAR && Math.abs(AutoMovieCoreSolidVector.dot(stored.axis, normal)) <= PLANAR && (stored.turn === undefined || Math.abs(AutoMovieCoreSolidVector.dot(stored.turn, normal)) <= PLANAR)
+          ) {
             // Within the section plane: the stored phase at which the stored skin with this net crosses the line through `q` along `e`.
             const across: AutoMovieHumanConicReliefRecentre.V3 = unit(AutoMovieCoreSolidVector.cross(normal, e));
             const tau: number | null = root((x: number): number => AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, x), q), across), start, 1e-6);
-            if (tau !== null) height = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, tau), q), e);
+            if (tau !== null)
+              height = AutoMovieCoreSolidVector.dot(AutoMovieCoreSolidVector.sub(humanConicReliefRecentreComposed(props.stored, props.reliefs, index + 1, s, tau), q), e);
           } else {
             mode = "skew";
             height = skew(props, index, s, start, q, e);
@@ -74,21 +88,34 @@ export function humanConicReliefRecentreConvert(props: AutoMovieHumanConicRelief
         observed.push(i);
       } else ++unobserved;
     });
-    if (observed.length === 0) throw new Error("relief recentre: " + stored.name + " has no observed row");
+    if (observed.length === 0)
+      throw new Error("relief recentre: " + stored.name + " has no observed row");
 
     // The least squares, one direction at a time: along the phases for every observed row, then along the stations for every column.
     const across = design(phases.map((_: number, j: number): number => ((j + 0.5) / columns) * (laid.columns - 3)), laid.columns);
     const along = design(observed.map((i: number): number => sampled.parameters[i]!), laid.rows);
     const [freeRows, freeColumns]: [number, number] = [laid.rows - 6, laid.columns - 6];
     const reduced: number[][] = targets.map((row: number[]): number[] =>
-      across.solve(Array.from({ length: freeColumns }, (_: unknown, b: number): number => across.matrix.reduce((sum: number, weight: number[], j: number): number => sum + weight[b]! * row[j]!, 0))),
+      across.solve(Array.from({ length: freeColumns }, (
+        _: unknown,
+        b: number,
+      ): number => across.matrix.reduce((
+        sum: number,
+        weight: number[],
+        j: number,
+      ): number => sum + weight[b]! * row[j]!, 0))),
     );
     const heights: number[] = new Array<number>(laid.rows * laid.columns).fill(0);
     for (let b: number = 0; b < freeColumns; ++b) {
       const column: number[] = along.solve(
-        Array.from({ length: freeRows }, (_: unknown, a: number): number => along.matrix.reduce((sum: number, weight: number[], i: number): number => sum + weight[a]! * reduced[i]![b]!, 0)),
+        Array.from({ length: freeRows }, (_: unknown, a: number): number => along.matrix.reduce((
+          sum: number,
+          weight: number[],
+          i: number,
+        ): number => sum + weight[a]! * reduced[i]![b]!, 0)),
       );
-      for (let a: number = 0; a < freeRows; ++a) heights[(a + 3) * laid.columns + b + 3] = column[a]!;
+      for (let a: number = 0; a < freeRows; ++a)
+        heights[(a + 3) * laid.columns + b + 3] = column[a]!;
     }
     const fitted: IAutoMovieLoftRelief = { ...laid, heights };
     const finished: IAutoMovieLoftRelief = props.store === undefined ? fitted : props.store(fitted, stored);
@@ -126,11 +153,21 @@ const FAIR: number = 1e-9;
 /**
  * Whether every net of the first `count` whose window holds the station moves its points within the section plane.
  */
-function planar(nets: readonly IAutoMovieLoftRelief[], count: number, station: number, normal: Readonly<AutoMovieVector3Tuple>): boolean {
+function planar(
+  nets: readonly IAutoMovieLoftRelief[],
+  count: number,
+  station: number,
+  normal: Readonly<AutoMovieVector3Tuple>,
+): boolean {
   for (let k: number = 0; k < count; ++k) {
     const net: IAutoMovieLoftRelief = nets[k]!;
     if (station <= net.stations.start || station >= net.stations.end) continue;
-    if (Math.abs(AutoMovieCoreSolidVector.dot(net.axis, normal)) > PLANAR || (net.turn !== undefined && Math.abs(AutoMovieCoreSolidVector.dot(net.turn, normal)) > PLANAR)) return false;
+    if (
+      Math.abs(AutoMovieCoreSolidVector.dot(net.axis, normal)) > PLANAR ||
+      (net.turn !== undefined &&
+      Math.abs(AutoMovieCoreSolidVector.dot(net.turn, normal)) > PLANAR)
+    )
+      return false;
   }
   return true;
 }
@@ -141,7 +178,11 @@ function planar(nets: readonly IAutoMovieLoftRelief[], count: number, station: n
  * The functions solved here are a smooth skin's offset from a line, read in millimetres over a phase in radians, so a step of 1e-6 rad
  * differences them well above rounding and an offset under 1e-9 mm is the root.
  */
-function root(f: (x: number) => number, start: number, step: number): number | null {
+function root(
+  f: (x: number) => number,
+  start: number,
+  step: number,
+): number | null {
   let x: number = start;
   for (let i: number = 0; i < 40; ++i) {
     const y: number = f(x);
@@ -192,7 +233,18 @@ function design(parameters: readonly number[], count: number): IDesignResult {
   const normal: number[][] = Array.from({ length: free }, (): number[] =>
     new Array<number>(free).fill(0),
   );
-  for (const row of matrix) for (let i: number = 0; i < free; ++i) if (row[i] !== 0) for (let j: number = 0; j < free; ++j) normal[i]![j]! += row[i]! * row[j]!;
+  for (const row of matrix)
+    for (let i: number = 0; i < free; ++i)
+    if (
+    row[i] !==
+    0
+  )
+    for (
+    let j: number = 0;
+    j < free;
+    ++j
+  )
+    normal[i]![j]! += row[i]! * row[j]!;
   let trace: number = 0;
   for (let i: number = 0; i < free; ++i) trace += normal[i]![i]!;
   const fair: number = FAIR * Math.max(trace / free, 1e-12);
@@ -203,7 +255,15 @@ function design(parameters: readonly number[], count: number): IDesignResult {
       [i, -2],
       [i + 1, 1],
     ];
-    for (const [p, wp] of stencil) for (const [q, wq] of stencil) if (p >= 0 && p < free && q >= 0 && q < free) normal[p]![q]! += fair * wp * wq;
+    for (const [p, wp] of stencil)
+      for (const [q, wq] of stencil)
+      if (
+      p >= 0 &&
+      p < free &&
+      q >= 0 &&
+      q < free
+    )
+      normal[p]![q]! += fair * wp * wq;
   }
   // Cholesky, `normal = L L^T`.
   const lower: number[][] = Array.from({ length: free }, (): number[] =>
@@ -214,7 +274,8 @@ function design(parameters: readonly number[], count: number): IDesignResult {
       let sum: number = normal[i]![j]!;
       for (let k: number = 0; k < j; ++k) sum -= lower[i]![k]! * lower[j]![k]!;
       if (i === j) {
-        if (sum <= 0) throw new Error("relief recentre: a net's normal matrix is not positive definite");
+        if (sum <= 0)
+          throw new Error("relief recentre: a net's normal matrix is not positive definite");
         lower[i]![i] = Math.sqrt(sum);
       } else lower[i]![j] = sum / lower[j]![j]!;
     }
@@ -241,7 +302,14 @@ function design(parameters: readonly number[], count: number): IDesignResult {
  * the stored address `(station, phase)` for the two components of the offset square to `e`, from the address of `q`'s own station and
  * stored chart angle; null when it does not settle or leaves the wall.
  */
-function skew(props: AutoMovieHumanConicReliefRecentre.IProps, index: number, station: number, phase: number, q: AutoMovieHumanConicReliefRecentre.V3, e: AutoMovieHumanConicReliefRecentre.V3): number | null {
+function skew(
+  props: AutoMovieHumanConicReliefRecentre.IProps,
+  index: number,
+  station: number,
+  phase: number,
+  q: AutoMovieHumanConicReliefRecentre.V3,
+  e: AutoMovieHumanConicReliefRecentre.V3,
+): number | null {
   const helper: AutoMovieHumanConicReliefRecentre.V3 = Math.abs(e[0]) < 0.9
     ? [1, 0, 0]
     : [0, 1, 0];
@@ -253,7 +321,10 @@ function skew(props: AutoMovieHumanConicReliefRecentre.IProps, index: number, st
     p1,
   );
   const [from, to]: [number, number] = props.stored.stations;
-  function offset(s: number, t: number): [number, number, AutoMovieHumanConicReliefRecentre.V3] {
+  function offset(
+    s: number,
+    t: number,
+  ): [number, number, AutoMovieHumanConicReliefRecentre.V3] {
     const d: AutoMovieHumanConicReliefRecentre.V3 = AutoMovieCoreSolidVector.sub(
       humanConicReliefRecentreComposed(
         props.stored,

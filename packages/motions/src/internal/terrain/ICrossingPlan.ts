@@ -10,5 +10,7 @@ export interface ICrossingPlan extends Pick<
   IAutoMovieMotionHumanActionPlan,
   "end" | "contacts" | "events"
 > {
-  posture(t: number): IAutoMovieMotionHumanPosture | IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;
+  posture(
+    t: number,
+  ): IAutoMovieMotionHumanPosture | IAutoMovieResult<IAutoMovieMotionHumanPosture, IAutoMovieMotionError, null>;
 }

@@ -57,7 +57,11 @@ export function prepareSoftBodyAerodynamics(
       }
       for (const triangle of triangles) {
         const [a, b, c]: [number, number, number] = triangle;
-        if (inverseMass[a] === 0 && inverseMass[b] === 0 && inverseMass[c] === 0)
+        if (
+          inverseMass[a] === 0 &&
+          inverseMass[b] === 0 &&
+          inverseMass[c] === 0
+        )
           continue;
         const i: number = a * 3;
         const j: number = b * 3;

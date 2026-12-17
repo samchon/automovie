@@ -1,6 +1,9 @@
 import type { IPhysicalBalanceProgramTerms } from "./IPhysicalBalanceProgramTerms";
 
-export function physicalBalanceSubmitted(terms: IPhysicalBalanceProgramTerms, task: IPhysicalBalanceProgramTerms): IPhysicalBalanceProgramTerms {
+export function physicalBalanceSubmitted(
+  terms: IPhysicalBalanceProgramTerms,
+  task: IPhysicalBalanceProgramTerms,
+): IPhysicalBalanceProgramTerms {
   return {
     quadratic: terms.quadratic.map((line: number[], i: number): number[] =>
       line.map(

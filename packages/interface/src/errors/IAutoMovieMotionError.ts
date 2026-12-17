@@ -47,6 +47,12 @@ export interface IAutoMovieMotionError extends IAutoMovieErrorBase<
 
   /** Solver termination that prevented a trajectory refinement. */
   readonly quadratic?: IAutoMovieMotionError.IQuadraticTermination;
+
+  /**
+   * The nearest path a repair tried, where it came nearer than the refused
+   * path that `value` and `reason` read. Neither path was admitted.
+   */
+  readonly nearest?: IAutoMovieMotionError.INearest;
 }
 
 /** Categories of a motion finding. */
@@ -66,6 +72,18 @@ export namespace IAutoMovieMotionError {
 
     /** Findings from the solver or its admitted bounds. */
     readonly errors: readonly IAutoMovieConstraintError[];
+  }
+
+  /** A refused trial's worst finding, read on its whole path. */
+  export interface INearest {
+    /** Action parameter or composition axis of the trial's worst finding. */
+    readonly axis: string;
+
+    /** Its excess past the admitted slack, in the unit of the refusal's value. */
+    readonly value: number;
+
+    /** What the trial still breaks. */
+    readonly reason: string;
   }
 
   /**

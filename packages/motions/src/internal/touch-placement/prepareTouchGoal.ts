@@ -95,7 +95,9 @@ export function prepareTouchGoal(
       : undefined;
   const roll: ((degrees: number) => IAutoMovieQuaternion) | undefined =
     line !== undefined && AutoMovieCoreVector3.length(line) > 0
-      ? AutoMovieCoreQuaternion.prepareAxisAngle(AutoMovieCoreVector3.normalize(line))
+      ? AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.normalize(line),
+        )
       : undefined;
   const contact: IAutoMovieVector3 =
     roll === undefined ? rest.point : props.limits![0]!.contact;

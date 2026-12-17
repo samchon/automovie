@@ -20,7 +20,8 @@ export function flightLandingTouchdown(
   context: IAutoMovieMotionHumanActionContext,
   time: number,
 ): IAutoMovieResult<IFlightLandingTouchdown, IAutoMovieMotionError, null> {
-  const parts: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ?? [];
+  const parts: readonly IAutoMovieMotionHumanPreparedPart[] = context.beneath ??
+    [];
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> = prepareHumanBeneathObservation(
     context,
   );
@@ -68,7 +69,10 @@ export function flightLandingTouchdown(
       } };
     }
   }
-  if (context.entry.base.kind === "airborne" && time === context.entry.time - context.offset) {
+  if (
+    context.entry.base.kind === "airborne" &&
+    time === context.entry.time - context.offset
+  ) {
     const entry: ReturnType<typeof beneath> = beneath(time);
     return entry.success
       ? {

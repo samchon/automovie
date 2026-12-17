@@ -26,23 +26,40 @@ export function prepareHumanAheadDemands(
   >,
   ordinal: number,
   onPrepare?: () => void,
-): NonNullable<IAutoMovieMotionHumanActionContext["prepareDemands"]> {
+): NonNullable<IAutoMovieMotionHumanActionContext["prepareDemands"]> & {
+  presentation: NonNullable<IAutoMovieMotionHumanActionContext["presentation"]>;
+} {
   const intents = findHumanPerson(self, context.subject)?.intended ?? [];
-  return (prop: string, side: AutoMovieHumanSide) => {
+  // The first use is fixed by the chain. Both hand queries and the
+  // presentation consume the same use, never a later compatible one.
+  let uses: Map<string, IAutoMovieMotionHumanPlaying | undefined> | undefined;
+  function first(prop: string): IAutoMovieMotionHumanPlaying | undefined {
+    if (uses?.has(prop)) return uses.get(prop);
+    uses ??= new Map();
     for (let i: number = ordinal + 1; i < intents.length; ++i) {
       const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(
         intents[i]!,
       );
-      const demands = (playing.demands ?? []).filter(
-        (demand): boolean => demand.prop === prop,
-      );
-      if (demands.length === 0 && !Object.values(playing.params).includes(prop))
-        continue;
+      if (
+        playing.presentation?.prop === prop ||
+        playing.demands?.some((demand) => demand.prop === prop) ||
+        Object.values(playing.params).includes(prop)
+      ) {
+        uses.set(prop, playing);
+        return playing;
+      }
+    }
+    uses.set(prop, undefined);
+    return undefined;
+  }
+  const prepare: NonNullable<IAutoMovieMotionHumanActionContext["prepareDemands"]> =
+    (prop, side) => {
       const readers: IAutoMovieMotionHumanActionContext.Demands[] = [];
-      for (const demand of demands)
-        if (AutoMovieMotionHumanDominance.hand(context, demand.side) === side) {
-          // The intent list is fixed before placement. Only invoking a goal
-          // can observe settlement, even when it returns no candidate reader.
+      for (const demand of first(prop)?.demands ?? [])
+        if (
+          demand.prop === prop &&
+          AutoMovieMotionHumanDominance.hand(context, demand.side) === side
+        ) {
           onPrepare?.();
           const read = demand.prepare(context);
           if (read !== undefined) readers.push(read);
@@ -50,7 +67,15 @@ export function prepareHumanAheadDemands(
       return readers.length === 0
         ? undefined
         : (grip) => readers.flatMap((read) => read(grip));
-    }
-    return undefined;
-  };
+    };
+  function presentation(
+    prop: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPlaying.IPresentation | undefined {
+    const value = first(prop)?.presentation;
+    return value?.prop === prop && AutoMovieMotionHumanDominance.hand(context, value.side) === side
+      ? value
+      : undefined;
+  }
+  return Object.assign(prepare, { presentation });
 }

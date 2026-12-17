@@ -65,14 +65,18 @@ export function humanBodySurfaceLoft(
       : undefined;
   if (low?.warnings !== undefined) warnings.push(...low.warnings);
   if (low?.success === false) return { ...low, warnings };
-  const bottomY: number = bottomTip ?? low?.value ?? humanBodySurfaceReadEndHeight(target, "bottom");
+  const bottomY: number = bottomTip ??
+    low?.value ??
+    humanBodySurfaceReadEndHeight(target, "bottom");
   const high: ReturnType<typeof humanBodySurfacePolesDomeBase> | undefined =
     top.kind === "pole" && topTip === null
       ? humanBodySurfacePolesDomeBase(context, target, "top")
       : undefined;
   if (high?.warnings !== undefined) warnings.push(...high.warnings);
   if (high?.success === false) return { ...high, warnings };
-  const topY: number = topTip ?? high?.value ?? humanBodySurfaceReadEndHeight(target, "top");
+  const topY: number = topTip ??
+    high?.value ??
+    humanBodySurfaceReadEndHeight(target, "top");
   const stations: ReturnType<typeof AutoMovieCoreLoftStations.bisect> =
     AutoMovieCoreLoftStations.bisect(target, bottomY, topY, context.tolerance);
   if (stations.warnings !== undefined) warnings.push(...stations.warnings);
@@ -124,7 +128,8 @@ export function humanBodySurfaceLoft(
       if (end.kind === "inherited") {
         const inherited: ReturnType<typeof humanBodySurfacePhasesInheritedPhases> =
           humanBodySurfacePhasesInheritedPhases(context, target, y, end.ring);
-        if (inherited.warnings !== undefined) warnings.push(...inherited.warnings);
+        if (inherited.warnings !== undefined)
+          warnings.push(...inherited.warnings);
         if (!inherited.success) return { ...inherited, warnings };
         ringPhases.push(inherited.value);
       } else ringPhases.push(phases);

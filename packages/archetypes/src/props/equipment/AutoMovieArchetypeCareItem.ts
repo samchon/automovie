@@ -17,11 +17,11 @@ import type { IGroomingPropDrawCartridge } from "../../internal/handheld-accesso
 import type { IGroomingPropDrawKindModels } from "../../internal/handheld-accessories/IGroomingPropDrawKindModels";
 import type { IGroomingPropDrawParams } from "../../internal/handheld-accessories/IGroomingPropDrawParams";
 import { createCareItemArchetype } from "../../internal/seeded-parameters/createCareItemArchetype";
-import { AutoMovieArchetypeComb } from "../household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
-import { AutoMovieArchetypeShavingRazor } from "../tool/AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSqueezeTube } from "../container/AutoMovieArchetypeSqueezeTube";
+import { AutoMovieArchetypeComb } from "../household/AutoMovieArchetypeComb";
 import { AutoMovieArchetypeTissue } from "../household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeShavingRazor } from "../tool/AutoMovieArchetypeShavingRazor";
+import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
 
 /** Replays six saved personal-care recipes through their named producers. */

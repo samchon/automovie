@@ -17,7 +17,11 @@ import { prepareHumanTongueLiningQuery } from "./prepareHumanTongueLiningQuery";
 export function prepareHumanMouthLiningQuery(
   prepared: IAutoMovieHumanPreparedSkin,
   lining: IHumanMouthLining = pickHumanMouthLining(prepared),
-): (posed: Float64Array) => (point: readonly number[]) => IAutoMovieSignedMeshQueryHit {
+): (
+  posed: Float64Array,
+) => (
+  point: readonly number[],
+) => IAutoMovieSignedMeshQueryHit {
   const { indices, vertices }: IHumanMouthLining = lining;
   const vertexIds: Int32Array = Int32Array.from(vertices);
   // Snapshot indices once during preparation so later caller mutation of
@@ -44,7 +48,11 @@ export function prepareHumanMouthLiningQuery(
     key: topologyKey,
     restPositions,
   });
-  return (posed: Float64Array): ((point: readonly number[]) => IAutoMovieSignedMeshQueryHit) => {
+  return (
+    posed: Float64Array,
+  ): ((
+    point: readonly number[],
+  ) => IAutoMovieSignedMeshQueryHit) => {
     const positions: Float64Array = new Float64Array(3 * count);
     for (let local: number = 0; local < count; ++local) {
       const srcOff: number = 3 * vertexIds[local]!;

@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreAnkleDorsiflexion,
+  AutoMovieCoreMath,
   AutoMovieCoreQuaternion,
   AutoMovieCoreVector3,
 } from "@automovie/core";
@@ -111,10 +112,7 @@ export function prepareHumanFootRelax(
     }
     const bearing: IAutoMovieVector3 = point(placement);
     const dorsal: number = walkLegDorsal(weight);
-    // The ankle's room at the shank's lean is closed form; raising the heel
-    // about the toes' joint moves the ankle and so the lean, so the excess
-    // is taken off again from where it leaves the ankle, a fixed number of
-    // times (`PASSES`).
+    // Turning about the bearing moves the ankle and changes both lean angles.
     const limit: number = dorsal - WALK_LEG_ANKLE;
     const asked: number = humanFootRoll(placement.rotation);
     let foot: IAutoMovieMotionHumanFoot.IPlacement = placement;
@@ -126,7 +124,7 @@ export function prepareHumanFootRelax(
       // the forefoot's edge about the same pivot, as a foot rolls onto the
       // ball's edge; within the range the foot keeps the roll asked.
       const over: number = sideways(hip, foot.ankle, direction.heading, asked);
-      if (excess <= 1e-6 && Math.abs(over) <= 1e-6) break;
+      if (excess <= 1e-6 && Math.abs(asked + over - roll) <= 1e-6) return foot;
       if (excess > 1e-6) pitch -= excess;
       roll = asked + over;
       // A foot that bears on an edge the law names (`humanFootEdge`), the
@@ -134,6 +132,48 @@ export function prepareHumanFootRelax(
       // so the point it bears on holds.
       foot = turned(bearing, direction.heading, pitch, 0, roll);
     }
-    return foot;
+    // The quick substitutions need not contract near a straight knee.
+    // For a fixed pitch, the two vertical edges bracket every attainable
+    // lateral lean. Solve the roll against the displaced ankle first.
+    function atPitch(angle: number): IAutoMovieMotionHumanFoot.IPlacement {
+      const at = (r: number): IAutoMovieMotionHumanFoot.IPlacement =>
+        turned(bearing, direction.heading, angle, 0, r);
+      const miss = (r: number): number =>
+        asked + sideways(hip, at(r).ankle, direction.heading, asked) - r;
+      const delta: number = miss(asked);
+      if (Math.abs(delta) <= 1e-6) return at(asked);
+      const edge: number = delta > 0 ? 90 : -90;
+      const solved: number = AutoMovieCoreMath.bracketedBisection(
+        (r: number): boolean => miss(r) * delta > 0,
+        asked,
+        edge,
+        1e-8,
+      );
+      return at(solved);
+    }
+    function legal(
+      value: IAutoMovieMotionHumanFoot.IPlacement,
+      angle: number,
+    ): boolean {
+      return lean(hip, value.ankle) + angle <= limit + 1e-6 &&
+        Math.abs(sideways(hip, value.ankle, direction.heading, humanFootRoll(value.rotation))) <= 1e-6;
+    }
+    if (legal(foot, pitch)) return foot;
+    const rolled: IAutoMovieMotionHumanFoot.IPlacement = atPitch(pitch);
+    if (legal(rolled, pitch)) return rolled;
+    // The shank's principal lean is at most 180 degrees. Keep a known
+    // feasible endpoint even at a branch change of the two-bone solve.
+    const low: number = limit - 180;
+    const pointed: IAutoMovieMotionHumanFoot.IPlacement = atPitch(low);
+    if (!legal(pointed, low))
+      throw new Error("The planted ankle has no reachable roll at its bearing");
+    const solved: number = AutoMovieCoreMath.bracketedBisection(
+      (p: number): boolean => legal(atPitch(p), p),
+      low,
+      pitch,
+      1e-6,
+      "lower",
+    );
+    return atPitch(solved);
   };
 }

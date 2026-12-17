@@ -150,7 +150,9 @@ export function AirborneTakeoffLinear(
     function bound(integral: readonly number[]): number {
       const { turning, lagging }: Relation = unpack(integral);
       return Math.max(
-        ...requests.map(({ somersault, twist }: IAirborneTakeoffLinearRequest): number => {
+        ...requests.map((
+          { somersault, twist }: IAirborneTakeoffLinearRequest,
+        ): number => {
           const local: number[] | null = airborneTakeoffLinearSolve(turning, [
             somersault + lagging[0]!,
             twist + lagging[1]!,

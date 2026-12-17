@@ -29,6 +29,8 @@ export interface IAutoMovieSurfaceGraphicLayerText
   /**
    * Em size as a positive fraction of the face's height; `render` multiplies
    * it by the surface's `depth` to get metres.
+   *
+   * @exclusiveMinimum 0
    */
   size: number;
 

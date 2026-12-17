@@ -7,7 +7,8 @@ export function preparePlantedSpringSwing(
   length: number,
   samples: readonly AutoMovieCoreMotionPlantedSpring.ISample[],
 ): AutoMovieCoreMotionPlantedSpring.ISwing {
-  const last: AutoMovieCoreMotionPlantedSpring.ISample = samples[samples.length - 1]!;
+  const last: AutoMovieCoreMotionPlantedSpring.ISample = samples[samples.length -
+    1]!;
   const segment: (t: number) => number = AutoMovieCoreKeyframeSearch.prepareSegment(
     samples.length,
     (i: number): number => samples[i]!.time,

@@ -47,9 +47,12 @@ export function createDoorArchetype(
   const variant: AutoMovieArchetypeDoor.Hardware | "sliding" =
     kind === "sliding" ? "sliding" : hardware;
   const usableKind: boolean = kind === "sliding" || kind === "hinged";
-  const usableHardware: boolean = hardware === "lever" || hardware === "knob" || hardware === "plate";
+  const usableHardware: boolean = hardware === "lever" ||
+    hardware === "knob" ||
+    hardware === "plate";
   if (!usableKind) choice("kind", kind, ["hinged", "sliding"]);
-  if (hinge !== "right" && hinge !== "left") choice("hinge", hinge, ["right", "left"]);
+  if (hinge !== "right" && hinge !== "left")
+    choice("hinge", hinge, ["right", "left"]);
   if (!usableHardware) choice("hardware", hardware, ["lever", "knob", "plate"]);
   if (kind === "sliding" && params.hardware !== undefined)
     errors.push(createArchetypeError({

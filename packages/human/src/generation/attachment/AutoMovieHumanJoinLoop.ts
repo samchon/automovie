@@ -56,7 +56,12 @@ export namespace AutoMovieHumanJoinLoop {
    * @param p The point, mm.
    * @param guess The station the search starts at.
    */
-  export function address(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
+  export function address(
+    part: IAutoMovieViewPart,
+    domain: readonly [number, number],
+    p: readonly number[],
+    guess: number,
+  ): [number, number] {
     return humanJoinLoopAddress(part, domain, p, guess);
   }
 
@@ -68,7 +73,12 @@ export namespace AutoMovieHumanJoinLoop {
    * @param count The join's column count: the loop's shares.
    * @param side The dividing surface, mm: positive on the part's side, zero on it.
    */
-  export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
+  export function create(
+    host: IAutoMovieViewPart,
+    part: IAutoMovieViewPart,
+    count: number,
+    side: (p: readonly number[]) => number,
+  ): IContact {
     return humanJoinLoopCreate(host, part, count, side);
   }
 }

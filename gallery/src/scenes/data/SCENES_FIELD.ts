@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { IScene } from "../structures/IScene";
 import { FIST_PUMP } from "./FIST_PUMP";
 import { INSTEP_KICK } from "./INSTEP_KICK";
 import { SceneBuild } from "./SceneBuild";
+import { stockBallRadius } from "./stockBallRadius";
 import { floorTumble, handspringVault } from "./tumblingCourse";
 
 const { act, at, object, person, scene, to }: typeof SceneBuild = SceneBuild;
@@ -56,8 +56,7 @@ const THROW_FLIGHT: number = 0.67;
 /** The ball centre a radius in front of the striker at the catch. */
 const NOD_TARGET: IAutoMovieVector3 = {
   ...CHEST_MARK,
-  z: CHEST_MARK.z -
-    ArchetypeRegistry.build("createSphericalBall", { kind: "football" }).dimensions.diameter! / 2,
+  z: CHEST_MARK.z - stockBallRadius("football"),
 };
 
 /** The 6 m/s nod-on and its height at the authored chest mark. */

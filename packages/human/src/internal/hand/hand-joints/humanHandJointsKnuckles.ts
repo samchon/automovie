@@ -35,7 +35,10 @@ export function humanHandJointsKnuckles(
   const along: AutoMovieVector3Tuple = [...HUMAN_ARM_PRIOR_PRIOR.hand.along];
   const centre: AutoMovieVector3Tuple = crease;
   const reach: number =
-    hand.palm - HUMAN_ARM_BONES_STYLION_WRIST - WEB_HEIGHT * (hand.length - hand.palm);
+    hand.palm -
+      HUMAN_ARM_BONES_STYLION_WRIST -
+      WEB_HEIGHT * (hand.length -
+      hand.palm);
   const third: number = THIRD_METACARPAL * reach;
   const middle: AutoMovieVector3Tuple = roots[2]!;
   const toward: AutoMovieVector3Tuple = AutoMovieCoreVector3.normalizeTuple(

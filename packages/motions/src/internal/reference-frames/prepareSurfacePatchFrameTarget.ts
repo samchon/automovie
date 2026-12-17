@@ -40,7 +40,8 @@ export function prepareSurfacePatchFrameTarget(
         const entity: ReturnType<IEntityReader["at"]> = base.at(film, input);
         if (!entity.success) return entity;
         const aim: ReturnType<IEntityReader["at"]> | undefined = point?.at(film, input);
-        if (aim !== undefined && !aim.success) return withContactWarnings(aim, entity);
+        if (aim !== undefined && !aim.success)
+          return withContactWarnings(aim, entity);
         return withContactWarnings({ success: true, value: patch(entity.value, aim?.value) }, entity, aim);
       },
     };

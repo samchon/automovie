@@ -9,8 +9,7 @@ import type { IToolPoseInput } from "./use-tool-pose/IToolPoseInput";
 /**
  * The hand's working pose on the tool for the work's kind: the arm's bend
  * solved to the grip with the tool held toward the work (`posed`), forward for
- * a hammer or a screwdriver, downward for stirring, and along the stroke for a
- * saw.
+ * a hammer or a screwdriver, and along the stroke for a saw.
  *
  * Part of `the tool planner`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
@@ -19,14 +18,13 @@ import type { IToolPoseInput } from "./use-tool-pose/IToolPoseInput";
 export function useToolPose(
   prepared: IToolPoseInput,
 ): IToolPoseChoice {
-  const { kind, posed, forward, down, up, fit }: IToolPoseInput =
+  const { kind, posed, forward, up, fit }: IToolPoseInput =
     prepared;
   switch (kind) {
     case "hammer":
     case "screwdriver":
       return { pose: posed(forward) };
-    case "stir":
-      return { pose: posed(down) };
+
     case "saw": {
       const poses: IToolWork[] = TOOL_SLOPES.map(
         (degrees: number): IToolWork => {

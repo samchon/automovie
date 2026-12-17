@@ -73,7 +73,11 @@ export interface IAutoMovieHumanSurfaceMerge {
    */
   sigma: 1 | -1;
 
-  /** Rows of the blend between its rails, at least 1. */
+  /**
+   * Rows of the blend between its rails, at least 1.
+   *
+   * @minimum 1
+   */
   rows: number;
 
   /**

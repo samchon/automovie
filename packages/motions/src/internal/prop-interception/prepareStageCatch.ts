@@ -123,7 +123,8 @@ export function prepareStageCatch(
         reason: "the anchored launch must own the prop at interception",
         fix: "place the catch before another grip or launch takes the prop",
       }, at), anchor, flight);
-    shape = withContactWarnings(prepareHumanBall(context, reader, "ball", at), flight);
+    shape =
+      withContactWarnings(prepareHumanBall(context, reader, "ball", at), flight);
     if (!shape.success) return withContactWarnings(shape, anchor);
     const geometry: IHumanBallPlaced = shape.value.geometry;
     const expected: IAutoMovieVector3 = geometry.read(reading.frame).centre;
@@ -175,7 +176,8 @@ export function prepareStageCatch(
         ),
       interception?.contact ?? 0,
     );
-  if (!fitted.success) return withContactWarnings(fitted, anchor, shape, entered);
+  if (!fitted.success)
+    return withContactWarnings(fitted, anchor, shape, entered);
   const planned: ReturnType<typeof planCatchObject> =
     withContactWarnings(fitted.value, shape, entered);
   if (!planned.success) return withContactWarnings(planned, anchor);
@@ -200,7 +202,8 @@ export function prepareStageCatch(
     pinned === undefined
       ? reader.flightApproach?.(placedAt, placedAt)
       : undefined;
-  if (published?.success === false) return withContactWarnings(published, anchor, planned);
+  if (published?.success === false)
+    return withContactWarnings(published, anchor, planned);
   const approached: IAutoMovieMotionHumanPropReader.IFlightApproach | undefined =
     pinned === undefined ? published?.value : approach;
   const owner: ReturnType<typeof readHumanValidation<IAutoMovieMotionPropLaunch | undefined>> =
@@ -212,7 +215,8 @@ export function prepareStageCatch(
           : approached?.launch,
       placedAt - context.offset,
     );
-  if (!owner.success) return withContactWarnings(owner, anchor, planned, published);
+  if (!owner.success)
+    return withContactWarnings(owner, anchor, planned, published);
   const active: IAutoMovieMotionPropLaunch | undefined = owner.value;
   if (active !== launch)
     return withContactWarnings(refuseHumanMotion({
@@ -232,7 +236,8 @@ export function prepareStageCatch(
       (): IAutoMovieVector3 => plan.object(contact),
       contact,
     );
-  if (!expected.success) return withContactWarnings(expected, anchor, planned, published);
+  if (!expected.success)
+    return withContactWarnings(expected, anchor, planned, published);
   const prepare: number | undefined =
     specified !== undefined &&
     launch.sphere !== undefined &&
@@ -265,7 +270,8 @@ export function prepareStageCatch(
       (): IAutoMovieRigidTransform => approached?.frame ?? reader.frame(placedAt),
       placedAt - context.offset,
     );
-  if (!displayed.success) return withContactWarnings(displayed, anchor, planned, published);
+  if (!displayed.success)
+    return withContactWarnings(displayed, anchor, planned, published);
   if (!capture.matches(displayed.value))
     return withContactWarnings(refuseHumanMotion({
       kind: "reach",

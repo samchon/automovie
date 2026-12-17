@@ -27,7 +27,10 @@ import { prepareClipSample } from "./prepareClipSample";
  * is absent, using segment easing like pose. These samples shorten transitions
  * rather than making discontinuous envelopes.
  */
-export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
+export function layerClips(
+  id: string,
+  clips: IAutoMovieMotion[],
+): IAutoMovieMotion {
   const envelopes: IClipEnvelope[] = clips.map(
     (clip): IClipEnvelope => ({
       skeleton: clip.skeleton,

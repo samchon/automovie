@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanOperate } from "../templates/interaction/IAutoMovieMotionHumanOperate";
 import type { IAutoMovieMotionHumanRelease } from "../custody/IAutoMovieMotionHumanRelease";
+import type { IAutoMovieMotionHumanOperate } from "../templates/interaction/IAutoMovieMotionHumanOperate";
 
 /**
  * Open parameters of the boltAction lexicon family, keyed by each runtime

@@ -35,8 +35,10 @@ export function admitPhysicalSimulation(
   if (input.contactFrequency! <= 0)
     return settings("contactFrequency", input.contactFrequency, "positive contact frequency in hertz");
   const count: number = Math.round(input.duration * input.rate);
-  if (input.duration <= 0) return settings("duration", input.duration, "positive duration in seconds");
-  if (input.rate <= 0) return settings("rate", input.rate, "positive output rate in hertz");
+  if (input.duration <= 0)
+    return settings("duration", input.duration, "positive duration in seconds");
+  if (input.rate <= 0)
+    return settings("rate", input.rate, "positive output rate in hertz");
   if (input.maximumSteps <= 0)
     return settings("maximumSteps", input.maximumSteps, "a positive fixed-step budget");
   if (count > input.maximumSteps)

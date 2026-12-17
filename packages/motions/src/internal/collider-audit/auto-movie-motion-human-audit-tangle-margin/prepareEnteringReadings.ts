@@ -24,12 +24,18 @@ export function prepareEnteringReadings(
   o: IAutoMovieMotionHumanAuditTangleModel.IModel,
   include?: AutoMovieMotionHumanAuditTangleMarginDue,
   recorded?: (index: number) => number,
-): (from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame, due?: AutoMovieMotionHumanAuditTangleMarginDue) => IAutoMovieMotionHumanAuditTangleMarginReading[] {
+): (
+  from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
+  to: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,
+  due?: AutoMovieMotionHumanAuditTangleMarginDue,
+) => IAutoMovieMotionHumanAuditTangleMarginReading[] {
   if (m.parts.length === 0 || o.parts.length === 0)
     return (): IAutoMovieMotionHumanAuditTangleMarginReading[] => [];
   // A segment outside the other body's reach needs no solid or plane readers.
   const targeted: Depths[] = new Array(o.parts.length);
-  const sources: ReturnType<typeof prepareHumanLinkCertificateSegment>[] = new Array(m.parts.length);
+  const sources: ReturnType<typeof prepareHumanLinkCertificateSegment>[] = new Array(
+    m.parts.length,
+  );
   const targets: typeof sources = new Array(o.parts.length);
   const pairs: AutoMovieMotionHumanAuditTangleMarginEnteringPair[] = [];
   const indices: number[] | undefined = include === undefined ? undefined : [];
@@ -38,18 +44,20 @@ export function prepareEnteringReadings(
       const index: number = i * targets.length + j;
       if (include !== undefined && !include(index)) continue;
       indices?.push(index);
-      pairs.push(prepareEnteringPairWith(
-        m,
-        i,
-        o,
-        j,
-        targeted[j] ??= prepareMotionHumanAuditDepths(o.parts[j]!.shapes),
-        prepareHumanLinkCertificatePair(
-          sources[i] ??= prepareHumanLinkCertificateSegment(m.parts[i]!),
-          targets[j] ??= prepareHumanLinkCertificateSegment(o.parts[j]!),
+      pairs.push(
+        prepareEnteringPairWith(
+          m,
+          i,
+          o,
+          j,
+          targeted[j] ??= prepareMotionHumanAuditDepths(o.parts[j]!.shapes),
+          prepareHumanLinkCertificatePair(
+            sources[i] ??= prepareHumanLinkCertificateSegment(m.parts[i]!),
+            targets[j] ??= prepareHumanLinkCertificateSegment(o.parts[j]!),
+          ),
+          recorded,
         ),
-        recorded,
-      ));
+      );
     }
   return (
     from: IAutoMovieMotionHumanAuditTangleMarginEnteringFrame,

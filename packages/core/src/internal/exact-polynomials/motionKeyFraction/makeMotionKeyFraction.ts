@@ -3,7 +3,10 @@ import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
 import { gcd } from "./gcd";
 
 /** Make the reduced fraction `n/d` with a positive denominator. */
-export function makeMotionKeyFraction(n: bigint, d: bigint = 1n): IMotionKeyFraction {
+export function makeMotionKeyFraction(
+  n: bigint,
+  d: bigint = 1n,
+): IMotionKeyFraction {
   if (n === 0n) return MOTION_KEY_ZERO;
   if (d === 1n) return { numerator: n, denominator: d };
   const divisor: bigint = gcd(n, d);

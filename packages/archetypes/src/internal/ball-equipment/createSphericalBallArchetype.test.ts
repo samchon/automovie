@@ -10,6 +10,25 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 describe("createSphericalBallArchetype", (): void => {
+  test("refuses nonfinite contact coefficients independently before building the ball", () => {
+    for (const value of [NaN, Infinity, -Infinity]) {
+      const single = createSphericalBallArchetype({ restitution: value });
+      assert.ok(!single.success);
+      assert.deepEqual(single.errors.map((error) => error.path), ["$input.restitution"]);
+      const combined = createSphericalBallArchetype({
+        diameter: 0, mass: -1, rolling: value, restitution: value,
+      });
+      assert.ok(!combined.success);
+      assert.deepEqual(combined.errors.map((error) => error.path), [
+        "$input.diameter", "$input.mass", "$input.rolling", "$input.restitution",
+      ]);
+    }
+    for (const restitution of [0, 1]) {
+      const ball = requireArchetypeFixture(createSphericalBallArchetype({ restitution }));
+      assert.equal(ball.body.restitution, restitution);
+    }
+  });
+
   test("draws a ball's circumference across its rule, a football by default", (): void => {
     assert.deepEqual(
       archetypeBandSweep([

@@ -1,30 +1,24 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieHumanF1Frames,
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1Joints } from "../../native-body/f1/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Landmarks } from "../../native-body/f1/AutoMovieHumanF1Landmarks";
 import { humanFaceCentresEye } from "../../head/face-centres/humanFaceCentresEye";
 import { humanFaceCentresMuzzle } from "../../head/face-centres/humanFaceCentresMuzzle";
-import { HUMAN_F1_SEGMENT_FRAME_PARAMS } from "../../native-body/f1/HUMAN_F1_SEGMENT_FRAME_PARAMS";
+import type {
+  IAutoMovieHumanF1Frames,
+} from "../../native-body/f1-contracts/IAutoMovieHumanF1Frames";
 import type { IHumanSegmentFrameParams } from "../../native-body/segment-frames/IHumanSegmentFrameParams";
 import { buildHumanSegmentFrames } from "../../native-body/segment-frames/buildHumanSegmentFrames";
 
 /**
- * Every segment parent-first, in the reference pose, by its ISB/Farkas rule
- * using injectable auricle and breast-root parameters (defaulting to the F1
- * specimen preset).
- *
- * @param J The joint table the rules read; absent, F1's own at the reference pose.
- * @param L The landmark table the rules read; absent, F1's own at the reference pose.
- * @param params Injectable auricle normal and breast origin depth; defaults to `HUMAN_F1_SEGMENT_FRAME_PARAMS`.
+ * Build parent-first frames from one person's joints, landmarks, auricle
+ * normal and breast origin depth in the same reference pose.
  */
 export function humanF1FramesSegments(
-  J: IAutoMovieHumanF1Frames.IJointLandmarks = AutoMovieHumanF1Joints,
-  L: IAutoMovieHumanF1Frames.ILandmarks = AutoMovieHumanF1Landmarks,
-  params: IHumanSegmentFrameParams = HUMAN_F1_SEGMENT_FRAME_PARAMS,
+  J: IAutoMovieHumanF1Frames.IJointLandmarks,
+  L: IAutoMovieHumanF1Frames.ILandmarks,
+  params: IHumanSegmentFrameParams,
 ): IAutoMovieHumanF1Frames.ISegment[] {
   return buildHumanSegmentFrames(
     J,

@@ -12,7 +12,9 @@ import { HUMAN_LEG_GIRTH_THIGH_SITE } from "./HUMAN_LEG_GIRTH_THIGH_SITE";
  * @param input The law's input.
  * @returns The station, mm.
  */
-export function humanLegGirthTapeStation(input: IAutoMovieHumanLegGirth.IInput): number {
+export function humanLegGirthTapeStation(
+  input: IAutoMovieHumanLegGirth.IInput,
+): number {
   const share: number = humanLegStationsHeightAt(
     input.bones,
     "thigh",

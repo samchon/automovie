@@ -15,7 +15,9 @@ import { readHumanFrameProp } from "./readHumanFrameProp";
 export function prepareReferenceBoardEdge(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop">,
   props: IAutoMovieMotionHumanFrame.IBoardEdgeProps,
-): (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
+): (
+  query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery,
+) => IAutoMovieResult<boolean, IAutoMovieMotionError, null> {
   const bind: () => ReturnType<typeof prepareHumanBoardSites> = prepareFirstHumanBinding((): ReturnType<typeof prepareHumanBoardSites> => {
     const board: IAutoMovieMotionHumanPropReader | undefined =
       readHumanFrameProp(context, props.board);
@@ -25,7 +27,9 @@ export function prepareReferenceBoardEdge(
       ? undefined
       : prepareHumanBoardSites(board, props.edge, other);
   });
-  return (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
+  return (
+    query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery,
+  ): IAutoMovieResult<boolean, IAutoMovieMotionError, null> => {
     const edges: ReturnType<NonNullable<ReturnType<typeof bind>>> | undefined = bind()?.(
       context.offset + query.time,
     );

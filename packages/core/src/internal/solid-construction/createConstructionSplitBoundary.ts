@@ -59,7 +59,8 @@ export function createConstructionSplitBoundary(
       declared.plane,
       declared.frame === "tree" ? null : basis,
     );
-    if (plane === null) return refuseGeometry("construction", "the host cut has no plane normal");
+    if (plane === null)
+      return refuseGeometry("construction", "the host cut has no plane normal");
     const cut: IAutoMovieResult<IAutoMovieConstructionSkinCut.ICut, IAutoMovieGeometryError, null> = createConstructionSkinCut(
       {
         surface: host,
@@ -73,7 +74,8 @@ export function createConstructionSplitBoundary(
     normal = AutoMovieCoreSolidVector.scale(plane.normal, -1);
     read = cut.value.at;
   } else {
-    if (basis === null) return refuseGeometry("construction", "the host end section has no frame");
+    if (basis === null)
+      return refuseGeometry("construction", "the host end section has no frame");
     const peak: number =
       declared.riseMetres * CONSTRUCTION_VIEWS_SCALE;
     if (peak <= 0 || peak >= hi - lo)
@@ -81,7 +83,9 @@ export function createConstructionSplitBoundary(
     const origin: number = out === -1 ? lo : hi;
     const height: number = into * peak;
     normal = basis.z;
-    read = (phase: number): ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> => {
+    read = (
+      phase: number,
+    ): ReturnType<IAutoMovieConstructionSkinCut.ICut["at"]> => {
       const offset: number = phase - declared.originPhase;
       const t: number = offset - Math.PI * Math.round(offset / Math.PI);
       const s: number = Math.sin(t);
@@ -150,7 +154,10 @@ export function createConstructionSplitBoundary(
          * Apply the chain rule to the single chart change `(s, v) -> (s +
          * rho(v), v)`.
          */
-        jet(s: number, phase: number): ReturnType<IAutoMovieSolidSurface["jet"]> {
+        jet(
+          s: number,
+          phase: number,
+        ): ReturnType<IAutoMovieSolidSurface["jet"]> {
           const root = at(phase);
           if (!root.success) return root;
           const { station: rho, first: d, second: dd } = root.value;

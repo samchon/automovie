@@ -16,6 +16,12 @@ Verify claims, names and references against their sources. Distinguish facts fro
 
 State only the conditions, exceptions and checks that change what the reader does. Give a reason only when it changes how the reader applies the rule. Rewrite wording that permits conflicting readings.
 
+### Numeric bounds in JSDoc
+
+After a blank line in the field's JSDoc, put each fixed numeric bound on its own line. Use `@minimum` and `@maximum` for inclusive endpoints or `@exclusiveMinimum` and `@exclusiveMaximum` for exclusive ones. Follow each tag with its value. Omit unbounded endpoints.
+
+Keep units, finiteness, sentinel meanings and relationships between fields in prose. Omit duplicate interval notation. Verify each endpoint against the contract and its consumers. An example, default or measured range alone establishes no bound.
+
 ## Wording
 
 Delete every word whose removal leaves the meaning and grammar intact. Use the shortest wording that keeps the meaning, such as "some" for "a number of".

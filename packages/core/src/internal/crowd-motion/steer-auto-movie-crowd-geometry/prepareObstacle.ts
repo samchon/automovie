@@ -64,13 +64,18 @@ import type { IObstacleTouched as ISteerAutoMovieCrowdGeometryObstacleTouched } 
 export function prepareObstacle(
   horizon: number,
   step: number,
-): (corners: readonly IAutoMovieVector3[]) => ISteerAutoMovieCrowdGeometryObstacle {
+): (
+  corners: readonly IAutoMovieVector3[],
+) => ISteerAutoMovieCrowdGeometryObstacle {
   const s0: number = 1 / horizon;
-  return (corners: readonly IAutoMovieVector3[]): ISteerAutoMovieCrowdGeometryObstacle => {
+  return (
+    corners: readonly IAutoMovieVector3[],
+  ): ISteerAutoMovieCrowdGeometryObstacle => {
     // The footprint counter-clockwise in (x, z), without repeated corners.
     const ring: ISteerAutoMovieCrowdGeometryObstacleRingItem[] = [];
     for (const c of corners) {
-      const last: ISteerAutoMovieCrowdGeometryObstacleLast | undefined = ring[ring.length - 1];
+      const last: ISteerAutoMovieCrowdGeometryObstacleLast | undefined = ring[ring.length -
+        1];
       if (last === undefined || Math.hypot(c.x - last.x, c.z - last.z) > 1e-12)
         ring.push({ x: c.x, z: c.z });
     }
@@ -103,7 +108,10 @@ export function prepareObstacle(
       },
     );
     const mitres: readonly ISteerAutoMovieCrowdGeometryObstacleMitre[] = ring.map(
-      (c: { x: number; z: number }, i: number): ISteerAutoMovieCrowdGeometryObstacleMitre => {
+      (
+        c: { x: number; z: number },
+        i: number,
+      ): ISteerAutoMovieCrowdGeometryObstacleMitre => {
         const n1: { x: number; z: number } = normals[(i + m - 1) % m]!;
         const n2: { x: number; z: number } = normals[i]!;
         return {
@@ -127,7 +135,9 @@ export function prepareObstacle(
       top: number,
     ): IAutoMovieSolveHalfPlaneProgram.ILine | null => {
       const q: { x: number; z: number }[] = mitres.map(
-        ({ x, z, nx, nz, divisor }: ISteerAutoMovieCrowdGeometryObstacleMitre): { x: number; z: number } => {
+        (
+          { x, z, nx, nz, divisor }: ISteerAutoMovieCrowdGeometryObstacleMitre,
+        ): { x: number; z: number } => {
           const scale: number = r / divisor;
           return { x: x + nx * scale - px, z: z + nz * scale - pz };
         },
@@ -217,10 +227,14 @@ export function prepareObstacle(
       const ux: number = vx - wx;
       const uz: number = vz - wz;
       const inside: boolean = pieces.every(
-        (piece: (ISteerAutoMovieCrowdGeometryObstaclePiece[])[number]): boolean =>
+        (
+          piece: (ISteerAutoMovieCrowdGeometryObstaclePiece[])[number],
+        ): boolean =>
           piece.nx * (ux - piece.ax) + piece.nz * (uz - piece.az) <= 0,
       );
-      function nearest(reachable: boolean): ISteerAutoMovieCrowdGeometryObstacleNearestResult | null {
+      function nearest(
+        reachable: boolean,
+      ): ISteerAutoMovieCrowdGeometryObstacleNearestResult | null {
         let best: ISteerAutoMovieCrowdGeometryObstacleBest | null = null;
         for (const piece of pieces) {
           let lo: number = 0;

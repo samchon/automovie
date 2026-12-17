@@ -16,7 +16,9 @@ export interface IMeasuredPart {
   profile: readonly IAutoMovieMotionHumanColliders.ISegment[];
   segments: (bones: IAutoMovieResolvedBones) => IMeasuredPlacement[];
   own: readonly (
-    | ((bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced<number>[])
+    | ((
+      bones: IAutoMovieResolvedBones,
+    ) => IHumanColliderPlacementPlaced<number>[])
     | undefined
   )[];
 }

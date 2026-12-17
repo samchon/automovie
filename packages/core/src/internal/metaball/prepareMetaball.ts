@@ -51,7 +51,9 @@ export function prepareMetaball(
     density(point: Readonly<AutoMovieVector3Tuple>): number {
       return evaluateMetaball(root, point);
     },
-    sample(point: Readonly<AutoMovieVector3Tuple>): AutoMovieCoreMetaball.ISample {
+    sample(
+      point: Readonly<AutoMovieVector3Tuple>,
+    ): AutoMovieCoreMetaball.ISample {
       return sampleMetaball(root, point);
     },
     extract: (options: AutoMovieCoreMetaball.IOptions) =>

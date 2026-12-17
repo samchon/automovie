@@ -28,7 +28,11 @@ export namespace IAutoMovieBernsteinCurvePiece64 {
    */
   export interface IRationalCoefficients
     extends IAutoMovieCurve64.IPieceMetadata {
-    /** Shared nonnegative integer degree of the numerator and denominator. */
+    /**
+     * Shared nonnegative integer degree of the numerator and denominator.
+     *
+     * @minimum 0
+     */
     degree: number;
 
     /** XYZ positions in millimetres multiplied by their dimensionless weights. */

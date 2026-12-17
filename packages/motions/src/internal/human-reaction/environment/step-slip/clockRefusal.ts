@@ -7,7 +7,12 @@ import type {
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Locate the rejected clock at the slip observation. */
-export function clockRefusal(reason: string, value: number, filmTime: number, point?: IAutoMovieVector3): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+export function clockRefusal(
+  reason: string,
+  value: number,
+  filmTime: number,
+  point?: IAutoMovieVector3,
+): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion({
     kind: "parameter",
     axis: "end",

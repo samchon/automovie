@@ -29,7 +29,12 @@ function prepareCourse(
   horizon?: number,
 ): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {
   const { route, hands }: IAutoMovieMotionHumanBase.IMeasureClimb = props;
-  if (route.type !== "rope" && hands !== undefined && !(hands.includes("left") && hands.includes("right")))
+  if (
+    route.type !== "rope" &&
+    hands !== undefined &&
+    !(hands.includes("left") &&
+    hands.includes("right"))
+  )
     return refuseHumanMotion({
       kind: "affordance", axis: "hands", value: hands,
       reason: "the staged courses require both hands",
@@ -52,7 +57,10 @@ function prepareCourse(
       const direction: IAutoMovieMotionHumanClimbLadder.Direction = route.rungs < 0
         ? "down"
         : "up";
-      if (route.landing?.direction !== undefined && route.landing.direction !== direction)
+      if (
+        route.landing?.direction !== undefined &&
+        route.landing.direction !== direction
+      )
         return refuseHumanMotion({
           kind: "parameter", axis: "route.landing.direction", value: route.landing.direction,
           reason: "the landing direction and signed rung count disagree",
@@ -138,7 +146,9 @@ function prepareCourse(
     }
   }
 
-  function carry(source: ReturnType<typeof planLadderAccess>): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {
+  function carry(
+    source: ReturnType<typeof planLadderAccess>,
+  ): IAutoMovieResult<IClimbPlan, IAutoMovieMotionError, IClimbPlan | null> {
     return placeHumanActionResult(source, at);
   }
 }

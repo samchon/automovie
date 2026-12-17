@@ -12,6 +12,8 @@ export interface IAutoMovieTerrainRecipeReliefNoise {
   /**
    * Greatest vertical deviation from the mean in metres, strictly positive.
    * The ground stays within the mean plus or minus this.
+   *
+   * @exclusiveMinimum 0
    */
   amplitude: number;
   /**

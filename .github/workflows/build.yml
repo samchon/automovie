@@ -15,6 +15,7 @@ on:
       - "packages/*/lint.config.ts"
       - "packages/*/package.json"
       - "packages/cli/build/**"
+      - "packages/recovery/build/**"
       - "packages/cli/scaffold/**"
       - "package.json"
       - "pnpm-lock.yaml"

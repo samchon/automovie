@@ -15,6 +15,8 @@ export interface IAutoMovieRecoveryFeasibleDiagnostics {
   /**
    * Actual finite positive generic normal tolerance; support floor is its
    * square root and the inner gap target its square, not separate knobs.
+   *
+   * @exclusiveMinimum 0
    */
   tolerance: number;
 

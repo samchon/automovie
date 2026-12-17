@@ -225,6 +225,49 @@ test("resumes a failed carry at the next key in stable fallback order", async ()
   const refused: GraspReach = search(placements, [], undefined, [], undefined, (): boolean => false, stages);
   assert.equal(refused.turn, -30);
 
+  // A wrist outside the opening annulus cannot win the nearest pass.
+  // Once the short carry fails it can still be the best fallback. Keep
+  // authored ties, and do not fit the more distant wrist to prove it.
+  let farFits: number = 0;
+  const farther: IHumanGraspPlacement = graspPlacement(0, 0, {
+    point: { ...wrist.point, x: wrist.point.x + 40 },
+    get rotation(): typeof wrist.rotation {
+      ++farFits;
+      return wrist.rotation;
+    },
+  });
+  const right: IHumanGraspPlacement = graspPlacement(30, 0, beyond.wrist);
+  const left: IHumanGraspPlacement = graspPlacement(-30, 0, { ...beyond.wrist });
+  const alternatives: IHumanGraspPlacement[] = [farther, left, right, first];
+  const bounds: IStages = {
+    carryTolerance: tolerance,
+    openingMiss: (goal: IAutoMovieMotionHumanHand.IWrist): number =>
+      goal === wrist ? 0 : goal === farther.wrist ? 30000 : 8000,
+  };
+  function carry(goal: IAutoMovieMotionHumanHand.IWrist): IAutoMovieMotionHumanGrasp.IKey[] {
+    return goal === wrist ? [{ posture, bend, wrist: {
+      point: { ...wrist.point, x: wrist.point.x + 25 }, rotation: wrist.rotation,
+    } }] : [held];
+  }
+  const outside: GraspReach = search(alternatives, [], carry, [], undefined, undefined, bounds);
+  assert.equal(outside.turn, -30);
+  assert.equal(farFits, 0);
+  const exhaustive: GraspReach = search(
+    alternatives, [], carry, [], undefined, undefined, { carryTolerance: tolerance },
+  );
+  assert.ok(farFits > 0);
+  assert.deepEqual(outside, exhaustive);
+  const closedOnly: GraspReach = search(
+    alternatives, [], carry, [], undefined,
+    (goal: IAutoMovieMotionHumanHand.IWrist): boolean => goal !== left.wrist,
+    bounds,
+  );
+  assert.equal(closedOnly.turn, 30);
+  const unrestricted: GraspReach = search(
+    alternatives, [], carry, [], undefined, (): boolean => false, bounds,
+  );
+  assert.deepEqual(unrestricted, exhaustive);
+
   // Both tied lower bounds precede the exact score. A third placement
   // with an already worse preference must never reach the arm solver.
   let wristReads: number = 0;

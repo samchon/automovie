@@ -40,8 +40,8 @@ const PLANTED: number = 0.005;
 
 /**
  * Verify that the staged low five meets and the next two celebration beats
- * remain reachable on the two published body combinations. Master's Victory Lap
- * celebrates with a fist bump; this scene keeps the original low five.
+ * remain reachable on every published take. Master's Victory Lap celebrates
+ * with a fist bump; this scene keeps the original low five.
  *
  * Scenarios:
  *
@@ -50,13 +50,13 @@ const PLANTED: number = 0.005;
  *    stays over two planted feet. The third athlete reaches the firm press.
  * 3. A runner-up moved 1.2 m away refuses the low five.
  *
- * Scenarios 1 and 2 read each body combination's take as its job plays it; the
- * probe plays scenario 3.
+ * Scenarios 1 and 2 read each take, seed and body alike, as its job plays it;
+ * the probe plays scenario 3.
  */
 export namespace checkVictoryLap {
-  /** The played takes scenarios 1 and 2 read: the two published bodies. */
+  /** The played takes scenarios 1 and 2 read: every published take. */
   export const READERS: readonly checkSceneTakes.IReader[] = [
-    { scene: "victory-lap-low-five", takes: [0, 2], read },
+    { scene: "victory-lap-low-five", takes: [0, 1, 2, 3], read },
   ];
 
   /** Scenario 3. */

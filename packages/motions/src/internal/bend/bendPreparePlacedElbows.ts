@@ -42,7 +42,9 @@ export function bendPreparePlacedElbows(
       direction,
     }),
   );
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieMotionHumanPosture => {
     const trunk: IAutoMovieResolvedBones = resolveTrunk(posture);
     const chest: IAutoMovieQuaternion = trunk[AutoMovieCoreBoneIndex.chest]!.worldRotation;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };

@@ -10,7 +10,7 @@ import type * as THREE from "three";
  */
 export interface IInstancePrototypeChunkObject {
   /**
-   * Supplied unscaled prototype radius estimate used by projected-size LOD.
+   * Prototype radius estimate at the largest slot scale, in metres.
    */
   projectionRadius: number;
 

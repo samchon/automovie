@@ -127,7 +127,10 @@ function presentation(
 }
 
 /** Report container timing that cannot be attributed to the selected track. */
-function unreadable(streamIndex: number, reason: string): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
+function unreadable(
+  streamIndex: number,
+  reason: string,
+): IAutoMovieResult<IDeliveryAudioTiming, IAutoMovieDeliveryDecodeError, null> {
   return {
     success: false,
     value: null,

@@ -29,15 +29,16 @@ import type {
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
+import { prepareHumanArmContinuousDuration } from "../../arm-trajectory/timing/prepareHumanArmContinuousDuration";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import { retimeToolTransport } from "./retimeToolTransport";
 import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
 import type { IWaypoint } from "./IWaypoint";
 import { prepareArmGoal } from "./prepareArmGoal";
+import { retimeToolTransport } from "./retimeToolTransport";
 
 /**
  * Lay the native trajectory and refine only intervals with a measured face miss.
@@ -99,7 +100,9 @@ export function prepareTrajectory(
     end: plan.end,
     knots: clock.instants.map((event) => event.time),
   });
-  function at(time: number): IAutoMovieResult<IWaypoint, IAutoMovieMotionError, null> {
+  function at(
+    time: number,
+  ): IAutoMovieResult<IWaypoint, IAutoMovieMotionError, null> {
     const goal: ReturnType<typeof goalOf> = goalOf(
       postureAt(time, body.projection).limbs,
     );
@@ -123,6 +126,7 @@ export function prepareTrajectory(
         ? undefined
         : {
             ...target,
+            ...(work?.transportContact ? { transportContact: true as const } : {}),
             // The requested roll is the tool's stroke. A soft rotation
             // objective can place the tip while leaving the socket behind.
             ...(work?.grip === undefined ? {} : { freedom: { type: "fixed" as const } }),
@@ -194,6 +198,41 @@ export function prepareTrajectory(
         errors: [side === "left" ? mirrorHumanArmRefusal(refusal) : refusal],
       };
     }
+    // A discretely admitted seed can still overspeed between knots. Retime
+    // only the free transports with violations on the displayed quintics.
+    if (laid === initial) {
+      const { context, rates, x } = laid.read;
+      const duration = context.times.at(-1)! - context.times[0]!;
+      let exceeded: Set<number> | undefined;
+      const required = prepareHumanArmContinuousDuration(context, () => rates!)(
+        x,
+        (interval) => {
+          (exceeded ??= new Set()).add(interval);
+        },
+      );
+      if (
+        Number.isFinite(required) &&
+        required > duration &&
+        exceeded !== undefined
+      ) {
+        const retimed = retimeToolTransport(
+          laid,
+          work?.grip !== undefined,
+          exceeded,
+        );
+        if (retimed !== laid) return { success: true, value: retimed };
+      }
+      if (!(required <= duration))
+        return refuseHumanMotion({
+          kind: "reach",
+          axis: "duration",
+          value: duration,
+          reason: Number.isFinite(required)
+            ? `the displayed tool trajectory needs ${required.toFixed(3)} s under uniform time scaling to meet its joint velocity and acceleration limits`
+            : "the displayed tool trajectory has no finite joint timing bound",
+          fix: "choose a smoother arm path or allow more time for the tool stroke",
+        }, segment.offset);
+    }
     return { success: true, value: laid };
   }
   const mirrored: boolean = side === "left";
@@ -251,7 +290,10 @@ export function prepareTrajectory(
       ? ["leftUpperArm", "leftLowerArm", "leftHand"]
       : ["rightUpperArm", "rightLowerArm", "rightHand"];
   function writes(bone: AutoMovieHumanoidBone): boolean {
-    return bone === upper || bone === lower || bone === wrist || fingers[bone] !== undefined;
+    return bone === upper ||
+      bone === lower ||
+      bone === wrist ||
+      fingers[bone] !== undefined;
   }
   const posed: ReturnType<typeof preparePosedHumanArmClearance> =
     preparePosedHumanArmClearance(side);

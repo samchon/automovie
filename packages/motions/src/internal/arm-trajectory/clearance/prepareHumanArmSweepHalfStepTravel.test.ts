@@ -21,7 +21,7 @@ test("takes the farthest displacement of the current link through intermediate f
   const frames: IAutoMovieMotionHumanArmGeometry.IFrame[] = [frame, frame, frame];
   const travel: ReturnType<typeof prepareHumanArmSweepHalfStepTravel> =
     prepareHumanArmSweepHalfStepTravel(
-      frames, 0, [1, 2], frames.map(prepareHumanArmSweepHalfStepPoint),
+      frame, 0, [1, 2], frames.map(prepareHumanArmSweepHalfStepPoint),
     );
   const identity: IAutoMovieQuaternion = AutoMovieCoreQuaternion.identity();
   const first: number = HUMAN_ARM_SURFACE_PROBE;
@@ -48,7 +48,7 @@ test("takes the farthest displacement of the current link through intermediate f
   assert.equal(travel.probes(arm, [first]), 1 / 4);
   assert.equal(travel.probes(arm, [first, first + 1]), 1 / 2);
   assert.equal(travel.probes(arm, []), 0);
-  // Shape 1 translates by a quarter metre. The middle shape at slot 0
+  // Shape 1 translates by a quarter metre. The shape at slot 0
   // is outside the interval's reachable set and must never be read.
   const shape: IAutoMovieMotionHumanArmGeometry.IShape = {
     part: 0, bone: "head", centre: fixture.point(0), radius: 1 / 8,
@@ -62,9 +62,19 @@ test("takes the farthest displacement of the current link through intermediate f
     get(): never { throw new Error("Unreachable obstacle"); },
   });
   const moving: IAutoMovieMotionHumanArmGeometry.IFrame[] = [
-    { ...frame, shapes: [shape, shape] }, { ...frame, shapes: next },
+    { ...frame, shapes: next }, { ...frame, shapes: [shape, shape] },
   ];
   const bounded: ReturnType<typeof prepareHumanArmSweepHalfStepTravel> =
-    prepareHumanArmSweepHalfStepTravel(moving, 0, [1], moving.map(prepareHumanArmSweepHalfStepPoint), [1]);
+    prepareHumanArmSweepHalfStepTravel(moving[0]!, 0, [1], moving.map(prepareHumanArmSweepHalfStepPoint));
+  bounded.include(1, shape.pose.position, identity);
   assert.ok(nclose(bounded.shapes[1]!, 1 / 4, 0));
+  // A quarter-metre translation and a 30 degree turn about the origin
+  // can carry a stationary distant probe far beyond the collider radius.
+  const turn: IAutoMovieQuaternion =
+    AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
+  bounded.include(1, shape.pose.position, turn);
+  const far: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(-2, false);
+  const limit: number = bounded.shapes[1]! + bounded.probes([far, far], [first]);
+  assert.ok(Number.isFinite(limit));
+  assert.ok(limit >= Math.hypot(2.25 - Math.sqrt(3), 1));
 });

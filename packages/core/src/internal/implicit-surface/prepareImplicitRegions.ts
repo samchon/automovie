@@ -8,6 +8,9 @@ import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
+import { collectImplicitMembers } from "./collectImplicitMembers";
+import { implicitOrientationStep } from "./implicitOrientationStep";
+import { packImplicitProjection } from "./packImplicitProjection";
 import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
 
 /**
@@ -28,7 +31,9 @@ import { prepareImplicitRegionIndex } from "./prepareImplicitRegionIndex";
  * crease, to first order, leaves room for both tessellations' chords. A
  * vertex already past the crease at rest, as near a joint the two fields
  * share, holds its rest value instead, so the rest pose moves nothing and the
- * move grows continuously from zero. The result depends on the pose alone.
+ * move grows continuously from zero. Indexed regions stop short of a face
+ * reversal even if deep penetration remains. This covers triangles wholly
+ * inside one region. The result depends on the pose alone.
  *
  * @param input.clearance Each side's gap to the crease, metres.
  * @param shared Optional pre-built mesh index; when preparing several joint
@@ -49,10 +54,6 @@ export function prepareImplicitRegions(
   if (!(clearance >= 0))
     throw new Error("Implicit contact needs a nonnegative clearance.");
   const regionCount: number = regions.length;
-  const members: number[][] = Array.from(
-    { length: regionCount },
-    (): number[] => [],
-  );
   const partners: number[][] = Array.from(
     { length: regionCount },
     (): number[] => [],
@@ -63,13 +64,6 @@ export function prepareImplicitRegions(
     partners[a]!.push(b);
     partners[b]!.push(a);
   }
-  for (let v: number = 0; v < input.vertexRegions.length; ++v) {
-    const region: number = input.vertexRegions[v]!;
-    if (region >= 0 && partners[region]!.length > 0) members[region]!.push(v);
-  }
-  const lists: Int32Array[] = members.map((list: number[]): Int32Array =>
-    Int32Array.from(list),
-  );
 
   // Pair-independent queries (rest fields, watertight surfaces, region
   // triangles, seam geodesics, the weld) are pure functions of the mesh; a
@@ -84,6 +78,18 @@ export function prepareImplicitRegions(
       indices: input.indices,
       restNormals: input.restNormals,
     });
+
+  // Preserve the pair mask even when the shared index covers the whole mesh.
+  // Custom indexes without a membership query still use the same ordering.
+  let fallback: Int32Array[] | undefined;
+  const lists: Int32Array[] = partners.map(
+    (by: number[], r: number): Int32Array => {
+      if (by.length === 0) return new Int32Array(0);
+      if (index.membersOf) return index.membersOf(r);
+      fallback ??= collectImplicitMembers(input.vertexRegions, regionCount);
+      return fallback[r]!;
+    },
+  );
 
   // Each directed seam depends on rest topology and shape, never on pose.
   // Keep null for disconnected regions and leave untouched pairs unprepared.
@@ -110,6 +116,7 @@ export function prepareImplicitRegions(
     const needed: number[] = [];
     const by: number[] = [];
     const invaders: number[] = [];
+    const moves: number[] = [0, 0, 0];
     // The fourth coordinate holds the partner field before subtracting self.
     const slopeOf: Float64Array = new Float64Array(4);
     const surfaceReady: Uint8Array = new Uint8Array(regionCount);
@@ -358,12 +365,10 @@ export function prepareImplicitRegions(
       return needed.length !== 0;
     };
 
-    const project = (
+    function forEachShift(
       positions: ArrayLike<number>,
-    ): AutoMovieCoreImplicitSkinning.IProjection => {
-      const moved: number[] = [];
-      const displacement: number[] = [];
-
+      visit: Parameters<IImplicitProjector["forEachShift"]>[1],
+    ): void {
       for (const r of needed) {
         candidates[r]!.length = 0;
         bounded[r] = 0;
@@ -467,7 +472,9 @@ export function prepareImplicitRegions(
                 : fieldDistance(peak, other[0]!, other[1]!, other[2]!);
               if (!(seamDistance < clearance)) continue;
               cached = restCache.get(cacheKey);
-              if (cached !== undefined && !(seamDistance < cached[1]!)) continue;
+              if (cached !== undefined && !(seamDistance <
+                cached[1]!))
+                continue;
             }
             if (!refitted[r]) {
               surface.refit(positions);
@@ -541,7 +548,8 @@ export function prepareImplicitRegions(
                   distance = fieldDistance(fp, other[0]!, other[1]!, other[2]!);
                 }
               }
-              const fieldDepth: number = Math.min(clearance, cached[1]!) - distance;
+              const fieldDepth: number = Math.min(clearance, cached[1]!) -
+                distance;
               localBudget = Math.min(localBudget, fieldDepth, seamBudget);
             }
             if (!(localBudget > 0)) continue;
@@ -587,8 +595,9 @@ export function prepareImplicitRegions(
         // that already passed `d0 > 0`, the edge chord can still slice a corner
         // of `r`. Propagate the C0-continuous residual depth `pbdDepth(u) - ext`
         // (vanishing smoothly at both `pbdDepth(u) -> 0` and `ext -> pbdDepth`).
+        let selfTris: Int32Array | null | undefined;
         if (directDepthByPartner.size > 0 && rimExtByPartner.size > 0) {
-          const selfTris: Int32Array | null = index.regionTrisOf(self);
+          selfTris = index.regionTrisOf(self);
           if (selfTris !== null && selfTris.length > 0) {
             for (const [r, rimMap] of rimExtByPartner) {
               const dirMap: Map<number, number> | undefined =
@@ -621,6 +630,10 @@ export function prepareImplicitRegions(
         }
 
         // Pass 3: Newton march on every active vertex bounded by `budget`.
+        // Reuse the rim lookup for sparse displacement offsets. Reserve
+        // offset zero for corners that stay at their skinned position.
+        moves.length = 3;
+        entryByVert.clear();
         for (const entry of activeEntries) {
           if (entry.invaders.length === 0 || !(entry.budget > 0)) continue;
           const v: number = entry.v;
@@ -668,24 +681,57 @@ export function prepareImplicitRegions(
             if (length < CONVERGED) break;
           }
           if (x === x0 && y === y0 && z === z0) continue;
-          moved.push(v);
-          displacement.push(x - x0, y - y0, z - z0);
+          if (input.indices === undefined || input.indices === null) {
+            visit(
+              v,
+              x - x0,
+              y - y0,
+              z - z0,
+              self,
+              entry.budget,
+              candidates[self]!,
+            );
+            continue;
+          }
+          entryByVert.set(v, moves.length);
+          moves.push(x - x0, y - y0, z - z0);
+        }
+        if (moves.length === 3) continue;
+        if (selfTris === undefined) selfTris = index.regionTrisOf(self);
+        const step: number = selfTris === null
+          ? 1
+          : implicitOrientationStep(positions, selfTris, entryByVert, moves);
+        for (const entry of activeEntries) {
+          const offset: number | undefined = entryByVert.get(entry.v);
+          if (offset === undefined) continue;
+          visit(
+            entry.v,
+            step * moves[offset]!,
+            step * moves[offset + 1]!,
+            step * moves[offset + 2]!,
+            self,
+            entry.budget,
+            candidates[self]!,
+          );
         }
       }
-      const order: number[] = moved
-        .map((_: number, index: number): number => index)
-        .sort((i: number, j: number): number => moved[i]! - moved[j]!);
-      const vertices: Int32Array = new Int32Array(order.length);
-      const result: Float64Array = new Float64Array(3 * order.length);
-      order.forEach((index: number, at: number): void => {
-        vertices[at] = moved[index]!;
-        result[3 * at] = displacement[3 * index]!;
-        result[3 * at + 1] = displacement[3 * index + 1]!;
-        result[3 * at + 2] = displacement[3 * index + 2]!;
-      });
-      return { vertices, shifts: result };
-    };
-    return { place, needed, project };
+    }
+
+    function project(
+      positions: ArrayLike<number>,
+    ): AutoMovieCoreImplicitSkinning.IProjection {
+      const moved: number[] = [];
+      const displacement: number[] = [];
+      forEachShift(
+        positions,
+        (v: number, dx: number, dy: number, dz: number): void => {
+          moved.push(v);
+          displacement.push(dx, dy, dz);
+        },
+      );
+      return packImplicitProjection(moved, displacement);
+    }
+    return { place, needed, forEachShift, project };
   }
 
   function fieldDistance(
@@ -697,7 +743,9 @@ export function prepareImplicitRegions(
     const length: number = Math.hypot(gx, gy, gz);
     return length > 1e-12
       ? (0.5 - value) / length
-      : value >= 0.5 ? -Infinity : Infinity;
+      : value >= 0.5
+        ? -Infinity
+        : Infinity;
   }
 
   function contains(

@@ -176,7 +176,9 @@ export function lay(
       deceleration: acceleration,
       stretches: profiled,
     });
-  const locate = (source: IAutoMovieMotionTrajectory.IError): IAutoMovieMotionError =>
+  const locate = (
+    source: IAutoMovieMotionTrajectory.IError,
+  ): IAutoMovieMotionError =>
     toHumanMotionError(
       {
         kind: "parameter",
@@ -196,7 +198,8 @@ export function lay(
     : { warnings: planned.warnings.map(locate) };
   const profile = planned.value;
   if (profile === null) {
-    if (planned.success) throw new Error("An admitted formation path must provide a speed profile.");
+    if (planned.success)
+      throw new Error("An admitted formation path must provide a speed profile.");
     return {
       success: false,
       value: null,

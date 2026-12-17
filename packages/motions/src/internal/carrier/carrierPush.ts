@@ -2,24 +2,24 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustodyPushed,
+  IAutoMovieMotionHumanPartCustodyPush,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanCarrier } from "../../templates/carrier/AutoMovieMotionHumanCarrier";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
+import type { IMotionLocomotion } from "../motion-compiler/composition/IMotionLocomotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { locomoteCarrierPush } from "./locomoteCarrierPush";
+import { prepareCarrierPush } from "./prepareCarrierPush";
 import { releasedCuts } from "./releasedCuts";
 import { retentiveCuts } from "./retentiveCuts";
 
@@ -45,16 +45,16 @@ export function carrierPush(
   );
   if (!measured.success) return { ...measured, value: null };
   const effort: IAutoMovieMotionHumanCustodyPushed = measured.value;
-  const walk: ReturnType<typeof AutoMovieMotionHumanStep.prepareLocomote> =
-    AutoMovieMotionHumanStep.prepareLocomote(context, {
-      mode: "walk",
-      path: [params.to],
-      speed: effort.speed,
-      armSwing: 0,
-      ...(params.direction === "pull"
-        ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
-        : {}),
-    });
+  const locomotion: IMotionLocomotion = locomoteCarrierPush(context, {
+    mode: "walk",
+    path: [params.to],
+    speed: effort.speed,
+    armSwing: 0,
+    ...(params.direction === "pull"
+      ? { facing: { type: "yaw", yaw: context.entry.posture.yaw } }
+      : {}),
+  });
+  const walk: IMotionLocomotion["walk"] = locomotion.walk;
   const warnings: IAutoMovieMotionError[] = [
     ...(entered.warnings ?? []),
     ...(planted.warnings ?? []),
@@ -75,36 +75,29 @@ export function carrierPush(
       names: params.retain ? {} : { end: "release" },
     },
   );
-  if (!timing.success) return withContactWarnings({ ...timing, errors: walk.success ? timing.errors : [...walk.errors, ...timing.errors] }, { warnings });
+  if (!timing.success)
+    return withContactWarnings({ ...timing, errors: walk.success ? timing.errors : [...walk.errors, ...timing.errors] }, { warnings });
   const phases: IAutoMovieMotionHumanPhases<
     "start" | "roll" | "stop" | "release" | "end"
   > = timing.value;
-  const placed: ReturnType<typeof path.place> = path.place({
+  const placed: ReturnType<IMotionLocomotion["place"]> = locomotion.place({
     phases,
     start: "roll",
     end: "stop",
   });
   warnings.push(...(timing.warnings ?? []), ...(placed.warnings ?? []));
-  const support: typeof placed = walk.success
-    ? { ...placed, warnings }
-    : {
-        ...walk,
-        warnings,
-        value: placed.value,
-        errors: [...walk.errors, ...(placed.success ? [] : placed.errors)],
-      };
-  return prepareHumanSupportedAction(context, phases, support, (
-    base: IAutoMovieMotionHumanPreparedPart,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-    const carrier: ReturnType<typeof AutoMovieMotionHumanCustody.push> =
-      AutoMovieMotionHumanCustody.push(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
+  // The push layers over slot zero and samples the carrier frame only once reached.
+  return prepareCarrierPush(context, {
+    clocks: [phases],
+    parts: [warnings.length === 0 ? placed : { ...placed, warnings }],
+    operands: [{
+      type: "custodyPush",
+      get props(): IAutoMovieMotionHumanPartCustodyPush<"start" | "roll" | "stop" | "release" | "end">["props"] {
+        return {
           carrier: params.carrier,
           handles: params.handles,
           direction: params.direction,
           resistance: params.resistance,
-          phases,
           start: "roll",
           end: "stop",
           path: [
@@ -115,15 +108,9 @@ export function carrierPush(
             { time: "stop", pose: params.arrival },
           ],
           ...(params.retain ? {} : { release: "release" }),
-        },
-      );
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base,
-      parts: [carrier],
-      decisive: "stop",
-      family: "pushCarrier",
-      interrupts: params.retain ? retentiveCuts : releasedCuts,
-    });
+        };
+      },
+    }],
+    interrupts: params.retain ? retentiveCuts : releasedCuts,
   });
 }

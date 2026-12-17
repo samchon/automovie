@@ -1,20 +1,11 @@
 import * as THREE from "three";
 
-import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRenderModeHandle";
-import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
-import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { colorForSemanticMaskIndex } from "../semantic-mask/colorForSemanticMaskIndex";
-import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
-import { applyEightSlotSkinning } from "../skeletal-pose/applyEightSlotSkinning";
-import { applySparseMorphMaterial } from "../skeletal-pose/applySparseMorphMaterial";
-import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
-import { readEightSlotSkinning } from "../skeletal-pose/readEightSlotSkinning";
-import { readSparseMorphMesh } from "../skeletal-pose/readSparseMorphMesh";
 import type { IMaterialSwap } from "./IMaterialSwap";
-import type { RenderModeMesh } from "./RenderModeMesh";
 import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import { prepareGuideSlots } from "./prepareGuideSlots";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
@@ -36,86 +27,43 @@ export function applyMaskMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   scene.background = new THREE.Color(0x000000);
   const originals: IMaterialSwap[] = [];
   const created: THREE.Material[] = [];
-  scene.children.forEach(
-    (child: THREE.Object3D<THREE.Object3DEventMap>, index: number): void => {
-      const meshes: RenderModeMesh[] = collectSceneMeshes(child);
-      // Create only for mesh-bearing children (a camera/light child would leak
-      // an unassigned material); the palette index stays the CHILD index, so the
-      // deterministic node→color mapping is unchanged.
-      if (meshes.length === 0) return;
-      // One child can hold several formation tiers, each deforming by its own
-      // baked table, so the flat color is shared by cycle rather than by child.
-      // The color is still the child's: a segmentation pass keeps naming nodes,
-      // and only the vertex stage differs between the materials under one node.
-      // A dual-quaternion skin deforms in its own vertex stage as well, so
-      // the skinning method splits the material beside the cycle.
-      const materials: Map<
-        IAutoMovieRenderFormationCycle | null,
-        Map<string, THREE.Material<THREE.MaterialEventMap>>
-      > = new Map<
-        IAutoMovieRenderFormationCycle | null,
-        Map<string, THREE.Material>
-      >();
-      for (const mesh of meshes) {
-        const cycle: IAutoMovieRenderFormationCycle | null =
-          readBoundFormationCycle(mesh);
-        const dual: boolean = readDualQuaternionSkinning(mesh);
-        const eight: boolean = readEightSlotSkinning(mesh);
-        const sparse: boolean = readSparseMorphMesh(mesh);
-        const modeKey: string = `${dual}:${eight}:${sparse}`;
-        let byMethod: Map<string, THREE.Material> | undefined =
-          materials.get(cycle);
-        if (byMethod === undefined) {
-          byMethod = new Map<string, THREE.Material>();
-          materials.set(cycle, byMethod);
-        }
-        let material: THREE.Material<THREE.MaterialEventMap> | undefined =
-          byMethod.get(modeKey);
-        if (material === undefined) {
-          material = new THREE.MeshBasicMaterial({
-            color: colorForSemanticMaskIndex(index),
-          });
-          if (cycle !== null)
-            applyFormationCycleMaterial(
-              material,
-              cycle,
-            );
-          if (eight) applyEightSlotSkinning(material, dual);
-          else if (dual) applyDualQuaternionSkinning(material);
-          if (sparse) applySparseMorphMaterial(material);
-          byMethod.set(modeKey, material);
-          created.push(material);
-        }
-        originals.push({ mesh, material: mesh.material });
-        mesh.material = material;
-      }
-    },
+  const materialOf: ReturnType<typeof prepareGuideSlots<number>> = prepareGuideSlots(
+    created,
+    (index: number): THREE.MeshBasicMaterial =>
+      new THREE.MeshBasicMaterial({ color: colorForSemanticMaskIndex(index) }),
   );
+  function restore(): void {
+    restoreRenderModeState([
+      ...originals.map(
+        ({ mesh, material }: IMaterialSwap): (() => void) =>
+          (): void => {
+            mesh.material = material;
+          },
+      ),
+      ...created.map((material: THREE.Material): (() => void) => (): void => {
+        material.dispose();
+      }),
+      (): void => {
+        scene.background = background;
+      },
+    ]);
+  }
+  try {
+    scene.children.forEach((child: THREE.Object3D, index: number): void => {
+      for (const mesh of collectSceneMeshes(child)) {
+        originals.push({ mesh, material: mesh.material });
+        mesh.material = materialOf(mesh, index);
+      }
+    });
+  } catch (error) {
+    guardRenderModeRetirement(scene, { run: restore, primary: { error } });
+    throw error;
+  }
   return {
     mode: "mask",
     semantic: null,
-    restore: restoreSceneRenderModeOnce((): void => {
-      guardRenderModeRetirement(scene, {
-        run: (): void => {
-          restoreRenderModeState([
-            ...originals.map(
-              ({ mesh, material }: IMaterialSwap): (() => void) =>
-                (): void => {
-                  mesh.material = material;
-                },
-            ),
-            ...created.map(
-              (material: THREE.Material): (() => void) =>
-                (): void => {
-                  material.dispose();
-                },
-            ),
-            (): void => {
-              scene.background = background;
-            },
-          ]);
-        },
-      });
-    }),
+    restore: restoreSceneRenderModeOnce((): void =>
+      guardRenderModeRetirement(scene, { run: restore }),
+    ),
   };
 }

@@ -18,7 +18,10 @@ import { toModelEquineHeadReach } from "./toModelEquineHeadReach";
  * @param target The target, model space.
  * @returns The neck's yaw, which the head shares.
  */
-export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMovieVector3): IEquineHeadReachTurn {
+export function faceEquineHeadReach(
+  bars: IEquineHeadReachBars,
+  target: IAutoMovieVector3,
+): IEquineHeadReachTurn {
   const local: IAutoMovieVector3 = toBodyEquineHeadReach(
     bars,
     AutoMovieCoreVector3.subtract(target, bars.root),

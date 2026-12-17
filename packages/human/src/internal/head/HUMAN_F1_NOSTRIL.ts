@@ -1,9 +1,4 @@
-import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
-
-import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
-import { humanF1JointsNostrilRoot } from "../kinematics/f1-joints/humanF1JointsNostrilRoot";
-import { humanF1JointsNostrilTip } from "../kinematics/f1-joints/humanF1JointsNostrilTip";
-import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import type { IHumanNasalFamilyParams } from "../native-body/placement/IHumanNasalFamilyParams";
 
 /**
  * f1's nostril tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
@@ -31,15 +26,10 @@ import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1Pl
  * first whose plane cuts the loop (its front extreme at x 127.8 mm, the loop's 127.7), so the mouth and the lead carry its
  * section; the flare that `NOSTRIL_SPREAD_MM` drew out over 2 mm is gone with it.
  */
-export const HUMAN_F1_NOSTRIL: IAutoMovieHumanConicLoft.IFamily = {
+export const HUMAN_F1_NOSTRIL: IHumanNasalFamilyParams = {
   name: "nostril",
-  centres: [
-    humanF1JointsNostrilRoot,
-    humanF1JointsNostrilTip,
-  ],
   halves: [],
-  up: humanF1PlacementDirection("nostril.up"),
-  layout: humanConicSectionLimb(0),
+  depth: 0,
   knots: [0, 3, 6, 9, 11, 13],
   values: [
     // Knots 0 to 9 carry knot 11's section (the corrected mouth, above); fitted, knot 9 stood at 8.24, 4.86, 3.07, 6.11, -6.08, 2.57,

@@ -145,7 +145,13 @@ function revision(cwd: string): string {
   }).trim();
 }
 
-async function run(arm: IArm, workload: Workload, args: readonly string[], seed: string, repeat: number): Promise<ITrial> {
+async function run(
+  arm: IArm,
+  workload: Workload,
+  args: readonly string[],
+  seed: string,
+  repeat: number,
+): Promise<ITrial> {
   const trial = {
     arm: arm.name,
     revision: arm.revision,
@@ -259,7 +265,11 @@ function hasSample(value: unknown): boolean {
 
 // Every listed take reports once. An accepted take reports its baked output;
 // only the baseline may report a refusal instead.
-function galleryCoverage(results: readonly IObservation[], observed: readonly IObservation[], arm: ArmName): boolean {
+function galleryCoverage(
+  results: readonly IObservation[],
+  observed: readonly IObservation[],
+  arm: ArmName,
+): boolean {
   const manifests = observed.filter(({ stage }) => stage === "gallery-jobs");
   const jobs: unknown = manifests[0]?.jobs;
   return manifests.length === 1 && Array.isArray(jobs) && jobs.length > 0 &&
@@ -272,7 +282,12 @@ function galleryCoverage(results: readonly IObservation[], observed: readonly IO
     });
 }
 
-function stagedCoverage(counts: readonly number[], args: readonly string[], results: readonly IObservation[], observed: readonly IObservation[]): boolean {
+function stagedCoverage(
+  counts: readonly number[],
+  args: readonly string[],
+  results: readonly IObservation[],
+  observed: readonly IObservation[],
+): boolean {
   const representations = args[args.indexOf("--representation") + 1] === "both"
     ? ["individual", "instanced"]
     : ["instanced"];
@@ -283,12 +298,16 @@ function stagedCoverage(counts: readonly number[], args: readonly string[], resu
   );
   const refusals = observed.filter(({ stage }) => stage === "contact-refusal");
   return results.length === counts.length * representations.length &&
-    formations.length === counts.length && refusals.length === counts.length && counts.every((count) => {
+    formations.length === counts.length && refusals.length === counts.length && counts.every((
+      count,
+    ) => {
       const instanced = results.find((row) => row.count === count && row.representation === "instanced");
       return instanced !== undefined && formations.some((row) => row.count === count &&
         row.groupMaterial === material && row.inputHash === instanced.inputHash && digest(row.outputHash) &&
         positiveCount(row.instanceBuffers) && positiveCount(row.animatedTextureSources) &&
-        hasTiming(row.build) && hasTiming(row.verify)) && refusals.some((row) => {
+        hasTiming(row.build) && hasTiming(row.verify)) && refusals.some((
+          row,
+        ) => {
         const witness = fields(row.witness);
         const first = fields(witness?.first);
         const second = fields(witness?.second);
@@ -301,15 +320,26 @@ function stagedCoverage(counts: readonly number[], args: readonly string[], resu
     });
 }
 
-function resultCoverage(workload: Workload, args: readonly string[], observed: readonly IObservation[], arm: ArmName): boolean {
+function resultCoverage(
+  workload: Workload,
+  args: readonly string[],
+  observed: readonly IObservation[],
+  arm: ArmName,
+): boolean {
   const results = observed.filter(({ stage }) => stage === "result");
-  if (galleryWorkloads.includes(workload)) return galleryCoverage(results, observed, arm);
-  if (!results.every(({ inputHash, outputHash }) => digest(inputHash) && digest(outputHash))) return false;
+  if (galleryWorkloads.includes(workload))
+    return galleryCoverage(results, observed, arm);
+  if (
+    !results.every(({ inputHash, outputHash }) => digest(inputHash) && digest(outputHash))
+  )
+    return false;
   if (!results.every((row) => hasTiming(row.fixture))) return false;
   if (workload === "instanced-tracks") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
     const cohorts = ["uniform", "heterogeneous"];
-    return results.length === counts.length * cohorts.length && counts.every((count) =>
+    return results.length === counts.length * cohorts.length && counts.every((
+      count,
+    ) =>
       cohorts.every((cohort) => results.some((row) =>
         row.count === count && row.representation === cohort &&
         hasTiming(row.build) && hasSample(row.sample) && hasTiming(row.verify) &&
@@ -320,7 +350,9 @@ function resultCoverage(workload: Workload, args: readonly string[], observed: r
   if (workload === "packed-display") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
     const modes = ["full-f32", "body-f32"];
-    return results.length === counts.length * modes.length && counts.every((count) =>
+    return results.length === counts.length * modes.length && counts.every((
+      count,
+    ) =>
       modes.every((mode) => results.some((row) =>
         row.count === count && row.representation === mode &&
         hasTiming(row.firstPrepare) && hasTiming(row.build) && hasSample(row.sample) && hasTiming(row.verify) &&
@@ -331,7 +363,9 @@ function resultCoverage(workload: Workload, args: readonly string[], observed: r
   if (workload === "strike-contacts") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
     const modes = ["sparse", "dense"];
-    return results.length === counts.length * modes.length && counts.every((count) =>
+    return results.length === counts.length * modes.length && counts.every((
+      count,
+    ) =>
       modes.every((mode) => results.some((row) =>
         row.count === count && row.representation === mode &&
         hasTiming(row.build) && hasTiming(row.firstPrepare) && hasTiming(row.repeatPrepare),
@@ -340,27 +374,43 @@ function resultCoverage(workload: Workload, args: readonly string[], observed: r
   }
   if (workload === "xpbd-settle") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
-    return results.length === counts.length && counts.every((count) => results.some((row) =>
+    return results.length === counts.length && counts.every((count) => results.some((
+      row,
+    ) =>
       row.count === count && hasTiming(row.build) && hasTiming(row.settle) && hasTiming(row.wake) &&
       hasSample(row.sample) && hasTiming(row.verify)));
   }
-  if (workload === "humans" || workload === "formations" || workload === "staged-crowd") {
+  if (
+    workload === "humans" ||
+    workload === "formations" ||
+    workload === "staged-crowd"
+  ) {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
-    if (workload === "staged-crowd") return stagedCoverage(counts, args, results, observed);
-    return results.length === counts.length && counts.every((count) => results.some((row) =>
+    if (workload === "staged-crowd")
+      return stagedCoverage(counts, args, results, observed);
+    return results.length === counts.length && counts.every((count) => results.some((
+      row,
+    ) =>
       row.count === count && hasSample(row.sample) && hasTiming(row.verify)));
   }
   return results.length === 1;
 }
 
 function isObservation(value: unknown): value is IObservation {
-  if (typeof value !== "object" || value === null || !("stage" in value)) return false;
+  if (typeof value !== "object" || value === null || !("stage" in
+    value))
+    return false;
   return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal" ||
     value.stage === "office-acceptance" || value.stage === "office-refusal" || value.stage === "gallery-jobs" ||
     value.stage === "unsupported";
 }
 
-function accepted(workload: Workload, args: readonly string[], trials: readonly ITrial[], summary?: ISummaryData): boolean {
+function accepted(
+  workload: Workload,
+  args: readonly string[],
+  trials: readonly ITrial[],
+  summary?: ISummaryData,
+): boolean {
   return trials.every((trial) => {
     if (trial.ok) return true;
     if (trial.baselineUnsupported.length > 0 && trials.some((candidate) =>
@@ -389,15 +439,23 @@ function accepted(workload: Workload, args: readonly string[], trials: readonly 
   });
 }
 
-function rowKey({ stage, count, representation, groupMaterial, job }: IObservation): string {
+function rowKey(
+  { stage, count, representation, groupMaterial, job }: IObservation,
+): string {
   return JSON.stringify({ stage, count, representation, groupMaterial, job });
 }
 
-function compare(workload: Workload, args: readonly string[], trials: readonly ITrial[], summary?: ISummaryData): boolean {
+function compare(
+  workload: Workload,
+  args: readonly string[],
+  trials: readonly ITrial[],
+  summary?: ISummaryData,
+): boolean {
   const rows = new Map<string, Row>();
   for (const { arm, repeat, observed } of trials)
     for (const result of observed) {
-      if (result.stage === "gallery-jobs" || result.stage === "unsupported") continue;
+      if (result.stage === "gallery-jobs" || result.stage === "unsupported")
+        continue;
       const key = rowKey(result);
       const row: Row = rows.get(key) ?? { base: [], head: [] };
       row[arm].push({ repeat, ...result });
@@ -405,7 +463,8 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
     }
   let passed = true;
   for (const [key, row] of rows) {
-    const observation: ITrialObservation | undefined = row.base[0] ?? row.head[0];
+    const observation: ITrialObservation | undefined = row.base[0] ??
+      row.head[0];
     if (observation === undefined) continue;
     const inputStatus = parity(row, "inputHash");
     const outputStatus = parity(row, "outputHash");
@@ -415,10 +474,14 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
       [cueStatus, fidelityStatus].every((status) => status === "equal" || status === "unreported");
     const crowd = observation.count === 100 || observation.count === 300;
     const requiresParity = (
-      (crowd && (workload === "humans" || workload === "formations" || workload === "staged-crowd")) ||
+      (crowd &&
+        (workload === "humans" ||
+        workload === "formations" ||
+        workload === "staged-crowd")) ||
       workload === "strike-contacts" ||
       workload === "xpbd-settle"
-    ) && (observation.stage === "result" || observation.stage === "formation-witness");
+    ) && (observation.stage === "result" ||
+      observation.stage === "formation-witness");
     const parityPassed = !requiresParity || comparable;
     passed = parityPassed && passed;
     record({
@@ -437,8 +500,10 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
     });
     if (summary !== undefined && observation.stage === "result") {
       const labelParts: string[] = [];
-      if (observation.count !== undefined) labelParts.push(`n=${observation.count}`);
-      if (observation.representation !== undefined) labelParts.push(observation.representation);
+      if (observation.count !== undefined)
+        labelParts.push(`n=${observation.count}`);
+      if (observation.representation !== undefined)
+        labelParts.push(observation.representation);
       if (observation.job !== undefined) labelParts.push(observation.job.label);
       summary.rows.push({
         workload,
@@ -455,7 +520,11 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
 function parity(row: Row, key: Digest): Parity {
   const values = [...row.base, ...row.head].map((result) => result[key]);
   if (values.every((value) => value === undefined)) return "unreported";
-  if (!row.base.length || !row.head.length || values.some((value) => value === undefined))
+  if (
+    !row.base.length ||
+    !row.head.length ||
+    values.some((value) => value === undefined)
+  )
     return "incomplete";
   return new Set(values).size === 1 ? "equal" : "different";
 }
@@ -468,7 +537,9 @@ function pairedTimes({ base, head }: Row): IPairedTimes[] {
     const stages = [];
     for (const [stage, before] of Object.entries(previous)) {
       const after = current[stage];
-      if (before === null || after === null || typeof before !== "object" || typeof after !== "object")
+      if (
+        before === null || after === null || typeof before !== "object" || typeof after !== "object"
+      )
         continue;
       const changes: Record<string, number> = {};
       for (const metric of metrics) {
@@ -489,14 +560,20 @@ function formatMs(value: unknown): string {
     : "-";
 }
 
-function wallMsOf(obs: ITrialObservation | undefined, stage: string): number | undefined {
+function wallMsOf(
+  obs: ITrialObservation | undefined,
+  stage: string,
+): number | undefined {
   const obj = fields(obs?.[stage]);
   return typeof obj?.wallMs === "number" && Number.isFinite(obj.wallMs)
     ? obj.wallMs
     : undefined;
 }
 
-function formatDeltaMs(baseMs: number | undefined, headMs: number | undefined): string {
+function formatDeltaMs(
+  baseMs: number | undefined,
+  headMs: number | undefined,
+): string {
   if (headMs === undefined) return "-";
   if (baseMs === undefined) return `${headMs.toFixed(2)} ms`;
   const delta = headMs - baseMs;
@@ -505,7 +582,11 @@ function formatDeltaMs(baseMs: number | undefined, headMs: number | undefined): 
   return `${baseMs.toFixed(2)} -> ${headMs.toFixed(2)} ms (${sign}${pct.toFixed(1)}%)`;
 }
 
-function writeSummaryFile(summaryFile: string, summary: ISummaryData, succeeded: boolean): void {
+function writeSummaryFile(
+  summaryFile: string,
+  summary: ISummaryData,
+  succeeded: boolean,
+): void {
   const lines: string[] = [];
   const baseArm = summary.arms.find((arm) => arm.name === "base");
   const headArm = summary.arms.find((arm) => arm.name === "head");
@@ -553,8 +634,10 @@ function writeSummaryFile(summaryFile: string, summary: ISummaryData, succeeded:
         ? `${formatMs(headSample.p50Ms)} / ${formatMs(headSample.p95Ms)} / ${formatMs(headSample.p99Ms)}`
         : "-";
       const gpuParts: string[] = [];
-      if (typeof row.head?.drawCalls === "number") gpuParts.push(`${row.head.drawCalls} dc`);
-      if (typeof row.head?.cpuPartWrites === "number") gpuParts.push(`${row.head.cpuPartWrites} cpuW`);
+      if (typeof row.head?.drawCalls === "number")
+        gpuParts.push(`${row.head.drawCalls} dc`);
+      if (typeof row.head?.cpuPartWrites === "number")
+        gpuParts.push(`${row.head.cpuPartWrites} cpuW`);
       if (typeof row.head?.totalTextureBytes === "number") {
         const mb = (row.head.totalTextureBytes / (1024 * 1024)).toFixed(2);
         const bps = typeof row.head.bytesPerActorSecond === "number"
@@ -656,7 +739,9 @@ async function main(): Promise<void> {
   );
   const base = path.resolve(values.base);
   assert.notEqual(base, head, "Benchmark arms need distinct checkouts");
-  const rawWorkloads: string = values.workloads ?? values.workload ?? defaultWorkloads;
+  const rawWorkloads: string = values.workloads ??
+    values.workload ??
+    defaultWorkloads;
   const workloads: Workload[] = rawWorkloads
     .split(",")
     .map((workload: string): string => workload.trim())
@@ -706,11 +791,15 @@ async function main(): Promise<void> {
             trials.push(await run(arm, workload, args, values.seed, repeat));
         }
         const parityPassed = compare(workload, args, trials, summary);
-        succeeded = accepted(workload, args, trials, summary) && parityPassed && succeeded;
+        succeeded =
+          accepted(workload, args, trials, summary) && parityPassed && succeeded;
         const headSucceeded = trials.some(
           (trial) => trial.arm === "head" && trial.ok,
         );
-        if (values["owner-counts"] && ["office", "office-40", "selective-set-down", "monkey"].includes(workload)) {
+        if (
+          values["owner-counts"] &&
+          ["office", "office-40", "selective-set-down", "monkey"].includes(workload)
+        ) {
           const diagnosticArgs = [...args, "--owner-counts"];
           const diagnostics: ITrial[] = [];
           for (const arm of arms)
@@ -720,9 +809,11 @@ async function main(): Promise<void> {
             const counts = fields(
               report?.counts,
             ) as Record<string, number> | undefined;
-            if (counts !== undefined) summary.ownerCounts.push({ workload, arm: diag.arm, counts });
+            if (counts !== undefined)
+              summary.ownerCounts.push({ workload, arm: diag.arm, counts });
           }
-          succeeded = accepted(workload, diagnosticArgs, diagnostics, summary) && succeeded;
+          succeeded =
+            accepted(workload, diagnosticArgs, diagnostics, summary) && succeeded;
         }
         if (values.profile && headSucceeded) {
           const profileArgs = [...args, "--profile"];
@@ -738,7 +829,10 @@ async function main(): Promise<void> {
         }
       }
   } finally {
-    if (values["summary-file"] !== undefined && values["summary-file"].length > 0)
+    if (
+      values["summary-file"] !== undefined &&
+      values["summary-file"].length > 0
+    )
       writeSummaryFile(values["summary-file"], summary, succeeded);
   }
   record({ type: "complete", succeeded });

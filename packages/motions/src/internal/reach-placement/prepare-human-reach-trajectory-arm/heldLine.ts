@@ -22,7 +22,9 @@ export function heldLine(
   prop: string,
   axis: IAutoMovieMotionHumanEffector.IAxis,
 ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
-  function site(id: string): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
+  function site(
+    id: string,
+  ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
     return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: prop, site: id },
     })(0);

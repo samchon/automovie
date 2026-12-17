@@ -168,7 +168,8 @@ function prepareGlide<Instant extends string>(
       footOffsets.right,
     );
     const lowered: IGlideStage<number> = stanceDrop(leftFoot, rightFoot);
-    if (!lowered.success) return withContactWarnings(lowered, firstLeft, firstRight);
+    if (!lowered.success)
+      return withContactWarnings(lowered, firstLeft, firstRight);
     const bind: ReturnType<typeof AutoMovieCoreRigidTransform.prepareRelative> =
       AutoMovieCoreRigidTransform.prepareRelative(opening);
     const local: IAutoMovieRigidTransform = bind({
@@ -187,7 +188,8 @@ function prepareGlide<Instant extends string>(
           unit: "N",
         },
       );
-      if (!force.success) return withContactWarnings(force, firstLeft, firstRight, lowered);
+      if (!force.success)
+        return withContactWarnings(force, firstLeft, firstRight, lowered);
       tow = {
         frame: prepareExternalHumanFrame(context, deck.pull.toward),
         acceleration: force.value / body.profile.mass,
@@ -364,7 +366,9 @@ function prepareGlide<Instant extends string>(
         ],
       },
     );
-    const locate = (source: IAutoMovieMotionTrajectory.IError): IAutoMovieMotionError =>
+    const locate = (
+      source: IAutoMovieMotionTrajectory.IError,
+    ): IAutoMovieMotionError =>
       toHumanMotionError(
         {
           kind: "parameter",
@@ -388,7 +392,8 @@ function prepareGlide<Instant extends string>(
       : { warnings: notices };
     const trajectory: IAutoMovieSpeedProfile.IProfile | null = planned.value;
     if (trajectory === null) {
-      if (planned.success) throw new Error("An admitted glide must provide a speed profile.");
+      if (planned.success)
+        throw new Error("An admitted glide must provide a speed profile.");
       return {
         success: false,
         value: null,
@@ -474,8 +479,13 @@ function prepareGlide<Instant extends string>(
           foot("right", localRight),
         );
 
-        function foot(side: AutoMovieHumanSide, local: IAutoMovieRigidTransform): IAutoMovieMotionHumanFoot.IPlacement {
-          const stroke: IStroke | undefined = strokeAt[side].find(({ start, end }): boolean => start <= t && t < end);
+        function foot(
+          side: AutoMovieHumanSide,
+          local: IAutoMovieRigidTransform,
+        ): IAutoMovieMotionHumanFoot.IPlacement {
+          const stroke: IStroke | undefined = strokeAt[side].find((
+            { start, end },
+          ): boolean => start <= t && t < end);
           const outward: number = stroke === undefined ? 0 : minJerk.share((t - stroke.start) * stroke.outRate) *
             (1 - minJerk.share((t - stroke.middle) * stroke.returnRate));
           const raised: number = stroke === undefined || t < stroke.middle ? 0
@@ -503,7 +513,9 @@ function prepareGlide<Instant extends string>(
           ...warnings,
         };
 
-    function locatePath(source: AutoMovieCoreMotionPath.IError): IAutoMovieMotionError {
+    function locatePath(
+      source: AutoMovieCoreMotionPath.IError,
+    ): IAutoMovieMotionError {
       const index: string | undefined = /^\$input\.points\[(\d+)\]/u.exec(
         source.path,
       )?.[1];
@@ -537,7 +549,9 @@ function prepareGlide<Instant extends string>(
           };
     }
 
-    function windows(side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] {
+    function windows(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanContactWindow[] {
       const part = `${side}Foot` as const;
       const window: IAutoMovieMotionHumanContactWindow = {
         part,
@@ -548,7 +562,8 @@ function prepareGlide<Instant extends string>(
         socket: socket[side],
       };
       const windows: IAutoMovieMotionHumanContactWindow[] = [];
-      if (from > 0) windows.push({ ...window, kind: "plant", end: from / phases.end });
+      if (from > 0)
+        windows.push({ ...window, kind: "plant", end: from / phases.end });
       if (single === undefined || single === side) {
         let bearing: number = from;
         for (const stroke of strokeAt[side]) {
@@ -596,7 +611,10 @@ function prepareGlide<Instant extends string>(
     return { success: true, value: strokes };
   }
 
-  function runnerSite(site: IAutoMovieMotionFrameTargetSite, side: AutoMovieHumanSide): IGlideStage<IAutoMovieRigidTransform> {
+  function runnerSite(
+    site: IAutoMovieMotionFrameTargetSite,
+    side: AutoMovieHumanSide,
+  ): IGlideStage<IAutoMovieRigidTransform> {
     const subject: string = site.entity ?? context.subject;
     const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
       context,
@@ -606,7 +624,11 @@ function prepareGlide<Instant extends string>(
       ({ id }): boolean => id === site.site,
     );
     const worn: IAutoMovieMotionHumanPropReader["prop"]["worn"] = reader?.prop.worn;
-    if (material === undefined || worn?.subject !== context.subject || worn.bone !== `${side}Foot`)
+    if (
+      material === undefined ||
+      worn?.subject !== context.subject ||
+      worn.bone !== `${side}Foot`
+    )
       return refuseHumanMotion({
         kind: "affordance",
         performer: context.subject,
@@ -624,21 +646,30 @@ function prepareGlide<Instant extends string>(
     return { success: true, value };
   }
 
-  function onFoot(site: IAutoMovieRigidTransform, side: AutoMovieHumanSide): IAutoMovieRigidTransform {
+  function onFoot(
+    site: IAutoMovieRigidTransform,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieRigidTransform {
     const { ankle, rotation } = entry.feet[side];
     return AutoMovieCoreRigidTransform.prepareCompose({ position: ankle, rotation })(
       site,
     );
   }
 
-  function stanceDrop(left: IAutoMovieMotionHumanFoot.IPlacement, right: IAutoMovieMotionHumanFoot.IPlacement): IGlideStage<number> {
+  function stanceDrop(
+    left: IAutoMovieMotionHumanFoot.IPlacement,
+    right: IAutoMovieMotionHumanFoot.IPlacement,
+  ): IGlideStage<number> {
     const a: IGlideStage<number> = dropFor(hips.left, left);
     if (!a.success) return a;
     const b: IGlideStage<number> = dropFor(hips.right, right);
     if (!b.success) return b;
     return { success: true, value: Math.max(a.value, b.value) };
 
-    function dropFor(hip: IAutoMovieVector3, { ankle }: IAutoMovieMotionHumanFoot.IPlacement): IGlideStage<number> {
+    function dropFor(
+      hip: IAutoMovieVector3,
+      { ankle }: IAutoMovieMotionHumanFoot.IPlacement,
+    ): IGlideStage<number> {
       const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
       if (across > chord + AutoMovieCoreFilmTolerance.REFINEMENT)
         return refuseHumanMotion({
@@ -671,7 +702,10 @@ function prepareGlide<Instant extends string>(
   ): IAutoMovieMotionHumanPosture {
     const angles = humanPostureHeadingAngles(rotation);
     const placement = { root, yaw: angles.yaw };
-    function goal(side: AutoMovieHumanSide, foot: IAutoMovieMotionHumanFoot.IPlacement): IAutoMovieHumanLimbGoal {
+    function goal(
+      side: AutoMovieHumanSide,
+      foot: IAutoMovieMotionHumanFoot.IPlacement,
+    ): IAutoMovieHumanLimbGoal {
       return { ...legs[side](placement, foot, false), rotation: foot.rotation };
     }
     return {

@@ -26,9 +26,13 @@ export function prepareJumpFlightSolve(
   asked: number | undefined,
   l: number,
   rise: number,
-): (comL: IAutoMovieVector3) => IAutoMovieResult<IJumpFlightFlight, IAutoMovieMotionError, null> {
+): (
+  comL: IAutoMovieVector3,
+) => IAutoMovieResult<IJumpFlightFlight, IAutoMovieMotionError, null> {
   const base: number = JUMP_APEX_BASE * l;
-  return (comL: IAutoMovieVector3): IAutoMovieResult<IJumpFlightFlight, IAutoMovieMotionError, null> => {
+  return (
+    comL: IAutoMovieVector3,
+  ): IAutoMovieResult<IJumpFlightFlight, IAutoMovieMotionError, null> => {
     const length: number = Math.hypot(comL.x - comT.x, comL.z - comT.z);
     // A flight that lands higher must rise past the landing height first: the default apex clears it by the floor jump's own, and a given apex that does not reach it is refused.
     const climb: number = Math.max(0, comL.y - comT.y);

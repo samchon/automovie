@@ -30,7 +30,11 @@ export function solidMeshTessellateBridge(
   for (const triangle of band) {
     const normal: AutoMovieVector3Tuple =
       solidMeshWriteNormal(mesh, triangle);
-    if (AutoMovieCoreSolidVector.norm(normal) > AutoMovieCoreSolidVector.norm(best)) best = normal;
+    if (
+      AutoMovieCoreSolidVector.norm(normal) >
+      AutoMovieCoreSolidVector.norm(best)
+    )
+      best = normal;
   }
   return AutoMovieCoreSolidVector.dot(best, out) < 0
     ? band.map(

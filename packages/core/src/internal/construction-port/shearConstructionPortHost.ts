@@ -10,6 +10,7 @@ import { AutoMovieCoreSolidCycle } from "../../geometry/solid/AutoMovieCoreSolid
 import { AutoMovieCoreSolidVector } from "../../geometry/solid/AutoMovieCoreSolidVector";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { solidSurfaceJet1 } from "../solid-join/solidSurfaceJet1";
+import { solidSurfacePoint } from "../solid-trace/solidSurfacePoint";
 import type { IShearConstructionPortHost } from "./IShearConstructionPortHost";
 import { bendConstructionPortLoop } from "./bendConstructionPortLoop";
 import { rangeConstructionPortBend } from "./rangeConstructionPortBend";
@@ -95,11 +96,7 @@ export function shearConstructionPortHost(
       null
     > => {
       const shifted: number = u + offset(v)[0];
-      if (host.point !== undefined) return host.point(shifted, v);
-      const sampled: ReturnType<typeof host.jet> = host.jet(shifted, v);
-      return sampled.success
-        ? { success: true, value: sampled.value.p }
-        : sampled;
+      return solidSurfacePoint(host, shifted, v);
     },
   };
   const readHost1:

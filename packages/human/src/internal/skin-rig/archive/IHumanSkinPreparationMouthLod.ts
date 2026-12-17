@@ -9,10 +9,18 @@ export interface IHumanSkinPreparationMouthLod {
   /** Surface chord tolerance for mouth arch and tongue realization, metres. */
   chord: number;
 
-  /** Override for each tooth cervical merge collar's column count (multiple of 4). */
+  /**
+   * Override for each tooth cervical merge collar's column count (multiple of 4).
+   *
+   * @multipleOf 4
+   */
   collarColumns?: number;
 
-  /** Override for each tooth cervical merge collar's row count (positive integer). */
+  /**
+   * Override for each tooth cervical merge collar's row count (positive integer).
+   *
+   * @exclusiveMinimum 0
+   */
   collarRows?: number;
 
   /** Optional per-face mouth chord overrides keyed by construction node name. */

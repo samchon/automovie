@@ -15,9 +15,9 @@ import type {
  *
  * This chart is centred on the shoulder's forward direction instead: the upper
  * arm at 90 degrees of flexion. A point's azimuth is its great circle from that
- * centre and its radius the angle from it along that circle, divided by the
- * range's boundary along the same circle, so the range is the unit disc as the
- * engine's chart makes it (convex, and one to one over the region). Every reach
+ * centre. Its radius grows in proportion to the angle at a common scale on
+ * the inner half of each ray, then bends out to meet the unit circle at that
+ * ray's range limit. The map is one to one over the region. Every reach
  * in the sagittal plane, the hanging arm raised forward or overhead, lies on one
  * radius, so its straight line is its great circle; a lateral raise arcs
  * through the scapular plane. The centre's antipode, the arm straight back at
@@ -43,4 +43,7 @@ export interface IHumanArmChart {
 
   /** The largest boundary, degrees. */
   greatest: number;
+
+  /** Upper bound on swing displacement in radians per unit of disc travel. */
+  readonly swingRate: number;
 }

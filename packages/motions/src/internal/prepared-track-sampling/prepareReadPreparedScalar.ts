@@ -11,16 +11,39 @@ import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 export function prepareReadPreparedScalar(
   curve: IAutoMovieMotionHumanPreparedCurve,
 ): (t: number) => number {
-  const { times, stops } = curve;
+  const { stops } = curve;
   if (stops !== undefined) {
+    const held: number = stops[0];
+    // Bind each stop once. A held prefix needs no clock until the first
+    // different value, and then all its spans can share one reader.
+    const count: number = stops.length;
+    let i: number = 1;
+    let to: number = stops[1];
+    while (Object.is(to, held)) {
+      if (++i >= count) return (): number => held;
+      to = stops[i]!;
+    }
+    const times: readonly number[] = curve.times;
     const { share } = AutoMovieCoreMotionSampling.prepareMinimumJerk();
-    const readSpan = (end: number, i: number): ((t: number) => number) =>
-      prepareStopSpan(times[i]!, end, stops[i]!, stops[i + 1]!, share);
-    if (stops.length === 2) return readSpan(times[1]!, 0);
-    const spans: readonly ((t: number) => number)[] = times.slice(1).map(
-      readSpan,
+    const first: (t: number) => number = prepareStopSpan(
+      times[i - 1]!,
+      times[i]!,
+      held,
+      to,
+      share,
     );
-    const segment: (t: number) => number = prepareFindPreparedSegment(curve);
+    if (count === 2) return first;
+    const spans: ((t: number) => number)[] = new Array(count - 1);
+    if (i > 1) spans.fill((): number => held, 0, i - 1);
+    spans[i - 1] = first;
+    for (++i; i < count; ++i) {
+      const from: number = to;
+      to = stops[i]!;
+      spans[i - 1] = prepareStopSpan(times[i - 1]!, times[i]!, from, to, share);
+    }
+    const segment: (t: number) => number = prepareFindPreparedSegment({
+      times,
+    });
     return (t: number): number => spans[segment(t)]!(t);
   }
   const segment: (t: number) => number = prepareFindPreparedSegment(curve);

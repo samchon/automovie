@@ -24,7 +24,10 @@ export function prepareSurfaceContainsPoint(
   polygon: readonly IAutoMovieGroundQueryPoint[],
 ): (point: IAutoMovieGroundQueryPoint) => boolean {
   const edges: readonly ISurfaceFootprintEdge[] = polygon.map(
-    (current: IAutoMovieGroundQueryPoint, index: number): ISurfaceFootprintEdge => {
+    (
+      current: IAutoMovieGroundQueryPoint,
+      index: number,
+    ): ISurfaceFootprintEdge => {
       const prior: IAutoMovieGroundQueryPoint =
         polygon[index === 0 ? polygon.length - 1 : index - 1]!;
       return {
@@ -42,7 +45,10 @@ export function prepareSurfaceContainsPoint(
   return (point: IAutoMovieGroundQueryPoint): boolean => {
     for (const { closest } of edges) {
       const nearest: IAutoMovieVector3 = closest(point);
-      if (Math.hypot(point.x - nearest.x, point.z - nearest.z) <= SURFACE_EDGE_TOLERANCE)
+      if (
+        Math.hypot(point.x - nearest.x, point.z - nearest.z) <=
+        SURFACE_EDGE_TOLERANCE
+      )
         return true;
     }
     let inside: boolean = false;

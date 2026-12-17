@@ -27,9 +27,11 @@ export function rankCarriedGrip<
   const strain: number = strained(first);
   if (strain < HUMAN_BEND_STRAIN_UNMADE) return first;
   const all: readonly IHumanGraspPlacement[] = opposite();
-  const reachable: readonly IHumanGraspPlacement[] = all.length <= 1 ? all : all.filter(
-    (placement: IHumanGraspPlacement): boolean => reaches(placement.wrist),
-  );
+  const reachable: readonly IHumanGraspPlacement[] = all.length <= 1
+    ? all
+    : all.filter((placement: IHumanGraspPlacement): boolean =>
+        reaches(placement.wrist),
+      );
   let far: Reach = rank(reachable.length === 0 ? all : reachable);
   if (
     reachable.length > 0 && reachable.length < all.length &&

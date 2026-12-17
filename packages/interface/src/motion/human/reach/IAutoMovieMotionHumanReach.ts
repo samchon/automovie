@@ -6,18 +6,20 @@ import type { AutoMovieHumanoidRegion } from "../../../skeleton/AutoMovieHumanoi
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionFrameTargetSegment } from "../../frame/IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionGoal } from "../../target/IAutoMovieMotionGoal";
+import type { IAutoMovieMotionTargetPerson } from "../../target/IAutoMovieMotionTargetPerson";
+import type { IAutoMovieSuperposeMinimumJerk } from "../../trajectory/IAutoMovieSuperposeMinimumJerk";
+import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
 import type { IAutoMovieMotionHumanArmAngles } from "../body/IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmCarry } from "../body/IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionHumanArmPlanned } from "../body/IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanClearance } from "../contact/IAutoMovieMotionHumanClearance";
 import type { IAutoMovieMotionHumanClearanceOwn } from "../contact/IAutoMovieMotionHumanClearanceOwn";
-import type { IAutoMovieMotionHumanDefault } from "../authoring/IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanEffector } from "../templates/interaction/IAutoMovieMotionHumanEffector";
 import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
-import type { IAutoMovieMotionHumanHand } from "../hand/IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
-import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type {
   IAutoMovieMotionHumanReachForearmLevel,
 } from "./IAutoMovieMotionHumanReachForearmLevel";
@@ -48,8 +50,6 @@ import type {
 import type {
   IAutoMovieMotionHumanReachTraceStage,
 } from "./IAutoMovieMotionHumanReachTraceStage";
-import type { IAutoMovieMotionTargetPerson } from "../../target/IAutoMovieMotionTargetPerson";
-import type { IAutoMovieSuperposeMinimumJerk } from "../../trajectory/IAutoMovieSuperposeMinimumJerk";
 
 /**
  * Contracts of reaching (`AutoMovieMotionHumanReach`): an arm or a leg moved
@@ -65,6 +65,18 @@ export namespace IAutoMovieMotionHumanReach {
     base: readonly IAutoMovieMotionHumanPreparedPart[];
 
     /** The reaching arm's tracks and contacts. */
+    part: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /** A placed hand-to-face task (`AutoMovieMotionHumanReach.prepareFaceTask`). */
+  export interface IPreparedFaceTask {
+    /** The task's end, in action seconds. */
+    end: number;
+
+    /** Its arrival: the task's named contact, or `ready` when it names none. */
+    decisive: string;
+
+    /** The task's tracks, events and contacts. */
     part: IAutoMovieMotionHumanPreparedPart;
   }
 
@@ -94,7 +106,11 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The arm. */
     side: AutoMovieHumanSide;
-    /** The stages in clock order; at least one. */
+    /**
+     * The stages in clock order; at least one.
+     *
+     * @minItems 1
+     */
     stages: readonly IStage<Instant>[];
     /**
      * The instant the arm leaves the entry posture; the action's start when
@@ -206,7 +222,11 @@ export namespace IAutoMovieMotionHumanReach {
     phases: IAutoMovieMotionHumanPhases<Instant>;
     /** The leg. */
     side: AutoMovieHumanSide;
-    /** The stages in clock order; at least one. */
+    /**
+     * The stages in clock order; at least one.
+     *
+     * @minItems 1
+     */
     stages: readonly IStage<Instant>[];
     /**
      * The instant the leg leaves the entry posture; the action's start when

@@ -12,10 +12,18 @@ export interface IAutoMovieWallOpening {
   /** Opening identity, non-blank and unique per wall, named in diagnostics. */
   id: string;
 
-  /** Left edge in metres from the wall's left edge, at least zero. */
+  /**
+   * Left edge in metres from the wall's left edge, at least zero.
+   *
+   * @minimum 0
+   */
   x: number;
 
-  /** Bottom edge in metres from the wall's bottom edge, at least zero. */
+  /**
+   * Bottom edge in metres from the wall's bottom edge, at least zero.
+   *
+   * @minimum 0
+   */
   y: number;
 
   /**

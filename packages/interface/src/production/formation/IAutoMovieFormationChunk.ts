@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFormationBounds } from "./IAutoMovieFormationBounds";
 
-/** One bounded slot range regenerated independently by viewer workers. */
+/** A bounded range of slots the viewer can regenerate independently. */
 export interface IAutoMovieFormationChunk {
   /** Zero-based stable chunk index. */
   index: number;

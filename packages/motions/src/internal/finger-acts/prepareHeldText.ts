@@ -19,18 +19,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
-import { prepareHumanHandSequence } from "../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHeldTextParts } from "../motion-compiler/composition/prepareHeldTextParts";
 import { UP } from "../reference-frames/UP";
 import type { IStroke } from "./IStroke";
-import { prepareHeldTextWrist } from "./prepareHeldTextWrist";
-import { thumbKeys } from "./thumbKeys";
 
 /** Read the screen's material frame once and compose the two hands over it. */
 export function prepareHeldText(
@@ -60,7 +56,11 @@ export function prepareHeldText(
   const site: IAutoMovieAffordance | undefined = found.value.prop.affordances?.find(
     (affordance: IAutoMovieAffordance): boolean => affordance.id === screen,
   );
-  if (site?.kind !== "surface" || site.width === undefined || site.depth === undefined)
+  if (
+    site?.kind !== "surface" ||
+    site.width === undefined ||
+    site.depth === undefined
+  )
     return [refuseHumanMotion({
       kind: "affordance",
       axis: "held.screen",
@@ -78,7 +78,12 @@ export function prepareHeldText(
       rotation: site.frame.rotation,
     },
   };
-  function bind(target: IAutoMovieMotionFrameTarget, axis: string, hover: boolean, time: number): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+  function bind(
+    target: IAutoMovieMotionFrameTarget,
+    axis: string,
+    hover: boolean,
+    time: number,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
     const base: IAutoMovieMotionFrameTarget = target.type === "offset"
       ? target.of
       : target;
@@ -160,42 +165,17 @@ export function prepareHeldText(
       wrists.push([lifted, AutoMovieCoreRigidTransform.prepareCompose(tap.hover.transform)(inPad)]);
     bound.push({ ...tap, key: key.value, hover: hover.value });
   }
-  const last: IStroke = bound.at(-1)!;
   const start: number = wrists[0]![0];
   const end: number = wrists.at(-1)![0];
   const settle: ReturnType<typeof admitHumanNumericRange> =
     admitHumanNumericRange("settle", phases.end - end, positive);
   if (!settle.success) return [settle];
-  const carry: ReturnType<typeof AutoMovieMotionHumanCustody.move> | undefined = move === undefined
-    ? undefined
-    : AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop,
-        lead: holding,
-        frame: move.frame,
-        path: [{ time: last.landed, pose: move.pose }],
-        recourse: [],
-      });
-  if (carry?.success === false) return [carry];
-  const under: IAutoMovieMotionHumanActionContext = carry === undefined
-    ? context
-    : AutoMovieMotionHumanAuthoring.over(context, [carry.value]);
-  const arm: ReturnType<typeof prepareHeldTextWrist> = prepareHeldTextWrist(
-    under,
-    {
-      holding,
-      typing,
-      prop,
-      phases,
-      screen: screenFrame.transform,
-      wrists,
-    },
+  return prepareHeldTextParts(
+    context,
+    { holding, typing, prop, phases, screen: screenFrame.transform, wrists },
+    move,
+    bound,
+    start,
+    end,
   );
-  if (!arm.success) return carry === undefined ? [arm] : [carry, arm];
-  const keys: ReturnType<typeof prepareHumanHandSequence> = prepareHumanHandSequence(
-    AutoMovieMotionHumanAuthoring.over(under, [arm.value]),
-    { phases, side: typing, keys: thumbKeys(bound, typing), back: "end" },
-    { prop, start, end },
-  );
-  return carry === undefined ? [arm, keys] : [carry, arm, keys];
 }

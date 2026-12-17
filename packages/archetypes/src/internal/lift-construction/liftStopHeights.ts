@@ -26,7 +26,12 @@ export function liftStopHeights(
 ): IAutoMovieResult<ILiftStopHeightsStop[], IAutoMovieError, null> {
   const errors: IAutoMovieError[] = [];
   const warnings: IAutoMovieError[] = [];
-  function refuse(axis: string, value: unknown, reason: string, fix: string): void {
+  function refuse(
+    axis: string,
+    value: unknown,
+    reason: string,
+    fix: string,
+  ): void {
     errors.push(
       createArchetypeError({
         archetype: "lift",
@@ -61,7 +66,8 @@ export function liftStopHeights(
         refuse(`stops[${JSON.stringify(id)}]`, id, `Lift ${context.id} has an invalid stop name: ${id}.`, "Use a nonempty stop name without slashes or surrounding whitespace.");
     let local: IAutoMovieVector3;
     if (typeof value === "number" || value.type === "height")
-        local = AutoMovieCoreVector3.create(0, typeof value === "number" ? value : value.height, 0);
+        local =
+          AutoMovieCoreVector3.create(0, typeof value === "number" ? value : value.height, 0);
     else {
       const resolved: ReturnType<typeof context.anchor> = context.anchor(
         value.anchor,
@@ -108,6 +114,7 @@ export function liftStopHeights(
     if (rise <= doorHeight)
       refuse(`stops[${JSON.stringify(next.id)}]`, rise, `Lift ${context.id} stops ${before.id} and ${next.id} need more than ${doorHeight} metres between sills for distinct openings.`, "Space the sills farther apart than the door height.");
   }
-  if (errors.length !== 0) return { success: false, value: null, errors, warnings };
+  if (errors.length !== 0)
+    return { success: false, value: null, errors, warnings };
   return { success: true, value: result, warnings };
 }

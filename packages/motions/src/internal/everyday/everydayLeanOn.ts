@@ -2,30 +2,27 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanEveryday } from "../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { LeanOnInstant } from "./LeanOnInstant";
 import { leanOnSole } from "./leanOnSole";
+import { prepareLeanSupport } from "./prepareLeanSupport";
 
 /**
  * Leans on a wall, counter or rail before returning to the entry stance.
  */
 export function everydayLeanOn(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanEveryday.ILeanOn>,
-): ReturnType<typeof prepareHumanSupportedAction> {
+): ReturnType<typeof prepareLeanSupport> {
   const { effector, target, angle, approach, hold, recovery }: AutoMovieMotionHumanEveryday.ILeanOn =
     context.params;
   const standing: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
@@ -103,32 +100,31 @@ export function everydayLeanOn(
       direction: effector.type === "back" ? "backward" : "forward",
       degrees: angle,
     });
-  return withContactWarnings(prepareHumanSupportedAction(
-    context,
-    phases,
-    AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts: [
-          left.value,
-          right.value,
-          { effector, target, start: "contact", end: "release" },
-        ],
-        keys: [
-          { time: "start", posture: stood, stop: true },
-          { time: "contact", posture: leaned, stop: true },
-          { time: "release", posture: leaned, stop: true },
-          { time: "end", posture: stood, stop: true },
-        ],
-        balance: "static",
-        ends: "standing",
-      }),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> => {
-      return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base,
-        parts: [],
-        decisive: "contact",
-        interrupts: defineHumanCuts({
+  return withContactWarnings(
+    prepareLeanSupport(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "support",
+          props: {
+            contacts: [
+              left.value,
+              right.value,
+              { effector, target, start: "contact", end: "release" },
+            ],
+            keys: [
+              { time: "start", posture: stood, stop: true },
+              { time: "contact", posture: leaned, stop: true },
+              { time: "release", posture: leaned, stop: true },
+              { time: "end", posture: stood, stop: true },
+            ],
+            balance: "static",
+            ends: "standing",
+          },
+        },
+      ],
+      get interrupts(): ReturnType<typeof defineHumanCuts> {
+        return defineHumanCuts({
           rows: [
             {
               target: "stand",
@@ -137,8 +133,11 @@ export function everydayLeanOn(
               blend: "deliberate",
             },
           ],
-        }),
-      });
-    },
-  ), clock, left, right);
+        });
+      },
+    }),
+    clock,
+    left,
+    right,
+  );
 }

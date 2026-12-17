@@ -7,7 +7,9 @@ import { compileNormalizedPhases64 } from "../curve/engineCurve/compileNormalize
  * Admit one open normalized millimetre cubic path with continuous span
  * endpoints and read its normalized span knots.
  */
-export function readLocalHermitePathKnots(path: IAutoMovieCubicBezierCurve64): number[] {
+export function readLocalHermitePathKnots(
+  path: IAutoMovieCubicBezierCurve64,
+): number[] {
   assertCurve64(path);
   if (
     path.type !== "cubicBezier" ||

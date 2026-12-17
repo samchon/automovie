@@ -13,6 +13,7 @@ import type {
 
 import type { IVehiclePark } from "../IVehiclePark";
 import type { IVehicleWindow } from "../IVehicleWindow";
+import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import { findVehicleCrossings } from "../findVehicleCrossings";
 import { findVehicleStretchesAbove } from "../findVehicleStretchesAbove";
 import { mergeVehicleWindows } from "../mergeVehicleWindows";
@@ -20,7 +21,6 @@ import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
 import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
 import { refuseVehicleDriveError } from "../refuseVehicleDriveError";
-import type { VehicleDriveRefusal } from "../VehicleDriveRefusal";
 import {
   sampleVehicleRollGrid,
   type IPreparedVehicleRoll,
@@ -226,7 +226,9 @@ export function prepareVehicleChain<Link extends string>(
   // With one development and no coasting or lean correction, each half
   // revolution is a known path distance. The trajectory already owns the
   // inverse of its speed profile, including authored holds.
-  const direct: boolean = rolled.straight && developments.length === 1 && still.length === 0;
+  const direct: boolean = rolled.straight &&
+    developments.length === 1 &&
+    still.length === 0;
   const crankWhen: (value: number) => number = direct
     ? (value: number): number =>
         value <= atStart

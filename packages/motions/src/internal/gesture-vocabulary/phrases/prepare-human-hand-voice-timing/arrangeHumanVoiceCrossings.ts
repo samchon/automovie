@@ -29,7 +29,10 @@ export function arrangeHumanVoiceCrossings<Stroke extends IPrepareHumanHandVoice
     for (let i: number = 1; i < chord.length; ++i) {
       const previous: number = chord[i - 1]!.sound!;
       const crossing: Stroke = chord[i]!;
-      if (direction === 0 || Math.sign(crossing.sound! - previous) !== direction)
+      if (
+        direction === 0 ||
+        Math.sign(crossing.sound! - previous) !== direction
+      )
         return prepareHumanHandVoiceTimingBadTiming(`notes[${crossing.index}].fretTiming.sound`, [previous, crossing.sound!],
           "a single strum crosses the strings in one direction at distinct seconds");
     }

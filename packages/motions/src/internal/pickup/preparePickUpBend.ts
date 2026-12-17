@@ -24,9 +24,17 @@ export function preparePickUpBend(
   }
   return (change: readonly number[]): Curve => {
     if (grid === undefined) {
-      const first: Curve = bendPickUpCurve(source, start, peak, end, change, retain);
+      const first: Curve = bendPickUpCurve(
+        source,
+        start,
+        peak,
+        end,
+        change,
+        retain,
+      );
       if (first !== source)
-        grid = { times: first.times.slice(), width: first.width, degree: first.degree };
+        grid =
+          { times: first.times.slice(), width: first.width, degree: first.degree };
       return first;
     }
     if (change.every((value: number): boolean => value === 0)) return source;

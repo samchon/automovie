@@ -39,7 +39,8 @@ export function prepareShareRecourse({
       ? defaults.value as readonly IAutoMovieMotionHumanDefault.Recourse[] : []);
   if (ladder.length === 0) return initial;
   const shoulders: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    context.body, ["leftUpperArm", "rightUpperArm"],
+    context.body,
+    ["leftUpperArm", "rightUpperArm"],
   );
   const keys: readonly IShareReachKey[] = setup.local.flatMap(
     (holder: typeof setup.local[number], index: number): IShareReachKey[] => {
@@ -86,13 +87,19 @@ export function prepareShareRecourse({
   }
   for (const rung of ladder) {
     if (rung === "lean") {
-      const result: ReturnType<typeof admit> = admit(prepareShareLean(context, keys));
+      const result: ReturnType<typeof admit> = admit(
+        prepareShareLean(context, keys),
+      );
       if (result !== undefined) return result;
       continue;
     }
     for (const [side, goals] of needs) {
       const prepared: ReturnType<typeof prepareShareReach> = prepareShareReach(
-        context, props.phases.end, goals, side, rung,
+        context,
+        props.phases.end,
+        goals,
+        side,
+        rung,
       );
       const result: ReturnType<typeof admit> = admit(prepared);
       if (result !== undefined) return result;
@@ -103,14 +110,25 @@ export function prepareShareRecourse({
         keys,
       );
       const combined: ReturnType<typeof admit> = admit(
-        withContactWarnings(leaned, prepared), [prepared.value],
+        withContactWarnings(leaned, prepared),
+        [prepared.value],
       );
       if (combined !== undefined) return combined;
     }
   }
-  if (props.approach === "together" && ladder.includes("lower") && ladder.includes("lean")) {
+  if (
+    props.approach === "together" &&
+    ladder.includes("lower") &&
+    ladder.includes("lean")
+  ) {
     const shared: ReturnType<typeof hands> | undefined = prepareSharedShaft({
-      context, props, setup, bindings, hands, prepareKeys, initial,
+      context,
+      props,
+      setup,
+      bindings,
+      hands,
+      prepareKeys,
+      initial,
     });
     if (shared !== undefined)
       return defaults === undefined || !shared.success ? shared : {
@@ -127,7 +145,10 @@ export function prepareShareRecourse({
     if (!prepared.success)
       return prepared.errors.every(({ kind }) => kind === "reach") ? undefined : prepared;
     if (prepared.value.tracks.length === 0) return undefined;
-    const parts: IAutoMovieMotionHumanPreparedPart[] = [...beneath, prepared.value];
+    const parts: IAutoMovieMotionHumanPreparedPart[] = [
+      ...beneath,
+      prepared.value,
+    ];
     const adjusted: ReturnType<typeof prepareHumanBeneathObservation> =
       prepareHumanBeneathObservation(
         AutoMovieMotionHumanAuthoring.over(context, parts),
@@ -145,7 +166,8 @@ export function prepareShareRecourse({
       ? {}
       : { warnings };
     if (!alternative.success) {
-      if (alternative.errors.every(({ kind }) => kind === "reach")) return undefined;
+      if (alternative.errors.every(({ kind }) => kind === "reach"))
+        return undefined;
       return { ...alternative, ...metadata };
     }
     const value: readonly IAutoMovieMotionHumanPreparedPart[] = [

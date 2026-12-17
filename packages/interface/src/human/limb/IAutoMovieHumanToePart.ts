@@ -3,9 +3,9 @@ import type { IAutoMovieViewParallelAxis } from "../../construction/chart/IAutoM
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanSectionSource } from "../construction/IAutoMovieHumanSectionSource";
 import type { IAutoMovieHumanSourceDefinition } from "../construction/IAutoMovieHumanSourceDefinition";
+import type { IAutoMovieHumanDigitWalk } from "./IAutoMovieHumanDigitWalk";
 import type { IAutoMovieHumanToeVertical } from "./IAutoMovieHumanToeVertical";
 
 /**
@@ -63,6 +63,13 @@ export namespace IAutoMovieHumanToePart {
      * generating-site names.
      */
     law: IAutoMovieHumanDigitWalk.IInput["law"];
+
+    /**
+     * Signed positive and negative transverse edges at a foot-along
+     * station, mm from the local axis. A shared web can limit either
+     * edge independently. Absent for isolated symmetric sources.
+     */
+    across?: (station: number, halfBreadth: number) => [number, number];
 
     /** Optional closed scalar source bounds in that same up/across chart. */
     ranges: IAutoMovieHumanSectionSource["ranges"];

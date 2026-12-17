@@ -7,7 +7,9 @@ import type { AutoMovieHumanNativeScaleProfile } from "../../../generation/body/
  *
  * @param value Positive depth and breadth ratios.
  */
-export function humanNativeScaleProfileConstant(value: AutoMovieVector2Tuple): AutoMovieHumanNativeScaleProfile.IScale {
+export function humanNativeScaleProfileConstant(
+  value: AutoMovieVector2Tuple,
+): AutoMovieHumanNativeScaleProfile.IScale {
   if (!value.every((x: number): boolean => x > 0))
     throw new Error("constant scale needs positive ratios");
   const fixed: AutoMovieVector2Tuple = [value[0], value[1]];

@@ -246,7 +246,8 @@ export const humanSwordParryParry: IStagedBladeLaw<IAutoMovieMotionHumanSwordPar
             humanSwordTimingTravel(s.tool, closed, held)) /
           speed,
       });
-      if (!phrase.success) return withContactWarnings(phrase, meetingReader, checked);
+      if (!phrase.success)
+        return withContactWarnings(phrase, meetingReader, checked);
       const clock: IAutoMovieMotionClock = phrase.value;
 
       // A taken blade is carried aside by one minimum-jerk unit from the
@@ -440,7 +441,9 @@ function prepareHumanSwordParryMeet(
       ? AutoMovieCoreVector3.cross(along, forward)
       : lifted,
   );
-  const value: (weak: number) => IHumanSwordParryMeet = (weak: number): IHumanSwordParryMeet => {
+  const value: (weak: number) => IHumanSwordParryMeet = (
+    weak: number,
+  ): IHumanSwordParryMeet => {
     const middle: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
       end,
       AutoMovieCoreVector3.scale(along, weak * length),

@@ -22,7 +22,9 @@ export function preparePhysicalWorldBalanceDisturbance(
         impulse.body === body.id &&
         length(impulse.impulse) > 0,
     )
-    .map((impulse: (typeof input.impulses)[number]): IPhysicalWorldBalanceDisturbancePush => {
+    .map((
+      impulse: (typeof input.impulses)[number],
+    ): IPhysicalWorldBalanceDisturbancePush => {
       const tick: number = (impulse.step - 1) * substeps + 2;
       return {
         tick,

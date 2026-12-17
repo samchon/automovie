@@ -118,11 +118,7 @@ export function legalizeSolidMesh(
   // Every distinct edge identity, constraint or triangle side, counts once against its vertex pair.
   for (let i: number = 0; i < constraints.length; ++i) {
     const segment: IAutoMovieSolidMeshConstraints.ISegment = constraints[i]!;
-    const name: number | string = turnKey(
-      segment.a,
-      segment.b,
-      segment.turn,
-    );
+    const name: number | string = turnKey(segment.a, segment.b, segment.turn);
     if (fixed.has(name)) continue;
     fixed.add(name);
     count(segment.a, segment.b, 1);

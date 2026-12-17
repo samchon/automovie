@@ -1,20 +1,18 @@
 import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieHumanLimbGoal,
-  IAutoMovieRigidTransform,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AIM_ROUNDS } from "./AIM_ROUNDS";
 import type { ILocal } from "./ILocal";
-import { prepareCarried } from "./prepareCarried";
 import { turned } from "./turned";
 
 /**
- * A limb goal turned about its end joint so an axis of the effector points
- * from the effector at a target. The effector moves as the hand turns, so the
- * turn is refined from where it lands, a contraction that settles to a
- * nanometre in a few rounds for a target farther than the hand is long.
+ * Intersect the offset ray with the sphere about the wrist through the target
+ * (ozz-animation 744eb9d99f60, IKAimJob, ComputeOffsettedForward). A hand
+ * turning about the wrist preserves that radius. Only an intersection ahead
+ * of the effector can point at a distinct target.
  */
 export function prepareAim(
   point: ILocal,
@@ -22,36 +20,65 @@ export function prepareAim(
 ): (
   goal: IAutoMovieHumanLimbGoal,
   target: IAutoMovieVector3,
-) => IAutoMovieHumanLimbGoal {
-  const carried: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieRigidTransform =
-    prepareCarried(point);
-  return (
-    goal: IAutoMovieHumanLimbGoal,
-    target: IAutoMovieVector3,
-  ): IAutoMovieHumanLimbGoal => {
-    let aimed: IAutoMovieHumanLimbGoal = goal;
-    for (let round: number = 0; round < AIM_ROUNDS; ++round) {
-      const placed: IAutoMovieRigidTransform = carried(aimed);
-      const now: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
-        placed.rotation,
-        axis,
-      );
-      const want: IAutoMovieVector3 = AutoMovieCoreVector3.normalize(
-        AutoMovieCoreVector3.subtract(target, placed.position),
-      );
-      const cross: IAutoMovieVector3 = AutoMovieCoreVector3.cross(now, want);
-      const sine: number = AutoMovieCoreVector3.length(cross);
-      const cosine: number = AutoMovieCoreVector3.dot(now, want);
-      const angle: number = (Math.atan2(sine, cosine) * 180) / Math.PI;
-      if (sine < 1e-12) break;
-      aimed = turned(
-        aimed,
-        aimed.point,
-        AutoMovieCoreQuaternion.prepareAxisAngle(
-          AutoMovieCoreVector3.scale(cross, 1 / sine),
-        )(angle),
-      );
-    }
-    return aimed;
+) => IAutoMovieHumanLimbGoal | undefined {
+  const forward = AutoMovieCoreVector3.normalize(
+    AutoMovieCoreQuaternion.rotateVector(point.rotation, axis),
+  );
+  const along = AutoMovieCoreVector3.dot(point.position, forward);
+  const perpendicular = AutoMovieCoreVector3.addScaled(
+    point.position,
+    forward,
+    -along,
+  );
+  const minimum = AutoMovieCoreVector3.length(perpendicular);
+  return (goal, target) => {
+    const offset = AutoMovieCoreVector3.subtract(target, goal.point);
+    const radius = AutoMovieCoreVector3.length(offset);
+    if (!(radius > 0 && radius >= minimum)) return undefined;
+    const projection = Math.sqrt((radius - minimum) * (radius + minimum));
+    if (!(projection > along)) return undefined;
+    const rotation = goal.rotation ?? AutoMovieCoreQuaternion.identity();
+    const source = AutoMovieCoreVector3.normalize(
+      AutoMovieCoreQuaternion.rotateVector(
+        rotation,
+        AutoMovieCoreVector3.addScaled(perpendicular, forward, projection),
+      ),
+    );
+    const destination = AutoMovieCoreVector3.normalize(offset);
+    const cross = AutoMovieCoreVector3.cross(source, destination);
+    const sine = AutoMovieCoreVector3.length(cross);
+    const cosine = AutoMovieCoreVector3.dot(source, destination);
+    if (sine === 0 && cosine > 0) return goal;
+    if (!(sine > 0 || cosine < 0)) return undefined;
+    // A half turn has no unique normal. Keep the effector's authored up
+    // direction, or its right direction when up lies on the turning ray.
+    const normal = sine === 0
+      ? pole(AutoMovieCoreQuaternion.multiply(rotation, point.rotation), source)
+      : AutoMovieCoreVector3.normalize(cross);
+    return turned(
+      goal,
+      goal.point,
+      AutoMovieCoreQuaternion.prepareAxisAngle(normal)(
+        Math.atan2(sine, cosine) * 180 / Math.PI,
+      ),
+    );
   };
+}
+
+function pole(
+  rotation: IAutoMovieQuaternion,
+  source: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  const up = AutoMovieCoreQuaternion.rotateVector(rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const orthogonal = AutoMovieCoreVector3.cross(
+    source,
+    AutoMovieCoreVector3.cross(up, source),
+  );
+  return AutoMovieCoreVector3.length(orthogonal) > 0
+    ? AutoMovieCoreVector3.normalize(orthogonal)
+    : AutoMovieCoreQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 });
 }

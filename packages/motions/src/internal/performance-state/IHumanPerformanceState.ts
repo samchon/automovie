@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
+import type { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanPlacementBasis } from "../frame-composition/IHumanPlacementBasis";
 import type { IHumanActionEventPlacement } from "../performance-cues/IHumanActionEventPlacement";
 import type { IHumanPlacementSession } from "./IHumanPlacementSession";
@@ -14,8 +15,12 @@ import type { IHumanPlacementSession } from "./IHumanPlacementSession";
  */
 export interface IHumanPerformanceState
   extends IAutoMovieMotionHumanPerformanceState {
+  /** Rig projections shared by this performance's individual display readers. */
+  displayBones?: typeof preparePoseBones;
   /** The findings recorded by the preparation that produced this state. */
   readonly diagnostics?: IAutoMovieMotionError[];
+  /** Missing cues whose producer failed during this schedule's placement. */
+  droppedAnchors?: ReadonlyMap<string, IAutoMovieMotionError.IDroppedAction>;
 
   /**
    * Where each performer, prop, anchor and placed action sits, filled once by

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import type { IProfilePlacement, IProfilePlacements, IProfileRow, IProfileTiming } from "./profileTypes.mjs";
+import type { IProfileCheck, IProfilePlacement, IProfilePlacements, IProfileRow, IProfileTiming, IProfileWorkCount } from "./profileTypes.mjs";
 
 interface IAssertion {
   fullName: string;
@@ -57,6 +57,91 @@ export interface IProfileSummary {
   lines: string[];
 }
 
+/** Missing shard output has an inventory position but no case name. */
+function missingIndices(positions: Set<number>, total: number): string[] {
+  const gaps: string[] = [];
+  let next: number = 0;
+  for (const index of [...positions].sort((a, b) => a - b).concat(total)) {
+    if (index > next) gaps.push(index === next + 1 ? String(next) : `${next}-${index - 1}`);
+    next = index + 1;
+  }
+  return gaps;
+}
+
+/** Report the first observed error separately from the terminal verdict. */
+function incomplete(row: IProfileRow): string {
+  let line: string = `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms`;
+  if (row.stoppedIn) {
+    line += ", " + row.stoppedIn;
+    if (row.stageElapsedMs !== undefined) line += ` ${row.stageElapsedMs.toFixed(1)} ms`;
+  }
+  if (row.lastObserved) {
+    const { phase, placement, ageMs, finished } = row.lastObserved;
+    line += `, last observed ${phase ? phase + " " : ""}${cell(placement)}${finished ? " finished" : ""} ${ageMs.toFixed(1)} ms earlier`;
+  }
+  line += ")";
+  const first = row.firstFinding;
+  const located = first ?? row.refusal;
+  if (located) {
+    const action: string = [located.performer, located.act].filter(Boolean).join(".");
+    const where: string = action && located.instance ? `${action}#${located.instance}` : action;
+    const fields: string[] = [[where, located.kind, located.axis].filter(Boolean).join(" ")];
+    if (first?.reason) fields.push(String(first.reason));
+    if (first?.value !== undefined) fields.push("value " + first.value);
+    for (const bound of ["minimum", "maximum"])
+      if (first?.[bound] !== undefined)
+        fields.push(`${bound} ${first[bound]}${first.unit ? " " + first.unit : ""}`);
+    if (first?.filmTime !== undefined) fields.push(`at ${first.filmTime} s`);
+    line += " first finding " + fields.filter(Boolean).map(cell).join(", ");
+  }
+  const reason: string | undefined = row.reason || row.missing || row.gap;
+  if (reason && reason !== first?.reason) line += ". " + cell(reason);
+  return line;
+}
+
+/**
+ * Why a played take's check cannot count as judged, or undefined when it can.
+ * A take without a reading is admitted but unverified; it is not a failure
+ * here and never counts as passed.
+ */
+export function checkFailure(row: IProfileRow): string | undefined {
+  if (row.played !== true || row.timing === null) return undefined;
+  const check: IProfileCheck | undefined = row.check;
+  if (check === undefined) return "not judged";
+  const causes: string[] = [];
+  if (check.verdict === "failed" || check.verdict === "timeout")
+    causes.push(check.verdict + (check.failure ? " " + check.failure.split("\n", 1)[0] : ""));
+  if (check.mismatches > 0 && check.firstMismatch)
+    causes.push(`${check.mismatches} scene frames differ from the film take, first ${check.firstMismatch.channel} at frame ${check.firstMismatch.frame} (${check.firstMismatch.seconds} s)`);
+  else if (check.mismatches > 0) causes.push(`${check.mismatches} scene frames differ from the film take`);
+  else if (check.compared === 0 && check.verdict !== "failed" && check.verdict !== "timeout")
+    causes.push("no scene frame was compared with the film take");
+  if (check.reprepared > 0) causes.push(`${check.reprepared} preparations started while sampling the scene rate`);
+  return causes.length === 0 ? undefined : causes.join("; ");
+}
+
+/**
+ * Alignment trials beyond one final verification per alignment. Plan items 35
+ * and 36 find the meeting time from the feasible ranges, so a whole placement
+ * runs only to verify the result. An interrupted take counts its finished
+ * trials but not the alignment still running them, so it is not compared.
+ */
+export function alignmentExcess(row: IProfileRow): number {
+  if (row.lastObserved !== undefined) return 0;
+  const phases: IProfilePlacements["phases"] = row.placements?.phases;
+  return Math.max(0, (phases?.alignmentTrial?.count ?? 0) - (phases?.alignment?.count ?? 0));
+}
+
+/**
+ * Classified requests evaluated again. Each distinct request is computed once;
+ * a repeat counts unless the owner reported it as a hit that evaluated nothing.
+ * An entry-rate comparison counts its equal results as hits, which are not reuse.
+ */
+export function evaluatedAgain(count: IProfileWorkCount): number {
+  const reused: number = count.operation === "sameHumanEntryRates" ? 0 : count.hits;
+  return Math.max(0, count.calls - count.unique - count.unclassified - reused);
+}
+
 /** Require one result per inventory position, with no cross-revision joins. */
 export function summarizeProfiles(rows: readonly IProfileRow[], revision: string): IProfileSummary {
   const positions: Set<number> = new Set();
@@ -89,7 +174,25 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
   }
   assert(rows.length > 0, "No profile results");
   const total: number = rows[0]!.total;
-  const status: 0 | 1 = rows.length === total && counts.get("measured") === total ? 0 : 1;
+  const played: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.played === true);
+  const judged: IProfileRow[] = played.filter((row: IProfileRow): boolean => row.timing !== null);
+  const failedChecks: [IProfileRow, string][] = judged.flatMap((row: IProfileRow): [IProfileRow, string][] => {
+    const failure: string | undefined = checkFailure(row);
+    return failure === undefined ? [] : [[row, failure]];
+  });
+  const verdicts: Map<string, number> = new Map();
+  for (const row of judged) {
+    const verdict: string = row.check?.verdict ?? "unjudged";
+    verdicts.set(verdict, (verdicts.get(verdict) ?? 0) + 1);
+  }
+  const excess: IProfileRow[] = rows.filter((row: IProfileRow): boolean => alignmentExcess(row) > 0)
+    .sort((a: IProfileRow, b: IProfileRow): number => alignmentExcess(b) - alignmentExcess(a) || a.index - b.index);
+  const repeated: [IProfileRow, IProfileWorkCount, number][] = rows.flatMap((row: IProfileRow) =>
+    (row.work ?? []).map((count: IProfileWorkCount): [IProfileRow, IProfileWorkCount, number] => [row, count, evaluatedAgain(count)]))
+    .filter(([, , again]: [IProfileRow, IProfileWorkCount, number]): boolean => again > 0)
+    .sort((a, b): number => b[2] - a[2]);
+  const status: 0 | 1 = rows.length === total && counts.get("measured") === total &&
+    failedChecks.length === 0 && excess.length === 0 && repeated.length === 0 ? 0 : 1;
   const timed: IProfileRow[] = rows.filter((row: IProfileRow): boolean => row.timing !== null);
   const groups: Map<string, IProfileTiming[]> = new Map();
   const causes: Map<string, number> = new Map();
@@ -111,9 +214,11 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
       values.push(row.timing);
       groups.set(group, values);
     }
-    if (row.refusal) {
-      const axis: string = row.refusal.axis.replace(/\[\d+\]/g, "[]");
-      const key: string = row.refusal.kind + " " + axis;
+    // An interruption may retain only a checkpoint. A later dependency
+    // refusal must not displace it or count the same case a second time.
+    const first = row.firstFinding ?? row.refusal;
+    if (row.timing === null && typeof first?.kind === "string" && typeof first.axis === "string") {
+      const key: string = first.kind + " " + first.axis.replace(/\[\d+\]/g, "[]");
       causes.set(key, (causes.get(key) ?? 0) + 1);
     }
   }
@@ -177,37 +282,149 @@ export function summarizeProfiles(rows: readonly IProfileRow[], revision: string
         return `| ${group} | ${values.length} | ${distribution(prep, 2)} | ${prep.filter((ms: number): boolean => ms >= 5000).length} | ${distribution(samples, 3)} |`;
       }),
     "",
-    "### First located refusal by kind and input",
+    "### First located finding by kind and input",
     "",
     ...[...causes].sort(([, a]: [string, number], [, b]: [string, number]): number => b - a)
       .map(([key, count]: [string, number]): string => `- ${cell(key)} (${count})`),
     ...rank("Slowest preparation"),
     ...rank("Preparation relative to film duration", (row: IProfileRow): number => row.timing!.preparationToFilm ?? -1),
     ...rank("Slowest sampling", (row: IProfileRow): number => row.timing!.msPerFrame),
+    ...(rows.some((row) => row.placements?.phases !== undefined) ? [
+      "",
+      "### Completed preparation phases",
+      "",
+      "Exclusive phase time excludes nested phases. A placement and a phase can overlap, so their times cannot be added. Interrupted takes include completed spans only.",
+      "",
+      "| Case | Verdict | Phase | Count | Exclusive ms |",
+      "|---|---|---|---:|---:|",
+      ...rows.flatMap((row) => Object.entries(row.placements?.phases ?? {}).map(
+        ([phase, span]) => ({ row, phase, span }),
+      )).sort((a, b) => b.span.exclusiveMs - a.span.exclusiveMs)
+        .slice(0, 20).map(({ row, phase, span }) =>
+          `| ${cell(row.id)} | ${row.status} | ${cell(phase)} | ${span.count} | ${span.exclusiveMs.toFixed(2)} |`,
+        ),
+    ] : []),
     ...(placements.length ? [
       "",
-      "### Longest completed outer placement per take",
+      "### Longest completed placements per take",
       "",
-      "Worker checkpoints on interruption cover only the observed prefix. Placement times overlap preparation.",
+      "Rows rank outer placements by inclusive time. Exclusive time excludes nested placements. The longest exclusive placement can occur at any depth.",
+      "Profile checkpoints on interruption cover only the observed prefix. Placement times overlap preparation.",
       "",
-      "| Case | Verdict | Performer and action | Longest ms | Placements | Total ms |",
-      "|---|---|---|---:|---:|---:|",
+      "| Case | Verdict | Longest outer | Inclusive ms | Exclusive ms | Longest exclusive | Exclusive ms | Outer count | Total ms |",
+      "|---|---|---|---:|---:|---|---:|---:|---:|",
       ...placements.slice(0, 20).map((row: IProfileRow): string => {
         const summary: IProfilePlacements = row.placements!;
         const longest: IProfilePlacement = summary.longest!;
-        return `| ${cell(row.id)} | ${row.status} | ${cell(longest.performer + "." + longest.act)} | ${longest.elapsedMs.toFixed(2)} | ${summary.count} | ${summary.elapsedMs.toFixed(2)} |`;
+        const exclusive: IProfilePlacement | undefined = summary.longestExclusive;
+        const name: string = exclusive ? cell(exclusive.performer + "." + exclusive.act) : "n/a";
+        return `| ${cell(row.id)} | ${row.status} | ${cell(longest.performer + "." + longest.act)} | ${longest.elapsedMs.toFixed(2)} | ${longest.exclusiveMs.toFixed(2)} | ${name} | ${exclusive?.exclusiveMs.toFixed(2) ?? "n/a"} | ${summary.count} | ${summary.elapsedMs.toFixed(2)} |`;
       }),
+    ] : []),
+    "",
+    "### Scene checks",
+    "",
+    "Each timed take of a played scene is recorded again at the scene rate from its timed preparation, compared with the film take at every shared second, and judged by the scene checks. A take no check reads is admitted but unverified.",
+    "",
+    `${played.length} played takes, ${judged.length} with a completed timing. ` +
+      ["passed", "unread", "failed", "timeout", "unjudged"]
+        .map((verdict: string): string => `${verdict === "unread" ? "unverified without a reading" : verdict} ${verdicts.get(verdict) ?? 0}`)
+        .join(", ") + ".",
+    `${judged.reduce((sum: number, row: IProfileRow): number => sum + (row.check?.compared ?? 0), 0)} scene frames compared with film frames. ` +
+      `${judged.filter((row: IProfileRow): boolean => (row.check?.mismatches ?? 0) > 0).length} takes differ. ` +
+      `${judged.filter((row: IProfileRow): boolean => (row.check?.reprepared ?? 0) > 0).length} takes prepared again while sampling.`,
+    "",
+    ...failedChecks.map(([row, failure]: [IProfileRow, string]): string =>
+      `- ${cell(row.id)} (${row.status}, ${row.check?.readers ?? 0} readers): ${cell(failure)}`),
+    "",
+    "### Alignment trials beyond final verification",
+    "",
+    `Plan items 35 and 36 allow one verifying trial per alignment. ${excess.length} cases exceed it.`,
+    ...(excess.length === 0 ? [] : [
+      "",
+      "| Case | Verdict | Alignments | Trials | Excess |",
+      "|---|---|---:|---:|---:|",
+      ...excess.slice(0, 40).map((row: IProfileRow): string =>
+        `| ${cell(row.id)} | ${row.status} | ${row.placements?.phases?.alignment?.count ?? 0} | ${row.placements?.phases?.alignmentTrial?.count ?? 0} | ${alignmentExcess(row)} |`),
+    ]),
+    ...(rows.some((row: IProfileRow): boolean => row.work !== undefined) ? [
+      "",
+      "### Requests evaluated again",
+      "",
+      `Classified requests computed more than once, less reported hits. ${repeated.length} work rows repeat.`,
+      ...(repeated.length === 0 ? [] : [
+        "",
+        "| Case | Stage | Phase | Consumer | Operation | Calls | Unique | Unclassified | Hits | Again |",
+        "|---|---|---|---|---|---:|---:|---:|---:|---:|",
+        ...repeated.slice(0, 40).map(([row, count, again]: [IProfileRow, IProfileWorkCount, number]): string =>
+          `| ${cell(row.id)} | ${count.stage} | ${count.phase} | ${cell(count.consumer)} | ${cell(count.operation)} | ${count.calls} | ${count.unique} | ${count.unclassified} | ${count.hits} | ${again} |`),
+      ]),
     ] : []),
     "",
     "### Incomplete measurements",
     "",
+    ...(positions.size < total ? [
+      `Missing inventory indices (zero-based) ${missingIndices(positions, total).join(", ")}.`,
+      "",
+    ] : []),
     ...rows.filter((row: IProfileRow): boolean => row.timing === null)
       .sort((a: IProfileRow, b: IProfileRow): number => b.elapsedMs - a.elapsedMs)
-      .slice(0, 30).map((row: IProfileRow): string =>
-        `- ${cell(row.id)} (${row.status}, ${row.elapsedMs.toFixed(1)} ms` +
-        (row.stoppedIn ? `, ${row.stoppedIn} ${row.stageElapsedMs!.toFixed(1)} ms` : "") +
-        (row.lastObserved ? `, last observed ${cell(row.lastObserved.placement)} ${row.lastObserved.ageMs.toFixed(1)} ms earlier` : "") +
-        `) ${cell(row.reason ?? "")}`),
+      .map(incomplete),
   ];
   return { status, lines };
+}
+
+/** Status and check transitions of one case between two reports. */
+export interface IProfileTransitions {
+  /** `before → after` status pairs, each with its case ids in inventory order. */
+  status: Map<string, string[]>;
+  /** `before → after` check verdict pairs of played takes, absent as `none`. */
+  check: Map<string, string[]>;
+  added: string[];
+  removed: string[];
+}
+
+/**
+ * Compare two reports case by case, never by totals: a fixed case can hide a
+ * new failure of the same count.
+ */
+export function compareProfiles(before: readonly IProfileRow[], after: readonly IProfileRow[]): IProfileTransitions {
+  const earlier: Map<string, IProfileRow> = new Map(before.map((row: IProfileRow): [string, IProfileRow] => [row.id, row]));
+  const later: Set<string> = new Set(after.map((row: IProfileRow): string => row.id));
+  const transitions: IProfileTransitions = { status: new Map(), check: new Map(), added: [], removed: [] };
+  const note = (map: Map<string, string[]>, key: string, id: string): void => {
+    const ids: string[] = map.get(key) ?? [];
+    ids.push(id);
+    map.set(key, ids);
+  };
+  for (const row of [...after].sort((a: IProfileRow, b: IProfileRow): number => a.index - b.index)) {
+    const prior: IProfileRow | undefined = earlier.get(row.id);
+    if (prior === undefined) {
+      transitions.added.push(row.id);
+      continue;
+    }
+    if (prior.status !== row.status) note(transitions.status, `${prior.status} → ${row.status}`, row.id);
+    const was: string = prior.check?.verdict ?? "none";
+    const is: string = row.check?.verdict ?? "none";
+    if (row.played === true && was !== is) note(transitions.check, `${was} → ${is}`, row.id);
+  }
+  transitions.removed = before.filter((row: IProfileRow): boolean => !later.has(row.id)).map((row: IProfileRow): string => row.id);
+  return transitions;
+}
+
+/** Report every transition with its case ids. */
+export function describeTransitions(transitions: IProfileTransitions, previous: string): string[] {
+  const list = (map: Map<string, string[]>): string[] => [...map]
+    .sort(([a]: [string, string[]], [b]: [string, string[]]): number => a.localeCompare(b))
+    .map(([pair, ids]: [string, string[]]): string => `- ${pair} (${ids.length}): ${ids.map(cell).join(", ")}`);
+  return [
+    "## Changes since the previous report",
+    "",
+    `Compared case by case with revision ${cell(previous)}.`,
+    "",
+    ...(transitions.status.size === 0 ? ["No case changed its status."] : list(transitions.status)),
+    ...(transitions.check.size === 0 ? [] : ["", "Scene check verdicts:", ...list(transitions.check)]),
+    ...(transitions.added.length === 0 ? [] : ["", `Added (${transitions.added.length}): ${transitions.added.map(cell).join(", ")}`]),
+    ...(transitions.removed.length === 0 ? [] : ["", `Removed (${transitions.removed.length}): ${transitions.removed.map(cell).join(", ")}`]),
+  ];
 }

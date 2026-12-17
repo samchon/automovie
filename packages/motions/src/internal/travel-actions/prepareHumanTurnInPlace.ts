@@ -2,21 +2,15 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-} from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import type {
   AutoMovieMotionHumanLocomotion,
 } from "../../templates/locomotion/walking/AutoMovieMotionHumanLocomotion";
-import { prepareHumanSupportedAction } from "../base/prepareHumanSupportedAction";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { TRAVEL_STAND_AT_END } from "./TRAVEL_STAND_AT_END";
 import { prepareHumanTravelClock } from "./prepareHumanTravelClock";
+import { prepareSteppedTravelStance } from "./prepareSteppedTravelStance";
 
 /** Plan the stepping turn and its final planted hold. */
 export function prepareHumanTurnInPlace(
@@ -27,28 +21,21 @@ export function prepareHumanTurnInPlace(
     context.params,
   );
   if (!clock.success) return clock;
-  const phases: typeof clock.value = clock.value;
-  const turn: ReturnType<typeof AutoMovieMotionHumanStep.locomote> = AutoMovieMotionHumanStep.locomote(
-    context,
-    {
-      phases,
-      start: "move",
-      end: "hold",
-      mode: "walk",
-      facing: context.params.facing,
-      turn: "step",
-    },
-  );
-  return prepareHumanSupportedAction(
-    context,
-    phases,
-    withContactWarnings(turn, clock),
-    (base: IAutoMovieMotionHumanPreparedPart): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =>
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        interrupts: TRAVEL_STAND_AT_END,
-        phases,
-        base,
-        parts: [],
-      }),
-  );
+  return prepareSteppedTravelStance(context, {
+    clocks: [clock.value],
+    operands: [
+      {
+        type: "stepLocomote",
+        props: {
+          start: "move",
+          end: "hold",
+          mode: "walk",
+          facing: context.params.facing,
+          turn: "step",
+        },
+        timing: clock,
+      },
+    ],
+    interrupts: TRAVEL_STAND_AT_END,
+  });
 }

@@ -13,5 +13,6 @@ export function readBoardSite(
   site: string,
   time: number,
 ): IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, IAutoMovieRigidTransform | null> {
-  return board.prepareSite?.(site)(context.offset + time) ?? { success: true, value: undefined };
+  return board.prepareSite?.(site)(context.offset + time) ??
+    { success: true, value: undefined };
 }

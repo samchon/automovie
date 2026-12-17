@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/equine/AutoMovieArchetypeEquineDraggedLoad";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/equine/AutoMovieArchetypeEquineDraggedLoad";
 
 /**
  * The horse's forward lean under a declared draught, for its trajectory's

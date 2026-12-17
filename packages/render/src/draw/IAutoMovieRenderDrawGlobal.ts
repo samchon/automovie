@@ -12,7 +12,9 @@ import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
  * hidden. The same two names are declared on `globalThis`, so a page's own
  * global object is one.
  */
-export interface IAutoMovieRenderDrawGlobal<Props = unknown> extends IAutoMoviePreparationHost {
+export interface IAutoMovieRenderDrawGlobal<
+  Props = unknown,
+> extends IAutoMoviePreparationHost {
   /** The props the host injected; absent when the page is opened alone. */
   __automovieDrawProps?: IAutoMovieRenderDrawProps<Props> | undefined;
 

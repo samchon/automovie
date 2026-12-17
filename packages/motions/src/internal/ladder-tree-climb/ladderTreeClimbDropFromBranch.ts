@@ -4,15 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
   AutoMovieMotionHumanPhases,
+  type AutoMovieMotionHumanAuthoring,
 } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanLadderTreeClimb } from "../../templates/locomotion/climbing/AutoMovieMotionHumanLadderTreeClimb";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { compileLadderTreeClimbDropFromBranch } from "./compileLadderTreeClimbDropFromBranch";
 
 /**
  * Release a branch hang and descend to the floor on a vertical wire route.
@@ -45,7 +45,8 @@ export function ladderTreeClimbDropFromBranch(
         ...(axis === "holdSeconds" ? {} : { open: "minimum" }),
       },
     );
-    if (!result.success) return humanValidationFailure(context, result.errors, 0, root);
+    if (!result.success)
+      return humanValidationFailure(context, result.errors, 0, root);
   }
   const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold" | "drop">> =
     AutoMovieMotionHumanPhases.sequenceResult(context, {
@@ -57,17 +58,19 @@ export function ladderTreeClimbDropFromBranch(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.fly(context, {
-        phases,
-        route: [root, { ...root, y: landingRootHeight }],
-        start: "drop",
-        end: "end",
-        land: true,
-      }),
-      parts: [],
-      decisive: "release",
+    compileLadderTreeClimbDropFromBranch(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "fly",
+          props: {
+            route: [root, { ...root, y: landingRootHeight }],
+            start: "drop",
+            end: "end",
+            land: true,
+          },
+        },
+      ],
     }),
     clock,
   );

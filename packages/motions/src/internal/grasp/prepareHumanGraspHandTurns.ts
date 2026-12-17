@@ -41,6 +41,9 @@ export function prepareHumanGraspHandTurns(
     prepareHumanGraspReachAround(authored);
   return (turn: number) => {
     const turned: IHumanGraspFrame = around(turn);
-    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => hand(turned, tilt);
+    return (tilt: number): IAutoMovieMotionHumanHand.IWrist => hand(
+      turned,
+      tilt,
+    );
   };
 }

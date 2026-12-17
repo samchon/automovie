@@ -19,7 +19,9 @@ export function partConstructionViews(
 ): IAutoMovieResult<IAutoMovieViewPart, IAutoMovieGeometryError, null> {
   if (view.type === "source") {
     const key: string = view.source;
-    function missing(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+    function missing(
+      reason: string,
+    ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
       return refuseGeometry("construction", reason, {
         path: "$input.source",
         value: key,
@@ -27,13 +29,13 @@ export function partConstructionViews(
         fix: `Bind the evaluated part ${view.name} to ${key || "a nonempty invocation key"}.`,
       });
     }
-    if (view.source.length === 0)
+    if (key.length === 0)
       return missing("an evaluated source needs a nonempty invocation key");
-    const source: IAutoMovieViewPart | undefined = sources?.get(view.source);
+    const source: IAutoMovieViewPart | undefined = sources?.get(key);
     if (source === undefined)
-      return missing(`evaluated source ${view.source} is absent from this invocation`);
+      return missing(`evaluated source ${key} is absent from this invocation`);
     if (source.name !== view.name)
-      return missing(`evaluated source ${view.source} does not name ${view.name}`);
+      return missing(`evaluated source ${key} does not name ${view.name}`);
     return { success: true, value: source };
   }
   const axis: IAutoMovieResult<IAutoMovieViewAxis.IAxis, IAutoMovieGeometryError, null> = frameConstructionViews(

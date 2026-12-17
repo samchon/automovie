@@ -44,6 +44,8 @@ export function deriveHumanBodySegments(
       tip[2] - origin[2],
     ];
     const length: number = Math.hypot(...axis);
+    if (!(length > 0 && Number.isFinite(length)))
+      throw new Error(`Undefined body segment from ${bone} to ${next}.`);
     const along: AutoMovieVector3Tuple = [
       axis[0] / length,
       axis[1] / length,
@@ -87,6 +89,8 @@ export function deriveHumanBodySegments(
       left[1] - right[1],
       left[2] - right[2],
     );
+    if (!(span > 0 && Number.isFinite(span)))
+      throw new Error(`Undefined girdle from ${leftBone} to ${rightBone}.`);
     const target: AutoMovieVector3Tuple = side === "left" ? left : right;
     const outward: AutoMovieVector3Tuple = unit([
       target[0] - origin[0],
@@ -144,5 +148,7 @@ function cross(
 
 function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
   const n: number = Math.hypot(...a);
+  if (!(n > 0 && Number.isFinite(n)))
+    throw new Error("The body segment requires independent finite axes.");
   return [a[0] / n, a[1] / n, a[2] / n];
 }

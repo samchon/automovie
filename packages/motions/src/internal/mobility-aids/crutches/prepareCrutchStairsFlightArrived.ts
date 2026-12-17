@@ -15,7 +15,11 @@ import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
  * @returns The reader of the tread count, 0 for the entry floor, from the
  *   window's opening, seconds since the climb's start.
  */
-export function prepareCrutchStairsFlightArrived(climb: ICrutchStairsFlightClimb): (t: number) => number {
+export function prepareCrutchStairsFlightArrived(
+  climb: ICrutchStairsFlightClimb,
+): (
+  t: number,
+) => number {
   const opens: readonly number[] = climb.moves.map(
     (_: ICrutchStairsFlightMove, i: number): number =>
       climb.ready + i * climb.step + (climb.sign > 0 ? 0 : 0.5) * climb.step,

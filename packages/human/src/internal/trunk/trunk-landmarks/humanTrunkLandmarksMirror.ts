@@ -6,6 +6,8 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
  * @param p A point `[x, y, z]`, mm.
  * @returns The point with z negated.
  */
-export function humanTrunkLandmarksMirror(p: Readonly< AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
+export function humanTrunkLandmarksMirror(
+  p: Readonly< AutoMovieVector3Tuple>,
+): AutoMovieVector3Tuple {
   return [p[0], p[1], -p[2]];
 }

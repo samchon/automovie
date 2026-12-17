@@ -57,7 +57,11 @@ export function flatButtonOpening(
   );
   const front: number = direction === "close" ? end.z : start.z;
   const back: number = direction === "close" ? start.z : end.z;
-  if (min.z + front < 0 || max.z + back > 0 || intrusion > AutoMovieCoreFilmTolerance.RIGID)
+  if (
+    min.z + front < 0 ||
+    max.z + back > 0 ||
+    intrusion > AutoMovieCoreFilmTolerance.RIGID
+  )
     return fastenAffordance(axis, opening.id, "the translated box must clear the aperture and finish wholly on the other side", "align the button edgewise, widen the slot or extend the slider stroke", filmTime);
   return { success: true, value: null };
 }

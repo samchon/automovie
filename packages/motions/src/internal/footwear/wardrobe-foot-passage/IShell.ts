@@ -19,7 +19,9 @@ export interface IShell {
     wrist: IAutoMovieMotionHumanHand.IWrist,
     rolled: boolean,
   ) => number;
-  wrist: (shoe: IAutoMovieRigidTransform) => IAutoMovieResult<IWardrobeFootWrist, IAutoMovieMotionError, null>;
+  wrist: (
+    shoe: IAutoMovieRigidTransform,
+  ) => IAutoMovieResult<IWardrobeFootWrist, IAutoMovieMotionError, null>;
   clearWrist?: (
     shoe: IAutoMovieRigidTransform,
     support: IAutoMovieMotionHumanPosture,

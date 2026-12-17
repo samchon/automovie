@@ -9,11 +9,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { CROUCH_DESCENT } from "../everyday/CROUCH_DESCENT";
 import { CROUCH_INCLINE } from "../everyday/CROUCH_INCLINE";
 import { CROUCH_KNEE } from "../everyday/CROUCH_KNEE";
@@ -67,7 +67,8 @@ export function prepareBaseballStance(
       });
     if (!validRelax.success) return validRelax;
   }
-  const returnsUpright: boolean = params.relax === undefined || params.relax > 0;
+  const returnsUpright: boolean = params.relax === undefined ||
+    params.relax > 0;
   const relaxLength: IAutoMovieMotionHumanPhases.Length =
     params.relax === undefined ? down : params.relax;
   const clock: ReturnType<
@@ -121,7 +122,8 @@ export function prepareBaseballStance(
   const notices: Pick<typeof clock, "warnings"> = warnings.length === 0
     ? {}
     : { warnings };
-  if (!loweredTrunk.success) return { ...loweredTrunk, value: { phases, base }, ...notices };
+  if (!loweredTrunk.success)
+    return { ...loweredTrunk, value: { phases, base }, ...notices };
   const crouched: IAutoMovieMotionHumanPreparedPart = loweredTrunk.value;
   const lowered: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(
     context,

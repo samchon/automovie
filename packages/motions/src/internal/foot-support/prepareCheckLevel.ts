@@ -17,9 +17,15 @@ import type { Endpoint } from "./Endpoint";
  */
 export function prepareCheckLevel(
   endpoint: Pick<Endpoint, "axis" | "x" | "z">,
-): (rotation: IAutoMovieQuaternion, t: number) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  rotation: IAutoMovieQuaternion,
+  t: number,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const radius: number = Math.hypot(endpoint.x, endpoint.z);
-  return (rotation: IAutoMovieQuaternion, t: number): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    rotation: IAutoMovieQuaternion,
+    t: number,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const up: number = AutoMovieCoreQuaternion.rotateVector(rotation, {
       x: 0,
       y: 1,

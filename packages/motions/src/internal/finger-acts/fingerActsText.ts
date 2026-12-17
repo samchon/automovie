@@ -2,17 +2,18 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPartHandSequence,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanFingerActs } from "../../templates/interaction/handling/AutoMovieMotionHumanFingerActs";
 import { SIDES } from "../reference-frames/SIDES";
+import { HELD_TEXT } from "./HELD_TEXT";
 import type { IStroke } from "./IStroke";
 import { prepareHeldText } from "./prepareHeldText";
+import { prepareTextThumbs } from "./prepareTextThumbs";
 import { recoveredCuts } from "./recoveredCuts";
 import { thumbKeys } from "./thumbKeys";
 
@@ -56,27 +57,34 @@ export function fingerActsText(
   if (!clock.success) return clock;
   const phases: typeof clock.value = clock.value;
   const last: IStroke = strokes.at(-1)!;
-  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: held === undefined
-        ? SIDES.map(
-            (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPartOutcome =>
-              AutoMovieMotionHumanHand.sequence(context, {
-                phases,
-                side,
-                keys: thumbKeys(strokes, side),
-                back: "end",
-              }),
-          )
-        : prepareHeldText(context, held, phases, strokes),
-      family: "text",
-      decisive: last.landed,
-      interrupts: recoveredCuts(last.lifted),
-    },
-  );
+  const prepared: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
+    held === undefined
+      ? prepareTextThumbs(context, {
+          clocks: [phases],
+          operands: SIDES.map((
+            side: AutoMovieHumanSide,
+          ): IAutoMovieMotionHumanPartHandSequence => ({
+            type: "handSequence",
+            get props(): IAutoMovieMotionHumanPartHandSequence["props"] {
+              return { side, keys: thumbKeys(strokes, side), back: "end" };
+            },
+          })),
+          decisive: last.landed,
+          get interrupts(): ReturnType<typeof recoveredCuts> {
+            return recoveredCuts(last.lifted);
+          },
+        })
+      : HELD_TEXT(context, {
+          clocks: [phases],
+          decisive: last.landed,
+          // The entered base is prepared before this live list is read.
+          get tails(): readonly (readonly IAutoMovieMotionHumanAuthoring.IPartOutcome[])[] {
+            return [prepareHeldText(context, held, phases, strokes)];
+          },
+          get interrupts(): ReturnType<typeof recoveredCuts> {
+            return recoveredCuts(last.lifted);
+          },
+        });
   return clock.warnings === undefined
     ? prepared
     : {

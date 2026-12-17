@@ -8,17 +8,17 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IArticulationPosedState } from "./IArticulationPosedState";
+import type { IPreparedModelArticulation } from "./IPreparedModelArticulation";
 import { copyMotionArticulation } from "./copyMotionArticulation";
 import { prepareModelArticulation } from "./prepareModelArticulation";
 import { prepareProjectionArticulation } from "./prepareProjectionArticulation";
-
-const EMPTY_TRAVELS: ReadonlyMap<string, number> = new Map();
 
 /** Prepare a rest model's complete posed representation. */
 export function preparePoseArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,
   restTravels?: ReadonlyMap<string, number>,
+  articulation?: IPreparedModelArticulation,
 ): AutoMovieArchetypeArticulation.IPreparedPose {
   const articulated: IAutoMovieAffordance["kind"][] =
     AutoMovieArchetypeArticulation.kinds();
@@ -69,7 +69,7 @@ export function preparePoseArticulationArchetype(
         value: {
           parts: [...rest.parts],
           affordances: canonicalAffordances(rest.affordances),
-          travels: EMPTY_TRAVELS,
+          travels: new Map(),
         },
       };
     };
@@ -81,7 +81,7 @@ export function preparePoseArticulationArchetype(
         if (!refused.success) return refused;
       }
       const value: AutoMovieArchetypeArticulation.IProjection = {
-        travels: EMPTY_TRAVELS,
+        travels: new Map(),
         motion: () => copyMotionArticulation(AutoMovieArchetypeFrame.STILL),
         frame: (id: string): IAutoMovieTransform | undefined => {
           const found: IAutoMovieAffordance | undefined = rest.affordances.find(
@@ -114,7 +114,10 @@ export function preparePoseArticulationArchetype(
     | undefined;
   function ensurePrepared() {
     if (prepared !== undefined) return prepared;
-    const model = prepareModelArticulation(archetype, rest);
+    // The contact declarations determine owners and travel laws. Only the
+    // publication owns these parts, so bind their current geometry here.
+    const model: IPreparedModelArticulation = articulation ??
+      prepareModelArticulation(archetype, rest);
     const partsAtRest = rest.parts.map((part) => {
       const owner: number | undefined = model.partOwners.get(part.id)?.place;
       return {
@@ -138,7 +141,9 @@ export function preparePoseArticulationArchetype(
   // `reposed()` model whose rest travels are all zero, defer until non-rest
   // articulation or projection is actually requested.
   if (restTravels === undefined) ensurePrepared();
-  const pose = (state: ReadonlyMap<string, number>): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArticulation.IResult> => {
+  const pose = (
+    state: ReadonlyMap<string, number>,
+  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeArticulation.IResult> => {
     if (state.size === 0 && restTravels !== undefined) {
       return {
         success: true,

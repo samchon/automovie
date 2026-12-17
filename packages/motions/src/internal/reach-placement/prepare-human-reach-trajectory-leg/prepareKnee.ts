@@ -24,5 +24,7 @@ export function prepareKnee(
     AutoMovieMotionHumanBend.prepareKnee(context.body, side);
   // A timed hint's second argument is seconds. The bend reader's optional
   // second argument is a heading in degrees, so leave it absent.
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => knee(posture);
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => knee(
+    posture,
+  );
 }

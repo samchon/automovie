@@ -29,7 +29,9 @@ import { measureTruePeakFrames } from "./measureTruePeakFrames";
  * @throws When a length is out of range, the master is not whole stereo
  *   frames, or four passes leave a peak over the ceiling.
  */
-export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult {
+export function limitTruePeak(
+  props: ILimitTruePeakProps,
+): ILimitTruePeakResult {
   const { pcm }: typeof props = props;
   if (
     props.lookAheadSeconds < 0 ||
@@ -53,7 +55,7 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
   const required: Float32Array = new Float32Array(frames);
   const work: Float32Array = new Float32Array(frames + lookAhead);
   let deepest: number = 1;
-  for (let pass: number = 0; ; ++pass) {
+  for (let pass: number = 0;; ++pass) {
     const peak: number = measureTruePeakFrames(pcm, required);
     if (peak <= ceiling) return { gainDb: 20 * Math.log10(deepest), peak };
     if (pass === 4)

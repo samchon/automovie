@@ -46,6 +46,8 @@ export namespace IAutoMovieMotionHumanSurface {
     /**
      * Duration in seconds, positive. No natural value is defined: choose it for
      * the beat (provisional, missing).
+     *
+     * @exclusiveMinimum 0
      */
     duration: number;
 
@@ -53,6 +55,8 @@ export namespace IAutoMovieMotionHumanSurface {
      * Travel speed in metres per second, positive. Approached from the entry
      * speed. No natural value is defined: choose it for the beat (provisional,
      * missing).
+     *
+     * @exclusiveMinimum 0
      */
     speed: number;
 
@@ -262,6 +266,8 @@ export namespace IAutoMovieMotionHumanSurface {
     /**
      * Duration in seconds, positive. No natural value is defined: choose it for
      * the beat (provisional, missing).
+     *
+     * @exclusiveMinimum 0
      */
     duration: number;
 

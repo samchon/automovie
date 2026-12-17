@@ -24,8 +24,10 @@ import type {
 
 import type { IHumanRigidMotion } from "../face-units/IHumanRigidMotion";
 import type { IHumanDerivedSkinRig } from "../skin-rig/IHumanDerivedSkinRig";
+import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import { deriveHumanJawRig } from "../skin-rig/deriveHumanJawRig";
 import { deriveHumanSkinSkeleton } from "../skin-rig/deriveHumanSkinSkeleton";
+import { prepareHumanHarmonicField } from "../skin-rig/prepareHumanHarmonicField";
 import { prepareHumanSkinTargetShape } from "../skin-rig/prepareHumanSkinTargetShape";
 import { createHumanSkinTubeFace } from "../test/skin-rig/createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "../test/skin-rig/createHumanSkinTubeFrames";
@@ -44,6 +46,7 @@ import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
 import { prepareHumanLidChords } from "./prepareHumanLidChords";
 import { prepareHumanLidSurface } from "./prepareHumanLidSurface";
 import { prepareHumanLidTargets } from "./prepareHumanLidTargets";
+import { selectHumanLidTriangles } from "./selectHumanLidTriangles";
 import { weighHumanLids } from "./weighHumanLids";
 
 /** A synthetic globe radius, metres. */
@@ -234,6 +237,73 @@ describe("deriveHumanLidRig", (): void => {
     const area: number = r * Math.hypot(y, z);
     const distance: number = x >= r ? r : area / Math.hypot(x - r, y, z);
     assert.ok(distance >= RADIUS, `the chord entered the sphere by ${RADIUS - distance} m`);
+  });
+
+  test("an eye's incident rows retain corners referenced only through a welded copy", (): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const side: IHumanLidRig.ISide = {
+      ...lids.sides[0]!, vertices: [0], margins: [[0], [0]],
+    };
+    // The second half of the fan refers only to vertex 5, outside
+    // the eye's binding. Its canonical copy 0 owns the free row.
+    const positions: number[] = [
+      0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0,
+      2, 0, 0, 3, 0, 0, 2, 1, 0,
+    ];
+    const indices: number[] = [0, 1, 2, 6, 7, 8, 0, 2, 3, 5, 3, 4, 5, 4, 1];
+    const weld: Int32Array = Int32Array.of(0, 1, 2, 3, 4, 0, 6, 7, 8);
+    const selected: readonly number[] = selectHumanLidTriangles([side], indices, weld);
+    assert.deepEqual(selected, [0, 1, 2, 0, 2, 3, 5, 3, 4, 5, 4, 1]);
+    for (const patch of [selected, indices]) {
+      const field: IHumanHarmonicField | null = prepareHumanHarmonicField(
+        positions, patch, weld, Uint8Array.of(1, 0, 0, 0, 0, 0, 0, 0, 0),
+      );
+      assert.ok(field);
+      const rhs: Float64Array = new Float64Array(1);
+      field.boundary((row: number, v: number, weight: number): void => {
+        if (v === 4) rhs[row]! += weight;
+      });
+      // A quarter turn permutes four equal spokes. The centre gets one
+      // quarter of the unit boundary load with only scalar solve roundoff.
+      assert.ok(nclose(field.solve(rhs)[0]!, 0.25, 8 * Number.EPSILON));
+    }
+  });
+
+  test("both aperture patches share a single pass over the original triangle order", (): void => {
+    const { lids }: ReturnType<typeof syntheticLids> = syntheticLids();
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const gap: number = 0.0002;
+    for (const [eye, side] of lids.sides.entries()) {
+      const base: number = 5 * eye;
+      side.vertices = [base, base + 1, base + 2, base + 3, base + 4];
+      side.margins = [[base, base + 1, base + 2], [base, base + 3, base + 2]];
+      side.gaps = new Float64Array(5).fill(gap);
+      for (const [angle, lateral] of [[0, -0.5], [0.3, 0], [0, 0.5], [-0.3, 0], [0.4, 0]] as const) {
+        const z: number = lateral * RADIUS;
+        const radial: number = Math.sqrt((RADIUS + gap) ** 2 - z * z);
+        positions.push(side.centre[0] + radial * Math.cos(angle),
+          side.centre[1] + radial * Math.sin(angle), side.centre[2] + z);
+      }
+      indices.push(base, base + 1, base + 4, base + 1, base + 2, base + 4);
+    }
+    positions.push(0, 0, 0, 1, 0, 0, 0, 1, 0);
+    indices.push(10, 11, 12);
+    const reads: Int32Array = new Int32Array(indices.length);
+    for (const [i, vertex] of indices.entries())
+      Object.defineProperty(indices, i, {
+        get(): number { ++reads[i]!; return vertex; },
+      });
+    const count: number = positions.length / 3;
+    lids.upper = new Float64Array(count);
+    lids.lower = new Float64Array(count);
+    lids.influence.clear();
+    weighHumanLids(lids, ["head"], new Array<number>(4 * count).fill(0),
+      Array.from({ length: 4 * count }, (_: unknown, i: number): number => Number(i % 4 === 0)),
+      { positions, indices, coordinates: new Array<number>(3 * count).fill(0), owners: ["eye.pocket"] },
+      Int32Array.from({ length: count }, (_: unknown, i: number): number => i));
+    for (const side of lids.sides) assert.ok(side.surface);
+    assert.deepEqual(reads, new Int32Array(indices.length).fill(1));
   });
 
   /**
@@ -712,7 +782,7 @@ describe("deriveHumanLidRig", (): void => {
         { name: downName, indices: [6, 7], positions: [...downShift, ...downShift], normals: null },
       ],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    }).finish();
+    });
     const downBlinkTarget: IAutoMovieMeshMorphTarget | undefined = targets.find(
       (t: IAutoMovieMeshMorphTarget): boolean => t.name === `${side.eye}_downBlink`,
     );
@@ -810,7 +880,7 @@ describe("deriveHumanLidRig", (): void => {
       eyes: restBones, resolve, follow, skeleton,
       carried: [{ name, indices: [1], positions: [0.002, 0, 0], normals: null }],
       shape: prepareHumanSkinTargetShape({ positions, normals, indices }),
-    }).finish();
+    });
     const pose: IAutoMoviePose = follow(
       AutoMovieCoreKinematics.prepareAddJointMotions(skeleton, lids.expressionJoints)(
         { skeleton: skeleton.id, root: null, joints: [] },
@@ -1213,7 +1283,7 @@ describe("deriveHumanLidRig", (): void => {
       Int32Array.from({ length: count }, (_: unknown, i: number): number => i),
     );
     let stored: number = 0;
-    const batch: ReturnType<typeof prepareHumanLidTargets> = prepareHumanLidTargets({
+    const targets: IAutoMovieMeshMorphTarget[] = prepareHumanLidTargets({
       rig: lids,
       positions,
       palette,
@@ -1241,17 +1311,7 @@ describe("deriveHumanLidRig", (): void => {
         };
       },
     });
-    // The jaw can re-pack a skin row after the lid shares have been read.
-    const original: number[] = weights.slice();
-    weights.fill(0);
-    batch.advance((): boolean => false);
-    assert.equal(stored, 0);
-    let budget: number = 1;
-    batch.advance((): boolean => budget-- > 0);
-    assert.equal(stored, 1);
-    const targets: IAutoMovieMeshMorphTarget[] = batch.finish();
-    assert.equal(batch.finish(), targets);
-    for (let i: number = 0; i < weights.length; ++i) weights[i] = original[i]!;
+    assert.ok(stored > 0);
     const skin: ReturnType<typeof AutoMovieCoreSkinning.prepareSkinMeshInto> =
       AutoMovieCoreSkinning.prepareSkinMeshInto(
         {

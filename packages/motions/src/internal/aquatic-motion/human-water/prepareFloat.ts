@@ -23,7 +23,8 @@ export function prepareFloat(
 ): (bones: IAutoMovieResolvedBones) => IFloatResult {
   const weight: number = body.profile.mass * AutoMovieCoreGravity.STANDARD;
   const surface: number = water.surface;
-  const density: number = water.density ?? AutoMovieCoreMotionHydrodynamics.WATER;
+  const density: number = water.density ??
+    AutoMovieCoreMotionHydrodynamics.WATER;
   const segments: readonly ISegment[] = prepareSegments(body, {
     surface: 0,
     density,

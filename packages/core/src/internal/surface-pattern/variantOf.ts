@@ -7,7 +7,10 @@ import { hashOf } from "./hashOf";
 /*
  * The seeded variant index of one occurrence id, in `[0, variants)`.
  */
-export function variantOf(pattern: IAutoMovieSurfacePattern, id: string): number {
+export function variantOf(
+  pattern: IAutoMovieSurfacePattern,
+  id: string,
+): number {
   return Math.min(
     pattern.variants - 1,
     Math.floor(

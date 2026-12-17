@@ -22,7 +22,10 @@ export function realize(
   IAutoMovieGeometryError,
   IAutoMovieRealizeConvexSupportLoft.IResult | null
 > {
-  function invalid(path: string, value: unknown): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
+  function invalid(
+    path: string,
+    value: unknown,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> {
     return refuseGeometry(
       "surface",
       "invalid-support-loft: complete fields and positive work budgets required",
@@ -33,7 +36,10 @@ export function realize(
   if (!isValidControls(input)) return invalid("$input", input);
   if (!input.topologyDomain.trim())
     return invalid("$input.topologyDomain", input.topologyDomain);
-  if (input.loft.planes.length < 3 || input.loft.planes.length > input.maxPlanes)
+  if (
+    input.loft.planes.length < 3 ||
+    input.loft.planes.length > input.maxPlanes
+  )
     return invalid("$input.loft.planes", input.loft.planes.length);
   const names: Set<string> = new Set();
   const angles: number[] = [];

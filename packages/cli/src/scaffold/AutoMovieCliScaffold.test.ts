@@ -5,6 +5,7 @@ import { toString as markdownText } from "mdast-util-to-string";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, test } from "vitest";
+import { parse } from "yaml";
 
 import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
 
@@ -18,6 +19,8 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  * resolves from the page's folder. A heading's anchor is GitHub's,
  * `github-slugger` over the heading's text, numbered on repeats.
  *
+ * Check the motion example against the consuming manifest and its root catalog.
+ *
  * Scenarios:
  *
  * 1. The files `AutoMovieCliScaffold.create` returns for a production
@@ -26,6 +29,68 @@ import { AutoMovieCliScaffold } from "./AutoMovieCliScaffold";
  *    and no chain of links leads back to a page already on it.
  */
 describe("AutoMovieCliScaffold.create", (): void => {
+  test("resolves production SDK dependencies and motion guidance in both layouts", (): void => {
+    for (const kind of ["production", "workspace"] as const) {
+      const files: Record<string, string> = AutoMovieCliScaffold.create({
+        kind,
+        name: "portable",
+      });
+      const { catalogs }: {
+        catalogs: {
+          automovie: Record<string, string>;
+          default: Record<string, string>;
+        };
+      } =
+        parse(files["pnpm-workspace.yaml"]!);
+      const sdk: Record<string, string> = catalogs.automovie;
+      assert.ok(sdk["@automovie/core"]);
+      assert.equal(sdk["@automovie/exchange"], sdk["@automovie/core"]);
+      const production: Record<string, string> = kind === "production"
+        ? files
+        : AutoMovieCliScaffold.create({ kind: "workspace-production", name: "film" });
+      const manifest: {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+      } = JSON.parse(production["package.json"]!);
+      assert.equal(manifest.dependencies?.["@automovie/exchange"], "catalog:automovie");
+      assert.equal(manifest.devDependencies?.["@automovie/exchange"], undefined);
+      const skill: string = ".agents/skills/motion/";
+      const entry: string = files[`${skill}SKILL.md`]!;
+      assert.match(entry, /node_modules\/@automovie\/motions\/AGENTS\.md/u);
+      assert.doesNotMatch(
+        entry,
+        /node_modules\/@automovie\/motions\/\.agents\//u,
+      );
+      assert.match(entry, /\]\(\.\.\/development\/sdk\.md\)/u);
+      assert.match(entry, /\]\(\.\.\/3d-modeling\/archetypes\.md\)/u);
+      assert.match(entry, /\]\(playback\.md\)/u);
+      assert.match(entry, /\]\(shot\.md\)/u);
+      assert.equal(manifest.dependencies?.three, "catalog:");
+      assert.ok(catalogs.default.three);
+      const imports: Set<string> = new Set();
+      for (const [file, text] of Object.entries(files)) {
+        if (!file.startsWith(skill)) continue;
+        assert.ok(file.endsWith(".md"), file);
+        visit(fromMarkdown(text), (node: Nodes): void => {
+          if (node.type !== "code") return;
+          for (const match of node.value.matchAll(/\bfrom\s+["']([^"']+)["']/gu))
+            imports.add(match[1]!);
+        });
+        assert.doesNotMatch(
+          text,
+          /@reference|packages\/motions\/|@automovie\/motions\/(?:src|lib|internal)\/|\{\{(?:name|skills)\}\}/u,
+          file,
+        );
+      }
+      assert.ok(imports.has("@automovie/motions"));
+      assert.ok(imports.has("@automovie/interface"));
+      for (const name of imports) {
+        assert.equal(manifest.dependencies?.[name], "catalog:automovie", name);
+        assert.equal(sdk[name], sdk["@automovie/core"], name);
+      }
+    }
+  });
+
   test("installs instructions with no broken link, unreachable page or cycle in a production", (): void => {
     assert.deepEqual(
       instructionNavigation(

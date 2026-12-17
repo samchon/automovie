@@ -35,14 +35,16 @@ export function humanGap(
       : createHumanRangeRefusal("at", request, {
           kind: "range", minimum: 0, maximum: null, unit: "m", open: "minimum",
         }, refuse);
-  if (request !== "handing") return { success: true, value: HUMAN_GAPS[request] };
+  if (request !== "handing")
+    return { success: true, value: HUMAN_GAPS[request] };
   const height: number =
     (self.waistHeight +
       self.chestHeight +
       other.waistHeight +
       other.chestHeight) /
     4;
-  const meeting: number = handingReach(self, height) + handingReach(other, height);
+  const meeting: number = handingReach(self, height) +
+    handingReach(other, height);
   if (meeting <= 0)
     return refuse({
       kind: "reach",
@@ -53,7 +55,9 @@ export function humanGap(
     });
   return { success: true, value: meeting };
 
-  function refuse(props: IHumanMotionAbortProps): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    props: IHumanMotionAbortProps,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return context === undefined
       ? refuseHumanMotion(props)
       : humanValidationFailure(context, [props]);

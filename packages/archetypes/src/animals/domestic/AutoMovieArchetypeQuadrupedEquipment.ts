@@ -32,7 +32,11 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
   export interface ISphere {
     /** Identity of the emitted body sphere. */
     readonly id: string;
-    /** Primitive sphere radius, positive finite metres. */
+    /**
+     * Primitive sphere radius, positive finite metres.
+     *
+     * @exclusiveMinimum 0
+     */
     readonly radius: number;
     /** Primitive centre in the neutral model frame, metres. */
     readonly centre: Readonly<IAutoMovieVector3>;
@@ -68,7 +72,11 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
 
   /** An open-up U hook made from three real circular bars, all lengths metres. */
   export interface IHook {
-    /** Circular bar radius, positive finite metres. */
+    /**
+     * Circular bar radius, positive finite metres.
+     *
+     * @exclusiveMinimum 0
+     */
     radius: number;
 
     /** Clear fore-aft opening between the two upright bars, metres. */

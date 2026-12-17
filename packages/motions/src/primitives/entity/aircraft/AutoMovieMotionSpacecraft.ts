@@ -38,7 +38,11 @@ export namespace AutoMovieMotionSpacecraft {
     /** The film second when the entry state holds. */
     epoch: number;
 
-    /** The central body's positive gravitational parameter, in m³/s². */
+    /**
+     * The central body's positive gravitational parameter, in m³/s².
+     *
+     * @exclusiveMinimum 0
+     */
     mu: number;
 
     /** World position from the central body and velocity at `epoch`, with nonzero angular momentum. */
@@ -102,7 +106,9 @@ export namespace AutoMovieMotionSpacecraft {
    * @returns The entity plan or the orbit kernel's refusal.
    * @see AutoMovieCoreMotionOrbit.prepare
    */
-  export function orbit<Link extends string>(props: IOrbit<Link>): IResult<Link> {
+  export function orbit<Link extends string>(
+    props: IOrbit<Link>,
+  ): IResult<Link> {
     return orbitImplementation<Link>(props);
   }
 
@@ -150,7 +156,9 @@ export namespace AutoMovieMotionSpacecraft {
    * @returns The entity plan or the kernel's time, clearance or burn refusal.
    * @see AutoMovieCoreMotionOrbit.land
    */
-  export function land<Link extends string>(props: ILanding<Link>): IResult<Link> {
+  export function land<Link extends string>(
+    props: ILanding<Link>,
+  ): IResult<Link> {
     return landImplementation<Link>(props);
   }
 

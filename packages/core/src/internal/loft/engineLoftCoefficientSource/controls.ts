@@ -23,7 +23,10 @@ import { validate } from "./validate";
 export function controls(
   chain: IAutoMovieLoftChain,
   station: number,
-  bracket: readonly [number, number] = locateLayerBracket(chain.layers, station),
+  bracket: readonly [number, number] = locateLayerBracket(
+    chain.layers,
+    station,
+  ),
 ): IAutoMovieLoftCoefficientSource.IControls | null {
   const rows: readonly IAutoMovieLoftChain.ILayer[] = chain.layers;
   const [lo, hi] = bracket;

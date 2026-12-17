@@ -10,7 +10,9 @@ import { motionPendulumFrequency } from "./motionPendulumFrequency";
 /**
  * Prepare the admitted pendulum's release below its inverted balance.
  */
-export function prepareMotionPendulum(profile: IAutoMovieMotionProfilePendulum): IPreparedMotionPendulum {
+export function prepareMotionPendulum(
+  profile: IAutoMovieMotionProfilePendulum,
+): IPreparedMotionPendulum {
   const body: IAutoMovieMotionProfile.IBody = profile.pendulum;
   const amplitude: number = ((profile.release - body.rest) * Math.PI) / 180;
   const k: number = Math.sin(amplitude / 2);

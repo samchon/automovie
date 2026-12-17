@@ -47,15 +47,15 @@ export function compile(
     for (const input of inputs) {
       const value: number = input.values[k]!;
       // Exact key arithmetic reads only finite values.
-      if (Math.abs(value) === Infinity) return domain(paths.value(k), value);
+      if (!Number.isFinite(value)) return domain(paths.value(k), value);
       const key: Interpolation = input.interpolation[k]!;
       if (key.type === "velocity") {
         if (
           (k > 0 || (k + 1 < n && key.after === undefined)) &&
-          Math.abs(key.velocity) === Infinity
+          !Number.isFinite(key.velocity)
         )
           return domain(motionKeyInterpolationField(paths, input.axis, k, "velocity"), key.velocity);
-        if (k + 1 < n && key.after !== undefined && Math.abs(key.after) === Infinity)
+        if (k + 1 < n && key.after !== undefined && !Number.isFinite(key.after))
           return domain(motionKeyInterpolationField(paths, input.axis, k, "after"), key.after);
       }
     }
@@ -147,7 +147,8 @@ export function compile(
         (lane: ILaneSpan): IMotionKeyFraction =>
           scaleMotionKeyFraction(lane.rates[2]!, 3n, 8n),
       );
-      peak = sqrtMotionKeyFraction(dotMotionKeyFractions(midpoint, midpoint), 0);
+      peak =
+        sqrtMotionKeyFraction(dotMotionKeyFractions(midpoint, midpoint), 0);
     } else if (estimatePeak)
       peak = hermitePeak(
         compiled.map((lane: ILaneSpan, axis: number): IHermiteRate =>

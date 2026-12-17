@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryQueryCamera } from "../capture/IAutoMovieGeometryQueryCamera";
+import type { IAutoMovieGeometryQueryFormation } from "../formation/IAutoMovieGeometryQueryFormation";
 import type { IAutoMovieGeometryQueryDistance } from "./IAutoMovieGeometryQueryDistance";
 import type { IAutoMovieGeometryQueryEffect } from "./IAutoMovieGeometryQueryEffect";
-import type { IAutoMovieGeometryQueryFormation } from "../formation/IAutoMovieGeometryQueryFormation";
 import type { IAutoMovieGeometryQueryGround } from "./IAutoMovieGeometryQueryGround";
 import type { IAutoMovieGeometryQueryPose } from "./IAutoMovieGeometryQueryPose";
 import type { IAutoMovieGeometryQueryReach } from "./IAutoMovieGeometryQueryReach";

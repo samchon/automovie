@@ -8,7 +8,9 @@ import { limitSubdivisionRingPoint } from "./limitSubdivisionRingPoint";
  * The smooth limit position and an unnormalized normal of a ring, by the masks
  * of Halstead, Kass and DeRose (1993).
  */
-export function smoothLimit(ring: IAutoMovieSubdivisionRing): ISmoothLimitResult {
+export function smoothLimit(
+  ring: IAutoMovieSubdivisionRing,
+): ISmoothLimitResult {
   const n: number = ring.sharpness.length;
   const square: number = n * n;
   const denominator: number = n * (n + 5);

@@ -16,7 +16,9 @@ export function shrinkPlanarPolygon(
   distance: number,
 ): AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
   if (Math.abs(distance) < 1.0e-10 || polygon.length <= 1)
-    return polygon.map((p: AutoMovieCorePhysicalPlanarPolygon.IPoint): AutoMovieCorePhysicalPlanarPolygon.IPoint => ({ ...p }));
+    return polygon.map((
+      p: AutoMovieCorePhysicalPlanarPolygon.IPoint,
+    ): AutoMovieCorePhysicalPlanarPolygon.IPoint => ({ ...p }));
   if (polygon.length === 2) {
     const a: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[0]!;
     const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[1]!;
@@ -32,7 +34,9 @@ export function shrinkPlanarPolygon(
   let out: AutoMovieCorePhysicalPlanarPolygon.IPoint[] = [...polygon];
   for (let k: number = 0; k < polygon.length && out.length > 0; k++) {
     const a: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[k]!;
-    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(k + 1) % polygon.length]!;
+    const b: AutoMovieCorePhysicalPlanarPolygon.IPoint = polygon[(k +
+      1) %
+      polygon.length]!;
     const length: number = Math.hypot(b.x - a.x, b.y - a.y);
 
     // Inside a clockwise polygon is right of each edge; the moved line

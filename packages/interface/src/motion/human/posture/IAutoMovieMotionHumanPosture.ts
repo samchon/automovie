@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../../../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
-import type { AutoMovieHumanDigit } from "../hand/AutoMovieHumanDigit";
 import type { AutoMovieHumanLimb } from "../body/AutoMovieHumanLimb";
-import type { IAutoMovieHumanDigitGoal } from "../hand/IAutoMovieHumanDigitGoal";
 import type { IAutoMovieHumanLimbGoal } from "../body/IAutoMovieHumanLimbGoal";
+import type { AutoMovieHumanDigit } from "../hand/AutoMovieHumanDigit";
+import type { IAutoMovieHumanDigitGoal } from "../hand/IAutoMovieHumanDigitGoal";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 
 /**

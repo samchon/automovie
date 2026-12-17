@@ -18,7 +18,11 @@ import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
  * poll, positive lowering the muzzle.
  * @returns The turns.
  */
-export function pitchedEquineHeadReach(bars: IEquineHeadReachBars, neck: number, head: number): IEquineHeadReachTurn {
+export function pitchedEquineHeadReach(
+  bars: IEquineHeadReachBars,
+  neck: number,
+  head: number,
+): IEquineHeadReachTurn {
   const lateral: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(
     bars.body,
     EQUINE_LATERAL,

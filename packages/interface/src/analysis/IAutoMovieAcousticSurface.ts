@@ -10,7 +10,11 @@ export interface IAutoMovieAcousticSurface {
   /** Stable surface identity, unique among the request's surfaces. */
   id: string;
 
-  /** Area in m^2; finite and strictly positive. */
+  /**
+   * Area in m^2; finite and strictly positive.
+   *
+   * @exclusiveMinimum 0
+   */
   area: number;
 
   /**

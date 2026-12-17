@@ -7,10 +7,10 @@ import type {
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISolidMeshProbeIndex } from "../solid-chart-mesh/ISolidMeshProbeIndex";
-import { prepareSolidMeshProbeIndex } from "../solid-chart-mesh/prepareSolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "../solid-chart-mesh/witnessSolidChartTriangle";
 import { isOnSolidChartSegment } from "../solid-construction/isOnSolidChartSegment";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
+import type { ISolidMeshPlanSortedVertices } from "./ISolidMeshPlanSortedVertices";
 import { solidMeshConstraintsMidpoint } from "./solidMeshConstraintsMidpoint";
 import { solidMeshPlanClear } from "./solidMeshPlanClear";
 
@@ -27,6 +27,10 @@ import { solidMeshPlanClear } from "./solidMeshPlanClear";
  * shortest candidate is tested first, then only candidates strictly shorter
  * than the first visible one. Each keeps its shortest allowed phase image
  * (both at a half-period tie).
+ *
+ * The caller prepares `edgeIndex` over exactly `edges` and `sortedVertices`
+ * over `vertices`, and keeps them across bridges: vertices never change, and
+ * each bridge adds one edge.
  */
 export function solidMeshPlanBridge(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -37,6 +41,8 @@ export function solidMeshPlanBridge(
   period: number | undefined,
   occupied: ReadonlySet<string> | undefined,
   scale: number,
+  edgeIndex: ISolidMeshProbeIndex | undefined,
+  sortedVertices: ISolidMeshPlanSortedVertices | undefined,
 ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment, IAutoMovieGeometryError, null> {
   /** A bridge candidate with its squared metric length. */
   type Ranked = { candidate: IAutoMovieSolidMeshConstraints.ISegment; length: number };
@@ -44,53 +50,13 @@ export function solidMeshPlanBridge(
   function taken(a: number, b: number): boolean {
     return occupied?.has(`${Math.min(a, b)}/${Math.max(a, b)}`) === true;
   }
-  const edgeIndex: ISolidMeshProbeIndex | undefined =
-    edges.length >= 16
-      ? (prepareSolidMeshProbeIndex(vertices, edges) ?? undefined)
-      : undefined;
-  let sortedVertices:
-    | {
-        readonly ids: Int32Array;
-        readonly u: Float64Array;
-        readonly v: Float64Array;
-      }
-    | undefined;
-  if (edgeIndex !== undefined && vertices.size >= 16) {
-    const entries: [number, Readonly<AutoMovieVector2Tuple>][] = [...vertices];
-    let fitsInt32: boolean = true;
-    for (let i: number = 0; i < entries.length; ++i) {
-      const id: number = entries[i]![0];
-      if (!Number.isInteger(id) || id < 0 || id > 0x7fffffff) {
-        fitsInt32 = false;
-        break;
-      }
-    }
-    if (fitsInt32) {
-      entries.sort(
-        (
-          x: [number, Readonly<AutoMovieVector2Tuple>],
-          y: [number, Readonly<AutoMovieVector2Tuple>],
-        ): number => {
-          const diff: number = x[1][0] - y[1][0];
-          return diff !== 0 ? diff : x[0] - y[0];
-        },
-      );
-      const ids: Int32Array = new Int32Array(entries.length);
-      const u: Float64Array = new Float64Array(entries.length);
-      const v: Float64Array = new Float64Array(entries.length);
-      for (let i: number = 0; i < entries.length; ++i) {
-        ids[i] = entries[i]![0];
-        u[i] = entries[i]![1][0];
-        v[i] = entries[i]![1][1];
-      }
-      sortedVertices = { ids, u, v };
-    }
-  }
   const selectedVerts: readonly number[] = boundaries[selected]!.walk.vertices;
   const selectedU: Float64Array = new Float64Array(selectedVerts.length);
   const selectedV: Float64Array = new Float64Array(selectedVerts.length);
   for (let i: number = 0; i < selectedVerts.length; ++i) {
-    const pt: Readonly<AutoMovieVector2Tuple> = vertices.get(selectedVerts[i]!)!;
+    const pt: Readonly<AutoMovieVector2Tuple> = vertices.get(
+      selectedVerts[i]!,
+    )!;
     selectedU[i] = pt[0];
     selectedV[i] = pt[1];
   }
@@ -147,8 +113,13 @@ export function solidMeshPlanBridge(
             continue;
           const dv: number = scale * (phase - firstV);
           const length: number = duSq + dv * dv;
-          if (limit !== undefined && !sooner(a, b, turn, length, limit)) continue;
-          if (shorter !== undefined && best?.candidate.b === b && best.candidate.turn === turn)
+          if (limit !== undefined && !sooner(a, b, turn, length, limit))
+            continue;
+          if (
+            shorter !== undefined &&
+            best?.candidate.b === b &&
+            best.candidate.turn === turn
+          )
             continue;
           if (taken(a, b)) continue;
           const ranked: Ranked = { candidate: { a, b, turn }, length };
@@ -188,7 +159,9 @@ export function solidMeshPlanBridge(
    *
    * Null lets the search try another list when this one has none.
    */
-  function admit(list: Ranked[]): IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> {
+  function admit(
+    list: Ranked[],
+  ): IAutoMovieResult<Ranked | null, IAutoMovieGeometryError, null> {
     list.sort(before);
     for (const ranked of list) {
       const candidate: IAutoMovieSolidMeshConstraints.ISegment = ranked.candidate;

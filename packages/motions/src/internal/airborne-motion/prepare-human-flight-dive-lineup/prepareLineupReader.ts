@@ -32,8 +32,15 @@ import { jointTravel as prepareHumanFlightDiveLineupJointTravel } from "./jointT
 export function prepareLineupReader(
   flight: IPrepareHumanFlightDiveLineupLineupFlight,
   hipOffset: IPrepareHumanFlightDiveLineupHipOffset["pose"],
-  clear?: (span: IPrepareHumanFlightDiveLineupSpan, start: number, angular: number) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined,
-  certify?: (hips: IAutoMovieVector3, time: number) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined,
+  clear?: (
+    span: IPrepareHumanFlightDiveLineupSpan,
+    start: number,
+    angular: number,
+  ) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined,
+  certify?: (
+    hips: IAutoMovieVector3,
+    time: number,
+  ) => IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined,
 ): PrepareHumanFlightDiveLineupPlaceLineup {
   const { offset, release, takeoff, shape, hipsAt, entryTime, finalOffset }: IPrepareHumanFlightDiveLineupLineupFlight = flight;
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk = AutoMovieCoreMotionSampling.prepareMinimumJerk();
@@ -124,7 +131,11 @@ export function prepareLineupReader(
       // Minimum jerk has maximum normalized slope 15/8. A marker's speed
       // combines the ballistic hip translation and angular travel times its lever.
       if (clear !== undefined) {
-        const angular: number = (AutoMovieCoreQuaternion.angle(aTurn, bTurn) + prepareHumanFlightDiveLineupJointTravel(a, b)) * (15 / 8) * rate;
+        const angular: number = (AutoMovieCoreQuaternion.angle(aTurn, bTurn) +
+          prepareHumanFlightDiveLineupJointTravel(a, b)) *
+          (15 /
+          8) *
+          rate;
         const collision = clear(span, first.time, angular);
         if (collision !== undefined) return decline(collision, first.time);
       }
@@ -149,7 +160,10 @@ export function prepareLineupReader(
       };
     }
 
-    function part(through: number, complete: boolean): IAutoMovieMotionHumanPreparedPart {
+    function part(
+      through: number,
+      complete: boolean,
+    ): IAutoMovieMotionHumanPreparedPart {
       const firstAfter = AutoMovieCoreKeyframeSearch.prepareFirstAfter(
         spans.length,
         (i: number): number => spans[i]!.end,

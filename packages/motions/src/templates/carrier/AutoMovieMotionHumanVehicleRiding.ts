@@ -10,11 +10,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { HumanBikeTransfer } from "../../internal/bicycle-transfers/HumanBikeTransfer";
 import { prepareMobilityPlan } from "../../internal/door-traversal/scene-mobility/prepareMobilityPlan";
-import { noHumanMotionValue } from "../../internal/human-refusal-diagnostics/noHumanMotionValue";
+import { prepareSeatedRide } from "../../internal/vehicle-riding/prepareSeatedRide";
 import { vehicleRidingKitesurf } from "../../internal/vehicle-riding/vehicleRidingKitesurf";
 import { vehicleRidingRideElephant } from "../../internal/vehicle-riding/vehicleRidingRideElephant";
 import { vehicleRidingRideMechanicalBull } from "../../internal/vehicle-riding/vehicleRidingRideMechanicalBull";
@@ -348,31 +346,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    const fitted: IAutoMovieResult<
-      IAutoMovieMotionHumanBase.IPreparedSeatedRide,
-      IAutoMovieMotionError,
-      IAutoMovieMotionHumanBase.IPreparedSeatedRide | null
-    > = AutoMovieMotionHumanBase.seatedRide(
-      context,
-      context.params,
-    );
-    if (fitted.value === null) return noHumanMotionValue(fitted);
-    const { phases, base }: IAutoMovieMotionHumanBase.IPreparedSeatedRide = fitted.value;
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: { ...fitted, value: base },
-      parts: [],
-      interrupts: {
-        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      yields: [
-        "head",
-        "leftHand",
-        "rightHand",
-        "leftArm",
-        "rightArm",
-        "trunkTurn",
-      ],
-    });
+    return prepareSeatedRide(context, context.params, {});
   }
 }

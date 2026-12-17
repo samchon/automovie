@@ -43,7 +43,8 @@ export function cylinderSiegeClearance(
       for (const sign of [-1, 1] as const) {
         const cosine: number = point.y - height + sign * radius * z;
         const sine: number = point.z - sign * radius * y;
-        low = Math.min(low, minimumSiegeClearance(height, cosine, sine, first, last));
+        low =
+          Math.min(low, minimumSiegeClearance(height, cosine, sine, first, last));
         criticalSiegeClearance(candidates, cosine, sine, first, last);
       }
   }

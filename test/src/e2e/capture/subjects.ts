@@ -1,16 +1,25 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import type { AutoMovieRenderDrawSubjects, IAutoMovieRenderDrawScene } from "@automovie/render";
+import type {
+  AutoMovieRenderDrawSubjects,
+  IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import { PerspectiveCamera, Scene } from "three";
 
 /** Supply a required, optional or missing collision reader without constructing WebGL. */
 export const subjects: AutoMovieRenderDrawSubjects = () => ({
-  clean: { create: async (): Promise<IAutoMovieRenderDrawScene> => fixture(false) },
-  blocked: { create: async (): Promise<IAutoMovieRenderDrawScene> => fixture(true) },
-  missing: { create: async (): Promise<IAutoMovieRenderDrawScene> => {
-    const scene: IAutoMovieRenderDrawScene = fixture(false);
-    delete scene.inspectPlaced;
-    return scene;
-  } },
+  clean: {
+    create: async (): Promise<IAutoMovieRenderDrawScene> => fixture(false),
+  },
+  blocked: {
+    create: async (): Promise<IAutoMovieRenderDrawScene> => fixture(true),
+  },
+  missing: {
+    create: async (): Promise<IAutoMovieRenderDrawScene> => {
+      const scene: IAutoMovieRenderDrawScene = fixture(false);
+      delete scene.inspectPlaced;
+      return scene;
+    },
+  },
 });
 
 function fixture(required: boolean): IAutoMovieRenderDrawScene {
@@ -26,7 +35,9 @@ function fixture(required: boolean): IAutoMovieRenderDrawScene {
     async seek(t: number): Promise<void> {
       placed = prepared && t === 0;
     },
-    inspectPlaced(sample: IAutoMovieRenderDrawScene.IPlacedSample): IAutoMovieInspectionDiagnostics {
+    inspectPlaced(
+      sample: IAutoMovieRenderDrawScene.IPlacedSample,
+    ): IAutoMovieInspectionDiagnostics {
       if (!placed || sample.mode !== "viewer" || sample.time.outputFrame !== 0)
         throw new Error("Expected the first placement without raster inspection");
       return {

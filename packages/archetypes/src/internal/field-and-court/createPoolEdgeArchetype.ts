@@ -139,7 +139,8 @@ export function createPoolEdgeArchetype(
     extent: null,
     length: width,
   });
-  if (kind === "deckEdge") return { success: true, value: builder.build(d.mass!) };
+  if (kind === "deckEdge")
+    return { success: true, value: builder.build(d.mass!) };
 
   // The platform: a pedestal set back from the wall's line, the top slab over it sloping down toward the water, its front on the wall's line. The pedestal's level top meets the slab's underside at its own middle, so the slab neither floats over it nor is pierced by it: the slope moves the underside by less than the slab's thickness across the pedestal.
   const size: number = d.platformSize!;

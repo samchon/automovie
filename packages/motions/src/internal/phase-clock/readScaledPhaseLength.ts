@@ -21,11 +21,12 @@ export function readScaledPhaseLength(
   axis: string,
   length: IAutoMovieMotionHumanPhasesScaled,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
-  if (length.reference <= 0)
+  const reference: number = length.reference;
+  if (!(reference > 0 && Number.isFinite(reference)))
     return refuseHumanMotion({
       kind: "parameter",
       axis: `${axis}.reference`,
-      value: length.reference,
+      value: reference,
       feasible: {
         kind: "range",
         minimum: 0,
@@ -33,7 +34,7 @@ export function readScaledPhaseLength(
         unit: "m",
         open: "minimum",
       },
-      reason: `a reference ${length.by} of ${length.reference} m scales no length`,
+      reason: `a reference ${length.by} of ${reference} m scales no length`,
       fix: "give the reference body's measure in positive metres",
     });
   const duration: ReturnType<typeof admitPhaseDuration> = admitPhaseDuration(
@@ -46,8 +47,19 @@ export function readScaledPhaseLength(
     length.by === "legLength"
       ? measure.thigh + measure.shank
       : measure[length.by];
-  return {
-    ...duration,
-    value: duration.value * Math.sqrt(size / length.reference),
-  };
+  const ratio: number = size / reference;
+  // The size ratio can overflow or underflow even when its square root fits.
+  const factor: number = Number.isFinite(ratio) && ratio >= 2 ** -1022
+    ? Math.sqrt(ratio)
+    : Math.sqrt(size) / Math.sqrt(reference);
+  const value: number = duration.value * factor;
+  if (!(value > 0 && Number.isFinite(value)))
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: `${axis}.duration`,
+      value: duration.value,
+      reason: "the scaled phase has no representable positive duration",
+      fix: "supply a duration and body reference yielding finite positive seconds",
+    });
+  return { ...duration, value };
 }

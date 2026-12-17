@@ -22,13 +22,15 @@ export function humanRigControlsReadApplied(
   clamped: readonly IAutoMovieHumanPoseClamp[],
 ): number {
   const selected: HumanRigControlsCompiledChannel | undefined =
-    HUMAN_RIG_CONTROLS_ANGLES.get(path) ?? HUMAN_RIG_CONTROLS_MILLIMETRES.get(path);
+    HUMAN_RIG_CONTROLS_ANGLES.get(path) ??
+      HUMAN_RIG_CONTROLS_MILLIMETRES.get(path);
   if (!selected) throw new Error(`Unknown canonical Human channel: ${path}`);
   let value: number = humanRigControlsScalar(pose, selected);
   const seen: Set<string> = new Set();
   for (const clamp of clamped) {
     const row: HumanRigControlsCompiledChannel | undefined =
-      HUMAN_RIG_CONTROLS_ANGLES.get(clamp.path) ?? HUMAN_RIG_CONTROLS_MILLIMETRES.get(clamp.path);
+      HUMAN_RIG_CONTROLS_ANGLES.get(clamp.path) ??
+        HUMAN_RIG_CONTROLS_MILLIMETRES.get(clamp.path);
     if (
       !row ||
       seen.has(clamp.path) ||

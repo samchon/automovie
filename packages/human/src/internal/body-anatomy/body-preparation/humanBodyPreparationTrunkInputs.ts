@@ -6,16 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve";
 
 /** Resolve the same trunk input identities once at the canonical preparation boundary, in calibration mm. */
 export function humanBodyPreparationTrunkInputs(
   params: IAutoMovieHumanParameters,
   inputs: IAutoMovieHumanBodyLaw.ILimbInputs["legs"],
+  anatomy: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params),
 ): IAutoMovieHumanTrunkInputs {
-  const anatomy: IAutoMovieHumanBodyMeasures =
-    humanBodyAnatomyResolve(params);
+  const axis: readonly number[] = HUMAN_ARM_PRIOR_PRIOR.arm.upper;
   return {
+    humerus: [axis[0]!, axis[1]!, axis[2]!],
     hip: inputs.hip,
     highHip: anatomy.highHipCircumference * inputs.scale,
     waist: anatomy.waistCircumference * inputs.scale,

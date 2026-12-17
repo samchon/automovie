@@ -9,8 +9,16 @@
 export interface IHumanPhaseWindowParams {
   /** Window centre phase in the child section's polar chart, rad. */
   readonly centreRad: number;
-  /** Angular half-reach from the centre to the window's outer support edge, rad (positive). */
+  /**
+   * Angular half-reach from the centre to the window's outer support edge, rad (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly reachRad: number;
-  /** Transition width over which the C2 quintic envelope eases from 0 to 1, rad (positive). */
+  /**
+   * Transition width over which the C2 quintic envelope eases from 0 to 1, rad (positive).
+   *
+   * @exclusiveMinimum 0
+   */
   readonly falloffRad: number;
 }

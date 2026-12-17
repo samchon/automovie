@@ -32,6 +32,42 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-t
  * hold site. Play both arms and check the actual geometry and joint ranges.
  */
 describe("prepareHumanArmTrajectoryPlayback", () => {
+  test("a static arm never consults the clock, an accelerated wrist does", (): void => {
+    const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
+      fixture.setup(motionHumanBody("m-average"), "right");
+    const rows: number[][] = [fixture.zero(), fixture.zero(), fixture.zero()];
+    const rates: IHumanArmTrajectoryKnotRates = {
+      velocities: [[fixture.zero(), fixture.zero(), fixture.zero()]],
+      accelerations: [[fixture.zero(), fixture.zero(), fixture.zero()]],
+    };
+    let cuts: number = 0;
+    const times: number[] = [0, 1, 2];
+    Object.defineProperty(times, 1, { get(): number { ++cuts; return 1; } });
+    function prepare(): ReturnType<typeof prepareHumanArmTrajectoryPlayback> {
+      return prepareHumanArmTrajectoryPlayback([setup], times, [rows], 0, rates);
+    }
+    const held: ReturnType<typeof prepare> = prepare();
+    const first: ReturnType<typeof held> = held(0);
+    assert.equal(cuts, 0);
+    rates.accelerations[0]![1]![6] = 64;
+    const moving: ReturnType<typeof prepare> = prepare();
+    assert.equal(cuts, 1);
+    rows[1]![6] = 17;
+    rates.accelerations[0]![1]![6] = 0;
+    // The unit-span acceleration basis at either midpoint is
+    // (1/2)^2 (1 - 1/2)^3 / 2 = 1/64. All values are exact dyadics.
+    for (const t of [0, 0.5, 1, 1.5, 2, 2, 1.5, 1, 0.5, 0, -1, 3, 0.5]) {
+      const pose: ReturnType<typeof held> = held(t);
+      for (const part of ["upper", "lower", "hand"] as const) {
+        assert.notEqual(pose[part], first[part]);
+        for (const [i, value] of pose[part].entries())
+          assert.ok(nclose(value, first[part][i]!, 0));
+      }
+      assert.ok(nclose(moving(t).hand[0], t === 0.5 || t === 1.5 ? 1 : 0, 0));
+    }
+    assert.equal(cuts, 1);
+  });
+
   test("holds a shoulder independently of the wrist and keeps interior turns between equal keys", (): void => {
     const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
       fixture.setup(motionHumanBody("m-average"), "right");

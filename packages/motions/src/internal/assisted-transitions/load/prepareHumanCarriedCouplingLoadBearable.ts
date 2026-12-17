@@ -35,7 +35,9 @@ export function prepareHumanCarriedCouplingLoadBearable(
   bearer: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   role: string = coupling.bearer,
-): (bones: HumanCarriedCouplingLoadBones) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
+): (
+  bones: HumanCarriedCouplingLoadBones,
+) => IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const load: (
     bones: HumanCarriedCouplingLoadBones,
   ) => IAutoMovieMotionHumanLoad.ILeanProps = prepareHumanCarriedCouplingLoad(
@@ -43,9 +45,12 @@ export function prepareHumanCarriedCouplingLoadBearable(
     coupling,
     role,
   );
-  return (bones: HumanCarriedCouplingLoadBones): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
+  return (
+    bones: HumanCarriedCouplingLoadBones,
+  ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const props: IAutoMovieMotionHumanLoad.ILeanProps = load(bones);
-    if (humanLoadLean(props) !== null) return { success: true, value: undefined };
+    if (humanLoadLean(props) !== null)
+      return { success: true, value: undefined };
     // The bound is on this bearer's share; the feasible borne mass is that
     // bound over the share.
     const share: number = props.load / coupling.mass;

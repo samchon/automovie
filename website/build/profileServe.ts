@@ -1,18 +1,39 @@
-import { FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake } from "@automovie/gallery";
+import { BakedTake, FILM_FPS, type IPlaygroundComposition, type IPlaygroundRefusal, type ITake, SCENE_FPS } from "@automovie/gallery";
+import {
+  checkSceneTakes,
+  compareTakeRates,
+  countPreparationWork,
+  sceneChecks,
+  sceneCoverage,
+} from "@automovie/gallery/checks";
 import { TakeCompute } from "@automovie/gallery/compute";
 import type { IAutoMoviePreparationHost } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
-import { parentPort } from "node:worker_threads";
+import { createHash } from "node:crypto";
 
 import { type IProfileEntityPlan, ProfileEntityRefusal } from "./profileEntityFixtures";
 import { type IProfileObserver, profilePlacements } from "./profilePlacements";
-import type { IProfileCase, IProfileCheckpoint, IProfileResult, IProfileStage, IProfileTiming } from "./profileTypes.mjs";
+import type {
+  IProfileCase,
+  IProfileCheck,
+  IProfileCheckpoint,
+  IProfileResult,
+  IProfileStage,
+  IProfileTimed,
+  IProfileTiming,
+} from "./profileTypes.mjs";
 
-/** A selectable case with the input its worker measures. */
+// The standard build substitutes undefined and emits no observer.
+declare const PROFILE_WORK: typeof import("./profileWork").PROFILE_WORK | undefined;
+declare const PROFILE_MODE: import("./profileTypes.mjs").ProfileMode;
+
+/** A selectable case with the input to measure. */
 export interface IProfileJob extends IProfileCase {
   composition: IPlaygroundComposition | null;
   prepare?: () => IProfileEntityPlan | Promise<IProfileEntityPlan>;
+  /** The published take the scene checks judge, for a played scene. */
+  take?: checkSceneTakes.ITakeJob;
 }
 
 /** Drop arbitrary values and keep the origin and remedy of a located finding. */
@@ -23,7 +44,8 @@ function locate({
 }
 
 function enter(stage: IProfileStage["stage"]): void {
-  parentPort!.postMessage({ stage, enteredMs: performance.now() } satisfies IProfileStage);
+  PROFILE_WORK?.stage(stage);
+  process.send!({ stage, enteredMs: Number(process.hrtime.bigint()) / 1e6 } satisfies IProfileStage);
 }
 
 /** Apply the same film clock to a direct SDK read and a packed gallery take. */
@@ -61,22 +83,30 @@ async function direct(prepare: NonNullable<IProfileJob["prepare"]>): Promise<IPr
   });
 }
 
-/** Compare preparation and sampling to the film clock, excluding track packing. */
-async function measure(job: IProfileJob): Promise<IProfileResult> {
+/**
+ * Compare preparation and sampling to the film clock, excluding track packing.
+ * `placed` reads the placements observed so far, which end with the timing.
+ */
+async function measure(
+  job: IProfileJob,
+  placed: () => Pick<IProfileResult, "placements">,
+): Promise<IProfileResult> {
   const start: number = performance.now();
   try {
     if (job.prepare) return await direct(job.prepare);
     const composition: IPlaygroundComposition = job.composition!;
     let phases: Pick<IProfileTiming, "preparationMs" | "samplingMs" | "packingMs"> | undefined;
-    const take: ITake | IPlaygroundRefusal = TakeCompute.take(
+    let built: AutoMovieMotionHumanPerformance | undefined;
+    const prepared: TakeCompute.IPrepared = TakeCompute.prepare(
       composition,
-      FILM_FPS,
-      (_: AutoMovieMotionHumanPerformance | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
+      (human: AutoMovieMotionHumanPerformance | undefined, preparationMs: number, samplingMs: number, packingMs: number): void => {
+        built = human;
         phases = { preparationMs, samplingMs, packingMs };
       },
       undefined,
       enter,
     );
+    const take: ITake | IPlaygroundRefusal = prepared.record(FILM_FPS);
     const elapsedMs: number = performance.now() - start;
     if (!("track" in take))
       return {
@@ -88,7 +118,17 @@ async function measure(job: IProfileJob): Promise<IProfileResult> {
       };
     if (!phases || !take.track.frames)
       return { status: "error", elapsedMs, timing: null, reason: "Missing stage timings or frames" };
-    return completed(start, take.duration, take.track.frames, phases);
+    const result: IProfileResult = completed(start, take.duration, take.track.frames, phases);
+    result.digest = createHash("sha256").update(BakedTake.encode(take)).digest("hex");
+    // Diagnostic runs count every wrapped call, so they report no check.
+    if (job.take === undefined || PROFILE_WORK !== undefined) return result;
+    Object.assign(result, placed());
+    // The parent keeps the timing if the deadline stops the check.
+    process.send!({
+      timed: result, fps: SCENE_FPS, readers: sceneCoverage.readers(job.take).length,
+    } satisfies IProfileTimed);
+    result.check = judge(job.take, composition, prepared, take, built);
+    return result;
   } catch (error: unknown) {
     if (error instanceof ProfileEntityRefusal) {
       const first = error.findings[0];
@@ -104,21 +144,75 @@ async function measure(job: IProfileJob): Promise<IProfileResult> {
   }
 }
 
+/**
+ * Record the timed preparation again at the scene rate and judge it as the
+ * scene checks do: the same composition, rate, admission and readers. Use the
+ * recording only if it equals the film take at every second they share and
+ * prepared nothing.
+ */
+function judge(
+  job: checkSceneTakes.ITakeJob,
+  composition: IPlaygroundComposition,
+  prepared: TakeCompute.IPrepared,
+  film: ITake,
+  built: AutoMovieMotionHumanPerformance | undefined,
+): IProfileCheck {
+  const start: number = performance.now();
+  const readers: number = sceneCoverage.readers(job).length;
+  const counted = countPreparationWork((): ITake | IPlaygroundRefusal => prepared.record(SCENE_FPS));
+  const reprepared: number = counted.actions +
+    Object.values(counted.phases).reduce((sum: number, count: number | undefined): number => sum + (count ?? 0), 0);
+  const scene: ITake | IPlaygroundRefusal | undefined = counted.value;
+  const comparison: compareTakeRates.IComparison = scene !== undefined && "track" in scene
+    ? compareTakeRates(film, scene)
+    : { compared: 0, mismatches: 0 };
+  let failure: string | null;
+  try {
+    failure = scene === undefined
+      ? "the scene rate recording stopped"
+      : sceneChecks.judge(job, checkSceneTakes.prepareAdmission(composition, scene, built)(job));
+  } catch (error: unknown) {
+    failure = sceneChecks.reason(error);
+  }
+  return {
+    fps: SCENE_FPS,
+    readers,
+    verdict: failure !== null ? "failed" : readers === 0 ? "unread" : "passed",
+    ...(failure === null ? {} : { failure }),
+    compared: comparison.compared,
+    mismatches: comparison.mismatches,
+    ...(comparison.first === undefined ? {} : { firstMismatch: comparison.first }),
+    reprepared,
+    elapsedMs: performance.now() - start,
+  };
+}
+
 /** Announce the cases without their inputs, then measure each requested index. */
 export function serveProfile(jobs: IProfileJob[]): void {
-  parentPort!.postMessage(jobs.map(({ composition: _composition, prepare: _prepare, ...item }: IProfileJob): IProfileCase => item));
-  parentPort!.on("message", async (index: number): Promise<void> => {
+  process.send!(jobs.map(({ composition: _composition, prepare: _prepare, take: _take, ...item }: IProfileJob): IProfileCase => item));
+  process.on("message", async (index: number): Promise<void> => {
     const host: IAutoMoviePreparationHost = globalThis as IAutoMoviePreparationHost;
     const previous: IAutoMoviePreparationHost["__automovieMotionProgress"] = host.__automovieMotionProgress;
-    const { observe, completed }: IProfileObserver = profilePlacements(
-      (checkpoint: IProfileCheckpoint): void => parentPort!.postMessage(checkpoint),
+    const previousPhase = host.__automovieMotionPhase;
+    const { observe, phase, completed }: IProfileObserver = profilePlacements(
+      (checkpoint: IProfileCheckpoint): void => {
+        process.send!(checkpoint);
+      },
     );
-    host.__automovieMotionProgress = observe;
+    PROFILE_WORK?.start(jobs[index]!.id, PROFILE_MODE);
+    host.__automovieMotionPhase = phase;
+    host.__automovieMotionProgress = PROFILE_WORK?.listen(observe) ?? observe;
+    const placed = (): Pick<IProfileResult, "placements"> =>
+      completed.count || completed.phases !== undefined ? { placements: { ...completed } } : {};
     try {
-      const result: IProfileResult = await measure(jobs[index]!);
-      if (completed.count) result.placements = completed;
-      parentPort!.postMessage(result);
+      const result: IProfileResult = await measure(jobs[index]!, placed);
+      // A checked take already holds the placements of its timing alone.
+      if (result.check === undefined) Object.assign(result, placed());
+      PROFILE_WORK?.finish(result);
+      process.send!(result);
     } finally {
+      if (previousPhase) host.__automovieMotionPhase = previousPhase;
+      else delete host.__automovieMotionPhase;
       if (previous) host.__automovieMotionProgress = previous;
       else delete host.__automovieMotionProgress;
     }

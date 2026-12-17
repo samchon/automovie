@@ -10,12 +10,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanMeeting } from "../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { compileMotionFoundation } from "../motion-compiler/composition/compileMotionFoundation";
+import { prepareHumanOperand } from "../motion-compiler/composition/prepareHumanOperand";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { HumanKissInstant } from "./HumanKissInstant";
 
@@ -93,43 +92,59 @@ export function prepareHumanKissHand(
       success: true,
       value: {
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        base: compileMotionFoundation("entered")(context, phases),
         decisive: "contact",
         parts: [
           kisses
-            ? AutoMovieMotionHumanTrunk.head(context, {
+            ? prepareHumanOperand(
+                context,
                 phases,
-                goal: {
-                  effector: { type: "head", point: "mouth" },
-                  target,
-                  align: "contact",
-                },
-                start: "start",
-                time: "contact",
-                holdEnd: "part",
-                end: "end",
-                lean: true,
-                ...(turn === 0 ? {} : { turn }),
-              })
-            : AutoMovieMotionHumanReach.arm(context, {
-                phases,
-                side,
-                stages: [
-                  {
-                    type: "goal",
+                "trunkHead",
+                {
+                  type: "trunkHead",
+                  props: {
                     goal: {
-                      effector: { type: "hand", side, surface: "handBack" },
+                      effector: { type: "head", point: "mouth" },
                       target,
-                      align: "frame",
+                      align: "contact",
                     },
-                    start: "contact",
-                    end: "part",
-                    touch: true,
+                    start: "start",
+                    time: "contact",
+                    holdEnd: "part",
+                    end: "end",
+                    lean: true,
+                    ...(turn === 0 ? {} : { turn }),
                   },
-                ],
-                back: "end",
-                shape: "flat",
-              }),
+                },
+                0,
+              )
+            : prepareHumanOperand(
+                context,
+                phases,
+                "reachArm",
+                {
+                  type: "reachArm",
+                  props: {
+                    side,
+                    stages: [
+                      {
+                        type: "goal",
+                        goal: {
+                          effector: { type: "hand", side, surface: "handBack" },
+                          target,
+                          align: "frame",
+                        },
+                        start: "contact",
+                        end: "part",
+                        touch: true,
+                      },
+                    ],
+                    back: "end",
+                    shape: "flat",
+                  },
+                },
+                0,
+              ),
         ],
       },
     },

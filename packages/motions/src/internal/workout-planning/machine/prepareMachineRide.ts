@@ -8,13 +8,11 @@ import type {
   IAutoMovieMotionHumanGymMachine,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedDrive,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
@@ -27,6 +25,7 @@ import { prepareReadPreparedScalar } from "../../prepared-track-sampling/prepare
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { UP } from "../../reference-frames/UP";
 import { HUMAN_RIDE_TAKE } from "../../rider-placement/riding/HUMAN_RIDE_TAKE";
+import { compileMachineRide } from "./compileMachineRide";
 import { prepareMachineSlider } from "./prepareMachineSlider";
 
 /** Bind one prepared articulation clock to the machine and the seated contact reader. */
@@ -43,7 +42,11 @@ export function prepareMachineRide(
   );
   if (!seated.success) return seated;
   const entered: typeof seated.value = seated.value;
-  if (entered.kind !== "seated" || entered.seat?.carrier !== sites.on || entered.seat?.point !== sites.seat)
+  if (
+    entered.kind !== "seated" ||
+    entered.seat?.carrier !== sites.on ||
+    entered.seat?.point !== sites.seat
+  )
     return refused({
       kind: "base", axis: "seat", value: sites.seat,
       reason: "the rider must enter on the declared machine seat",
@@ -82,13 +85,17 @@ export function prepareMachineRide(
       ],
     ),
   );
-  if (sites.feet.left === sites.feet.right || sites.hands.left === sites.hands.right)
+  if (
+    sites.feet.left === sites.feet.right ||
+    sites.hands.left === sites.hands.right
+  )
     return refused({
       kind: "affordance", axis: "on", value: sites,
       reason: "each foot and hand needs its own station on the machine",
       fix: "name the separate left and right material sites",
     });
-  const started: Readonly<Record<string, number>> = machine.state?.(context.offset) ?? {};
+  const started: Readonly<Record<string, number>> = machine.state?.(context.offset) ??
+    {};
   const drives: IAutoMovieMotionHumanPreparedDrive[] = [];
   for (const { id, kind, keys, followers } of joints) {
     const joint: IAutoMovieAffordance | undefined = named.get(id);
@@ -107,7 +114,9 @@ export function prepareMachineRide(
           });
     const origin: number = started[id] ?? 0;
     const absolute: AutoMovieCoreMotionKeyCurve.IKey[] = keys.map(
-      (key: AutoMovieCoreMotionKeyCurve.IKey): AutoMovieCoreMotionKeyCurve.IKey => ({
+      (
+        key: AutoMovieCoreMotionKeyCurve.IKey,
+      ): AutoMovieCoreMotionKeyCurve.IKey => ({
         ...key,
         value: origin + key.value,
       }),
@@ -125,7 +134,8 @@ export function prepareMachineRide(
               unit: "m",
             },
           );
-          if (!admitted.success) return humanValidationFailure(context, admitted.errors, key.time);
+          if (!admitted.success)
+            return humanValidationFailure(context, admitted.errors, key.time);
         }
     drives.push({
       prop: sites.on,
@@ -136,14 +146,18 @@ export function prepareMachineRide(
     });
   }
   const read: readonly IReadMachineDrive[] = drives.map(
-    ({ articulation, travel }: IAutoMovieMotionHumanPreparedDrive): IReadMachineDrive => ({
+    (
+      { articulation, travel }: IAutoMovieMotionHumanPreparedDrive,
+    ): IReadMachineDrive => ({
       articulation,
       at: prepareReadPreparedScalar(travel),
     }),
   );
   const state = (film: number): Readonly<Record<string, number>> => {
     const values: Record<string, number> = { ...started };
-    for (const { articulation, at } of read) values[articulation] = at(film - context.offset);
+    for (const { articulation, at } of read)
+      values[articulation] =
+      at(film - context.offset);
     return values;
   };
   const bodyReader: IAutoMovieMotionHumanPropReader = {
@@ -151,10 +165,19 @@ export function prepareMachineRide(
     state,
     prop: {
       ...machine.prop,
-      point(id: string): (t: number, travel: Readonly<Record<string, number>>) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
+      point(
+        id: string,
+      ): (
+        t: number,
+        travel: Readonly<Record<string, number>>,
+      ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined {
         const material = prepareHumanObjectAffordance(machine.prop, id);
-        if (material.articulated === undefined) return machine.prop.point?.(id) ?? (() => undefined);
-        return (film: number, travel: Readonly<Record<string, number>>): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
+        if (material.articulated === undefined)
+          return machine.prop.point?.(id) ?? (() => undefined);
+        return (
+          film: number,
+          travel: Readonly<Record<string, number>>,
+        ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined => {
           const site: IAutoMovieAffordance | undefined = material.articulated!(
             travel,
           );
@@ -173,40 +196,32 @@ export function prepareMachineRide(
       },
     },
   };
-  const fitted: ReturnType<typeof AutoMovieMotionHumanBase.seatedRide> = AutoMovieMotionHumanBase.seatedRide(
+  return compileMachineRide(
+    context,
     {
-      ...context,
-      prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-        subject === sites.on ? bodyReader : context.prop(subject),
+      context: {
+        ...context,
+        prop: (subject: string): IAutoMovieMotionHumanPropReader =>
+          subject === sites.on ? bodyReader : context.prop(subject),
+      },
+      props: {
+        on: sites.on,
+        seat: sites.seat,
+        feet: sites.feet,
+        hands: sites.hands,
+        duration: phases.end,
+        placeFeet: true,
+      },
+      phases,
+      driven: prepareHumanPart({ drives }),
+      decisive,
     },
-    {
-      on: sites.on,
-      seat: sites.seat,
-      feet: sites.feet,
-      hands: sites.hands,
-      duration: phases.end,
-      placeFeet: true,
-    },
+    {},
   );
-  const driven: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
-    drives,
-  });
-  if (!fitted.success) {
-    if (fitted.value === null) return { ...fitted, value: null };
-    return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases: fitted.value.phases,
-      base: fitted.value.base,
-      parts: [driven, { ...fitted, value: null }],
-    });
-  }
-  return AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    phases,
-    base: { ...fitted, value: fitted.value.base },
-    parts: [driven],
-    decisive,
-  });
 
-  function refused(finding: IHumanMotionAbortProps): ReturnType<typeof humanValidationFailure> {
+  function refused(
+    finding: IHumanMotionAbortProps,
+  ): ReturnType<typeof humanValidationFailure> {
     return humanValidationFailure(context, [finding]);
   }
 }

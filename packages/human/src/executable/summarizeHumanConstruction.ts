@@ -15,16 +15,20 @@ export function summarizeHumanConstruction(
   body: AutoMovieCoreConstruction.IRealizationProfile,
 ): IConstructionBreakdown {
   const conic: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
-    calls: 0, exclusiveMs: 0,
+    calls: 0,
+    exclusiveMs: 0,
   };
   const loft: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
-    calls: 0, exclusiveMs: 0,
+    calls: 0,
+    exclusiveMs: 0,
   };
   const mergeDiff: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
-    calls: 0, exclusiveMs: 0,
+    calls: 0,
+    exclusiveMs: 0,
   };
   const mesh: AutoMovieCoreConstruction.IRealizationPhaseProfile = {
-    calls: 0, exclusiveMs: 0,
+    calls: 0,
+    exclusiveMs: 0,
   };
   function add(
     group: AutoMovieCoreConstruction.IRealizationPhaseProfile,
@@ -35,8 +39,7 @@ export function summarizeHumanConstruction(
   }
 
   for (const [name, phase] of Object.entries(construction.phases)) {
-    if (name.endsWith("Loft") || name.endsWith(".loftCreate"))
-      add(loft, phase);
+    if (name.endsWith("Loft") || name.endsWith(".loftCreate")) add(loft, phase);
     else if (name.startsWith("rootMerge.")) add(mergeDiff, phase);
     else if (
       name.startsWith("leaf.") ||

@@ -1,20 +1,19 @@
 import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-} from "../../primitives/human/authoring/index";
+import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/index";
 import type { AutoMovieMotionHumanSeatedTransitions } from "../../templates/everyday/tasks/AutoMovieMotionHumanSeatedTransitions";
 import { UPPER_BODY_YIELDS } from "../entry-support/UPPER_BODY_YIELDS";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { SHIFT_CUTS } from "./SHIFT_CUTS";
 import type { SeatCue } from "./SeatCue";
+import { compileSeatedShift } from "./compileSeatedShift";
 import { seatPhases } from "./seatPhases";
 
 /**
@@ -35,7 +34,7 @@ export function seatedTransitionsShift(
       ? AutoMovieMotionHumanBase.measureScoot(context, { by })
       : undefined;
   if (measured !== undefined && !measured.success) return measured;
-  const measure = measured?.value;
+  const measure: IAutoMovieMotionHumanBase.IScootMeasure | undefined = measured?.value;
   const seatOff: number =
     context.params.seatOff ?? measure!.slide * measure!.seatOff;
   const seatContact: number =
@@ -48,28 +47,23 @@ export function seatedTransitionsShift(
     seatPhases(context, seatOff, "seatContact", seatContact, seconds);
   if (!clock.success) return withContactWarnings(clock, measured);
   const phases: IAutoMovieMotionHumanPhases<SeatCue<"seatContact">> = clock.value;
-  const shifted: ReturnType<typeof AutoMovieMotionHumanBase.scoot> = AutoMovieMotionHumanBase.scoot(
-    context,
-    {
-      phases,
-      times: { seatOff: "seatOff", seatContact: "seatContact" },
-      by,
-      ...(side === undefined ? {} : { side }),
-    },
-  );
-  if (!shifted.success) return withContactWarnings(shifted, measured, clock);
   return withContactWarnings(
-    AutoMovieMotionHumanAuthoring.prepareResult(context, {
-      phases,
-      base: shifted.value,
-      yields: UPPER_BODY_YIELDS,
-      parts: [],
-      family: "shift",
-      decisive: "seatContact",
+    compileSeatedShift(context, {
+      clocks: [phases],
+      operands: [
+        {
+          type: "scoot",
+          props: {
+            times: { seatOff: "seatOff", seatContact: "seatContact" },
+            by,
+            ...(side === undefined ? {} : { side }),
+          },
+        },
+      ],
       interrupts: SHIFT_CUTS,
+      yields: UPPER_BODY_YIELDS,
     }),
     measured,
     clock,
-    shifted,
   );
 }

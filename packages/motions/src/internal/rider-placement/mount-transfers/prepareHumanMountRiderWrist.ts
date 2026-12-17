@@ -1,4 +1,4 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
+import { AutoMovieCoreQuaternion, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanMountRider,
@@ -53,6 +53,11 @@ export function prepareHumanMountRiderWrist(
         fingers,
         contact: material.reinPalm.frame.point,
       };
+    if (material.cross !== undefined)
+      fingers = AutoMovieCoreQuaternion.rotateVector(
+        AutoMovieCoreQuaternion.prepareAxisAngle(grip.normal)(material.cross),
+        fingers,
+      );
     return {
       point: AutoMovieCoreVector3.add(
         grip.point,

@@ -22,11 +22,13 @@ import { humanNailSink } from "../../digit/nail/humanNailSink";
 import { humanNailStep } from "../../digit/nail/humanNailStep";
 import { humanCalibratedSection } from "../../result/humanCalibratedSection";
 import type { IHumanDigitNailResult } from "./IHumanDigitNailResult";
+import type { IHumanDigitNailRow } from "./IHumanDigitNailRow";
 import type { IHumanDigitNailsParams } from "./IHumanDigitNailsParams";
 import type { IHumanNailFoldParams } from "./IHumanNailFoldParams";
 import type { IHumanNailPlateParams } from "./IHumanNailPlateParams";
 import type { IHumanNailSkinGrid } from "./IHumanNailSkinGrid";
 import type { IHumanNailSolverParams } from "./IHumanNailSolverParams";
+import type { IHumanResolvedDigitNailParams } from "./IHumanResolvedDigitNailParams";
 import { applyHumanNailBed } from "./applyHumanNailBed";
 import { buildHumanDigitNail } from "./buildHumanDigitNail";
 import { buildHumanNail } from "./buildHumanNail";
@@ -35,6 +37,7 @@ import { humanNailPlateSizeWithParams } from "./humanNailPlateSizeWithParams";
 import { humanNailSinkClosedForm } from "./humanNailSinkClosedForm";
 import { isUsableHumanNailSkinGrid } from "./isUsableHumanNailSkinGrid";
 import { prepareHumanNailSkinGrid } from "./prepareHumanNailSkinGrid";
+import { resolveHumanDigitNailParams } from "./resolveHumanDigitNailParams";
 import { sampleSplineLoftGrid } from "./sampleSplineLoftGrid";
 import { sampleViewPartGrid } from "./sampleViewPartGrid";
 
@@ -970,6 +973,22 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       ),
     );
     const skin: IAutoMovieHumanNail.ISkin = syntheticDigitSkin(18, 8, 8, 6);
+    for (const width of [NaN, Infinity])
+      assert.ok(
+        throwsError(
+          () => buildHumanNail(
+            "nail.invalid",
+            "bed.invalid",
+            frame,
+            skin,
+            { ...SYNTHETIC_PROPORTIONS, width },
+            0.7,
+            0.2,
+            SYNTHETIC_SOLVER,
+          ),
+          "proportions",
+        ),
+      );
     assert.ok(
       throwsError(
         () =>
@@ -1073,6 +1092,47 @@ describe("buildHumanNail and applyHumanNailBed", () => {
       onLoft,
     );
     assert.equal(lofts, 0);
+
+    const row: IHumanDigitNailRow = digitParams.rows[0]!;
+    const selected: IHumanResolvedDigitNailParams = resolveHumanDigitNailParams(
+      family.name,
+      {
+        ...digitParams,
+        rows: [
+          { ...row, digit: "other", segment: "unavailable" },
+          { ...row, proportions: { ...row.proportions, width: 0.6 } },
+        ],
+      },
+    );
+    const changed: IHumanDigitNailResult = buildHumanDigitNail(
+      family,
+      frames,
+      selected,
+    );
+    // Both transverse extrema of the 16 mm synthetic shaft are on sampled
+    // phases. The roundoff budget covers the conic intersection and product.
+    assert.ok(nclose(changed.nail.readings.width, 9.6, 128 * Number.EPSILON));
+    assert.ok(changed.nail.readings.width < canonical.nail.readings.width);
+    assert.equal(selected.rows.length, 1);
+    assert.ok(
+      throwsError(
+        () => buildHumanDigitNail(family, frames, {
+          ...digitParams,
+          rows: [row, selected.rows[0]],
+        }),
+        "duplicate rows",
+      ),
+    );
+    for (const stationStepMm of [NaN, Infinity, Number.MIN_VALUE])
+      assert.ok(
+        throwsError(
+          () => buildHumanDigitNail(family, frames, {
+            ...digitParams,
+            skinSampling: { ...digitParams.skinSampling, stationStepMm },
+          }),
+          stationStepMm === Number.MIN_VALUE ? "skin grid" : "stationStepMm",
+        ),
+      );
 
     // 1. Fresh memoized resolver populates shared section cache and matches canonical bit-identically.
     const resolver: IHumanConicLoftResolver = humanConicLoftResolver(family);

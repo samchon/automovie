@@ -196,7 +196,9 @@ export function prepareHumanPostureTrajectory(
 
   // What each knot holds until the next: the limbs only some knots set, the
   // traced limbs' other fields and the posture's own rotation and digits.
-  const held: readonly IHumanPostureTrajectoryHeld[] = knots.map(({ posture }: IPrepareHumanPostureTrajectoryKnot): IHumanPostureTrajectoryHeld => ({
+  const held: readonly IHumanPostureTrajectoryHeld[] = knots.map((
+    { posture }: IPrepareHumanPostureTrajectoryKnot,
+  ): IHumanPostureTrajectoryHeld => ({
     limbs: Object.fromEntries(
       Object.entries(posture.limbs).filter(([name]): boolean =>
         limbs.every((limb): boolean => limb !== name),

@@ -39,17 +39,17 @@ import { planInspectionTrailTimes } from "../../internal/inspection-identity/pla
 import { readInspectionTrailSamples } from "../../internal/inspection-identity/readInspectionTrailSamples";
 import { selectPlacedChecks as selectPlacedChecksImplementation } from "../../internal/inspection-identity/selectPlacedChecks";
 import { prepareShadeDrawImplementation } from "../../internal/render-modes/prepareShadeDrawImplementation";
+import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
+import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRendererFrameCounters } from "../viewer/IAutoMovieRendererFrameCounters";
 import type { AutoMovieRenderInspectionGeometry } from "./AutoMovieRenderInspectionGeometry";
 import type { IAutoMovieRenderApplyInspectionProps } from "./IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "./IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderObservePlacedSceneCheck } from "./IAutoMovieRenderObservePlacedSceneCheck";
-import type { IAutoMovieRenderObservePlacedSceneProps } from "../assembly/IAutoMovieRenderObservePlacedSceneProps";
-import type { IAutoMovieRenderObservePlacedSceneResult } from "../assembly/IAutoMovieRenderObservePlacedSceneResult";
 import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionRenderer";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "./IAutoMovieRenderSelectPlacedChecksProps";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
-import type { IAutoMovieRendererFrameCounters } from "../viewer/IAutoMovieRendererFrameCounters";
 
 /** Public operations for Auto Movie Render Inspection. */
 export namespace AutoMovieRenderInspection {
@@ -497,7 +497,11 @@ export namespace AutoMovieRenderInspection {
   export interface IPrepareRayQueryProps {
     scene: THREE.Scene;
     camera: THREE.Camera;
-    /** Nonnegative safe integer counting complete drawn triangles after filtering. */
+    /**
+     * Nonnegative safe integer counting complete drawn triangles after filtering.
+     *
+     * @minimum 0
+     */
     triangleBudget: number;
     /** Exclude blended and transmissive materials. Masks remain geometric candidates. */
     opaqueOnly: boolean;
@@ -566,7 +570,8 @@ export namespace AutoMovieRenderInspection {
    *
    * Use the settled scene before inspection changes its layers or materials.
    * Report transparent hits and the dominant bone where available. Report
-   * instanced, batched and CPU-unreadable vertex paths as skipped.
+   * each managed static instance by its original member or slot and part
+   * ID. Report unbound batches and CPU-unreadable vertex paths as skipped.
    *
    * @param props The scene, the camera and the point.
    * @returns The point, its ordered hits and the meshes it could not read.

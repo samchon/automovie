@@ -16,5 +16,10 @@ export interface ISelectorPlan {
   readonly keys: readonly string[];
 
   /** Bind the selector to its keys' slots in a projected row. */
-  bind(slots: readonly number[]): (t: number, row: ObjectRowReader) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null>;
+  bind(
+    slots: readonly number[],
+  ): (
+    t: number,
+    row: ObjectRowReader,
+  ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieGeometryError, null>;
 }

@@ -25,7 +25,11 @@ export namespace AutoMovieHumanSegmentScaling {
     /** Discriminates a uniform ratio. */
     type: "uniform";
 
-    /** The positive ratio. */
+    /**
+     * The positive ratio.
+     *
+     * @exclusiveMinimum 0
+     */
     ratio: number;
 
     /** Absent on a uniform edit. */
@@ -48,7 +52,14 @@ export namespace AutoMovieHumanSegmentScaling {
    * A local vector scaled along the unit `a` by `along` and along the unit `b`, square to `a`, by `across`; the third direction kept.
    * Equal ratios of one return the vector itself.
    */
-  export function spread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
+  export function spread(
+    a: AutoMovieVector3Tuple,
+    b: AutoMovieVector3Tuple,
+    along: number,
+    across: number,
+  ): (
+    p: AutoMovieVector3Tuple,
+  ) => AutoMovieVector3Tuple {
     return humanSegmentScalingSpread(a, b, along, across);
   }
 

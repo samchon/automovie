@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { AutoMovieConstructionContinuity } from "../assembly/AutoMovieConstructionContinuity";
-import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 import type { IAutoMovieConstructionNode } from "../assembly/IAutoMovieConstructionNode";
 import type { IAutoMovieConstructionParameter } from "../assembly/IAutoMovieConstructionParameter";
-import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
 import type { IAutoMovieConstructionSeed } from "../assembly/IAutoMovieConstructionSeed";
 import type { IAutoMovieConstructionWidth } from "../assembly/IAutoMovieConstructionWidth";
+import type { IAutoMovieConstructionPortLoop } from "../port/IAutoMovieConstructionPortLoop";
+import type { AutoMovieConstructionJoinKind } from "./AutoMovieConstructionJoinKind";
 
 /**
  * A part joined onto a host: a merge (the union of the two solids) or a diff
@@ -126,6 +126,8 @@ export interface IAutoMovieConstructionJoin {
   /**
    * Largest distance accepted between the two surfaces at a traced point,
    * metres, positive.
+   *
+   * @exclusiveMinimum 0
    */
   tolerance: number;
 
@@ -168,6 +170,8 @@ export interface IAutoMovieConstructionJoin {
    * and Kobbelt 2004). A blend only as wide as the narrow seam it spans leaves
    * a notch wherever the trace turns tightly, as at a thumb's root beside the
    * web. Positive and finite; absent, the blend stays as drawn.
+   *
+   * @exclusiveMinimum 0
    */
   fair?: number;
 }

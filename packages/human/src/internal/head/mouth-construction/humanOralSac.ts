@@ -17,6 +17,7 @@ import { HUMAN_MOUTH_ROUNDED_END } from "./HUMAN_MOUTH_ROUNDED_END";
 import type { IHumanMouthConstructionParams } from "./IHumanMouthConstructionParams";
 import { humanMouthArchEnvelope } from "./humanMouthArchEnvelope";
 import { humanMouthOutline } from "./humanMouthOutline";
+import { humanOralDome } from "./humanOralDome";
 import { humanOralSacRoof } from "./humanOralSacRoof";
 
 /**
@@ -82,33 +83,27 @@ export function humanOralSac(
     if (found === undefined) throw new Error(`mouth has no tooth ${name}`);
     return found;
   }
-  // The labial face's forward place at a height, along the crown's axis.
-  function labialAt(t: IAutoMovieHumanToothPlacement, y: number): number {
-    const k: number = (y - t.neck[1]) / t.axis[1];
-    return t.neck[0] + t.axis[0] * k + (t.out[0] * t.crown.depth) / 2;
-  }
   const upper: IAutoMovieHumanToothPlacement = tooth(
     "upper.right.centralIncisor",
   );
   const lower: IAutoMovieHumanToothPlacement = tooth(
     "lower.right.centralIncisor",
   );
-  const upperFornix: number = vestibule.y + vestibule.up;
-  // The lower vestibule curves away on either side of the incisors.
-  // Keep one mucosal thickness under the attached gum across that bend.
-  const lowerFornix: number = vestibule.y - vestibule.down - mucosa;
-  const upperEdge: number = upper.neck[1] + upper.axis[1] * upper.crown.height;
-  const top: number =
-    Math.max(labialAt(upper, upperFornix), labialAt(upper, upperEdge)) +
-    mucosa +
-    params.sac.domeClearanceMm;
-  const reachUp: number = top - (labialAt(upper, upperFornix) + mucosa);
-  const reachDown: number = top - (labialAt(lower, lowerFornix) + mucosa);
+  const { upperFornix, lowerFornix, middle, top, reachUp, reachDown } =
+    humanOralDome(
+      upper,
+      lower,
+      vestibule.y,
+      vestibule.up,
+      vestibule.down,
+      params.sac.domeClearanceMm,
+    );
   // The dome reaches its full width at the canine neck with its mucosa.
   // The band meets that surface farther forward at the gum. Moving the
   // dome with the band shortened the palate's transition to the vault.
-  const reachWide: number = top - (tooth("upper.right.canine").neck[0] + mucosa);
-  const middle: number = vestibule.y + (vestibule.up - vestibule.down) / 2;
+  const reachWide: number = top -
+    (tooth("upper.right.canine").neck[0] +
+    mucosa);
   const arch: (x: number) => number = humanMouthArchEnvelope(
     mouth.teeth,
     mucosa + mucosa / 2,

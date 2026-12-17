@@ -39,11 +39,18 @@ export function observeRecoveryOpenContinuation(
       "Load section coefficients and observations from the same saved artifact.");
   const policy: IAutoMovieRecoveryMeshSections["policy"] = bundle.policy;
   for (const key of ["axis", "reference"] as const)
-    if (policy[key].some((value: number, index: number): boolean => value !== input[key][index]))
+    if (
+      policy[key].some((value: number, index: number): boolean => value !== input[key][index])
+    )
       return refusePolicy(key);
-  for (const key of ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "exactCoordinateAliases", "sourceOrientationSign", "cornerDegrees"] as const)
+  for (
+    const key of
+    ["stepMm", "toleranceMm", "chordToleranceMm", "maxSections", "maxSpans", "exactCoordinateAliases", "sourceOrientationSign", "cornerDegrees"] as const
+  )
     if (policy[key] !== input[key]) return refusePolicy(key);
-  function refusePolicy(key: "axis" | "reference" | "stepMm" | "toleranceMm" | "chordToleranceMm" | "maxSections" | "maxSpans" | "exactCoordinateAliases" | "sourceOrientationSign" | "cornerDegrees"): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
+  function refusePolicy(
+    key: "axis" | "reference" | "stepMm" | "toleranceMm" | "chordToleranceMm" | "maxSections" | "maxSpans" | "exactCoordinateAliases" | "sourceOrientationSign" | "cornerDegrees",
+  ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> {
     return refuseRecoveryAdmission(
       `$input.bundle.policy.${key}`,
       { saved: policy[key], requested: input[key] },

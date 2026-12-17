@@ -50,7 +50,8 @@ export function prepareSample(
     let contact: IRested = first;
     for (const leg of legs) {
       if (local < leg.start) break;
-      if (local < leg.end || (leg.contact === undefined && leg === legs.at(-1))) {
+      if (local < leg.end || (leg.contact === undefined &&
+        leg === legs.at(-1))) {
         const state: IAutoMovieProjectileState = leg.at(
           Math.min(local, leg.end),
         );

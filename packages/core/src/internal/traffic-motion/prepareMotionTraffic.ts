@@ -1,8 +1,8 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
 import { AutoMovieCoreVector3 } from "../../math/algebra/AutoMovieCoreVector3";
-import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import type { AutoMovieCoreMotionTraffic as Traffic } from "../../motion/schedule/AutoMovieCoreMotionTraffic";
+import type { AutoMovieCoreMotionPath as Path } from "../../motion/trajectory/AutoMovieCoreMotionPath";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { refuseKernel } from "../motion-validation/refuseKernel";
@@ -92,11 +92,15 @@ export function prepareMotionTraffic(
         ? car.data.route[car.routeIndex]
         : undefined;
       const next: number = (route ?? lane.next[0])!;
-      if (!lane.next.includes(next) || car.data.source.width > lanes[next]!.source.width)
+      if (
+        !lane.next.includes(next) ||
+        car.data.source.width > lanes[next]!.source.width
+      )
         return refuseKernel("vehicles", `vehicles[${car.id}].route`, car.routeIndex,
           "Choose a connected branch wide enough for the vehicle.");
       if (blocked(placed[next]!, car, 0)) continue;
-      car.tails = car.tails.map((tail: ITail): ITail => ({ lane: tail.lane, shift: tail.shift + car.distance }));
+      car.tails =
+        car.tails.map((tail: ITail): ITail => ({ lane: tail.lane, shift: tail.shift + car.distance }));
       car.tails.push({ lane: car.lane, shift: car.distance });
       car.lane = next;
       car.distance = 0;
@@ -156,14 +160,16 @@ export function prepareMotionTraffic(
       if (car.change !== undefined) {
         const target: Traffic.ILane = lanes[car.change.lane]!.source;
         const front: number = car.distance + car.change.shift;
-        rate = Math.min(rate, acceleration(car, target, front, neighbors(placed[car.change.lane]!, car.id, front).leader));
+        rate =
+          Math.min(rate, acceleration(car, target, front, neighbors(placed[car.change.lane]!, car.id, front).leader));
         limit = Math.min(limit, target.path.length - front);
       }
       const desired: number = Math.max(
         car.speed,
         primary.limit * car.data.haste,
       );
-      move[car.id] = Math.max(0, Math.min(desired * dt, (car.speed + rate * dt) * dt, limit));
+      move[car.id] =
+        Math.max(0, Math.min(desired * dt, (car.speed + rate * dt) * dt, limit));
     }
 
     for (const [index, signal] of signals.entries()) {
@@ -172,14 +178,21 @@ export function prepareMotionTraffic(
       for (const front of placed[signal.lane]!) {
         const gap: number = signal.source.distance - front.front;
         const braking: number = cars[front.id]!.data.driver.braking;
-        if (gap >= 0 && (light === "red" || front.speed ** 2 <= 2 * braking * gap))
-          move[front.id] = Math.min(move[front.id]!, stoppingAdvance(gap, dt, braking));
+        if (
+          gap >= 0 &&
+          (light === "red" ||
+          front.speed ** 2 <= 2 * braking * gap)
+        )
+          move[front.id] =
+            Math.min(move[front.id]!, stoppingAdvance(gap, dt, braking));
       }
     }
     for (const [index, crossing] of crossings.entries()) {
       let permit: number | undefined;
       for (const span of crossing.spans) {
-        const inside: IPosition | undefined = placed[span.lane]!.find((row: IPosition): boolean =>
+        const inside: IPosition | undefined = placed[span.lane]!.find((
+          row: IPosition,
+        ): boolean =>
           row.front > span.from && row.rear < span.to,
         );
         if (inside === undefined) continue;
@@ -213,7 +226,8 @@ export function prepareMotionTraffic(
           for (const row of placed[span.lane]!) {
             const gap: number = span.from - row.front;
             if (gap >= 0)
-              move[row.id] = Math.min(move[row.id]!, stoppingAdvance(gap, dt, cars[row.id]!.data.driver.braking));
+              move[row.id] =
+                Math.min(move[row.id]!, stoppingAdvance(gap, dt, cars[row.id]!.data.driver.braking));
           }
         }
     }
@@ -254,7 +268,8 @@ export function prepareMotionTraffic(
       car.keys.push(readKey(car, time, placed[car.lane]!, speed, speeds));
       car.braking = brake;
       car.speed = speed;
-      car.distance = Math.min(lanes[car.lane]!.source.path.length, car.distance + move[car.id]!);
+      car.distance =
+        Math.min(lanes[car.lane]!.source.path.length, car.distance + move[car.id]!);
     }
     time = end;
   }
@@ -319,7 +334,12 @@ interface IChoice {
 }
 
 /** IDM with the dynamic desired bumper gap, Treiber et al., Eqs. 6–7. */
-function acceleration(car: ICar, lane: Traffic.ILane, front: number, leader?: IPosition): number {
+function acceleration(
+  car: ICar,
+  lane: Traffic.ILane,
+  front: number,
+  leader?: IPosition,
+): number {
   const { speed, data } = car;
   const driver: Traffic.IDriver = data.driver;
   const free: number = powBinary64(speed / (lane.limit * data.haste), 4);
@@ -342,7 +362,13 @@ function chooseChange(
   const lane: IPrepareMotionTrafficInputsTrafficLane = lanes[car.lane]!;
   const { driver, source, haste } = car.data;
   const finish: number = time + driver.change;
-  if (finish <= time || finish > end || (lane.left === undefined && lane.right === undefined)) return undefined;
+  if (
+    finish <= time ||
+    finish > end ||
+    (lane.left === undefined &&
+    lane.right === undefined)
+  )
+    return undefined;
   const original: Path.ISample = lane.source.path.at(car.distance);
   const current: INeighbors = neighbors(
     placed[car.lane]!,
@@ -363,7 +389,8 @@ function chooseChange(
     const other: IPrepareMotionTrafficInputsTrafficLane = lanes[slot]!;
     if (source.width > other.source.width) continue;
     const nearest: Path.INearest = other.source.path.nearest(original.point);
-    const travel: number = Math.max(car.speed, lane.source.limit * haste, other.source.limit * haste) * driver.change;
+    const travel: number = Math.max(car.speed, lane.source.limit * haste, other.source.limit * haste) *
+      driver.change;
     if (nearest.distance < 0 || nearest.distance + travel >= other.source.path.length ||
         car.distance + travel >= lane.source.path.length || AutoMovieCoreVector3.dot(original.tangent, nearest.tangent) <= 0) continue;
     if (lane.controls.some((line: number): boolean => line >= self.rear && line <= self.front + travel) ||
@@ -392,7 +419,8 @@ function chooseChange(
         row(car, nearest.distance),
       );
       if (after < -driver.safe) continue;
-      effect += after - acceleration(following, other.source, follower.front, prospective.leader);
+      effect +=
+        after - acceleration(following, other.source, follower.front, prospective.leader);
     }
     if (current.follower !== undefined) {
       const follower: IPosition = current.follower;
@@ -423,31 +451,50 @@ function row(car: ICar, front: number): IPosition {
   };
 }
 
-function place(placed: IPosition[][], lanes: readonly IPrepareMotionTrafficInputsTrafficLane[], lane: number, car: ICar, front: number): void {
+function place(
+  placed: IPosition[][],
+  lanes: readonly IPrepareMotionTrafficInputsTrafficLane[],
+  lane: number,
+  car: ICar,
+  front: number,
+): void {
   const path: Path.IPrepared = lanes[lane]!.source.path;
   placed[lane]!.push(row(car, front));
-  if (path.closed) placed[lane]!.push(row(car, front - path.length), row(car, front + path.length));
+  if (path.closed)
+    placed[lane]!.push(row(car, front - path.length), row(car, front + path.length));
 }
 
-function positions(lanes: readonly IPrepareMotionTrafficInputsTrafficLane[], cars: readonly ICar[]): IPosition[][] {
+function positions(
+  lanes: readonly IPrepareMotionTrafficInputsTrafficLane[],
+  cars: readonly ICar[],
+): IPosition[][] {
   const placed: IPosition[][] = lanes.map((): IPosition[] => []);
   for (const car of cars) {
     if (car.left) continue;
     place(placed, lanes, car.lane, car, car.distance);
     if (car.change !== undefined)
       place(placed, lanes, car.change.lane, car, car.distance + car.change.shift);
-    for (const { lane, shift } of car.tails) place(placed, lanes, lane, car, car.distance + shift);
+    for (const { lane, shift } of car.tails)
+      place(placed, lanes, lane, car, car.distance + shift);
   }
   return placed;
 }
 
-function blocked(rows: readonly IPosition[], car: ICar, front: number): boolean {
+function blocked(
+  rows: readonly IPosition[],
+  car: ICar,
+  front: number,
+): boolean {
   return rows.some((other: IPosition): boolean => other.id !== car.id &&
     other.rear < front && front - car.data.source.length < other.front,
   );
 }
 
-function overlap(placed: readonly IPosition[][], cars: readonly ICar[], lanes: readonly IPrepareMotionTrafficInputsTrafficLane[]): PrepareMotionTrafficInputsTrafficRefusal | undefined {
+function overlap(
+  placed: readonly IPosition[][],
+  cars: readonly ICar[],
+  lanes: readonly IPrepareMotionTrafficInputsTrafficLane[],
+): PrepareMotionTrafficInputsTrafficRefusal | undefined {
   for (const [lane, positions] of placed.entries())
     for (const position of positions) {
       const car: ICar = cars[position.id]!;
@@ -473,19 +520,31 @@ function overlap(placed: readonly IPosition[][], cars: readonly ICar[], lanes: r
   return undefined;
 }
 
-function neighbors(positions: readonly IPosition[], id: number, front: number): INeighbors {
+function neighbors(
+  positions: readonly IPosition[],
+  id: number,
+  front: number,
+): INeighbors {
   let leader: IPosition | undefined;
   let follower: IPosition | undefined;
   for (const position of positions) {
     if (position.id === id) continue;
     if (position.front >= front) {
-      if (leader === undefined || position.rear < leader.rear) leader = position;
-    } else if (follower === undefined || position.front > follower.front) follower = position;
+      if (leader === undefined || position.rear < leader.rear)
+        leader = position;
+    } else if (follower === undefined || position.front > follower.front)
+      follower = position;
   }
   return { leader, follower };
 }
 
-function readKey(car: ICar, time: number, rows: readonly IPosition[], speed: number, speeds: readonly number[]): IPrepareMotionTrafficDriveTrafficKey {
+function readKey(
+  car: ICar,
+  time: number,
+  rows: readonly IPosition[],
+  speed: number,
+  speeds: readonly number[],
+): IPrepareMotionTrafficDriveTrafficKey {
   const leader: IPosition | undefined = neighbors(
     rows,
     car.id,

@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
-import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidRailLegacyStation } from "../chart/IAutoMovieSolidRailLegacyStation";
+import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";
 import type { IAutoMovieSolidRailPartWidth } from "./IAutoMovieSolidRailPartWidth";
 
 /** Rail offsets from an intersection point toward the retained surface sides. */

@@ -25,7 +25,9 @@ export function radiusSiegeStructure(
   const long: number = d.armLength!;
   const first: number = -d.cocked!;
   const last: number = d.reach!;
-  return radiusSiegeClearance(e.beam / 2, (radiusSiegeStructure: number): boolean => {
+  return radiusSiegeClearance(e.beam / 2, (
+    radiusSiegeStructure: number,
+  ): boolean => {
     if (
       cylinderSiegeClearance(
         { x: 0, y: height, z: -d.shortArm! },

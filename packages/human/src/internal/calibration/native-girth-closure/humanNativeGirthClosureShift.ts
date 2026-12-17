@@ -10,14 +10,21 @@ import { humanConicSectionOffsets } from "../../conic/conic-section/humanConicSe
  * @param layout Its layout.
  * @param fullness The scalar added to each share's logit; zero returns a copy of the given numbers.
  */
-export function humanNativeGirthClosureShift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
+export function humanNativeGirthClosureShift(
+  values: readonly number[],
+  layout: IAutoMovieHumanConicSection.ILayout,
+  fullness: number,
+): number[] {
   const { at, shoulders }: { at: number[]; shoulders: number } = humanConicSectionOffsets(
     layout,
   );
   const arcs: number = layout.mirror
     ? layout.anchors.length - 1
     : layout.anchors.length;
-  if (values.length < shoulders + arcs) throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
+  if (values.length < shoulders + arcs)
+    throw new Error("girth closure: the field vector has " + values.length + " numbers, its layout " + (shoulders + arcs));
+  // Logit followed by sigmoid can move a share by one ulp at zero.
+  if (fullness === 0) return [...values];
   function moved(share: number): number {
     const held: number = humanConicSectionClamp(share);
     return 1 / (1 + Math.exp(-(Math.log(held / (1 - held)) + fullness)));
@@ -28,6 +35,8 @@ export function humanNativeGirthClosureShift(values: readonly number[], layout: 
       if (anchor.kind === "m") out[at[k]!] = moved(values[at[k]!]!);
     },
   );
-  for (let arc: number = 0; arc < arcs; ++arc) out[shoulders + arc] = moved(values[shoulders + arc]!);
+  for (let arc: number = 0; arc < arcs; ++arc)
+    out[shoulders +
+    arc] = moved(values[shoulders + arc]!);
   return out;
 }

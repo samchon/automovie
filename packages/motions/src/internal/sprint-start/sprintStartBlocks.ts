@@ -42,7 +42,9 @@ export function sprintStartBlocks(
   );
   if (!frame.success) return frame;
   const placed: IAutoMovieRigidTransform = frame.value;
-  function refuse(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
+  function refuse(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
     return refuseHumanMotion({
       kind: "affordance",
       axis: "on",
@@ -56,7 +58,9 @@ export function sprintStartBlocks(
     { x: 0, y: 1, z: 0 },
     ahead,
   );
-  function plate(id: SprintBlockPlateId): IAutoMovieResult<ISprintBlockPlate, IAutoMovieMotionError, null> {
+  function plate(
+    id: SprintBlockPlateId,
+  ): IAutoMovieResult<ISprintBlockPlate, IAutoMovieMotionError, null> {
     const affordance: IAutoMovieAffordance | undefined =
       read.prop.affordances?.find(
         (item: IAutoMovieAffordance): boolean => item.id === id,

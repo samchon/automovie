@@ -7,17 +7,17 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanCut } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanCut";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareArm as auditArmTangle } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareOverlayLook } from "../part-composition/prepareOverlayLook";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { LOOK_HOLD } from "./LOOK_HOLD";
 
@@ -34,7 +34,7 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
 export function everydayLook(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
   field: number | "recruited" = 60,
-): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+): ReturnType<typeof prepareOverlayLook.entered> {
   const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
   const recruit: IAutoMovieMotionHumanGaze.Recruit =
     context.params.recruit ?? "auto";
@@ -65,53 +65,38 @@ export function everydayLook(
     });
   if (!oriented.success) return withContactWarnings(oriented, focus);
   const { phases, timing }: AutoMovieMotionHumanLook.IOriented = oriented.value;
-  const action: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionHumanAuthoring.prepareResult(context, {
-    // A look holds no contact beyond the base, so it can be cut anywhere.
-    interrupts: {
-      any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      walk: [
-        {
-          window: { start: 0, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-      run: [
-        {
-          window: { start: 0, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-    },
-    // Over a carrier a look claims the head, and the trunk when the shift
-    // recruits it.
-    overlay: true,
-    phases,
-    base:
-      standing && !preserveEnteredStanding
-        ? AutoMovieMotionHumanBase.stand(context, { phases })
-        : AutoMovieMotionHumanBase.entered(context, { phases }),
-    parts: [
-      AutoMovieMotionHumanLook.at(context, {
-        phases,
+  // The base is the only sustained contact. Each occurrence owns its cuts.
+  const blend: number = AutoMovieMotionHumanCut.blend("deliberate");
+  const interrupts: IAutoMovieMotionHumanPreparedCuts = {
+    any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+    walk: [
+      { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend },
+    ],
+    run: [
+      { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend },
+    ],
+  };
+  // A neutral standing entry settles its free arms. Any other entry keeps its
+  // posture.
+  const settles: boolean = standing && !preserveEnteredStanding;
+  const action: ReturnType<typeof prepareOverlayLook.entered> = prepareOverlayLook[settles ? "stand" : "entered"](context, {
+    clocks: [phases],
+    interrupts,
+    parts: [timing],
+    operands: [{
+      type: "lookAt",
+      props: {
         target,
         recruit,
         track: "live",
         start: "turn",
         end: "end",
         fall: 0,
-        // A cued shift leads with the eyes; a willed one starts every part
-        // together.
+        // A cued turn leads with the eyes. Only free arms can swing clear.
         ...(cue === undefined ? {} : { cue }),
-        // A trunk turned while standing lets free arms clear the torso/thighs
-        // without disturbing any arm holding a prop in custody.
         ...(hanging.length === 0 ? {} : { hanging }),
-      }),
-      timing,
-    ],
+      },
+    }, ...(settles ? [{ type: "stand" as const, props: {} }] : [])],
   });
   return withContactWarnings(action, focus, oriented);
 }
@@ -186,8 +171,12 @@ function isActiveStandingLookEntry(
   if (!active) return false;
   // Never freeze a self-penetrating free-arm pose (e.g., two-handed hammer
   // release where forearms overlap): settle free arms clear on `Base.stand`.
-  const bones = preparePoseBones(body)(entry.pose);
-  const placed = prepareHumanColliderPlacement(body)(bones);
+  const bones: ReturnType<ReturnType<typeof preparePoseBones>> = preparePoseBones(body)(
+    entry.pose,
+  );
+  const placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>> = prepareHumanColliderPlacement(body)(
+    bones,
+  );
   return (
     auditArmTangle(body, "left")(bones, placed, hasAnyTangle) === 0 &&
     auditArmTangle(body, "right")(bones, placed, hasAnyTangle) === 0
@@ -202,7 +191,10 @@ function readEntryJoint(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   bone: AutoMovieHumanoidBone,
 ): readonly [number, number, number] {
-  const posed = entry.pose.joints.find((j) => j.bone === bone);
+  type IJoint = (typeof entry.pose.joints)[number];
+  const posed: IJoint | undefined = entry.pose.joints.find(
+    (joint: IJoint): boolean => joint.bone === bone,
+  );
   if (posed !== undefined)
     return [posed.flexion ?? 0, posed.abduction ?? 0, posed.twist ?? 0];
   return entry.posture.joints[bone] ?? ZERO_ANGLES;

@@ -49,7 +49,8 @@ export function carryHumanBreastMound(
   const axis: AutoMovieVector3Tuple = humanSegmentFrameUnit(
     AutoMovieCoreSolidVector.cross(frame.v, frame.u),
   );
-  const gain: number = advanceMm * AutoMovieCoreMath.pow(pitch / (hold - root), 3);
+  const gain: number = advanceMm *
+    AutoMovieCoreMath.pow(pitch / (hold - root), 3);
   // Two opposite periodic cubic B-spline windows sum identically to 1 around the section.
   // Control sequence `gain * (i^3 - i)` reproduces `advanceMm * ((hold - s) / (hold - root))^3`
   // with vanishing value, first, and second derivatives at `s = hold`.

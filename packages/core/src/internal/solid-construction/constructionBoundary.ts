@@ -68,7 +68,9 @@ export function constructionBoundary(
       const factor: number =
         (derivative === 1 ? sign : 1) * (key === "v" ? sign : 1);
       for (let k: number = 0; k < 3; k++)
-        if (!constructionBoundaryClose(factor * fa[derivative]![key][k]!, fb[derivative]![key][k]!))
+        if (
+          !constructionBoundaryClose(factor * fa[derivative]![key][k]!, fb[derivative]![key][k]!)
+        )
           return refuseGeometry("construction", `The native ends differ in frame ${key}, physical order ${derivative}.`);
     }
   const firstLift = constructionBoundaryLift(a, host.order);

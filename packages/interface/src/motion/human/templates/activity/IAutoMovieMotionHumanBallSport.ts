@@ -70,6 +70,8 @@ export namespace IAutoMovieMotionHumanBallSport {
     /**
      * Seconds the `ready` stance is held, not negative; 0.6 when absent, as
      * the racket's ready position. Other kinds ignore it.
+     *
+     * @minimum 0
      */
     hold?: number;
 
