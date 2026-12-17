@@ -63,7 +63,7 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
     ...EMBRACES.map(
-      ({ name, record, region, hand }): IMotionFeatureCase => ({
+      ({ name, record, region, hand, also }): IMotionFeatureCase => ({
         name: `social-${name}`,
         performers: FACING_PAIR,
         composition: AutoMovieMotionHumanChain.together(
@@ -84,6 +84,16 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
             b: { type: "region", subject: "b", region },
             during: held("a", "touch"),
           },
+          ...(also === undefined
+            ? []
+            : [
+                {
+                  type: "meet" as const,
+                  a: { type: "region" as const, subject: "a", region: also.hand },
+                  b: { type: "region" as const, subject: "b", region: also.region },
+                  during: held("a", "touch"),
+                },
+              ]),
         ],
       }),
     ),
@@ -156,12 +166,22 @@ const EMBRACES: readonly {
   record: ReturnType<typeof AutoMovieMotionHumanSocial.shoulderClasp>;
   region: AutoMovieHumanoidRegion;
   hand: "palmRight";
+  also?: { region: AutoMovieHumanoidRegion; hand: "palmLeft" };
 }[] = [
   {
     name: "shoulderClasp",
     record: AutoMovieMotionHumanSocial.shoulderClasp(),
     region: "shoulderLeft",
     hand: "palmRight",
+  },
+  {
+    // The right palm round the shoulder on the upper back, the left round the
+    // waist on the lower back, held together for the stated seconds.
+    name: "hug",
+    record: AutoMovieMotionHumanSocial.hug(),
+    region: "upperBack",
+    hand: "palmRight",
+    also: { region: "lowerBack", hand: "palmLeft" },
   },
 ];
 
