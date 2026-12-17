@@ -70,7 +70,21 @@ describe("pathPrepare", () => {
     for (const point of points) assert.ok(result.value.nearest(point).gap < 1e-9);
   });
 
-  test("finds the nearest place: (3, 0, 9) lies 4 m off the second segment at 8 m", () => {
+  test("tells each point's own distance where the path crosses one place twice", () => {
+    const crossing = [L[0]!, { x: 0, y: 0, z: 2 }, { x: 2, y: 0, z: 2 }, { x: 2, y: 0, z: 1 }, { x: 0, y: 0, z: 1 }, { x: -1, y: 0, z: 1 }];
+    const straight = pathPrepare({ points: crossing, join: "straight" });
+    assert.ok(straight.success);
+    [0, 2, 4, 5, 7, 8].forEach((distance, i) => assert.ok(Math.abs(straight.value.points[i]! - distance) < 1e-12));
+    for (const closed of [false, true]) {
+      const result = pathPrepare({ points: crossing, closed });
+      assert.ok(result.success);
+      const { points, at } = result.value;
+      assert.equal(points.length, crossing.length);
+      points.forEach((distance, i) => assert.ok(near(at(distance).point, crossing[i]!, 1e-9)));
+    }
+  });
+
+  test("finds the nearest place:(3, 0, 9) lies 4 m off the second segment at 8 m", () => {
     const result = pathPrepare({ points: L, join: "straight" });
     assert.ok(result.success);
     const nearest = result.value.nearest({ x: 3, y: 0, z: 9 });

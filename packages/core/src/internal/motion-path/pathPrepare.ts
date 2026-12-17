@@ -27,7 +27,7 @@ import { prepareSample } from "./prepareSample";
  */
 export function pathPrepare(
   props: AutoMovieCoreMotionPath.IProps,
-): IAutoMovieResult.ISuccess<AutoMovieCoreMotionPath.IPrepared, AutoMovieCoreMotionPath.IError> | IAutoMovieResult.IFailure<null, AutoMovieCoreMotionPath.IError> {
+): IAutoMovieResult.ISuccess<AutoMovieCoreMotionPath.IPointed, AutoMovieCoreMotionPath.IError> | IAutoMovieResult.IFailure<null, AutoMovieCoreMotionPath.IError> {
   const points: readonly IAutoMovieVector3[] = props.points;
   const closed: boolean = props.closed ?? false;
   const least: number = closed ? 3 : 2;
@@ -141,11 +141,15 @@ export function pathPrepare(
       ),
     }),
   );
+  const starts: number[] = bake.leaves
+    .filter((leaf: IBakeMotionPathPathLeaf): boolean => leaf.low === 0)
+    .map((leaf: IBakeMotionPathPathLeaf): number => leaf.from);
   return {
     success: true,
     value: {
       length: bake.length,
       closed,
+      points: closed ? starts : [...starts, bake.length],
       at: prepareSample(bake.length, closed, placed),
       nearest: prepareNearest(segments, bake, placed),
     },
