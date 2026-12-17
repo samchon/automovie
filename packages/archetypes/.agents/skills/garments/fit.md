@@ -10,6 +10,8 @@ Evaluate the offset on the posed surface. Rebind after a topology change. Leave 
 
 Define required skin patches and opening margins. Trace outward from the skin to the intended panel. Check distance and layer order.
 
+Project outward-facing cloth onto each skin face within the allowed distance. Count overlapping projections once. Check every intervening layer, including folds facing back toward the body. Centroid samples can miss a narrow opening.
+
 Refine near openings and folds. Report uncovered and unresolved areas separately.
 
 ## Contact
@@ -19,6 +21,10 @@ Check cloth against the body, other layers and itself separately, even where cov
 Track vertex–face and edge–edge distances over each swept interval. Include thickness and required clearance. Bound both surfaces' motion and subdivide uncertain intervals.
 
 Keep the worst pair, time and [separation witnesses](../verification/fit.md).
+
+Check signed area throughout each linear step. Its projection onto the preceding face normal is quadratic in time. Subdivide ambiguous rotations and track signed hinge angles across the fold. A face can turn past the original radial direction without reversing its winding.
+
+On a failed sweep, restore the last certified state, discard its rejected momentum and shorten the trial. Charge each attempt to the same solve budget.
 
 After a correction, recheck the whole garment for contact, layer order, seam error, strain and coverage. Moving one panel can pull a distant opening out of place.
 

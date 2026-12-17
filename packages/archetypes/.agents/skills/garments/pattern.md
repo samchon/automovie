@@ -8,6 +8,8 @@ At each level in the [measurement pose](../construction/dimensions.md), mark cen
 
 For each skin arc record the corresponding path along the worn cloth and the relaxed sewn length. A panel can bridge a hollow. State whether ease is relative to skin or cloth. Subtract that reference length from the relaxed length to get signed ease.
 
+Measure intermediate levels and continue below the widest named landmark to the hem. Check each arc independently. Spare width on the back can hide a short front panel in the total girth. Around both legs, distinguish the outer envelope from the two separate skin loops.
+
 ### Draft the cut
 
 Draft the stitch line to the relaxed length after closing darts and folds. Add each dart's intake back to the open run between its legs. Offset the cut line separately for seam and hem allowances. Mark the outer face and grain on each piece and check both after mirroring.

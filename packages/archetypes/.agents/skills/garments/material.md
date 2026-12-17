@@ -26,12 +26,27 @@ F=D_sD_m^{-1},\qquad
 
 Measure engineering strain along warp, weft and both diagonal biases. Measure shear from the change in angle between warp and weft. Measure bending from the change in fold angle between adjacent faces.
 
+Check the full face even when every edge passes. For orthonormal yarn directions $p,q$, set $u=Fp$, $v=Fq$ and $C=F^\mathsf{T}F$. Measure the area ratio $J$, signed angular shear $\gamma$ and principal stretches $\sigma_1\geq\sigma_2$ by
+
+```math
+J=\lVert u\times v\rVert,\qquad
+\gamma=\operatorname{atan2}(u\cdot v,J),\qquad
+\sigma_1=\sqrt{\lambda_{\max}(C)},\qquad
+\sigma_2=J/\sigma_1.
+```
+
+Reject a collapsed face before division. Computing $J$ from the cross product avoids subtracting nearly equal squared lengths on highly sheared cloth. Record the worst face for each limit and its distance from the nearest pin or seam.
+
 ## Calibrate the response
 
 Calibrate tension from directional strip tests, shear from in-plane distortion and bending from out-of-plane deflection. Check the fitted laws against independent loads and bias samples. Keep measured thickness separate from extra collision clearance.
 
+Keep a measured limit on material extension separate from a delivery threshold. A constraint that arrests stretching carries load. Include its reaction in force balance and check the delivered strain independently.
+
 ## Check convergence
 
 Repeat the load with finer triangles, changed edge directions and smaller time steps. Compare extension, sag and reactions against measurement uncertainty and required accuracy.
+
+Flip both diagonals on a common grid and mirror the cut with its support. Compare symmetric and perturbed collision-free starts under the same budget, including successful fits. Report distinct stable folds and any change in admission.
 
 Judge settling over a physical interval by residual forces, speed and constraint errors. Iteration count alone gives no error bound.
