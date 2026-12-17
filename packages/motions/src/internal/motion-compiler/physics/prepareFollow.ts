@@ -3,6 +3,7 @@ import {
   AutoMovieCoreMotionSecondary,
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
+  AutoMovieCoreRomTolerance,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
@@ -38,20 +39,30 @@ import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHuman
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareHumanAdaptiveKnotsResult } from "../../posture-curves/prepareHumanAdaptiveKnotsResult";
 import { prepareClampPreparedJoint } from "../../prepared-track-sampling/prepareClampPreparedJoint";
 import type { IHumanTrackKeys } from "../../prepared-tracks/IHumanTrackKeys";
+import { polynomialThroughReads } from "../../prepared-tracks/polynomialThroughReads";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 
 /**
  * Let a limp chain of bones swing after its driver in the parts beneath.
  *
- * The chain's shape on its driver as the window opens is its rest. Each tip is
- * a mass on a damped spring to its carriage, as `_process_joints` of Godot
- * 7c97c297 (scene/3d/spring_bone_simulator_3d.cpp, MIT) has it; Core solves
- * the spring exactly between the driver's knots
- * (`AutoMovieCoreMotionSecondary.prepareObserved`). The knots are as close as
- * a body's motion resolves, and the joints are keyed at each.
+ * The chain's shape on its driver as the window opens is its rest, and each tip
+ * is a mass on a damped spring to its carriage. A natural frequency and a
+ * damping ratio state that spring as Spring-It-On 4d97b497 does (common.h, MIT):
+ * stiffness `(2πf)²` per unit mass in `frequency_to_stiffness` and damping
+ * `2ζ√stiffness` in `damping_ratio_to_damping`. Its exact free response is
+ * `spring_damper_exact_stiffness_damping`, under, at and past critical damping.
+ * Core solves the same equation exactly between the driver's knots, the
+ * carriage's acceleration linear there
+ * (`AutoMovieCoreMotionSecondary.prepareObserved`).
+ *
+ * The response can be faster than the body that drives it, so AutoKnots
+ * ({@link prepareHumanAdaptiveKnotsResult}) keys the joints until their curve
+ * meets the swing between the keys.
  *
  * @param context The performer and the parts prepared beneath the operation.
  * @param phases The clock that names the window.
@@ -102,7 +113,7 @@ export function prepareFollow<Instant extends string>(
   const window: IHumanTrackKeys = humanInfluenceKeys(influence.value);
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
-    prepareHumanBeneathObservation(context);
+    prepareHumanBeneathObservation(context, phases.end);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const driverOf: ReturnType<typeof prepareFrameHumanBone> =
@@ -124,7 +135,19 @@ export function prepareFollow<Instant extends string>(
       prepareFrameHumanBone(body, bone)(opening),
   );
 
-  const knots: IKnot[] = [];
+  function observeAnchor(
+    time: number,
+  ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieMotionError, null> {
+    const read: ReturnType<typeof beneath> = beneath(time);
+    if (!read.success) return read;
+    const { position, rotation }: IAutoMovieRigidTransform = driverOf(
+      place(read.value),
+    );
+    return {
+      ...read,
+      value: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
+    };
+  }
   const solved: AutoMovieCoreMotionSecondary.IObservedResult<IAutoMovieMotionError> =
     AutoMovieCoreMotionSecondary.prepareObserved<IAutoMovieMotionError>({
       root: local(links[0]!.position),
@@ -140,20 +163,7 @@ export function prepareFollow<Instant extends string>(
           radius: 0,
         }),
       ),
-      observeAnchor: (
-        time: number,
-      ): IAutoMovieResult<IAutoMovieTransform, IAutoMovieMotionError, null> => {
-        const read: ReturnType<typeof beneath> = beneath(time);
-        if (!read.success) return read;
-        const frame: IAutoMovieRigidTransform = driverOf(place(read.value));
-        const anchor: IAutoMovieTransform = {
-          translation: frame.position,
-          rotation: frame.rotation,
-          scale: { x: 1, y: 1, z: 1 },
-        };
-        knots.push({ time, anchor });
-        return { ...read, value: anchor };
-      },
+      observeAnchor,
       start: window.start,
       end: window.end,
       step: HUMAN_KEY_FINEST,
@@ -193,29 +203,60 @@ export function prepareFollow<Instant extends string>(
         link.rotation,
       )),
   );
-  const keys: readonly (readonly IAutoMovieJointPose[])[] = knots.map(
-    ({ time, anchor }: IKnot): readonly IAutoMovieJointPose[] =>
-      swing(anchor.rotation, sample(time, anchor)),
-  );
+  const fitted: ReturnType<typeof prepareHumanAdaptiveKnotsResult> =
+    prepareHumanAdaptiveKnotsResult({
+      start: window.start,
+      end,
+      tolerance: { kind: "absolute", absolute: AutoMovieCoreRomTolerance },
+      finest: finestKey(hertz, ratio),
+      evaluate: (
+        time: number,
+      ): IAutoMovieResult<readonly number[], IAutoMovieMotionError, null> => {
+        const read: ReturnType<typeof observeAnchor> = observeAnchor(time);
+        return read.success
+          ? {
+              ...read,
+              value: swing(read.value.rotation, sample(time, read.value)).flatMap(
+                ({ flexion, abduction, twist }: IAutoMovieJointPose): number[] =>
+                  [flexion ?? 0, abduction ?? 0, twist ?? 0],
+              ),
+            }
+          : read;
+      },
+    });
+  if (!fitted.success) return withContactWarnings(fitted, told);
+  const { times, trajectory } = fitted.value;
+  // Each bone's three angles, then its segments, each a quintic of the knots'
+  // trajectory, so the display reads the curve the knots were placed for.
+  const curves: readonly number[][] = chain.map((): number[] => []);
+  for (let k: number = 1; k < times.length; ++k) {
+    const span: number = times[k]! - times[k - 1]!;
+    const reads: readonly (readonly number[])[] = Array.from(
+      { length: 6 },
+      (_: unknown, i: number): readonly number[] =>
+        trajectory.position(
+          i === 5 ? times[k]! : times[k - 1]! + (span * i) / 5,
+        ),
+    );
+    curves.forEach((coefficients: number[], bone: number): void => {
+      for (let angle: number = 3 * bone; angle < 3 * bone + 3; ++angle)
+        coefficients.push(
+          ...polynomialThroughReads(
+            reads.map((read: readonly number[]): number => read[angle]!),
+            span,
+          ),
+        );
+    });
+  }
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: chain.map((
       bone: AutoMovieHumanoidBone,
       i: number,
     ): IAutoMovieMotionHumanPreparedTrack =>
-      prepareHumanJointTrack({
-        ...window,
-        end,
-        bone,
-        blend: "replace",
-        angles: keys.map((joints: readonly IAutoMovieJointPose[], k: number) => {
-          const { flexion, abduction, twist }: IAutoMovieJointPose = joints[i]!;
-          return {
-            type: "pass",
-            time: knots[k]!.time,
-            value: { x: flexion ?? 0, y: abduction ?? 0, z: twist ?? 0 },
-          };
-        }),
-      })),
+      prepareHumanJointTrack(
+        { ...window, end, bone, blend: "replace", angles: [] },
+        { times, width: 3, degree: 5, coefficients: curves[i]! },
+      )),
     defaults: [frequency, damping].flatMap(
       (
         read: IAutoMovieMotionHumanDefault.INumbered | undefined,
@@ -368,10 +409,17 @@ function prepareSwing(
   };
 }
 
-/** A second the driver was read at, and where it was. */
-interface IKnot {
-  time: number;
-  anchor: IAutoMovieTransform;
+/**
+ * The narrowest key the swing can need, seconds.
+ *
+ * {@link HUMAN_KEY_FINEST} reads a body's 6 Hz ten times a cycle. A spring
+ * stiffer than the body keeps those ten readings over its own fastest rate: its
+ * natural one, or past critical damping the larger root `ω(ζ + √(ζ² − 1))`.
+ */
+function finestKey(hertz: number, ratio: number): number {
+  const fastest: number =
+    hertz * (ratio > 1 ? ratio + Math.sqrt(ratio * ratio - 1) : 1);
+  return Math.min(HUMAN_KEY_FINEST, 1 / (10 * fastest));
 }
 
 /** A bone of the chain. */

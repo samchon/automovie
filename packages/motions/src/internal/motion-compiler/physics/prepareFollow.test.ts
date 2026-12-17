@@ -41,29 +41,45 @@ describe("prepareFollow", () => {
       const { read } = follow((t) => speed * t);
       for (const t of [OPEN, 0.8, 1.3, 1.9])
         (read(t).joints.leftHand ?? [0, 0, 0]).forEach((angle, i) =>
-          assert.ok(Math.abs(angle - rest[i]!) <= 1e-6, `${t} s, axis ${i}`));
+          assert.ok(
+            Math.abs(angle - rest[i]!) <= 1e-6,
+            `${angle} from ${rest[i]!} at ${t} s, axis ${i}, ${speed} m/s`,
+          ));
     }
   });
 
-  test("trails an accelerating carriage by the damped step response", () => {
-    const a: number = 3;
-    const { read, carriage } = follow((t) => a / 2 * Math.max(0, t - OPEN) ** 2);
-    const omega: number = 2 * Math.PI * HERTZ;
-    const damped: number = omega * Math.sqrt(1 - RATIO * RATIO);
-    for (const t of [0.4, 0.5, 0.7]) {
-      // The spring pulls the tip off its carriage, and the hand keeps its length.
-      const lag: number = -(a / omega ** 2) * (1 - Math.exp(-RATIO * omega * t) *
-        (Math.cos(damped * t) + RATIO * omega / damped * Math.sin(damped * t)));
-      const rest: IAutoMovieVector3 = hand(carriage(OPEN + t));
-      const expected: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
-        AutoMovieCoreVector3.normalize({ ...rest, z: rest.z + lag }),
-        AutoMovieCoreVector3.length(rest),
+  test.each([
+    { frequency: 2, damping: 0.3 },
+    { frequency: 2, damping: 1 },
+    { frequency: 2, damping: 2.5 },
+    { frequency: 15, damping: 0.02 },
+  ])(
+    "trails an accelerating carriage at $frequency Hz and ratio $damping between its keys",
+    ({ frequency, damping }) => {
+      // Spring-It-On 4d97b497, common.h, from rest towards a held lag.
+      const still: number = 0.02;
+      const stiffness: number = (2 * Math.PI * frequency) ** 2;
+      const a: number = still * stiffness;
+      const { read, carriage } = follow(
+        (t) => a / 2 * Math.max(0, t - OPEN) ** 2,
+        { frequency, damping },
       );
-      const miss: number =
-        AutoMovieCoreVector3.distance(hand(read(OPEN + t)), expected);
-      assert.ok(miss <= 0.02 * Math.abs(lag), `${miss} m off a lag of ${lag} m`);
-    }
-  });
+      const free = springDamperExact(stiffness, 2 * damping * Math.sqrt(stiffness));
+      // Seconds that share no period with a key or a frame.
+      for (let t: number = 0.4; t < 0.8; t += 0.0071) {
+        const lag: number = free(still, t) - still;
+        // The spring pulls the tip off its carriage, and the hand keeps its length.
+        const rest: IAutoMovieVector3 = hand(carriage(OPEN + t));
+        const expected: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
+          AutoMovieCoreVector3.normalize({ ...rest, z: rest.z + lag }),
+          AutoMovieCoreVector3.length(rest),
+        );
+        const miss: number =
+          AutoMovieCoreVector3.distance(hand(read(OPEN + t)), expected);
+        assert.ok(miss <= 0.02 * still, `${miss} m off a lag of ${lag} m at ${t} s`);
+      }
+    },
+  );
 
   test("keeps the swing solved before a delayed driver disappears", () => {
     const result = swing(delayedHumanInput(context, 2.75));
@@ -125,7 +141,10 @@ describe("prepareFollow", () => {
   }
 
   /** The hand swinging over a root that has moved `shift` metres forward. */
-  function follow(shift: (t: number) => number) {
+  function follow(
+    shift: (t: number) => number,
+    props: Parameters<typeof swing>[1] = {},
+  ) {
     const rest: IAutoMovieMotionHumanPosture = context.entry.posture;
     const carriage = (t: number): IAutoMovieMotionHumanPosture => ({
       ...rest,
@@ -145,12 +164,39 @@ describe("prepareFollow", () => {
     const { tracks } = requireMotionValue(swing({
       ...context,
       beneath: [preparedMotion.part({ tracks: [under] })],
-    }));
+    }, props));
     const read = evaluatorPrepareRead(body, {
       ...preparedMotion.of([under, ...tracks]),
       end: END,
     });
     return { carriage, read: (t: number) => read(t, [], undefined, rest) };
+  }
+
+  /**
+   * `spring_damper_exact_stiffness_damping` about a goal of zero from rest, its
+   * `eps` guards left out: the offset after `t` seconds.
+   */
+  function springDamperExact(
+    s: number,
+    d: number,
+  ): (x: number, t: number) => number {
+    const y: number = d / 2;
+    const discriminant: number = s - d * d / 4;
+    if (Math.abs(discriminant) < 1e-9 * s)
+      return (x, t) => (x + t * x * y) * Math.exp(-y * t);
+    if (discriminant > 0) {
+      const w: number = Math.sqrt(discriminant);
+      return (x, t) => {
+        const j: number = Math.sign(x) * Math.hypot(y * x / w, x);
+        return j * Math.exp(-y * t) * Math.cos(w * t + Math.atan(-y / w));
+      };
+    }
+    const y0: number = (d + Math.sqrt(d * d - 4 * s)) / 2;
+    const y1: number = (d - Math.sqrt(d * d - 4 * s)) / 2;
+    return (x, t) => {
+      const j1: number = -x * y0 / (y1 - y0);
+      return (x - j1) * Math.exp(-y0 * t) + j1 * Math.exp(-y1 * t);
+    };
   }
 
   /** From the wrist to the middle of the hand's children, world metres. */
