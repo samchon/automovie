@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
+import { AutoMovieHumanEyelid } from "../../../generation/head/eye/AutoMovieHumanEyelid";
+import { AutoMovieHumanHeadEyeMargin } from "../../../generation/head/eye/AutoMovieHumanHeadEyeMargin";
 import { humanBodyPreparationTrunkSource } from "../../body-anatomy/body-preparation/humanBodyPreparationTrunkSource";
 import { F_AVERAGE } from "../../test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 import { humanHeadEarPartsOf } from "../head-ear-parts/humanHeadEarPartsOf";
 import { humanHeadFeaturesPrepare } from "../head-features/humanHeadFeaturesPrepare";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadTreeLeaf } from "./humanHeadTreeLeaf";
 import { humanHeadTreeOf } from "./humanHeadTreeOf";
 
@@ -138,4 +141,40 @@ test.each([M_AVERAGE, F_AVERAGE])("the nasal tip and lips trace closed joins on 
   assert.deepEqual(result.diagnostics.map((d) => [d.node, d.contract, d.detail.slice(0, 150)]), []);
   for (const name of names)
     assert.ok(result.joins.some((join) => join.name === "blend." + name), name);
+
+  // Measure the realized host cuts in the frontal plane. A complete trace
+  // can still consume the medial lid before the opening is even cut.
+  const mass = result.surfaces.find((surface) => surface.name === "head.mass")!;
+  const cuts = result.body.faces.find((face) => face.chain === mass.name)!.cycles;
+  assert.ok(cuts.length > 0);
+  assert.ok(mass.point);
+  const boundaries = cuts.map((cut) => cut.chart.map(([station, phase]) => {
+    const point = mass.point!(station, phase);
+    assert.ok(point.success);
+    return point.value;
+  }));
+  const plan = head.value.source.tapeInvariant.plan;
+  for (const eye of head.value.eyes) {
+    const aperture = AutoMovieHumanHeadEyeMargin.margin(
+      plan, HUMAN_HEAD_PRIOR_PRIOR.face, eye, plan[eye.side], eye.side === "left" ? 1 : -1,
+    );
+    const { columns } = AutoMovieHumanEyelid.columns(aperture, eye);
+    let nearest: number = Infinity;
+    for (const boundary of boundaries) {
+      for (const [i, start] of boundary.entries()) {
+        const end = boundary[(i + 1) % boundary.length]!;
+        const dy: number = end[1] - start[1];
+        const dz: number = end[2] - start[2];
+        const squared: number = dy ** 2 + dz ** 2;
+        for (const { contact } of columns) {
+          const y: number = contact[1] - start[1];
+          const z: number = contact[2] - start[2];
+          const t: number = squared === 0 ? 0 : Math.max(0, Math.min(1, (y * dy + z * dz) / squared));
+          nearest = Math.min(nearest, (y - t * dy) ** 2 + (z - t * dz) ** 2);
+        }
+      }
+    }
+    assert.ok(Number.isFinite(nearest) && nearest >= AutoMovieHumanEyelid.rule.band ** 2,
+      `${eye.side} lid has only ${Math.sqrt(nearest)} mm of host skin`);
+  }
 });

@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanSeamUnionWidth } from "../../seam/seam-union/humanSeamUnionWidth";
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { HUMAN_HEAD_INNER_PARTS_INSET } from "../head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
 import { HUMAN_MOUTH_PITCH } from "../mouth/HUMAN_MOUTH_PITCH";
 import { HUMAN_HEAD_TREE_COUNT } from "./HUMAN_HEAD_TREE_COUNT";
@@ -102,6 +104,22 @@ function join(
     cap: humanSeamUnionWidth(height, halfExtent) * HUMAN_HEAD_TREE_METRES,
     end: HUMAN_HEAD_TREE_END,
   };
+  const nose: boolean = feature.part.name === "nose";
+  const count: number = nose ? 2 * HUMAN_HEAD_TREE_COUNT : HUMAN_HEAD_TREE_COUNT;
+  if (nose && feature.elongated === true) {
+    // The arc starts under the tip on the midline. Its opposite point is
+    // the root by symmetry. Keep the alar half at its own span: narrowing
+    // the whole loop also moves the walls that carry the nostril cuts.
+    // On the root half use a smooth transition to the dorsal half-width.
+    // This partition is a geometric construction, not an observed ratio.
+    const face = HUMAN_HEAD_PRIOR_PRIOR.face;
+    const share: number = face.dorsum[face.profileKnots.indexOf(1)]!;
+    const root: number = humanSeamUnionWidth(height, halfExtent * share) * HUMAN_HEAD_TREE_METRES;
+    width.caps = Array.from({ length: count }, (_, i): number => {
+      const distance: number = Math.abs(i - count / 2);
+      return width.cap + (root - width.cap) * readHumanQuinticShare(1 - 4 * distance / count);
+    });
+  }
   return {
     type: "join",
     kind: feature.join,
@@ -138,7 +156,7 @@ function join(
     continuity: "G2",
     // Resolve the root seam also at each half-step: the wing traces
     // across its chords, whose sag falls quadratically with the step.
-    count: feature.part.name === "nose" ? 2 * HUMAN_HEAD_TREE_COUNT : HUMAN_HEAD_TREE_COUNT,
+    count,
     rows: HUMAN_HEAD_TREE_ROWS,
     tolerance: HUMAN_HEAD_TREE_TOLERANCE * HUMAN_HEAD_TREE_METRES,
     grazing: HUMAN_HEAD_TREE_GRAZING,
