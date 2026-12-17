@@ -6,11 +6,14 @@ import type {
   IAutoMovieEnvironmentTerrain,
   IAutoMovieError,
   IAutoMovieExplicitInstanceTransform,
+  IAutoMovieModel,
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
+import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
+import type { AutoMovieArchetypeTree } from "../nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 function box(
@@ -34,7 +37,7 @@ function parcel(
   return {
     size: { width: 40, depth: 30 },
     relief: { kind: "level" },
-    regions: { lawn: { outline: box(2, 2, 4, 4), color: { r: 0.25, g: 0.6, b: 0.25 } } },
+    regions: { lawn: { outline: box(2, 2, 4, 4), color: { r: 0.25, g: 0.6, b: 0.25, a: null, hex: null } } },
     water: { pond: { outline: box(30, 20, 4, 4), height: -0.5 } },
     paths: {
       lane: {
@@ -51,14 +54,15 @@ function parcel(
 }
 
 /** The parcel the public call declares, as the environment compiler places it. */
-function declare(recipe: IAutoMovieTerrainRecipe): IAutoMovieEnvironmentTerrain {
-  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe)());
+function declare(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieEnvironmentTerrain {
+  return requireArchetypeFixture(AutoMovieArchetypeEnvironment.terrain(recipe)(seed));
 }
 
-function compile(recipe: IAutoMovieTerrainRecipe): IAutoMovieCompiledEnvironment {
+function compile(recipe: IAutoMovieTerrainRecipe, seed?: number): IAutoMovieCompiledEnvironment {
   const result = AutoMovieCoreEnvironmentCompiler.compile({
     id: "yard",
-    entries: [{ id: "land", content: declare(recipe) }],
+    entries: [{ id: "land", content: declare(recipe, seed) }],
+    ...(seed === undefined ? {} : { seed }),
   });
   if (!result.success)
     assert.fail(result.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"));
@@ -210,5 +214,113 @@ describe("a wood of real trees on a terrain parcel", (): void => {
     const [error] = refuse(content(all.length + 1));
     assert.ok(error !== undefined && "feasible" in error);
     assert.equal((error.feasible as { maximum: number }).maximum, all.length);
+  });
+});
+
+describe("the trees of a wood, each its own", (): void => {
+  /** A level 120 m square holding a wood of over a hundred oaks and firs. */
+  const stand = (wood: Partial<IAutoMovieTerrainRecipe.IWoods> = {}): IAutoMovieTerrainRecipe => ({
+    size: { width: 120, depth: 120 },
+    relief: { kind: "level" },
+    woods: {
+      wood: {
+        outline: box(5, 5, 110, 110),
+        spacing: 8,
+        species: { whiteOak: 1, douglasFir: 1 },
+        ...wood,
+      },
+    },
+  });
+  function plants(place: IAutoMovieCompiledEnvironment): readonly IAutoMovieExplicitInstanceTransform[] {
+    const [set] = place.runtime.world.instanceSets;
+    assert.ok(set !== undefined && set.layout.kind === "explicit");
+    return set.layout.transforms;
+  }
+  /** Each species' model height and trunk, as the declaration drew them. */
+  function models(recipe: IAutoMovieTerrainRecipe, seed?: number): ReadonlyMap<string, { height: number; dbh: number }> {
+    const [planting] = declare(recipe, seed).plantings ?? [];
+    assert.ok(planting !== undefined);
+    return new Map(
+      planting.species.map(({ id, model }) => {
+        assert.ok(model.type === "compiled");
+        // The declaration hands the stock construction on, which keeps its drawn dimensions.
+        const { height, dbh } = (model.model as IAutoMovieModel & { dimensions: Record<string, number> }).dimensions;
+        return [id, { height: height!, dbh: dbh! }];
+      }),
+    );
+  }
+  const alike = plants(compile(stand({ variation: 0 })));
+  const varied = plants(compile(stand()));
+
+  test("plants every tree alike and unturned at no variation", (): void => {
+    for (const { rotation, scale } of alike) {
+      assert.deepEqual(rotation, { x: 0, y: 0, z: 0, w: 1 });
+      assert.deepEqual(scale, { x: 1, y: 1, z: 1 });
+    }
+  });
+
+  test("keeps every place, species and order of the alike wood", (): void => {
+    assert.ok(alike.length >= 100, `${alike.length} trees`);
+    assert.deepEqual(
+      varied.map(({ id, translation, prototype }) => ({ id, translation, prototype })),
+      alike.map(({ id, translation, prototype }) => ({ id, translation, prototype })),
+    );
+  });
+
+  test("turns the trees to every quarter of the circle", (): void => {
+    const quarters = new Set(
+      varied.map(({ rotation: { y, w } }): number => {
+        const yaw: number = (2 * Math.atan2(y, w) + 2 * Math.PI) % (2 * Math.PI);
+        return Math.floor(yaw / (Math.PI / 2));
+      }),
+    );
+    assert.deepEqual([...quarters].sort(), [0, 1, 2, 3]);
+  });
+
+  test("keeps every tree's height and trunk in its kind's bands, apart from its height and trunk", (): void => {
+    const own = models(stand());
+    const heights = new Set<number>();
+    for (const { prototype, scale } of varied) {
+      const kind = prototype as AutoMovieArchetypeTree.Kind;
+      const { height, dbh } = own.get(kind)!;
+      const band = TREE_BANDS[kind];
+      assert.ok(scale.x === scale.z, "the crown widens evenly");
+      assert.ok(height * scale.y >= band.height.minimum - 1e-9 && height * scale.y <= band.height.maximum + 1e-9, kind);
+      assert.ok(dbh * scale.x >= band.dbh.minimum - 1e-9 && dbh * scale.x <= band.dbh.maximum + 1e-9, kind);
+      heights.add(scale.y);
+    }
+    assert.equal(heights.size, varied.length, "no two trees share a height");
+    assert.ok(varied.some(({ scale }) => scale.x !== scale.y), "height and width differ");
+  });
+
+  test("grows the same wood from the same seed and another from another", (): void => {
+    assert.deepEqual(plants(compile(stand(), 7)), plants(compile(stand(), 7)));
+    assert.notDeepEqual(plants(compile(stand(), 8)), plants(compile(stand(), 7)));
+  });
+
+  test("keeps every widest trunk off the lane and inside the parcel over twenty seeds", (): void => {
+    const recipe = parcel({
+      woods: { wood: { outline: box(8, 3, 24, 24), spacing: 3, species: { whiteOak: 1, douglasFir: 1 } } },
+    });
+    for (let seed = 0; seed < 20; seed++) {
+      const own = models(recipe, seed);
+      for (const { prototype, translation: { x, z }, scale } of plants(compile(recipe, seed))) {
+        const radius: number = (own.get(prototype!)!.dbh * scale.x) / 2;
+        assert.ok(Math.abs(z - 15) - radius >= 1 - 1e-9, `seed ${seed}: clear of half the lane`);
+        assert.ok(x - radius >= 0 && x + radius <= 40 && z - radius >= 0 && z + radius <= 30, `seed ${seed}`);
+      }
+    }
+  });
+
+  test("leans the wood's trees toward one heading, within the stated angle", (): void => {
+    const leaning = plants(compile(stand({ lean: { toward: 90, most: 4 } })));
+    for (const { rotation } of leaning) {
+      // The model's up turned by the plant's rotation.
+      const { x, y, z, w } = rotation;
+      const up = { x: 2 * (x * y - w * z), y: 1 - 2 * (x * x + z * z), z: 2 * (y * z + w * x) };
+      const tilt: number = (Math.acos(Math.min(1, up.y)) * 180) / Math.PI;
+      assert.ok(tilt <= 4 + 1e-9, `${tilt} degrees`);
+      if (tilt > 1e-6) assert.ok(up.x > 0 && Math.abs(up.z) < 1e-9, "toward +X");
+    }
   });
 });

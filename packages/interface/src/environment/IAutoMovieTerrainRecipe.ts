@@ -1,4 +1,5 @@
 import type { IAutoMovieColor } from "../color/IAutoMovieColor";
+import type { IAutoMovieEnvironmentPlanting } from "./declaration/IAutoMovieEnvironmentPlanting";
 import type { IAutoMovieTerrainRecipeAnchorPoint } from "./IAutoMovieTerrainRecipeAnchorPoint";
 import type { IAutoMovieTerrainRecipeLocalHeight } from "./IAutoMovieTerrainRecipeLocalHeight";
 import type { IAutoMovieTerrainRecipeLocalPoint } from "./IAutoMovieTerrainRecipeLocalPoint";
@@ -298,10 +299,26 @@ export namespace IAutoMovieTerrainRecipe {
     species?: Readonly<Partial<Record<"whiteOak" | "douglasFir", number>>>;
 
     /**
-     * Positive scale for every tree silhouette. The default is one.
+     * Positive scale for every tree silhouette. The default is one. It multiplies
+     * each tree's own height and width.
      *
      * @exclusiveMinimum 0
      */
     scale?: number;
+
+    /**
+     * How far each tree's height and trunk may differ from its species' model,
+     * as a share of the species' own bands: 1, the default, draws each tree's
+     * height and trunk anywhere in those bands and turns it by its own angle; 0
+     * plants every tree of a species alike, as its model stands. The crown
+     * widens with the trunk, and the trunk keeps clear at its widest.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    variation?: number;
+
+    /** A lean the wood's trees share, as before a prevailing wind; upright when absent. */
+    lean?: IAutoMovieEnvironmentPlanting.ILean;
   }
 }
