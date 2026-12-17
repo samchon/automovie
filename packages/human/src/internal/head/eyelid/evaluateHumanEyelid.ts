@@ -25,9 +25,10 @@ export function evaluateHumanEyelid(
   eye: IAutoMovieHumanEyeSeat,
   fitted: boolean,
   multiple: number = 1,
+  angularSamples: number = HUMAN_EYELID_SAMPLES,
 ): Omit<IAutoMovieHumanEyelid.IColumns, "reaches"> {
   const globe: IAutoMovieHumanEyelid.IGlobe = humanEyelidSeat(aperture, eye);
-  const phases: number[] = humanLoftAperturePhases(HUMAN_EYELID_SAMPLES, fitted ? aperture.landmarkPhases : undefined, multiple);
+  const phases: number[] = humanLoftAperturePhases(angularSamples, fitted ? aperture.landmarkPhases : undefined, multiple);
   const count: number = phases.length;
   const tangentAt: AutoMovieVector3Tuple[] = [];
   const raw: AutoMovieVector3Tuple[] = phases.map(

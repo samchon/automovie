@@ -42,8 +42,9 @@ export namespace AutoMovieHumanHeadEyeMargin {
   export function prepare(
     head: IAutoMovieHumanHeadLane.IPrepared,
     originals: IAutoMovieHumanHeadComposer.IDefinition,
+    detail: "reference" | "master" = "reference",
   ): IAutoMovieHumanEyelid.IOpenings {
-    return prepareHumanOrbitalTrim(head, originals);
+    return prepareHumanOrbitalTrim(head, originals, detail);
   }
 
   /**
@@ -53,6 +54,7 @@ export namespace AutoMovieHumanHeadEyeMargin {
    */
   export function prepareBody(
     body: IAutoMovieHumanBodyLaw.IDefinition,
+    detail: "reference" | "master" = "reference",
   ): IAutoMovieHumanEyelid.IBodyOpenings {
     const { head, lane, prepared } = body;
     if (lane.root === null || body.diagnostics.length !== 0)
@@ -60,7 +62,7 @@ export namespace AutoMovieHumanHeadEyeMargin {
     for (const [name, part] of head.source.sources)
       if (lane.sourceParts.get(name) !== part)
         throw new Error(`Body and head have different source parts for ${name}`);
-    const openings = prepare(prepared.head, head.source.definition);
+    const openings = prepare(prepared.head, head.source.definition, detail);
     function replaceHead(node: IAutoMovieConstructionNode): IAutoMovieConstructionNode {
       if (node.type === "continue" && node.part === head.root)
         return { ...node, part: openings.construction.root };

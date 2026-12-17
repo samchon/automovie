@@ -15,8 +15,9 @@ export function humanEyelidColumns(
   aperture: IAutoMovieHumanLoftAperture,
   eye: IAutoMovieHumanEyeSeat,
   multiple: number = 1,
+  samples?: number,
 ): IAutoMovieHumanEyelid.IColumns {
-  const lid = evaluateHumanEyelid(aperture, eye, true, multiple);
+  const lid = evaluateHumanEyelid(aperture, eye, true, multiple, samples);
   const radius: number = humanEyeGlobeDimensions.radial + humanEyelidRule.clearance;
   const squared: number = radius ** 2;
   const offsets: AutoMovieVector3Tuple[] = [];

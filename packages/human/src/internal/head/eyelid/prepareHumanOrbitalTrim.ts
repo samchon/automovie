@@ -26,6 +26,7 @@ import { humanEyelidRule } from "./humanEyelidRule";
 export function prepareHumanOrbitalTrim(
   head: IAutoMovieHumanHeadLane.IPrepared,
   originals: IAutoMovieHumanHeadComposer.IDefinition,
+  detail: "reference" | "master" = "reference",
 ): IAutoMovieHumanEyelid.IOpenings {
   if (originals.base !== head.source || originals.sources.size === 0 ||
     originals.requestScope === "selected-tape-invariant")
@@ -53,7 +54,12 @@ export function prepareHumanOrbitalTrim(
     const aperture = humanHeadEyeMargin(
       plan, HUMAN_HEAD_PRIOR_PRIOR.face, eye, plan[eye.side], eye.side === "left" ? 1 : -1,
     );
-    const lid = humanEyelidColumns(aperture, eye, 4 * pitch);
+    // Keep each landmark and split the largest remaining gaps. Three
+    // complete groups of four trim intervals bound the master pitch
+    // before landmark subdivision. Posterior chords have a separate grid.
+    const lid = humanEyelidColumns(
+      aperture, eye, 4 * pitch, detail === "master" ? 12 * pitch : undefined,
+    );
     const centre = lid.globe.centre;
     const anchors = lid.columns.filter((_, i) => i % pitch === 0);
     const trim: IAutoMovieConstructionTrim = {

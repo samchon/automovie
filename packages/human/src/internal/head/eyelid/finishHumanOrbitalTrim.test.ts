@@ -14,7 +14,7 @@ import { copyHumanSkinSurface } from "../../skin-rig/copyHumanSkinSurface";
 import { prepareLocateHumanSkinPoint } from "../../skin-rig/prepareLocateHumanSkinPoint";
 import { M_AVERAGE } from "../../test/people/M_AVERAGE";
 
-test("the realized eye pockets share the head wall and clear both optical surfaces after registration", (): void => {
+test.each(["reference", "master"] as const)("the %s eye pockets share the head wall and clear both optical surfaces after registration", (detail): void => {
   const params = structuredClone(M_AVERAGE.params);
   // Here the pupil projects outside the narrow opening. Radial extrusion
   // from the pupil reverses columns and a fixed-width cut hits the globe.
@@ -26,7 +26,7 @@ test("the realized eye pockets share the head wall and clear both optical surfac
   const head = source.value;
   assert.throws(() => AutoMovieHumanHeadEyeMargin.prepare(head, head.originals(["nose"])));
   const originals = head.originals(["head.mass", "nose"]);
-  const openings = AutoMovieHumanHeadEyeMargin.prepare(head, originals);
+  const openings = AutoMovieHumanHeadEyeMargin.prepare(head, originals, detail);
   const host = AutoMovieCoreConstruction.realize(openings.construction, {
     chord: 0.00005, skin: true, sources: originals.sources,
   });

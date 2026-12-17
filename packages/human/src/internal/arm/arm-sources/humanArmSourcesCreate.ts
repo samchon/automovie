@@ -121,6 +121,7 @@ export function humanArmSourcesCreate(
           humerus,
         },
         { frame: frame(), hand: shared() },
+        true,
       ),
     );
   const armDefinition: () => IAutoMovieHumanSourceDefinition =

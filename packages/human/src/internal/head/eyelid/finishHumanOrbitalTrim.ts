@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanEyelidProfilePrepareProfile } from "../eyelid-profile/humanEyelidProfilePrepareProfile";
+import { HUMAN_EYELID_SAMPLES } from "./HUMAN_EYELID_SAMPLES";
 import { HUMAN_EYELID_SURFACE_ROWS } from "./HUMAN_EYELID_SURFACE_ROWS";
 import { appendHumanOrbitalPocket } from "./appendHumanOrbitalPocket";
 import { supportHumanOrbitalBand } from "./supportHumanOrbitalBand";
@@ -95,7 +96,14 @@ export function finishHumanOrbitalTrim(
     });
     supportHumanOrbitalBand(lid.globe, columns, HUMAN_EYELID_SURFACE_ROWS.length);
     const centre: AutoMovieVector3Tuple = [lid.globe.centre[0], height, lid.globe.centre[2]];
-    const tip = appendHumanOrbitalPocket(lid, centre, columns, ring.chart.length / AutoMovieCoreSolidTrim.DENSITY);
+    // Keep the reference meridian pitch even on a coarser margin. A
+    // long chord behind the contact can otherwise intersect the globe.
+    const pitch: number = AutoMovieCoreSolidTrim.DENSITY;
+    const steps: number = Math.max(
+      4 * Math.ceil(HUMAN_EYELID_SAMPLES / (4 * pitch)),
+      ring.chart.length / pitch,
+    );
+    const tip = appendHumanOrbitalPocket(lid, centre, columns, steps);
     const owner: number = owners.push(lid.name) - 1;
     // A shared station for each ring preserves correspondence around
     // the pocket. Measure its advance by mean meridian length in mm.
