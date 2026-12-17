@@ -6,6 +6,18 @@ import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { prepareHumanArmContinuousDuration } from "./prepareHumanArmContinuousDuration";
 
+test("a changing phase adds acceleration even on a straight constant-speed chart", () => {
+  const times = [0, 1];
+  const phase = { speed: 4 / 3, acceleration: 8 };
+  const travel = 10;
+  const duration = prepareHumanArmContinuousDuration({ times, phase }, () => ({
+    velocities: [[[travel], [travel]]],
+    accelerations: [[[0], [0]]],
+  }));
+  const expected = Math.sqrt(travel * phase.acceleration / HUMAN_ARM_COORDINATE_ACCELERATIONS[0]!);
+  assert.ok(Math.abs(duration([[[0], [travel]]]) - expected) < 1e-12);
+});
+
 /** One rest-to-rest quintic has fixed velocity and acceleration peaks. */
 test("measures a continuous duration through changes in the authored clock", () => {
   const travel = 45;

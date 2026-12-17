@@ -26,12 +26,16 @@ import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmObservationArcs } from "../arm-observation/prepareHumanArmObservationArcs";
+import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareProjectHumanLimb } from "../arm-pose-planning/prepareProjectHumanLimb";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { ENVELOPE } from "../arm-trajectory/human-arm-trajectory-model/ENVELOPE";
 import { UNIT } from "../arm-trajectory/human-arm-trajectory-model/UNIT";
+import { prepareHumanArmSetup } from "../arm-trajectory/kinematics/prepareHumanArmSetup";
+import { prepareHumanArmContinuousDuration } from "../arm-trajectory/timing/prepareHumanArmContinuousDuration";
+import { prepareHumanArmKnotRates } from "../arm-trajectory/timing/prepareHumanArmKnotRates";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -418,6 +422,7 @@ export function motionHumanToolCycles(
     const interpolate = AutoMovieCoreVector3.prepareLerp(start, edge.grip);
     const orient = AutoMovieCoreQuaternion.prepareSlerp(entry, edge.rotation);
     const entered = angles(context.entry.pose);
+    const approach = [entered];
     let previous = entered;
     let transport: number = seconds(entered, arms[KNOTS / 2]!);
     for (let i: number = 1; i <= KNOTS; ++i) {
@@ -429,16 +434,33 @@ export function motionHumanToolCycles(
       }, ["left", "right"]).pose);
       const { elbow, wrist, tip } = arcs(context.entry.pose, previous, next);
       transport = Math.max(transport, KNOTS * Math.max(elbow, wrist, tip) / ENVELOPE);
+      approach.push(next);
       previous = next;
     }
+    // A small tip arc can still reverse the wrist rapidly. Measure the
+    // same quarter poses on a unit clock before committing to the work
+    // events. The placed pass must still certify the displayed curve.
+    const encode = prepareEncodeHumanArm(prepareHumanArmSetup(body, side));
+    const times = Array.from({ length: KNOTS + 1 }, (_, i) => i / KNOTS);
+    const rates = prepareHumanArmKnotRates(times);
+    const secondsFor = prepareHumanArmContinuousDuration({ times }, rates);
+    const workPath = arms.map((_, i) => encode(arms[(i + KNOTS / 2) % KNOTS]!));
+    workPath.push(workPath[0]!);
     travel = Math.max(
       aimed,
       UNIT * (translation + arc) / ENVELOPE / modifiers.tempo,
       transport / modifiers.tempo,
+      secondsFor([approach.map(encode)]) / modifiers.tempo,
     );
-    minimumPeriod = phaseRate * KNOTS * Math.max(...arms.map(
-      (from, index: number): number => seconds(from, arms[(index + 1) % KNOTS]!),
-    ));
+    // The outer half-cycle is s(t) = 4t² - 4t³. Its maximum
+    // speed is 4/3 and its maximum absolute acceleration is 8.
+    const phase = { speed: phaseRate, acceleration: 8 };
+    minimumPeriod = Math.max(
+      prepareHumanArmContinuousDuration({ times, phase }, rates)([workPath]),
+      phaseRate * KNOTS * Math.max(...arms.map(
+        (from, index: number): number => seconds(from, arms[(index + 1) % KNOTS]!),
+      )),
+    );
   }
   const timed: ReturnType<typeof useToolClock> = useToolClock(
     {

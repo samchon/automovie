@@ -11,14 +11,16 @@ import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRat
  * when the caller can retime the free path between fixed contacts.
  */
 export function prepareHumanArmContinuousDuration(
-  path: Parameters<typeof prepareBoundedHumanArmKnotRates>[0],
-  bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
-    prepareBoundedHumanArmKnotRates(path),
+  ...inputs:
+    | [path: Parameters<typeof prepareBoundedHumanArmKnotRates>[0]]
+    | [path: { times: readonly number[]; phase?: { speed: number; acceleration: number } }, bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates>]
 ): (
   coordinates: readonly (readonly (readonly number[])[])[],
   exceeded?: (interval: number) => void,
 ) => number {
-  const { times } = path;
+  const { times } = inputs[0];
+  const phase = inputs.length === 1 ? undefined : inputs[0].phase;
+  const bounded = inputs.length === 1 ? prepareBoundedHumanArmKnotRates(inputs[0]) : inputs[1];
   const span = times.at(-1)! - times[0]!;
   return (coordinates, exceeded): number => {
     const rates = bounded(coordinates);
@@ -47,6 +49,18 @@ export function prepareHumanArmContinuousDuration(
           const change = derivative(velocity);
           const velocityScale = duration * rate;
           const accelerationScale = duration * duration * acceleration;
+          if (phase !== undefined) {
+            // For a normalized stroke q(s(t)), the acceleration is
+            // q''(s) s'² + q'(s) s''. Bound each term on this interval.
+            const speed = peak(velocity, 0, change);
+            ratio = Math.max(
+              ratio,
+              phase.speed * speed / velocityScale,
+              Math.sqrt((phase.speed ** 2 * peak(change, 0) +
+                duration * phase.acceleration * speed) / accelerationScale),
+            );
+            continue;
+          }
           ratio = Math.max(
             ratio,
             peak(velocity, ratio * velocityScale, change) / velocityScale,
