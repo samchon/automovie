@@ -5,6 +5,7 @@ import type {
   IAutoMovieMaterial,
   IAutoMovieMeshPartSkin,
   IAutoMovieModelPart,
+  IAutoMovieMotionBranch,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
@@ -31,6 +32,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
   const cells: Map<string, IAutoMovieCompiledModel.ICell> = new Map();
   const materials: Map<string, IAutoMovieMaterial> = new Map();
   const surfaces: Record<string, AutoMovieModelMaterial> = {};
+  const stems: Record<string, IAutoMovieMotionBranch> = {};
   const known: Set<string> = new Set();
   for (const member of context.members.values())
     attemptModel(context, "parameter", member.id, member.id, (): void => {
@@ -43,7 +45,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
       if (member.form!.nested === null) publishOwn(member, ids);
       else publishNested(member, ids, member.form!.nested.model);
     });
-  return { parts, cells, materials: [...materials.values()], surfaces };
+  return { parts, cells, materials: [...materials.values()], surfaces, stems };
 
   function publishOwn(member: IModelMember, ids: readonly string[]): void {
     const form: IModelForm = member.form!;
@@ -80,6 +82,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
     if (form.drawn !== null) push(ids[0]!, form.drawn, MODEL_ORIGIN);
     const surface: AutoMovieModelMaterial | undefined = member.element?.surface;
     if (surface !== undefined) for (const id of ids) surfaces[id] = surface;
+    if (form.stem !== undefined) stems[ids[0]!] = form.stem;
   }
 
   function publishNested(
@@ -135,5 +138,7 @@ export function publishModelParts(context: IModelContext): IModelPublication {
       if (!materials.has(material.id)) materials.set(material.id, material);
     for (const [id, surface] of Object.entries(model.surfaces))
       surfaces[`${member.id}/${id}`] = surface;
+    for (const [id, stem] of Object.entries(model.stems))
+      stems[`${member.id}/${id}`] = stem;
   }
 }

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieGeometry,
   IAutoMovieModelAnchor,
+  IAutoMovieMotionBranch,
   IAutoMovieRigidTransform,
   IAutoMovieSweepSurface,
 } from "@automovie/interface";
@@ -37,6 +38,9 @@ export interface IModelForm {
 
   /** Computes a limb beside one of an extrusion's holes. */
   readonly limb?: (limb: IAutoMovieModelAnchor.ILimb) => IModelLimb;
+
+  /** The beam each blade of a `foliage` with a stem turns on. */
+  readonly stem?: IAutoMovieMotionBranch;
 
   /** The limbs of a `growth`, for the leaves its twigs bear. */
   readonly growth?: readonly IModelGrownLimb[];

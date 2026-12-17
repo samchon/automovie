@@ -294,6 +294,7 @@ function pieceModel(
     properties: combineModelBodies(bodies, mass),
     masses: own(model.masses),
     surfaces: own(model.surfaces),
+    stems: own(model.stems),
     contact,
     fractures: [],
     spans: model.spans.filter(

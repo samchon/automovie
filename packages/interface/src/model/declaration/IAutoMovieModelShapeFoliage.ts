@@ -37,8 +37,64 @@ export interface IAutoMovieModelShapeFoliage {
    * over it take. Absent draws all of them fully lit.
    */
   shade?: IAutoMovieModelShapeFoliage.IShade;
+
+  /**
+   * The stem each blade turns on in the wind, which is not drawn. The compiler
+   * adds the blade's area and publishes the beam as the model's `stems`. Absent,
+   * the blades keep still.
+   */
+  stem?: IAutoMovieModelShapeFoliage.IStem;
 }
 export namespace IAutoMovieModelShapeFoliage {
+  /**
+   * A blade's stem as a tapered beam: the measures and the material that no
+   * drawn shape gives, each from a measurement of the species.
+   */
+  export interface IStem {
+    /**
+     * Metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * The radius at its base, metres.
+     *
+     * @exclusiveMinimum 0
+     */
+    radius: number;
+
+    /**
+     * The radius where it meets the blade, metres; `radius` when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    tip?: number;
+
+    /**
+     * Young's modulus, pascals.
+     *
+     * @exclusiveMinimum 0
+     */
+    stiffness: number;
+
+    /**
+     * Kilograms per cubic metre.
+     *
+     * @exclusiveMinimum 0
+     */
+    density: number;
+
+    /**
+     * The damping ratio of the leaf's turn on it.
+     *
+     * @exclusiveMinimum 0
+     * @exclusiveMaximum 1
+     */
+    damping: number;
+  }
+
   /**
    * Blades round one axis, each turned by the same divergence from the last, such
    * as the rays of a daisy or the blades of a tuft.

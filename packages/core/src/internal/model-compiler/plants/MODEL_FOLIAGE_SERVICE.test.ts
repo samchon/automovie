@@ -239,8 +239,28 @@ describe("MODEL_FOLIAGE_SERVICE", () => {
     refuse({ place: { ...TUFT.place, count: 5000 } as never }, /triangles/);
     refuse({ vary: { size: 1 } }, /varies/);
     refuse({ shade: { cell: 0 } }, /columns/);
+    refuse({ stem: { ...STEM, damping: 1 } }, /damping is 1/);
+    refuse({ stem: { ...STEM, tip: 0 } }, /tip is 0/);
+  });
+
+  it("publishes the stem a blade turns on, carrying the area of one blade", () => {
+    const leafy = model([{ id: "leaves", shape: { ...TUFT, stem: STEM } }]);
+    // A blade narrowing from 1 cm to a point over 10 cm.
+    assert.deepEqual(Object.keys(leafy.stems), ["leaves"]);
+    const { leaves: area, ...rest } = leafy.stems["leaves"]!;
+    assert.ok(nclose(area, (0.1 * 0.01) / 2, 1e-15));
+    assert.deepEqual(rest, { ...STEM, tip: STEM.radius });
+    assert.deepEqual(model([{ id: "leaves", shape: TUFT }]).stems, {});
   });
 });
+
+const STEM: IAutoMovieModelShapeFoliage.IStem = {
+  length: 0.04,
+  radius: 0.001,
+  stiffness: 1e9,
+  density: 1000,
+  damping: 0.03,
+};
 
 const blade = (x: number, y: number) => ({ middle: { x, y, z: 0.5 }, area: 2 });
 

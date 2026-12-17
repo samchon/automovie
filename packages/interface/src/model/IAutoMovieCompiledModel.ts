@@ -3,6 +3,7 @@ import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuate
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieAcousticMaterial } from "../material/AutoMovieAcousticMaterial";
 import type { IAutoMovieMaterial } from "../material/IAutoMovieMaterial";
+import type { IAutoMovieMotionBranch } from "../motion/command/movement/IAutoMovieMotionBranch";
 import type { IAutoMoviePhysicalHullFaces } from "../physics/IAutoMoviePhysicalHullFaces";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBodyContact } from "./IAutoMovieBodyContact";
@@ -91,6 +92,13 @@ export interface IAutoMovieCompiledModel<
 
   /** The taut lines laid again between their ends at every joint value. */
   spans: readonly IAutoMovieCompiledModel.ILine[];
+
+  /**
+   * The beam every blade of a `foliage` part turns on in the wind, by part id:
+   * its declared `stem` carrying, as `leaves`, the area of one blade before it
+   * varies. A foliage without a stem has none.
+   */
+  stems: Readonly<Record<string, IAutoMovieMotionBranch>>;
 
   /** The value of each dimension this variant has, in its unit. */
   dimensions: Readonly<Partial<Record<Dimension, number>>>;

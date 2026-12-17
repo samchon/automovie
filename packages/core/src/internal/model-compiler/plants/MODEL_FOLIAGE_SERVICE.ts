@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelShapeFoliage,
+  IAutoMovieMotionBranch,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -95,11 +96,30 @@ export const MODEL_FOLIAGE_SERVICE: IModelLaidService<IAutoMovieModelShapeFoliag
         },
         surface: null,
         nested: null,
+        ...(shape.stem === undefined ? {} : { stem: beam(shape.stem, blade.area) }),
       },
       frame,
     };
   },
 };
+
+/**
+ * The beam a blade turns on: its declared stem, carrying the blade's area.
+ *
+ * @throws {Error} If a measure or the material is out of its range.
+ */
+function beam(
+  stem: IAutoMovieModelShapeFoliage.IStem,
+  leaves: number,
+): IAutoMovieMotionBranch {
+  const { tip = stem.radius } = stem;
+  for (const [name, value] of Object.entries({ ...stem, tip }))
+    if (!(value > 0 && value < Infinity))
+      throw new Error(`its stem's ${name} is ${value}, not a positive measure`);
+  if (!(stem.damping < 1))
+    throw new Error(`its stem's damping is ${stem.damping}, not under 1`);
+  return { ...stem, tip, leaves };
+}
 
 /** Lean a blade off its frame's `+Y` with its upper face to it. */
 function stand(
