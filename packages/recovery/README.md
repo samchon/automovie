@@ -2,7 +2,7 @@
 
 [![GitHub license](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samchon/automovie/blob/master/LICENSE) [![NPM Version](https://img.shields.io/npm/v/@automovie/recovery.svg)](https://www.npmjs.com/package/@automovie/recovery) [![NPM Downloads](https://img.shields.io/npm/dm/@automovie/recovery.svg)](https://www.npmjs.com/package/@automovie/recovery) [![Build Status](https://github.com/samchon/automovie/actions/workflows/build.yml/badge.svg)](https://github.com/samchon/automovie/actions/workflows/build.yml) [![Guide Documents](https://img.shields.io/badge/Guide-Documents-forestgreen)](https://automovie.dev/docs/)
 
-Recover editable section curves or rounded volumes from a registered triangle mesh. Save the coefficients to regenerate geometry without the source.
+Recover editable Human parameters from photos or fit section curves and rounded volumes to a registered triangle mesh. Save the parameters or coefficients to regenerate geometry without the source.
 
 A production made by `npx automovie create` already depends on this package. Install it yourself to recover curves from meshes in your own program.
 
@@ -21,7 +21,7 @@ node node_modules/@automovie/recovery/lib/photo-assets/install.cjs public
 
 The installer puts model files and browser modules in `public/models/photo/`. Serve that directory intact, including the source and license notices. Set `models` to a same-origin directory such as `"/demo/models/photo"` for a different mount.
 
-Run the installer again and allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. This changed three mask pixels on a synthetic flat-color portrait. Check the overlay before accepting a color.
+Allow same-origin module workers in your content security policy (`worker-src 'self'`). Body and face detection run in `PhotoWorker.js` on demand. Closing a session terminates its worker. Each `PhotoDetector.hair` call owns a `PhotoHairWorker-v1.js` worker until completion or cancellation. The installer verifies the original MediaPipe model and converts it to `hair/hair-v1.bin` for TensorFlow.js CPU. The worker checks the converted file before inference. Deploy a fresh output directory to omit obsolete LiteRT files. The MediaPipe reference kernel and TensorFlow.js CPU pick the first maximum in row order. LiteRT with XNNPACK can break ties in column order. This changed three mask pixels on a synthetic flat-color portrait. Check the overlay before accepting a color.
 
 The installer includes the synthetic face projection model with its decoder. Custom `PhotoModelLoader` implementations must now handle `face-v2.json.gz` in place of `face-v1.json.gz`. The new training target spans the full lower vermilion. Renaming an old file leaves its training target unchanged. Serve both `face-v2.json.gz` and `body-v1.json.gz` as the exact gzip bytes from the installer. Each SDK version pins its own body preview, independent of subsequent training runs.
 
@@ -76,6 +76,10 @@ If you have board observations, call `AutoMovieRecoveryPhotoCalibration.prepare`
 Use `correct(capture, pixel)` for the camera anchors. Pass the remaining original points, optional labelled mask and pose to `AutoMovieRecoveryPhotoCalibration.observe`. Reuse its corrected view with `project` for every candidate. The mask sampler pulls from the nearest original cell and excludes pixels outside the verified region. A failed point correction rejects the observation set so a candidate cannot benefit from a missing point.
 
 With an independently known camera orientation, `AutoMovieRecoveryPhotoCalibration.locate` estimates translation from two corresponding 3D sites and corrected pixels. Supply a third site away from their common line to check orientation. Use `suppliedDistance: null` when scale is unknown. For a measured distance, supply its provenance, value in metres, uncertainty if known and local measurement revision. Refit after changing a measurement. The result is conditional on the supplied orientation and scale. Reserve other sites for evaluating the regenerated subject.
+
+### Export an MPFB preview
+
+For a separate synthetic mesh preview, call `estimatePhotoControls` from `@automovie/recovery/photo` with the silhouette profile. Pass the returned controls and errors to `mpfbControls`, edit the slider values and save `mpfbDocument(rows)` as a local `.mhm` file. Skip the export if either estimate or conversion returns `null`. The errors describe held-out synthetic meshes. Keep these sliders separate from the person's measurements. Human regeneration uses the editable parameter record.
 
 ## Example
 

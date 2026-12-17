@@ -1,7 +1,7 @@
 {
   "name": "@automovie/recovery",
   "version": "0.5.1",
-  "description": "Source-independent recovery workflows and Node artifact commands",
+  "description": "Curve recovery from meshes and editable Human parameters from photos",
   "main": "src/index.ts",
   "scripts": {
     "test": "vitest run",
