@@ -10,7 +10,6 @@ export * from "./AutoMovieArchetypeMotorcycle";
 export * from "./AutoMovieArchetypePram";
 export * from "./AutoMovieArchetypeRickshaw";
 export * from "./AutoMovieArchetypeShoppingTrolley";
-export * from "./AutoMovieArchetypeTowedCartDriver";
 export * from "./AutoMovieArchetypeTransitBus";
 export * from "./AutoMovieArchetypeWagon";
 export * from "./AutoMovieArchetypeWheelService";
