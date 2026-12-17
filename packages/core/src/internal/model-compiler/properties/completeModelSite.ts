@@ -26,15 +26,18 @@ import { relateModelPart } from "./relateModelPart";
  * (`src/bounding_volume/aabb_utils.rs`) measures it.
  *
  * @param frame The site's frame in the model.
+ * @param span The distance between its two ends, or `null`.
  * @throws {Error} If a named part has no such size, face or load.
  */
 export function completeModelSite(
   context: IModelContext,
   site: IAutoMovieModelSite,
   frame: IAutoMovieRigidTransform,
+  span: number | null = null,
 ): Omit<IAutoMovieAffordance, "frame" | "rides"> {
   const {
     at,
+    to: __,
     rides: _,
     extent,
     outline,
@@ -64,6 +67,7 @@ export function completeModelSite(
         typeof stated === "number"
           ? stated
           : measure(stated.part, axis) / (name === "radius" ? 2 : 1);
+  if (span !== null) fields.length ??= span;
 
   if (site.kind === "stack-top")
     fields.extent =

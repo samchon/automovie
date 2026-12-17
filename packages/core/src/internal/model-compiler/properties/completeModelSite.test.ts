@@ -1,17 +1,20 @@
-import { nclose } from "@automovie/config";
+import { nclose, vclose } from "@automovie/config";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelElement,
   IAutoMovieModelSite,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelContext } from "../IModelContext";
 import { createModelContext } from "../createModelContext";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { placeModelMembers } from "../placeModelMembers";
 import { completeModelSite } from "./completeModelSite";
+import { placeModelSite } from "./placeModelSite";
 
 type Declared = Omit<IAutoMovieModelSite, "id">;
 
@@ -22,6 +25,14 @@ function complete(
   declared: Declared,
 ): Omit<IAutoMovieAffordance, "frame" | "rides"> {
   const site: IAutoMovieModelSite = { id: "site", ...declared };
+  const context: IModelContext = situate(parts, site);
+  return completeModelSite(context, site, placeModelAnchor(context, site.at));
+}
+
+function situate(
+  parts: readonly IAutoMovieModelElement[],
+  site: IAutoMovieModelSite,
+): IModelContext {
   const context: IModelContext = createModelContext(
     {
       name: "sited",
@@ -41,7 +52,7 @@ function complete(
   );
   placeModelMembers(context);
   assert.deepEqual(context.errors, []);
-  return completeModelSite(context, site, placeModelAnchor(context, site.at));
+  return context;
 }
 
 /** A round branch that leaves the trunk's face at x = 1, level, 4 m long. */
@@ -118,6 +129,32 @@ describe("completeModelSite", () => {
     assert.ok(nclose(length!, 5, 1e-12));
     assert.ok(nclose(aperture!, 0.04, 1e-12));
     assert.ok(nclose(radius!, 0.02, 1e-12));
+  });
+
+  it("stretches a string from its bridge to its nut", () => {
+    const body: IAutoMovieModelElement = {
+      id: "body",
+      shape: { type: "box", width: 0.1, height: 0.02, depth: 0.1 },
+    };
+    const site: IAutoMovieModelSite = {
+      id: "string",
+      kind: "bar",
+      at: { part: null, offset: { x: 0.1, y: 0.2 } },
+      to: { part: null, offset: { x: 0.4, y: 0.6 } },
+    };
+    const context: IModelContext = situate([body], site);
+    const { frame, span } = placeModelSite(context, site);
+    assert.ok(nclose(span!, 0.5, 1e-12));
+    assert.equal(completeModelSite(context, site, frame, span).length, span);
+    assert.ok(vclose(frame.position, { x: 0.25, y: 0.4, z: 0 }, 1e-12));
+    const axis = (name: "x" | "y"): IAutoMovieVector3 =>
+      rotateVector(frame.rotation, { x: 0, y: 0, z: 0, [name]: 1 });
+    assert.ok(vclose(axis("x"), { x: 0.6, y: 0.8, z: 0 }, 1e-12));
+    // Still facing up, as square to the string as up can be.
+    assert.ok(vclose(axis("y"), { x: -0.8, y: 0.6, z: 0 }, 1e-12));
+    assert.throws(() =>
+      placeModelSite(context, { at: site.at, to: site.at }),
+    );
   });
 
   it("outlines a surface by the face it lies on, and refuses one off it", () => {

@@ -45,8 +45,15 @@ export interface IAutoMovieModelSite<
     | "aperture"
     | "circular-aperture";
 
-  /** The site's frame at rest. */
+  /** The site's frame at rest, or its near end beside `to`. */
   at: IAutoMovieModelAnchor;
+
+  /**
+   * The far end of a site that spans two places, such as a string from bridge to
+   * nut. The site then lies midway with `+X` from `at` to here and the `+Y` of
+   * `at` made square to it, and an absent `length` is the distance between them.
+   */
+  to?: IAutoMovieModelAnchor;
 
   /**
    * Support outline of a `stack-top` in the site's XZ plane, metres. Absent, the
