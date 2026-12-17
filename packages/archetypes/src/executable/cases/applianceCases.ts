@@ -1,4 +1,5 @@
 import { AutoMovieArchetypeMicrowave } from "../../architecture/interior/AutoMovieArchetypeMicrowave";
+import { AutoMovieArchetypeRange } from "../../architecture/interior/AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "../../architecture/interior/AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "../../architecture/interior/AutoMovieArchetypeWashingMachine";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -29,6 +30,77 @@ export const applianceCases: Readonly<Record<string, IArchetypeCase>> = {
         },
         equals: { read: { type: "dimension", id: "width" } },
         within: 1e-3,
+      },
+    ],
+  },
+  "appliance-range-cooktop": {
+    create: () => AutoMovieArchetypeRange.create({}, 6),
+    promises: [
+      {
+        name: "each cooking zone is flush with the cooktop surface",
+        each: "zone-",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { y: "max" } },
+          to: { parts: ["$"], align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "each cooking zone lies inside the cooktop from side to side",
+        each: "zone-",
+        read: {
+          type: "distance",
+          from: { parts: ["body"], align: { x: "min" } },
+          to: { parts: ["$"], align: { x: "min" } },
+          along: "x",
+        },
+        least: 0,
+      },
+      {
+        name: "each cooking zone lies inside the cooktop from front to back",
+        each: "zone-",
+        read: {
+          type: "distance",
+          from: { parts: ["$"], align: { z: "max" } },
+          to: { parts: ["body"], align: { z: "max" } },
+          along: "z",
+        },
+        least: 0,
+      },
+      {
+        name: "the oven door starts where the plinth ends",
+        read: {
+          type: "distance",
+          from: { parts: ["plinth"], align: { y: "max" } },
+          to: { parts: ["oven-door"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the oven handle stands out in front of the door",
+        read: {
+          type: "distance",
+          from: { parts: ["oven-door"], align: { z: "max" } },
+          to: { parts: ["oven-handle"], align: { z: "max" } },
+          along: "z",
+        },
+        least: 0.01,
+      },
+      {
+        name: "the cooking surface stands the maker's height off the floor",
+        read: {
+          type: "distance",
+          from: { at: { y: 0 } },
+          to: { site: "top" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
       },
     ],
   },
