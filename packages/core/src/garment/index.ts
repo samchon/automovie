@@ -1,5 +1,6 @@
 export * from "./AutoMovieCoreGarmentBudget";
 export * from "./AutoMovieCoreGarmentContact";
+export * from "./AutoMovieCoreGarmentCoverage";
 export * from "./AutoMovieCoreGarmentFabric";
 export * from "./AutoMovieCoreGarmentLayers";
 export * from "./AutoMovieCoreGarmentRetention";
