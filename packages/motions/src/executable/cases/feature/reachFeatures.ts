@@ -67,6 +67,63 @@ export function reachFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
     {
+      // The index finger is raised toward a mark ahead and above the shoulder
+      // and the arm comes back to where it entered.
+      name: "reach-point-at",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "pointAt",
+        template: AutoMovieMotionHumanEveryday.pointAt,
+        params: {
+          side: "right",
+          target: { type: "world", transform: { position: AHEAD, rotation: IDENTITY } },
+          approach: 0.6,
+          recovery: 0.4,
+        },
+      }).node,
+      promises: [
+        {
+          type: "order",
+          instants: [
+            { type: "event", subject: "a", event: "point", action: "pointAt" },
+            { type: "event", subject: "a", event: "relax", action: "pointAt" },
+          ],
+        },
+        {
+          type: "travel",
+          point: { type: "region", subject: "a", region: "indexTipRight" },
+          from: { type: "film", bound: "start" },
+          to: { type: "event", subject: "a", event: "point", action: "pointAt" },
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: { type: "region", subject: "a", region: "indexTipRight" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        },
+      ],
+    },
+    {
+      // A mark behind the shoulder cannot be pointed at over it.
+      name: "reach-point-behind-the-shoulder",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "pointAt",
+        template: AutoMovieMotionHumanEveryday.pointAt,
+        params: {
+          side: "right",
+          target: { type: "world", transform: { position: BEHIND, rotation: IDENTITY } },
+          approach: 0.6,
+          recovery: 0.4,
+        },
+      }).node,
+      promises: [{ type: "refuse", axis: "target" }],
+    },
+    {
       name: "reach-beyond-the-arm",
       performers: [{ subject: "a", body: "m-average" }],
       props: [crate(FAR)],
@@ -107,6 +164,15 @@ function crate(at: IAutoMovieVector3): IAutoMovieMotionHumanProp {
     { at, yaw: 0 },
   );
 }
+
+/** A mark ahead of the right shoulder, above it and to its side. */
+const AHEAD: IAutoMovieVector3 = { x: -0.2, y: 1.35, z: 1.2 };
+
+/** A mark behind the person, at shoulder height. */
+const BEHIND: IAutoMovieVector3 = { x: 0, y: 1.3, z: -0.5 };
+
+/** No turn. */
+const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 /** The small, the average and the tall person of the body sweep. */
 const BODIES: readonly string[] = ["f-small", "m-average", "m-tall"];
