@@ -3,21 +3,16 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { makeOvalCourse } from "../internal/course-geometry/makeOvalCourse";
 import { measureOvalCourse } from "../internal/course-geometry/measureOvalCourse";
 import { placeOnOvalCourse } from "../internal/course-geometry/placeOnOvalCourse";
-import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOvalLaneOvalCourse";
 import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
-import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
-import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'
- * left: two straights joined by two semicircular turns, and a runner's race
- * plan of lane and speed over distance turned into a timed path.
+ * left: two straights joined by two semicircular turns.
  *
  * Distance is measured along the rail from the start of the home straight. A
- * runner `offset` metres out from the rail keeps the rail's distance parameter,
- * so on a turn it covers `(radius + offset) / radius` times the ground the rail
- * does.
+ * point `offset` metres out from the rail keeps the rail's distance parameter,
+ * so a lane at that offset is `(radius + offset) / radius` times as long on a
+ * turn as the rail.
  */
 export namespace AutoMovieArchetypeOval {
   /** An oval's layout. */
@@ -41,26 +36,6 @@ export namespace AutoMovieArchetypeOval {
      * @exclusiveMinimum 0
      */
     radius: number;
-  }
-
-  /** One mark of a race plan. */
-  export interface IMark {
-    /** The rail distance of the mark, metres. */
-    distance: number;
-
-    /**
-     * The runner's distance out from the rail there, metres, at least 0.
-     *
-     * @minimum 0
-     */
-    offset: number;
-
-    /**
-     * The runner's pace along the rail there, metres per second, positive.
-     *
-     * @exclusiveMinimum 0
-     */
-    speed: number;
   }
 
   /**
@@ -113,32 +88,5 @@ export namespace AutoMovieArchetypeOval {
    */
   export function rail(oval: IOval, spacing: number): IAutoMovieVector3[] {
     return sampleOvalRailOvalCourse(oval, spacing);
-  }
-
-  /**
-   * A runner's timed path from its race plan: lane offset and pace each linear
-   * in rail distance between marks.
-   *
-   * @param archetype The name a refusal carries.
-   * @param oval The oval.
-   * @param marks The plan, at least two marks with increasing distances.
-   * @param start The film second the runner is at the first mark.
-   * @param step Seconds between samples, positive.
-   * @param range The gallop's admitted ground speeds.
-   * @returns The samples from the first mark to the last.
-   * The failure reports these input findings. On `marks[i]` for a distance not after
-   *   the one before, a negative offset, or a pace whose ground speed, on a
-   *   turn at that offset, leaves the range, giving the paces the range allows
-   *   there.
-   */
-  export function lane(
-    archetype: string,
-    oval: IOval,
-    marks: readonly IMark[],
-    start: number,
-    step: number,
-    range: AutoMovieArchetypeManoeuvre.ISpeedRange,
-  ): AutoMovieArchetype.IAdmission<AutoMovieArchetypeTrajectory.ISample[]> {
-    return sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range);
   }
 }

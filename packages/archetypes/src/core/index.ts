@@ -18,7 +18,6 @@ export * from "./AutoMovieArchetypeOval";
 export * from "./AutoMovieArchetypePassage";
 export * from "./AutoMovieArchetypeRestitution";
 export * from "./AutoMovieArchetypeRide";
-export * from "./AutoMovieArchetypeSea";
 export * from "./AutoMovieArchetypeSite";
 export * from "./AutoMovieArchetypeSpan";
 export * from "./AutoMovieArchetypeTrajectory";
