@@ -21,6 +21,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { ATTENDED_FIELD } from "../../../internal/everyday/ATTENDED_FIELD";
 import { everydayBrace } from "../../../internal/everyday/everydayBrace";
 import { everydayCrouch } from "../../../internal/everyday/everydayCrouch";
 import { everydayGesture } from "../../../internal/everyday/everydayGesture";
@@ -444,7 +445,7 @@ export namespace AutoMovieMotionHumanEveryday {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return everydayLook(context);
+    return everydayLook(context, ATTENDED_FIELD);
   }
 
   /**

@@ -12,14 +12,18 @@ import { LOOK_HOLD } from "./LOOK_HOLD";
  * State a look as the wait for its cue, the turn and the dwell on the target.
  *
  * An action without a cue turns at once. The dwell lasts until `duration`, or as
- * long as the performer's own look when the author states none.
+ * long as the performer's own look when the author states none. A `field` in
+ * degrees refuses a target the performer cannot see without a cue.
  */
 export function declareDrawnLook({
   target,
   recruit,
   cue,
   duration,
-}: IAutoMovieMotionHumanLook.IParams): IAutoMovieMotionHumanTimedOperation<
+  field,
+}: IAutoMovieMotionHumanLook.IParams & {
+  field?: number;
+}): IAutoMovieMotionHumanTimedOperation<
   "react" | "turn" | "track",
   IAutoMovieMotionHumanPartLookAt<"turn" | "end">
 > {
@@ -28,7 +32,7 @@ export function declareDrawnLook({
     props: {
       target: declareHumanTargetFrame(target),
       recruit: recruit ?? "auto",
-      ...(cue === undefined ? {} : { cue }),
+      ...(cue === undefined ? { field } : { cue }),
       track: "live",
       start: "turn",
       end: "end",

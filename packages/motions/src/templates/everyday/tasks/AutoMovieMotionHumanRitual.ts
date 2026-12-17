@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { signOfCross as ritualSignOfCross } from "../../../internal/ritual/signOfCross";
 import { standingTransitionsGenuflect } from "../../../internal/standing-transitions/standingTransitionsGenuflect";
-import { touchSignOfCross } from "../../../internal/touch-contact/touchSignOfCross";
 
 /** Devotional acts: the sign of the cross and the genuflection. */
 export namespace AutoMovieMotionHumanRitual {
@@ -17,19 +17,15 @@ export namespace AutoMovieMotionHumanRitual {
    * The pad of the middle finger, the fingers held flat together, touches the
    * forehead, the sternum and both shoulders in that order: the Latin rite
    * crosses the shoulders left then right, the Byzantine rite right then left.
-   * Each region is met within its touch region, where the arm stops before
-   * the next. The reach to the forehead and each movement between regions are
-   * aimed movements timed by the performer's Fitts law over the measured
-   * distance (`AutoMovieMotionHumanVariation.accuracy`), so a novice signs
-   * more slowly; the arm then comes back over the free transport of its
-   * reach. The base holds the entry, standing, sitting or kneeling.
+   * The arm stops on each region before it aims at the next. The body keeps the
+   * posture it entered, standing, sitting or kneeling.
    *
    * Events: `forehead`, `sternum`, `shoulderLeft` and `shoulderRight` as each
    * is touched. The act ends with the arm back at rest; cut from its end.
    *
    * @param context The occurrence, the signing hand (the right when absent)
    *   and the rite (Latin when absent).
-   * @returns The prepared reach, the four touches and the return, or `reach` findings for an unreachable region.
+   * @returns The prepared touches and the return.
    * @mechanics delegated
    */
   export function signOfCross(
@@ -39,7 +35,7 @@ export namespace AutoMovieMotionHumanRitual {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPrepared | null
   > {
-    return touchSignOfCross(context);
+    return ritualSignOfCross(context);
   }
 
   /**
