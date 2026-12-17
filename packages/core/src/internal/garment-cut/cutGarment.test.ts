@@ -462,6 +462,24 @@ describe("cutGarment", () => {
     refuse(declaration(0.61), "hip");
   });
 
+  it("folds a dart over the whole of a run that is as long as its intake", () => {
+    // 0.12 - 0.08 is a little less than 0.04 in binary arithmetic.
+    const { pattern } = cut({
+      ...sewn,
+      pieces: sewn.pieces.map((piece) => ({
+        ...piece,
+        runs: piece.runs.flatMap((run) => run.id === "waist"
+          ? [run, ...[["mouth", 0.12], ["waist.in", 0.08]].map(([id, x]) =>
+            ({ ...run, id: id as string, from: { x: x as number, y: 0.4 } }))]
+          : [run]),
+        darts: [{ run: "mouth", at: 0.02, intake: 0.04, depth: 0.1 }],
+      })),
+    });
+    const dart = pattern.panels[0]!.darts![0]!;
+    assert.deepEqual([dart.from, dart.to], [0, 1]);
+    assert.ok(nclose(dart.apex.x, 0.1, 1e-15) && nclose(dart.apex.y, 0.3, 1e-15));
+  });
+
   it("takes darts of equal legs out of the cloth of a level run", () => {
     const declaration = (axis: number, depth: number): Declaration => ({
       ...sewn,

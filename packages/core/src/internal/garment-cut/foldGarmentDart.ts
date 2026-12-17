@@ -27,8 +27,13 @@ export function foldGarmentDart(
   const distances: number[] = listGarmentDistances(points);
   const length: number = distances.at(-1)!;
   const at: number = dart.from === "start" ? dart.at : length - dart.at;
-  const from: number = (at - dart.intake / 2) / length;
-  const to: number = (at + dart.intake / 2) / length;
+  // An end of the mouth within the roundoff of the run's length, as
+  // `snapSewingStation` bounds it, stands on the run's end.
+  const slack: number = 4 * points.length * Number.EPSILON;
+  const snap = (fraction: number, end: number): number =>
+    Math.abs(fraction - end) <= slack ? end : fraction;
+  const from: number = snap((at - dart.intake / 2) / length, 0);
+  const to: number = snap((at + dart.intake / 2) / length, 1);
   if (!(dart.intake > 0 && dart.depth > 0 && dart.depth < Infinity && from >= 0 && to <= 1))
     return null;
   const run = {
