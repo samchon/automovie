@@ -178,6 +178,8 @@ Choose one output mode. Preview prepares the asset, including resource reads, an
 
 The writer handles generated rest geometry, repeated placements and supported materials. It measures each realized base vertex's world-space displacement after float32 encoding. At matching barycentric coordinates the displacement is a weighted average of the three vertex displacements. The largest vertex error therefore bounds the entire realized triangle. The bound excludes ideal curved surfaces and subsequent deformation.
 
+A mesh without normals receives the area-weighted normals that Three.js r187 `BufferGeometry.computeVertexNormals` gives its encoded float32 positions, which Render also draws. A vertex that no triangle uses receives +Z. A used vertex whose summed direction vanishes or overflows refuses the part. Authored normals are scaled to unit length, and the `normal-component` evidence reports the change.
+
 Each placement can carry a joint hierarchy, rigid attachments and meshes skinned to bones or parts. Choose `target.influences` to match the recipient. Eight slots use two sets of joint and weight attributes. Reducing to four combines duplicate joints, keeps the strongest weights and normalizes the retained set. Inspect the `influences` outcome for discarded weight and coefficient error. A change requires approximation permission. Check the separate `skin` outcome for rounding in inverse bind matrices. Neither coefficient nor matrix precision bounds the displacement of a posed vertex.
 
 To limit displacement from changed weights, request a snapshot or clip and set a sampled `position-m` budget on `influences`. At rest the joint and inverse bind transforms can cancel, so the posed displacement is unknown. For a posed delivery Exchange compares the original and packed coefficients using the same linear blend, surface, inverse binds and pose. The witness identifies the sample and vertex. This measurement covers only the change in coefficients. It gives no guarantee for unobserved poses, future edits or other changes to skinning.
@@ -192,9 +194,13 @@ Imported appearances need further conversion support. Choose a staged scene to i
 
 Call `AutoMovieExport.garment(request, layers, t)` with a model request and the layers used for display. Use `evaluation: { type: "rest" }` and a revision identifying the outfit and production second `t`. Choose a second within every layer's accepted interval. Give each layer a distinct subject and match its recorded material ID to its finish. Layers sharing a material ID must share one opaque finish.
 
-Budget eight bytes per entry in the sampled position, normal, UV, index, color and relief arrays across all layers in `limits.captureBytes`. After admission, prepare and write the model as usual. Each layer becomes a separate part in world metres.
+For `automovie export --module`, export the same model request as `exportRequest` and declare `export const exportSource = AutoMovieExport.garmentSource(exportRequest, layers, t)`. Rebind the source when the outfit, time or revision changes. Each acquisition samples the recorded histories independently.
 
-Allow `{ feature: "animation", loss: "unsupported", source: null }` and `{ feature: "physics", loss: "unsupported", source: null }` for this snapshot. Keep the original garment records to recover the editable cut, seams, material response and changes in support over time.
+Budget eight bytes per entry in the sampled position, normal, UV, index, color and relief arrays across all layers in `limits.captureBytes`. After admission, prepare and write the model as usual. Each layer becomes a separate part in world metres. The snapshot excludes the wearer.
+
+Allow `{ feature: "animation", loss: "unsupported", source: null }` and `{ feature: "physics", loss: "unsupported", source: null }` for this snapshot. The CLI rejects garment snapshots with `--strict` because it removes both grants. Keep the original garment records to recover the editable cut, seams, material response and changes in support over time.
+
+For layers with `reliefWeights`, inspect the reported material loss. glTF omits these per-vertex slope multipliers. Grant `{ feature: "material", loss: "unsupported", source: null }` only if all unsupported material losses are acceptable.
 
 ### Capture a committed shape edit
 
@@ -232,6 +238,20 @@ Address camera motion with `["scene", sceneId, "camera", cameraId]` and light mo
 | `coneAngle` | One outer spot half-angle in radians. Exchange derives the inner angle. | `angle-rad` |
 
 Use `STEP`, `LINEAR` or `sampled` for these properties. A nonlinear optical curve needs sampled evaluation. Compare projected landmarks at the centre and corners after import. Check cone edges and illumination separately. Preserving a field value cannot certify a pixel or illuminance budget. Report unsupported area emitters, environment lighting, shadows, exposure and tone mapping separately. Supply outcomes for other unrepresented effects such as focus changes and depth of field.
+
+Check each pointer channel in the recipient itself. The native qualification compares Blender 5.2.6 and Godot 4.8 with each importer's own static conversion at both keys and at interior instants. The channels below do not match it. The Three.js row comes from its loader source.
+
+| Recipient | Channel path | Imported animation |
+| --- | --- | --- |
+| Blender 5.2.6 | `coneAngle` | Ignored. The spot keeps its static cone. |
+| Blender 5.2.6 | `intensity` of a point or spot light | Converted as directional illuminance, a factor of 4π below the static conversion. |
+| Blender 5.2.6 | `range` | Ignored, like the static range. |
+| Blender 5.2.6 | `yfov` | Keyed as focal length and interpolated linearly in it. Keys match, but interior angles drift. Denser keys reduce the drift. |
+| Godot 4.8 | `coneAngle` | Radians written to the degree property `spot_angle`. The inner angle becomes attenuation relative to the static outer angle. |
+| Godot 4.8 | `color` | Applied without the linear to sRGB conversion of the static import. |
+| Three.js r187 `GLTFLoader` | All | Skipped with an unknown extension warning unless a KHR_animation_pointer plugin is registered. The static values load. |
+
+For these recipients, deliver the affected properties as a snapshot or correct them after import.
 
 For native shot tracks use `AutoMovieRenderExport.prepareOptics({ id, duration, clock, scene, shot })` from `@automovie/render`. Supply the resolved opening scene and one non-looping occurrence. The adapter reads camera translation and rotation and the shot's punctual light tracks. It converts spot half-angles from degrees to radians. For a changing field of view, supply a separate `yfov` channel directly. Keep unchanged parameters on the staged scene.
 
@@ -331,10 +351,10 @@ From the repository root with the locked dependencies installed, run these focus
 ```powershell
 pnpm automovie export --help
 pnpm --filter @automovie/exchange test garmentExport.test.ts exportGeometry.test.ts exportSkin.test.ts exportAnimation.test.ts exportOptics.test.ts exportStagedScene.test.ts exportProduction.test.ts vrmHumanoidBones.test.ts
-pnpm --filter @automovie/render test src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts
+pnpm --filter @automovie/render test src/internal/export-gltf/exportNormals.test.ts src/internal/export-gltf/exportCameraLight.test.ts src/internal/export-production/exportProduction.test.ts
 ```
 
-Check that help lists only `--format glb|gltf`. The fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.
+Check that help lists only `--format glb|gltf`. The Exchange fixtures use glTF Transform 4.5.0 for reimport and Khronos glTF Validator 2.0.0-dev.3.10 for structural checks. The Render fixtures reimport with the Three.js r187 `GLTFLoader`. To inspect files manually, run the [box example](#run-the-production-command) in a production. Import `figure/scene.glb` and `parts/scene.gltf` separately with their adjacent resources. Compare the local extents of 0.5, 0.25 and 1 metre in X, Y and Z and verify that the second import resolves its buffer without the first folder.
 
 For a future candidate, repeat its positive and refusal cases above. Require the consumer to name the reader version and host before conversion. Pin the converter build, source revision, executable digest, options and reader revision for each run. Recheck after any change. The following are source pins and proposed import procedures. They do not certify a binary release.
 
