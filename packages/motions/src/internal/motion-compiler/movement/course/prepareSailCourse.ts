@@ -12,13 +12,16 @@ import type {
   IAutoMovieMotionCourseSail,
   IAutoMovieMotionFrameSample,
   IAutoMovieQuaternion,
+  IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieTrajectoryIntegrationError,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
+import { refuseMovement } from "../refuseMovement";
 
 /**
  * Sail at the speed, leeway and heel the wind gives, and turn through it.
@@ -107,8 +110,9 @@ export function prepareSailCourse(
     way,
     turn.start - start,
   );
-  const drifted: ReturnType<
-    typeof AutoMovieCoreMotionTrajectory.integrateMotionTrajectory
+  const drifted: IAutoMovieResult<
+    IAutoMovieIntegrateMotionTrajectory.ITrajectory,
+    IAutoMovieTrajectoryIntegrationError
   > = AutoMovieCoreMotionTrajectory.integrateMotionTrajectory({
     f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => {
       const { x, z }: IAutoMovieVector3 = made(at(t));
@@ -124,10 +128,18 @@ export function prepareSailCourse(
     },
   });
   if (!drifted.success)
-    return {
-      ...locateMovementFindings(drifted, "$input.course.turn", location),
-      value: null,
-    };
+    return refuseMovement(
+      {
+        kind: "range",
+        path: "$input.course.turn",
+        value: drifted.errors[0]!.time,
+        expected: "a turn whose way made good can be integrated",
+        reason: drifted.errors[0]!.reason,
+        fix: "Turn at a lower rate or acceleration.",
+        location: { ...location, filmTime: drifted.errors[0]!.time },
+      },
+      null,
+    );
   const path: IAutoMovieIntegrateMotionTrajectory.ITrajectory = drifted.value;
   const left: AutoMovieCoreMotionSail.ITurnState = at(end);
   const leaving: IAutoMovieVector3 = made(left);

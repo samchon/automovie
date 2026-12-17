@@ -37,6 +37,8 @@ export type * from "./IAutoMovieMotionMateSocket";
 export type * from "./IAutoMovieMotionMoved";
 export type * from "./IAutoMovieMotionMovement";
 export type * from "./IAutoMovieMotionMovementBinding";
+export type * from "./IAutoMovieMotionMovementClothClosure";
+export type * from "./IAutoMovieMotionMovementClothDressing";
 export type * from "./IAutoMovieMotionMovementClothFollow";
 export type * from "./IAutoMovieMotionMovementDrawn";
 export type * from "./IAutoMovieMotionMovementEntity";

@@ -286,7 +286,8 @@ export function proveMovementJoints(
     );
     const list: readonly IMovementMove[] = lists.get(driver ?? "") ?? [];
     return (
-      list.findLast(({ start }): boolean => time !== undefined && start <= time) ?? list[0]
+      list.filter(({ start }): boolean => time !== undefined && start <= time).at(-1) ??
+      list[0]
     )?.path ?? "$input.entity";
   }
 

@@ -61,7 +61,7 @@ export function prepareSwayTravel(
   const moves: IMovementMove[] = [];
   const parts: ((t: number) => IAutoMovieRigidTransform)[] = [];
   const links: Set<string> = new Set();
-  let parent: string | undefined;
+  let parent: string | null | undefined;
   for (const [i, branch] of branches.entries()) {
     const at: string = `${path}.branches[${i}]`;
     if ("link" in branch) {

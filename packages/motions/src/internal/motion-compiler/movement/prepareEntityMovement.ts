@@ -93,9 +93,12 @@ export function prepareEntityMovement(
     location,
     prepare,
   );
-  const { value: root }: MovementResult<IMovementRoot> = followed;
-  if (root === null)
-    return followed.success ? followed : { ...followed, value: null };
+  if (followed.value === null) {
+    if (followed.success)
+      throw new Error("An admitted course must provide its root.");
+    return { ...followed, value: null };
+  }
+  const root: IMovementRoot = followed.value;
   const moved: MovementResult<IMovementTravels> | undefined =
     travels.length === 0 && !(course.type === "sail" && course.boom !== undefined)
       ? undefined

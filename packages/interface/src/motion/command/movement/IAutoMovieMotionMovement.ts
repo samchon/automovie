@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionMovementClothClosure } from "./IAutoMovieMotionMovementClothClosure";
+import type { IAutoMovieMotionMovementClothDressing } from "./IAutoMovieMotionMovementClothDressing";
 import type { IAutoMovieMotionMovementClothFollow } from "./IAutoMovieMotionMovementClothFollow";
 import type { IAutoMovieMotionMovementDrawn } from "./IAutoMovieMotionMovementDrawn";
 import type { IAutoMovieMotionMovementEntity } from "./IAutoMovieMotionMovementEntity";
@@ -18,6 +20,8 @@ import type { IAutoMovieMotionMovementVehicle } from "./IAutoMovieMotionMovement
  * that starts from another names it, and one object named twice is one movement.
  */
 export type IAutoMovieMotionMovement =
+  | IAutoMovieMotionMovementClothClosure
+  | IAutoMovieMotionMovementClothDressing
   | IAutoMovieMotionMovementClothFollow
   | IAutoMovieMotionMovementDrawn
   | IAutoMovieMotionMovementEntity

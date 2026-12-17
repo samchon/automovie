@@ -8,8 +8,10 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionInterval,
   IAutoMovieMotionTravelWings,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { MovementError } from "../MovementError";
 import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
@@ -75,7 +77,7 @@ export function prepareWingsTravel(
   if (shoulders !== undefined)
     for (const side of ["left", "right"] as const) {
       const shoulder: string = shoulders[side];
-      const opened: MovementResult<undefined> = hinge(
+      const opened: IAutoMovieResult<undefined, MovementError, null> = hinge(
         shoulder,
         `${path}.shoulders.${side}`,
         { min: -extent, max: extent },
@@ -105,7 +107,7 @@ export function prepareWingsTravel(
           null,
         );
       const { link, folded }: IAutoMovieMotionTravelWings.IFold = fold;
-      const tucked: MovementResult<undefined> = hinge(
+      const tucked: IAutoMovieResult<undefined, MovementError, null> = hinge(
         link,
         place,
         { min: Math.min(0, folded), max: Math.max(0, folded) },
@@ -138,7 +140,7 @@ export function prepareWingsTravel(
     place: string,
     range: IAutoMovieAngleRange,
     read: (t: number) => number,
-  ): MovementResult<undefined> {
+  ): IAutoMovieResult<undefined, MovementError, null> {
     const joint = rig.joint(link, ["revolute"], place, true);
     if (!joint.success) return joint;
     const { min, max } = (

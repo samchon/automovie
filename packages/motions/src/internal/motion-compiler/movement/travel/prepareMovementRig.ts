@@ -10,11 +10,12 @@ import type {
   IAutoMovieEntity,
   IAutoMovieErrorLocation,
   IAutoMovieJoint,
+  IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { MovementResult } from "../MovementResult";
+import type { MovementError } from "../MovementError";
 import { refuseMovement } from "../refuseMovement";
 
 type SingleJoint = Extract<
@@ -47,7 +48,11 @@ export interface IMovementRig {
     types: readonly Type[],
     path: string,
     free?: boolean,
-  ) => MovementResult<Extract<SingleJoint, { readonly type: Type }>>;
+  ) => IAutoMovieResult<
+    Extract<SingleJoint, { readonly type: Type }>,
+    MovementError,
+    null
+  >;
 
   /** A link's frame with every joint at rest, in the entity's frame. */
   readonly rest: (link: string) => IAutoMovieTransform;
@@ -65,7 +70,7 @@ export interface IMovementRig {
     link: string,
     direction: IAutoMovieVector3,
     path: string,
-  ) => MovementResult<1 | -1>;
+  ) => IAutoMovieResult<1 | -1, MovementError, null>;
 }
 
 /**

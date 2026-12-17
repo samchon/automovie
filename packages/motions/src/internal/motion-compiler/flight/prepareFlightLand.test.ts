@@ -90,7 +90,7 @@ describe("prepareFlightLand", () => {
   });
 
   test("a turning body and its moving joints keep their rates at the touch", async () => {
-    const joints: (readonly [number, number, number])[] = [];
+    const joints: [number, number, number][] = [];
     joints[AutoMovieCoreBoneIndex.spine] = [40, 0, 0];
     const { context, phases } = await fixture({
       velocity: { x: 0, y: -SPEED, z: 0 },
@@ -245,7 +245,7 @@ async function fixture(
   entry: {
     readonly velocity: IAutoMovieVector3;
     readonly angular?: IAutoMovieVector3;
-    readonly joints?: readonly (readonly [number, number, number])[];
+    readonly joints?: [number, number, number][];
     readonly posture?: IAutoMovieMotionHumanPosture;
   } = { velocity: { x: 0, y: -SPEED, z: 0 } },
 ): Promise<{
