@@ -75,6 +75,24 @@ describe("prepareBranchSway", () => {
     assert.deepEqual(first(2).tip, initial);
   });
 
+  it("bounds the tip's turn at every second by its greatest load", () => {
+    const steady = sway(BRANCH, wind({ mean: CROSSWIND }));
+    assert.ok(Math.abs(steady.peak - steady(0).angle(1)) < 1e-12);
+    assert.equal(sway(BRANCH, wind({ mean: { x: 0, y: 8, z: 0 } })).peak, 0);
+
+    const gusts = { intensity: 0.3, length: 4, seed: "breeze" };
+    const gusty = sway(BRANCH, wind({ mean: CROSSWIND, gusts }));
+    let greatest: number = 0;
+    for (let t: number = 0; t < 600; t += 0.05)
+      greatest = Math.max(greatest, Math.abs(gusty(t).angle(1)));
+    assert.ok(greatest > steady.peak && greatest <= gusty.peak);
+
+    // A field that only promises its speed may blow across at all of it.
+    const custom = sway(BRANCH, { at: () => CROSSWIND, peak: 8 });
+    assert.ok(Math.abs(custom.peak - custom(0).angle(1)) < 1e-12);
+    assert.equal(sway(BRANCH, { at: () => CROSSWIND, peak: Infinity }).peak, 90);
+  });
+
   it("refuses zero tip radius and critical damping during preparation", () => {
     const still = wind({ mean: { x: 0, y: 0, z: 0 } });
     for (const [branch, axis] of [
@@ -112,7 +130,7 @@ function wind(props: IAutoMovieWind): AutoMovieCoreWind.IField {
 function sway(
   branch: AutoMovieCoreWind.IBranch,
   field: AutoMovieCoreWind.IField,
-): (t: number) => AutoMovieCoreWind.IBend {
+): AutoMovieCoreWind.ISway {
   const result = prepareBranchSway(branch, field);
   assert.ok(result.success);
   return result.value;

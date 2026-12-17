@@ -131,6 +131,18 @@ export namespace AutoMovieCoreWind {
     axis: IAutoMovieVector3;
   }
 
+  /** A branch's bend by film second. */
+  export interface ISway {
+    /** Read the bend at one film second. */
+    (t: number): IBend;
+
+    /**
+     * Upper bound on the tip's turn at every second, degrees: the turn when all
+     * gusts push at once, or under `IField.peak` in a custom field.
+     */
+    readonly peak: number;
+  }
+
   /** Why a wind or branch is refused. */
   export type RefusalKind = "gusts" | "branch";
 
@@ -184,7 +196,7 @@ export namespace AutoMovieCoreWind {
   export function sway(
     branch: IBranch,
     field: IField,
-  ): IAutoMovieResult<(t: number) => IBend, IAutoMovieCoreKernelError<RefusalKind>, null> {
+  ): IAutoMovieResult<ISway, IAutoMovieCoreKernelError<RefusalKind>, null> {
     return admitKernelResult(prepareBranchSway(branch, field));
   }
 }

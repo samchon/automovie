@@ -153,7 +153,7 @@ export namespace AutoMovieMotionProp {
     link: Link;
   }
 
-  /** A fixed entity with independent branches on one film window. */
+  /** A fixed entity with branches and the twigs they carry on one film window. */
   export interface IVegetationSiblingPose<Link extends string> {
     /** The entity, with all other joints fixed. */
     entity: IAutoMovieEntity<Link>;
@@ -161,7 +161,7 @@ export namespace AutoMovieMotionProp {
     /** The entity's fixed world placement. */
     placement: IAutoMovieRigidTransform;
 
-    /** Distinct hinges of the same fixed parent and their beams. */
+    /** Distinct hinges on the fixed plant or on one another, and their beams. */
     branches: readonly IAutoMovieMotionTravelSway.IHinge[];
 
     /** The shot's wind. */
@@ -357,7 +357,7 @@ export namespace AutoMovieMotionProp {
     return vegetationSiblingPose({ ...scene, branches: [{ link, branch }] });
   }
 
-  /** Bend the branches of a fixed entity, each on its hinge, in one wind. */
+  /** Bend the branches of a fixed entity, and twigs on them, in one wind. */
   export function vegetationSiblingPose<Link extends string>(
     props: IVegetationSiblingPose<Link>,
   ): IAutoMovieMotionMovementEntity {

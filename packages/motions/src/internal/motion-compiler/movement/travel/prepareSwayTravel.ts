@@ -26,12 +26,28 @@ import type { IMovementRig } from "./prepareMovementRig";
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /**
+ * The farthest the branches below one may turn it, degrees.
+ *
+ * A branch keeps the load of its rest direction while what carries it turns. At
+ * this angle the wind across one that stood square to it has lost
+ * `1 - cos(0.4) = 8 %`. It is the 0.4 radians at which `GetSmllRotAngs` of
+ * OpenFAST `2895884d2b` (`modules/nwtc-library/src/NWTC_Num.f90`, Apache-2.0)
+ * refuses to call a turn small.
+ */
+const SMALL_TURN: number = 0.4 / AutoMovieCoreQuaternion.DEG2RAD;
+
+/**
  * Bend branches in the shot's wind.
  *
  * `AutoMovieCoreWind.sway` loads each branch as a tapered cantilever and reads
  * its tip's turn. One gust field serves every branch. A hinge takes the part of
  * that turn in its own plane: along the branch `cos(turn)` and along the bend it
  * permits `sin(turn)` scaled by how far its axis lies along the bend's.
+ *
+ * A hinge may hang on another branch's. Its angle is relative to the branch that
+ * carries it, so kinematics adds the twig's quick movement to the limb's slow
+ * one. Every load is read at rest, so each angle depends on the second alone, and
+ * a branch that others can turn past {@link SMALL_TURN} is refused.
  *
  * @param travel The branches and the wind.
  * @param path Where the movement declares them.
@@ -61,43 +77,39 @@ export function prepareSwayTravel(
   const moves: IMovementMove[] = [];
   const parts: ((t: number) => IAutoMovieRigidTransform)[] = [];
   const links: Set<string> = new Set();
-  let parent: string | null | undefined;
+  // The farthest each hinge turns at any second, degrees.
+  const turns: Map<string, number> = new Map();
   for (const [i, branch] of branches.entries()) {
     const at: string = `${path}.branches[${i}]`;
     if ("link" in branch) {
       const { link }: IAutoMovieMotionTravelSway.IHinge = branch;
       const joint: IAutoMovieJoint | undefined = rig.bones.get(link)?.joint;
-      const above: string | null | undefined = rig.bones.get(link)?.parent;
       const free: boolean =
-        above !== null &&
-        above !== undefined &&
         joint !== undefined &&
+        rig.bones.get(link)!.parent !== null &&
         (joint.type === "continuous" ||
           (joint.type === "revolute" &&
             joint.limit.min <= -90 &&
             joint.limit.max >= 90)) &&
         joint.coupling === undefined &&
         joint.interlock === undefined;
-      if (!free || links.has(link) || (parent !== undefined && above !== parent))
+      if (!free || links.has(link))
         return refuseMovement(
           {
             kind: "topology",
             path: `${at}.link`,
             value: link,
             expected:
-              "one free hinge for each branch, all under one parent, that turns from -90 to 90 degrees",
+              "one free hinge for each branch that turns from -90 to 90 degrees",
             reason: links.has(link)
               ? `Two branches turn on ${link}.`
-              : free
-                ? `${link} hangs on another parent than the first branch.`
-                : `${link} cannot bend as a branch.`,
-            fix: "Give every branch its own uncoupled hinge under the same fixed parent.",
+              : `${link} cannot bend as a branch.`,
+            fix: "Give every branch its own uncoupled hinge on the plant.",
             location: rig.location,
           },
           null,
         );
       links.add(link);
-      parent = above;
     }
   }
   const driven: string | undefined = links.size === 0
@@ -159,13 +171,15 @@ export function prepareSwayTravel(
       const sway = load(declared.branch, rest.position, direction, at);
       if (!sway.success) return sway;
       const { value }: typeof sway = sway;
-      const bent = (t: number): number => {
-        const turn: number = value(t).angle(1) * AutoMovieCoreQuaternion.DEG2RAD;
+      const hinged = (degrees: number): number => {
+        const turn: number = degrees * AutoMovieCoreQuaternion.DEG2RAD;
         return (
           Math.atan2(projection * Math.sin(turn), Math.cos(turn)) /
           AutoMovieCoreQuaternion.DEG2RAD
         );
       };
+      const bent = (t: number): number => hinged(value(t).angle(1));
+      turns.set(declared.link, Math.abs(hinged(value.peak)));
       moves.push({
         link: declared.link,
         path: at,
@@ -193,6 +207,31 @@ export function prepareSwayTravel(
         ),
       };
     });
+  }
+  for (const { link, path: at } of moves) {
+    let turned: number = 0;
+    let below: string | null = rig.bones.get(link)!.parent;
+    for (; below !== null; below = rig.bones.get(below)!.parent)
+      turned += turns.get(below) ?? 0;
+    if (turned > SMALL_TURN)
+      return refuseMovement(
+        {
+          kind: "range",
+          path: `${at}.link`,
+          value: turned,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: SMALL_TURN,
+            unit: "deg",
+          },
+          expected: "a branch that stays near its rest direction as others carry it",
+          reason: `The strongest gust turns what carries ${link} too far to read its load at rest.`,
+          fix: "Stiffen the branches below it, lighten the wind or let them carry no hinge.",
+          location: rig.location,
+        },
+        null,
+      );
   }
   return {
     success: true,

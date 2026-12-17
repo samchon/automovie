@@ -23,12 +23,21 @@ export interface IAutoMovieMotionTravelSway {
 
 /** Branches of {@link IAutoMovieMotionTravelSway}. */
 export namespace IAutoMovieMotionTravelSway {
-  /** A branch along +X of the uncoupled hinge it turns on. */
+  /**
+   * A branch along +X of the uncoupled hinge it turns on.
+   *
+   * The hinge stands on the fixed plant or on another branch of the travel: a
+   * twig bends on its limb, which carries it. All other joints are fixed.
+   */
   export interface IHinge {
     /** The hinge. The branch's base and direction come from its rest. */
     readonly link: string;
 
-    /** The beam. */
+    /**
+     * The beam. What a limb carries loads it through these values alone: its
+     * `leaves` include the area of its twigs and its `density` their mass, since
+     * their own beams add nothing to it.
+     */
     readonly branch: IAutoMovieMotionBranch;
   }
 

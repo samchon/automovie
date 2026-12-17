@@ -21,7 +21,7 @@ export function prepareBranchSway(
   branch: AutoMovieCoreWind.IBranch,
   field: IPreparedWindField,
 ):
-  | IAutoMovieResult.ISuccess<(t: number) => AutoMovieCoreWind.IBend, never>
+  | IAutoMovieResult.ISuccess<AutoMovieCoreWind.ISway, never>
   | IKernelRefusal<"branch"> {
   const { length, radius, tip, stiffness, density, leaves, damping } = branch;
   const directionLength: number = Vector.length(branch.direction);
@@ -100,25 +100,34 @@ export function prepareBranchSway(
       axis: { ...axis },
     };
   };
+  const bounded = (
+    read: (t: number) => AutoMovieCoreWind.IBend,
+    pressure: number,
+  ): IAutoMovieResult.ISuccess<AutoMovieCoreWind.ISway, never> => ({
+    success: true,
+    // The tip's slope at this pressure, which no second exceeds.
+    value: Object.assign(read, {
+      peak: pressure === 0
+        ? 0
+        : Math.atan(pressure * loadToSlope / taper) * 180 / Math.PI,
+    }),
+  });
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
   const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(midpoint);
   if (spectrum === undefined) {
-    return {
-      success: true,
-      value: (t) => {
-        const across: IAutoMovieVector3 = transverse(field.at(midpoint, t));
-        const speed: number = Vector.length(across);
-        const lateral: IAutoMovieVector3 = Vector.normalize(across);
-        return bend(
-          lateral,
-          speed * speed,
-          speed === 0
-            ? fallback
-            : Vector.normalize(Vector.cross(direction, lateral)),
-        );
-      },
-    };
+    return bounded((t) => {
+      const across: IAutoMovieVector3 = transverse(field.at(midpoint, t));
+      const speed: number = Vector.length(across);
+      const lateral: IAutoMovieVector3 = Vector.normalize(across);
+      return bend(
+        lateral,
+        speed * speed,
+        speed === 0
+          ? fallback
+          : Vector.normalize(Vector.cross(direction, lateral)),
+      );
+    }, field.peak * field.peak);
   }
   const across: IAutoMovieVector3 = transverse(spectrum.mean);
   const speed: number = Vector.length(across);
@@ -128,14 +137,11 @@ export function prepareBranchSway(
     speed === 0 ? fallback : Vector.normalize(Vector.cross(direction, lateral));
   if (speed === 0 || spectrum.harmonics.length === 0) {
     const steady: AutoMovieCoreWind.IBend = bend(lateral, mean, axis);
-    return {
-      success: true,
-      value: () => ({
-        ...steady,
-        tip: { ...steady.tip },
-        axis: { ...steady.axis },
-      }),
-    };
+    return bounded(() => ({
+      ...steady,
+      tip: { ...steady.tip },
+      axis: { ...steady.axis },
+    }), mean);
   }
   // One lumped mode, using the tapered beam's tip stiffness under a point load
   // and the frustum mass in Habel et al., equation 16.
@@ -159,13 +165,13 @@ export function prepareBranchSway(
       phase: phase + Math.atan2(outOfPhase, inPhase),
     };
   });
-  return {
-    success: true,
-    value: (t) => {
-      let pressure: number = mean;
-      for (const mode of modes)
-        pressure += mode.amplitude * Math.cos(mode.phase - mode.rate * t);
-      return bend(lateral, pressure, axis);
-    },
-  };
+  return bounded((t) => {
+    let pressure: number = mean;
+    for (const mode of modes)
+      pressure += mode.amplitude * Math.cos(mode.phase - mode.rate * t);
+    return bend(lateral, pressure, axis);
+  }, modes.reduce(
+    (sum, { amplitude }): number => sum + Math.abs(amplitude),
+    mean,
+  ));
 }
