@@ -9,27 +9,19 @@ import type {
 
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareRelative } from "../../rigid-transforms/rigidTransform/prepareRelative";
-import { multiply } from "../../rotation/quaternion/multiply";
-import { normalize } from "../../rotation/quaternion/normalize";
 import { rotateVector } from "../../rotation/quaternion/rotateVector";
-import { shortestArcBetween } from "../../rotation/shortestArcBetween";
-import { TRANSFORM_TOLERANCE } from "../../shot-contract/TRANSFORM_TOLERANCE";
-import { vectorClose } from "../../shot-contract/vectorClose";
-import { dot } from "../../vectors/vector3/dot";
-import { scale } from "../../vectors/vector3/scale";
+import { UP } from "../../vectors/vector3/UP";
 import type { IModelContacts } from "../IModelContacts";
 import type { IModelContext } from "../IModelContext";
 import type { IModelMember } from "../IModelMember";
 import { attemptModel } from "../attemptModel";
 import { locateModelAnchor, type IModelLocation } from "../locateModelAnchor";
 import { readModelPart, type IModelPartReading } from "../readModelPart";
+import { holdModelLine } from "./holdModelLine";
 
 /**
  * State where each taut line is made fast and turn the sites that hold one
  * inside its length, so that their `+X` follows it.
- *
- * The turn is the least one, to the line's nearer direction. A site cannot hold
- * two lines that run apart, and a `rein` is held with its whole `length`.
  *
  * @param contacts The joints and sites; a held one's frame is replaced.
  */
@@ -83,50 +75,17 @@ function holdLine(
       affordance.id === end.contact,
   );
   const site: IAutoMovieAffordance = affordances[slot]!;
-  const along: IAutoMovieVector3 = rotateVector(member.frame!.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-  const old: IAutoMovieVector3 = rotateVector(site.frame.rotation, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
-  const next: IAutoMovieVector3 =
-    dot(old, along) < 0 ? scale(along, -1) : along;
-  const other: IAutoMovieVector3 | undefined = held.get(site.id);
-  if (
-    other !== undefined &&
-    !vectorClose(other, next) &&
-    !vectorClose(scale(other, -1), next)
-  )
-    throw new Error(`"${site.id}" already holds a line that runs another way`);
-  if (site.kind === "rein") {
-    const whole: number = (
-      member.form!.solids[0]!.geometry as {
-        shape: { height: number };
-      }
-    ).shape.height;
-    const side: number = Math.min(end.overhang!, whole - end.overhang!);
-    if (
-      site.length === undefined ||
-      site.length / 2 > side + TRANSFORM_TOLERANCE
-    )
-      throw new Error(
-        `"${site.id}" holds ${site.length} m of it, but only ${side} m runs on to one side`,
-      );
-  }
-  held.set(site.id, next);
-  affordances[slot] = {
-    ...site,
-    frame: {
-      ...site.frame,
-      rotation: normalize(
-        multiply(shortestArcBetween(old, next), site.frame.rotation),
-      ),
+  affordances[slot] = holdModelLine(
+    site,
+    {
+      along: rotateVector(member.frame!.rotation, UP),
+      length: (
+        member.form!.solids[0]!.geometry as { shape: { height: number } }
+      ).shape.height,
+      overhang: end.overhang!,
     },
-  };
+    held,
+  );
 }
 
 /** Where an end is fixed: a joint's or site's origin, or a point of a part. */

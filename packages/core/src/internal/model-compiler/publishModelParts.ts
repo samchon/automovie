@@ -1,0 +1,138 @@
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieCompiledModel,
+  IAutoMovieGeometry,
+  IAutoMovieMaterial,
+  IAutoMovieMeshPartSkin,
+  IAutoMovieModelPart,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+} from "@automovie/interface";
+
+import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import type { IModelContext } from "./IModelContext";
+import type { IModelForm } from "./IModelForm";
+import type { IModelMember } from "./IModelMember";
+import type { IModelPublication } from "./IModelPublication";
+import type { IModelSolid } from "./IModelSolid";
+import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
+import { attemptModel } from "./attemptModel";
+import { paintModelPart } from "./paintModelPart";
+import { publishModelIds } from "./publishModelIds";
+
+/**
+ * Publish every placed solid and drawn surface as one part, in declared order,
+ * then the lines. A nested model's parts keep their ids under the assembly's,
+ * as `Assembly._flatten` of CadQuery `037c089c89` (`cadquery/assembly.py`)
+ * names them.
+ */
+export function publishModelParts(context: IModelContext): IModelPublication {
+  const parts: IAutoMovieModelPart[] = [];
+  const cells: Map<string, IAutoMovieCompiledModel.ICell> = new Map();
+  const materials: Map<string, IAutoMovieMaterial> = new Map();
+  const surfaces: Record<string, AutoMovieModelMaterial> = {};
+  const known: Set<string> = new Set();
+  for (const member of context.members.values())
+    attemptModel(context, "parameter", member.id, member.id, (): void => {
+      const ids: string[] = publishModelIds(member);
+      for (const id of ids) {
+        if (known.has(id))
+          throw new Error(`another part is already published as "${id}"`);
+        known.add(id);
+      }
+      if (member.form!.nested === null) publishOwn(member, ids);
+      else publishNested(member, ids, member.form!.nested.model);
+    });
+  return { parts, cells, materials: [...materials.values()], surfaces };
+
+  function publishOwn(member: IModelMember, ids: readonly string[]): void {
+    const form: IModelForm = member.form!;
+    const material: IAutoMovieMaterial = paintModelPart(
+      member.element ?? member.line!,
+    );
+    if (!materials.has(material.id)) materials.set(material.id, material);
+    const place: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+      prepareCompose(member.frame!);
+    function push(
+      id: string,
+      geometry: IAutoMovieGeometry,
+      local: IAutoMovieRigidTransform,
+    ): void {
+      const frame: IAutoMovieRigidTransform = place(local);
+      parts.push({
+        id,
+        name: null,
+        geometry,
+        material: material.id,
+        attachedBone: null,
+        transform: {
+          translation: frame.position,
+          rotation: frame.rotation,
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      });
+    }
+    form.solids.forEach((solid: IModelSolid, i: number): void => {
+      push(ids[i]!, solid.geometry, solid.local);
+      if (solid.cell !== null) cells.set(ids[i]!, solid.cell);
+    });
+    if (form.drawn !== null) push(ids[0]!, form.drawn, MODEL_ORIGIN);
+    const surface: AutoMovieModelMaterial | undefined = member.element?.surface;
+    if (surface !== undefined) for (const id of ids) surfaces[id] = surface;
+  }
+
+  function publishNested(
+    member: IModelMember,
+    ids: readonly string[],
+    model: IAutoMovieCompiledModel,
+  ): void {
+    const compose: (
+      frame: IAutoMovieRigidTransform,
+    ) => IAutoMovieRigidTransform = prepareCompose(member.frame!);
+    function place({
+      translation,
+      rotation,
+    }: IAutoMovieTransform): IAutoMovieTransform {
+      const frame: IAutoMovieRigidTransform = compose({
+        position: translation,
+        rotation,
+      });
+      return {
+        translation: frame.position,
+        rotation: frame.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      };
+    }
+    model.parts.forEach((part: IAutoMovieModelPart, i: number): void => {
+      const skin: IAutoMovieMeshPartSkin | undefined =
+        part.geometry.type === "mesh" ? part.geometry.mesh.partSkin : undefined;
+      parts.push({
+        ...part,
+        id: ids[i]!,
+        transform: place(part.transform!),
+        ...(part.geometry.type !== "mesh" || skin === undefined
+          ? {}
+          : {
+              geometry: {
+                ...part.geometry,
+                mesh: {
+                  ...part.geometry.mesh,
+                  partSkin: {
+                    ...skin,
+                    joints: skin.joints.map(
+                      (id: string): string => `${member.id}/${id}`,
+                    ),
+                    binds: skin.binds.map(place),
+                  },
+                },
+              },
+            }),
+      });
+    });
+    for (const [id, cell] of model.cells) cells.set(`${member.id}/${id}`, cell);
+    for (const material of model.materials)
+      if (!materials.has(material.id)) materials.set(material.id, material);
+    for (const [id, surface] of Object.entries(model.surfaces))
+      surfaces[`${member.id}/${id}`] = surface;
+  }
+}

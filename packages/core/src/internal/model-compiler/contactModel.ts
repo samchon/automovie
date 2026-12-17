@@ -31,6 +31,9 @@ import { readModelPart } from "./readModelPart";
  * to it. A part has at most one joint and every joint one parent, as
  * `BuildForest` of Drake `a09e1934c7`
  * (`multibody/topology/spanning_forest.cc`) gives each link one inboard joint.
+ *
+ * A joint on a part it carries itself must state what it rides, as every joint
+ * there and in MuJoCo states its parent; a silent root could detach it.
  */
 export function contactModel(context: IModelContext): IModelContacts {
   const { declaration, members, contacts } = context;
@@ -151,7 +154,7 @@ export function contactModel(context: IModelContext): IModelContacts {
     );
   }
 
-  /** The joint that carries the part an anchor stands on, other than itself. */
+  /** The joint that carries the part an anchor stands on. */
   function carrierOf(
     at: IAutoMovieModelAnchor,
     self: string | null,
@@ -176,6 +179,11 @@ export function contactModel(context: IModelContext): IModelContacts {
             ? carrierOf(own.at, own.id, [...trail, at.contact])
             : own.rides;
     }
-    return carrier === undefined || carrier === self ? null : carrier;
+    if (carrier === undefined) return null;
+    if (carrier === self)
+      throw new Error(
+        `"${self}" stands on ${at.part === null ? `"${at.contact}"` : `"${at.part}"`}, which it carries itself, so state the joint it rides, or null for the model's root`,
+      );
+    return carrier;
   }
 }

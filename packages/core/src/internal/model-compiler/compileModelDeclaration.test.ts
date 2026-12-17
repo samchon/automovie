@@ -1,0 +1,347 @@
+import { nclose, vclose } from "@automovie/config";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { compileModelDeclaration } from "./compileModelDeclaration";
+
+const FRAME: IAutoMovieModelElement = {
+  id: "frame",
+  shape: { type: "box", width: 0.1, height: 2, depth: 0.1 },
+  color: "#804020",
+};
+const LEAF: IAutoMovieModelElement = {
+  id: "leaf",
+  shape: { type: "box", width: 0.9, height: 2, depth: 0.04 },
+};
+const KNOB: IAutoMovieModelElement = {
+  id: "knob",
+  shape: { type: "sphere", radius: 0.03 },
+  density: 4,
+};
+const HINGE: IAutoMovieModelJoint = {
+  id: "hinge",
+  kind: "hinge",
+  at: { part: "leaf", align: { x: "min" } },
+  carries: ["leaf", "knob"],
+  rides: null,
+  travel: 90,
+};
+const LATCH: IAutoMovieModelJoint = {
+  id: "latch",
+  kind: "knob",
+  at: { part: "leaf", align: { x: "max", z: "max" }, turn: { x: 90 } },
+  carries: [],
+  travel: 45,
+};
+
+/** A door whose leaf turns and carries a knob. */
+const DOOR: IAutoMovieModelDeclaration = {
+  name: "door",
+  dimensions: {
+    family: "door",
+    values: {},
+    choices: {},
+    bands: {},
+    figures: {},
+    units: {},
+  },
+  parts: [FRAME, LEAF, KNOB],
+  connections: [
+    { parent: { part: null }, child: { part: "frame", align: { y: "min" } } },
+    {
+      parent: { part: "frame", align: { x: "max" } },
+      child: { part: "leaf", align: { x: "min" } },
+    },
+    {
+      parent: { part: "leaf", align: { z: "max" }, offset: { x: 0.4 } },
+      child: { part: "knob", align: { z: "min" } },
+    },
+  ],
+  joints: [HINGE, LATCH],
+  physics: { material: "wood", mass: 20 },
+};
+
+function compile(
+  changes: Partial<IAutoMovieModelDeclaration> = {},
+): IAutoMovieCompiledModel {
+  const result = compileModelDeclaration({ ...DOOR, ...changes });
+  if (!result.success) assert.fail(JSON.stringify(result.errors, null, 2));
+  return result.value.model;
+}
+
+/** The entries found wrong. */
+function refuse(changes: Partial<IAutoMovieModelDeclaration>): string[] {
+  const result = compileModelDeclaration({ ...DOOR, ...changes });
+  assert.equal(result.success, false);
+  return result.success ? [] : result.errors.map(({ axis }) => axis);
+}
+
+function affordance(
+  model: IAutoMovieCompiledModel,
+  id: string,
+): IAutoMovieAffordance {
+  const found: IAutoMovieAffordance | undefined = model.affordances.find(
+    (one: IAutoMovieAffordance): boolean => one.id === id,
+  );
+  assert.ok(found !== undefined, id);
+  return found;
+}
+
+describe("compileModelDeclaration", () => {
+  it("publishes the parts in declared order, each with a material", () => {
+    const model: IAutoMovieCompiledModel = compile();
+    assert.deepEqual(
+      model.parts.map(({ id }) => id),
+      ["frame", "leaf", "knob"],
+    );
+    const known: Set<string> = new Set(model.materials.map(({ id }) => id));
+    for (const { material } of model.parts) assert.ok(known.has(material!));
+  });
+
+  it("divides the stated mass among the parts", () => {
+    const { properties, masses } = compile();
+    assert.ok(nclose(properties!.mass, 20, 1e-12));
+    assert.ok(
+      nclose(
+        Object.values(masses).reduce((sum, mass) => sum + mass, 0),
+        20,
+        1e-12,
+      ),
+    );
+  });
+
+  it("weighs nothing for a drawn-only model", () => {
+    const { properties, material } = compile({ physics: null });
+    assert.equal(properties, null);
+    assert.equal(material, null);
+  });
+
+  it("lets a joint ride the one that carries the part it stands on", () => {
+    const model: IAutoMovieCompiledModel = compile();
+    assert.equal(affordance(model, "hinge").rides, undefined);
+    assert.equal(affordance(model, "latch").rides, "hinge");
+    assert.deepEqual(affordance(model, "hinge").parts, ["leaf", "knob"]);
+    assert.ok(
+      vclose(affordance(model, "hinge").frame.translation, {
+        x: 0.05,
+        y: 1,
+        z: 0,
+      }),
+    );
+  });
+
+  it("refuses a joint on its own part that states nothing it rides", () => {
+    const { rides: _, ...silent } = HINGE;
+    assert.ok(refuse({ joints: [silent, LATCH] }).includes("hinge"));
+  });
+
+  it("refuses a part two joints carry", () => {
+    assert.deepEqual(
+      refuse({ joints: [HINGE, { ...LATCH, carries: ["knob"] }] }),
+      ["latch"],
+    );
+  });
+
+  it("refuses joints that ride or follow one another", () => {
+    assert.ok(
+      refuse({
+        joints: [{ ...HINGE, rides: "latch" }, LATCH],
+      }).length > 0,
+    );
+    assert.ok(
+      refuse({
+        joints: [
+          { ...HINGE, follows: { type: "ratio", id: "latch", ratio: 1 } },
+          { ...LATCH, follows: { type: "ratio", id: "hinge", ratio: 1 } },
+        ],
+      }).length > 0,
+    );
+  });
+
+  it("takes a stack-top's outline from the face it lies on", () => {
+    const model: IAutoMovieCompiledModel = compile({
+      sites: [
+        {
+          id: "lintel",
+          kind: "stack-top",
+          at: { part: "frame", align: { y: "max" } },
+        },
+      ],
+    });
+    const { extent, frame } = affordance(model, "lintel");
+    assert.ok(nclose(frame.translation.y, 2));
+    assert.ok(
+      nclose(Math.max(...extent!.map(({ x }) => x)), 0.05) &&
+        nclose(Math.min(...extent!.map(({ z }) => z)), -0.05),
+    );
+  });
+
+  it("checks a second connection instead of moving the part", () => {
+    const closing: IAutoMovieModelConnection = {
+      parent: { part: null, offset: { x: 0.95, y: 1 } },
+      child: { part: "leaf", align: { x: "max" } },
+    };
+    compile({ connections: [...DOOR.connections!, closing] });
+    for (const parent of [
+      { part: null, offset: { x: 0.951, y: 1 } },
+      // Half a turn leaves every crossed axis square.
+      { part: null, offset: { x: 0.95, y: 1 }, turn: { y: 180 } },
+    ])
+      assert.deepEqual(
+        refuse({ connections: [...DOOR.connections!, { ...closing, parent }] }),
+        ["leaf"],
+      );
+  });
+
+  it("nests a model under the assembly's id and adds its mass", () => {
+    const model: IAutoMovieCompiledModel = compile({
+      parts: [FRAME, { id: "door", shape: { type: "assembly", model: DOOR } }],
+      connections: [
+        {
+          parent: { part: "frame", align: { y: "max" } },
+          child: { part: "door" },
+        },
+      ],
+      joints: [
+        {
+          id: "lift",
+          kind: "slider",
+          at: { part: "frame" },
+          carries: ["door"],
+          travel: 1,
+        },
+      ],
+      physics: { material: "wood", mass: 5 },
+    });
+    assert.deepEqual(
+      model.parts.map(({ id }) => id),
+      ["frame", "door/frame", "door/leaf", "door/knob"],
+    );
+    assert.ok(nclose(model.properties!.mass, 25, 1e-12));
+    // The nested hinge keeps its leaf; the lift moves the hinge and the rest.
+    assert.equal(affordance(model, "door/hinge").rides, "lift");
+    assert.equal(affordance(model, "door/latch").rides, "door/hinge");
+    assert.deepEqual(affordance(model, "door/hinge").parts, [
+      "door/leaf",
+      "door/knob",
+    ]);
+    assert.deepEqual(affordance(model, "lift").parts, ["door/frame"]);
+    assert.ok(
+      vclose(affordance(model, "door/hinge").frame.translation, {
+        x: 0.05,
+        y: 2,
+        z: 0,
+      }),
+    );
+  });
+
+  it("binds a nested skin to the nested parts where they stand", () => {
+    const coat: IAutoMovieModelDeclaration = {
+      ...DOOR,
+      parts: [
+        {
+          id: "block",
+          shape: {
+            type: "convex",
+            points: [-1, 1].flatMap((x) =>
+              [-1, 1].flatMap((y) => [-1, 1].map((z) => ({ x, y, z }))),
+            ),
+          },
+        },
+        {
+          id: "bone",
+          shape: {
+            type: "strut",
+            radius: 0.01,
+            from: { part: "block", align: { y: "min" } },
+            to: { part: "block", align: { y: "max" } },
+          },
+        },
+        {
+          id: "coat",
+          shape: {
+            type: "skin",
+            tubes: [{ type: "cover", parts: ["block"], bones: ["bone"] }],
+          },
+        },
+      ],
+      connections: [],
+      joints: [],
+    };
+    const { parts } = compile({
+      parts: [FRAME, { id: "beast", shape: { type: "assembly", model: coat } }],
+      connections: [
+        {
+          parent: { part: "frame", offset: { x: 2 }, turn: { y: 30 } },
+          child: { part: "beast" },
+        },
+      ],
+      joints: [],
+    });
+    const { geometry } = parts.find(({ id }) => id === "beast/coat")!;
+    assert.ok(geometry.type === "mesh");
+    const { joints, binds } = geometry.mesh.partSkin!;
+    assert.deepEqual(joints, ["beast/bone"]);
+    assert.deepEqual(
+      binds[0],
+      parts.find(({ id }) => id === "beast/bone")!.transform,
+    );
+  });
+
+  it("lays a line between its ends and turns the grip that holds it", () => {
+    const model: IAutoMovieCompiledModel = compile({
+      sites: [
+        {
+          id: "pull",
+          kind: "handle",
+          symmetry: "round",
+          at: { part: null, offset: { x: 1, y: 3, z: 1 } },
+        },
+      ],
+      lines: [
+        {
+          id: "cord",
+          from: { part: "frame", align: { y: "max" } },
+          to: { part: null, contact: "pull", overhang: 0.2 },
+          radius: 0.004,
+        },
+      ],
+    });
+    const direction: IAutoMovieVector3 = rotateVector(
+      affordance(model, "pull").frame.rotation,
+      { x: 1, y: 0, z: 0 },
+    );
+    const third: number = 1 / Math.sqrt(3);
+    assert.ok(vclose(direction, { x: third, y: third, z: third }));
+    const cord = model.parts.find(({ id }) => id === "cord")!;
+    assert.ok(cord.geometry.type === "primitive");
+    assert.ok(cord.geometry.shape.type === "cylinder");
+    assert.ok(nclose(cord.geometry.shape.height, Math.sqrt(3) + 0.2));
+    assert.deepEqual(
+      model.spans.map(({ id }) => id),
+      ["cord"],
+    );
+  });
+
+  it("refuses two entries of one id and a fragment of an unknown part", () => {
+    assert.deepEqual(refuse({ parts: [...DOOR.parts, KNOB] }), ["knob"]);
+    assert.deepEqual(
+      refuse({ fragments: [{ id: "shard", parts: ["pane"] }] }),
+      ["shard"],
+    );
+  });
+
+  it("reports the same model for the same declaration", () => {
+    assert.deepEqual(compile(), compile());
+  });
+});

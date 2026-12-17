@@ -1,10 +1,14 @@
 import type {
   IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelDraw,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
+import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
 import { drawModel } from "../internal/model-compiler/drawModel";
 
 /** Computes models from what their families declare. */
@@ -40,5 +44,46 @@ export namespace AutoMovieCoreModelCompiler {
       IAutoMovieArchetypeError,
       null
     >;
+  }
+
+  /**
+   * Build a declared model at rest.
+   *
+   * Every part, connection, joint, site, line and mass is computed here from the
+   * declared data, each once and equal shapes together.
+   *
+   * @template Id The model's joint and site ids.
+   * @template Dimension The family's dimensions.
+   * @param declaration What the family states about the model.
+   * @returns The model, or every finding of the stage that refused it: the ids
+   *   and names, the placed parts, or what is computed from them.
+   */
+  export function compile<
+    Id extends string = string,
+    Dimension extends string = string,
+  >(
+    declaration: IAutoMovieModelDeclaration<Id, Dimension>,
+  ): IAutoMovieResult<
+    IAutoMovieCompiledModel<Id, Dimension>,
+    IAutoMovieArchetypeError,
+    null
+  > {
+    const compiled: IAutoMovieResult<
+      IModelCompilation,
+      IAutoMovieArchetypeError,
+      null
+    > = compileModelDeclaration(
+      declaration as unknown as IAutoMovieModelDeclaration,
+    );
+    // Names are data here: the model carries the names it was given.
+    return compiled.success
+      ? {
+          success: true,
+          value: compiled.value.model as unknown as IAutoMovieCompiledModel<
+            Id,
+            Dimension
+          >,
+        }
+      : compiled;
   }
 }

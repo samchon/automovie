@@ -5,6 +5,7 @@ import type { IModelLaidService } from "./IModelLaidService";
 import type { IModelMember } from "./IModelMember";
 import { MODEL_LINE_SERVICE } from "./MODEL_LINE_SERVICE";
 import { MODEL_STRUT_SERVICE } from "./MODEL_STRUT_SERVICE";
+import { MODEL_SKIN_SERVICE } from "./surfaces/MODEL_SKIN_SERVICE";
 
 /** A part laid by the parts it names, with its service bound to its shape. */
 export interface IModelLaying {
@@ -22,6 +23,8 @@ export function laidModelService(member: IModelMember): IModelLaying | null {
   switch (shape.type) {
     case "strut":
       return bind(member, MODEL_STRUT_SERVICE, shape);
+    case "skin":
+      return bind(member, MODEL_SKIN_SERVICE, shape);
     default:
       return null;
   }

@@ -48,7 +48,7 @@ export function locateModelAnchor(
   context: IModelContext,
   anchor: IAutoMovieModelAnchor,
 ): IModelLocation {
-  const start: IModelLocation = startModelAnchor(context, anchor);
+  const start: IModelStart = startModelAnchor(context, anchor);
   let position: IAutoMovieVector3 = start.frame.position;
   let rotation: IAutoMovieQuaternion = start.frame.rotation;
   if (anchor.axes === "model") {

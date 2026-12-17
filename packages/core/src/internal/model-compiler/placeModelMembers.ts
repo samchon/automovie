@@ -1,0 +1,169 @@
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieModelShape,
+} from "@automovie/interface";
+
+import { prepareDependencyPlan } from "../dependency/prepareDependencyPlan";
+import { prepareParent } from "../rigid-transforms/rigidTransform/prepareParent";
+import type { IModelContext } from "./IModelContext";
+import type { IModelForm } from "./IModelForm";
+import type { IModelMember } from "./IModelMember";
+import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
+import { attemptModel } from "./attemptModel";
+import { compileModelDeclaration } from "./compileModelDeclaration";
+import { createModelError } from "./createModelError";
+import { findModelMember } from "./findModelMember";
+import { formModelShape, type ModelOwnShape } from "./formModelShape";
+import { keyModelShape } from "./keyModelShape";
+import { laidModelService, type IModelLaying } from "./laidModelService";
+import { locateModelAnchor, type IModelLocation } from "./locateModelAnchor";
+import { placeModelAnchor } from "./placeModelAnchor";
+import { readModelAnchor } from "./readModelAnchor";
+
+/**
+ * Compute every part's form and frame, each after the parts its anchors read.
+ *
+ * The first connection to a part places it at `parent anchor * inverse(child
+ * anchor)`, as `RigidJoint.relative_to` of build123d `fce780c8c0`
+ * (`src/build123d/joints.py`) does. A circle of parts is refused with its ids.
+ *
+ * @returns The connections that place nothing and close a loop.
+ */
+export function placeModelMembers(
+  context: IModelContext,
+): readonly IAutoMovieModelConnection[] {
+  const members: IModelMember[] = [...context.members.values()];
+  const slots: Map<string, number> = new Map(
+    members.map(({ id }: IModelMember, i: number): [string, number] => [id, i]),
+  );
+  const laid: (IModelLaying | null)[] = members.map(laidModelService);
+  const placing: Map<IModelMember, IAutoMovieModelConnection> = new Map();
+  const closing: IAutoMovieModelConnection[] = [];
+  for (const connection of context.declaration.connections ?? [])
+    attemptModel(
+      context,
+      "parameter",
+      connection.child.part,
+      connection,
+      (): void => {
+        const child: IModelMember = findModelMember(
+          context,
+          connection.child.part,
+        ).member;
+        if (
+          connection.parent.part !== null &&
+          findModelMember(context, connection.parent.part).member === child
+        )
+          throw new Error("a part cannot be connected to itself");
+        if (laid[slots.get(child.id)!] === null && !placing.has(child))
+          placing.set(child, connection);
+        else closing.push(connection);
+      },
+    );
+
+  const rows: number[][] = members.map((member, i: number): number[] => {
+    const reads: Set<string> = new Set();
+    attemptModel(context, "parameter", member.id, null, (): void => {
+      const laying: IModelLaying | null = laid[i]!;
+      if (laying !== null) {
+        for (const anchor of laying.reads.anchors ?? [])
+          readModelAnchor(context, anchor, reads);
+        for (const name of laying.reads.parts ?? [])
+          reads.add(findModelMember(context, name).member.id);
+        return;
+      }
+      const connection: IAutoMovieModelConnection | undefined =
+        placing.get(member);
+      if (connection === undefined) return;
+      readModelAnchor(context, connection.parent, reads);
+      const own: Set<string> = new Set();
+      readModelAnchor(context, connection.child, own);
+      own.delete(member.id);
+      for (const id of own) reads.add(id);
+    });
+    return [...reads].map((id: string): number => slots.get(id)!);
+  });
+  if (context.errors.length !== 0) return closing;
+
+  const plan = prepareDependencyPlan(rows, "declaration");
+  if (!plan.success) {
+    for (const { witness } of plan.errors) {
+      const ids: string[] = witness.map((i: number): string => members[i]!.id);
+      context.errors.push(
+        createModelError({
+          kind: "parameter",
+          archetype: context.declaration.dimensions.family,
+          axis: ids.join(" > "),
+          value: ids,
+          reason: `each of these parts is placed by the next: ${ids.join(", ")}`,
+          fix: "place one of them on the model or on a part outside the circle",
+        }),
+      );
+    }
+    return closing;
+  }
+  const order = plan.value.select(
+    members.map((_: IModelMember, i: number): number => i),
+  );
+  if (!order.success) return closing;
+  for (const i of order.value) {
+    const member: IModelMember = members[i]!;
+    // A part that stands on a refused one has no finding of its own.
+    if (rows[i]!.some((slot: number): boolean => members[slot]!.frame === null))
+      continue;
+    attemptModel(context, "parameter", member.id, member.element, (): void => {
+      const laying: IModelLaying | null = laid[i]!;
+      if (laying !== null) {
+        const { form, frame } = laying.lay(context);
+        member.form = form;
+        member.frame = frame;
+        return;
+      }
+      member.form = formOf(context, member);
+      if (member.form === null) return;
+      const connection: IAutoMovieModelConnection | undefined =
+        placing.get(member);
+      if (connection === undefined) {
+        member.frame = MODEL_ORIGIN;
+        return;
+      }
+      const child: IModelLocation = locateModelAnchor(
+        context,
+        connection.child,
+      );
+      if (child.member !== member)
+        throw new Error("its connection's anchor stands on another part");
+      member.frame = prepareParent(child.frame)(
+        placeModelAnchor(context, connection.parent),
+      );
+    });
+  }
+  return closing;
+}
+
+/** One form for every equal shape; `null` when a nested model is refused. */
+function formOf(
+  context: IModelContext,
+  member: IModelMember,
+): IModelForm | null {
+  const shape: IAutoMovieModelShape = member.element!.shape;
+  const key: string = keyModelShape(shape);
+  const known: IModelForm | undefined = context.forms.get(key);
+  if (known !== undefined) return known;
+  let form: IModelForm;
+  if (shape.type === "assembly") {
+    const nested = compileModelDeclaration(shape.model, context.forms);
+    if (!nested.success) {
+      for (const error of nested.errors)
+        context.errors.push({
+          ...error,
+          axis: `${member.id}/${error.axis}`,
+          path: `${member.id}/${error.path}`,
+        });
+      return null;
+    }
+    form = { solids: [], drawn: null, surface: null, nested: nested.value };
+  } else form = formModelShape(shape as ModelOwnShape);
+  context.forms.set(key, form);
+  return form;
+}

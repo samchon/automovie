@@ -1,0 +1,98 @@
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IModelCompilation } from "./IModelCompilation";
+import type { IModelContacts } from "./IModelContacts";
+import type { IModelContext } from "./IModelContext";
+import type { IModelForm } from "./IModelForm";
+import type { IModelMatter } from "./IModelMatter";
+import type { IModelPublication } from "./IModelPublication";
+import type { IModelWeight } from "./IModelWeight";
+import { attemptModel } from "./attemptModel";
+import { checkModelLoop } from "./checkModelLoop";
+import { contactModel } from "./contactModel";
+import { createModelContext } from "./createModelContext";
+import { placeModelMembers } from "./placeModelMembers";
+import { describeModelMatter } from "./properties/describeModelMatter";
+import { fragmentModel } from "./properties/fragmentModel";
+import { stretchModelLines } from "./properties/stretchModelLines";
+import { weighModel } from "./properties/weighModel";
+import { publishModelParts } from "./publishModelParts";
+
+/**
+ * Compile a declaration: admit its ids, build and place its parts, then compute
+ * what reads the placed parts.
+ *
+ * Placement is the stage every other service reads, so findings up to it are
+ * returned alone and those after it together.
+ *
+ * @param forms The forms already computed, shared with nested models.
+ */
+export function compileModelDeclaration(
+  declaration: IAutoMovieModelDeclaration,
+  forms: Map<string, IModelForm> = new Map(),
+): IAutoMovieResult<IModelCompilation, IAutoMovieArchetypeError, null> {
+  const context: IModelContext = createModelContext(declaration, forms);
+  const { errors } = context;
+  if (errors.length !== 0) return { success: false, value: null, errors };
+  const closing: readonly IAutoMovieModelConnection[] =
+    placeModelMembers(context);
+  if (errors.length !== 0) return { success: false, value: null, errors };
+
+  for (const connection of closing)
+    attemptModel(
+      context,
+      "parameter",
+      connection.child.part,
+      connection,
+      (): void => checkModelLoop(context, connection),
+    );
+  const published: IModelPublication = publishModelParts(context);
+  const contacts: IModelContacts = contactModel(context);
+  const spans: IAutoMovieCompiledModel.ILine[] = stretchModelLines(
+    context,
+    contacts,
+  );
+  const fractures: IAutoMovieCompiledModel.IFragment[] = fragmentModel(context);
+  const matter: IModelMatter = describeModelMatter(context);
+  const weight: IModelWeight | null = weighModel(context);
+  if (errors.length !== 0) return { success: false, value: null, errors };
+
+  const { dimensions, physics } = declaration;
+  return {
+    success: true,
+    value: {
+      context,
+      bodies: weight?.bodies ?? [],
+      model: {
+        archetype: dimensions.family,
+        id: declaration.id ?? dimensions.family,
+        name: declaration.name,
+        ...published,
+        affordances: contacts.affordances,
+        properties: weight?.properties ?? null,
+        masses: weight?.masses ?? {},
+        ...matter,
+        fractures,
+        spans,
+        dimensions: {
+          ...dimensions.values,
+          ...declaration.derived,
+          // A density's mass is a result, so it is recorded like a dimension.
+          ...(physics?.density === undefined ? {} : { mass: weight!.own }),
+        },
+        provenance: {
+          bands: dimensions.bands,
+          models: dimensions.choices as Readonly<Record<string, string>>,
+          figures: dimensions.figures,
+          units: dimensions.units,
+        },
+      },
+    },
+  };
+}

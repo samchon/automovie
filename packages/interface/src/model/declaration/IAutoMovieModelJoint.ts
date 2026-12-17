@@ -8,8 +8,8 @@ import type { IAutoMovieModelAnchor } from "./IAutoMovieModelAnchor";
  * joint without `travel` stays at rest, except a `crank`, which is then
  * unlimited. The joint rides the joint that carries the part its anchor names,
  * unless `rides` states another. A joint that stands on a part it carries
- * itself rides none, so state `rides` when another joint moves it, as MuJoCo
- * takes a body outside every other as a child of the world.
+ * itself, as a door's hinge does on its leaf, must state `rides`: MuJoCo and
+ * Drake always state a joint's parent.
  *
  * Follows build123d's `joints.py` (`RevoluteJoint`, `LinearJoint`).
  *
@@ -38,6 +38,9 @@ export interface IAutoMovieModelJoint<
   /** The parts that move rigidly with it; a part has at most one joint. */
   carries: readonly string[];
 
-  /** The joint that carries this one, or `null` for none; derived when absent. */
+  /**
+   * The joint that carries this one, or `null` for the model's root. Derived
+   * when absent, and required for a joint on a part it carries itself.
+   */
   rides?: Id | null;
 }
