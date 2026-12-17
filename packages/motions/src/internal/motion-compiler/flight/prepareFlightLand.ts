@@ -13,19 +13,18 @@ import type {
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { flightLandingTouchdown } from "../../jump/flightLandingTouchdown";
-import { prepareHumanFlightOneFootSupport } from "../../jump/prepareHumanFlightOneFootSupport";
 import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { prepareFlightLandBothFeet } from "./prepareFlightLandBothFeet";
+import { type IFlightLandFeet, prepareFlightLandFeet } from "./prepareFlightLandFeet";
 import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
+import { prepareFlightLandTouchdown } from "./prepareFlightLandTouchdown";
 
 /**
  * Absorb a displayed touchdown on the feet that bear it.
  *
- * The incoming flight's last polynomial gives the touchdown's posture and
- * velocity. {@link prepareLandingDescent} names the source of the absorption that
- * brings it to rest over the planted feet.
+ * {@link prepareFlightLandTouchdown} reads the arriving body and
+ * {@link prepareFlightLandFeet} names the sources of the absorption that brings it
+ * to rest over the planted feet.
  *
  * @param context The performer, with the flight prepared beneath the landing.
  * @param phases The clock that names the touchdown and the rest.
@@ -98,73 +97,92 @@ export function prepareFlightLand<Instant extends string>(
         );
     }
 
-  if (feet !== "both") {
-    const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
-    const site: IAutoMovieMotionHumanBase.IFootTargets[AutoMovieHumanSide] | undefined =
-      target?.[feet];
-    if (target?.[other] !== undefined || (site !== undefined && site.type !== "world"))
-      return refuseFlightLanding(
-        `${path}.props.target`,
-        target,
-        "only the landing sole can have a fixed world target",
-        context.offset + start,
-      );
-    return withContactWarnings(
-      prepareHumanFlightOneFootSupport(context, {
-        type: "landing",
-        start,
-        end,
-        clockEnd: phases.end,
-        side: feet,
-        height: site?.transform.position.y ?? plane,
-        ...(on === undefined ? {} : { on }),
-        ...(site === undefined ? {} : { target: site.transform }),
-        ...(depth === undefined ? {} : { depth }),
-      }),
-      support,
+  const other: AutoMovieHumanSide | undefined =
+    feet === "both" ? undefined : feet === "left" ? "right" : "left";
+  if (other !== undefined && target?.[other] !== undefined)
+    return refuseFlightLanding(
+      `${path}.props.target`,
+      target,
+      "only the landing sole can have a fixed world target",
+      context.offset + start,
     );
+  if (depth !== undefined) {
+    const bent: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${path}.props.depth`, depth, {
+        kind: "range",
+        minimum: 0,
+        maximum: 130,
+        unit: "deg",
+      });
+    if (!bent.success) return bent;
   }
 
-  const incoming: ReturnType<typeof flightLandingTouchdown> = withContactWarnings(
-    flightLandingTouchdown(context, start),
+  const incoming: ReturnType<typeof prepareFlightLandTouchdown> = withContactWarnings(
+    prepareFlightLandTouchdown(context, start, feet === "both" ? "flight" : "any"),
     support,
   );
   if (!incoming.success) return incoming;
   const { posture, velocity }: typeof incoming.value = incoming.value;
+  const fall: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+    "incoming descent",
+    -velocity.y,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: null,
+      unit: "m/s",
+      ...(feet === "both" ? {} : { open: "minimum" }),
+    },
+  );
+  if (!fall.success) return withContactWarnings(fall, incoming);
+
   const foot: ReturnType<typeof prepareFlightLandFoot> = prepareFlightLandFoot(
     context,
-    { posture, plane, time: start, ...(target === undefined ? {} : { target }) },
+    {
+      posture,
+      plane,
+      time: start,
+      ...(target === undefined ? {} : { target }),
+      ...(feet === "both"
+        ? {}
+        : { attitude: AutoMovieCoreFilmTolerance.SITE_ATTITUDE }),
+    },
     `${path}.props.target`,
   );
-  const left: ReturnType<typeof foot> = foot("left");
-  if (!left.success) return withContactWarnings(left, incoming);
-  const right: ReturnType<typeof foot> = foot("right");
-  if (!right.success) return withContactWarnings(right, incoming, left);
-  if (Math.abs(left.value.height - right.value.height) > AutoMovieCoreFilmTolerance.SITE)
+  const placed: IFlightLandFeet["feet"] = {};
+  const heights: number[] = [];
+  for (const side of feet === "both" ? (["left", "right"] as const) : [feet]) {
+    const result: ReturnType<typeof foot> = foot(side);
+    if (!result.success) return withContactWarnings(result, incoming);
+    placed[side] = result.value;
+    heights.push(result.value.height);
+  }
+  const [ground, second = ground]: number[] = heights;
+  if (Math.abs(ground! - second!) > AutoMovieCoreFilmTolerance.SITE)
     return withContactWarnings(
       refuseFlightLanding(
         `${path}.props.target`,
-        left.value.height - right.value.height,
+        ground! - second!,
         "both soles must touch the same level plane",
         context.offset + start,
       ),
       incoming,
-      left,
-      right,
     );
   return withContactWarnings(
-    prepareFlightLandBothFeet(context, {
-      start,
-      end,
-      clockEnd: phases.end,
-      posture,
-      velocity,
-      feet: { left: left.value, right: right.value },
-      ...(on === undefined ? {} : { on }),
-      ...(depth === undefined ? {} : { depth }),
-    }, path),
+    prepareFlightLandFeet(
+      context,
+      {
+        start,
+        end,
+        clockEnd: phases.end,
+        touchdown: incoming.value,
+        feet: placed,
+        ground: ground!,
+        ...(on === undefined ? {} : { on }),
+        ...(depth === undefined ? {} : { depth }),
+      },
+      path,
+    ),
     incoming,
-    left,
-    right,
   );
 }

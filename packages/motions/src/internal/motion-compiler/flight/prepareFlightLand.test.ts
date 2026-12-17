@@ -1,20 +1,30 @@
+import {
+  AutoMovieCoreBoneIndex,
+  AutoMovieCoreQuaternion,
+  AutoMovieCoreVector3,
+} from "@automovie/core";
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { prepareFlightLand } from "./prepareFlightLand";
+import { prepareFlightLandSeconds } from "./prepareFlightLandSeconds";
 
 const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
 const SPEED: number = 0.8;
@@ -79,6 +89,119 @@ describe("prepareFlightLand", () => {
     assert.deepEqual(landed.contacts.map(({ part }) => part), ["leftFoot"]);
   });
 
+  test("a turning body and its moving joints keep their rates at the touch", async () => {
+    const joints: (readonly [number, number, number])[] = [];
+    joints[AutoMovieCoreBoneIndex.spine] = [40, 0, 0];
+    const { context, phases } = await fixture({
+      velocity: { x: 0, y: -SPEED, z: 0 },
+      angular: { x: 0.5, y: 0, z: 0 },
+      joints,
+    });
+    const landed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      prepareFlightLand(context, phases, { time: "start", end: "end" }, "operands[0]"),
+    );
+    const track = landed.tracks.find(({ type }) => type === "posture");
+    assert.ok(track?.type === "posture");
+    const step: number = 1e-4;
+    const [first, next, last] = [track.read(0), track.read(step), track.read(1)];
+    const turned: number =
+      AutoMovieCoreQuaternion.angle(
+        humanPostureHeading(first),
+        humanPostureHeading(next),
+      ) / step;
+    assert.ok(Math.abs(turned - 0.5) < 0.005);
+    const spine = (posed: IAutoMovieMotionHumanPosture): number =>
+      posed.joints.spine?.[0] ?? 0;
+    assert.ok(Math.abs((spine(next) - spine(first)) / step - 40) < 0.2);
+    // Both are spent when the body stands.
+    assert.ok(Math.abs(last.pitch) < 0.1);
+    assert.ok(Math.abs(spine(last) - (context.body.upright.joints.spine?.[0] ?? 0)) < 0.1);
+  });
+
+  test("a foot that touches with its ball lowers its heel about it", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry
+      .posture;
+    const raised: IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    })(20);
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...standing.limbs };
+    const balls: IAutoMovieVector3[] = [];
+    for (const side of ["left", "right"] as const) {
+      const goal: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
+      const level: IAutoMovieQuaternion = goal.rotation!;
+      const turned: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(level, raised);
+      const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
+      const contact: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        goal.point,
+        AutoMovieCoreQuaternion.rotateVector(level, ball),
+      );
+      balls.push(contact);
+      limbs[`${side}Leg`] = {
+        ...goal,
+        rotation: turned,
+        point: AutoMovieCoreVector3.subtract(
+          contact,
+          AutoMovieCoreQuaternion.rotateVector(turned, ball),
+        ),
+      };
+    }
+    const { context, phases } = await fixture({
+      velocity: { x: 0, y: -SPEED, z: 0 },
+      posture: { ...standing, root: { ...standing.root, y: 0.04 }, limbs },
+    });
+    const landed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(
+      prepareFlightLand(context, phases, { time: "start", end: "end" }, "operands[0]"),
+    );
+    const track = landed.tracks.find(({ type }) => type === "posture");
+    assert.ok(track?.type === "posture");
+    const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, "left", "ball")();
+    let before: number = Infinity;
+    for (let t: number = 0; t <= 1; t += 1 / 60) {
+      const goal: IAutoMovieHumanLimbGoal = track.read(t).limbs.leftLeg!;
+      const shown: IAutoMovieVector3 = AutoMovieCoreVector3.add(
+        goal.point,
+        AutoMovieCoreQuaternion.rotateVector(goal.rotation!, ball),
+      );
+      assert.ok(AutoMovieCoreVector3.distance(shown, balls[0]!) < 1e-3);
+      const heel: number = goal.point.y;
+      assert.ok(heel <= before + 1e-9);
+      before = heel;
+    }
+    assert.ok(Math.abs(before - standing.limbs.leftLeg!.point.y) < 1e-3);
+  });
+
+  test("a soft landing takes the longest time and a hard one settles sooner", async () => {
+    const seconds: ReturnType<typeof prepareFlightLandSeconds> =
+      prepareFlightLandSeconds(await BODY);
+    assert.equal(seconds(SPEED), 1.8);
+    assert.ok(seconds(12) < seconds(8));
+    assert.ok(seconds(8) < 1.8);
+  });
+
+  test("feet too far behind a fast body land it with a warning", async () => {
+    const { context, phases } = await fixture({
+      velocity: { x: 0, y: -SPEED, z: 3 },
+    });
+    const result: ReturnType<typeof prepareFlightLand> = prepareFlightLand(
+      context,
+      phases,
+      { time: "start", end: "end" },
+      "operands[0]",
+    );
+    const landed: IAutoMovieMotionHumanPreparedPart = requireMotionValue(result);
+    assert.ok(result.success);
+    assert.equal(result.warnings?.[0]?.severity, "warning");
+    const track = landed.tracks.find(({ type }) => type === "posture");
+    assert.ok(track?.type === "posture");
+    const step: number = 1e-4;
+    assert.ok(
+      Math.abs((track.read(step).root.z - track.read(0).root.z) / step - 3) < 0.01,
+    );
+  });
+
   test("a landing that has no method refuses at its own field", async () => {
     const { context, phases } = await fixture();
     const refusals: (string | undefined)[] = [
@@ -121,17 +244,31 @@ describe("prepareFlightLand", () => {
 async function fixture(
   entry: {
     readonly velocity: IAutoMovieVector3;
+    readonly angular?: IAutoMovieVector3;
+    readonly joints?: readonly (readonly [number, number, number])[];
     readonly posture?: IAutoMovieMotionHumanPosture;
   } = { velocity: { x: 0, y: -SPEED, z: 0 } },
 ): Promise<{
   context: IAutoMovieMotionHumanActionContext;
   phases: IAutoMovieMotionHumanPhases<"start" | "end" | "land">;
 }> {
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+  const { angular, joints, ...rest }: typeof entry = entry;
+  const still: IAutoMovieMotionHumanActionContext = motionActionContext(
     await BODY,
     {},
-    { base: { kind: "airborne" }, ...entry },
+    { base: { kind: "airborne" }, ...rest },
   );
+  const context: IAutoMovieMotionHumanActionContext = {
+    ...still,
+    entry: {
+      ...still.entry,
+      velocity: {
+        ...still.entry.velocity,
+        ...(angular === undefined ? {} : { angular }),
+        ...(joints === undefined ? {} : { joints }),
+      },
+    },
+  };
   return {
     context,
     phases: requireMotionValue(

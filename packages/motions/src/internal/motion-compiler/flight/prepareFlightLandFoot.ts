@@ -24,13 +24,13 @@ import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssemb
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
-import type { IFlightLandingFoot } from "../../jump/IFlightLandingFoot";
 import { isLevelFlightSupport } from "../../jump/isLevelFlightSupport";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import type { IFlightLandFoot } from "./IFlightLandFoot";
 
 /**
- * Place each foot of a two-footed landing where the touchdown shows it.
+ * Place each bearing foot of a landing where the touchdown shows it.
  *
  * A sole that arrives level keeps its place. A foot still on its ball with the
  * heel raised, as the push left it, touches with the ball and lowers the heel
@@ -49,11 +49,14 @@ export function prepareFlightLandFoot(
     readonly plane: number;
     readonly time: number;
     readonly target?: Partial<IAutoMovieMotionHumanBase.IFootTargets>;
+
+    /** How far a target may turn from its displayed sole, degrees; any when absent. */
+    readonly attitude?: number;
   },
   path: string,
 ): (
   side: AutoMovieHumanSide,
-) => IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> {
+) => IAutoMovieResult<IFlightLandFoot, IAutoMovieMotionError, null> {
   const { plane, target }: typeof touchdown = touchdown;
   const time: number = context.offset + touchdown.time;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
@@ -67,7 +70,7 @@ export function prepareFlightLandFoot(
 
   return (
     side: AutoMovieHumanSide,
-  ): IAutoMovieResult<IFlightLandingFoot, IAutoMovieMotionError, null> => {
+  ): IAutoMovieResult<IFlightLandFoot, IAutoMovieMotionError, null> => {
     const bone: IAutoMovieResolvedBone =
       bones[AutoMovieCoreBoneIndex[`${side}Foot`]]!;
     const offset: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "sole")();
@@ -85,6 +88,19 @@ export function prepareFlightLandFoot(
         time,
         shown,
       );
+    if (site !== undefined && touchdown.attitude !== undefined) {
+      const turn: number =
+        AutoMovieCoreQuaternion.angle(site.transform.rotation, bone.worldRotation) /
+        AutoMovieCoreQuaternion.DEG2RAD;
+      if (turn > touchdown.attitude)
+        return refuseFlightLanding(
+          `${path}.${side}`,
+          turn,
+          `the displayed ${side} sole must meet its target's attitude`,
+          time,
+          shown,
+        );
+    }
     const frame: IAutoMovieRigidTransform = site === undefined
       ? { position: { ...shown, y: plane }, rotation: bone.worldRotation }
       : site.transform;
