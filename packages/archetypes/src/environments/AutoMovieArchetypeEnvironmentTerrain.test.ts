@@ -133,6 +133,49 @@ describe("a terrain parcel of the compiler", (): void => {
   });
 });
 
+describe("a sloping terrain parcel", (): void => {
+  test("refuses a lane and a pond that ask for different heights, naming both", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: parcel({ relief: { type: "plane", risePerX: 0.05 } }),
+      },
+    ]);
+    const [error] = errors;
+    assert.ok(error !== undefined);
+    assert.equal(error.path, "entries.land.content.paths.lane");
+    assert.match(error.reason, /paths\.lane and waters\.pond/);
+    assert.ok((error.value as number) > 0, "it gives the difference in height");
+  });
+
+  test("refuses a way steeper than its own limit, leg by leg", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: parcel({
+          waters: [],
+          paths: [
+            {
+              id: "lane",
+              points: [
+                { type: "local", x: 5, z: 15 },
+                { type: "local", x: 15, z: 15, height: 4 },
+              ],
+              width: 2,
+              maximumSlope: 0.1,
+              grade: { margin: 1, cut: 1, fill: 1 },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(
+      errors.some(({ path }) => path.startsWith("entries.land.content.paths.lane")),
+      JSON.stringify(errors),
+    );
+  });
+});
+
 describe("a wood of real trees on a terrain parcel", (): void => {
   const AREA = { type: "disk", center: { x: 20, z: 15 }, radius: 12 } as const;
   const content = (count?: number): IAutoMovieEnvironmentTerrain =>
