@@ -18,6 +18,8 @@
     "../packages/cli/build/*.ts",
     "../packages/recovery/build/*.ts",
     "../config/check-sdk.ts",
+    "../config/vitest.config.ts",
+    "../config/src/vitest/setupBundle.ts",
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../gallery/src/**/*.test.ts",

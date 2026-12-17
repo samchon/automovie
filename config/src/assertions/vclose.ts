@@ -1,4 +1,4 @@
-import { nclose } from "#config/nclose";
+import { nclose } from "#config/assertions/nclose";
 
 /** Compare all three vector components with the same absolute tolerance. */
 export function vclose(

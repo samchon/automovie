@@ -1,4 +1,4 @@
-import type { IWarmArchiveParametricMetrics } from "#config/IWarmArchiveParametricMetrics";
+import type { IWarmArchiveParametricMetrics } from "#config/warm-archive/IWarmArchiveParametricMetrics";
 
 /**
  * Specimen-agnostic WebGL2 verification report returned by
