@@ -117,6 +117,7 @@ export const GESTURE_ARMS: Readonly<
     },
     fingers: { out: 0, up: 0.5, forward: 0.866 },
     palm: { out: -1, up: 0, forward: 0 },
+    meets: "peak",
     stroke: { type: "pump", by: { out: -0.09, up: 0, forward: 0 } },
   },
   rubHands: {
@@ -129,6 +130,7 @@ export const GESTURE_ARMS: Readonly<
     },
     fingers: { out: 0, up: 0.5, forward: 0.866 },
     palm: { out: -1, up: 0, forward: 0 },
+    meets: "always",
     stroke: {
       type: "swing",
       by: { out: 0, up: 0.015, forward: 0.026 },

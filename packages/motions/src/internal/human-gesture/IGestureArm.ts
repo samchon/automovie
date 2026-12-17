@@ -23,6 +23,12 @@ export interface IGestureArm {
   /** Where the elbow lies from the shoulder, in upper arms; free when absent. */
   elbow?: IAutoMovieMotionHumanHand.IExplicitComponents;
 
+  /**
+   * When the right palm lies on the left one: at each turn of the stroke or
+   * throughout; never when absent.
+   */
+  meets?: "peak" | "always";
+
   /** How the hand moves from its place in the stroke; held still when absent. */
   stroke?: IGestureArm.IStroke;
 }

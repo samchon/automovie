@@ -11,6 +11,7 @@ import { declareHumanReachMeet } from "../reach/declareHumanReachMeet";
 import { declareHumanTargetFrame } from "../reference-frames/declareHumanTargetFrame";
 import { GESTURE_ARMS } from "./GESTURE_ARMS";
 import { GESTURE_STROKES } from "./GESTURE_STROKES";
+import { GESTURE_TEMPO } from "./GESTURE_TEMPO";
 import type { IGestureArm } from "./IGestureArm";
 import type { IGestureStroke } from "./IGestureStroke";
 import { declareGestureArm } from "./declareGestureArm";
@@ -43,13 +44,16 @@ export function declareHumanGesture(
       phases: [
         {
           name: "prepare",
-          length: kind === "bow" ? ((props.depth ?? 30) * 1.21) / 60 : travel,
+          length: varied(kind === "bow" ? bowed(1.21) : travel),
         },
-        { name: "strokeStart", length: count * stroke.seconds },
+        {
+          name: "strokeStart",
+          length: { type: "part", of: stroke.seconds, share: count },
+        },
         { name: "strokeEnd", length: props.hold ?? 0, still: true },
         {
           name: "retract",
-          length: kind === "bow" ? ((props.depth ?? 30) * 1.38) / 60 : travel,
+          length: varied(kind === "bow" ? bowed(1.38) : travel),
         },
       ],
       ...(effort === undefined && manner === undefined
@@ -64,6 +68,26 @@ export function declareHumanGesture(
       ...emblem(),
     ],
   };
+
+  /** A transport with the gesture's own spread. */
+  function varied(
+    of: IAutoMovieMotionHumanPhases.Length,
+  ): IAutoMovieMotionHumanPhases.Length {
+    return {
+      type: "part",
+      of,
+      share: { type: "range", range: GESTURE_TEMPO },
+    };
+  }
+
+  /** The bow's depth at the pace of 60 degrees in the measured seconds. */
+  function bowed(seconds: number): IAutoMovieMotionHumanPhases.Length {
+    return {
+      type: "paced",
+      amount: props.depth ?? 30,
+      pace: { amount: 60, seconds },
+    };
+  }
 
   function reached(): IAutoMovieMotionHumanOperand<Instant> | undefined {
     if (kind === "point" && props.target !== undefined)

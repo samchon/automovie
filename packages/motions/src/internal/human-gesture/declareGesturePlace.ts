@@ -3,28 +3,45 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IGestureArm } from "./IGestureArm";
 
-/** State a gesturing hand's frame, its palm along +Y and its fingers along +Z. */
+/**
+ * State a gesturing hand's frame, its palm along +Y and its fingers along +Z,
+ * at its place or an excursion away from it.
+ */
 export function declareGesturePlace(
   arm: Pick<IGestureArm, "fingers" | "palm">,
   place: IAutoMovieMotionHumanGesture.IPlace,
   side: AutoMovieHumanSide,
-  by: IAutoMovieMotionHumanHand.IExplicitComponents,
+  excursion?: IExcursion,
 ): IAutoMovieMotionFrameTargetProportional {
   const out: number = side === "left" ? 1 : -1;
-  return {
+  const centre: IAutoMovieMotionFrameTargetProportional = {
     type: "proportional",
     of: { type: "root" },
     axes: "heading",
-    x: distance(place.out, by.out, out),
-    y: distance(place.up, by.up, 1),
-    z: distance(place.forward, by.forward, 1),
+    x: mirrored(place.out),
+    y: place.up,
+    z: place.forward,
     facing: { z: direction(arm.fingers), y: direction(arm.palm) },
   };
+  if (excursion === undefined) return centre;
+  const by: IAutoMovieVector3 = direction(excursion.by);
+  return { ...centre, x: away(by.x), y: away(by.y), z: away(by.z) };
+
+  function away(
+    share: number,
+  ): IAutoMovieMotionFrameTargetProportional.IDistance {
+    return {
+      from: centre,
+      shares: { upperArm: share, forearm: share },
+      ...(excursion!.factor === undefined ? {} : { factor: excursion!.factor }),
+    };
+  }
 
   function direction(
     components: IAutoMovieMotionHumanHand.IExplicitComponents,
@@ -35,27 +52,33 @@ export function declareGesturePlace(
       z: components.forward,
     };
   }
+
+  function mirrored(
+    distance: IAutoMovieMotionFrameTargetProportional.IDistance,
+  ): IAutoMovieMotionFrameTargetProportional.IDistance {
+    return {
+      ...distance,
+      ...(distance.shares === undefined
+        ? {}
+        : {
+            shares: Object.fromEntries(
+              Object.entries(distance.shares).map(
+                ([measure, share]): [string, number] => [measure, out * share],
+              ),
+            ),
+          }),
+      ...(distance.metres === undefined
+        ? {}
+        : { metres: out * distance.metres }),
+    };
+  }
 }
 
-/** One signed distance with a further share of the arm. */
-function distance(
-  base: IAutoMovieMotionFrameTargetProportional.IDistance,
-  arm: number,
-  sign: number,
-): IAutoMovieMotionFrameTargetProportional.IDistance {
-  const shares: IAutoMovieMotionFrameTargetProportional.IDistance["shares"] = {
-    ...base.shares,
-    upperArm: (base.shares?.upperArm ?? 0) + arm,
-    forearm: (base.shares?.forearm ?? 0) + arm,
-  };
-  return {
-    ...base,
-    shares: Object.fromEntries(
-      Object.entries(shares).map(([measure, share]): [string, number] => [
-        measure,
-        sign * share,
-      ]),
-    ),
-    ...(base.metres === undefined ? {} : { metres: sign * base.metres }),
-  };
+/** A movement away from the hand's place. */
+interface IExcursion {
+  /** The movement in arm lengths, the upper arm and the forearm together. */
+  by: IAutoMovieMotionHumanHand.IExplicitComponents;
+
+  /** A factor on it that varies between performances; none when absent. */
+  factor?: IAutoMovieMotionHumanVariation.IRange;
 }

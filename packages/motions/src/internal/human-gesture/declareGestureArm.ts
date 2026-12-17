@@ -9,17 +9,17 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
+import { GESTURE_AMPLITUDE } from "./GESTURE_AMPLITUDE";
 import type { IGestureArm } from "./IGestureArm";
 import { declareGesturePlace } from "./declareGesturePlace";
 
-/** No excursion from the place. */
-const STILL: IAutoMovieMotionHumanHand.IExplicitComponents = {
-  out: 0,
-  up: 0,
-  forward: 0,
-};
-
-/** Bring one hand to its place, stroke there, hold and return the arm. */
+/**
+ * Bring one hand to its place, stroke there, hold and return the arm.
+ *
+ * Where the palms meet, the left hand keeps its place and the right palm lies on
+ * the left one. The repeated stroke varies its own size from cycle to cycle, and
+ * a single push takes the gesture's spread.
+ */
 export function declareGestureArm(
   arm: IGestureArm,
   props: IAutoMovieMotionHumanGesture.IParams,
@@ -48,9 +48,12 @@ export function declareGestureArm(
           ? "thumbTip"
           : "indexTip",
   };
-  const centre: IAutoMovieMotionHumanEffectorGoal = goal(STILL);
+  const centre: IAutoMovieMotionHumanEffectorGoal = goal(
+    declareGesturePlace(arm, place, side),
+    arm.meets === "always",
+  );
   const peak: IAutoMovieMotionHumanEffectorGoal =
-    stroke === undefined ? centre : goal(scaled(stroke.by, sign));
+    stroke === undefined ? centre : turned(stroke, sign);
   const first: IAutoMovieMotionHumanEffectorGoal =
     stroke?.type === "swing" ? peak : centre;
   return {
@@ -78,7 +81,7 @@ export function declareGestureArm(
         stroke: {
           type: "between",
           from: first,
-          to: stroke.type === "pump" ? peak : goal(scaled(stroke.by, -sign)),
+          to: stroke.type === "pump" ? peak : turned(stroke, -sign),
         },
         count,
         start: "strokeStart",
@@ -87,16 +90,36 @@ export function declareGestureArm(
     ];
   }
 
-  function goal(
-    by: IAutoMovieMotionHumanHand.IExplicitComponents,
+  /** The hand's goal where the stroke turns. */
+  function turned(
+    { type, by }: IGestureArm.IStroke,
+    way: number,
   ): IAutoMovieMotionHumanEffectorGoal {
-    const frame: IAutoMovieMotionFrameTargetProportional = declareGesturePlace(
-      arm,
-      place,
-      side,
-      by,
+    return goal(
+      declareGesturePlace(arm, place, side, {
+        by: { out: way * by.out, up: way * by.up, forward: way * by.forward },
+        ...(type === "push" ? { factor: GESTURE_AMPLITUDE } : {}),
+      }),
+      arm.meets !== undefined,
     );
-    const turned: IAutoMovieMotionFrameTargetProportional =
+  }
+
+  function goal(
+    frame: IAutoMovieMotionFrameTargetProportional,
+    met: boolean,
+  ): IAutoMovieMotionHumanEffectorGoal {
+    // The right palm slides along the left one, as far as its own place is.
+    if (met && side === "right")
+      return {
+        effector,
+        align: "contact",
+        target: {
+          type: "proportional",
+          of: { type: "site", site: "palmLeft" },
+          z: { from: frame },
+        },
+      };
+    const placed: IAutoMovieMotionFrameTargetProportional =
       props.turn === undefined
         ? frame
         : { ...frame, yaw: side === "left" ? -props.turn : props.turn };
@@ -106,12 +129,12 @@ export function declareGestureArm(
       // A digit's tip faces along the digit, so the digit points where +Y does.
       target:
         props.aim === undefined
-          ? turned
+          ? placed
           : {
-              ...turned,
+              ...placed,
               facing: {
                 y: { x: 0, y: props.aim.toward === "up" ? 1 : -1, z: 0 },
-                z: turned.facing!.y,
+                z: placed.facing!.y,
               },
             },
     };
@@ -137,12 +160,4 @@ export function declareGestureArm(
       },
     };
   }
-}
-
-/** An excursion the same way or the opposite. */
-function scaled(
-  by: IAutoMovieMotionHumanHand.IExplicitComponents,
-  sign: number,
-): IAutoMovieMotionHumanHand.IExplicitComponents {
-  return { out: sign * by.out, up: sign * by.up, forward: sign * by.forward };
 }
