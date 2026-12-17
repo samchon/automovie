@@ -22,7 +22,6 @@ import type {
 
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
@@ -40,6 +39,8 @@ import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { INeed } from "../step/INeed";
 import { measureStepStance } from "../step/measureStepStance";
 import { humanTracePlace } from "../trace-placement/humanTracePlace";
+import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
+import { prepareHumanTrunkWithinReach } from "../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IHumanTrunkCrouchRoom } from "../trunk-crouch/IHumanTrunkCrouchRoom";
 import { prepareHumanTrunkCrouchRoom } from "../trunk-crouch/prepareHumanTrunkCrouchRoom";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
@@ -1016,7 +1017,7 @@ export function recourse(
   else if (lower !== undefined) parts.push(lower.candidate.complete());
   if (turn !== undefined) {
     const refusal: ReturnType<typeof place> = place(
-      AutoMovieMotionHumanTrunk.turn(context, {
+      prepareAuthoredHumanTrunkTurn(context, {
         phases: props.phases,
         start: turn.from,
         end: uprightName,
@@ -1058,7 +1059,7 @@ export function recourse(
   }
   if (climb.leans.length !== 0) {
     const refusal: ReturnType<typeof place> = place(
-      AutoMovieMotionHumanTrunk.within(withParts(context, parts), {
+      prepareHumanTrunkWithinReach(withParts(context, parts), {
         leans: climb.leans,
       }),
     );

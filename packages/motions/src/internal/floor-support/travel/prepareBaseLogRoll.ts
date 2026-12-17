@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
 import { prepareHeldBase } from "../../entry-support/prepareHeldBase";
 import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { poseKeysResult } from "../../pose/poseKeysResult";
+import { readLyingOrientation } from "../recovery/readLyingOrientation";
 import { HALF } from "./HALF";
 import { LOG } from "./LOG";
 import { admit } from "./admit";
@@ -43,7 +43,7 @@ export function prepareBaseLogRoll(
   if (!admitted.success) return admitted;
   const p: IAutoMovieMotionHumanLogRoll = admitted.value;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const from: IAutoMovieMotionHumanPose.ILying = AutoMovieMotionHumanPose.lain(
+  const from: IAutoMovieMotionHumanPose.ILying = readLyingOrientation(
     entry,
   );
   const sign: number = p.toward === "left" ? 1 : -1;

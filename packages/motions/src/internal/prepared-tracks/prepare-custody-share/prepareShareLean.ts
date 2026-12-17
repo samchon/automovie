@@ -3,14 +3,14 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { prepareHumanTrunkWithinReach } from "../../trunk-clearance/prepareHumanTrunkWithinReach";
 import type { IShareReachKey } from "./IShareReachKey";
 
 /** Solve the shared lean at the grips' authored keys. */
 export function prepareShareLean(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IShareReachKey[],
-): ReturnType<typeof AutoMovieMotionHumanTrunk.within> {
+): ReturnType<typeof prepareHumanTrunkWithinReach> {
   const leans: readonly IAutoMovieMotionHumanTrunk.IWithinLean[] = keys.map(
     (key: IShareReachKey): IAutoMovieMotionHumanTrunk.IWithinLean => ({
       start: key.before,
@@ -21,5 +21,5 @@ export function prepareShareLean(
       goal: key.goal,
     }),
   );
-  return AutoMovieMotionHumanTrunk.within(context, { leans });
+  return prepareHumanTrunkWithinReach(context, { leans });
 }

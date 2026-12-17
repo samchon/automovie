@@ -1,6 +1,5 @@
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { AutoMovieHumanoidBone } from "../../../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "../../frame/IAutoMovieMotionFrameTarget";
 import type { IAutoMovieMotionPhases } from "../../schedule/IAutoMovieMotionPhases";
@@ -104,13 +103,10 @@ export namespace IAutoMovieMotionHumanPose {
     pivot?: AutoMovieHumanoidBone;
   }
 
-  /** A sequence of exercise shapes with optional bearing contacts and a held load. */
+  /** A sequence of exercise shapes with optional bearing contacts. */
   export interface IExercise<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The action clock that names each exercise key and contact boundary. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
     /**
      * The shapes in increasing time. A shape's yaw is relative to entry and
      * its lift is a fraction of stature. With support these are fit preferences.
@@ -120,9 +116,6 @@ export namespace IAutoMovieMotionHumanPose {
 
     /** Bearing contacts over the action, with its balance and ending base. */
     support?: IExerciseSupport<Instant>;
-
-    /** A prop already in hand that stays in that grip across the action. */
-    load?: IExerciseLoad;
   }
 
   /** The support fit and contact windows of an exercise. */
@@ -132,15 +125,6 @@ export namespace IAutoMovieMotionHumanPose {
     IAutoMovieMotionHumanBase.ISupport<Instant>,
     "contacts" | "balance" | "ends"
   >;
-
-  /** One prop carried in its existing hand-relative frame. */
-  export interface IExerciseLoad {
-    /** The subject of the prop already held at entry. */
-    prop: string;
-
-    /** The holding hand, `right` when omitted. */
-    hand?: AutoMovieHumanSide;
-  }
 
   /**
    * A lying body's attitude: its heading and its turn about its own long axis.
@@ -362,47 +346,5 @@ export namespace IAutoMovieMotionHumanPose {
      * occurrence.
      */
     behind: IAutoMovieMotionHumanVariation.IRange;
-  }
-
-  /** A fitted posture and the draws it used. */
-  export interface IFitted {
-    /**
-     * The posture: root, attitude and joints fitted, its limb goals cleared, since the
-     * joints carry every hold.
-     */
-    posture: IAutoMovieMotionHumanPosture;
-
-    /** The angles and the centre distance drawn, for the part's report. */
-    uses: readonly IAutoMovieMotionHumanVariation.IUse[];
-  }
-  /** `trajectory`'s inputs. */
-  export interface ITrajectory {
-    /** The window's first second. */
-    start: number;
-
-    /** The window's last second. */
-    end: number;
-
-    /**
-     * The value at a second of the window, one number per component; the
-     * trajectory passes through it at every knot and misses it by at most
-     * `tolerance` between them.
-     */
-    sample: (t: number) => readonly number[];
-
-    /**
-     * The largest miss accepted, in the value's unit; the film's refinement (1 mm) when
-     * absent.
-     */
-    tolerance?: number;
-
-    /** The finest knot spacing, seconds; 1/120 s when absent. */
-    step?: number;
-
-    /** Seconds the trajectory passes without stopping; none when absent. */
-    marks?: readonly number[];
-
-    /** Seconds the trajectory splits at, at rest on both sides; none when absent. */
-    breaks?: readonly number[];
   }
 }

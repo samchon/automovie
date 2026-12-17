@@ -5,15 +5,15 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
+import { poseAdd } from "../pose/poseAdd";
 
 /** Choose the seeded roll before preparing the joint track. */
 export function prepareHumanLookTilt<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLook.ITilt<Instant>,
-): ReturnType<typeof AutoMovieMotionHumanPose.add> {
+): ReturnType<typeof poseAdd> {
   const roll: number | IAutoMovieMotionHumanVariation.IQuantified =
     typeof props.roll === "number"
       ? props.roll
@@ -25,7 +25,7 @@ export function prepareHumanLookTilt<Instant extends string>(
   const added: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(1)(
     props.toward === "right" ? degrees : -degrees,
   );
-  const part: ReturnType<typeof AutoMovieMotionHumanPose.add> = AutoMovieMotionHumanPose.add(
+  const part: ReturnType<typeof poseAdd> = poseAdd(
     context,
     { ...props, angles: { neck: added.neck!, head: added.head! } },
   );

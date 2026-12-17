@@ -13,8 +13,6 @@ import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 export function prepareHumanTrunkInfluence<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props:
-    | IAutoMovieMotionHumanTrunk.IBow<Instant>
-    | IAutoMovieMotionHumanTrunk.ICounterbalance<Instant>
     | IAutoMovieMotionHumanTrunk.ICrouch<Instant>
     | IAutoMovieMotionHumanTrunk.ILean<Instant>,
 ): IAutoMovieResult<ReturnType<typeof prepareHumanTrunkLedInfluence>, IAutoMovieMotionError, null> {

@@ -375,32 +375,6 @@ export namespace IAutoMovieMotionHumanTrunk {
   }
 
   /**
-   * A counterbalance, over a window: the hips move back along the facing under a
-   * limb held out ahead (a kick's leg, a load at arm's length) and come forward
-   * again as it returns, by the least shift that puts the centre of mass of the
-   * posture at `at` back over the feet.
-   *
-   * @template Instant The instants the phases name.
-   */
-  export interface ICounterbalance<
-    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends IAutoMovieMotionPhases.IInfluence<Instant> {
-    /** The act's phases, whose instants the window names. */
-    phases: IAutoMovieMotionHumanPhases<Instant>;
-
-    /** The instant of the limb's fullest extension, whose posture is balanced. */
-    time: Instant;
-
-    /**
-     * The instant the limb's movement opens (a kick's chamber). The hips then start
-     * moving back by the performer's anticipatory postural lead before it, never
-     * before the act's start nor after `from`, and still reach full weight where
-     * they would. The window as given when absent.
-     */
-    prepares?: Instant;
-  }
-
-  /**
    * A trunk inclined forward by an angle shared by the lumbopelvic rhythm: the
    * pelvis pitch it takes and the spine and chest flexion added to the given
    * joints. A backward inclination is the pelvis alone, since leaning back is a

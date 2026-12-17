@@ -15,9 +15,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanPathSamples } from "../prepared-tracks/placeHumanPathSamples";
@@ -83,8 +83,10 @@ export function prepareHumanRepeatedArm<Instant extends string>(
   const stroked: IHumanStrokeStroked = prepared.value;
   const under: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
-  const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
-    AutoMovieMotionHumanPose.prepareResolve(context);
+  const shown: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const resolve = (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
+    shown(posture).pose;
   const wrist: ReturnType<typeof prepareFrameHumanBone> =
     prepareFrameHumanBone(context.body, `${side}Hand`);
   interface ISample {
