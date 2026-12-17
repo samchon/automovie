@@ -3,6 +3,7 @@ export type * from "./IAutoMovieMotionHumanCut";
 export type * from "./IAutoMovieMotionHumanPhases";
 export type * from "./IAutoMovieMotionHumanPhasesAimed";
 export type * from "./IAutoMovieMotionHumanPhasesBeat";
+export type * from "./IAutoMovieMotionHumanPhasesBeats";
 export type * from "./IAutoMovieMotionHumanPhasesCueTrack";
 export type * from "./IAutoMovieMotionHumanPhasesDefault";
 export type * from "./IAutoMovieMotionHumanPhasesEffectorTravel";

@@ -251,8 +251,42 @@ export namespace IAutoMovieMotionHumanPhases {
     time: string;
   }
 
-  /** Beat windows and the clock that times them. */
+  /** A music clock (`AutoMovieMotionHumanPhases.beats`). */
+  export interface IBeats {
+    /** Where the beats come from. */
+    source: IBeatSource;
+
+    /**
+     * Beats in a bar, at least 1; 4 when absent.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    meter?: number;
+
+    /** The accented beats of a bar, from 1; the first when absent. */
+    accents?: readonly number[];
+
+    /**
+     * How many beats are read, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+  }
+
+  /** A prepared sequence of beat windows on the action clock. */
   export interface IBeatSequence {
+    /** The action clock and beat cues. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The consecutive beat windows. */
+    windows: readonly IBeatWindow[];
+  }
+
+  /** Beat windows and the clock that times them. */
+  export interface IBeatSequenceTiming {
     /** The clock to declare, naming every lead-in and beat. */
     timing: IAutoMovieMotionHumanSequenceTiming<string, string>;
 
@@ -352,8 +386,17 @@ export namespace IAutoMovieMotionHumanPhases {
     manner?: IAutoMovieMotionManner;
   }
 
-  /** Repeated legs, as a clock and the keys on it. */
+  /** A repeated phase sequence and its strictly advancing keys. */
   export interface IRepeated<Value> {
+    /** The clock for all departure, arrival and bookend cues. */
+    phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** Keys that advance from their preceding authored instant. */
+    keys: readonly IRepeatedKey<Value>[];
+  }
+
+  /** Repeated legs, as a clock and the keys on it. */
+  export interface IRepeatedTiming<Value> {
     /** The clock to declare, naming every departure, arrival and bookend. */
     timing: IAutoMovieMotionHumanSequenceTiming<string>;
 
@@ -368,5 +411,14 @@ export namespace IAutoMovieMotionHumanPhases {
 
     /** The value at the cue. */
     value: Value;
+  }
+
+  /** A limited opening span and the rest of its nominal duration. */
+  export interface IFittedDuration {
+    /** The opening in seconds, limited by the total. */
+    opening: number;
+
+    /** Seconds after the requested opening, bounded by the minimum. */
+    remaining: number;
   }
 }

@@ -5,7 +5,7 @@ import type { IRepeatedHumanPhase } from "./IRepeatedHumanPhase";
 /** Number the phases and keys of repeated legs between their bookends. */
 export function declareRepeatedHumanPhases<Value>(
   props: IAutoMovieMotionHumanPhases.IRepeatedSpec<Value>,
-): IAutoMovieMotionHumanPhases.IRepeated<Value> {
+): IAutoMovieMotionHumanPhases.IRepeatedTiming<Value> {
   const legs: readonly IRepeatedHumanPhase<Value>[] = Array.from(
     { length: props.count },
     (_, index: number): IRepeatedHumanPhase<Value>[] => props.steps.map(

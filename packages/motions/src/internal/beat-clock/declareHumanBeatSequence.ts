@@ -6,7 +6,7 @@ import type {
 /** Name a lead-in before each beat and a hold after the last one. */
 export function declareHumanBeatSequence(
   props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
-): IAutoMovieMotionHumanPhases.IBeatSequence {
+): IAutoMovieMotionHumanPhases.IBeatSequenceTiming {
   const beat: Omit<IAutoMovieMotionHumanPhasesBeat, "index"> = {
     type: "beat",
     source: props.source ?? {

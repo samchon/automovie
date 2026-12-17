@@ -17,7 +17,7 @@ import { WORKOUT_DANCE_STEP } from "./WORKOUT_DANCE_STEP";
 import { WORKOUT_DANCE_SWING_SHARE } from "./WORKOUT_DANCE_SWING_SHARE";
 import { actOnFoot } from "./actOnFoot";
 
-type Windows = IAutoMovieMotionHumanPhases.IBeatSequence["windows"];
+type Windows = IAutoMovieMotionHumanPhases.IBeatSequenceTiming["windows"];
 
 /** Step a floor pattern, bounce or sway with a footfall or a dip on each beat. */
 export function danceFigure(
@@ -28,7 +28,7 @@ export function danceFigure(
 ): ReturnType<typeof performLayered> {
   const { params } = context;
   const { lock }: typeof params = params;
-  const { timing, windows }: IAutoMovieMotionHumanPhases.IBeatSequence =
+  const { timing, windows }: IAutoMovieMotionHumanPhases.IBeatSequenceTiming =
     AutoMovieMotionHumanPhases.beatSequence({
       source:
         lock === undefined
