@@ -121,6 +121,22 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
     }
   });
 
+  test("an unmeasured shoulder path follows both acromia and the back neck point", (): void => {
+    const params = structuredClone(M_AVERAGE.params);
+    const anatomy = params.body.anatomy;
+    delete anatomy.acrossBackShoulderWidth;
+    anatomy.biacromialBreadth = 400;
+    anatomy.acromialHeight = 1400;
+    anatomy.cervicaleHeight = 1400;
+    assert.equal(AutoMovieHumanBodyAnatomy.resolve(params).acrossBackShoulderWidth, 400);
+    anatomy.biacromialBreadth = 360;
+    anatomy.cervicaleHeight = 1475;
+    // Both half spans are 75-180-195 right triangles.
+    assert.equal(AutoMovieHumanBodyAnatomy.resolve(params).acrossBackShoulderWidth, 390);
+    anatomy.acrossBackShoulderWidth = 415;
+    assert.equal(AutoMovieHumanBodyAnatomy.resolve(params).acrossBackShoulderWidth, 415);
+  });
+
   test("a biacromial breadth orders the shoulder joints and the drawn chest and leaves the across-back input", (): void => {
     const resolved = AutoMovieHumanBodyAnatomy.resolve(M_AVERAGE.params);
     const spans: number[] = [];

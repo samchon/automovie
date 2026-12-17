@@ -28,7 +28,6 @@ import { HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST } from "../body-breadths/HUM
 import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../body-breadths/HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST";
 import { humanBodyFatNavy } from "../body-fat/humanBodyFatNavy";
 import { HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE } from "./HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE";
-import { HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL } from "./HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL";
 import { HUMAN_BODY_ANATOMY_ANKLE_ON_CALF } from "./HUMAN_BODY_ANATOMY_ANKLE_ON_CALF";
 import { HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE } from "./HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE";
 import { HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH } from "./HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH";
@@ -195,6 +194,8 @@ export function humanBodyAnatomyPrepare(
   // trochanterion (on stature) to the person's cervicale.
   const cervicale: number =
     given.cervicaleHeight ?? line(HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE, stature);
+  const acromialHeight: number =
+    given.acromialHeight ?? line(HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE, stature);
   function waistHeight(): number {
     const trochanterion: number = line(
       HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE,
@@ -278,7 +279,10 @@ export function humanBodyAnatomyPrepare(
     backNeckToWaist: t.neckToWaist,
     acrossBackShoulderWidth:
       given.acrossBackShoulderWidth ??
-      HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL * biacromialBreadth,
+      // Lower bound before the surface exists. Project the two segments
+      // from the acromia to cervicale into the frontal plane. Curvature
+      // and sagittal offsets can only increase their combined length.
+      Math.hypot(biacromialBreadth, 2 * (cervicale - acromialHeight)),
     sideNeckToBustPoint: t.shoulderToApex,
     upperArmLength: t.upperArmLength,
     forearmLength: t.lowerArmLength,
@@ -305,8 +309,7 @@ export function humanBodyAnatomyPrepare(
     calfCircumference: t.calf,
     sex,
     biacromialBreadth,
-    acromialHeight:
-      given.acromialHeight ?? line(HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE, stature),
+    acromialHeight,
     cervicaleHeight: cervicale,
     sideNeckPointHeight:
       given.sideNeckPointHeight ??

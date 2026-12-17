@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE } from "../../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE";
-import { HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL } from "../../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL";
 import { HUMAN_BODY_ANATOMY_ANKLE_ON_CALF } from "../../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ANKLE_ON_CALF";
 import { HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE } from "../../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE";
 import { HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH } from "../../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH";
@@ -193,15 +192,6 @@ export namespace AutoMovieHumanBodyAnatomy {
 
   /** Mean stature by sex, mm, the default of an unknown height: ANSUR II, 1628.5 and 1756.2. */
   export const STATURE = HUMAN_BODY_ANATOMY_STATURE;
-
-  /**
-   * Ratio of the ISO 8559-1 5.4.3 across back shoulder width to the straight
-   * breadth between the same shoulder points, read on the reference skins f1
-   * and f2 by `test_human_anatomy_path` (395.6 over 355.4 and 401.7 over
-   * 363.2): the default of an unknown across back width on the person's
-   * biacromial breadth, since no survey takes the ISO path.
-   */
-  export const ACROSS_BACK_OVER_BIACROMIAL = HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL;
 
   /**
    * Each tape and length on stature, mm, the default of an unknown control:

@@ -125,8 +125,7 @@ export interface IAutoMovieHumanBodyAnatomy {
 
   /**
    * Across back shoulder width: shoulder point to shoulder point over the back
-   * neck point (ISO 8559-1 5.4.3). No survey takes it; the references read
-   * 395.6 to 451.9.
+   * neck point (ISO 8559-1 5.4.3). When absent, the resolved value is a projected lower bound from the acromia and cervicale.
    *
    * @minimum 150
    * @maximum 800
