@@ -52,6 +52,16 @@ function wearOn(cutFor: string, wornBy: string) {
 }
 
 describe("playgroundTrousers", (): void => {
+  it("cuts a pair from each body's own measures", (): void => {
+    assert.deepEqual(
+      bodies.flatMap((body: string): string[] => {
+        const cut = playgroundTrousers.draft(body);
+        return cut.success ? [] : [`${body}: ${JSON.stringify(cut.errors)}`];
+      }),
+      [],
+    );
+  });
+
   it("takes the trousers cut to each body's own measures onto that body", (): void => {
     const refused: Record<string, string[]> = {};
     for (const body of bodies) {

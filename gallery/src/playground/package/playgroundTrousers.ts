@@ -6,7 +6,10 @@ import {
   AutoMovieCoreQuaternion,
   AutoMovieCoreRigidTransform,
 } from "@automovie/core";
-import { AutoMovieHumanBodyAnatomy } from "@automovie/human";
+import {
+  AutoMovieHumanBodyAnatomy,
+  AutoMovieHumanTrunkLandmarks,
+} from "@automovie/human";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
@@ -163,7 +166,7 @@ export namespace playgroundTrousers {
       seat: quarters(tape.hip / 4), seatEase: quarters(0.01),
       crotch: { front: tape.crotchFront, back: tape.crotchBack },
       crotchEase: { front: 0, back: 0.01 }, centre: { front: 0.01, back: 0.03 },
-      rise, depth: 0.53 * rise, band: BAND,
+      rise, depth: tape.waistToSeat, band: BAND,
       left: leg, right: leg, levels: [], darts: [],
       allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
       segments: 8, spacing: 0.03,
@@ -171,19 +174,30 @@ export namespace playgroundTrousers {
   }
 }
 
-/** A body's tape measures in metres. */
+/**
+ * A body's tape measures in metres, taken where FreeSewing's trouser block takes
+ * them: `markdown/org/docs/measurements` of freesewing/freesewing `8a8de5a271`.
+ */
 function measure(body: string) {
   const { parameters } = PLAYGROUND_BODIES[body]!;
   const tape = AutoMovieHumanBodyAnatomy.resolve(parameters);
   const { left, right } = parameters.extremities!.feet!;
+  // The inseam ends at the ankle.
+  const crotch = tape.inseam + (left.ankleHeight + right.ankleHeight) / 2;
+  const height = (share: number): number =>
+    AutoMovieHumanTrunkLandmarks.at(crotch, tape.cervicaleHeight, share);
+  // `crossseam` runs from the natural waist, ANSUR II's crotch length from the
+  // navel below it.
+  const above = tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.OMPHALION);
   return {
     waist: tape.waistCircumference / 1000,
     waistHeight: tape.waistHeight / 1000,
     hip: tape.hipCircumference / 1000,
-    crotchFront: (tape.crotchLength - tape.posteriorCrotchLength) / 1000,
-    crotchBack: tape.posteriorCrotchLength / 1000,
-    // The inseam ends at the ankle.
-    crotchHeight: (tape.inseam + (left.ankleHeight + right.ankleHeight) / 2) / 1000,
+    // `waisttoseat`, down to where the buttocks stand out furthest.
+    waistToSeat: (tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.BUTTOCK)) / 1000,
+    crotchFront: (tape.crotchLength - tape.posteriorCrotchLength + above) / 1000,
+    crotchBack: (tape.posteriorCrotchLength + above) / 1000,
+    crotchHeight: crotch / 1000,
     inseam: tape.inseam / 1000,
     thigh: tape.thighCircumference / 1000,
     knee: tape.kneeCircumference / 1000,
