@@ -47,7 +47,8 @@ export function minimizeGarment(props: {
   potential: Fabric.IPotential;
   contacts: IGarmentContacts;
   masses: readonly number[];
-  held: number;
+  /** Particles that something holds in their places. */
+  held: ReadonlySet<number>;
   weight: number;
   activation: number;
   offset: number;
@@ -94,7 +95,7 @@ export function minimizeGarment(props: {
     begin.set(x);
     free.set(x);
     if (!weightless)
-      for (let i: number = held; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
+      for (let i: number = 0; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
     const done: boolean | null = descend({
       terms,
       rest: (acceleration): boolean => {

@@ -138,7 +138,7 @@ export function wearGarment(
     if (!clear.success) return refuse(clear.errors);
     const contacts = prepareGarmentContacts({
       count,
-      held: 0,
+      held: new Set(),
       indices,
       obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under],
       rest: measureGarmentEdges(cloth),
@@ -154,7 +154,7 @@ export function wearGarment(
       potential,
       contacts,
       masses,
-      held: 0,
+      held: new Set(),
       weight: 9.80665,
       activation: GARMENT_ACTIVATION,
       offset: Math.max(clearance, fabric.thickness, ...under.map((one) => one.clearance)),

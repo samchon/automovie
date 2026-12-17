@@ -39,7 +39,8 @@ const SLIP: number = 1e-3;
  * takes the body to its new place at once where no cloth lies in the way.
  * Otherwise the body pushes: a growing penalty draws it there while the cloth
  * gives way. The cloth then comes to the least energy of an implicit Euler step
- * with inertia, weight, elasticity, contact and friction.
+ * with inertia, weight, elasticity, contact and friction. Grips on the cloth are
+ * the same constraint as the body, so they move with it and hold alike.
  *
  * The source stops a pushing body at 99 % of its way and leaves the rest to the
  * next frame. Ours repeats both drives until the body stands where it was told
@@ -53,7 +54,7 @@ export function moveGarment(
 ): IAutoMovieResult<IAutoMovieGarmentFit, IAutoMovieArchetypeError, null> {
   const { topology, pattern } = cut;
   const { wearer, fabric, clearance, stretch } = support;
-  const { duration, at, friction } = step;
+  const { duration, at, friction, grips = [] } = step;
   const errors: IAutoMovieArchetypeError[] = [];
   const reject = (axis: string, value: unknown, reason: string): void => {
     errors.push(createGarmentError(cut, axis, value, reason));
@@ -82,6 +83,14 @@ export function moveGarment(
   if (step.positions.length !== wearer.positions.length ||
       !Array.prototype.every.call(step.positions, Number.isFinite))
     reject("positions", step.positions.length, "the body keeps its vertices as it moves");
+  const held: Set<number> = new Set();
+  for (const [i, { particle, position }] of grips.entries()) {
+    if (held.has(particle) || !(particle in (topology?.masses ?? [])))
+      reject(`grips[${i}].particle`, particle, "a grip names its own particle of the cut");
+    if (![position.x, position.y, position.z].every(Number.isFinite))
+      reject(`grips[${i}].position`, position, "a place is finite");
+    held.add(particle);
+  }
   if (!topology || errors.length) return { success: false, value: null, errors };
 
   const prepared = prepareGarmentFabric(topology, pattern, fabric);
@@ -100,7 +109,7 @@ export function moveGarment(
 
   const contacts = prepareGarmentContacts({
     count,
-    held: 0,
+    held,
     indices,
     obstacles: [{ positions: wearer.positions, indices: wearer.indices, clearance }],
     rest: measureGarmentEdges(topology),
@@ -112,11 +121,21 @@ export function moveGarment(
   positions.set(fit.positions);
   const start: Float64Array = positions.slice();
   const square: number = duration * duration;
+  const potential = prepared.value.potential();
+  // The body's skin and the grips are told where to go, the source's `DBC`.
+  const driven: Int32Array = Int32Array.from([
+    ...held,
+    ...Array.from({ length: wearer.positions.length / 3 }, (_, i) => count + i),
+  ]);
+  const targets: Float64Array = Float64Array.from([
+    ...grips.flatMap(({ position }) => [position.x, position.y, position.z]),
+    ...Array.from(step.positions),
+  ]);
   const { free, contact, refresh, descend } = prepareGarmentDescent({
-    potential: prepared.value.potential(),
+    potential,
     contacts,
     masses,
-    held: 0,
+    held,
     activation: GARMENT_ACTIVATION,
     offset: Math.max(clearance, fabric.thickness),
     interval: duration,
@@ -135,8 +154,13 @@ export function moveGarment(
     }),
   ];
   if (!arrived) {
+    // What is already in its place stands still, the source's `DBCb_fixed`.
+    const still: Uint8Array = new Uint8Array(positions.length / 3);
+    for (const [i, row] of driven.entries())
+      if ([0, 1, 2].every((k) => positions[3 * row + k] === targets[3 * i + k])) still[row] = 1;
     // The source gives the body the cloth's density.
-    const weights: Float64Array = new Float64Array(wearer.positions.length / 3);
+    const weights: Float64Array = new Float64Array(positions.length / 3);
+    weights.set(masses);
     for (let i: number = 0; i < wearer.indices.length; i += 3) {
       const [a, b, c] = [0, 1, 2].map((k) => {
         const row: number = 3 * wearer.indices[i + k]!;
@@ -146,21 +170,21 @@ export function moveGarment(
       const area: number = Math.hypot(
         u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!) / 2;
       for (let k: number = 0; k < 3; ++k)
-        weights[wearer.indices[i + k]!]! += fabric.density * area / 3;
+        weights[count + wearer.indices[i + k]!]! += fabric.density * area / 3;
     }
     for (let drive: number = 0; !arrived && drive < STEPS; ++drive) {
       const approach = approachGarmentTarget(gap);
       const pushed: boolean | null = descend({
-        terms: [...terms, drawGarmentParticles(positions, count, step.positions,
-          (i): number => approach.penalty() * weights[i]!)],
-        active: positions.length / 3,
+        terms: [...terms, drawGarmentParticles(positions, driven, targets,
+          (i): number => approach.penalty() * weights[driven[i]!]!)],
+        still,
         gate: approach.gate,
       });
       arrived = arrive();
       if (!pushed || (!arrived && approach.stalled())) break;
     }
     if (!arrived) {
-      reject("positions", step.duration, "the cloth does not let the body reach its place");
+      reject("positions", step.duration, "the cloth does not let the body or a grip reach its place");
       return { success: false, value: null, errors };
     }
   }
@@ -181,21 +205,35 @@ export function moveGarment(
     value: { positions: pose, extension, velocity: pose.map((value, i) => (value - start[i]!) / duration) },
   };
 
-  /** Root of the summed squared distances of the body from its place. */
+  /** Root of the summed squared distances of the body and the grips from their places. */
   function gap(): number {
     let sum: number = 0;
-    for (let i: number = 0; i < step.positions.length; ++i)
-      sum += (positions[size + i]! - step.positions[i]!) ** 2;
+    for (const [i, target] of targets.entries())
+      sum += (positions[3 * driven[Math.floor(i / 3)]! + i % 3]! - target) ** 2;
     return Math.sqrt(sum);
   }
-  /** Take the body to its place at once, unless the cloth lies in its way. */
+  /**
+   * Take the body and the grips to their places at once, unless the cloth lies in
+   * their way or a face would collapse.
+   */
   function arrive(): boolean {
+    const from: Float64Array = positions.slice();
+    const place = (write: (slot: number, target: number) => void): void => {
+      for (const [i, target] of targets.entries())
+        write(3 * driven[Math.floor(i / 3)]! + i % 3, target);
+    };
     steps.fill(0);
-    for (let i: number = 0; i < step.positions.length; ++i)
-      steps[size + i] = step.positions[i]! - positions[size + i]!;
-    const clear: boolean = contacts.advance(1) === 1;
-    steps.fill(0);
-    if (clear) positions.set(Float64Array.from(step.positions), size);
+    place((slot, target): void => {
+      steps[slot] = target - from[slot]!;
+    });
+    let clear: boolean = contacts.advance(1) === 1;
+    if (clear) {
+      place((slot, target): void => {
+        positions[slot] = target;
+      });
+      clear = potential.energy(positions.subarray(0, size)).success;
+      if (!clear) positions.set(from);
+    }
     refresh();
     return clear;
   }

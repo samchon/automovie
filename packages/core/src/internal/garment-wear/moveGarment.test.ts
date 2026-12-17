@@ -156,15 +156,42 @@ describe("moveGarment", () => {
     assert.ok(nclose(rise(0.5), 0.002 / DURATION, 2e-3), `${rise(0.5)}`);
   });
 
+  it("hangs by what holds it, follows the hand exactly and falls once let go", () => {
+    const cut = tube([{ opening: "waist" }]);
+    const on = support(0.06);
+    const worn = wearGarment(cut, on);
+    assert.ok(worn.success, JSON.stringify(worn));
+    const loose: IAutoMovieGarmentCut = { ...cut, holds: [] };
+    const rim: readonly number[] = [
+      ...new Set(cut.topology!.rims.filter(({ names }) => names.includes("waist")).flatMap(({ particles }) => particles)),
+    ];
+    assert.ok(rim.length > 3);
+    const place = ({ positions }: IAutoMovieGarmentFit, i: number, lift: number) =>
+      ({ x: positions[3 * i]!, y: positions[3 * i + 1]! + lift, z: positions[3 * i + 2]! });
+    let fit: IAutoMovieGarmentFit = worn.value;
+    for (const lift of [0.01, 0]) {
+      const grips = rim.map((particle) => ({ particle, position: place(fit, particle, lift) }));
+      fit = move(loose, on, fit, { ...shift(on, 0, 0), grips });
+      for (const { particle: i, position } of grips)
+        assert.deepEqual(place(fit, i, 0), position);
+    }
+    const height: number = mean(cut, fit.positions)[1]!;
+    assert.ok(nclose(height, mean(cut, worn.value.positions)[1]! + 0.01, 1e-3),
+      `${height - mean(cut, worn.value.positions)[1]!}`);
+    for (let step: number = 0; step < 2; ++step) fit = move(loose, on, fit, shift(on, 0, 0));
+    assert.ok(mean(cut, fit.positions)[1]! < height - GRAVITY * DURATION ** 2);
+  });
+
   it("refuses figures that no movement has", () => {
     const cut = tube([]);
     const on = support(0.03);
     const fit: IAutoMovieGarmentFit = { positions: new Float64Array(3), extension: 0 };
     const refused = moveGarment(cut, { ...on, fabric: { ...fabric, damping: 1 } }, fit, {
       ...shift(on, 0, 0), duration: 0, friction: -1, positions: [0, 0, 0],
+      grips: [0, 0, 0.5].map((particle) => ({ particle, position: { x: 0, y: 0, z: 0 } })),
     });
     assert.ok(!refused.success);
     assert.deepEqual(refused.errors.map(({ axis }) => axis),
-      ["positions", "fabric.damping", "duration", "friction", "positions"]);
+      ["positions", "fabric.damping", "duration", "friction", "positions", "grips[1].particle", "grips[2].particle"]);
   });
 });

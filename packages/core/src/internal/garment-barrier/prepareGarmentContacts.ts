@@ -23,8 +23,8 @@ import { readGarmentPair } from "./readGarmentPair";
  */
 export function prepareGarmentContacts(props: {
   count: number;
-  /** Particles below this index are held. */
-  held: number;
+  /** Cloth particles that something holds. */
+  held: ReadonlySet<number>;
   indices: readonly number[];
   /** Rest positions per edge length, as a function of two cloth particles. */
   rest: (a: number, b: number) => number;
@@ -91,7 +91,7 @@ export function prepareGarmentContacts(props: {
   const refitFaces: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothFaces, inner)();
   const refitEdges: RefitIndexedClothSweptTree = prepareIndexedClothSweptTree(clothEdges, inner)();
   const free = (feature: IndexedClothFeature): boolean =>
-    feature.some((i) => i >= held && i < count);
+    feature.some((i) => i < count && !held.has(i));
   const freePoints: IndexedClothFeature[] = clothPoints.filter(free);
   const freeFaces: IndexedClothFeature[] = clothFaces.filter(free);
 
@@ -123,7 +123,7 @@ export function prepareGarmentContacts(props: {
       const p: number = point[0]!;
       faces(point, 0, (slot: number): void => {
         const [a, b, c] = clothFaces[slot]!;
-        if (meets(p, a!) || meets(p, b!) || meets(p, c!) || (p < held && !free(clothFaces[slot]!)))
+        if (meets(p, a!) || meets(p, b!) || meets(p, c!) || (held.has(p) && !free(clothFaces[slot]!)))
           return;
         accept(false, p, a!, b!, c!, thickness, 0);
       });

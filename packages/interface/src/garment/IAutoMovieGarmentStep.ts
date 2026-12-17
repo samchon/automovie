@@ -25,4 +25,19 @@ export interface IAutoMovieGarmentStep {
    * @minimum 0
    */
   readonly friction: number;
+
+  /** What a hand, a hook or a bone holds of the garment. Nothing when absent. */
+  readonly grips?: readonly IAutoMovieGarmentStep.IGrip[];
+}
+
+/** Parts of {@link IAutoMovieGarmentStep}. */
+export namespace IAutoMovieGarmentStep {
+  /** One held point of the garment. */
+  export interface IGrip {
+    /** Physical particle of the cut's topology, held once. */
+    readonly particle: number;
+
+    /** Where it stands at the end of the movement, in world metres. */
+    readonly position: IAutoMovieVector3;
+  }
 }

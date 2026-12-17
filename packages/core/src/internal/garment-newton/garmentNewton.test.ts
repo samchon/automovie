@@ -61,7 +61,7 @@ function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeo
   const prepared = Fabric.prepare(topology, pattern, fabric);
   assert.ok(prepared.success, JSON.stringify(prepared));
   const contacts = prepareGarmentContacts({
-    count: 6, held: 0, indices: topology.indices, thickness: fabric.thickness, activation: 1e-3,
+    count: 6, held: new Set(), indices: topology.indices, thickness: fabric.thickness, activation: 1e-3,
     sewn: [0, 1, 2, 0, 3, 4],
     rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
     obstacles: wall
@@ -70,7 +70,7 @@ function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeo
   });
   contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
   const result = minimizeGarment({
-    potential: prepared.value.potential(), contacts, masses: topology.masses, held: 0, weight: 0,
+    potential: prepared.value.potential(), contacts, masses: topology.masses, held: new Set(), weight: 0,
     activation: 1e-3, offset: 0.002, acceleration, steps: 900, levels: [], stitches: [[0, 3]],
     close: (positions): Float64Array => {
       const joined: Float64Array = positions.slice();
@@ -90,8 +90,9 @@ function stitch(wall: boolean, acceleration: number): { result: ReturnType<typeo
 function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; contacts: IGarmentContacts; load: number } {
   const { topology, potential } = sheet();
   const { flat, indices, masses } = topology;
+  const held: ReadonlySet<number> = new Set(Array.from({ length: HELD }, (_, i) => i));
   const contacts = prepareGarmentContacts({
-    count: flat.length, held: HELD, indices, thickness: fabric.thickness, activation: 1e-3,
+    count: flat.length, held, indices, thickness: fabric.thickness, activation: 1e-3,
     rest: (a, b) => Math.hypot(flat[a]!.x - flat[b]!.x, flat[a]!.y - flat[b]!.y),
     obstacles: ledge
       ? [{ clearance: 0.002, positions: [0.15, -0.02, -0.1, 0.15, -0.02, 0.2, 0.25, -0.02, 0.2, 0.25, -0.02, -0.1], indices: [0, 1, 2, 0, 2, 3] }]
@@ -99,7 +100,7 @@ function hang(ledge: boolean): { result: ReturnType<typeof minimizeGarment>; con
   });
   contacts.positions.set(flat.flatMap(({ x, y }) => [x, 0, y]));
   const result = minimizeGarment({
-    potential, contacts, masses, held: HELD, weight: GRAVITY, activation: 1e-3, offset: 0.002,
+    potential, contacts, masses, held, weight: GRAVITY, activation: 1e-3, offset: 0.002,
     acceleration: 0.01, steps: 900,
   });
   const gradient: Float64Array = new Float64Array(3 * flat.length);
@@ -124,7 +125,7 @@ describe("garmentNewton", () => {
   });
 
   it("assembles free particles only and reports an indefinite tangent", () => {
-    const system = prepareGarmentSystem(5, 1);
+    const system = prepareGarmentSystem(Uint8Array.of(1, 0, 0, 0, 0));
     const unit = (s: number): Float64Array => Float64Array.of(s, 0, 0, 0, s, 0, 0, 0, s);
     const chain = (last: number): void => {
       system.clear();
