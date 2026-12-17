@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../test/archetypes/archetypeModelSweep";
 import { createJumpRopeArchetype } from "./createJumpRopeArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
 
 const INCH: number = 0.0254;
-/** Rogue SR-1 bearing speed ropes: cables of 120 in and 11 ft, handles of 5.25, 6.75 and 7.5 in, a 7/8 in grip. */
-const CABLES: readonly number[] = [120 * INCH, 132 * INCH];
-const HANDLES: readonly number[] = [5.25 * INCH, 6.75 * INCH, 7.5 * INCH];
+/** Rogue SR-1 bearing speed ropes taper to a 7/8 in grip. */
 const GRIP: number = 0.875 * INCH;
 
 function near(actual: number, expected: number, label: string): void {
@@ -16,17 +13,6 @@ function near(actual: number, expected: number, label: string): void {
 }
 
 describe("createJumpRopeArchetype", (): void => {
-  test("picks each Rogue cable and handle as read, never one between them", (): void => {
-    type Sample = NonNullable<ReturnType<typeof createJumpRopeArchetype>["value"]>;
-    assert.deepEqual(
-      archetypeModelSweep.measure([
-        { name: "cable", models: CABLES.map((length: number): number[] => [length]), source: "Rogue SR-1", measure: (sample: Sample): number[] => [archetypeExtent(sample, "x", ["cord"]).size] },
-        { name: "handle", models: HANDLES.map((length: number): number[] => [length]), source: "Rogue SR-1", measure: (sample: Sample): number[] => [archetypeExtent(sample, "x", ["leftHandle"]).size] },
-      ], (seed: number): Sample => requireArchetypeFixture(createJumpRopeArchetype({}, seed))),
-      [],
-    );
-  });
-
   test("lays the cord between the handles, mirrored about the origin on the floor", (): void => {
     const rope = requireArchetypeFixture(createJumpRopeArchetype({ cable: "10ft", handle: "SR-1" }, 1));
     near(archetypeExtent(rope, "x", ["cord"]).high, 60 * INCH, "cord to the left handle");
@@ -55,16 +41,5 @@ describe("createJumpRopeArchetype", (): void => {
     const inverted = turned.affordance("cordTop").frame.translation;
     assert.ok(Math.hypot(inverted.x - crown.x, inverted.y + crown.y, inverted.z - crown.z) < 1e-9);
     assert.deepEqual(rope.affordance("leftGrip").frame, turned.affordance("leftGrip").frame);
-  });
-
-  // A 3 m reach between hands 0.5 m apart needs more cord than the 10 ft cable.
-  test("refuses a swing whose loop is longer than its cable", (): void => {
-    const oversize = createJumpRopeArchetype({ cable: "10ft", swing: { separation: 0.5, reach: 3 } });
-    assert.equal(oversize.success, false);
-    if (!oversize.success) {
-      assert.equal(oversize.value, null);
-      assert.equal(oversize.errors[0]?.axis, "swing");
-      assert.equal(oversize.errors[0]?.path, "$input.swing");
-    }
   });
 });

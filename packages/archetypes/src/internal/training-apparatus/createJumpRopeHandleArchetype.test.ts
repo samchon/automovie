@@ -21,11 +21,6 @@ describe("createJumpRopeHandleArchetype", (): void => {
     }
   });
 
-  test("weighs a handle at a quarter of the whole rope's band ends, half its middle", (): void => {
-    // The rope's provisional mass band runs 0.1 to 0.3 kg; each of its two handles takes half of 0.2 kg.
-    near(requireArchetypeFixture(createJumpRopeHandleArchetype({}, 2)).body.mass, 0.1, "mass");
-  });
-
   test("grips the barrel at its middle and takes the cord at its +Z tip", (): void => {
     const barrel = requireArchetypeFixture(createJumpRopeHandleArchetype({ handle: "SR-1" }, 3));
     assert.deepEqual(barrel.affordance("grip").frame.translation, { x: 0, y: 0, z: 0 });

@@ -1,19 +1,12 @@
-import { AutoMovieCoreVector3 } from "@automovie/core";
-import type { IAutoMovieArchetypeError } from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
-import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { SPRINGBOARD_BANDS } from "./SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "./SPRINGBOARD_UNITS";
+import { declareSpringboard } from "./declareSpringboard";
 
-/**
- * A vault's springboard: a board the gymnast lands on with both feet out of the
- * run-up hurdle and takes off from toward the vaulting table.
- */
+/** Draw and compile a vault's springboard. */
 export function createSpringboardArchetype(
   params: AutoMovieArchetypeSpringboard.IParams = {},
   seed?: number,
@@ -21,43 +14,15 @@ export function createSpringboardArchetype(
   AutoMovieArchetypeSpringboard.Affordance,
   AutoMovieArchetypeSpringboard.Dimension
 > {
-  const errors: IAutoMovieArchetypeError[] = [];
-  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension>(
-      "springboard",
-      SPRINGBOARD_UNITS,
-      seed,
-      params,
-      errors,
-    );
-  const d: Record<AutoMovieArchetypeSpringboard.Dimension, number> =
-    draw.dimensions(SPRINGBOARD_BANDS);
-  if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeSpringboard.Affordance,
-    AutoMovieArchetypeSpringboard.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "wood",
-    id: params.id,
-    name: "springboard",
-    draw,
+  const dimensions = AutoMovieCoreModelCompiler.draw({
+    family: "springboard",
+    units: SPRINGBOARD_UNITS,
+    seed,
+    fixed: params,
+    bands: SPRINGBOARD_BANDS,
   });
-  builder.box(
-    "board",
-    AutoMovieCoreVector3.create(d.width, d.height, d.length),
-    AutoMovieCoreVector3.create(0, d.height / 2, 0),
-    { color: "#c9b48a" },
+  if (!dimensions.success) return dimensions;
+  return AutoMovieArchetype.compile(
+    declareSpringboard(dimensions.value, params.id),
   );
-  builder.affordance({
-    id: "surface",
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieCoreVector3.create(0, d.height, 0),
-    ),
-    extent: null,
-    width: d.width,
-    depth: d.length,
-  });
-  return { success: true, value: builder.build(d.mass) };
 }

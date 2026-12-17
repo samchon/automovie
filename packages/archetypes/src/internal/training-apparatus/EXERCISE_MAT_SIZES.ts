@@ -6,16 +6,17 @@ import type { AutoMovieArchetypeExerciseMat } from "../../gym/AutoMovieArchetype
  * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg (both at the
  * addresses `MANDUKA` gives).
  */
-export const EXERCISE_MAT_SIZES: Readonly<{
-  [K in AutoMovieArchetypeExerciseMat.Kind]?: Readonly<
-    Record<
-      AutoMovieArchetypeExerciseMat.IKindSizes[K],
-      Readonly<
-        Partial<Record<AutoMovieArchetypeExerciseMat.Dimension, number>>
+export const EXERCISE_MAT_SIZES: Readonly<
+  Record<
+    "yoga",
+    Readonly<
+      Record<
+        AutoMovieArchetypeExerciseMat.Size,
+        Readonly<{ length: number; mass: number }>
       >
     >
-  >;
-}> = {
+  >
+> = {
   yoga: {
     "71in": { length: 71 * AutoMovieArchetypeUnits.INCH, mass: 3.4 },
     "85in": { length: 85 * AutoMovieArchetypeUnits.INCH, mass: 4.3 },

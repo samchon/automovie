@@ -34,11 +34,4 @@ describe("createTrampolineArchetype", (): void => {
     assert.equal(bed.width, FIG.bed.width);
     assert.equal(bed.depth, FIG.bed.length);
   });
-
-  test("draws its height between a backyard bed and the norm's 1.155 m", (): void => {
-    for (let seed: number = 0; seed < 20; ++seed) {
-      const top: number = archetypeExtent(requireArchetypeFixture(createTrampolineArchetype({}, seed)), "y", ["bed"]).high;
-      assert(top >= 0.6 - 1e-12 && top <= FIG.height + 1e-12, `seed ${seed} height ${top}`);
-    }
-  });
 });

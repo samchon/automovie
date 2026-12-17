@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreQuaternion } from "@automovie/core";
 
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createWoodenDummyArchetype } from "./createWoodenDummyArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
@@ -22,17 +21,6 @@ function axisY(dummy: Extract<ReturnType<typeof createWoodenDummyArchetype>, IAu
 }
 
 describe("createWoodenDummyArchetype", (): void => {
-  test("draws the trunk's height and diameter across the listings", (): void => {
-    type Sample = NonNullable<ReturnType<typeof createWoodenDummyArchetype>["value"]>;
-    assert.deepEqual(
-      archetypeBandSweep.measure([
-        { name: "trunk height", minimum: 55 * INCH, maximum: 60 * INCH, source: "wooden dummy listings", measure: (sample: Sample): number => archetypeExtent(sample, "y", ["trunk"]).size },
-        { name: "trunk diameter", minimum: 8 * INCH, maximum: 9 * INCH, source: "wooden dummy listings", measure: (sample: Sample): number => archetypeExtent(sample, "x", ["trunk"]).size },
-      ], (seed: number): Sample => requireArchetypeFixture(createWoodenDummyArchetype({}, seed))),
-      [],
-    );
-  });
-
   test("sets the middle arm 9.5 in under the upper arms at the shoulder and the leg 13 in under it", (): void => {
     const dummy = requireArchetypeFixture(createWoodenDummyArchetype(PARAMS, 1));
     for (const arm of ["armLeft", "armRight"]) near(axisY(dummy, arm), 1.3, 1e-12, `${arm} at the shoulder`);

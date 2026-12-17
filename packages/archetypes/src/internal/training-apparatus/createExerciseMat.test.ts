@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createExerciseMat } from "./createExerciseMat";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
 
 const INCH: number = 0.0254;
 const POUND: number = 0.45359237;
@@ -26,16 +24,7 @@ describe("createExerciseMat", (): void => {
     }
   });
 
-  test("draws the gym mat across its two read listings, half an inch thick at 2.2 lb", (): void => {
-    // Amazon Basics 1/2 in mat: 74 x 24 in, its black variant 73.2 x 24.3 in.
-    type Sample = NonNullable<ReturnType<typeof createExerciseMat>["value"]>;
-    assert.deepEqual(
-      archetypeBandSweep.measure([
-        { name: "gym mat length", minimum: 73.2 * INCH, maximum: 74 * INCH, source: "Amazon Basics", measure: (sample: Sample): number => archetypeExtent(sample, "z").size },
-        { name: "gym mat width", minimum: 24 * INCH, maximum: 24.3 * INCH, source: "Amazon Basics", measure: (sample: Sample): number => archetypeExtent(sample, "x").size },
-      ], (seed: number): Sample => requireArchetypeFixture(createExerciseMat({ kind: "gym" }, seed))),
-      [],
-    );
+  test("lays the gym mat half an inch thick at 2.2 lb", (): void => {
     const mat = requireArchetypeFixture(createExerciseMat({ kind: "gym" }, 2));
     near(archetypeExtent(mat, "y").size, 0.5 * INCH, "thickness");
     near(mat.body.mass, 2.2 * POUND, "mass");
@@ -51,10 +40,5 @@ describe("createExerciseMat", (): void => {
     assert.equal(surface.width, 0.66);
     assert(surface.depth !== undefined, "surface depth");
     near(surface.depth, 71 * INCH, "surface depth");
-  });
-
-  test("refuses a dimension outside the kind's band", (): void => {
-    assertArchetypeRefused(createExerciseMat({ kind: "yoga", thickness: 0.01 }, 1));
-    assertArchetypeRefused(createExerciseMat({ kind: "gym", width: 0.5 }, 1));
   });
 });

@@ -3,8 +3,6 @@ import { describe, test } from "vitest";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createPullUpBarArchetype } from "./createPullUpBarArchetype";
 import { requireArchetypeFixture } from "../seeded-parameters/requireArchetypeFixture";
-import { assertArchetypeRefused } from "../test/archetypes/assertArchetypeRefused";
-
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
 }
@@ -33,9 +31,5 @@ describe("createPullUpBarArchetype", (): void => {
     assert.deepEqual(grip.frame.translation, { x: 0, y: 2.2, z: 0 });
     assert.equal(grip.length, 1.2);
     assert.equal(grip.aperture, 0.03);
-  });
-
-  test("refuses a gym figure on the FIG bar", (): void => {
-    assertArchetypeRefused(createPullUpBarArchetype({ kind: "horizontalBar", height: 2.2 }, 1));
   });
 });

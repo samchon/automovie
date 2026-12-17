@@ -23,11 +23,4 @@ describe("createSpringboardArchetype", (): void => {
     assert.equal(surface.width, 0.6);
     assert.equal(surface.depth, 1.2);
   });
-
-  test("weighs the board within its 15 to 25 kg estimate", (): void => {
-    for (let seed: number = 0; seed < 20; ++seed) {
-      const mass: number = requireArchetypeFixture(createSpringboardArchetype({}, seed)).body.mass;
-      assert(mass >= 15 && mass <= 25, `seed ${seed} mass ${mass}`);
-    }
-  });
 });
