@@ -7,15 +7,37 @@ description: Keeps shared test runs, comparison helpers and the SDK boundary che
 
 ## Test runs
 
-Load one instance of each library per run. A module loaded outside the bundle imports its own copy of the library, so an addon can install into a different `three`.
+Each run bundles its selected test files and the workspace sources they reach with esbuild. Vite serves watch mode and the test files that replace modules.
 
-- Bundle a reached workspace package that ships only code, together with the libraries it depends on.
-- Bundle each library module the tested package reaches through its `imports` map with that library.
-- Inline a package that locates a bin or files beside its sources, and inline this package.
+### Module identity
 
-Rebuild the bundle on every run, because its cache keys on the lockfile rather than on linked sources. Give each run its own cache folder and remove it when the run closes. Concurrent runs of one package then cannot delete each other's modules.
+Load one instance of each module for all bundled test files of a run.
 
-After changing the runner configuration, run two suites of one package concurrently and a suite that imports a library addon.
+- Share a workspace source between test files as one chunk.
+- Leave an installed package to Node, resolved from the source that imports it. A bundled copy is a second instance, so an addon can install into a different `three`.
+- Declare each installed package a source imports in the `dependencies` or `devDependencies` of that source's package. The runner bundles a package that no reached manifest declares there.
+
+Give a source that reads its own location or calls `require` its original path, so it finds the files beside it.
+
+Call `vi.mock`, `vi.doMock`, `vi.importActual`, `vi.importMock` and `vi.resetModules` in the test file itself under the name `vi`. The runner selects Vite by finding these calls in the test file's text, and a call in an imported helper cannot replace a bundled module.
+
+### Fresh inputs
+
+Build from the current sources on every run. Reuse no output whose key omits a source the test reaches. Vitest's `fsModuleCache` keys a test file by its own text, so keep it off.
+
+### Concurrent runs
+
+Give each run its own output folder, so runs of one package need no lock or queue. Remove the folder when the run closes. Remove another run's folder only after its process has exited.
+
+### Runner checks
+
+After changing the runner, run:
+
+- two suites of one package concurrently;
+- one suite before and after a change to a workspace source it reaches, expecting the second result to follow the change;
+- a suite that imports a library addon;
+- a suite that replaces modules;
+- a suite that reaches a source locating files beside itself.
 
 ## Comparison helpers
 

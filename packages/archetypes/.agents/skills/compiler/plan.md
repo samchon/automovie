@@ -11,6 +11,6 @@ Describe calculations before running them. Expose each result's input fields, pr
 
 ## Reuse prepared inputs
 
-Pass prepared results directly to their consumers. For a wheel, reuse the local axle centre for the joint and tyre. Apply suspension travel to placement alone. Defer display tessellation until a request or check reads the displayed surface.
+Pass prepared results directly to their consumers. For a wheel, reuse the local axle centre for the joint and tyre. Apply suspension travel to placement alone. Prepare a stationary wearer once for all its section cuts and once for all its contact queries. Query the contacts again as the cloth moves. Defer display tessellation until a request or check reads the displayed surface.
 
 Make the plan readable enough to compare stages, dependencies and reasons for keeping or skipping work against [actual execution](../verification/cost.md).

@@ -24,7 +24,7 @@ At each audit, check these invariants on the actual diff, tests and captures:
   - Open matched captures (`pnpm capture`) on the checked revision yourself and verify clay, curve-overlay and close views of every changed region and its unaffected neighbours. [Visual debugging and capture](../verification/SKILL.md#visual-debugging-and-capture)
   - Check topology diagnostics, clearances and whole-figure consistency for unintended side effects.
 - Cost and packaging
-  - Verify retained preparation lifetimes and [pose by time](../../../../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) compliance; stop and profile any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
+  - Verify retained preparation lifetimes and [pose by time](../../../../motions/.agents/skills/optimization/SKILL.md#prepare-by-input) compliance; stop and [profile](../verification/SKILL.md#profile-skin-preparation) any generation or capture stage whose runtime grows unexpectedly or approaches its timeout budget.
   - Verify `src/index.ts` exports and `package.json` `files` exclude `src/executable`, `src/internal/test` and `.agents`, and confirm no local reference assets or capture images enter commits.
 
 ## Correcting by cause

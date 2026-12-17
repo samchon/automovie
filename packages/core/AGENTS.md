@@ -8,7 +8,7 @@ Read each applicable skill before starting.
 | --- | --- |
 | Decide a sign, bound an error, isolate roots or keep results reproducible | [Numerics](.agents/skills/numerics/SKILL.md) |
 | Construct, publish or query curves, surfaces, solids and meshes | [Geometry](.agents/skills/geometry/SKILL.md) |
-| Solve chains, apply joint ranges or integrate physical responses | [Dynamics](.agents/skills/dynamics/SKILL.md) |
+| Solve chains, apply joint ranges, minimize under constraints or integrate physical responses | [Dynamics](.agents/skills/dynamics/SKILL.md) |
 | Order calculations that other packages declare | [Dependency planning](.agents/skills/planning/SKILL.md) |
 
 ## Kernels

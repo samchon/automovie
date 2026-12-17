@@ -47,6 +47,6 @@ Keep a measured limit on material extension separate from a delivery threshold. 
 
 Repeat the load with finer triangles, changed edge directions and smaller time steps. Compare extension, sag and reactions against measurement uncertainty and required accuracy.
 
-Flip both diagonals on a common grid and mirror the cut with its support. Compare symmetric and perturbed collision-free starts under the same budget, including successful fits. Report distinct stable folds and any change in admission.
+Flip both diagonals on a common grid and mirror the cut with its support. Compare symmetric and perturbed collision-free starts within one shared solve budget, including successful fits. Report distinct stable folds and any change in admission. Among admitted folds, keep the one from the start that represents the dressing. Lower energy alone does not identify it.
 
 Judge settling over a physical interval by residual forces, speed and constraint errors. Iteration count alone gives no error bound.

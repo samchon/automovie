@@ -9,7 +9,7 @@ A converged fit proves only that the solver stopped. Every claim needs its own e
 
 ## Report what was established
 
-Return one of three outcomes: refused with located reasons, partial with the established part and named omissions, or complete. Never fill a missing domain with a default or a neighbour's value.
+Return one of three outcomes: refused with located reasons, partial with the established part and named omissions, or complete. Report a cancelled or failed run as such, even when it returns usable output. Never fill a missing domain with a default or a neighbour's value.
 
 Qualify coverage, fit and continuity separately. A complete coverage report says nothing about tolerance, and a met tolerance says nothing about smoothness across a shared boundary. Keep the plane allowance, the observation fit error and the approximation error as separate quantities.
 
@@ -20,6 +20,12 @@ A sampled maximum is not a continuous bound. Name the samples behind every maxim
 Separate validation views or corners from training before the first fit. Freeze the lens for a held-out view, fit its pose only from its own anchors and score the unused corners. Never discard a held-out error, and refuse when it exceeds tolerance.
 
 Reproject an accepted result without refitting it. A passing validation covers only the region and capture mode it measured.
+
+### Learned corrections
+
+Split the validation faces before training. Use one half to choose which corrections to enable and report error on the other half and on the boundary faces separately. Enable a correction only when it beats both the uncorrected projection and the training-mean correction.
+
+Return no correction outside the loss range seen in training. Charge the uncorrected error for each such case, so that abstaining cannot improve the score. Synthetic error says nothing about the accuracy on a photographed person.
 
 ## Qualify a field from two-sided rows
 
@@ -46,6 +52,12 @@ Endpoint errors of at most e pixels give a span error of at most 2e, so two cand
 Compare a reconstruction with its retained source by ID in both directions. Source samples reveal a lost branch; replay samples reveal a bridge across a gap. Check component topology and uncovered area as well as distance.
 
 Regenerate accepted parameters through the public path and measure them again independently. Edit a parameter, restore it and compare the result with the original, so that an edit leaves no residue.
+
+### Candidates against photos
+
+Fix the observed sites, scale and camera pose before comparing candidates. Score every candidate on all observed sites and refuse one that loses a required site. Only the observation may exclude pixels. An empty site set or mask union has no score.
+
+Cut the regenerated surface at each marked height instead of trusting a matching parameter. Compare the height as well as the width, because a correct width can occur at the wrong level. An ambiguous torso section supplies no width.
 
 ## Test against known truth
 

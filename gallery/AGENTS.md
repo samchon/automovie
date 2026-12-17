@@ -14,7 +14,7 @@ Add a scene study under `src/scenes/data/` and list it in `src/scenes/SCENES.ts`
 
 Never edit `src/archetypes/ArchetypeFamilyExports.generated.ts` by hand. Refresh it with `pnpm --filter @automovie/website generate:archetype-family-exports` after changing `@automovie/archetypes` exports.
 
-`src/checks/sceneChecks.ts` defines the played scenes and contact checks shared by `website`'s `bake` and `scenes` scripts so a take baked from the same inputs is judged once by the same code.
+`src/checks/sceneChecks.ts` defines the played scenes and contact checks shared by `website`'s `bake` and `scenes` scripts so a take baked from the same inputs is judged once by the same code. Register a reader there for [every take of a new playing scene](.agents/skills/checks/SKILL.md#takes-no-check-reads).
 
 Keep `node:` imports confined to `src/checks/`. The remaining folders bundle into browser pages. `BakedTake` handles uncompressed `AMT1` and `AMT2` delta-encoded frames only, leaving compression to callers.
 

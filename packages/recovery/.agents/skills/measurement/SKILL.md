@@ -9,7 +9,10 @@ A recovered value is an observation under stated conditions. Record those condit
 
 ## Frames and units
 
-Observe registered geometry in millimetres and reconstruct in metres. Convert controls and endpoint values together, once, at the reconstruction boundary.
+Observe registered geometry in millimetres and reconstruct in metres. Convert each value once:
+
+- Section curves and chart controls stay in millimetres until reconstruction. Convert controls and endpoint values together there.
+- Metaball fields and image lofts are fitted and saved in metres. Never scale them again on replay.
 
 Map every image transform back to the oriented original: decode orientation once, then undo crops, resizes and mirrored previews. Keep anatomical left and right through mirroring. A pinhole chart uses integer pixel centres with x right and y down, so subtract half a pixel from edge coordinates, including the principal point. An orthographic image chart uses edge coordinates.
 
@@ -24,6 +27,8 @@ Name the source of every scale:
 | Assumed | An author's baseline width or seed | A provisional preview only |
 | Relative | The model's own height | Ratios; no metric evidence |
 
+Refuse an invalid explicit reference instead of falling back to another scale. A span never measures the scale it establishes.
+
 A ruler at unknown depth fixes no scale. Without a metric anchor, hold stature at each trial value across the declared feasible range, refit the other parameters, and report only the tested range. Replacing an assumed reference invalidates every estimate derived from it.
 
 ## Provenance
@@ -33,6 +38,18 @@ Keep two axes for every field. The value source is given, fit, default or manual
 A detector score is a relative weight, never an error bound. Mark an absent score as absent.
 
 Never infer from a silhouette what it cannot show: girth, sex, pigmentation, tissue composition, maximum jaw excursion or hair geometry. A garment boundary is an outer envelope, not a landmark. When clothing hides both caliper endpoints, request a separate measurement.
+
+## Silhouettes across views
+
+Each silhouette edge bounds the section along that view's own direction. Never match left or right edges across views as one material point. End caps, the interior and hidden concavities stay unobserved, so a loft fitted from silhouettes is always partial.
+
+## Portraits
+
+A frontal chord measures a dimension only when its endpoints share a depth. Never estimate a foreshortened dimension from its chord without a [qualified correction](../qualification/SKILL.md#learned-corrections).
+
+When a field fails a check, keep its baseline value and record the first failed check. Never clip a value into range. The detector cannot reveal a closed-lip smile or a mirrored photo, so confirm a neutral, unmirrored portrait with the user.
+
+Take each field of several neutral portraits from the first selected view that supplies it. Never average them. Refuse the joint fit when a field's spread exceeds the declared tolerance.
 
 ## Saved evidence
 

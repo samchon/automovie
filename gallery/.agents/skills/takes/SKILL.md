@@ -7,9 +7,15 @@ description: Computes, reuses and stores scene takes exactly, keeping package re
 
 ## Prepare once, then sample by time
 
-Plan the composition and bind every display, prop reader and textile track before the first sample. Only the sampling stage may scale with the frame count. Sample every frame of the film rate and the exact end, read each timestamp once, and keep only complete frames when sampling stops early.
+Plan the composition and bind every display, prop reader and textile track before the first sample. Only the sampling stage may scale with the frame count. Sample every frame of the requested rate and the exact end, read each timestamp once, and keep only complete frames when sampling stops early.
 
 Time preparation, sampling and packing separately. Report the stage a refused take reached.
+
+### Several rates
+
+Record every rate of a composition from one `TakeCompute.prepare`. Scenes are stored at `SCENE_FPS` and the playground plays at `FILM_FPS`. Keep the scene rate a divisor of the film rate, so every stored second is also a film second.
+
+After changing preparation or sampling, require `compareTakeRates` to find no mismatch between the two recordings. [Replay](../../../../packages/motions/.agents/skills/verification/replay.md#challenge-playback) the decoded track in every seek order as well.
 
 ## Refusals apart from errors
 
@@ -33,3 +39,9 @@ Store each later frame as its difference from the same value one frame earlier, 
 $$d_i \equiv v_i - v_{i-w} \pmod{2^b}, \qquad v_i \equiv v_{i-w} + d_i \pmod{2^b}.$$
 
 Every $v_i$ already fits the width, so decoding restores each stored integer exactly. Before admitting a take, decode its stored form and compare its duration and authored entity motion with the computed take.
+
+### Held props
+
+A grip can close or open between two stored frames. Store each custody span with its exact closing and release seconds and the prop's frame in the carrying bone. Between stored frames, place the held prop from the decoded bone. Interpolating its world placement would slide it through the hand.
+
+When custody cannot be read, refuse the take. Never store it without its spans.

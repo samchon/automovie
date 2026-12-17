@@ -9,6 +9,7 @@
 - Define anatomical nodes, frames and surface rules here. Add shared geometric operators to Core with independent unit tests.
 - Keep `src/index.ts` limited to `generation`, `lofting`, `schema`, `skeleton` and `typings`, and keep `src/executable`, `src/internal/test` and `.agents` excluded from `package.json`'s `files`.
 - Use `AutoMovieCoreMath.pow` instead of `Math.pow`, `**=` or non-square floating-point `**` (`lint.config.ts` enforces `deterministicPow`).
+- Read a prepared mesh through `viewPreparedMesh` or `readPreparedMeshBuffers`. Reading `positions`, `normals`, `uvs`, `colors`, `reliefWeights` or `indices` directly copies the whole array into a `number[]` and drops its typed buffer.
 - Bump `PREPARED_SKIN_VERSION` and update the archive digest in `encodeHumanSkin.test.ts` whenever skin preparation output or archive encoding changes. [Reusing a prepared skin](docs/inspection.md#reusing-a-prepared-skin)
 
 ## Verify

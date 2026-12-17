@@ -8,7 +8,7 @@ Trace a change through the displayed action. A successful fit can still lose con
 
 | Task | Skill |
 | --- | --- |
-| Choose what to solve and when | [Motion optimization](.agents/skills/optimization/SKILL.md) |
+| Choose a method and decide what to solve and when | [Motion optimization](.agents/skills/optimization/SKILL.md) |
 | Compile a command, compose nested calls or reuse prepared work | [Compiler](.agents/skills/compiler/SKILL.md) |
 | Design an action, combine templates or define a transition | [Action design](.agents/skills/action-design/SKILL.md) |
 | Test or review a performance | [Verification](.agents/skills/verification/SKILL.md) |

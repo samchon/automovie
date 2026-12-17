@@ -18,7 +18,7 @@ Test a crouch and a jump on both rigs. Check the rates where the scale changes a
 
 ## Coordinate participants
 
-Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Specify which participant can absorb translation and rotation errors. Preserve fixed roles.
+Read a known partner trajectory at the event. If both paths are free, solve one meeting frame and time for both. Weight translation and rotation corrections separately for each role. Give a fixed role zero correction. Reject any residual the movable roles cannot absorb within their limits.
 
 During a handover both participants may touch the object. One trajectory governs it throughout. Specify when control passes, which contacts persist and when the first participant can withdraw.
 

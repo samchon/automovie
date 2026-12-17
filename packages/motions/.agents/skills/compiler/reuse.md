@@ -6,6 +6,8 @@ Index pure calculations by law, ordered operands, revisions, frame ancestry, clo
 
 After a hash match, check exact equality including signed zero. Share only within a proven lifetime when identity is unobservable.
 
+A producer can overwrite a buffer it returned. Copy a borrowed value before storing it, and return a copy to each reader that can modify it. Dropping a stored value may only repeat pure work.
+
 Let the first demanded occurrence produce the value. Point other consumers to it without forcing an earlier unused call. Preserve each occurrence's checks, draws, events and publications. The strongest contributor cannot stand in for the others.
 
 Repeated steps can share a root-relative pose at the same local phase if the endpoints and constraints agree. World contacts and events remain separate.

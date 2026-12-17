@@ -16,9 +16,10 @@ Check path filters and the candidate revision. Report skipped workflows and step
 | --- | --- |
 | [build.yml](../../../../.github/workflows/build.yml) | Compiles packages with their own correctness lint rules and checks published SDK declarations |
 | [test-build.yml](../../../../.github/workflows/test-build.yml) | Type-checks the test program with its [lint configuration](../../../../test/lint.config.ts) and checks SDK roots and workspace source imports |
-| [test-run.yml](../../../../.github/workflows/test-run.yml) | The `unit` job runs `pnpm test:unit`, ranks motion test durations and uploads `motion-test-profile`. |
+| [test-run.yml](../../../../.github/workflows/test-run.yml) | The `unit` job runs `pnpm test:unit`, checks grip contact on the reference hands with `node:grip`, ranks motion test durations and uploads `motion-test-profile`. |
 | [e2e.yml](../../../../.github/workflows/e2e.yml) | Check both jobs. `recipients` runs `test_e2e_export_native` with hash-verified Blender and Godot downloads. `host` runs the remaining workspace scenarios, including browser export, checks skin preparation and archives, builds packages and tests the [installed SDK](../../../../experimental/e2e-template.ts). |
-| [motion-profile.yml](../../../../.github/workflows/motion-profile.yml) | The `profile` job measures trials and scene takes across 16 shards. Check the separate `report` job for coverage and slow work. |
+| [motion-profile.yml](../../../../.github/workflows/motion-profile.yml) | The `profile` job measures trials and scene takes across 16 shards. Check the separate `report` job for coverage and slow work. On a pull request, it also compares each case with the branch's previous report when one exists. |
+| [photo-fit.yml](../../../../.github/workflows/photo-fit.yml) | On a pull request, the `reproduce` job retrains the packaged face coefficients from the pinned assets and compares them. Manual runs publish body coefficients to `photo-models`. |
 | [website.yml](../../../../.github/workflows/website.yml) | Type-checks and exports the site, bakes the gallery and runs browser smoke tests, scene checks and site unit tests |
 
 For a host regression, compare the same scenario in CI before and after repair. For a new scenario, use an authorized revision containing the test before the fix. Record both runs and identify any missing evidence.

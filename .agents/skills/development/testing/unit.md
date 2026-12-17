@@ -18,7 +18,11 @@ Derive each expectation independently of the code under test, by hand, from a cl
 
 Choose cases on both sides of each decision that can fail. Use the smallest typed fixture that exposes it. Keep the assertion that catches each defect when reducing cost. Reserve host processes, GPU rendering and full simulations for E2E tests.
 
+For a [ported algorithm](../convention.md#algorithms), cover the cases in the upstream tests that its contract admits.
+
 Check [numeric boundaries](../convention.md#inputs) at the consumer, including refusals and conversion overflow.
+
+For a [reused buffer](../convention.md#design-and-implementation), repeat a call after a larger, a smaller and a refused one, and nest a call where a callback permits it. Require the results of calls run alone.
 
 For [static validation](../convention.md#public-sdk), combine independent faults with a check blocked by one fault. Assert the full ordered findings and absence of live effects.
 
@@ -28,7 +32,7 @@ Guard fixed preparation and bounded work deterministically. Require zero re-prep
 
 ## Suites
 
-Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `throwsError`) from `@automovie/config`.
+Put each suite beside its source as `<owner>.test.ts` or `<owner>.test.tsx`. Import `describe`, `it` and `test` from `vitest`, `assert` from `node:assert/strict`, and shared pure helpers (`nclose`, `vclose`, `qclose`, `planRingClearance`, `throwsError`) from `@automovie/config`.
 
 Build inputs in memory from typed declarations and deterministic builders. When a Node operation depends on filesystem semantics, use an isolated file tree outside the checkout and remove it in `finally`.
 
@@ -36,4 +40,4 @@ Keep fixtures shared across a package's suites in that package's `src/internal/t
 
 Test in-memory behavior in the package that owns it, even when it calls another package. Declare test-only imports in `devDependencies` and keep them out of runtime dependencies and public exports. For example, a unit test may use Three.js to inspect a camera or a posed mesh without drawing pixels.
 
-Each unit-tested package owns a `vitest.config.ts` re-exporting `config/vitest.config.ts` and a `"test": "vitest run"` script covering `src/**/*.test.{ts,tsx}`. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from production emission, browser bundles, package exports and published files.
+Each unit-tested package owns a `vitest.config.ts` that re-exports `config/vitest.config.ts` or merges its own settings into it, and a `"test": "vitest run"` script covering `src/**/*.test.{ts,tsx}`. Include unit suites and `src/internal/test/` in the no-emit test program, and exclude them from production emission, browser bundles, package exports and published files.

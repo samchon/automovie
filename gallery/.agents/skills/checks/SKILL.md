@@ -11,11 +11,28 @@ The bake stores only each scene's first take, and a page computes the others on 
 
 Plan a take once and let the bake and every check read that result. Run every check that reads a take even after one fails, and report each failure with its scene, take and label. Probe a variant that no published take plays in a job of its own.
 
+### Takes no check reads
+
+Playing a take proves only that it is admitted and that its stored form keeps its duration, entity motion and water. Its other motion is judged only by a reader registered in `sceneChecks.CHECKS`. Report a take without one as unverified, never as passed.
+
+- Register a reader for every take of a new playing scene. A reading made only in a unit test leaves the take unverified, because the bake, the scene checks and the profile run registered readers alone.
+- When a take gains a reader, remove it from `sceneCoverage.UNVERIFIED`. Never add a take to that list.
+
+### Reduced casts
+
+A test that prepares only some of a scene's performers or actions speaks for the scene only if another test shows that those actions move the same in the whole cast.
+
 ## What the visitor sees
 
-Read placements from the decoded stored track, not from the performance's own claims. Reconstruct contact from the displayed placements as the [motion verification](../../../../packages/motions/.agents/skills/verification/SKILL.md) skill describes. Check entity motion and moving surfaces after the round trip.
+Read placements from the decoded stored track, not from the performance's own claims. Take only contact windows and cue times from the performance. Stored figures exchange X and Z relative to props, so bring both into one space before measuring a contact, as `prepareContactTrack` does. Reconstruct contact from the displayed placements as the [motion verification](../../../../packages/motions/.agents/skills/verification/SKILL.md) skill describes. Check entity motion and moving surfaces after the round trip.
 
 Give each check a negative control. A stored take that breaks its invariant, such as a vehicle that never moves or a missing water or cloth surface, must fail it.
+
+### Between stored frames
+
+The player interpolates between stored frames, so a limb can cross an obstacle that both frames clear. Read the track between its frames too.
+
+Samples can find a collision but cannot prove that an interval is clear. Claim clearance over an interval only from a bound on the motion between samples, as `certifyTrackClearance` computes against fixed obstacles. Fail an interval that the bound leaves undecided.
 
 ## Scenes as profile cases
 

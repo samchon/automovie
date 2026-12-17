@@ -14,7 +14,7 @@ Link to a rule a package owns, in its JSDoc or `/api/` entry, instead of restati
 
 Show a card or a player from a baked take. Read `BakedManifest` at export. Load the gallery computation on demand only for an unbaked take, such as another take or a playground composition.
 
-A scene that plays must bake, and the bake exits 1 when a package refuses it. Fix the refusing package, never the scene's grip, approach, objects, bodies or timing. Only a command filed in `MISSING_COMMANDS` lets a scene wait with `refusedUntil`, as [scene records](../gallery/.agents/skills/scenes/records.md) define.
+A scene that plays must bake. The bake exits 1 and leaves `public/baked/` unchanged when a package refuses a scene's first take or the take fails its scene check. Fix the package at fault, never the scene's grip, approach, objects, bodies or timing. Only a command filed in `MISSING_COMMANDS` lets a scene wait with `refusedUntil`, as [scene records](../gallery/.agents/skills/scenes/records.md) define.
 
 The guide in `src/content/docs/` tells the filmmaker what to do, what happens and why. The site keeps no API reference: a page links the packages' APIs and formats to their `/api/` entries.
 
@@ -25,7 +25,7 @@ The guide in `src/content/docs/` tells the filmmaker what to do, what happens an
 | An archetype producer | Its ID in `../gallery/src/archetypes/ArchetypeRegistry.ts` |
 | Pre-export checks and baking | `build/` |
 
-Import packages only by their roots; `build/imports.ts` refuses subpaths and source traversal except its listed definition leaves. After a change to the archetypes export map, run `generate:archetype-family-exports` to refresh `../gallery/src/archetypes/ArchetypeFamilyExports.generated.ts`; `check` fails while the generated file is stale.
+Import packages by their roots or by the `@automovie/gallery/compute`, `@automovie/gallery/checks` and `@automovie/recovery/photo` entries. `build/imports.ts` refuses every other subpath and any relative import into `packages/`. After a change to the archetypes export map, run `generate:archetype-family-exports` to refresh `../gallery/src/archetypes/ArchetypeFamilyExports.generated.ts`; `check` fails while the generated file is stale.
 
 ## Skills
 
@@ -45,4 +45,10 @@ In a second PowerShell session in `website/`, run `pnpm run shots --full --scrol
 
 ## Motion profiles
 
-From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. Use `--list` to find case IDs. Add `--work` for counts across wrapped imports, `--explain` for human scheduling, settlement and refusal decisions, or both to correlate the reports. Compare timings with both flags omitted.
+From the repository root, run `node --experimental-strip-types website/build/profile.mts --case scene:mop-the-floor:1` for one case. `--list` prints the case IDs and `--help` the other options.
+
+Compare timings and read scene checks only from runs without `--work` and `--explain`. Either flag adds observer cost to the timings and skips the check. A completed gallery take reports a `digest` of its baked bytes. Before comparing its timings across revisions, confirm that the digests match.
+
+Read `status` and `check` separately. `status` leaves out the check verdict, so a `measured` take can still fail its check. An `unread` verdict means that no check reads the take, so its motion is unverified.
+
+Compare runs under [scene profile cases](../gallery/.agents/skills/checks/SKILL.md#scenes-as-profile-cases).

@@ -14,6 +14,10 @@ Measure intermediate levels and continue below the widest named landmark to the 
 
 Draft the stitch line to the relaxed length after closing darts and folds. Add each dart's intake back to the open run between its legs. Offset the cut line separately for seam and hem allowances. Mark the outer face and grain on each piece and check both after mirroring.
 
+When an arc falls short at a measured level, widen only its quarter to the least width that meets every level. Above a dart apex, check the drafted dart against the arc instead of deriving the hip width from it. The small drop there magnifies measurement error.
+
+If the front and back runs to the seat differ at a level, shift the side seam by half the difference so both outseams keep equal length. Refuse a shift that consumes a quarter.
+
 Redraft from new measurements when proportions change. Grade by uniform scaling only if widths, rises and seam runs share one scale factor. Reapply fixed allowances and verify the joins.
 
 ## Seams

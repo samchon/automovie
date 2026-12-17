@@ -24,6 +24,12 @@ Check the speed limit at the midpoint, where the peak occurs.
 - Use Hermite tangents for prescribed velocities. Separate incoming and outgoing rates at impact.
 - Estimate intermediate tangents with modified Akima and limit overshoot.
 
+### Solved values between keys
+
+When a curve replaces a value that is solved at each instant, solve it at the events and at the midpoint of each span. Keep every solved instant as a key. Subdivide only the spans whose interpolation error exceeds the consumer's tolerance.
+
+Split the curve where the value jumps or its rule changes. Subdivision never converges across a jump, and crowded keys make a smooth spline oscillate. Set a finest span that does not depend on the output frame rate.
+
 ## Check the interval
 
 For a degree $n\ge1$ joint coordinate in Bernstein form over $T>0$ seconds, let $b_i$ be its coefficients. Bound the coordinate by their range and its rate by the range of
@@ -32,11 +38,23 @@ For a degree $n\ge1$ joint coordinate in Bernstein form over $T>0$ seconds, let 
 v_i=\frac{n}{T}(b_{i+1}-b_i),\qquad 0\le i<n.
 ```
 
-Convert angular travel to a distance bound using a maximum lever length. Include both surfaces and numerical error when comparing travel with clearance. Equal endpoints can hide interior motion.
+Convert angular travel to a distance bound using a maximum lever length. Include both surfaces and numerical error when comparing travel with clearance. Equal endpoints can hide interior motion. A straight chord between two poses omits the arc of a rotating part, so bound the deviation from the chord as well.
+
+Let $m_0,m_1\ge0$ be the margins at the ends and $L$ a bound on the margin's total variation over the interval. A margin that falls below zero and returns must vary by more than $m_0+m_1$, so the interval holds when
+
+```math
+L\le m_0+m_1.
+```
+
+If the margin can drop by at most $D$ from an endpoint to any interior instant, that endpoint alone certifies a nonnegative margin when its value is at least $D$. A bound on pairwise differences does not bound total variation across repeated reversals.
 
 Split where a collider appears, disappears or changes shape. Check each new surface at its first instant, including a fixed terminal pose. An incoming sweep can only certify the shapes it followed.
 
-Subdivide uncertain spans. A failed bound calls for a tighter bound or a full check. Report any remaining uncertainty separately from a measured collision. Interior samples can disprove safety but cannot certify it.
+Subdivide uncertain spans down to a stated resolution. A failed bound calls for a tighter bound or a full check. Report any remaining uncertainty separately from a measured collision. Interior samples can disprove safety but cannot certify it.
+
+A certificate covers only the curve it bounded. Check again after joint projection, composition, retiming or resampling for export. Retiming a clear path can move it into a moving obstacle.
+
+For a scheduled contact, evaluate its frame at the known event time. Certify the approach against premature contact and each sustained constraint over its full interval. Search for an unscheduled first contact only over the interval where it can occur.
 
 Repair the smallest dependent span that preserves continuity and rate limits at its boundaries. A speed violation can force a different elbow branch before the first missed contact. Recheck position, velocity, acceleration and clearance through both joins after inserting a key.
 

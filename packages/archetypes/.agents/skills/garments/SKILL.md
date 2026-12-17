@@ -13,5 +13,5 @@ Give each garment its own identity, even when two items share a cut. Keep the cu
 | --- | --- |
 | Draft or resize pieces and match seams | [Pattern](pattern.md) |
 | Map cloth to particles and verify fabric response | [Material](material.md) |
-| Check coverage, contact and retention | [Fit](fit.md) |
+| Place a garment and check coverage, contact, support and retention | [Fit](fit.md) |
 | Specify supports and assess a change of wearer | [Dressing](dressing.md) |

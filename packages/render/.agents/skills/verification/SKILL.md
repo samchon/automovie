@@ -1,6 +1,6 @@
 ---
 name: verification
-description: Checks drawn geometry against independent oracles and counts the work of live updates.
+description: Checks drawn geometry against independent oracles, playback across read orders and the work of live updates.
 ---
 
 # Verification
@@ -17,4 +17,19 @@ Judge a drawn result by what the viewer, the capture or a recipient reads, never
 
 ## Count update work
 
-Read the deterministic update statistics at the actual caller: pieces written, vertices scattered, upload bytes and normal recomputations. Compare the first edit with a steady repeat. A repeat that detaches, allocates or uploads in full again has lost its reuse.
+Pass `onDiagnostics` to `applyShape` at the actual caller and read the pieces written, vertices scattered, upload bytes and normal recomputations.
+
+| Edit | Expected work |
+| --- | --- |
+| First | Detaches each written piece and uploads it in full |
+| Identical repeat | Detaches and uploads nothing; omitted normals are still recomputed |
+| Changed span of at most half the buffer, after an upload | Detaches nothing and uploads that span |
+
+An in-memory test never uploads, so a changed buffer stays on the full path. Call the attribute's `onUploadCallback` before checking a partial upload.
+
+## Playback checks
+
+- Read one clip forward, reversed, shuffled and repeated. Require the exact pose that a reset cursor gives at each second.
+- Check both sides of the last regular frame and the exact end with a duration that is not a whole number of frames.
+- Drive contact through separated, overlapping and separated poses, and require the rest vertices to return.
+- Count scene traversals, rig reads and buffer versions across frames under the [work-count rules](../../../../../.agents/skills/development/testing/unit.md#work-count-guards).

@@ -35,6 +35,12 @@ Compare before and after captures from matched cameras, lighting and pose. Captu
 
 For intermediate iterations, capture only the affected regions and unaffected neighbouring controls with `--at` selectors. Run the full affected pose or expression matrix before marking a change ready for merge.
 
+## Profile skin preparation
+
+Set `$env:AUTOMOVIE_HUMAN_CONSTRUCTION_PROFILE = "1"` before a capture or inspection to profile construction, realization and skin preparation. To profile one part, set `AUTOMOVIE_HUMAN_REALIZATION_PROFILE` or `AUTOMOVIE_HUMAN_SKIN_PROFILE` instead.
+
+Read the `construction.profile`, `realization.profile` and `skin.profile` phases of `human.skin.stage` on standard error. Only the host's preparation child reports them. Check that the [cache line](../../../docs/inspection.md#reusing-a-prepared-skin) reads `prepared: host`, because a cache hit or a preparation in the page reports no profile.
+
 ## Choose a replacement
 
 Inspect [form](../../../../../.agents/skills/3d-modeling/inspection.md), anatomy, fold flow, clearance and shared boundaries. Treat exemplar differences as diagnostic evidence.

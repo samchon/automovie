@@ -9,6 +9,6 @@ A contract is the only place a producer and its consumers meet. Write it so a co
 
 | Task | Read |
 | --- | --- |
-| Give a quantity its unit, frame, clock and identity | [Domains](domains.md) |
-| Separate inspectable operations, prepared readers and live inputs | [Stages](stages.md) |
-| Report a refusal an author can act on | [Findings](findings.md) |
+| Give a value its unit, frame, clock, missing-value meaning and identity | [Domains](domains.md) |
+| Separate inspectable operations, prepared readers and live inputs, or add a cheaper read | [Stages](stages.md) |
+| Report a refusal an author can act on, its cause or the strength of a verdict | [Findings](findings.md) |

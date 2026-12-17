@@ -14,6 +14,10 @@ Treat a join as dependent on every face it can intersect, including faces publis
 
 Separate evaluation rules, sample positions, emitted indices, welds, smoothing groups and display splits. The same evaluation rules can produce different triangles after a limit, phase window or mirror changes. A changed shape with identical indices can still change every cotangent weight.
 
+## Sampling
+
+When dropping source samples, measure each omitted one against the chord that replaces it, at every station that shares the chord. Split at the worst sample and check both halves. An angular limit alone misses a shallow ridge. Include the chord that closes a periodic ring and keep every required feature line.
+
 ## Publication
 
 Renumber only referenced points, in first-occurrence order. Keep raw row indices separate from published ordinals. Record provenance, such as source owner, chart coordinates and orientation, before compaction removes the rows it refers to. A position alone cannot recover the chart it came from.
