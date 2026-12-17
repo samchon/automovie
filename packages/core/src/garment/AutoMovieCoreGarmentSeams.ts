@@ -37,13 +37,20 @@ export namespace AutoMovieCoreGarmentSeams {
    *
    * Every edge must be completely sewn or named as an opening.
    * Reports input, seam and coverage faults in declaration order before
-   * triangulation and physical incidence checks. Retained darts stay unfolded.
+   * triangulation and physical incidence checks. Each dart's legs are sewn
+   * together, as a stitch named after its panel, edge and place in the panel.
+   * The cloth between them leaves the surface and keeps its mass on the legs.
+   *
+   * @param spacing Largest distance between neighbouring outline vertices.
+   *   Inner edges reach up to 1.43 times as far. Absent keeps only the vertices
+   *   that the outlines and seams need.
    */
   export function compile(
     pattern: IAutoMovieGarmentPattern,
     seams: readonly IAutoMovieGarmentSeam[],
     density: number = 1,
+    spacing?: number,
   ): IAutoMovieResult<IAutoMovieGarmentTopology, IAutoMovieGeometryError, null> {
-    return garmentSeams(pattern, seams, density);
+    return garmentSeams(pattern, seams, density, spacing);
   }
 }

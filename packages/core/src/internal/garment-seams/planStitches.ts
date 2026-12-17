@@ -8,12 +8,14 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { ISewingEdge } from "./ISewingEdge";
 import type { ISewingRun } from "./ISewingRun";
 import type { IStitchPlan } from "./IStitchPlan";
+import { divideStitchRun } from "./divideStitchRun";
 import { prepareSewingRun } from "./prepareSewingRun";
 
 export function planStitches(
   panels: Map<string, Map<string, ISewingEdge>>,
   seam: IAutoMovieGarmentSeam,
   errors: IAutoMovieGeometryError[],
+  spacing: number = Infinity,
 ): IStitchPlan | null {
   const path: string = `seams[${seam.id}]`;
   function reject(reason: string): null {
@@ -111,13 +113,19 @@ export function planStitches(
     collect(a, 0, x, left[i]!, fractions);
     collect(b, 1, y, right[i]!, fractions);
     fractions.sort((u: number, v: number): number => u - v);
-    let previous: number = i === 1 ? -Infinity : 0;
-    for (const t of fractions) {
-      if ((t - previous) * Math.max(dx, dy) <= tolerance) continue;
-      previous = t;
+    const longest: number = Math.max(dx, dy);
+    const stitch = (t: number): void => {
       plan.a.push(locate(a, 0, x + t * dx));
       plan.b.push(locate(b, 1, y + t * dy));
       plan.notches.push(a.anchors.get(t === 1 ? left[i]! : x + t * dx) ?? null);
+    };
+    if (i === 1) stitch(0);
+    let previous: number = 0;
+    for (const t of fractions) {
+      if ((t - previous) * longest <= tolerance) continue;
+      for (const u of divideStitchRun(previous, t, longest, spacing)) stitch(u);
+      stitch(t);
+      previous = t;
     }
   }
   return plan;

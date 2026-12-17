@@ -42,6 +42,16 @@ export function sewMesh(
       masses[a] = masses[a]! + share;
     }
   }
+  // The cloth a dart folds behind the surface hangs on the dart's legs, each
+  // corner with a third of its triangle like the rest of the cloth.
+  const { folds } = mesh;
+  for (let i: number = 0; i < folds.length; i += 3) {
+    const share: number = density * planarCross(
+      flat[folds[i]!]!, flat[folds[i + 1]!]!, flat[folds[i + 2]!]!,
+    ) / 6;
+    for (let k: number = 0; k < 3; ++k)
+      masses[particles[folds[i + k]!]!]! += share;
+  }
   if (masses.some((m: number): boolean => !(m > 0 && Number.isFinite(m))))
     return refuseGeometry("mesh", "Unrepresentable particle mass");
   // Connect incident faces across twins. A single fan per particle excludes

@@ -48,8 +48,9 @@ export interface IAutoMovieGarmentDeclaration {
   readonly density: number | null;
 
   /**
-   * Largest distance between neighbouring vertices of the sewn mesh. Absent
-   * keeps only the vertices that the outlines and seams need.
+   * Largest distance between neighbouring vertices along the sewn outlines.
+   * Edges inside a piece reach up to 1.43 times as far. Absent keeps only the
+   * vertices that the outlines and seams need.
    *
    * @exclusiveMinimum 0
    */
