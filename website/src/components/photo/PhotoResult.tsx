@@ -4,13 +4,14 @@ import type {
   IAutoMovieRecoveryHumanPhotoFieldEstimate,
   IAutoMovieRecoveryHumanPhotoMeasurement,
 } from "@automovie/interface";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, ReactElement } from "react";
 
 import { LABELS } from "./photoMarks";
 import type { IPhotoSheet } from "./photoMarks";
 import { fitPhotoFace } from "@automovie/recovery/photo";
 import type { IFaceModel } from "@automovie/recovery/photo";
+import { AutoMovieRecoveryHumanPhoto } from "@automovie/recovery";
 import { loadFaceFit } from "@automovie/recovery/photo";
 import { photoFaceScale } from "@automovie/recovery/photo";
 import { PhotoHair } from "./PhotoHair";
@@ -67,6 +68,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [head, setHead] = useState<IHead>(heads[0]!);
   const [text, setText] = useState("");
   const [accepted, setAccepted] = useState<IPreview>();
+  const [portrait, setPortrait] = useState<AutoMovieRecoveryHumanPhoto.IPortraitEvidence>();
+  const [portraitError, setPortraitError] = useState("");
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
   // Keep the last accepted body available for recovery, but never offer it
@@ -82,7 +85,9 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
   const [modelError, setModelError] = useState(false);
   const [hair, setHair] = useState<IAutoMovieHumanScalpHair>();
   const scale = photo && photoFaceScale(photo.marks, measurement?.anatomy.stature);
-  const fit = photo?.face && useFace ? fitPhotoFace(head.head, photo.face, scale, model) : undefined;
+  const fit = useMemo(() => photo?.face && useFace
+    ? fitPhotoFace(head.head, photo.face, scale, model)
+    : undefined, [head.head, photo?.face, useFace, scale, model]);
 
   async function toggleModel(): Promise<void> {
     edit("");
@@ -105,13 +110,19 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
     ++revision.current;
     setText(next);
     setAccepted(undefined);
+    setPortrait(undefined);
+    setPortraitError("");
     setProblem("");
   }
 
   async function resolve(input: File | string | IProposal, evidence?: File): Promise<void> {
     const requested = ++revision.current;
     setWorking(true);
-    if (!evidence) setAccepted(undefined);
+    if (!evidence) {
+      setAccepted(undefined);
+      setPortrait(undefined);
+      setPortraitError("");
+    }
     setProblem("");
     try {
       const data: string | IProposal = input instanceof File ? await input.text() : input;
@@ -123,6 +134,8 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         setProblem(result);
         return;
       }
+      if (typeof data !== "string" && fit) await readPortrait(result, fit, requested);
+      if (requested !== revision.current) return;
       setText(JSON.stringify(result.author.parameters, null, 2));
       setAccepted(result);
     } catch {
@@ -130,6 +143,26 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
         setProblem("Could not read the parameters. Check the file and try again.");
     } finally {
       setWorking(false);
+    }
+  }
+
+  async function readPortrait(
+    body: IPreview,
+    source: File | NonNullable<typeof fit>,
+    requested: number,
+  ): Promise<void> {
+    try {
+      const record = await AutoMovieRecoveryHumanPhoto.portraitEvidence(
+        body.author, source instanceof File ? await source.text() : source,
+      );
+      if (requested !== revision.current) return;
+      setPortrait(record ?? undefined);
+      setPortraitError(record ? "" : "The portrait record is invalid or belongs to different parameters.");
+    } catch {
+      if (requested === revision.current) {
+        setPortrait(undefined);
+        setPortraitError("Could not check the local portrait record.");
+      }
     }
   }
 
@@ -224,10 +257,28 @@ function Parameters({ heads, measurement, photos }: IProps): ReactElement {
       {preview && <button type="button" disabled={working} onClick={(): void =>
         savePhotoFile(preview.author.identity, "human.identity.json")}>Save versioned Human record</button>}
     </div>}
+    {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
     {preview && <>
-      {measurement && <PhotoComparison views={photos} preview={preview} stature={measurement.anatomy.stature} />}
       <p role="status">Parameters accepted. Both files keep the edited values and omit survey predictions.
         Use the versioned record to check compatibility when reopening the file.</p>
+      <label>Open portrait evidence for these parameters
+        <input type="file" accept=".json,application/json" onChange={(event): void => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void readPortrait(preview, file, ++revision.current);
+        }} />
+      </label>
+      {portraitError && <p role="alert">{portraitError}</p>}
+      {portrait && <details open>
+        <summary>Portrait evidence</summary>
+        <p>{portrait.scale === "assumed" ? "Relative to the baseline face width."
+          : portrait.scale === "measured" ? "Scaled from the photo." : "Scale unavailable."}
+          {" "}Corrections use a synthetic model. Other omitted fields retain the baseline.</p>
+        <ul>{portrait.fields.map(({ field, source }) => <li key={field}>{field} · {source}</li>)}</ul>
+        <button type="button" onClick={() => savePhotoFile(portrait.document, "portrait-evidence.json")}>
+          Save portrait evidence
+        </button>
+      </details>}
       <label>Open survey evidence for this body
         <input type="file" disabled={working} accept=".json,application/json" onChange={(event): void => {
           const file = event.currentTarget.files?.[0];

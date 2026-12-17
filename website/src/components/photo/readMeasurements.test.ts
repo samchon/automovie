@@ -1,6 +1,7 @@
 import { PLAYGROUND_BODIES } from "@automovie/gallery/compute";
 import type { IAutoMovieRecoveryHumanPhotoMeasurement } from "@automovie/interface";
 import { compareMarks } from "@automovie/recovery/photo";
+import { AutoMovieRecoveryHumanPhoto as Photo } from "@automovie/recovery";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -47,6 +48,22 @@ test("face and hair edits survive Human admission and JSON reload with and witho
     assert.equal(neutral.estimate, undefined);
     assert.equal(neutral.parameters.appearance?.hair.color, "auburn");
     assert.doesNotMatch(neutral.author.identity, /local\.jpg|silhouette|faceFindings|readings/);
+    const portrait = await Photo.portraitEvidence(resolved.author, {
+      head,
+      pose: null,
+      lipGap: null,
+      scale: { type: "measured", mmPerPixel: 0.5 },
+      estimates: [{ field: "face.intercanthalWidth", value: 32, learned: true }],
+      omissions: [{ field: "face.mouth.upperVermilionHeight", reason: "depth" }],
+    });
+    assert.ok(portrait);
+    assert.doesNotMatch(neutral.author.identity, /automovie-portrait|corrected|mmPerPixel/);
+    assert.deepEqual(await Photo.portraitEvidence(neutral.author, portrait.document), portrait);
+    const change = await resolvePhotoParameters(JSON.stringify({
+      ...neutral.parameters, head: { ...head, face: { ...head.face, intercanthalWidth: 33 } },
+    }));
+    if (typeof change === "string") assert.fail(change);
+    assert.equal(await Photo.portraitEvidence(change.author, portrait.document), null);
     if (resolved.estimate) {
       const replay = await resolvePhotoParameters(neutral.author.identity, resolved.estimate.identity);
       if (typeof replay === "string") assert.fail(replay);
