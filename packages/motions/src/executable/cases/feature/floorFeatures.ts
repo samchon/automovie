@@ -17,6 +17,7 @@ import { AutoMovieMotionHumanSeatedTransitions } from "../../../templates/everyd
 import { AutoMovieMotionHumanFloor } from "../../../templates/locomotion/floor/AutoMovieMotionHumanFloor";
 import { FamilyCaseKit } from "../FamilyCaseKit";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
  * The floor actions: lying down settles the trunk on the floor and ends the
@@ -206,8 +207,80 @@ export function floorFeatures(): readonly IMotionFeatureCase[] {
       }).node,
       promises: [{ type: "order", instants: ["settled", "arrived"] }],
     },
+    ...(
+      [
+        ["one-half-turn", 1],
+        ["two-half-turns", 2],
+      ] as const
+    ).map(
+      ([label, halfTurns]): IMotionFeatureCase => ({
+        name: `floor-log-roll-${label}`,
+        performers: [PERFORMER],
+        composition: lying(a()).play({
+          name: "logRoll",
+          template: AutoMovieMotionHumanFloor.logRoll,
+          params: { type: "halfTurns", toward: "left", halfTurns },
+        }).node,
+        promises: [
+          { type: "order", instants: ["rolling", "rolled", "settled"] },
+          TRUNK_ON_FLOOR,
+          { type: "end", base: "lying" },
+        ],
+      }),
+    ),
+    {
+      name: "floor-log-roll-to-place",
+      performers: [PERFORMER],
+      composition: lying(a()).play({
+        name: "logRoll",
+        template: AutoMovieMotionHumanFloor.logRoll,
+        params: { type: "to", toward: "left", to: ROLL_TO },
+      }).node,
+      promises: [
+        { type: "order", instants: ["rolling", "rolled", "settled"] },
+        {
+          type: "meet",
+          a: { type: "joint", bone: "hips" },
+          b: { type: "world", point: ROLL_TO },
+          during: { type: "at", instants: ["rolled"] },
+          on: "floor",
+        },
+        { type: "end", base: "lying" },
+      ],
+    },
+    ...(
+      [
+        ["supine-to-prone", "prone", "left"],
+        ["supine-to-prone-right", "prone", "right"],
+        ["supine-to-lateral", "lateralLeft", undefined],
+      ] as const
+    ).map(
+      ([label, to, via]): IMotionFeatureCase => ({
+        name: `floor-turn-over-${label}`,
+        performers: [PERFORMER],
+        composition: lying(a()).play({
+          name: "turnOver",
+          template: AutoMovieMotionHumanFloor.turnOver,
+          params: via === undefined ? { to, hold: 0.5 } : { to, via, hold: 0.5 },
+        }).node,
+        promises: [
+          { type: "order", instants: [to, "settled"] },
+          ...(to === "lateralLeft" ? [] : [TRUNK_ON_FLOOR]),
+          { type: "end", base: "lying" },
+        ],
+      }),
+    ),
     lieOnSurface(),
   ];
+}
+
+/** The performer lying on the back at the origin, ready to roll or turn. */
+function lying(chain: AutoMovieMotionHumanChain): AutoMovieMotionHumanChain {
+  return chain.play({
+    name: "lieDown",
+    template: AutoMovieMotionHumanFloor.lieDown,
+    params: { kind: "supine", hold: 0.5 },
+  });
 }
 
 /** The lie on a surface: from its near edge onto the back, and up again. */
@@ -291,6 +364,18 @@ const PERFORMER: IMotionFeatureCase.IPerformer = {
   subject: "a",
   body: BODY,
 };
+
+/** The trunk lies on the floor once the body settles, as `lieDown` promises. */
+const TRUNK_ON_FLOOR: IMotionFeaturePromise = {
+  type: "height",
+  bones: ["hips", "spine", "chest", "upperChest"],
+  during: { type: "at", instants: ["settled"] },
+  minimum: -0.01,
+  maximum: 0.015,
+};
+
+/** A floor point a metre to the performer's left, where a log roll ends. */
+const ROLL_TO: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /** A floor point behind the performer, for the crab walk. */
 const CRAB: IAutoMovieVector3 = { x: 0, y: 0, z: -0.35 };

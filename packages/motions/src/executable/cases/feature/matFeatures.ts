@@ -1,5 +1,7 @@
 import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
@@ -11,6 +13,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanMat } from "../../../templates/activity/exercise/AutoMovieMotionHumanMat";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
 /**
  * The mat exercises: the body goes down from standing into the front support,
@@ -65,6 +68,21 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
         }).node,
         promises: [
           { type: "order", instants: [...DOWN, "sided", "held"] },
+          { type: "last", from: "sided", to: "held", minimum: 2 },
+          {
+            type: "contact",
+            part: side === "left" ? "leftHand" : "rightHand",
+            kind: "bear",
+            open: true,
+            during: { type: "between", from: "sided", to: "held" },
+          },
+          {
+            type: "contact",
+            part: side === "left" ? "rightHand" : "leftHand",
+            kind: "bear",
+            open: false,
+            during: { type: "between", from: "sided", to: "held" },
+          },
           { type: "end", base: "standing" },
         ],
       }),
@@ -93,8 +111,121 @@ export function matFeatures(): readonly IMotionFeatureCase[] {
         { type: "end", base: "standing" },
       ],
     },
+    {
+      name: "mat-plank",
+      performers: [PERFORMER],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "plank",
+        template: AutoMovieMotionHumanMat.plank,
+        params: { hold: 2 },
+      }).node,
+      promises: [
+        { type: "order", instants: [...DOWN, "held"] },
+        { type: "last", from: "plank", to: "held", minimum: 2 },
+        { type: "end", base: "standing" },
+      ],
+    },
+    ...SETS.map(
+      ([name, template, events, moves]): IMotionFeatureCase => ({
+        name: `mat-${name}`,
+        performers: [PERFORMER],
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name,
+          template,
+          params: { count: 2 },
+        }).node,
+        promises: [
+          {
+            type: "order",
+            instants: [1, 2].flatMap((i): string[] =>
+              events.map((event): string => `${event}${i}`),
+            ),
+          },
+          // What the exercise moves, in each of its two repetitions.
+          ...[1, 2].flatMap((i): IMotionFeaturePromise[] =>
+            moves.map(
+              ([bone, from, to, measure]): IMotionFeaturePromise => ({
+                type: "travel",
+                point: { type: "joint", bone },
+                from: `${from}${i}`,
+                to: `${to}${i}`,
+                measure,
+                ...(measure === "height"
+                  ? { maximum: -AutoMovieCoreFilmTolerance.REFINEMENT }
+                  : { minimum: AutoMovieCoreFilmTolerance.REFINEMENT }),
+              }),
+            ),
+          ),
+          { type: "end", base: "standing" },
+        ],
+      }),
+    ),
   ];
 }
+
+/** The repetition sets and the events of each repetition, in order. */
+const SETS: readonly (readonly [
+  string,
+  typeof AutoMovieMotionHumanMat.crunch,
+  readonly string[],
+  readonly (readonly [
+    AutoMovieHumanoidBone,
+    string,
+    string,
+    "distance" | "floor" | "height",
+  ])[],
+])[] = [
+  [
+    "mountainClimber",
+    AutoMovieMotionHumanMat.mountainClimber,
+    ["left", "leftBack", "right", "rightBack"],
+    // The knee is drawn toward the chest and back.
+    [
+      ["leftLowerLeg", "leftBack", "left", "distance"],
+      ["rightLowerLeg", "rightBack", "right", "distance"],
+    ],
+  ],
+  // The shoulders curl off the floor, then lie back.
+  [
+    "crunch",
+    AutoMovieMotionHumanMat.crunch,
+    ["curl", "lower"],
+    [["upperChest", "curl", "lower", "height"]],
+  ],
+  // The trunk comes up toward the knees, then lies back.
+  [
+    "sitUp",
+    AutoMovieMotionHumanMat.sitUp,
+    ["up", "down"],
+    [["upperChest", "up", "down", "height"]],
+  ],
+  ["bicycleCrunch", AutoMovieMotionHumanMat.bicycleCrunch, ["left", "right"], []],
+  // The legs rise square to the floor, then lower.
+  [
+    "lyingLegRaise",
+    AutoMovieMotionHumanMat.lyingLegRaise,
+    ["raise", "lower"],
+    [["leftFoot", "raise", "lower", "height"]],
+  ],
+  // The hips lift in line with the thighs, then lower.
+  [
+    "gluteBridge",
+    AutoMovieMotionHumanMat.gluteBridge,
+    ["bridge", "lower"],
+    [["hips", "bridge", "lower", "height"]],
+  ],
+  ["russianTwist", AutoMovieMotionHumanMat.russianTwist, ["left", "right"], []],
+  // One hand reaches ahead as the opposite foot reaches back, then they return.
+  [
+    "birdDog",
+    AutoMovieMotionHumanMat.birdDog,
+    ["reachRight", "returnRight", "reachLeft", "returnLeft"],
+    [
+      ["rightHand", "returnRight", "reachRight", "floor"],
+      ["leftHand", "returnLeft", "reachLeft", "floor"],
+    ],
+  ],
+];
 
 /**
  * A backless bench with its seat's front edge `edge` metres along the

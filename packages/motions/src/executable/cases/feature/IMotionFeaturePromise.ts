@@ -15,6 +15,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * | `order` | The giver lets go after the receiver holds |
  * | `last` | The plank is held two seconds |
  * | `meet` | The rim of the cup meets the mouth |
+ * | `travel` | The hips go down at least a hand's breadth in a squat |
  * | `apart` | The hands stand a shoulder's width apart |
  * | `bend` | The knee is bent past 90 degrees at the bottom |
  * | `height` | Both feet are off the floor at the apex |
@@ -26,6 +27,7 @@ export type IMotionFeaturePromise =
   | IMotionFeaturePromise.IOrder
   | IMotionFeaturePromise.ILast
   | IMotionFeaturePromise.IMeet
+  | IMotionFeaturePromise.ITravel
   | IMotionFeaturePromise.IApart
   | IMotionFeaturePromise.IBend
   | IMotionFeaturePromise.IHeight
@@ -90,6 +92,31 @@ export namespace IMotionFeaturePromise {
      * sole on a step. Not judged when absent.
      */
     flat?: true;
+  }
+
+  /**
+   * A point moves between two instants, so an action that does not move it
+   * fails: the hips go down in a squat, a hand rises in a press.
+   */
+  export interface ITravel extends IRange {
+    /** A displacement. */
+    type: "travel";
+
+    /** The point that moves. */
+    point: IMotionFeaturePoint;
+
+    /** Where it starts. */
+    from: IMotionFeatureCase.Instant;
+
+    /** Where it ends. */
+    to: IMotionFeatureCase.Instant;
+
+    /**
+     * What is measured: `distance`, the straight metres between the two places;
+     * `floor`, those across the floor alone; `height`, the metres it rises,
+     * negative when it falls. `distance` when absent.
+     */
+    measure?: "distance" | "floor" | "height";
   }
 
   /** The metres between two points lie within a range. */

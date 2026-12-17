@@ -45,6 +45,8 @@ export function judgeMotionFeaturePromise(
       return judgeLast(film, promise);
     case "meet":
       return judgeMeet(film, promise);
+    case "travel":
+      return judgeTravel(film, promise);
     case "apart": {
       const name: string = `apart ${JSON.stringify([promise.a, promise.b])}`;
       const gap: (t: number) => number | string = prepareGap(film, promise);
@@ -159,6 +161,33 @@ function judgeMeet(
         Math.PI
       );
     },
+  );
+}
+
+function judgeTravel(
+  film: IAutoMovieMotionHumanPerformance.IView,
+  promise: IMotionFeaturePromise.ITravel,
+): IMotionCaptureCase.IVerdict {
+  const name: string = `travel ${JSON.stringify(promise.point)} from ${show(promise.from)} to ${show(promise.to)}`;
+  const from: number | string = readMotionFeatureInstant(film, promise.from);
+  const to: number | string = readMotionFeatureInstant(film, promise.to);
+  if (typeof from === "string") return { name, passed: false, detail: from };
+  if (typeof to === "string") return { name, passed: false, detail: to };
+  const read: (t: number) => MotionFeaturePlace = prepareMotionFeaturePoint(
+    film,
+    promise.point,
+  );
+  const start: MotionFeaturePlace = read(from);
+  const end: MotionFeaturePlace = read(to);
+  if (typeof start === "string") return { name, passed: false, detail: start };
+  if (typeof end === "string") return { name, passed: false, detail: end };
+  const measure: "distance" | "floor" | "height" = promise.measure ?? "distance";
+  return judgeRange(name, "m", promise, [to], (): number =>
+    measure === "height"
+      ? end.point.y - start.point.y
+      : measure === "floor"
+        ? AutoMovieCoreVector3.horizontalDistance(start.point, end.point)
+        : AutoMovieCoreVector3.distance(start.point, end.point),
   );
 }
 
