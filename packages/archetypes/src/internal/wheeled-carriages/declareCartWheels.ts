@@ -58,7 +58,7 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
         ...bars.map((n) => `${prefix}spoke-${side}-${n}`),
       ],
       travel: 360,
-      ...(rides === undefined ? {} : { rides }),
+      rides: rides ?? null,
     })),
   };
 }

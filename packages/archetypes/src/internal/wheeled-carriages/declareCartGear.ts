@@ -58,6 +58,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           },
           carries: ["front-axle"],
           travel: gear.lock,
+          rides: null,
         },
         {
           id: "drawbarPitch",

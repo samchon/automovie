@@ -118,6 +118,7 @@ function declareCarriage(
         },
         carries: [`door-${side}`],
         travel: door.swing,
+        rides: null,
       })),
       sites: [
         {

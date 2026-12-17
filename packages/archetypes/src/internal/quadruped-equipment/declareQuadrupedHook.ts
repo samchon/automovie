@@ -1,0 +1,61 @@
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
+
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
+import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import { declareBars } from "../vehicle-structures/declareBars";
+import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
+
+/**
+ * An open U hook of three bars and the link that holds it, with its contact on
+ * the inner face of the lower bar.
+ *
+ * @param name Prefix of the bars' ids.
+ * @param id The contact's id.
+ * @param hook The hook's authored dimensions.
+ * @param from The frame's bar the link leaves.
+ * @param at Middle of the hook's lower bar, metres in the model's axes.
+ */
+export function declareQuadrupedHook(
+  name: string,
+  id: AutoMovieArchetypeQuadrupedEquipment.Affordance,
+  hook: Readonly<AutoMovieArchetypeQuadrupedEquipment.IHook>,
+  from: IAutoMovieModelAnchor,
+  at: Readonly<{ x: number; y: number; z: number }>,
+): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
+  const { radius } = hook;
+  const half: number = hook.opening / 2 + radius;
+  const look = { radius, color: QUADRUPED_EQUIPMENT_METAL };
+  const base: string = `${name}-base`;
+  return {
+    parts: declareBars([
+      { ...look, id: `${name}-link`, from, to: { part: base } },
+      {
+        ...look,
+        id: base,
+        from: { part: null, offset: { ...at, z: at.z - half } },
+        to: { part: null, offset: { ...at, z: at.z + half } },
+      },
+      ...([-1, 1] as const).map((end) => {
+        const foot: IAutoMovieModelAnchor = {
+          part: base,
+          align: { y: end < 0 ? "min" : "max" },
+          ...UPRIGHT,
+        };
+        return {
+          ...look,
+          id: `${name}-upright-${end}`,
+          from: foot,
+          to: { ...foot, reach: { y: radius + hook.depth } },
+        };
+      }),
+    ]),
+    sites: [
+      {
+        id,
+        kind: "hook",
+        at: { part: base, ...UPRIGHT, reach: { y: radius } },
+      },
+    ],
+  };
+}

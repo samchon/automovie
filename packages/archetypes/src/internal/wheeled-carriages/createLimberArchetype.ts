@@ -95,6 +95,7 @@ function declareLimber(
           },
           carries: ["chest-lid"],
           travel: 90,
+          rides: null,
         },
       ],
       sites: [
