@@ -3,6 +3,7 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
+import type { IAutoMovieMotionHumanSupportShape } from "./IAutoMovieMotionHumanSupportShape";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
@@ -139,6 +140,13 @@ export namespace IAutoMovieMotionHumanSupport {
      * stance without targets is shaped by it: kneeling, squatting, standing.
      */
     prefer?: IAutoMovieMotionHumanPose.IBodyShape;
+
+    /**
+     * What the body's shape shows in the stance, such as one straight line from
+     * the feet to the shoulders. The solve meets each outcome as it meets the
+     * contacts, and refuses the stance where it cannot. None when absent.
+     */
+    shape?: readonly IAutoMovieMotionHumanSupportShape[];
 
     /**
      * The parts the stance lets go free: each lifts off the contact it bore by

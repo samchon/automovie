@@ -1677,6 +1677,13 @@ export namespace IAutoMovieMotionHumanBase {
       | "entered";
 
     /**
+     * Take the posture as its reflection through the body's midplane, so that a
+     * movement authored for the right side is done on the left. As authored when
+     * absent.
+     */
+    mirrored?: boolean;
+
+    /**
      * A frame whose heading the body faces there, such as the seat it turns its
      * back to. `posture` gives the turn when absent.
      */
