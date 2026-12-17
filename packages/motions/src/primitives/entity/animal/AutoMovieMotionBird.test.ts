@@ -86,7 +86,7 @@ test("the bird flight flaps and bounds the stock bird archetype on its own hinge
  * samples.
  */
 test.each([0, -0.12])("the stock pigeon plants each foot with course origin z=%s", (z: number): void => {
-  const entity: IAutoMovieEntity = AutoMovieArchetypeBird.entity(
+  const entity: IAutoMovieEntity = AutoMovieCoreEntity.fromModel(
     requireArchetypeFixture(AutoMovieArchetypeBird.create()),
   );
   const prepared: IAutoMovieEntity.IPrepared<string> = AutoMovieCoreEntity.prepare(entity);
