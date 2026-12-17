@@ -269,57 +269,6 @@ describe("drawModel", () => {
     assert.deepEqual(apart.errors.map(({ axis }) => axis), ["withers"]);
   });
 
-  it("guesses no dimension that nobody measured", () => {
-    const horse: IAutoMovieModelDraw<"withers" | "humerus"> = {
-      family: "horse",
-      units: { withers: "m", humerus: "m" },
-      bands: { withers: band(1, 1.8), humerus: band(0.28, 0.32) },
-    };
-    const breed = (value: string): IAutoMovieModelDraw => ({
-      ...horse,
-      choices: {
-        breed: {
-          value,
-          options: {
-            thoroughbred: {},
-            pony: {
-              unmeasured: {
-                humerus: { unit: "m", searched: "two breed surveys" },
-              },
-            },
-          },
-        },
-      },
-    });
-    for (const seed of [undefined, ...SEEDS]) {
-      const unknown = drawModel({ ...breed("pony"), seed });
-      assert.ok(!unknown.success);
-      assert.deepEqual(unknown.errors.map(({ axis }) => axis), ["humerus"]);
-    }
-    assert.ok(drawModel(breed("thoroughbred")).success);
-
-    // The author's size stands as given, outside the other breed's range.
-    const stated = drawModel({ ...breed("pony"), fixed: { humerus: 0.2 } });
-    assert.ok(stated.success);
-    assert.equal(stated.value.values.humerus, 0.2);
-    for (const humerus of [0, -0.2, NaN, Infinity])
-      assert.ok(!drawModel({ ...breed("pony"), fixed: { humerus } }).success);
-  });
-
-  it("takes an option's measured range over an unmeasured shared dimension", () => {
-    const result = drawModel({
-      family: "horse",
-      units: { humerus: "m" },
-      unmeasured: { humerus: { unit: "m", searched: "one survey" } },
-      choices: {
-        breed: { options: { arabian: { bands: { humerus: band(0.28, 0.32) } } } },
-      },
-    });
-    assert.ok(result.success);
-    const humerus: number = result.value.values.humerus!;
-    assert.ok(humerus >= 0.28 && humerus <= 0.32);
-  });
-
   it("selects nothing from an axis without options", () => {
     const draw: IAutoMovieModelDraw = {
       family: "keg",

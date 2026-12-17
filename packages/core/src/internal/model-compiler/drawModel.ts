@@ -43,7 +43,6 @@ export function drawModel(
     figures: {},
     bands: {},
     laws: {},
-    unmeasured: {},
     narrows: [],
     foreign: new Set(),
     errors: [],
@@ -52,18 +51,11 @@ export function drawModel(
     if (band !== undefined) selection.bands[name] = band;
   for (const [name, law] of Object.entries(draw.laws ?? {}))
     if (law !== undefined) selection.laws[name] = law;
-  for (const [name, unmeasured] of Object.entries(draw.unmeasured ?? {}))
-    if (
-      unmeasured !== undefined &&
-      !Object.hasOwn(selection.bands, name) &&
-      !Object.hasOwn(selection.laws, name)
-    )
-      selection.unmeasured[name] = unmeasured;
   for (const [axis, choice] of Object.entries(draw.choices ?? {}))
     selectModelChoice(draw, root, axis, choice, selection);
   narrowModelBands(draw.family, selection);
 
-  const { values, figures, bands, laws, unmeasured, errors } = selection;
+  const { values, figures, bands, laws, errors } = selection;
   for (const name of Object.keys(laws))
     if (Object.hasOwn(figures, name) || Object.hasOwn(bands, name))
       delete laws[name];
@@ -83,8 +75,7 @@ export function drawModel(
       draw.fixed?.[name] !== undefined &&
       !Object.hasOwn(figures, name) &&
       !Object.hasOwn(bands, name) &&
-      !Object.hasOwn(laws, name) &&
-      !Object.hasOwn(unmeasured, name)
+      !Object.hasOwn(laws, name)
     )
       errors.push(
         createModelError({
@@ -97,30 +88,6 @@ export function drawModel(
           fix: `leave ${name} out, or choose the variant that has it`,
         }),
       );
-
-  for (const [name, { unit, searched }] of Object.entries(unmeasured)) {
-    if (unit !== draw.units[name])
-      throw new Error(
-        `Model ${draw.family} leaves ${name} unmeasured in "${unit}", but declares it in "${draw.units[name]}"`,
-      );
-    const given: number | undefined = draw.fixed?.[name];
-    if (given !== undefined && Number.isFinite(given) && given > 0)
-      values[name] = given;
-    else
-      errors.push(
-        createModelError({
-          kind: "parameter",
-          archetype: draw.family,
-          axis: name,
-          value: given ?? null,
-          reason:
-            given === undefined
-              ? `no source gives the ${name} of this variant: ${searched}`
-              : `${name} of ${given} is not a positive size`,
-          fix: `state ${name} yourself, a positive number${unit === "" ? "" : ` in ${unit}`}`,
-        }),
-      );
-  }
 
   const open: Map<string, IModelRange> = new Map();
   for (const [name, band] of Object.entries<IAutoMovieModelBand>(bands)) {

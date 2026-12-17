@@ -1,7 +1,6 @@
 import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
-import type { IAutoMovieModelUnmeasured } from "./IAutoMovieModelUnmeasured";
 
 /**
  * What one option of a choice fixes, opens and offers next.
@@ -31,13 +30,6 @@ export interface IAutoMovieModelOption<Dimension extends string = string> {
 
   /** Laws of this option's own, as a species' mass; they replace shared ones. */
   laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
-
-  /**
-   * Dimensions this option has and no source gives, as a breed whose bones were
-   * never measured. They replace a shared range or law of the same dimension,
-   * which belongs to another kind.
-   */
-  unmeasured?: Readonly<Partial<Record<Dimension, IAutoMovieModelUnmeasured>>>;
 
   /** Choices that exist only under this option, by axis. */
   choices?: Readonly<Record<string, IAutoMovieModelChoice<Dimension>>>;

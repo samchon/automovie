@@ -57,10 +57,8 @@ export function selectModelChoice(
   const option: IAutoMovieModelOption = choice.options[name]!;
   selection.choices[axis] = name;
   for (const [dimension, band] of Object.entries(option.bands ?? {}))
-    if (band !== undefined && !Object.hasOwn(selection.figures, dimension)) {
+    if (band !== undefined && !Object.hasOwn(selection.figures, dimension))
       selection.bands[dimension] = band;
-      delete selection.unmeasured[dimension];
-    }
   for (const [dimension, figure] of Object.entries(option.figures ?? {})) {
     if (figure === undefined) continue;
     const given: number | undefined = draw.fixed?.[dimension];
@@ -79,22 +77,9 @@ export function selectModelChoice(
     selection.values[dimension] = figure;
     selection.figures[dimension] = axis;
     delete selection.bands[dimension];
-    delete selection.unmeasured[dimension];
   }
   for (const [dimension, law] of Object.entries(option.laws ?? {}))
-    if (law !== undefined) {
-      selection.laws[dimension] = law;
-      delete selection.unmeasured[dimension];
-    }
-  for (const [dimension, unmeasured] of Object.entries(option.unmeasured ?? {}))
-    if (
-      unmeasured !== undefined &&
-      !Object.hasOwn(selection.figures, dimension)
-    ) {
-      selection.unmeasured[dimension] = unmeasured;
-      delete selection.bands[dimension];
-      delete selection.laws[dimension];
-    }
+    if (law !== undefined) selection.laws[dimension] = law;
   for (const [dimension, band] of Object.entries(option.narrows ?? {}))
     if (band !== undefined) selection.narrows.push([dimension, band]);
   for (const [inner, next] of Object.entries(option.choices ?? {}))

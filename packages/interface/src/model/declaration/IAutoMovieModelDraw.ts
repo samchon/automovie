@@ -3,7 +3,6 @@ import type { IAutoMovieModelBand } from "./IAutoMovieModelBand";
 import type { IAutoMovieModelChoice } from "./IAutoMovieModelChoice";
 import type { IAutoMovieModelConstraint } from "./IAutoMovieModelConstraint";
 import type { IAutoMovieModelLaw } from "./IAutoMovieModelLaw";
-import type { IAutoMovieModelUnmeasured } from "./IAutoMovieModelUnmeasured";
 
 /**
  * The dimensions and discrete choices that decide a variant.
@@ -53,13 +52,6 @@ export interface IAutoMovieModelDraw<
    * dimension its law decides is refused.
    */
   laws?: Readonly<Partial<Record<Dimension, IAutoMovieModelLaw<Dimension>>>>;
-
-  /**
-   * Dimensions every variant needs and no source gives. The author states each,
-   * any positive finite size, or the draw is refused; a band, a figure or a law
-   * of the same dimension wins.
-   */
-  unmeasured?: Readonly<Partial<Record<Dimension, IAutoMovieModelUnmeasured>>>;
 
   /**
    * Rows that couple dimensions; a row with an absent dimension, or one a law
