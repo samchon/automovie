@@ -1,4 +1,5 @@
 import { AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
@@ -43,6 +44,72 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         { type: "end", base: "hanging" },
       ],
     },
+    ...(["left", "right"] as const).map(
+      (lead): IMotionFeatureCase => {
+        const leadHand = lead === "left" ? "leftHand" : "rightHand";
+        const followHand = lead === "left" ? "rightHand" : "leftHand";
+        return {
+          name: `climb-ledge-shimmy-${lead}`,
+          performers: [PERFORMER],
+          props: [rim()],
+          composition: hung().play({
+            name: "shimmy",
+            template: AutoMovieMotionHumanLedge.shimmy,
+            params: {
+              grips: GRIPS,
+              next: { left: ALONG, right: ALONG },
+              lead,
+              shift: 0.3,
+              leadReach: 0.6,
+              transfer: 0.3,
+              followReach: 0.6,
+              hold: 0.5,
+            },
+          }).node,
+          promises: [
+            {
+              type: "order",
+              instants: ["leadRelease", "leadGrip", "followRelease", "arrived"],
+            },
+            {
+              // The leading hand lets go and reaches the next grip, so it travels.
+              type: "travel",
+              point: { type: "joint", bone: leadHand },
+              from: "leadRelease",
+              to: "leadGrip",
+              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            },
+            {
+              type: "travel",
+              point: { type: "joint", bone: followHand },
+              from: "followRelease",
+              to: "arrived",
+              minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+            },
+            ...HANDS.map(
+              (part): IMotionFeaturePromise => ({
+                type: "contact",
+                part,
+                kind: "grip",
+                with: SUBJECT,
+                open: true,
+                during: { type: "at", instants: ["arrived"] },
+              }),
+            ),
+            {
+              // The following hand stays on its old grip until it lets go.
+              type: "contact",
+              part: followHand,
+              kind: "grip",
+              with: SUBJECT,
+              open: true,
+              during: { type: "at", instants: ["leadRelease"] },
+            },
+            { type: "end", base: "hanging" },
+          ],
+        };
+      },
+    ),
     ...(
       [
         [
@@ -118,6 +185,20 @@ const RIM = { type: "site", entity: SUBJECT, site: "bar" } as const;
 
 /** Both hands keep the rim where the performer took it. */
 const GRIPS = { left: RIM, right: RIM } as const;
+
+/**
+ * The next grip: the rim's place moved 0.2 m along the world's x axis, the
+ * direction the bar runs across the performer.
+ */
+const ALONG = {
+  type: "offset",
+  of: RIM,
+  transform: {
+    position: { x: 0.2, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+  axes: "world",
+} as const;
 
 const HANDS = ["leftHand", "rightHand"] as const;
 
