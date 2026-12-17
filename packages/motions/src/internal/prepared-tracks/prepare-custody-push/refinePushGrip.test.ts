@@ -65,6 +65,36 @@ test("keep passing stops and fit only a missed interior site on the moving handl
   assert.equal(fits, stops + 1);
   assert.deepEqual(inserted, [0.5]);
 
+  // A cubic can leave and regain its site without changing either stop
+  // or the midpoint. In the first half the wrist lifts 18.75 mm at 1/4.
+  // The carrier itself never moves. Check the actual arm at the witness
+  // and keep the new observation when the prescribed curve resists refit.
+  const sampled: number[] = [];
+  const excursionResult = refinePushGrip({
+    start: 0, end: 1, body, limb: "rightArm", input: "carrier",
+    keys: [reach(start), reach(end)], command: "unit",
+    position: () => ({
+      times: [0, 1], degree: 3, width: 3,
+      coefficients: [
+        wrist.worldPosition.x, 0, 0, 0,
+        wrist.worldPosition.y, 0.2, -0.6, 0.4,
+        wrist.worldPosition.z, 0, 0, 0,
+      ],
+    }),
+  }, {
+    hand: "rightHand", keys: [start, end],
+    point: wrist.worldPosition, rotation: wrist.worldRotation,
+    contact: { x: 0, y: 0, z: 0 },
+    materialize: ({ time }) => key(time, 0),
+  }, 3, reach, (time) => {
+    sampled.push(time);
+    return { success: true, value: key(time, 0) };
+  });
+  assert.ok(sampled.some((time) => time > 0 && time < 0.5));
+  assert.ok(!excursionResult.success);
+  assert.ok(excursionResult.errors.some((error) => error.kind === "reach" &&
+    error.location?.filmTime === 3.25));
+
   // All three probes miss, but an excursion that rises and returns can be
   // held with a single fitted turning point. Recheck both halves of every
   // original miss, including those that did not become IK keys.

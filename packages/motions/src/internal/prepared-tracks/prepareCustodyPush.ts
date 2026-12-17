@@ -485,6 +485,7 @@ export function prepareCustodyPush<Instant extends string>(
       }, {
         hand: `${side}Hand`,
         keys: checks,
+        materialize: contact,
         ...(freedoms === undefined ? {} : { freedoms }),
         point: handle.frame.translation,
         contact: contactLocal,

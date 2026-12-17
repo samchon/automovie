@@ -12,12 +12,15 @@ import type { IHumanLimbKey } from "../IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../IHumanLimbTrackKeys";
 import { prepareHumanLimbTrackResult } from "../prepareHumanLimbTrackResult";
 import type { IContactKey } from "./IContactKey";
+import { inspectPushGrip } from "./inspectPushGrip";
 
 interface IPushGrip<Key extends IGripKey = IGripKey> extends Omit<
   Parameters<typeof verifyHumanDrivenGripKeys>[0],
   "track" | "body" | "keys"
 > {
   keys: readonly Key[];
+  /** Reconstruct a newly discovered handle key only if its displayed grip misses. */
+  materialize?: (sample: IGripKey) => IContactKey;
 }
 
 /** Fit peak deviations first and admit the entire displayed grip after each change. */
@@ -55,8 +58,8 @@ export function refinePushGrip(
     if (inserted !== undefined && sample !== undefined) {
       const observed: IGripKey[] = [];
       const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
-      for (const [i, key] of grip.keys.entries()) {
-        const prior: IContactKey | undefined = grip.keys[i - 1];
+      for (const [i, key] of sampled.keys.entries()) {
+        const prior: IGripKey | undefined = sampled.keys[i - 1];
         if (prior !== undefined &&
           (inserted.has(offset + prior.time) || inserted.has(offset + key.time))) {
           const middle: number = (prior.time + key.time) / 2;
@@ -65,21 +68,49 @@ export function refinePushGrip(
             warnings.push(...(result.warnings ?? []));
             if (!result.success) return { ...result, warnings };
             observed.push(result.value);
-            freedoms.push(grip.freedoms?.[i - 1]);
+            freedoms.push(sampled.freedoms?.[i - 1]);
           }
         }
         observed.push(key);
-        freedoms.push(grip.freedoms?.[i]);
+        freedoms.push(sampled.freedoms?.[i]);
       }
       checks = { ...grip, keys: observed, freedoms };
     }
-    const errors: number[] = [];
+    // The nominal socket can leave its allowed set and return between two
+    // observed poses, even when neither original pose required a repair.
+    // Ask the actual moving underlay and the displayed arm at those times.
+    const freedom = grip.freedoms?.[0];
+    const witnesses = new Map<number, IGripKey>();
+    if (sample && grip.materialize && (freedom === undefined || freedom.type === "fixed" ||
+      freedom.type === "cylinder") && grip.freedoms?.every((value) => value === freedom) !== false) {
+      const inspect = inspectPushGrip(fitted.value, grip, freedom);
+      const keys: IGripKey[] = [];
+      const freedoms: (IAutoMovieMotionContactFreedom | undefined)[] = [];
+      for (const [index, key] of checks.keys.entries()) {
+        const prior = checks.keys[index - 1];
+        if (prior) {
+          const found = inspect(prior.time, key.time);
+          if (found && prior.time < found.time && found.time < key.time) {
+            const result = sample(found.time);
+            warnings.push(...(result.warnings ?? []));
+            if (!result.success) return { ...result, warnings };
+            witnesses.set(offset + found.time, result.value);
+            keys.push(result.value);
+            freedoms.push(freedom);
+          }
+        }
+        keys.push(key);
+        freedoms.push(freedom);
+      }
+      if (witnesses.size !== 0) checks = { ...checks, keys, freedoms };
+    }
+    const errors = new Map<number, number>();
     const contact: ReturnType<typeof verifyHumanDrivenGripKeys> =
       verifyHumanDrivenGripKeys(
         { ...checks, body: props.body, track: fitted.value },
         offset,
         misses === undefined
-          ? (index: number, ratio: number): void => { errors[index] = ratio; }
+          ? (index: number, ratio: number): void => { errors.set(checks.keys[index]!.time, ratio); }
           : undefined,
       );
     warnings.push(...(contact.warnings ?? []));
@@ -102,6 +133,8 @@ export function refinePushGrip(
     // independent fits. A straight elbow can depend on its neighbours.
     const added: IHumanLimbKey[] = [];
     const deferred: IHumanLimbKey[] = [];
+    for (const [time, key] of witnesses)
+      if (missed.has(time)) added.push({ ...reach(grip.materialize!(key)), type: "pass" });
     if (pending !== undefined) added.push(...pending);
     else for (let i: number = 0; i < grip.keys.length;) {
       if (!missed.has(offset + grip.keys[i]!.time)) {
@@ -111,13 +144,14 @@ export function refinePushGrip(
       const from: number = i;
       let peak: number = i;
       while (i < grip.keys.length && missed.has(offset + grip.keys[i]!.time)) {
-        if (errors[i]! > errors[peak]!) peak = i;
+        if (errors.get(grip.keys[i]!.time)! > errors.get(grip.keys[peak]!.time)!) peak = i;
         ++i;
       }
       for (let j: number = from; j < i; ++j) {
         const key: IHumanLimbKey = { ...reach(grip.keys[j]!), type: "pass" };
         // Fit tied maxima together so a plateau needs only one correction.
-        if (errors[j] === errors[peak] || (!key.retainFittedWrist && !key.fixedWrist)) added.push(key);
+        if (errors.get(grip.keys[j]!.time) === errors.get(grip.keys[peak]!.time) ||
+            (!key.retainFittedWrist && !key.fixedWrist)) added.push(key);
         else deferred.push(key);
       }
     }
