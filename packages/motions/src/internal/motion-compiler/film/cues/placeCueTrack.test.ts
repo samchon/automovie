@@ -74,6 +74,48 @@ describe("a dialogue track", () => {
     ]);
     refused({ type: "dialogue", lines: [{ start: 1, end: 0 }] }, "lines[0].end");
   });
+
+  test("names a line's own instants by its id, so a stress added earlier moves none of them", () => {
+    const later: IAutoMovieMotionHumanCue.ILine = {
+      id: "L2", start: 3, end: 6, accents: [3.5, 4.5], phrases: [5],
+      marks: [{ name: "book", time: 4.5 }],
+    };
+    const before: readonly [string, number][] = rows({
+      type: "dialogue",
+      lines: [{ id: "L1", start: 0, end: 2, accents: [1] }, later],
+    });
+    assert.deepEqual(before, [
+      ["lineStart", 0], ["L1/lineStart", 0], ["accent", 1], ["L1/accent", 1],
+      ["lineEnd", 2], ["L1/lineEnd", 2],
+      ["lineStart", 3], ["L2/lineStart", 3], ["accent", 3.5], ["L2/accent", 3.5],
+      ["accent", 4.5], ["L2/accent", 4.5], ["L2/mark/book", 4.5],
+      ["phraseEnd", 5], ["L2/phraseEnd", 5], ["lineEnd", 6], ["L2/lineEnd", 6],
+    ]);
+    // The first line gains a stress: the scene-wide second accent moves to a
+    // different word, while L2's own second accent and mark stay put.
+    const after: readonly [string, number][] = rows({
+      type: "dialogue",
+      lines: [{ id: "L1", start: 0, end: 2, accents: [0.5, 1] }, later],
+    });
+    const nth = (track: readonly [string, number][], name: string, k: number): number | undefined =>
+      track.filter(([cue]) => cue === name)[k]?.[1];
+    assert.equal(nth(before, "accent", 2), 4.5);
+    assert.equal(nth(after, "accent", 2), 3.5);
+    assert.equal(nth(after, "L2/accent", 1), 4.5);
+    assert.equal(nth(after, "L2/mark/book", 0), 4.5);
+    assert.equal(nth(after, "L2/phraseEnd", 0), 5);
+  });
+
+  test("refuses a repeated or slashed line id, a mark without an id, a repeated mark and a mark outside its line", () => {
+    const cases: readonly [readonly IAutoMovieMotionHumanCue.ILine[], string][] = [
+      [[{ id: "L1", start: 0, end: 1 }, { id: "L1", start: 1, end: 2 }], "lines[1].id"],
+      [[{ id: "L/1", start: 0, end: 1 }], "lines[0].id"],
+      [[{ start: 0, end: 1, marks: [{ name: "m", time: 0.5 }] }], "lines[0].marks[0]"],
+      [[{ id: "L1", start: 0, end: 1, marks: [{ name: "m", time: 0.2 }, { name: "m", time: 0.4 }] }], "lines[0].marks[1].name"],
+      [[{ id: "L1", start: 0, end: 1, marks: [{ name: "m", time: 1.5 }] }], "lines[0].marks[0].time"],
+    ];
+    for (const [lines, path] of cases) refused({ type: "dialogue", lines }, path);
+  });
 });
 
 describe("a command track", () => {
