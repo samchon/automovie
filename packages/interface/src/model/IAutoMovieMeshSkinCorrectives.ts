@@ -12,8 +12,9 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * template, less the displacements at its rest pose, and is then blended by its
  * joints. The skin at rest therefore keeps its stored positions.
  *
- * The template belongs to the network, so skins of any shape share it. Only
- * `joints`, `swings`, `turns`, `scale` and the vertex lists belong to one skin.
+ * The template belongs to the network, so skins of any shape share it and its
+ * displacements in metres. Only `joints`, `swings`, `turns` and the vertex
+ * lists belong to one skin.
  *
  * Reference: NVIDIA SOMA-X (01ab5b5, Apache-2.0), `soma/correctives_model.py`,
  * `CorrectivesMLP.forward`.
@@ -36,16 +37,6 @@ export interface IAutoMovieMeshSkinCorrectives {
    * quaternion `[x, y, z, w]` per blend slot of the network's template.
    */
   turns: number[];
-
-  /**
-   * The body's uniform scale against the template's, which multiplies every
-   * displacement.
-   *
-   * Reference: `soma/body/soma.py`, `SOMALayer.pose`, its `global_scale`.
-   *
-   * @exclusiveMinimum 0
-   */
-  scale: number;
 
   /** The skin vertices the network can move, strictly increasing. */
   moved: number[] | Uint32Array;

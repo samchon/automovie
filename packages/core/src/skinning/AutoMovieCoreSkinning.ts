@@ -3,6 +3,7 @@ import {
   type IAutoMovieHelperPose,
   type IAutoMovieMesh,
   type IAutoMovieMeshMorphTarget,
+  type IAutoMovieMeshSkinCorrectives,
   type IAutoMoviePose,
   type IAutoMovieQuaternion,
   type IAutoMovieResolvedBone,
@@ -12,6 +13,7 @@ import {
 
 import { prepareHelperLocals as prepareHelperLocalsOwner } from "../internal/helper-joints/prepareHelperLocals";
 import { prepareMorphTargetWeights as prepareMorphTargetWeightsOwner } from "../internal/skinning/prepareMorphTargetWeights";
+import { prepareSkinCorrectives as prepareSkinCorrectivesOwner } from "../internal/skinning/prepareSkinCorrectives";
 import { prepareSkinJacobians as prepareSkinJacobiansOwner } from "../internal/skinning/prepareSkinJacobians";
 import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/prepareSkinMesh";
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
@@ -70,6 +72,26 @@ export namespace AutoMovieCoreSkinning {
     helperPoses?: readonly IAutoMovieHelperPose[],
   ) => Float64Array {
     return prepareSkinMeshIntoOwner(mesh, rest, helpers);
+  }
+
+  /**
+   * Prepare a skin's corrective network: the displacement of each rest vertex,
+   * `[x, y, z, ...]` in metres, at one set of posed bones. `prepareSkinMesh`
+   * and `prepareSkinMeshInto` already add it, so only a draw that blends the
+   * joints itself reads it here.
+   *
+   * @param correctives The network and the skin's binding to it.
+   * @param rest The skeleton's rest bones, where every displacement is zero.
+   * @param vertexCount The skin's vertices.
+   * @returns The evaluator. Its buffer is zero away from `correctives.moved`
+   *   and valid until the next pose.
+   */
+  export function prepareSkinCorrectives(
+    correctives: IAutoMovieMeshSkinCorrectives,
+    rest: readonly IAutoMovieResolvedBone[],
+    vertexCount: number,
+  ): (posed: readonly IAutoMovieResolvedBone[]) => Float64Array {
+    return prepareSkinCorrectivesOwner(correctives, rest, vertexCount);
   }
 
   /**

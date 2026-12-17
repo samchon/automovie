@@ -83,6 +83,83 @@ describe("validateMeshSkin", (): void => {
     assert.deepEqual(bad.map((item) => item[1]), ["$s.rollHelpers[0].parent", "$s.rollHelpers[0].weight"]);
   });
 
+  test("a corrective network reads declared bones and moves existing vertices", (): void => {
+    const rows = (starts: number[], columns: number[]): object => ({
+      starts: Uint32Array.from(starts),
+      columns: Uint32Array.from(columns),
+      values: new Float32Array(columns.length),
+    });
+    const correctives = {
+      network: {
+        vertices: 3,
+        hidden: rows([0, 2], [0, 5]),
+        output: rows([0, 1], [8]),
+        blend: rows([0, 1, 2, 3], [0, 0, 0]),
+      },
+      joints: [{ bone: "spine", parent: "hips" }],
+      swings: [{ bone: "spine", parent: "hips" }],
+      turns: [0, 0, 0, 1],
+      moved: [1],
+      corners: [0, 1, 2],
+      shares: [0.5, 0.25, 0.25],
+    };
+    const skin = {
+      joints: ["hips"],
+      boneIndices: [0, 0, 0, 0, 0, 0, 0, 0],
+      weights: [1, 0, 0, 0, 1, 0, 0, 0],
+    };
+    function paths(change: object): unknown[] {
+      return check({ ...skin, correctives: { ...correctives, ...change } }, 2).map(
+        (item: unknown[]): unknown => item[1],
+      );
+    }
+    assert.deepEqual(paths({}), []);
+    const at: string = "$s.correctives";
+    assert.deepEqual(
+      paths({
+        joints: [{ bone: "head", parent: "hips" }],
+        swings: [{ bone: "spine", parent: "neck" }],
+      }),
+      [`${at}.joints[0].bone`, `${at}.swings[0].parent`],
+    );
+    const { network } = correctives;
+    assert.deepEqual(
+      paths({
+        network: {
+          ...network,
+          hidden: rows([0, 1], [0, 6]),
+          output: rows([0, 1, 2], [8, 9]),
+          blend: rows([0, 1, 2], [0, 1]),
+        },
+      }),
+      [
+        `${at}.network.hidden.starts`,
+        `${at}.network.hidden.columns[1]`,
+        `${at}.network.output.columns[1]`,
+        `${at}.network.blend.columns[1]`,
+        `${at}.network.output.starts`,
+        `${at}.network.blend.starts`,
+      ],
+    );
+    assert.deepEqual(
+      paths({ moved: [1, 1], corners: [0, 1, 3, -1, 0, 0], shares: [2, 0, 0] }),
+      [
+        `${at}.moved[1]`,
+        `${at}.shares`,
+        `${at}.corners[2]`,
+        `${at}.corners[3]`,
+        `${at}.shares[0]`,
+      ],
+    );
+    assert.deepEqual(paths({ moved: [2] }), [`${at}.moved[0]`]);
+    assert.ok(
+      check(
+        { ...skin, correctives, strain: { maximum: 1, radii: [0] } },
+        2,
+      ).length > 0,
+    );
+  });
+
   test("admits eight influences per vertex and rejects mismatched stride or invalid influences count", (): void => {
     assert.deepEqual(
       check({

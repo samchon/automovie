@@ -6,11 +6,12 @@ import {
 } from "@automovie/interface";
 
 import { validateBufferLength } from "./validateBufferLength";
+import { validateSkinCorrectives } from "./validateSkinCorrectives";
 import { validateSkinInfluences } from "./validateSkinInfluences";
 
 /**
  * Require declared unique joints (humanoid bones, declared roll helpers or
- * skeleton helpers), optional strain bounds, and the four- or eight-influence
+ * skeleton helpers), optional strain or correctives, and the four- or eight-influence
  * packing `validateSkinInfluences` judges.
  *
  * J joints and I influences are scanned linearly; one joint seen set shares
@@ -52,6 +53,21 @@ export function validateMeshSkin(
     for (let i: number = 0; i < radii.length; ++i)
       collector.range(`${path}.strain.radii[${i}]`, radii[i]!, 0, Number.MAX_VALUE, "radius");
   }
+  if (skin.correctives !== undefined)
+    validateSkinCorrectives(
+      skin.correctives,
+      vertexCount,
+      `${path}.correctives`,
+      boneNames,
+      collector,
+    );
+  if (skin.correctives !== undefined && skin.strain !== undefined)
+    collector.push(
+      "type",
+      `${path}.correctives`,
+      "a skin takes either strain or correctives",
+      skin.strain,
+    );
   const helperNames: Set<string> = new Set<string>();
   const helpers: readonly IAutoMovieSkinRollHelper[] = skin.rollHelpers ?? [];
   for (let i: number = 0; i < helpers.length; ++i) {
