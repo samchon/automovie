@@ -97,6 +97,42 @@ export function socialFeatures(): readonly IMotionFeatureCase[] {
         ],
       }),
     ),
+    {
+      // Without glasses the toast is mimed with fists: both fists meet at one
+      // shared second, as a fist bump's do.
+      name: "social-toast-mimed",
+      performers: ARMS_LENGTH_PAIR,
+      composition: AutoMovieMotionHumanChain.together(
+        (["host", "guest"] as const).map((role, index) => ({
+          chain: AutoMovieMotionHumanChain.subject(index === 0 ? "a" : "b").play(STAND_1),
+          playing: {
+            name: "fistBump",
+            template: AutoMovieMotionHumanSocial.fistBump,
+            params: AutoMovieMotionHumanSocial.toast().act(
+              role,
+              {},
+              { host: "a", guest: "b" },
+            ).params,
+          } as never,
+        })),
+      ).node,
+      promises: [
+        { type: "order", instants: [meeting("a", "fistBump"), rebound("a", "fistBump")] },
+        {
+          type: "last",
+          from: meeting("a", "fistBump"),
+          to: meeting("b", "fistBump"),
+          minimum: 0,
+          maximum: 0,
+        },
+        {
+          type: "meet",
+          a: { type: "socket", subject: "a", socket: "fistRight" },
+          b: { type: "socket", subject: "b", socket: "fistRight" },
+          during: { type: "at", instants: [meeting("a", "fistBump")] },
+        },
+      ],
+    },
     ...MEETINGS.map(
       ({ name, template, side }): IMotionFeatureCase => ({
         name: `social-${name}`,
