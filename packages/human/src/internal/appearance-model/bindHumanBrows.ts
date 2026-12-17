@@ -1,7 +1,8 @@
-import type { IAutoMovieMesh } from "@automovie/interface";
+import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
 
 import type { IHumanBrowDraw } from "../brow-appearance/IHumanBrowDraw";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
+import { listHumanLidKeys } from "../eye-rig/listHumanLidKeys";
 import type { IHumanAttachment } from "./IHumanAttachment";
 import type { IHumanAttachmentPart } from "./IHumanAttachmentPart";
 import { bindHumanAttachment } from "./bindHumanAttachment";
@@ -9,15 +10,20 @@ import { bindHumanAttachment } from "./bindHumanAttachment";
 /**
  * Bind one side's brow to the body's own joints and shapes.
  *
- * Every vertex of a strip takes the binding of the skin point under it.
+ * Every vertex of a strip takes the binding of the skin point under it. The skin
+ * under the lower strips turns a little with the lids. Between corners that turn
+ * by different shares, one averaged binding leaves the skin, so the strips also
+ * meet it at the lids' key poses.
  *
  * @param body Prepared skinned body the set is bound to.
  * @param set Brow of one side.
+ * @param skin Skin the body belongs to.
  * @throws {Error} If the body has no skin.
  */
 export function bindHumanBrows(
   body: IAutoMovieMesh,
   set: IHumanBrowSet,
+  skin: IAutoMovieHumanPreparedSkin,
 ): IHumanAttachmentPart {
   const draw: IHumanBrowDraw = {
     positions: new Float32Array(3 * set.count),
@@ -36,5 +42,5 @@ export function bindHumanBrows(
     write(positions: ArrayLike<number>): void {
       set.sample(positions, draw);
     },
-  });
+  }, { skin, poses: listHumanLidKeys(set.side) });
 }

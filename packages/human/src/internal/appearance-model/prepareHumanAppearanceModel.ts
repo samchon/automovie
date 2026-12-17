@@ -111,7 +111,7 @@ export function prepareHumanAppearanceModel(
     for (const set of sets) {
       const { side, color, density }: IHumanBrowSet = set;
       const material: IAutoMovieMaterial = humanBrowMaterial(side, color, density, seed);
-      attach(material, set.sample, false, (): IHumanAttachmentPart => bindHumanBrows(bodyMesh, set));
+      attach(material, set.sample, false, (): IHumanAttachmentPart => bindHumanBrows(bodyMesh, set, skin));
       const image: IAutoMovieImage | undefined = paintings.get(side);
       const id: string = assetOf(material.baseColorTexture);
       const painting: IAutoMovieImage = image?.id === id

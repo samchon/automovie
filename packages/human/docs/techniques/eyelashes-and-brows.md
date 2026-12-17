@@ -2,7 +2,7 @@
 
 Both are placed on the prepared skin and move with it. Lashes are one thin tube per hair, which reads correctly from every direction. Brow hairs are drawn into an image on a few thin strips that lie over the skin.
 
-Delivered models bind both to the body's own joints and shapes (`bindHumanAttachment`), so a blink or a raised brow reaches skin and hair through the same weights.
+Delivered models bind both to the body's own joints and shapes (`bindHumanAttachment`), so a blink or a raised brow reaches skin and hair through the same weights. Both meet the skin exactly at the key poses of the lids. Between them a brow strays by less than the 0.05 mm it keeps off the skin.
 
 ## Lashes
 
