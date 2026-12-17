@@ -25,6 +25,7 @@ export const WOOD_STUDY: IWoodStudy = {
           { x: 100, z: 180 },
         ],
         spacing: 8,
+        count: 100,
         species: { whiteOak: 1, douglasFir: 1 },
       },
     },
@@ -46,7 +47,7 @@ export const WOOD_STUDY: IWoodStudy = {
   ],
   // Provisional: ProcThreeTree 68fe2ed tunes the same share by hand (`populate` in src/forest/plan.js, MIT).
   sink: 0.12,
-  figure: { body: "f1", x: -4.85, z: -4.7, yaw: 0 },
+  figure: { body: "f1", x: 0, z: -6.1, yaw: 0 },
   sun: { elevation: 45, azimuth: -65 },
   views: {
     "wood/whole": {
@@ -54,11 +55,11 @@ export const WOOD_STUDY: IWoodStudy = {
       target: { x: 0, y: 27, z: -60 },
     },
     "wood/edge": {
-      position: { x: -4, y: 1.35, z: 4.79 },
-      target: { x: -2.6, y: 1.7, z: -5 },
+      position: { x: 2.5, y: 1.59, z: 2.9 },
+      target: { x: 0.4, y: 1.7, z: -6.5 },
     },
     "wood/inside": {
-      position: { x: -1, y: 1.29, z: -10 },
+      position: { x: -1, y: 1.93, z: -10 },
       target: { x: -1, y: 6, z: -60 },
     },
   },

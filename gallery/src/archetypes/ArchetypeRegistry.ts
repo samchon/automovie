@@ -779,9 +779,16 @@ export namespace ArchetypeRegistry {
 
   /** Installed factories that expose typed admission instead of a bare model. */
   const VALIDATING: ReadonlySet<unknown> = new Set(
+    // The generated table names what the sources declared when it was last
+    // refreshed; only an owner and method the installed package still exports
+    // can be admitted.
     Object.entries(ARCHETYPE_VALIDATING_FACTORIES).flatMap(([owner, methods]) => {
-      const namespace: object = Reflect.get(archetypes, owner);
-      return methods.map((name: string): unknown => Reflect.get(namespace, name));
+      const namespace: unknown = Reflect.get(archetypes, owner);
+      if (!isRecord(namespace)) return [];
+      return methods.flatMap((name: string): unknown[] => {
+        const factory: unknown = Reflect.get(namespace, name);
+        return isFactory(factory) ? [factory] : [];
+      });
     }),
   );
 
