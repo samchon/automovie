@@ -137,6 +137,26 @@ describe("cutGarment", () => {
     refuse(declaration(0.25), "lengths[quarter]");
   });
 
+  it("bends a run by two control points", () => {
+    // Controls one third of the way up from each end hold the middle at 3/4 of them.
+    const { pattern } = cut({
+      ...tube,
+      density: null,
+      pieces: [{
+        ...tube.pieces[0]!,
+        runs: tube.pieces[0]!.runs.map((run) => run.id === "waist"
+          ? { ...run, bend: [{ x: 0.2, y: 0.36 }, { x: 0.1, y: 0.36 }], segments: 4 }
+          : run),
+      }],
+    });
+    const waist = pattern.panels[0]!.edges[2]!.points;
+    for (const [i, x] of [0.3, 0.225, 0.15, 0.075, 0].entries())
+      assert.ok(nclose(waist[i]!.x, x, 1e-15));
+    assert.ok(nclose(waist[2]!.y, 0.37, 1e-15));
+    // Within the cubic's end tangents, both quarters stand at 9/16 of the controls.
+    assert.ok(nclose(waist[1]!.y, 0.3775, 1e-15) && nclose(waist[3]!.y, 0.3775, 1e-15));
+  });
+
   it("lays an armhole reflected into a cap of the same steps", () => {
     const declaration = (width: number, within: boolean): Declaration => ({
       name: "sleeve",

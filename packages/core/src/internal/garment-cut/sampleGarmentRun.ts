@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { GarmentCoordinateReader } from "./GarmentCoordinateReader";
+import { listGarmentBends } from "./listGarmentBends";
 
 /**
  * Sample a run from its start to the next run's, both included.
@@ -30,15 +31,22 @@ export function sampleGarmentRun(
   const c: IAutoMovieVector2 = point(end);
   if (run.through) return [a, ...run.through.map(point), c];
   const steps: number = run.segments ?? 1;
-  const b: IAutoMovieVector2 | undefined = run.bend && point(run.bend);
+  const controls: IAutoMovieVector2[] = [
+    a,
+    ...listGarmentBends(run).map(point),
+    c,
+  ];
   const points: IAutoMovieVector2[] = [a];
   for (let i: number = 1; i < steps; ++i) {
     const t: number = i / steps;
-    const mix = (u: number, v: number | undefined, w: number): number =>
-      v === undefined
-        ? u + t * (w - u)
-        : (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * w;
-    points.push({ x: mix(a.x, b?.x, c.x), y: mix(a.y, b?.y, c.y) });
+    // De Casteljau: halve the controls toward `t` until one point is left.
+    let row: IAutoMovieVector2[] = controls;
+    while (row.length > 1)
+      row = row.slice(1).map((q, k) => ({
+        x: row[k]!.x + t * (q.x - row[k]!.x),
+        y: row[k]!.y + t * (q.y - row[k]!.y),
+      }));
+    points.push(row[0]!);
   }
   points.push(c);
   return points;

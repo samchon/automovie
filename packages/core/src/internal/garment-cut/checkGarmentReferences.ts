@@ -5,6 +5,7 @@ import type {
 
 import { createGarmentError } from "./createGarmentError";
 import { findGarmentRun } from "./findGarmentRun";
+import { listGarmentBends } from "./listGarmentBends";
 
 /** Refuse repeated names, absent references and runs stated in two ways. */
 export function checkGarmentReferences(
@@ -47,8 +48,8 @@ export function checkGarmentReferences(
     read(`${axis}.placement`, piece.placement?.pivot?.x, piece.placement?.pivot?.y);
     for (const run of piece.runs) {
       const path: string = `${axis}.runs[${run.id}]`;
-      for (const point of [run.from, run.bend, ...(run.through ?? [])])
-        read(path, point?.x, point?.y);
+      for (const point of [run.from, ...listGarmentBends(run), ...(run.through ?? [])])
+        read(path, point.x, point.y);
       if ([run.through, run.bend, run.like].filter(Boolean).length > 1)
         refuse(path, run, "a run takes one of `through`, `bend` and `like`");
       if (run.segments === undefined

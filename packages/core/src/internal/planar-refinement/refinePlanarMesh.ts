@@ -1,5 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
 import { incircleSolidChart } from "../solid-chart-mesh/incircleSolidChart";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 
@@ -13,7 +14,7 @@ const SHAPE: number = 0.125;
  * CGAL 172aae39f2, `Delaunay_mesher_no_edge_refinement_2` with
  * `Delaunay_mesh_size_criteria_2` (method only): take the worst face, first by
  * its longest edge beyond the bound, then by its smallest angle
- * (`Quality::operator<`). Insert its circumcentre by retriangulating the faces
+ * (`Quality::operator<`). Walk from it to its circumcentre and insert that by retriangulating the faces
  * whose circumcircles hold it (`Refine_faces_base::conflicts_zone_impl` and
  * `insert_impl`). Drop the face instead when the centre lies outside every face or
  * stands in the diametral circle of an outline edge of that zone
@@ -47,9 +48,18 @@ export function refinePlanarMesh(
       across[f]![k] = twin[0];
       across[twin[0]]![twin[1]] = f;
     }
-  /** Longest squared edge over the bound, and squared sine of the least angle. */
-  const worst: [number, number][] = [];
-  const bad: Set<number> = new Set();
+  /** A bad face as it was judged. A face drawn again has a later judgement. */
+  interface IBadFace {
+    face: number;
+    age: number;
+    /** Longest squared edge over the bound. */
+    length: number;
+    /** Squared sine of the least angle. */
+    sine: number;
+  }
+  const ages: number[] = [];
+  const bad = createBinaryMinHeap<IBadFace>((f, g) =>
+    f.length > 1 || g.length > 1 ? f.length > g.length : f.sine < g.sine);
   faces.forEach((_, f) => judge(f));
 
   function judge(f: number): void {
@@ -62,35 +72,44 @@ export function refinePlanarMesh(
       (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const length: number = squares[0]! / (size * size);
     const sine: number = length > 1 ? 1 : area * area / (squares[0]! * squares[1]!);
-    worst[f] = [length, sine];
-    if (length > 1 || sine < SHAPE) bad.add(f);
-    else bad.delete(f);
+    const age: number = (ages[f] ?? 0) + 1;
+    ages[f] = age;
+    // `compute_new_bad_faces`: a face four floating-point steps wide stays.
+    const tiny: boolean = [0, 1].every((k) => {
+      const least: number = Math.min(a[k]!, b[k]!, c[k]!);
+      return Math.max(a[k]!, b[k]!, c[k]!) <= least + 4 * Number.EPSILON * Math.abs(least);
+    });
+    if (!tiny && (length > 1 || sine < SHAPE))
+      bad.push({ face: f, age, length, sine });
   }
-  function precedes(f: number, g: number): boolean {
-    const [length, sine] = worst[f]!;
-    const [other, angle] = worst[g]!;
-    if (length > 1) return !(other > 1) || length > other;
-    return !(other > 1) && sine < angle;
+  /** Walk from a face to the one that holds a point, or -1 past the outline. */
+  function locate(from: number, p: AutoMovieVector2Tuple): number {
+    let f: number = from;
+    for (let step: number = 0; step <= faces.length; ++step) {
+      const face: [number, number, number] = faces[f]!;
+      const k: number = face.findIndex((v, j) =>
+        orientSolidChart(points[v]!, points[face[(j + 1) % 3]!]!, p) < 0);
+      if (k < 0) return f;
+      f = across[f]![k]!;
+      if (f < 0) return -1;
+    }
+    return -1;
   }
   function holds(f: number, p: AutoMovieVector2Tuple): boolean {
     const [a, b, c] = faces[f]!;
     return incircleSolidChart(points[a]!, points[b]!, points[c]!, p) > 0;
   }
 
-  while (bad.size) {
-    let next: number = -1;
-    for (const f of bad) if (next < 0 || precedes(f, next)) next = f;
+  while (bad.size()) {
+    const { face: next, age } = bad.pop();
+    if (ages[next] !== age) continue;
     const p: AutoMovieVector2Tuple | null = circumcentre(
       ...(faces[next]!.map((v) => points[v]!) as [
         AutoMovieVector2Tuple, AutoMovieVector2Tuple, AutoMovieVector2Tuple,
       ]),
     );
-    const home: number = p ? faces.findIndex((face) => face.every((v, k) =>
-      orientSolidChart(points[v]!, points[face[(k + 1) % 3]!]!, p) >= 0)) : -1;
-    if (!p || home < 0) {
-      bad.delete(next);
-      continue;
-    }
+    const home: number = p ? locate(next, p) : -1;
+    if (!p || home < 0) continue;
     const zone: number[] = [home];
     const seen: Set<number> = new Set(zone);
     /** Rim of the zone: its side's ends, and the face and side beyond. */
@@ -109,10 +128,7 @@ export function refinePlanarMesh(
       beyond < 0 &&
       (points[a]![0] - p[0]) * (points[b]![0] - p[0]) +
         (points[a]![1] - p[1]) * (points[b]![1] - p[1]) < 0);
-    if (encroached) {
-      bad.delete(next);
-      continue;
-    }
+    if (encroached) continue;
     const centre: number = points.push(p) - 1;
     const slots: number[] = rim.map((_, i) => zone[i] ?? faces.length + i - zone.length);
     const starts: Map<number, number> = new Map(rim.map(({ a }, i) => [a, slots[i]!]));

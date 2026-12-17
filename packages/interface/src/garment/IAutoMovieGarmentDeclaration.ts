@@ -120,8 +120,11 @@ export namespace IAutoMovieGarmentDeclaration {
     /** Corners of a straight run between its ends. */
     readonly through?: readonly IPoint[];
 
-    /** Control point of a quadratic Bezier between the ends. */
-    readonly bend?: IPoint;
+    /**
+     * Control point of a quadratic Bezier between the ends, or both control
+     * points of a cubic one.
+     */
+    readonly bend?: IPoint | readonly [IPoint, IPoint];
 
     /**
      * Equal steps of a run without corners, in the curve's own parameter.
