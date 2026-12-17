@@ -63,6 +63,7 @@ import type {
 import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanBaseBounce } from "./IAutoMovieMotionHumanBaseBounce";
 import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
 import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
 import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
@@ -135,13 +136,34 @@ export namespace IAutoMovieMotionHumanBase {
     require?: IEntryRequirement;
   }
 
-  /** The base a body must enter an action on. */
+  /** What a body must enter an action with. Every field given must hold. */
   export interface IEntryRequirement {
-    /** The base kind, or the kinds of which any one admits the entry. */
-    base: Kind | readonly Kind[];
+    /**
+     * The base kind, or the kinds of which any one admits the entry; any base
+     * when absent.
+     */
+    base?: Kind | readonly Kind[];
 
     /** Every entered support must rest through the phases; it may move when absent. */
     stationary?: true;
+
+    /** The feet that must bear; neither has to when absent. */
+    planted?: readonly AutoMovieHumanSide[];
+
+    /** The hands that must hold nothing and bear nothing; none when absent. */
+    free?: readonly AutoMovieHumanSide[];
+
+    /** The props the hands must hold; none when absent. */
+    held?: readonly IEntryHeld[];
+  }
+
+  /** A prop a performer must enter an action holding. */
+  export interface IEntryHeld {
+    /** The prop's subject. */
+    prop: string;
+
+    /** The hand that holds it; either one when absent. */
+    side?: AutoMovieHumanSide;
   }
 
   /** The window and refusal detail for fixed seat and foot supports. */
@@ -753,12 +775,15 @@ export namespace IAutoMovieMotionHumanBase {
 
     /**
      * The floor postures in order, at least one, at rising instants after
-     * `from`; the last is the position the body lies or sits in, held to the
+     * `start`; the last is the position the body lies or sits in, held to the
      * act's end.
      *
      * @minItems 1
      */
     route: readonly IFloorStage<Instant>[];
+
+    /** The surface it goes down on. The floor under the body when absent. */
+    on?: IAutoMovieMotionFrameTarget;
   }
 
   /**
@@ -1393,6 +1418,9 @@ export namespace IAutoMovieMotionHumanBase {
      * feet when absent.
      */
     weight?: readonly IWeight<Instant>[];
+
+    /** The hips dipping and rising over the planted feet; none when absent. */
+    bounce?: IAutoMovieMotionHumanBaseBounce<Instant>;
 
     /**
      * The swing's clearance over the floor, metres or a share of stature; a

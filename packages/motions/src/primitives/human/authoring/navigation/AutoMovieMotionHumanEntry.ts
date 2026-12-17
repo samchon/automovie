@@ -1,175 +1,62 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionError,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitHumanEntryBase } from "../../../../internal/action-entry/admitHumanEntryBase";
-import {
-  admitHumanEntryFreeHand,
-} from "../../../../internal/action-entry/admitHumanEntryFreeHand";
-import { admitHumanEntryHeld } from "../../../../internal/action-entry/admitHumanEntryHeld";
-import {
-  admitHumanEntryPlanted,
-} from "../../../../internal/action-entry/admitHumanEntryPlanted";
-import {
-  readHumanEntryHoldingHands,
-} from "../../../../internal/action-entry/readHumanEntryHoldingHands";
-import { readHumanEntrySupport } from "../../../../internal/action-entry/readHumanEntrySupport";
-import {
-  requireHumanEntryPartner,
-} from "../../../../internal/action-entry/requireHumanEntryPartner";
-
 /**
- * Admit the state a performer enters an action in: the base it is on, the feet
- * it stands on, the hands it has free, the props it holds and the performer it
- * acts with.
+ * Declares what a performer must enter an action with: the base, the bearing
+ * feet, the free hands and the props held.
  *
- * Use it at the head of a template, before its phases, in place of comparing
- * the entry state and writing the refusal. A number is checked by
- * `HumanMotionBound`, a prop by `AutoMovieMotionHumanObject`
- * (`check`, `site`), and a target's distance by
- * `AutoMovieMotionHumanReach.prepareMeasure`.
- *
- * Every check reads the entry alone: it moves nothing, reports no default, and
- * skill and seed do not change it. It follows the preconditions of MoveIt
- * `RobotState` (`getAttachedBody`, `getLinkModel` at
- * 5399d2990c1836fbb4ec9b77d08b9d6cb10b3a4b): what is held or borne is read from
- * the state, never inferred from distances.
+ * Spread the results into the `require` of `AutoMovieMotionHumanBase.entered`.
+ * To act with whichever hand holds a prop, name the side with a `holder` rule
+ * instead of requiring one.
  */
 export namespace AutoMovieMotionHumanEntry {
   /**
-   * Require a base the act can start from, such as standing for a step or
-   * seated for a shift.
+   * Require a base the act can start from, such as standing for a step.
    *
-   * @param context The occurrence's context, whose entry is read.
-   * @param kinds The bases the act starts from.
-   * @returns The base or a finding listing the allowed entry postures.
+   * @param kinds The bases, any one of which admits the entry.
+   * @returns The requirement.
    */
   export function base(
-    context: IAutoMovieMotionHumanActionContext,
     kinds: readonly IAutoMovieMotionHumanBase.Kind[],
-  ): IAutoMovieResult<IAutoMovieMotionHumanBase, IAutoMovieMotionError, null> {
-    return admitHumanEntryBase(context, kinds);
+  ): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return { base: kinds };
   }
 
   /**
-   * Require the feet the act stands on to bear at the entry.
+   * Require the feet the act stands on to bear.
    *
-   * @param context The occurrence's context, whose entry is read.
    * @param sides The feet; both when absent.
-   * @returns The requested sides or a finding naming each unsupported foot.
+   * @returns The requirement.
    */
   export function planted(
-    context: IAutoMovieMotionHumanActionContext,
-    sides: readonly AutoMovieHumanSide[] | undefined = undefined,
-  ): IAutoMovieResult<readonly AutoMovieHumanSide[], IAutoMovieMotionError, null> {
-    return admitHumanEntryPlanted(context, sides);
+    sides: readonly AutoMovieHumanSide[] = ["left", "right"],
+  ): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return { planted: sides };
   }
 
   /**
-   * Find the contact that bears a body part at the entry: what a foot stands
-   * on, a seat rests on or a hand leans on.
+   * Require a prop in the hand.
    *
-   * @param context The occurrence's context, whose entry is read.
-   * @param part The body part.
-   * @returns The contact, or null when the part bears nothing.
-   */
-  export function support(
-    context: IAutoMovieMotionHumanActionContext,
-    part: IAutoMovieMotionHumanContactWindow["part"],
-  ): IAutoMovieMotionHumanEntryState.ISupport | null {
-    return readHumanEntrySupport(context, part);
-  }
-
-  /**
-   * Find the hands that hold a prop at the entry.
-   *
-   * @param context The occurrence's context, whose entry is read.
-   * @param prop The prop's subject.
-   * @returns The hands, left first; none when it is not held.
-   */
-  export function holding(
-    context: IAutoMovieMotionHumanActionContext,
-    prop: string,
-  ): readonly AutoMovieHumanSide[] {
-    return readHumanEntryHoldingHands(context, prop);
-  }
-
-  /**
-   * Require a hand to hold a prop, and give the hand that holds it.
-   *
-   * @param context The occurrence's context, whose entry is read.
-   * @param props The prop, the hand and the template's input that named them.
-   * @returns The requested holder, the right hand when both hold the prop, or
-   *   a finding naming the props the hands actually hold.
+   * @param props The prop and the hand, either one when absent.
+   * @returns The requirement.
    */
   export function held(
-    context: IAutoMovieMotionHumanActionContext,
-    props: AutoMovieMotionHumanEntry.IHeld,
-  ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
-    return admitHumanEntryHeld(context, props);
+    props: IAutoMovieMotionHumanBase.IEntryHeld,
+  ): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return { held: [props] };
   }
 
   /**
-   * Require a hand to be free: holding nothing and bearing no weight.
+   * Require hands that hold nothing and bear nothing.
    *
-   * @param context The occurrence's context, whose entry is read.
-   * @param props The hand and the template's input that chose it.
-   * @returns The hand or a finding naming the prop or load occupying it.
+   * @param sides The hands.
+   * @returns The requirement.
    */
   export function free(
-    context: IAutoMovieMotionHumanActionContext,
-    props: AutoMovieMotionHumanEntry.IFree,
-  ): IAutoMovieResult<AutoMovieHumanSide, IAutoMovieMotionError, null> {
-    return admitHumanEntryFreeHand(context, props);
-  }
-
-  /**
-   * Require another performer to act with.
-   *
-   * @param context The occurrence's context.
-   * @param props The partner and the template's input that named it.
-   * @returns The other performer's subject or a participant finding for an absent or identical subject.
-   */
-  export function partner(
-    context: IAutoMovieMotionHumanActionContext,
-    props: AutoMovieMotionHumanEntry.IPartner,
-  ): IAutoMovieResult<string, IAutoMovieMotionError, null> {
-    return requireHumanEntryPartner(context, props);
-  }
-
-  /** A prop a hand must hold (`held`). */
-  export interface IHeld {
-    /** The prop's subject. */
-    prop: string;
-
-    /** The hand that must hold it; either when absent. */
-    side?: AutoMovieHumanSide;
-
-    /** The template's input that named the prop. */
-    axis: string;
-  }
-
-  /** A hand that must be free (`free`). */
-  export interface IFree {
-    /** The hand. */
-    side: AutoMovieHumanSide;
-
-    /** The template's input that chose the hand. */
-    axis: string;
-  }
-
-  /** The performer an act needs (`partner`). */
-  export interface IPartner {
-    /** The partner's subject; none is named when absent. */
-    partner: string | undefined;
-
-    /** The template's input that named it. */
-    axis: string;
+    sides: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return { free: sides };
   }
 }

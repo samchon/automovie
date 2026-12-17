@@ -1,56 +1,34 @@
-import type { AutoMovieCoreNavigationMesh } from "@automovie/core";
 import type {
-  IAutoMovieConstraintError,
-  IAutoMovieResult,
-  IAutoMovieRouteAttempt,
-  IAutoMovieRouteError,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanWalkableFloor,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanWalkPath } from "../../../../internal/floor-navigation/readHumanWalkPath";
+import { floorPoint } from "../../../../internal/locomotion/floorPoint";
 
-/** Prepare routes for human locomotion on a navigation mesh. */
+/** Declares routes that keep to a floor with edges, holes and solids. */
 export namespace AutoMovieMotionHumanNavigation {
-  /** A walking route request on a prepared horizontal mesh. */
+  /** A walk to a point of a walkable floor. */
   export interface IWalkPath {
-    /** Authored walkable floor geometry or the prepared query for it. */
-    mesh: AutoMovieCoreNavigationMesh.IProps | Pick<AutoMovieCoreNavigationMesh.IPrepared, "route">;
+    /** The floor, with its edges, holes and solids. */
+    floor: IAutoMovieMotionHumanWalkableFloor;
 
-    /** The standing entry's floor point on the mesh, in world metres. */
-    from: IAutoMovieVector3;
-
-    /** The destination floor point on the mesh, in world metres. */
+    /** The destination on the floor, in world metres. */
     to: IAutoMovieVector3;
   }
 
-  /** A continuous walking route that begins at a known floor point. */
-  export interface IPath {
-    origin: IAutoMovieVector3;
-    waypoints: readonly IAutoMovieVector3[];
-  }
-
-  /** The requested walk or the failure's real retained attempt. */
-  export type IWalkPathResult = IAutoMovieResult<
-    IAutoMovieRouteAttempt.IComplete<IPath>,
-    PathError,
-    IAutoMovieRouteAttempt.IFallback<IPath>
-  >;
-
-  /** An authored floor constraint or route that refused the requested walk. */
-  export type PathError = IAutoMovieConstraintError | IAutoMovieRouteError;
-
   /**
-   * Read a continuous walking route after the standing entry.
+   * Go from the entered stance to a floor point, round whatever is in the way.
    *
-   * The mesh's corridor query uses Recast/Detour `9f4ce64458df`,
-   * `DetourNavMeshQuery.cpp`. Author crossings separately.
+   * Add the result to the inputs of `AutoMovieMotionHumanBase.travel`. State a
+   * crossing of an obstacle or a gap as an action of its own.
    *
-   * @param props The mesh and the endpoints in world metres.
-   * @returns The route or its real walking prefix and located findings.
+   * @param props The floor and the destination.
+   * @returns The destination and the floor the route keeps to.
    */
   export function walkPath(
     props: IWalkPath,
-  ): IWalkPathResult {
-    return readHumanWalkPath(props);
+  ): Pick<IAutoMovieMotionHumanBase.IRoute, "target" | "within"> {
+    return { target: floorPoint(props.to), within: props.floor };
   }
 }

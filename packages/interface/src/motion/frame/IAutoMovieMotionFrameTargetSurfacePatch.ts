@@ -17,7 +17,8 @@ export interface IAutoMovieMotionFrameTargetSurfacePatch<
   /** Where in the plane to place the origin. */
   placement:
     | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
-    | IAutoMovieMotionFrameTargetSurfacePatch.INearest<Of>;
+    | IAutoMovieMotionFrameTargetSurfacePatch.INearest<Of>
+    | IAutoMovieMotionFrameTargetSurfacePatch.IDepth<Of>;
 }
 
 /** The placements of an origin in a surface patch. */
@@ -64,5 +65,25 @@ export namespace IAutoMovieMotionFrameTargetSurfacePatch {
 
     /** The frame whose origin is approached, read at the same second. */
     toward: Of;
+  }
+
+  /**
+   * A place along the depth of a bounded surface, such as a wall's top or a
+   * deck, midway along its edge. The centre names the surface.
+   */
+  export interface IDepth<Of = IAutoMovieMotionFrameTarget> {
+    /** The variant. */
+    type: "depth";
+
+    /** The frame on whose side the near edge lies, read as the action is entered. */
+    from: Of;
+
+    /**
+     * The share of the depth from the near edge to the far one.
+     *
+     * @minimum 0
+     * @maximum 1
+     */
+    share: number;
   }
 }

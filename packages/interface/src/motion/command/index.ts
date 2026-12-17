@@ -63,6 +63,7 @@ export type * from "./IAutoMovieMotionHumanPartAim";
 export type * from "./IAutoMovieMotionHumanPartAnswerForce";
 export type * from "./IAutoMovieMotionHumanPartBalanceKeep";
 export type * from "./IAutoMovieMotionHumanPartBalanceLeanInto";
+export type * from "./IAutoMovieMotionHumanPartBearPerson";
 export type * from "./IAutoMovieMotionHumanPartBearingBear";
 export type * from "./IAutoMovieMotionHumanPartBearingCompress";
 export type * from "./IAutoMovieMotionHumanPartBoard";
