@@ -6,10 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { boxPrimitiveCorners } from "../../primitive-tessellation/boxPrimitiveCorners";
 import { prepareCompose } from "../../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
+import type { IModelSolid } from "../IModelSolid";
 import { MODEL_ORIGIN } from "../MODEL_ORIGIN";
 import { placeModelAnchor } from "../placeModelAnchor";
 import { readModelPart, type IModelPartReading } from "../readModelPart";
@@ -122,15 +124,27 @@ function corners(context: IModelContext, name: string): IAutoMovieVector3[] {
   if (reading.solids.length === 0)
     throw new Error(`"${name}" has no solid to cover`);
   return reading.solids.flatMap(([solid, local]): IAutoMovieVector3[] => {
-    if (solid.cell === null)
+    const points: readonly IAutoMovieVector3[] | null = cornersOf(solid);
+    if (points === null)
       throw new Error(`"${name}" is round, so it has no corners to cover`);
     const place: (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
       prepareCompose(part(local));
-    return solid.cell.points.map(
+    return points.map(
       (position: IAutoMovieVector3): IAutoMovieVector3 =>
         place({ position, rotation: MODEL_ORIGIN.rotation }).position,
     );
   });
+}
+
+/** A solid's corners in its own frame, or null when it is round. */
+function cornersOf({
+  cell,
+  geometry,
+}: IModelSolid): readonly IAutoMovieVector3[] | null {
+  if (cell !== null) return cell.points;
+  return geometry.type === "primitive" && geometry.shape.type === "box"
+    ? boxPrimitiveCorners(geometry.shape)
+    : null;
 }
 
 /** The one published part a name stands for, as the model publishes it. */
