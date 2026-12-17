@@ -2,104 +2,62 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
-import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
+import { declareHumanBeatSequence } from "./declareHumanBeatSequence";
+import { readHumanBeatTimes } from "./readHumanBeatTimes";
 
-/** Place a fixed lead-in before each beat and hold after the last one. */
+/**
+ * Lay out a declared beat sequence on the action clock now.
+ *
+ * The windows and their beat lengths are the declared ones, and the sequence
+ * compiler reads every beat second, so a prepared and a declared sequence are
+ * timed in one place. When the source gives fewer beats than asked, the
+ * refusal keeps the sequence over the beats it gives.
+ */
 export function prepareHumanBeatSequence(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPhases.IBeatSequenceSpec,
 ): IAutoMovieResult<IAutoMovieMotionHumanPhases.IBeatSequence, IAutoMovieMotionError, IAutoMovieMotionHumanPhases.IBeatSequence | null> {
-  const nominal: number = 60 / props.bpm;
-  const clock: ReturnType<typeof prepareHumanBeatClock> = prepareHumanBeatClock(
-    context,
-    {
-      source: props.source ?? { type: "tempo", bpm: props.bpm, offset: nominal },
-      count: props.count,
-    },
-  );
-  if (clock.value === null) return noHumanMotionValue(clock);
-  const { beats: times, spans }: IAutoMovieMotionHumanPhasesBeats = clock.value;
-  const first: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
-    "first beat",
-    times[0]!,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: null,
-      unit: "s",
-      open: "minimum",
-    },
-  );
-  if (!first.success) return first;
   const lead: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "lead",
     props.lead,
-    {
-      kind: "range",
-      minimum: 0,
-      maximum: 1,
-      unit: "",
-    },
+    { kind: "range", minimum: 0, maximum: 1, unit: "" },
   );
-  if (!lead.success) return lead;
-  const windows: IAutoMovieMotionHumanPhases.IBeatWindow[] = [];
-  const lengths: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
-  let previous: string = "ready";
-  for (const [index, time] of times.entries()) {
-    const window: IAutoMovieMotionHumanPhases.IBeatWindow = {
-      leave: `lift${index + 1}`,
-      time: `beat${index + 1}`,
-    };
-    lengths.push(
-      {
-        name: previous,
-        length: {
-          type: "at",
-          time: time - (spans[index - 1] ?? first.value) * lead.value,
-        },
-        event: index !== 0,
-      },
-      { name: window.leave, length: { type: "at", time }, event: false },
-    );
-    windows.push(window);
-    previous = window.time;
-  }
-  lengths.push({
-    name: previous,
-    length: spans.at(-1) ?? nominal,
-    fixed: true,
-  });
-  const timing: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> = prepareAuthoredHumanPhaseSequenceResult(
+  if (!lead.success) return humanValidationFailure(context, lead.errors);
+  const whole: ReturnType<typeof lay> = lay(props.count);
+  if (whole.success) return whole;
+  // The beats the source gives, read once, bound the sequence kept.
+  const first: IAutoMovieMotionHumanPhases.IPhase = declareHumanBeatSequence(props)
+    .timing.props.phases[0]!;
+  if (typeof first.length !== "object" || first.length.type !== "beat")
+    return whole;
+  const found: ReturnType<typeof readHumanBeatTimes> = readHumanBeatTimes(
     context,
-    {
-      phases: lengths,
-      ...(props.finish === undefined ? {} : { names: { [previous]: props.finish } }),
-    },
+    first.length.source,
+    props.count,
   );
-  if (!timing.success) return withContactWarnings({
-    ...timing, errors: clock.success ? timing.errors : [...clock.errors, ...timing.errors],
-  }, clock);
-  const value: IAutoMovieMotionHumanPhases.IBeatSequence = {
-    phases: timing.value,
-    windows,
-  };
-  return withContactWarnings(
-    clock.success
-      ? { ...timing, value }
-      : {
-          ...timing,
-          success: false,
-          value,
-          errors: clock.errors,
-        },
-    clock,
-  );
+  const given: number = found.value?.length ?? 0;
+  if (given === 0 || given >= props.count) return whole;
+  const kept: ReturnType<typeof lay> = lay(given);
+  return kept.success
+    ? { success: false, value: kept.value, errors: whole.errors }
+    : whole;
+
+  /** The declared sequence of `count` beats, timed by the sequence compiler. */
+  function lay(
+    count: number,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPhases.IBeatSequence, IAutoMovieMotionError, null> {
+    const declared: IAutoMovieMotionHumanPhases.IBeatSequenceTiming =
+      declareHumanBeatSequence({ ...props, count });
+    const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> =
+      prepareAuthoredHumanPhaseSequenceResult(context, declared.timing.props);
+    return timed.success
+      ? { ...timed, value: { phases: timed.value, windows: declared.windows } }
+      : timed;
+  }
 }
