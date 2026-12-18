@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -28,8 +29,24 @@ export function declareRamp(
   const { slope, rise, width, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeRamp.Dimension, number>
   >;
-  const run: number = rise / slope;
-  const length: number = Math.hypot(run, rise);
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const run: number = law(
+    [{ factor: 1, powers: { rise: 1, slope: -1 } }],
+    { rise, slope },
+  );
+  const squares: number = law(
+    [
+      { factor: 1, powers: { run: 2 } },
+      { factor: 1, powers: { rise: 2 } },
+    ],
+    { run, rise },
+  );
+  const length: number = law([{ factor: 1, powers: { squares: 0.5 } }], {
+    squares,
+  });
   const slab: number = 0.01;
   const color: string = "#b9b4a8";
   return {
@@ -46,8 +63,19 @@ export function declareRamp(
           thickness: slab,
           from: {
             part: null,
-            facing: { out: { x: 0, y: run, z: -rise } },
-            reach: { z: slab / slope + 0.001 },
+            facing: {
+              out: {
+                x: 0,
+                y: run,
+                z: law([{ factor: -1, powers: { rise: 1 } }], { rise }),
+              },
+            },
+            reach: {
+              z: law(
+                [{ factor: slab, powers: { slope: -1 } }, { factor: 0.001 }],
+                { slope },
+              ),
+            },
           },
           to: { part: "landing", align: { y: "max", z: "min" } },
           lies: "below",
@@ -59,8 +87,11 @@ export function declareRamp(
         shape: {
           type: "box",
           width,
-          height: rise / 2 - slab,
-          depth: run / 2,
+          height: law(
+            [{ factor: 0.5, powers: { rise: 1 } }, { factor: -slab }],
+            { rise },
+          ),
+          depth: law([{ factor: 0.5, powers: { run: 1 } }], { run }),
         },
       },
       {
@@ -86,7 +117,9 @@ export function declareRamp(
         at: {
           part: "incline",
           align: { y: "max", z: "max" },
-          offset: { z: -length / 2 },
+          offset: {
+            z: law([{ factor: -0.5, powers: { length: 1 } }], { length }),
+          },
         },
         width,
         depth: length,

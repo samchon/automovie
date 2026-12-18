@@ -24,6 +24,10 @@ describe("humanCanonicalSolidsBuild", () => {
         ...(joint.wristRadius === undefined ? {} : { wristRadius: joint.wristRadius }),
         ...(joint.section === undefined ? {} : { section: joint.section }),
         ...(joint.heel === undefined ? {} : { heel: humanCanonicalBodyVector(joint.heel) }),
+        ...(joint.heelMiddle === undefined ? {} : { heelMiddle: humanCanonicalBodyVector(joint.heelMiddle) }),
+        ...(joint.heelBreadth === undefined ? {} : { heelBreadth: joint.heelBreadth }),
+        ...(joint.ballMiddle === undefined ? {} : { ballMiddle: humanCanonicalBodyVector(joint.ballMiddle) }),
+        ...(joint.ballBreadth === undefined ? {} : { ballBreadth: joint.ballBreadth }),
       },
     ]),
   );

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -22,7 +23,20 @@ export function declareLampPost(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeLampPost.Dimension, number>
     >;
-  const shaft: number = height - baseHeight;
+  const shaft: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -1, powers: { baseHeight: 1 } },
+      ],
+    },
+    { height, baseHeight },
+  );
+  const radius = (across: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { across: 1 } }] },
+      { across },
+    );
   const color: string = "#2f3236";
   return {
     id,
@@ -32,17 +46,17 @@ export function declareLampPost(
       {
         id: "base",
         color,
-        shape: { type: "cylinder", radius: base / 2, height: baseHeight },
+        shape: { type: "cylinder", radius: radius(base), height: baseHeight },
       },
       {
         id: "shaft",
         color,
-        shape: { type: "cylinder", radius: diameter / 2, height: shaft },
+        shape: { type: "cylinder", radius: radius(diameter), height: shaft },
       },
       {
         id: "luminaire",
         color: "#f4f1e0",
-        shape: { type: "cylinder", radius: head / 2, height: headHeight },
+        shape: { type: "cylinder", radius: radius(head), height: headHeight },
       },
     ],
     connections: [

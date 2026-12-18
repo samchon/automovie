@@ -8,6 +8,7 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "../stage-mechanisms/HANDGUN_ACTIONS_E
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { HANDGUN_RACK } from "../stage-mechanisms/HANDGUN_RACK";
 import { declareHandgunHold } from "./declareHandgunHold";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A self-loading pistol: the slide over the grip, as long as the pistol and
@@ -28,7 +29,11 @@ export function declarePistol(
     >;
   const { slide } = HANDGUN_ACTIONS_ESTIMATES;
   const steel: string = "#2c2f33";
-  const hold = declareHandgunHold(dimensions, height - slide.height, steel);
+  const hold = declareHandgunHold(
+    dimensions,
+    sumDrawnSizes(-slide.height, [1, height]),
+    steel,
+  );
   return {
     id,
     name: HANDGUN_NAMES[frame],
@@ -87,7 +92,7 @@ export function declarePistol(
         at: {
           part: "slide",
           align: { y: "max", z: "min" },
-          offset: { z: slide.sight + sightRadius },
+          offset: { z: sumDrawnSizes(slide.sight, [1, sightRadius]) },
         },
       },
       {
@@ -113,7 +118,7 @@ export function declarePistol(
       },
     ],
     physics: {
-      mass: mass + rounds,
+      mass: sumDrawnSizes(rounds, [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

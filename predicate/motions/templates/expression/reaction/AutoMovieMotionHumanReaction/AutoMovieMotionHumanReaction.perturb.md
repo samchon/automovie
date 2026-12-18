@@ -1,0 +1,9 @@
+# packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.perturb
+
+## @evidence ../../../../../../packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.perturb
+
+<!-- @evidenceReview ../../../../../../packages/motions/src/templates/expression/reaction/AutoMovieMotionHumanReaction.ts#AutoMovieMotionHumanReaction.perturb #10d3f1e Opened balance/perturb.ts, PERTURB.ts, PUSH_INTERRUPTS.ts prepareHumanOperand.ts, prepareAnswerForce.ts and judgeAnswerForce.ts. -->
+
+Template composition of answering forces on the entered body, returning `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>` from `packages/motions/src/internal/human-reaction/balance/perturb.ts#perturb`. It builds one `IAutoMovieMotionHumanPartAnswerForce` declaration, mapping the requested outcome name onto `drawn`, `resist` or the automatic choice and naming the partner and fulcrum when a throw asks. The clock asks the operation for its own length.
+
+`packages/motions/src/internal/human-reaction/balance/perturb/PERTURB.ts#PERTURB` is the composition, built by `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`, with `PUSH_INTERRUPTS` cuts. The force answer is the compiler's `answerForce` operation: `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends it to `packages/motions/src/internal/motion-compiler/physics/prepareAnswerForce.ts#prepareAnswerForce`, which computes the sway or the steps. Its judge, `packages/motions/src/internal/motion-compiler/physics/judgeAnswerForce.ts#judgeAnswerForce`, refuses a `drawn` outcome, a fulcrum and a fall, so a throw asked of this template is refused rather than played.

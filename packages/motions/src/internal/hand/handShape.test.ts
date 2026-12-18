@@ -16,8 +16,8 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { handShape } from "./handShape";
@@ -41,7 +41,7 @@ describe("handShape", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+  const phases: IAutoMovieMotionHumanPhases = requireMotionValue(prepareAuthoredHumanPhase(context, {
     approach: 0.6,
     hold: 0.5,
     release: 0.4,
@@ -54,7 +54,7 @@ describe("handShape", async (): Promise<void> => {
   function read(part: IAutoMovieMotionHumanPreparedPart): (time: number) => IAutoMovieMotionHumanPosture {
     const sample: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
       body,
-      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      requireMotionValue(prepareHumanAuthoringResult(context, {
         phases,
         base: preparedMotion.part(),
         parts: [part],

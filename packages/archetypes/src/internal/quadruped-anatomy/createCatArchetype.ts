@@ -3,8 +3,11 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { AutoMovieArchetypeCat } from "../../animals/domestic/AutoMovieArchetypeCat";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
+import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
+import { admitQuadrupedInputs } from "./admitQuadrupedInputs";
 import { buildCatBody } from "./buildCatBody";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
@@ -17,10 +20,16 @@ export function createCatArchetype(
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   const { withers, girth, mass } = CAT_BODY_REFERENCE;
+  const errors = admitQuadrupedInputs("cat", {
+    mass: params.mass,
+    tempo: params.tempo,
+  });
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const dimensions = AutoMovieCoreModelCompiler.draw({
     family: "cat",
     units: QUADRUPED_UNITS,
     seed,
+    fixed: { tempo: params.tempo },
     choices: {
       cohort: {
         options: {
@@ -30,6 +39,7 @@ export function createCatArchetype(
               girth,
               ...(params.mass === undefined ? { mass } : {}),
             },
+            bands: { tempo: CREATE_COHORT_QUADRUPED_TEMPO },
           },
         },
       },

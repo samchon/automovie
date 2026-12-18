@@ -1,11 +1,10 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type { IAutoMovieModelOption } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
-import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
-import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
+import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { declareSphericalBall } from "./declareSphericalBall";
+import { drawBall } from "./drawBall";
 
 /** Draw and compile a spherical ball, a football by default. */
 export function createSphericalBallArchetype(
@@ -15,29 +14,17 @@ export function createSphericalBallArchetype(
   AutoMovieArchetypeSphericalBall.Affordance,
   AutoMovieArchetypeSphericalBall.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw<
-    AutoMovieArchetypeSphericalBall.Dimension,
-    { kind: AutoMovieArchetypeSphericalBall.Kind }
-  >({
-    family: "ball",
-    units: BALL_BUILD_UNITS,
-    seed,
-    fixed: params,
-    choices: {
-      kind: {
-        value: params.kind ?? "football",
-        options: Object.fromEntries(
-          AutoMovieArchetypeSphericalBall.KINDS.map((kind) => [
-            kind,
-            { bands: BALL_BUILD_BANDS[kind] },
-          ]),
-        ) as Record<
-          AutoMovieArchetypeSphericalBall.Kind,
-          IAutoMovieModelOption<AutoMovieArchetypeSphericalBall.Dimension>
-        >,
-      },
-    },
-  });
+  const kind: AutoMovieArchetypeSphericalBall.Kind = params.kind ?? "football";
+  if (!AutoMovieArchetypeSphericalBall.KINDS.includes(kind))
+    return refuseArchetypeVariant(
+      "ball",
+      "kind",
+      kind,
+      AutoMovieArchetypeSphericalBall.KINDS,
+    );
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawBall(kind, params, seed),
+  );
   if (!dimensions.success) return dimensions;
   return AutoMovieArchetype.compile(
     declareSphericalBall(dimensions.value, params),

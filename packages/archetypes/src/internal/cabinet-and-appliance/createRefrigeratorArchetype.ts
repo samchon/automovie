@@ -28,11 +28,8 @@ const FREEZER: number = 87 / 302;
  */
 const SWING: number = 90;
 
-/**
- * The fridge's shelves from the bottom up, as the maker gives them (Bosch
- * KGN36NL30M, four fridge shelves).
- */
-const SHELVES = [1, 2, 3, 4] as const;
+/** The fridge's shelves, as the maker gives them (Bosch KGN36NL30M, four). */
+const SHELVES: number = 4;
 
 /**
  * The wall, a glass shelf's thickness and how far a handle bar stands out from
@@ -88,18 +85,42 @@ function declareRefrigerator(
       Record<AutoMovieArchetypeAppliance.Dimension, number>
     >;
   const { white, metal, door } = APPLIANCE_LOOK;
-  const carcass: number = depth - door - HANDLE;
-  const freezer: number = height * FREEZER;
-  const fridge: number = height - freezer;
-  const inner: number = width - 2 * WALL;
-  const clear: number = fridge - WALL;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, width, depth, pullHeight },
+    );
+  const behind = (less: number): number =>
+    law([{ factor: 1, powers: { depth: 1 } }, { factor: -less }]);
+  const pulled = (rise: number): number =>
+    law([{ factor: 1, powers: { pullHeight: 1 } }, { factor: rise }]);
+  const carcass: number = behind(door + HANDLE);
+  const shelf: number = behind(door + HANDLE + WALL);
+  const freezer: number = law([{ factor: FREEZER, powers: { height: 1 } }]);
+  const fridge: number = law([{ factor: 1 - FREEZER, powers: { height: 1 } }]);
+  const inner: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: -2 * WALL },
+  ]);
+  const clear: number = law([
+    { factor: 1 - FREEZER, powers: { height: 1 } },
+    { factor: -WALL },
+  ]);
+  const x: number = law([
+    { factor: -0.5, powers: { width: 1 } },
+    { factor: BAR },
+  ]);
+  const z: number = behind(BAR);
   const doors = [
     {
       id: "fridgeDoor",
       handle: "fridgeHandle",
       height: fridge,
       behind: { part: "roof", align: { y: "max", z: "max" } },
-      low: pullHeight - GRIP / 2,
+      low: pulled(-GRIP / 2),
+      high: pulled(GRIP / 2),
       pull: "center",
     },
     {
@@ -107,7 +128,11 @@ function declareRefrigerator(
       handle: "freezerHandle",
       height: freezer,
       behind: { part: "freezer", align: { y: "max", z: "max" } },
-      low: freezer - GRIP,
+      low: law([
+        { factor: FREEZER, powers: { height: 1 } },
+        { factor: -GRIP },
+      ]),
+      high: freezer,
       pull: "max",
     },
   ] as const satisfies readonly {
@@ -116,6 +141,7 @@ function declareRefrigerator(
     height: number;
     behind: IAutoMovieModelAnchor;
     low: number;
+    high: number;
     pull: "center" | "max";
   }[];
   return {
@@ -148,19 +174,17 @@ function declareRefrigerator(
         shape: { type: "box", width: inner, height: clear, depth: WALL },
         color: white,
       },
-      ...SHELVES.map(
-        (k): IAutoMovieModelElement => ({
-          id: `shelf-${k}`,
-          shape: {
-            type: "box",
-            width: inner,
-            height: GLASS,
-            depth: carcass - WALL,
-          },
-          color: "#cfe3e8",
-          density: 2.5,
-        }),
-      ),
+      {
+        id: "shelf",
+        shape: {
+          type: "box",
+          width: inner,
+          height: GLASS,
+          depth: shelf,
+        },
+        color: "#cfe3e8",
+        density: 2.5,
+      },
       ...doors.map(
         (leaf): IAutoMovieModelElement => ({
           id: `${leaf.id}-leaf`,
@@ -168,20 +192,18 @@ function declareRefrigerator(
           color: white,
         }),
       ),
-      ...doors.map((leaf): IAutoMovieModelElement => {
-        const x: number = -width / 2 + BAR;
-        const z: number = depth - BAR;
-        return {
+      ...doors.map(
+        (leaf): IAutoMovieModelElement => ({
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
             radius: BAR,
             from: { part: null, offset: { x, y: leaf.low, z } },
-            to: { part: null, offset: { x, y: leaf.low + GRIP, z } },
+            to: { part: null, offset: { x, y: leaf.high, z } },
           },
           color: metal,
-        };
-      }),
+        }),
+      ),
     ],
     connections: [
       {
@@ -204,16 +226,10 @@ function declareRefrigerator(
         parent: { part: "freezer", align: { y: "max", z: "min" } },
         child: { part: "back", align: { y: "min", z: "min" } },
       },
-      ...SHELVES.map(
-        (k): IAutoMovieModelConnection => ({
-          parent: {
-            part: "back",
-            align: { y: "min", z: "max" },
-            offset: { y: (clear * k) / (SHELVES.length + 1) },
-          },
-          child: { part: `shelf-${k}`, align: { y: "max", z: "min" } },
-        }),
-      ),
+      {
+        parent: { part: null },
+        child: { part: "shelf", align: { y: "max", z: "min" } },
+      },
       ...doors.map(
         (leaf): IAutoMovieModelConnection => ({
           parent: leaf.behind,
@@ -237,16 +253,29 @@ function declareRefrigerator(
         travel: SWING,
       }),
     ),
+    repeats: [
+      {
+        parts: ["shelf"],
+        at: { part: "back", align: { y: "min", z: "max" } },
+        course: {
+          type: "line",
+          along: "y",
+          align: "min",
+          length: clear,
+          space: "evenly",
+        },
+        count: SHELVES,
+        first: 1,
+        sites: [
+          {
+            id: "shelf",
+            kind: "stack-top",
+            at: { part: "shelf", align: { y: "max" } },
+          },
+        ],
+      },
+    ],
     sites: [
-      ...SHELVES.map(
-        (
-          k,
-        ): IAutoMovieModelSite<AutoMovieArchetypeRefrigerator.Affordance> => ({
-          id: `shelf${k}`,
-          kind: "stack-top",
-          at: { part: `shelf-${k}`, align: { y: "max" } },
-        }),
-      ),
       ...doors.map(
         (
           leaf,

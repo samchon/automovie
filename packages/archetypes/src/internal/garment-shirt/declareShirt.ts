@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
+import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
@@ -40,16 +41,15 @@ export function declareShirt(params: Shirt.IParams): IAutoMovieGarmentDeclaratio
     name: "shirt",
     density: params.density,
     spacing: params.spacing,
+    figures: figures(params),
     pieces: SIDES.flatMap((side) => pieces(params, side)),
-    unknowns: SIDES.map((side) => {
-      const { arm, ease, length } = params[side] ?? params.left;
-      return {
-        id: `${side}.cap`,
-        from: 1,
-        // The underarm stays above the cuff.
-        below: (length - params.band) / (BRIAN_BLOCK.cap.height * (arm + ease)),
-      };
-    }),
+    // The height of each cap, which starts at the block's share of the girth
+    // and keeps the underarm above the cuff.
+    unknowns: SIDES.map((side) => ({
+      id: `${side}.cap`,
+      from: `${side}.capStart`,
+      below: `${side}.sleeveLength`,
+    })),
     // The cap grows until it is as long as its armhole, `brian/src/sleevecap.mjs`
     // 10-23 and 135-141.
     solve: SIDES.map((side) => ({
@@ -108,47 +108,104 @@ export function declareShirt(params: Shirt.IParams): IAutoMovieGarmentDeclaratio
       ...limits(params),
       // The side seam is drawn through the narrowest level alone.
       ...SIDES.flatMap((side) =>
-        params.levels.flatMap(({ drop, arcs, ease }, i) =>
-          params.torso - params.depth - drop === shirtWidths(params, side).waist?.height
-            ? []
-            : [
-                {
-                  path: `levels[${i}]`,
-                  value: {
-                    across: ["placket", ...FACES].map((id) => ({
-                      piece: `${side}.${id}`,
-                      point: { x: 0, y: params.torso - params.depth - drop },
-                    })),
-                  },
-                  minimum: quarters(side).reduce(
-                    (sum, name) => sum + arcs[name] + ease[name],
-                    0,
-                  ),
-                  reason: "both quarters admit the eased arcs at each level",
-                },
-              ],
-        ),
+        params.levels.map((_, i): IAutoMovieGarmentLimit => {
+          const level: string = `${side}.level${i}`;
+          return {
+            path: `levels[${i}]`,
+            when: { figure: `${level}.apart`, positive: true },
+            value: {
+              across: ["placket", ...FACES].map((id) => ({
+                piece: `${side}.${id}`,
+                point: { x: 0, y: figure(`${level}.height`) },
+              })),
+            },
+            minimum: `${level}.width`,
+            reason: "both quarters admit the eased arcs at each level",
+          };
+        }),
       ),
     ],
   };
 }
 
-/** One side's quarters, the front one first. */
-function quarters(side: Side): readonly (keyof Shirt.IQuarters)[] {
-  return side === "left"
-    ? ["frontLeft", "backLeft"]
-    : ["frontRight", "backRight"];
+/** One figure as a coordinate. */
+function figure(name: string): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at: 0, plus: { [name]: 1 } };
 }
 
-/** The side seam's runs from the hem up. */
-function sideRuns(params: Shirt.IParams): readonly string[] {
-  return params.levels.length ? ["side", "side.chest"] : ["side"];
+/**
+ * The levels of the torso, and each side's widths and sleeve sizes, by the lines
+ * of the block that the pieces name.
+ */
+function figures(
+  params: Shirt.IParams,
+): readonly IAutoMovieGarmentDeclaration.IFigure[] {
+  const { torso, depth, frontDrop, backDrop, band } = params;
+  const below = (length: number, share: number, part: number) => ({
+    sum: [length, { product: [-share, part] }],
+  });
+  return [
+    { id: "underarm", value: below(torso, 1, depth) },
+    { id: "pitchLevel", value: below(torso, 1 / 2, depth) },
+    { id: "upperLevel", value: below(torso, 1 / 4, depth) },
+    // `base.mjs` 181-183, a fifth of half the armhole's depth.
+    { id: "tipLength", value: { product: [depth, 1 / 2 / 5] } },
+    { id: "front.neck", value: below(torso, 1, frontDrop) },
+    { id: "back.neck", value: below(torso, 1, backDrop) },
+    {
+      id: "slopeTurn",
+      value: below(180, 1, params.slope ?? FREESEWING_BODY.shoulderSlope),
+    },
+    {
+      id: "deeper",
+      value: {
+        product: [
+          { sum: GARMENT_QUARTERS.map((name) => params.chest[name]) },
+          BRIAN_BLOCK.deeper,
+        ],
+      },
+    },
+    ...SIDES.flatMap((side) => {
+      const s: Shirt.ISide = params[side] ?? params.left;
+      return [
+        ...shirtWidths(params, side),
+        // The roll of the sleeve's pieces, along the arm from hanging down.
+        {
+          id: `${side}.roll`,
+          value: {
+            product: [
+              side === "left" ? 1 : -1,
+              below(90, 1, s.lowered ?? 0),
+            ],
+          },
+        },
+        { id: `${side}.pitch`, value: { product: [s.shoulder, BRIAN_BLOCK.pitch] } },
+        { id: `${side}.girth`, value: { sum: [s.arm, s.ease] } },
+        {
+          id: `${side}.capStart`,
+          value: { product: [`${side}.girth`, BRIAN_BLOCK.cap.height] },
+        },
+        // The cuff takes the rest of the sleeve's length.
+        { id: `${side}.sleeveLength`, value: below(s.length, 1, band) },
+        { id: `${side}.cuffHalf`, value: { product: [s.cuff, 1 / 2] } },
+        {
+          id: `${side}.cuffTop`,
+          value: { sum: [s.length, GARMENT_STAND.cuff] },
+        },
+      ];
+    }),
+  ];
 }
 
 /** The face whose chart is not mirrored walks the side up. */
 function sewSide(params: Shirt.IParams, side: Side): IAutoMovieGarmentSeam {
   const [a, b]: readonly Face[] = side === "left" ? FACES : [...FACES].reverse();
-  return sewRuns(`${side}.side`, `${side}.${a}`, `${side}.${b}`, sideRuns(params));
+  return sewRuns(
+    `${side}.side`,
+    `${side}.${a}`,
+    `${side}.${b}`,
+    params.levels.length ? ["side", "side.chest"] : ["side"],
+  );
 }
 
 /**
@@ -185,8 +242,6 @@ function pieces(
   const { torso, depth, placket, band, segments } = params;
   const { seam, neck, hem, cuff: rim } = params.allowance;
   const s: Shirt.ISide = params[side] ?? params.left;
-  const { chest, hem: hips, waist } = shirtWidths(params, side);
-  const girth: number = s.arm + s.ease;
   const out: number = side === "left" ? 1 : -1;
   const trunk = (face: Face, gap: number) => ({
     translation: {
@@ -199,10 +254,29 @@ function pieces(
   const arm = (face: Face, pivot: IAutoMovieGarmentDeclaration.Point) => ({
     pivot,
     translation: { x: out * s.shoulder, y: 0, z: GARMENT_STAND.sleeve[face] },
-    turn: { y: face === "front" ? 0 : 180, z: out * (90 - (s.lowered ?? 0)) },
+    turn: { y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
   });
   const curve = { segments, allowance: seam };
   const front = shirtNeck(params, s.shoulder, "front");
+  const half: IAutoMovieGarmentDeclaration.Coordinate = figure(
+    `${side}.cuffHalf`,
+  );
+  // A level of the sleeve's chart, the cuff's share of the length below the
+  // crown.
+  const wrist: IAutoMovieGarmentDeclaration.Coordinate = {
+    at: 0,
+    plus: { [`${side}.sleeveLength`]: -1 },
+    of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
+  };
+  // A height on the side seam, shares of the narrowest level's and the
+  // underarm's.
+  const height = (
+    waist: number,
+    underarm: number = 0,
+  ): IAutoMovieGarmentDeclaration.Coordinate => ({
+    at: 0,
+    plus: { [`${side}.waist.height`]: waist, underarm },
+  });
   return [
     {
       id: `${side}.placket`,
@@ -237,8 +311,9 @@ function pieces(
       const mirror: boolean = isFront !== (side === "left");
       const centre: number = isFront ? placket : 0;
       const collar = isFront ? front : shirtNeck(params, s.shoulder, face);
-      const cap = shirtCap(girth, `${side}.cap`, face);
-      const underarm: number = torso - depth;
+      const cap = shirtCap(`${side}.girth`, `${side}.cap`, face);
+      const hips = figure(`${side}.hem.${face}`);
+      const waist = figure(`${side}.waist.${face}`);
       return [
         {
           id,
@@ -248,18 +323,7 @@ function pieces(
           placement: trunk(face, (isFront ? 2 : 1) * GARMENT_STAND.middle),
           points: [
             ...collar.points,
-            ...shirtArmhole({
-              torso,
-              depth,
-              shoulder: s.shoulder,
-              chest: chest[face],
-              deeper: isFront
-                ? GARMENT_QUARTERS.reduce(
-                    (sum, name) => sum + params.chest[name],
-                    0,
-                  ) * BRIAN_BLOCK.deeper
-                : 0,
-            }),
+            ...shirtArmhole({ side, face, depth }),
           ],
           runs: [
             {
@@ -269,29 +333,29 @@ function pieces(
               opening: "hem",
             },
             // `simon/src/front.mjs` 52-75. The back's side seam is the same.
-            ...(waist === undefined
+            ...(params.levels.length === 0
               ? [
                   {
                     id: "side",
-                    from: { x: hips[face], y: 0 },
+                    from: { x: hips, y: 0 },
                     allowance: seam,
                   },
                 ]
               : [
                   {
                     id: "side",
-                    from: { x: hips[face], y: 0 },
+                    from: { x: hips, y: 0 },
                     bend: [
-                      { x: hips[face], y: waist.height / 4 },
-                      { x: waist[face], y: waist.height / 2 },
+                      { x: hips, y: height(1 / 4) },
+                      { x: waist, y: height(1 / 2) },
                     ] as const,
                     ...curve,
                   },
                   {
                     id: "side.chest",
-                    from: { x: waist[face], y: waist.height },
+                    from: { x: waist, y: height(1) },
                     bend: [
-                      { x: waist[face], y: (waist.height + underarm) / 2 },
+                      { x: waist, y: height(1 / 2, 1 / 2) },
                       "underarm",
                     ] as const,
                     ...curve,
@@ -342,13 +406,8 @@ function pieces(
           points: [
             ...cap.points,
             // `brian/src/sleeve.mjs` 33-49. The cuff takes the rest of the length.
-            { type: "point", id: "wrist", x: 0, y: wrist(s.length - band) },
-            {
-              type: "point",
-              id: "wristInner",
-              x: s.cuff / 2,
-              y: wrist(s.length - band),
-            },
+            { type: "point", id: "wrist", x: 0, y: wrist },
+            { type: "point", id: "wristInner", x: half, y: wrist },
           ],
           runs: [
             { id: "band", from: "wrist", segments, allowance: seam },
@@ -361,7 +420,7 @@ function pieces(
           id: `${id}.cuff`,
           grain: UP,
           mirror: !mirror,
-          placement: arm(face, { x: 0, y: s.length + GARMENT_STAND.cuff }),
+          placement: arm(face, { x: 0, y: figure(`${side}.cuffTop`) }),
           runs: [
             {
               id: "rim",
@@ -370,10 +429,10 @@ function pieces(
               allowance: rim,
               opening: `${side}.cuff`,
             },
-            { id: "inner", from: { x: s.cuff / 2, y: 0 }, allowance: seam },
+            { id: "inner", from: { x: half, y: 0 }, allowance: seam },
             {
               id: "band",
-              from: { x: s.cuff / 2, y: band },
+              from: { x: half, y: band },
               segments,
               allowance: seam,
             },
@@ -383,14 +442,6 @@ function pieces(
       ];
     }),
   ];
-}
-
-/** A level of the sleeve's chart, as far below the crown as stated. */
-function wrist(below: number): IAutoMovieGarmentDeclaration.Coordinate {
-  return {
-    at: -below,
-    of: [{ measure: "y", from: { x: 0, y: 0 }, to: "crown", times: 1 }],
-  };
 }
 
 function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
@@ -449,7 +500,7 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
         path: `levels[${i}].drop`,
         value: level.drop,
         above: params.levels[i - 1]?.drop ?? 0,
-        below: torso - depth,
+        below: "underarm",
         reason: "each level lies below the last, between the armhole and the hem",
       },
       ...garmentLimits(`levels[${i}].arcs`, level.arcs, GARMENT_QUARTERS, arcs),
@@ -459,24 +510,24 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
       path: `stations[${i}]`,
       value: y,
       above: stations[i - 1] ?? 0,
-      below: torso - params.frontDrop,
+      below: "front.neck",
       reason: "each button lies above the last, inside the facing",
     })),
-    ...SIDES.flatMap((side) => {
+    ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
       const s: Shirt.ISide = params[side] ?? params.left;
-      const { chest, hem, waist } = shirtWidths(params, side);
+      const waisted: boolean = params.levels.length > 0;
       return [
         // `simon/src/shared.mjs` 9-10.
-        ...(waist === undefined
-          ? []
-          : [
+        ...(waisted
+          ? [
               {
                 path: "levels",
-                value: waist.out,
+                value: figure(`${side}.waist.out`),
                 maximum: 0,
                 reason: "the pattern fits no waist wider than the chest",
               },
-            ]),
+            ]
+          : []),
         ...garmentLimits(side, s, ["arm", "length", "passage", "cuff"], {
           above: 0,
           reason: "a measure is positive",
@@ -495,20 +546,20 @@ function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
         },
         {
           path: `${side}.shoulder`,
-          value: s.shoulder * BRIAN_BLOCK.pitch,
+          value: figure(`${side}.pitch`),
           above: halfNeck,
           reason: "the shoulder ends outside the neck",
         },
-        ...FACES.flatMap((face) => [
+        ...FACES.flatMap((face): IAutoMovieGarmentLimit[] => [
           {
             path: `${side}.shoulder`,
-            value: s.shoulder * BRIAN_BLOCK.pitch,
-            below: chest[face],
+            value: figure(`${side}.pitch`),
+            below: `${side}.chest.${face}`,
             reason: "the armhole runs out from its pitch to the underarm",
           },
-          ...[hem, ...(waist ? [waist] : [])].map((level) => ({
+          ...(waisted ? ["hem", "waist"] : ["hem"]).map((level) => ({
             path: `${side}.${face}`,
-            value: level[face],
+            value: figure(`${side}.${level}.${face}`),
             above: face === "front" ? placket : 0,
             reason: "a quarter is left once both side seams are equal",
           })),

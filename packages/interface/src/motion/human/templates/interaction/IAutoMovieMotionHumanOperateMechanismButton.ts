@@ -6,6 +6,6 @@ export interface IAutoMovieMotionHumanOperateMechanismButton {
   kind: "button";
   /** The button's face, its normal pointing out. */
   at: IAutoMovieMotionTarget;
-  /** How far it goes in, metres; 0.005 when absent. */
+  /** How far it goes in, metres; the articulated target's travel when absent. */
   travel?: number;
 }

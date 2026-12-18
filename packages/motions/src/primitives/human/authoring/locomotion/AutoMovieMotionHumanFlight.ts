@@ -16,6 +16,7 @@ import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
 import { measureFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/measureFlightBounce";
 import { prepareFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/prepareFlightBounce";
 import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
+import { prepareFlightImpact } from "../../../../internal/motion-compiler/flight/impact/prepareFlightImpact";
 import { measureFlightLeap } from "../../../../internal/motion-compiler/flight/leap/measureFlightLeap";
 import { prepareFlightLeap } from "../../../../internal/motion-compiler/flight/leap/prepareFlightLeap";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
@@ -197,6 +198,30 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionHumanPreparedPart | null
   > {
     return prepareFlightTether(context, props);
+  }
+
+  /**
+   * Animate a velocity-only launch and absorb a simultaneous two-foot landing.
+   *
+   * Carries the entry shape along a non-spinning ballistic arc. The displayed
+   * soles meet the horizontal world plane at `time`. At contact it transfers
+   * to the same compression and rise as `land`. Emits `launched` and `landed`
+   * and ends `standing` with both feet planted.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, launch, instants, landing part, surface and postures.
+   * @returns The impact or findings for a launch with spin, an impulse,
+   *   a non-foot contact, airborne shape keys, or an infeasible landing.
+   */
+  export function impact<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IImpact<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightImpact(context, props);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -16,10 +17,29 @@ export function declareHandheldMicrophone(
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const { length, head, tail, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeMicrophone.Dimension, number>
   >;
-  const neck: number = length - head;
+  const { tail, mass } = values;
+  // The handle's run from the tail to where the grille begins.
+  const neck: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    values,
+  );
+  // The axis lies the grille's radius above the floor.
+  const axis: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { head: 1 } }] },
+    values,
+  );
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { tail: 1 } }] },
+    values,
+  );
   return {
     id,
     name: "microphone",
@@ -29,21 +49,21 @@ export function declareHandheldMicrophone(
         id: "handle",
         shape: {
           type: "strut",
-          radius: tail / 2,
-          from: { part: null, offset: { y: head / 2 } },
+          radius: handle,
+          from: { part: null, offset: { y: axis } },
           to: { part: "grille", align: { x: "min" } },
         },
         color: "#3a3d42",
       },
       {
         id: "grille",
-        shape: { type: "sphere", radius: head / 2 },
+        shape: { type: "sphere", radius: axis },
         color: "#b9bcc0",
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: neck, y: head / 2 } },
+        parent: { part: null, offset: { x: neck, y: axis } },
         child: { part: "grille", align: { x: "min" } },
       },
     ],

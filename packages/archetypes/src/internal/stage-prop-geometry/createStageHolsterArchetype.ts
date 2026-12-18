@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
 import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
 import { declareHolster } from "../costume-fittings/declareHolster";
-import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
 
 /** Draw and compile a belt holster at one of the maker's ride heights. */
 export function createStageHolsterArchetype(
@@ -21,8 +21,8 @@ export function createStageHolsterArchetype(
       units: { ride: "m", depth: "m", mass: "kg" },
       seed,
       fixed: params,
-      bands: HOLSTER_BANDS.holster,
       choices: {
+        kind: { value: "holster", options: HOLSTER_OPTIONS },
         model: {
           value: params.model,
           options: {

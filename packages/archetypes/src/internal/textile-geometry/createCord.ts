@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CORD_BANDS } from "./CORD_BANDS";
 import { CORD_UNITS } from "./CORD_UNITS";
 
@@ -36,8 +37,9 @@ export function createCord(
     Record<AutoMovieArchetypeCord.Dimension, number>
   >;
   const rope: boolean = params.model === "rope";
-  const first = { x: length / 2, y: diameter / 2 } as const;
-  const second = { x: -length / 2, y: diameter / 2 } as const;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const first = { x: sumArchetypeTerms([0.5, length]), y: radius } as const;
+  const second = { x: sumArchetypeTerms([-0.5, length]), y: radius } as const;
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeCord.Affordance,
     AutoMovieArchetypeCord.Dimension
@@ -50,7 +52,7 @@ export function createCord(
         id: "line",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null, offset: second },
           to: { part: null, offset: first },
         },
@@ -79,6 +81,9 @@ export function createCord(
         aperture: diameter,
       },
     ],
-    physics: { mass: linearMass * length, material: "fabric" },
+    physics: {
+      massPer: { metre: linearMass, part: "line", along: "y" },
+      material: "fabric",
+    },
   });
 }

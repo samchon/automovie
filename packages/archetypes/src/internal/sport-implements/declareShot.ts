@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,6 +20,10 @@ export function declareShot(
   const { diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeShot.Dimension, number>
   >;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: `${dimensions.choices.kind}'s shot`,
@@ -27,7 +32,7 @@ export function declareShot(
       {
         id: "shot",
         color: "#4a4d52",
-        shape: { type: "sphere", radius: diameter / 2 },
+        shape: { type: "sphere", radius },
       },
     ],
     connections: [

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -35,9 +36,40 @@ export function declareGrass(
     crown: share,
     raceme,
   } = GRASS_PROPORTIONS;
-  const crown: number = (share * width) / 2;
-  const foot: number = crown / 2;
-  const spread: number = width / 2 - foot;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const crown: number = law([{ factor: 0.5 * share, powers: { width: 1 } }], {
+    width,
+  });
+  const foot: number = law([{ factor: 0.5, powers: { crown: 1 } }], { crown });
+  const spread: number = law(
+    [
+      { factor: 0.5, powers: { width: 1 } },
+      { factor: -1, powers: { foot: 1 } },
+    ],
+    { width, foot },
+  );
+  const half: number = law([{ factor: 0.5, powers: { bladeWidth: 1 } }], {
+    bladeWidth,
+  });
+  const mirrored: number = law(
+    [{ factor: -0.5, powers: { bladeWidth: 1 } }],
+    { bladeWidth },
+  );
+  const shoulder: number = law(
+    [{ factor: 1 - raceme, powers: { height: 1 } }],
+    { height },
+  );
+  const lean: number = law(
+    [
+      { factor: 1, powers: { foot: 1 } },
+      { factor: 1 - raceme, powers: { spread: 1 } },
+    ],
+    { foot, spread },
+  );
+  const tip: number = law([{ factor: 0.5, powers: { width: 1 } }], { width });
   return {
     id,
     name: "grass",
@@ -49,8 +81,8 @@ export function declareGrass(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -bladeWidth / 2, y: 0 },
-            { x: bladeWidth / 2, y: 0 },
+            { x: mirrored, y: 0 },
+            { x: half, y: 0 },
             { x: 0, y: blade },
           ],
           depth: bladeThickness,
@@ -63,13 +95,7 @@ export function declareGrass(
           type: "strut",
           radius,
           from: { part: null, reach: { z: foot } },
-          to: {
-            part: null,
-            reach: {
-              y: height * (1 - raceme),
-              z: foot + spread * (1 - raceme),
-            },
-          },
+          to: { part: null, reach: { y: shoulder, z: lean } },
         },
       },
       {
@@ -79,7 +105,7 @@ export function declareGrass(
           type: "strut",
           radius,
           from: { part: "culm", align: { y: "max" } },
-          to: { part: null, reach: { y: height, z: width / 2 } },
+          to: { part: null, reach: { y: height, z: tip } },
         },
       },
     ],

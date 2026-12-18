@@ -45,12 +45,25 @@ function declareMovingWalkway(
   const { length, width, handrail, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeMovingWalkway.Dimension, number>
   >;
-  const rail: number = width / 2 + MOVING_WALKWAY_RAIL_OFFSET;
+  // `share` of the width out to a handrail's side, `sign` toward `+X` or `-X`.
+  const out = (share: number, sign: 1 | -1): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: sign * share, powers: { width: 1 } },
+          { factor: sign * 2 * share * MOVING_WALKWAY_RAIL_OFFSET },
+        ],
+      },
+      { width },
+    );
+  // A handrail's distance from the middle, and the landings' width over both.
+  const rail: number = out(0.5, 1);
+  const across: number = out(1, 1);
   const top = { part: null };
   const plates = declareBoxes([
     {
       id: "entryLanding",
-      size: [2 * rail, PLATE, LANDING],
+      size: [across, PLATE, LANDING],
       on: top,
       by: { y: "max", z: "max" },
       color: "#8a8f96",
@@ -64,15 +77,15 @@ function declareMovingWalkway(
     },
     {
       id: "exitLanding",
-      size: [2 * rail, PLATE, LANDING],
+      size: [across, PLATE, LANDING],
       on: { part: "band", align: { y: "max", z: "max" } },
       by: { y: "max", z: "min" },
       color: "#8a8f96",
     },
   ]);
   const sides = [
-    ["left", 1],
-    ["right", -1],
+    ["left", rail],
+    ["right", out(0.5, -1)],
   ] as const;
   return {
     id,
@@ -81,13 +94,19 @@ function declareMovingWalkway(
     parts: [
       ...plates.parts,
       ...declareBars(
-        sides.map(([side, sign]) => ({
+        sides.map(([side, x]) => ({
           id: `${side}Rail`,
           radius: 0.04,
-          from: { part: null, offset: { x: sign * rail, y: handrail } },
+          // Along the pallet band, from its entry end to its exit end.
+          from: {
+            part: "band",
+            align: { y: "max", z: "min" },
+            offset: { x, y: handrail },
+          },
           to: {
-            part: null,
-            offset: { x: sign * rail, y: handrail, z: length },
+            part: "band",
+            align: { y: "max", z: "max" },
+            offset: { x, y: handrail },
           },
           color: "#111111",
         })),

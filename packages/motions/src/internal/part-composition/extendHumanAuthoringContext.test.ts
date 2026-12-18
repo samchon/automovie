@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,
-  AutoMovieMotionHumanPhases,
 } from "../../index";
 import { readAuthoredHumanMotion } from "../action-placement/readAuthoredHumanMotion";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import { preparePacedHumanPhases } from "../phase-clock/preparePacedHumanPhases";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";
+import { extendHumanAuthoringContext } from "./extendHumanAuthoringContext";
 import { preserveHumanSettlement } from "./preserveHumanSettlement";
 
 type Mode = "unread" | "direct" | "over" | "nested" | "paced" | "paced-unread";
@@ -44,15 +44,15 @@ test.each(modes)(
           context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
         ): ReturnType<typeof AutoMovieMotionHumanEveryday.stand> {
           if (mode === "paced" || mode === "paced-unread")
-            return AutoMovieMotionHumanPhases.preparePaced(context, (entered: typeof context): ReturnType<typeof AutoMovieMotionHumanEveryday.stand> => {
+            return preparePacedHumanPhases(context, (entered: typeof context): ReturnType<typeof AutoMovieMotionHumanEveryday.stand> => {
               assert.equal(entered.params, context.params);
               return stand(entered);
             });
           const first: IAutoMovieMotionHumanActionContext = mode === "direct"
             ? context
-            : AutoMovieMotionHumanAuthoring.over(context, []);
+            : extendHumanAuthoringContext(context, []);
           const layer: IAutoMovieMotionHumanActionContext = mode === "nested"
-            ? AutoMovieMotionHumanAuthoring.over(first, [])
+            ? extendHumanAuthoringContext(first, [])
             : first;
           return stand(layer);
           function stand(active: IAutoMovieMotionHumanActionContext): ReturnType<typeof AutoMovieMotionHumanEveryday.stand> {
@@ -98,7 +98,7 @@ test("extends enumerable settlement as a value and leaves the caller's getter in
       return true;
     },
   };
-  const extended: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(source, []);
+  const extended: IAutoMovieMotionHumanActionContext = extendHumanAuthoringContext(source, []);
   assert.equal(reads, 1);
   assert.equal(extended.settled, true);
   assert.equal(reads, 1);
@@ -116,7 +116,7 @@ test("making the placement observer enumerable gives it ordinary spread semantic
     assert.ok(observer?.get);
     Object.defineProperty(active, "settled", { enumerable: true });
     assert.equal(Object.getOwnPropertyDescriptor(active, "settled")?.get, observer.get);
-    const layer: IAutoMovieMotionHumanActionContext = AutoMovieMotionHumanAuthoring.over(active, []);
+    const layer: IAutoMovieMotionHumanActionContext = extendHumanAuthoringContext(active, []);
     assert.equal(reads, 1);
     assert.ok(Object.hasOwn(layer, "settled"));
     assert.equal(Object.getOwnPropertyDescriptor(layer, "settled")?.get, undefined);
@@ -140,13 +140,13 @@ test("a caller can remove or replace the hidden observer before extending the co
   readAuthoredHumanMotion(source, (active: IAutoMovieMotionHumanActionContext): IAutoMovieMotionHumanPrepared => {
     assert.ok(Object.getOwnPropertyDescriptor(active, "settled")?.get);
     delete active.settled;
-    assert.ok(!Object.hasOwn(AutoMovieMotionHumanAuthoring.over(active, []), "settled"));
+    assert.ok(!Object.hasOwn(extendHumanAuthoringContext(active, []), "settled"));
     Object.defineProperty(active, "settled", {
       get(): never {
         throw new Error("A replacement is private to the caller.");
       },
     });
-    assert.ok(!Object.hasOwn(AutoMovieMotionHumanAuthoring.over(active, []), "settled"));
+    assert.ok(!Object.hasOwn(extendHumanAuthoringContext(active, []), "settled"));
     return state.people[0]!.segments[0]!.motion;
   }, (): void => {
     ++reads;
@@ -165,6 +165,6 @@ test("extending an external proxy only inspects settlement during its ordinary s
       return Reflect.getOwnPropertyDescriptor(target, key);
     },
   });
-  assert.equal(AutoMovieMotionHumanAuthoring.over(proxy, []).settled, true);
+  assert.equal(extendHumanAuthoringContext(proxy, []).settled, true);
   assert.equal(probes, 1);
 });

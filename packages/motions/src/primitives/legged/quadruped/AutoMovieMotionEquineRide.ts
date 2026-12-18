@@ -374,12 +374,13 @@ export namespace AutoMovieMotionEquineRide {
           ...horse,
           type: "legged",
           trajectory: {
-            type: "beside",
+            type: "hitched",
             leader: props.pole,
-            offset: {
-              x: spacings * props.spacing,
-              z: ranks * props.length + ahead,
-            },
+            spacings,
+            ranks,
+            spacing: props.spacing,
+            length: props.length,
+            ahead,
           },
         };
       },

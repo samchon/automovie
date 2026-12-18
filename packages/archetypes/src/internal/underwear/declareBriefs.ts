@@ -5,7 +5,11 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
-import { BRIEFS_BACK_LEG, briefsPoints } from "./briefsPoints";
+import {
+  BRIEFS_BACK_LEG,
+  briefsFigures,
+  briefsPoints,
+} from "./briefsPoints";
 
 type Face = "front" | "back";
 type Side = "left" | "right";
@@ -29,6 +33,29 @@ export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDecla
     name: "briefs",
     density: params.support.fabric.density,
     spacing: params.spacing,
+    figures: [
+      ...briefsFigures(measures),
+      // The cloth left at the side above the leg opening, and the least of it.
+      {
+        id: "sideCloth",
+        value: {
+          product: [
+            { sum: [waistToSeat, { product: [-1, waistToHips] }] },
+            UMBRA_BLOCK.rise,
+            UMBRA_BLOCK.scale.y,
+          ],
+        },
+      },
+      {
+        id: "leastCloth",
+        value: { product: [measures.seat, UMBRA_BLOCK.least] },
+      },
+      // What the cross seam has behind the seat's level.
+      {
+        id: "behind",
+        value: { sum: [crossSeam, { product: [-1, waistToSeat] }] },
+      },
+    ],
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
     seams: [
       sewRuns("front.centre", "left.front", "right.front", ["centre"]),
@@ -54,15 +81,20 @@ export function declareBriefs(params: Underwear.IParams): IAutoMovieGarmentDecla
       ),
       {
         path: "measures.waistToSeat",
-        value: (waistToSeat - waistToHips) * UMBRA_BLOCK.rise * UMBRA_BLOCK.scale.y,
-        minimum: measures.seat * UMBRA_BLOCK.least,
+        value: { at: 0, plus: { sideCloth: 1 } },
+        minimum: "leastCloth",
         reason: "enough cloth is left at the side above the leg opening",
       },
       {
         path: "measures.crossSeamFront",
         value: crossSeamFront,
         above: waistToSeat,
-        below: crossSeam - waistToSeat,
+        reason: "the crotch lies below the seat in front and behind",
+      },
+      {
+        path: "measures.crossSeamFront",
+        value: crossSeamFront,
+        below: "behind",
         reason: "the crotch lies below the seat in front and behind",
       },
       {
@@ -97,7 +129,7 @@ function piece(
       },
       turn: { y: isFront ? 0 : 180 },
     },
-    points: briefsPoints(params.measures, face),
+    points: briefsPoints(face),
     // `front.mjs` 33-39, and `base.mjs` 341-345, 365-371 and 437-445.
     runs: [
       { id: "split", from: "centreSplit", allowance },

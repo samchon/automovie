@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
@@ -24,6 +25,19 @@ export function declareTrayWell(
   connections: readonly IAutoMovieModelConnection[];
   inside: IAutoMovieModelSite<"inside">;
 } {
+  const less = (size: number, walls: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { size: 1 } },
+          { factor: -walls * TRAY_WALL },
+        ],
+      },
+      { size },
+    );
+  const tall: number = less(height, 1);
+  const inner: number = less(depth, 2);
+  const span: number = less(width, 2);
   return {
     parts: [
       {
@@ -37,8 +51,8 @@ export function declareTrayWell(
           shape: {
             type: "box",
             width: "z" in wall.edge ? width : TRAY_WALL,
-            height: height - TRAY_WALL,
-            depth: "z" in wall.edge ? TRAY_WALL : depth - 2 * TRAY_WALL,
+            height: tall,
+            depth: "z" in wall.edge ? TRAY_WALL : inner,
           },
           color,
         }),
@@ -57,8 +71,8 @@ export function declareTrayWell(
       id: "inside",
       kind: "surface",
       at: { part: "floor", align: { y: "max" } },
-      width: width - 2 * TRAY_WALL,
-      depth: depth - 2 * TRAY_WALL,
+      width: span,
+      depth: inner,
     },
   };
 }

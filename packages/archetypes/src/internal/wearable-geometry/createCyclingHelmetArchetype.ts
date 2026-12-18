@@ -37,36 +37,86 @@ export function createCyclingHelmetArchetype(
   const { width, height, depth, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeCyclingHelmet.Dimension, number>
   >;
-  const seat: number = height - WORN_PROP_DRAW_SHELL;
-  // The share of the rim's width the straight slopes between the sections have.
-  const seam: number =
-    CYCLING_HELMET_TOP_SCALE +
-    ((CYCLING_HELMET_UPPER_SCALE - CYCLING_HELMET_TOP_SCALE) *
-      (1 - seat / height)) /
-      (1 - CYCLING_HELMET_UPPER_RISE);
+  const seat: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -WORN_PROP_DRAW_SHELL },
+      ],
+    },
+    { height },
+  );
+  // The share of the rim's width the straight slopes between the sections have
+  // at the seat, one shell below the top.
+  const seam: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: CYCLING_HELMET_TOP_SCALE },
+        {
+          factor:
+            ((CYCLING_HELMET_UPPER_SCALE - CYCLING_HELMET_TOP_SCALE) *
+              WORN_PROP_DRAW_SHELL) /
+            (1 - CYCLING_HELMET_UPPER_RISE),
+          powers: { height: -1 },
+        },
+      ],
+    },
+    { height },
+  );
   const side: number =
     CYCLING_HELMET_UPPER_SCALE +
     ((CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) *
       (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_SIDE_RISE)) /
       (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE);
+  const rise = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { height: 1 } }] },
+      { height },
+    );
   const wall = [
     { y: 0, scale: 1 },
     {
-      y: CYCLING_HELMET_LOWER_RISE * height,
+      y: rise(CYCLING_HELMET_LOWER_RISE),
       scale: CYCLING_HELMET_LOWER_SCALE,
     },
     {
-      y: CYCLING_HELMET_UPPER_RISE * height,
+      y: rise(CYCLING_HELMET_UPPER_RISE),
       scale: CYCLING_HELMET_UPPER_SCALE,
     },
     { y: seat, scale: seam },
   ] as const;
-  const inset: number = (2 * WORN_PROP_DRAW_SHELL) / width;
-  const ring = (y: number, scale: number): IAutoMovieModelRoundSection => ({
+  // A section's half span, less the shell's share of the width inside it.
+  const radius = (scale: number, span: number, shell: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 0.5, powers: { scale: 1, span: 1 } },
+          { factor: -shell, powers: { span: 1, width: -1 } },
+        ],
+      },
+      { scale, span, width },
+    );
+  const ring = (
+    y: number,
+    scale: number,
+    shell: number = 0,
+  ): IAutoMovieModelRoundSection => ({
     y,
-    radius: { x: (scale * width) / 2, z: (scale * depth) / 2 },
+    radius: {
+      x: radius(scale, width, shell),
+      z: radius(scale, depth, shell),
+    },
     segments: CYCLING_HELMET_SECTORS,
   });
+  // The side wall's outward normal, from its run between the two sections.
+  const lean = (
+    factor: number,
+    dimension: number,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { dimension: 1 } }] },
+      { dimension },
+    );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "helmet",
@@ -85,7 +135,9 @@ export function createCyclingHelmetArchetype(
         shape: {
           type: "loft",
           outer: wall.map(({ y, scale }) => ring(y, scale)),
-          inner: wall.map(({ y, scale }) => ring(y, scale - inset)),
+          inner: wall.map(({ y, scale }) =>
+            ring(y, scale, WORN_PROP_DRAW_SHELL),
+          ),
           closed: true,
         },
         color: CYCLING_HELMET_COLOR,
@@ -106,19 +158,21 @@ export function createCyclingHelmetArchetype(
             at: {
               part: null,
               offset: {
-                x: (sign * side * width) / 2,
-                y: CYCLING_HELMET_SIDE_RISE * height,
+                x: lean((sign * side) / 2, width),
+                y: rise(CYCLING_HELMET_SIDE_RISE),
               },
               facing: {
                 out: {
-                  x:
+                  x: lean(
                     sign *
-                    (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE) *
+                      (CYCLING_HELMET_UPPER_RISE - CYCLING_HELMET_LOWER_RISE),
                     height,
-                  y:
-                    ((CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) *
-                      width) /
-                    2,
+                  ),
+                  y: lean(
+                    (CYCLING_HELMET_LOWER_SCALE - CYCLING_HELMET_UPPER_SCALE) /
+                      2,
+                    width,
+                  ),
                   z: 0,
                 },
                 along: { x: 0, y: 1, z: 0 },

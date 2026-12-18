@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieHumanDigitSpan, IAutoMovieHumanFootToeTaper } from "@automovie/interface";
 
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { HUMAN_DIGIT_SPAN_KNOTS } from "../digit-span/HUMAN_DIGIT_SPAN_KNOTS";
 import { humanFootToeTaperPrepareTaper } from "./humanFootToeTaperPrepareTaper";
 
@@ -9,12 +10,13 @@ const TOLERANCE: number = 1e-12;
 
 describe("humanFootToeTaperPrepareTaper", () => {
   test("passes through each station's knot over the web's, and holds the end shares outside the stations", () => {
-    // Second toe, joints at 0.5 and 0.75 of a 40 mm line with a 6 mm shaft:
-    // the web at 10 mm, PIP at 20, DIP at 30 and the cap from 34.
+    // Second toe on a 40 mm line with a 6 mm shaft: the web halfway to the PIP
+    // and the cap from 34 mm.
     const at: (s: number) => IAutoMovieHumanFootToeTaper.AtResult = humanFootToeTaperPrepareTaper(1, 40, 6);
-    near(at(10), [1, 1, 1]);
-    near(at(20), share(1));
-    near(at(30), share(2));
+    const [pip, dip]: readonly number[] = HUMAN_FOOT_PRIOR_PRIOR.toes[1]!.joints;
+    near(at(20 * pip!), [1, 1, 1]);
+    near(at(40 * pip!), share(1));
+    near(at(40 * dip!), share(2));
     near(at(34), share(3));
     near(at(0), [1, 1, 1]);
     near(at(80), share(3));
@@ -22,8 +24,9 @@ describe("humanFootToeTaperPrepareTaper", () => {
 
   test("gives the hallux, with one interphalangeal joint, the DIP knot at that joint", () => {
     const at: (s: number) => IAutoMovieHumanFootToeTaper.AtResult = humanFootToeTaperPrepareTaper(0, 40, 8);
-    near(at(10), [1, 1, 1]);
-    near(at(20), share(2));
+    const [ip]: readonly number[] = HUMAN_FOOT_PRIOR_PRIOR.toes[0]!.joints;
+    near(at(20 * ip!), [1, 1, 1]);
+    near(at(40 * ip!), share(2));
     near(at(32), share(3));
   });
 

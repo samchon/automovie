@@ -10,7 +10,7 @@ import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareBaseBracePalms } from "./prepareBaseBracePalms";
 
 describe("prepareBaseBracePalms", () => {
@@ -47,7 +47,7 @@ describe("prepareBaseBracePalms", () => {
       ...baseCtx,
       prop: (name: string) => ({ ...baseCtx.prop(name), restsThrough: () => true }),
     };
-    const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "lead" | "set"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(ctx, {
+    const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "lead" | "set"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(ctx, {
       phases: [
         { name: "lead", length: 1.0, fixed: true, event: false },
         { name: "set", length: 1.0, fixed: true },

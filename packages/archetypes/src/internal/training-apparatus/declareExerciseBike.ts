@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -28,22 +29,32 @@ export function declareExerciseBike(
   AutoMovieArchetypeExerciseBike.Affordance,
   AutoMovieArchetypeExerciseBike.Dimension
 > {
-  const {
-    saddleHeight,
-    handlebarHeight,
-    handlebarWidth,
-    saddleWidth,
-    crank,
-    mass,
-  } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeExerciseBike.Dimension, number>
   >;
+  const { saddleHeight, handlebarHeight, saddleWidth, crank, mass } = values;
   const steel: string = "#55595f";
   const bars = { y: handlebarHeight, z: EXERCISE_BIKE_REACH };
+  // A share of one dimension, and what is added to it.
+  const part = (
+    dimension: AutoMovieArchetypeExerciseBike.Dimension,
+    factor: number,
+    offset: number = 0,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [dimension]: 1 } }, { factor: offset }] },
+      values,
+    );
   const upright = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } };
   const sides = [
-    { side: "left", pedal: "leftPedal", grip: "leftGrip", sign: 1 },
-    { side: "right", pedal: "rightPedal", grip: "rightGrip", sign: -1 },
+    { side: "left", pedal: "leftPedal", grip: "leftGrip", sign: 1, end: "max" },
+    {
+      side: "right",
+      pedal: "rightPedal",
+      grip: "rightGrip",
+      sign: -1,
+      end: "min",
+    },
   ] as const;
   return {
     id,
@@ -117,8 +128,14 @@ export function declareExerciseBike(
         shape: {
           type: "strut",
           radius: EXERCISE_BIKE_GRIP / 2,
-          from: { part: null, offset: { x: -handlebarWidth / 2, ...bars } },
-          to: { part: null, offset: { x: handlebarWidth / 2, ...bars } },
+          from: {
+            part: null,
+            offset: { x: part("handlebarWidth", -1 / 2), ...bars },
+          },
+          to: {
+            part: null,
+            offset: { x: part("handlebarWidth", 1 / 2), ...bars },
+          },
         },
       },
       ...sides.flatMap(({ side, sign }): IAutoMovieModelElement[] => [
@@ -139,7 +156,7 @@ export function declareExerciseBike(
               part: null,
               offset: {
                 x: (sign * EXERCISE_BIKE_STANCE) / 2,
-                y: EXERCISE_BIKE_BRACKET + sign * crank,
+                y: part("crank", sign, EXERCISE_BIKE_BRACKET),
               },
             },
           },
@@ -166,13 +183,7 @@ export function declareExerciseBike(
         child: { part: "saddle", align: { y: "max" } },
       },
       ...sides.map(({ side, sign }) => ({
-        parent: {
-          part: null,
-          offset: {
-            x: (sign * EXERCISE_BIKE_STANCE) / 2,
-            y: EXERCISE_BIKE_BRACKET + sign * crank,
-          },
-        },
+        parent: { part: `crank-${side}`, align: { y: "max" } as const },
         child: {
           part: `pedal-${side}`,
           align: { x: sign === 1 ? "min" : "max", y: "max" } as const,
@@ -221,6 +232,7 @@ export function declareExerciseBike(
         ({
           grip,
           sign,
+          end,
         }): IAutoMovieModelSite<AutoMovieArchetypeExerciseBike.Affordance> => ({
           id: grip,
           kind: "handle",
@@ -228,7 +240,8 @@ export function declareExerciseBike(
           at: {
             part: "handlebar",
             axes: "model",
-            offset: { x: sign * (handlebarWidth / 2 - 0.06) },
+            align: { x: end },
+            offset: { x: -sign * 0.06 },
             facing: upright,
           },
           grip: "power",

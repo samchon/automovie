@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,7 +20,16 @@ export function declareSwing(
   const { pivot, seatWidth, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeSwing.Dimension, number>
   >;
-  const span: number = seatWidth + 0.6;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const span: number = law(
+    [{ factor: 1, powers: { seatWidth: 1 } }, { factor: 0.6 }],
+    { seatWidth },
+  );
+  const right: number = law([{ factor: -0.5, powers: { span: 1 } }], { span });
+  const left: number = law([{ factor: 0.5, powers: { span: 1 } }], { span });
   const color: string = "#2d6a4f";
   return {
     id,
@@ -32,8 +42,8 @@ export function declareSwing(
         shape: {
           type: "strut",
           radius: 0.04,
-          from: { part: null, offset: { x: -span / 2 } },
-          to: { part: null, offset: { x: -span / 2, y: pivot } },
+          from: { part: null, offset: { x: right } },
+          to: { part: null, offset: { x: right, y: pivot } },
         },
       },
       {
@@ -42,8 +52,8 @@ export function declareSwing(
         shape: {
           type: "strut",
           radius: 0.04,
-          from: { part: null, offset: { x: span / 2 } },
-          to: { part: null, offset: { x: span / 2, y: pivot } },
+          from: { part: null, offset: { x: left } },
+          to: { part: null, offset: { x: left, y: pivot } },
         },
       },
       {
@@ -63,7 +73,8 @@ export function declareSwing(
         kind: "surface",
         at: { part: null },
         width: span,
-        depth: 2 * pivot,
+        // The documented swing: twice the pivot height along Z.
+        depth: law([{ factor: 2, powers: { pivot: 1 } }], { pivot }),
       },
     ],
     physics: { mass, material: "steel" },

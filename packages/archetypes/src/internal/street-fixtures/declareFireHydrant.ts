@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -37,7 +38,23 @@ export function declareFireHydrant(
       {
         id: "barrel",
         color: red,
-        shape: { type: "cylinder", radius: diameter / 2, height: height - nut },
+        shape: {
+          type: "cylinder",
+          radius: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+            { diameter },
+          ),
+          // Up to the operating nut.
+          height: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: 1, powers: { height: 1 } },
+                { factor: -nut },
+              ],
+            },
+            { height },
+          ),
+        },
       },
       {
         id: "nut",
@@ -71,7 +88,15 @@ export function declareFireHydrant(
           type: "strut",
           radius: hose / 2,
           from: axis,
-          to: { ...axis, reach: { x: -hoseReach } },
+          to: {
+            ...axis,
+            reach: {
+              x: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: -1, powers: { hoseReach: 1 } }] },
+                { hoseReach },
+              ),
+            },
+          },
         },
       },
     ],

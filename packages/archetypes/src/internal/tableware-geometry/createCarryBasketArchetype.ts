@@ -92,7 +92,16 @@ export function createCarryBasketArchetype(
         grip: "power",
         aperture: TRAY_GRIP,
         // The clear bar between the posts, which stand on the walls' middles.
-        length: depth - TRAY_WALL - TRAY_GRIP,
+        length: AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { depth: 1 } },
+              { factor: -TRAY_WALL },
+              { factor: -TRAY_GRIP },
+            ],
+          },
+          { depth },
+        ),
       },
     ],
     physics: { mass, material: "composite", acoustic: "plastic" },

@@ -21,8 +21,8 @@ export function declareIceSkate(
   const { width, sole, collar, holder, steel, thickness } = ICE_SKATE_GEOMETRY;
   const { foot, blade } = ICE_SKATE_FIT;
   const holders = [
-    { name: "holder-front", z: blade / 3 },
-    { name: "holder-rear", z: -blade / 3 },
+    { name: "holder-front", share: 2 / 3 },
+    { name: "holder-rear", share: 1 / 3 },
   ] as const;
   return {
     id,
@@ -60,8 +60,8 @@ export function declareIceSkate(
     connections: [
       { parent: { part: null }, child: { part: "runner", align: { y: "min" } } },
       ...holders.map(
-        ({ name, z }): IAutoMovieModelConnection => ({
-          parent: { part: "runner", align: { y: "max" }, offset: { z } },
+        ({ name, share }): IAutoMovieModelConnection => ({
+          parent: { part: "runner", align: { y: "max", z: { share } } },
           child: { part: name, align: { y: "min" } },
         }),
       ),
@@ -78,7 +78,7 @@ export function declareIceSkate(
       {
         id: "boot",
         kind: "socket",
-        at: { part: "boot", align: { y: "max" }, offset: { z: -foot / 4 } },
+        at: { part: "boot", align: { y: "max", z: { share: 1 / 4 } } },
       },
       {
         id: "blade",

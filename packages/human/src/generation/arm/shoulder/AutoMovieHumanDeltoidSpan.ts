@@ -17,7 +17,7 @@ export namespace AutoMovieHumanDeltoidSpan {
   /** Share of the humerus' joint-centre length where the span's first row stands. */
   export const ROOT = HUMAN_DELTOID_SPAN_ROOT;
 
-  /** Upper arm girth at {@link ROOT} over the biceps girth. It still awaits a published source. */
+  /** Upper arm girth at {@link ROOT} over the biceps girth, read on MakeHuman's average bodies. */
   export const ROOT_GIRTH = HUMAN_DELTOID_SPAN_ROOT_GIRTH;
 
   /**

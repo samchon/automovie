@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { prepareGripAt } from "../../grip/prepareGripAt";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
@@ -138,9 +138,9 @@ function course<T>(
   if (!carried.success)
     return { ...carried, warnings: [...(retained.warnings ?? []), ...(carried.warnings ?? [])] };
   const carrying: IAutoMovieRigidTransform = relative(carried.value);
-  const assisted: ReturnType<typeof AutoMovieMotionHumanGrip.prepareAt> | undefined = bothHeld
+  const assisted: ReturnType<typeof prepareGripAt> | undefined = bothHeld
     ? undefined
-    : AutoMovieMotionHumanGrip.prepareAt(
+    : prepareGripAt(
         {
           ...context,
           prop: (): IAutoMovieMotionHumanPropReader => ({

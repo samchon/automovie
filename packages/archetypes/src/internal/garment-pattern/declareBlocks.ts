@@ -3,9 +3,20 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
 
+/** A share of a declared figure, as a coordinate. */
+function share(
+  figure: string,
+  times: number,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at: 0, plus: { [figure]: times } };
+}
+
 /**
  * Unsewn blocks, each a trapezoid centred on its grain with the hem along `X`
  * and the waist above it, and at most one centred dart.
+ *
+ * Each block states its hem and its cut waist, the eased waist with the dart's
+ * intake, as figures the compiler computes before it places the corners.
  */
 export function declareBlocks(
   blocks: readonly AutoMovieArchetypePattern.IBlock[],
@@ -14,22 +25,37 @@ export function declareBlocks(
     name: "blocks",
     density: null,
     seams: [],
+    figures: blocks.flatMap(({ id, hem, waist, ease, dart }) => [
+      { id: `${id}.hem`, value: hem },
+      {
+        id: `${id}.width`,
+        value: {
+          sum: [waist, ease, ...(dart === undefined ? [] : [dart.intake])],
+        },
+      },
+    ]),
     pieces: blocks.map((block) => {
-      const { id, grain, hem, length, allowance, dart } = block;
-      const width: number = block.waist + block.ease + (dart?.intake ?? 0);
+      const { id, grain, length, allowance, dart } = block;
+      const hem = `${id}.hem`;
+      const width = `${id}.width`;
       return {
         id,
         grain,
         runs: [
-          { id: "hem", from: { x: -hem / 2, y: 0 }, opening: "hem", allowance },
-          { id: "right", from: { x: hem / 2, y: 0 }, allowance },
+          {
+            id: "hem",
+            from: { x: share(hem, -0.5), y: 0 },
+            opening: "hem",
+            allowance,
+          },
+          { id: "right", from: { x: share(hem, 0.5), y: 0 }, allowance },
           {
             id: "waist",
-            from: { x: width / 2, y: length },
+            from: { x: share(width, 0.5), y: length },
             opening: "waist",
             allowance,
           },
-          { id: "left", from: { x: -width / 2, y: length }, allowance },
+          { id: "left", from: { x: share(width, -0.5), y: length }, allowance },
         ],
         darts:
           dart === undefined
@@ -37,7 +63,7 @@ export function declareBlocks(
             : [
                 {
                   run: "waist",
-                  at: width / 2,
+                  at: share(width, 0.5),
                   intake: dart.intake,
                   depth: dart.depth,
                 },
@@ -51,8 +77,8 @@ export function declareBlocks(
       }),
       {
         path: `${block.id}.ease`,
-        value: block.waist + block.ease,
-        above: 0,
+        value: block.ease,
+        above: -block.waist,
         reason: "the eased waist stays positive",
       },
       ...(block.dart === undefined

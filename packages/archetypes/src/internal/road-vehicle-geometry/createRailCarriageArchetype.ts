@@ -8,10 +8,12 @@ import type {
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { type IBaysRow, declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
@@ -99,12 +101,18 @@ function declareRailCarriage(
     ...running(),
     ...seats(seatHeight),
   ]);
+  const runs = bays().map(declareBays);
   return {
     id,
     name: "metro carriage",
     dimensions,
-    parts: [...parts, ...declareBars(bars())],
-    connections,
+    parts: [
+      ...parts,
+      ...runs.flatMap((run) => run.parts),
+      ...declareBars(bars()),
+    ],
+    connections: [...connections, ...runs.flatMap((run) => run.connections)],
+    repeats: runs.map((run) => run.repeat),
     joints: SIDES.flatMap(({ doors }) =>
       doors.flatMap(
         ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<AutoMovieArchetypeRailCarriage.Affordance>[] =>
@@ -222,6 +230,33 @@ function shell(): IBoxRow[] {
   ];
 }
 
+/** The stretches of a side's wall between its doorways. */
+const RUNS = [
+  [-END, -PITCH - LEAF],
+  [-PITCH + LEAF, -LEAF],
+  [LEAF, PITCH - LEAF],
+  [PITCH + LEAF, END],
+] as const;
+
+/** The window bays of every stretch of the walls, in steps of at most 1.5 m. */
+function bays(): IBaysRow[] {
+  const top: number = FLOOR + doorHeight;
+  return SIDES.flatMap(({ side, sign }) =>
+    RUNS.map(
+      ([start, stop], run: number): IBaysRow => ({
+        id: `window-${side}-${run}`,
+        x: mirrored(sign, HALF - wall, HALF),
+        y: [FLOOR + 0.96, top - 0.12],
+        z: [start, stop],
+        most: 1.5,
+        post: 0.1,
+        frame: STEEL,
+        glass: GLASS,
+      }),
+    ),
+  );
+}
+
 /** One side: its floor edge and header, and the walls between its doorways. */
 function flank(
   side: string,
@@ -230,12 +265,6 @@ function flank(
 ): IBoxRow[] {
   const skin = mirrored(sign, HALF - wall, HALF);
   const top: number = FLOOR + doorHeight;
-  const runs = [
-    [-END, -PITCH - LEAF],
-    [-PITCH + LEAF, -LEAF],
-    [LEAF, PITCH - LEAF],
-    [PITCH + LEAF, END],
-  ] as const;
   return [
     boxBetween(
       `floor-edge-${side}`,
@@ -245,12 +274,8 @@ function flank(
       STEEL,
     ),
     boxBetween(`header-${side}`, skin, [top, CEILING], [-END, END], STEEL),
-    ...runs.flatMap(([start, stop], run: number): IBoxRow[] => {
+    ...RUNS.flatMap(([start, stop], run: number): IBoxRow[] => {
       const bay: string = `${side}-${run}`;
-      // The fewest equal windows of at most 1.5 m, each behind its post.
-      const windows: number = Math.ceil((stop - start) / 1.5);
-      const pitch: number = (stop - start) / windows;
-      const glazing = [FLOOR + 0.96, top - 0.12] as const;
       return [
         boxBetween(
           `sill-${bay}`,
@@ -259,25 +284,6 @@ function flank(
           [start, stop],
           STEEL,
         ),
-        ...Array.from({ length: windows }, (_, index: number): IBoxRow[] => {
-          const z: number = start + index * pitch;
-          return [
-            boxBetween(
-              `window-post-${bay}-${index}`,
-              skin,
-              glazing,
-              [z, z + 0.1],
-              STEEL,
-            ),
-            boxBetween(
-              `window-${bay}-${index}`,
-              skin,
-              glazing,
-              [z + 0.1, z + pitch],
-              GLASS,
-            ),
-          ];
-        }).flat(),
         boxBetween(
           `lintel-${bay}`,
           skin,
@@ -360,7 +366,9 @@ function running(): IBoxRow[] {
 
 /** Six rows either side of the aisle in the two bays behind the doors. */
 function seats(height: number): IBoxRow[] {
-  const top: number = FLOOR + height;
+  const top: number = sumArchetypeTerms([FLOOR], [1, height]);
+  const pad: number = sumArchetypeTerms([1, top], [-0.07]);
+  const crown: number = sumArchetypeTerms([1, top], [seatBack]);
   return (
     [
       ["rear", -PITCH],
@@ -377,21 +385,21 @@ function seats(height: number): IBoxRow[] {
           boxBetween(
             `seat-base-${key}`,
             x,
-            [FLOOR, top - 0.07],
+            [FLOOR, pad],
             [back, front],
             DARK,
           ),
           boxBetween(
             `seat-back-${key}`,
             x,
-            [top, top + seatBack],
+            [top, crown],
             [back - 0.08, back],
             SEAT,
           ),
           boxBetween(
             `seat-pad-${key}`,
             x,
-            [top - 0.07, top],
+            [pad, top],
             [back, front],
             SEAT,
           ),

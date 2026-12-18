@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,6 +20,23 @@ export function declareFieldHockeyStick(
     Record<AutoMovieArchetypeFieldHockeyStick.Dimension, number>
   >;
   const color: string = "#2b5797";
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
+    { width },
+  );
+  const rise: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
+    { head },
+  );
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
   return {
     id,
     name: "field hockey stick",
@@ -30,7 +48,7 @@ export function declareFieldHockeyStick(
         shape: {
           type: "box",
           width: FIELD_HOCKEY_STICK_TOE,
-          height: width / 2,
+          height: half,
           depth: width,
         },
       },
@@ -39,8 +57,8 @@ export function declareFieldHockeyStick(
         color,
         shape: {
           type: "box",
-          width: width / 2,
-          height: head / 2,
+          width: half,
+          height: rise,
           depth: width,
         },
       },
@@ -49,8 +67,8 @@ export function declareFieldHockeyStick(
         color,
         shape: {
           type: "strut",
-          radius: width / 2,
-          from: { part: null, offset: { y: width / 2 } },
+          radius: half,
+          from: { part: null, offset: { y: half } },
           to: { part: null, offset: { y: head } },
         },
       },
@@ -59,7 +77,7 @@ export function declareFieldHockeyStick(
         color,
         shape: {
           type: "strut",
-          radius: width / 2,
+          radius: half,
           from: { part: "heel", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
@@ -91,7 +109,7 @@ export function declareFieldHockeyStick(
         },
         grip: "two-hand",
         aperture: width,
-        length: length - head,
+        length: handle,
       },
       {
         id: "blade",

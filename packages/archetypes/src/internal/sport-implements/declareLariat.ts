@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,10 +26,34 @@ export function declareLariat(
       Record<AutoMovieArchetypeLariat.Dimension, number>
     >;
   const rope: string = "#c9b48a";
-  const radius: number = diameter / 2;
-  const eye: number = loop / 2;
-  const knot: number = eye + LARIAT_HONDO;
-  const hand: number = knot + spoke;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const eye: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { loop: 1 } }] },
+    { loop },
+  );
+  const knot: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { loop: 1 } }, { factor: LARIAT_HONDO }] },
+    { loop },
+  );
+  const hand: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { loop: 1 } },
+        { factor: LARIAT_HONDO },
+        { factor: 1, powers: { spoke: 1 } },
+      ],
+    },
+    { loop, spoke },
+  );
+  /** A hole or a span as a multiple of the rope's diameter. */
+  const ropes = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { diameter: 1 } }] },
+      { diameter },
+    );
   return {
     id,
     name: "lariat",
@@ -49,7 +74,7 @@ export function declareLariat(
         color: "#b09a70",
         shape: {
           type: "strut",
-          radius: radius * 1.5,
+          radius: ropes(0.75),
           from: { part: null, offset: { y: radius, z: eye } },
           to: { part: null, offset: { y: radius, z: knot } },
         },
@@ -100,7 +125,7 @@ export function declareLariat(
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
         grip: "power",
-        aperture: 2 * diameter,
+        aperture: ropes(2),
         length: 0.1,
       },
       {
@@ -113,7 +138,7 @@ export function declareLariat(
           offset: { z: LARIAT_COIL_SLACK },
         },
         grip: "power",
-        aperture: 4 * diameter,
+        aperture: ropes(4),
         length: 0.1,
       },
       {

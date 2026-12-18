@@ -7,6 +7,7 @@ import type { IAutoMovieMotionLeggedLameness } from "../../entity/legged/IAutoMo
 import type { IAutoMovieMotionLeggedPull } from "../../entity/legged/IAutoMovieMotionLeggedPull";
 import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
+import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajectoryHitched";
 
 /**
  * A gait along a trajectory. With an entity the body stands on its planted
@@ -24,10 +25,14 @@ export interface IAutoMovieMotionMovementLegged
   /** The walking, trotting or running entity. */
   readonly type: "legged";
 
-  /** The trajectory its root follows, or its place beside a leader. */
+  /**
+   * The trajectory its root follows, or its place beside a leader or in a
+   * hitched team.
+   */
   readonly trajectory:
     | IAutoMovieMotionLegged.IProps["trajectory"]
-    | IAutoMovieMotionTrajectoryBeside;
+    | IAutoMovieMotionTrajectoryBeside
+    | IAutoMovieMotionTrajectoryHitched;
 
   /** The limb it spares and how far its body shows it; sound when absent. */
   readonly lameness?: IAutoMovieMotionLeggedLameness;

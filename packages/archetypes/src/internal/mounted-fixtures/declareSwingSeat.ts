@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -17,12 +18,32 @@ export function declareSwingSeat(
   AutoMovieArchetypeSwing.SeatDimension
 > {
   const { seatWidth: width, seatDepth: depth, grip } = swing;
-  const length: number = swing.pivot - swing.clearance;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, swing);
+  const length: number = law([
+    { factor: 1, powers: { pivot: 1 } },
+    { factor: -1, powers: { clearance: 1 } },
+  ]);
+  const drop: number = law([
+    { factor: -1, powers: { pivot: 1 } },
+    { factor: 1, powers: { clearance: 1 } },
+  ]);
   // A rubber seat of about 2 kg with its chains: a provisional estimate.
   const mass: number = 4;
   const chains = [
-    { id: "rightChain", link: "rightChainLink", side: "min", x: -width / 2 },
-    { id: "leftChain", link: "leftChainLink", side: "max", x: width / 2 },
+    {
+      id: "rightChain",
+      link: "rightChainLink",
+      side: "min",
+      x: law([{ factor: -0.5, powers: { seatWidth: 1 } }]),
+    },
+    {
+      id: "leftChain",
+      link: "leftChainLink",
+      side: "max",
+      x: law([{ factor: 0.5, powers: { seatWidth: 1 } }]),
+    },
   ] as const;
   return {
     name: "swing seat",
@@ -56,7 +77,7 @@ export function declareSwingSeat(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -length } },
+        parent: { part: null, offset: { y: drop } },
         child: { part: "seat", align: { y: "max" } },
       },
     ],

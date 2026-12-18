@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import { noHumanMotionValue } from "../human-refusal-diagnostics/noHumanMotionValue";
 import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
@@ -62,8 +62,8 @@ export function planTreeClimb(
         )?.index
       : p.branch;
   if (branch === undefined) return enteredBranchRefusal(context.offset);
-  const pelvis: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "hips" } })(
+  const pelvis: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "link", link: "hips" } })(
       0,
     );
   if (!pelvis.success) return pelvis;
@@ -102,8 +102,8 @@ export function planTreeClimb(
   const warnings: IAutoMovieMotionError[] = [...(pelvis.warnings ?? [])];
   if (p.kind === "climb" || departure !== undefined)
     for (const side of ["left", "right"] as const) {
-      const foot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: `${side}Toes` } })(
+      const foot: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+        prepareReferenceFrameAt(context, { target: { type: "link", link: `${side}Toes` } })(
           0,
         );
       if (!foot.success) return withContactWarnings(foot, { warnings });

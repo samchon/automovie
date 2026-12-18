@@ -6,6 +6,7 @@ import type {
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
@@ -33,7 +34,7 @@ export function declareEquinePackSaddle(
   const { strap: radius, arc: segments } = EQUINE_HARNESS_ESTIMATES;
   const color = EQUINE_PACK_CANVAS;
   const last: number = segments - 1;
-  const run: number = size.across / 2;
+  const run: number = sumArchetypeTerms([0.5, size.across]);
   const chest: number = segments + 2;
   const croup: IAutoMovieModelAnchor = {
     part: "tail",
@@ -54,7 +55,7 @@ export function declareEquinePackSaddle(
         ([side, sign]): IAutoMovieModelElement => ({
           id: `pad-${side}`,
           color,
-          mass: size.rigged / 2,
+          mass: sumArchetypeTerms([0.5, size.rigged]),
           shape: {
             type: "drape",
             round: "trunk",
@@ -179,7 +180,10 @@ export function declareEquinePackSaddle(
         id: "tie",
         kind: "rein",
         symmetry: "round",
-        at: placeEquineBack({ y: radius, z: -size.along / 2 }),
+        at: placeEquineBack({
+          y: radius,
+          z: sumArchetypeTerms([-0.5, size.along]),
+        }),
       },
     ],
     carried: { hindquarters: ["breeching", "hip-left", "hip-right"] },

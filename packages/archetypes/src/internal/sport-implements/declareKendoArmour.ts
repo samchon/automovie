@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -31,11 +32,22 @@ export function declareKendoArmour(
   const { kind } = dimensions.choices;
   const pad: number = KENDO_ARMOUR_PAD;
   const indigo: string = "#27304a";
+  /** A proportion of one drawn figure of the piece. */
+  const of = (factor: number, value: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { value: 1 } }] },
+      { value },
+    );
   const flaps = [
-    { name: "leftFlap", x: width / 3 },
+    { name: "leftFlap", x: of(1 / 3, width) },
     { name: "middleFlap", x: 0 },
-    { name: "rightFlap", x: -width / 3 },
+    { name: "rightFlap", x: of(-1 / 3, width) },
   ] as const;
+  // The wearer's hand sits a padding's thickness inside the mitten's back.
+  const palm: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { depth: 1 } }, { factor: pad }] },
+    { depth },
+  );
   const built: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, Built>> = {
     // A shell round the head, the grille before the face, the side and back
     // flaps over the shoulders and the throat flap under the grille.
@@ -44,15 +56,15 @@ export function declareKendoArmour(
         {
           id: "shell",
           color: indigo,
-          shape: { type: "sphere", radius: width / 2 },
+          shape: { type: "sphere", radius: of(1 / 2, width) },
         },
         {
           id: "grille",
           color: "#a7abb0",
           shape: {
             type: "box",
-            width: 0.8 * width,
-            height: 0.5 * height,
+            width: of(0.8, width),
+            height: of(0.5, height),
             depth: pad,
           },
         },
@@ -61,9 +73,9 @@ export function declareKendoArmour(
           color: indigo,
           shape: {
             type: "box",
-            width: 1.3 * width,
-            height: 0.12 * height,
-            depth: 0.8 * depth,
+            width: of(1.3, width),
+            height: of(0.12, height),
+            depth: of(0.8, depth),
           },
         },
         {
@@ -71,8 +83,8 @@ export function declareKendoArmour(
           color: indigo,
           shape: {
             type: "box",
-            width: 0.4 * width,
-            height: 0.3 * height,
+            width: of(0.4, width),
+            height: of(0.3, height),
             depth: pad,
           },
         },
@@ -85,19 +97,19 @@ export function declareKendoArmour(
         {
           parent: {
             part: "shell",
-            offset: { y: -0.1 * height, z: depth / 2 },
+            offset: { y: of(-0.1, height), z: of(0.5, depth) },
           },
           child: { part: "grille", align: { z: "max" } },
         },
         {
           parent: {
             part: null,
-            offset: { y: 0.12 * height, z: -0.1 * depth },
+            offset: { y: of(0.12, height), z: of(-0.1, depth) },
           },
           child: { part: "flaps" },
         },
         {
-          parent: { part: null, offset: { z: 0.4 * depth } },
+          parent: { part: null, offset: { z: of(0.4, depth) } },
           child: { part: "throatFlap", align: { y: "min" } },
         },
       ],
@@ -168,7 +180,7 @@ export function declareKendoArmour(
             at: {
               part: "plate",
               align: { z: "max" },
-              offset: { x: flank * 0.4 * width, y: -0.2 * height },
+              offset: { x: of(flank * 0.4, width), y: of(-0.2, height) },
               facing: { out: { x: flank, y: 0, z: 1 } },
             },
           }),
@@ -182,16 +194,16 @@ export function declareKendoArmour(
         {
           id: "mitten",
           color: indigo,
-          shape: { type: "box", width, height: 0.45 * height, depth },
+          shape: { type: "box", width, height: of(0.45, height), depth },
         },
         {
           id: "cuff",
           color: "#6d4b2f",
           shape: {
             type: "strut",
-            radius: depth / 2,
+            radius: of(1 / 2, depth),
             from: { part: null },
-            to: { part: null, offset: { y: 0.55 * height } },
+            to: { part: null, offset: { y: of(0.55, height) } },
           },
         },
       ],
@@ -207,7 +219,7 @@ export function declareKendoArmour(
           kind: "socket",
           at: {
             part: null,
-            offset: { y: 0.7 * height, z: pad - depth / 2 },
+            offset: { y: of(0.7, height), z: palm },
             facing: { out: { x: 0, y: 0, z: 1 } },
           },
         },
@@ -217,7 +229,7 @@ export function declareKendoArmour(
           direction: "normal",
           at: {
             part: null,
-            offset: { y: 0.3 * height, z: -depth / 2 },
+            offset: { y: of(0.3, height), z: of(-0.5, depth) },
             facing: { out: { x: 0, y: 0, z: -1 } },
           },
         },
@@ -230,13 +242,13 @@ export function declareKendoArmour(
         {
           id: "belt",
           color: indigo,
-          shape: { type: "box", width, height: 0.2 * height, depth },
+          shape: { type: "box", width, height: of(0.2, height), depth },
         },
         ...flaps.map(
           ({ name }): IAutoMovieModelElement => ({
             id: name,
             color: indigo,
-            shape: { type: "box", width: 0.3 * width, height, depth: pad },
+            shape: { type: "box", width: of(0.3, width), height, depth: pad },
           }),
         ),
       ],

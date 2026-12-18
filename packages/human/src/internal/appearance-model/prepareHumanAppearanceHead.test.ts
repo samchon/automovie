@@ -124,6 +124,34 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
     );
   }, 300_000);
 
+  test.each(["round", "mShaped", "bellShaped"] as const)("roots a %s line around the face and both ears", (hairline): void => {
+    const { points, starts }: IHumanScalpHair["strands"] = prepareHumanHeadHair(skin, { ...CROP, hairline })!.strands;
+    const roots: AutoMovieVector3Tuple[] = Array.from(starts.slice(0, -1), (at) =>
+      [points[3 * at]!, points[3 * at + 1]!, points[3 * at + 2]!]);
+    const eyes: number = skin.restBones.find((frame) => frame.bone === "leftEye")!.worldPosition.y;
+    for (const side of ["left", "right"] as const) {
+      const owner: number = skin.owners.indexOf(`auricle.${side}`);
+      const ear: AutoMovieVector3Tuple[] = [];
+      for (let i: number = 0; i < skin.coordinates.length; i += 3)
+        if (skin.coordinates[i] === owner)
+          ear.push([skin.bodyMesh.positions[i]!, skin.bodyMesh.positions[i + 1]!, skin.bodyMesh.positions[i + 2]!]);
+      const [front, back, top]: number[] = [
+        Math.max(...ear.map(([x]) => x)), Math.min(...ear.map(([x]) => x)), Math.max(...ear.map(([, y]) => y)),
+      ];
+      const beside: AutoMovieVector3Tuple[] = roots.filter(([, , z]) => Math.sign(z) === Math.sign(ear[0]![2]));
+      // A sideburn falls before the ear, and the line falls again behind it.
+      const label: string = `${name} ${hairline} ${side}`;
+      const sideburn: number = Math.min(...beside.filter(([x]) => x > front! - 0.005).map(([, y]) => y));
+      const behind: number = Math.min(...beside.filter(([x]) => x < back!).map(([, y]) => y));
+      assert.ok(sideburn < top! - 0.01, `${label}: the sideburn ends ${1000 * (top! - sideburn)} mm under the ear's top`);
+      assert.ok(behind < top! - 0.02, `${label}: the nape ends ${1000 * (top! - behind)} mm under the ear's top`);
+    }
+    // The forehead stays bare well over the brows.
+    const forehead: number = Math.min(...roots.filter(([x, , z]) => Math.abs(z) < 0.015 && x > 0)
+      .filter(([x]) => x > Math.max(...roots.map(([far]) => far)) - 0.02).map(([, y]) => y));
+    assert.ok(forehead - eyes > 0.035 && forehead - eyes < 0.09, `${name} ${hairline}: ${1000 * (forehead - eyes)} mm over the eyes`);
+  }, 300_000);
+
   test("keeps its archived brows and lashes through blink, wide, squint and wink", (): void => {
     const brows: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(skin)(BROWS);
     const copies: readonly IHumanBrowSet[] = prepareHumanBrowAppearance(decoded)(BROWS);
@@ -198,10 +226,16 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
         bone: "head" as const, name: part.id, material: part.material!, mesh: meshOf(part),
       }))],
     }, undefined);
+    const { influences = 4, joints, boneIndices, weights: shares } = decoded.bodyMesh.skin!;
+    function lidded(vertex: number): boolean {
+      return Array.from({ length: influences }, (_: unknown, k: number): number => influences * vertex + k)
+        .some((slot) => shares[slot]! > 0 && /Lid$/u.test(joints[boneIndices[slot]!]!));
+    }
     for (const weights of [
       ...KEYED, { eyeBlinkLeft: 0.6, eyeBlinkRight: 0.1 }, { browInnerUp: 0.6, browOuterUpLeft: 1 }, { browDownLeft: 0.7, browDownRight: 1 },
     ] satisfies Record<string, number>[]) {
       const label: string = `${name} ${JSON.stringify(weights)}`;
+      const keyed: boolean = KEYED.some((entry) => JSON.stringify(entry) === JSON.stringify(weights));
       assert.ok(instance.patch({ expressionWeights: {
         eyeBlinkLeft: 0, eyeBlinkRight: 0, eyeWideLeft: 0, eyeWideRight: 0,
         eyeSquintLeft: 0, eyeSquintRight: 0, browInnerUp: 0, browOuterUpLeft: 0,
@@ -209,11 +243,18 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
       } }).success, label);
       for (const brow of prepared) {
         const live: Float32Array = brow.sample(instance.positions()).positions;
-        instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void =>
+        instance.partPositions(`brow.${brow.side}`).forEach((value: number, i: number): void => {
           // A strip vertex is a fixed mean of skin points, so shapes add up
           // exactly. Below two metres each of at most nine single precision
-          // terms rounds by 2 ** -24.
-          assert.ok(Math.abs(value - live[i]!) < 9 * 2 ** -24, `${label} ${brow.side} strip ${i}: ${value - live[i]!}`));
+          // terms rounds by 2 ** -24. Over skin that also turns with a lid, the
+          // mean of the turned points is not the turned mean. Between key poses
+          // the miss must stay inside the 0.05 mm a strip keeps off the skin.
+          const first: number = 3 * Math.floor(i / 3);
+          const turned: boolean = !keyed && [0, 1, 2].some((k) => lidded(brow.corners[first + k]!));
+          const bound: number = turned ? 0.00005 : 9 * 2 ** -24;
+          assert.ok(Math.abs(value - live[i]!) < bound,
+            `${label} ${brow.side} strip ${i}${turned ? " over a lid" : ""}: ${value - live[i]!}`);
+        });
       }
       for (const set of sets) {
         const live: Float64Array = set.sample(instance.positions()).points;
@@ -239,7 +280,7 @@ describe.each([["F_AVERAGE", F_AVERAGE], ["M_AVERAGE", M_AVERAGE]] as const)("%s
           `${label} ${set.side}: a root misses its follicle by ${1e6 * root} um, a shaft its live pose by ${1e6 * shaft} um.`,
         );
         // Where a lid shape has full weight the whole shaft meets its live pose.
-        if (KEYED.some((keyed) => JSON.stringify(keyed) === JSON.stringify(weights)))
+        if (keyed)
           assert.ok(shaft <= radius, `${label} ${set.side}: a shaft misses its live pose by ${1e6 * shaft} um.`);
       }
     }

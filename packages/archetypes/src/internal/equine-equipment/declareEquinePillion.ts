@@ -1,3 +1,4 @@
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_SADDLE_PILLION } from "./EQUINE_SADDLE_PILLION";
 import { EQUINE_SADDLE_SADDLE_GAP } from "./EQUINE_SADDLE_SADDLE_GAP";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
@@ -28,7 +29,10 @@ export function declareEquinePillion({ d }: IEquineTackProps): IEquineTackForm {
     connections: [
       {
         parent: placeEquineBack({
-          z: -d.seatSize / 2 - EQUINE_SADDLE_SADDLE_GAP,
+          z: sumArchetypeTerms(
+            [-0.5, d.seatSize],
+            [-EQUINE_SADDLE_SADDLE_GAP],
+          ),
         }),
         child: { part: "pillionPad", align: { y: "min", z: "max" } },
       },

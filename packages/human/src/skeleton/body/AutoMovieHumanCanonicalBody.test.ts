@@ -25,7 +25,6 @@ import * as THREE from "three";
 import { describe, test } from "vitest";
 
 import { AutoMovieHumanBodyAnatomy } from "../../generation/anatomy/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanFootPrior } from "../../generation/foot/sole/AutoMovieHumanFootPrior";
 import type { IMotionHumanPerson } from "../../internal/test/people/IMotionHumanPerson";
 import { F_AVERAGE } from "../../internal/test/people/F_AVERAGE";
 import { M_AVERAGE } from "../../internal/test/people/M_AVERAGE";
@@ -40,7 +39,8 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  * 1. The average man and woman, and the woman with a left foot 8 percent
  *    broader or 5 percent longer: each foot's drawn forefoot and its foot and
  *    toe hulls span the input length along and the input breadth across the
- *    foot's own toed-out axis, the sole rests above the floor, and
+ *    foot's own axis, the foot's sole stands on the floor with nothing below
+ *    it, and
  *    `IAutoMovieBodyMeasure.footBreadth` reads the input breadth. A changed
  *    foot changes alone.
  * 2. The average man with a biacromial breadth 40 mm narrower and broader orders
@@ -58,10 +58,10 @@ import { AutoMovieHumanCanonicalBody } from "./AutoMovieHumanCanonicalBody";
  *    of his own parts in a placed-scene collision check and reports one
  *    excluded jointed-body row. Drawn without it, a pair of each kind the
  *    profile excludes collides: the head and neck (a joint's two links), the
- *    two thighs (a declared pair) and two toe phalanges (one segment). With
- *    the profile, his right hand moved to the chest joint still penetrates the
- *    chest past the 10 mm skin give, its witness on one drawn surface at the
- *    measured depth from the other.
+ *    two thighs (a declared pair) and the midfoot and a toe's outer phalanx
+ *    (one segment). With the profile, his right hand moved to the chest joint
+ *    still penetrates the chest past the 10 mm skin give, its witness on one
+ *    drawn surface at the measured depth from the other.
  *
  * Guards the forefoot rings that were centred on the midfoot joint and twice
  * the farther toe root's reach wide (m-average 8 mm over its input,
@@ -86,14 +86,21 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
         const lengths: number[] = [];
         for (const side of ["left", "right"] as const) {
           const label: string = `${name} ${side}`;
-          const yaw: number = AutoMovieHumanFootPrior.PRIOR.yaw * (side === "left" ? 1 : -1);
-          // The foot's own axes in the canonical frame (x left, z forward).
-          const along: IAutoMovieVector3 = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-          const across: IAutoMovieVector3 = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
+          // Both feet point straight ahead (x left, z forward).
+          const along: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+          const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
           const drawn: IAutoMovieVector3[] = drawnFoot(drawing, side);
           const hull: IAutoMovieVector3[] = hullFoot(body, side);
           const lowest: number = Math.min(...hull.map((p: IAutoMovieVector3): number => p.y));
-          assert.ok(lowest >= 0, `${label} sole ${lowest} m stays above the floor at rest`);
+          // The sole lies on the floor itself, so only its round-off may fall below.
+          assert.ok(lowest >= -ROUND_OFF, `${label} foot ${lowest} m stays out of the floor at rest`);
+          const sole: number = Math.min(
+            ...hullFoot(
+              { ...body, profile: { ...body.profile, segments: body.profile.segments.filter((s) => s.bone === `${side}Foot`) } },
+              side,
+            ).map((p: IAutoMovieVector3): number => p.y),
+          );
+          assert.ok(Math.abs(sole) < ROUND_OFF, `${label} sole ${sole} m stands on the floor at rest`);
 
           const length: number = feet[side].footLength / 1000;
           const drawnAlong: number[] = drawn.map((p) => AutoMovieCoreVector3.dot(p, along));
@@ -114,7 +121,7 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
         const mean: number = (feet.left.footBreadth + feet.right.footBreadth) / 2000;
         assert.ok(Math.abs(measured - mean) <= METHOD * mean, `${name} measure ${measured} m reads the input breadth ${mean} m`);
         if (name === "f-broad-left")
-          assert.ok(breadths[0]! - breadths[1]! >= 0.06 * (feet.right.footBreadth / 1000), `${name} broader left foot widens alone`);
+          assert.ok(breadths[0]! - breadths[1]! >= 0.06 * (feet.right.footBreadth / 1000), `${name} broader left foot widens alone: ${breadths[0]} m and ${breadths[1]} m`);
         if (name === "f-long-left")
           assert.ok(lengths[0]! - lengths[1]! >= 0.04 * (feet.right.footLength / 1000), `${name} longer left foot lengthens alone`);
       });
@@ -303,11 +310,13 @@ describe("AutoMovieHumanCanonicalBody", (): void => {
     // At rest without the profile.
     const undeclared: string[] = pairs(observe(rest.posed, false));
     for (const [label, pair] of [
-      ["a joint's two links", "head.children[0] | neck.children[0]"],
-      ["a declared pair", "leftUpperLeg.children[0] | rightUpperLeg.children[0]"],
-      ["two parts of one segment", "leftToe4Proximal.children[0] | leftToe5Distal.children[0]"],
+      ["a joint's two links", /^head\.children\[0\] \| neck\.children\[0\]$/u],
+      ["a declared pair", /^leftUpperLeg\.children\[0\] \| rightUpperLeg\.children\[0\]$/u],
+      // The midfoot and a toe's middle or distal phalanx, which no joint links.
+      ["two parts of one segment", /^leftMidfoot\.children\[0\] \| leftToe\d(Intermediate|Distal)\.children\[0\]$/u],
     ] as const)
-      assert.ok(undeclared.includes(pair), `at rest without a profile, ${label} gives a finding (${pair})`);
+      assert.ok(undeclared.some((found: string): boolean => pair.test(found)),
+        `at rest without a profile, ${label} gives a finding among ${undeclared.join(", ")}`);
 
     // The right hand at the chest joint, with the profile.
     const chest: IAutoMovieHumanBonePlacement = rest.posed.find((entry): boolean => entry.bone === "chest")!;

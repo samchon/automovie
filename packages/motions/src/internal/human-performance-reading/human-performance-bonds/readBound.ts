@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 
@@ -19,7 +19,7 @@ export function readBound(
   wearer: string,
   target: IAutoMovieMotionFrameTarget,
   t: number,
-): ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> {
+): ReturnType<ReturnType<typeof prepareReferenceFrameAt>> {
   if (target.type === "world")
     return { success: true, value: target.transform };
   const segments: readonly IAutoMovieMotionHumanSegment[] =
@@ -37,7 +37,7 @@ export function readBound(
     }
   const context: IAutoMovieMotionHumanSegment["context"] =
     segment === undefined ? segments[0]!.context : segment.context;
-  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+  return prepareReferenceFrameAt(context, { target })(
     t - context.offset,
   );
 }

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,8 +27,28 @@ export function declareWeaponRack(
     Record<AutoMovieArchetypeWeaponRack.Dimension, number>
   >;
   // The bays share the length between the posts, half a step from each.
-  const between: number = width - 2 * WEAPON_RACK_POST;
-  const bay: number = between / WEAPON_RACK_SLOTS;
+  const between: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { width: 1 } },
+        { factor: -2 * WEAPON_RACK_POST },
+      ],
+    },
+    { width },
+  );
+  const bay: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / WEAPON_RACK_SLOTS, powers: { between: 1 } }] },
+    { between },
+  );
+  const stem: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -WEAPON_RACK_BASE },
+      ],
+    },
+    { height },
+  );
   const posts = [
     { id: "leftPost", end: "min", inset: WEAPON_RACK_POST / 2 },
     { id: "rightPost", end: "max", inset: -WEAPON_RACK_POST / 2 },
@@ -54,7 +75,7 @@ export function declareWeaponRack(
           shape: {
             type: "cylinder",
             radius: WEAPON_RACK_POST / 2,
-            height: height - WEAPON_RACK_BASE,
+            height: stem,
           },
         }),
       ),

@@ -2,6 +2,7 @@ import { AutoMovieCoreMeshCrossingQuery } from "@automovie/core";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieHumanBodyAnatomy } from "../../../generation/anatomy/AutoMovieHumanBodyAnatomy";
 import { AutoMovieHumanBodyLaw } from "../../../generation/anatomy/AutoMovieHumanBodyLaw";
 import { AutoMovieHumanPreparedSkin } from "../../../skeleton/skin/AutoMovieHumanPreparedSkin";
 import { deriveHumanLidMargins } from "../../eye-rig/deriveHumanLidMargins";
@@ -112,6 +113,6 @@ for (const [name, person] of Object.entries({ F_AVERAGE, M_AVERAGE })) {
 
   test(`${name} covers the required regions of the prepared wearer`, () => {
     current ??= build();
-    checkHumanGarmentSurface(current.read());
+    checkHumanGarmentSurface(current.read(), AutoMovieHumanBodyAnatomy.resolve(person.params));
   });
 }

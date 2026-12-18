@@ -9,6 +9,7 @@ import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { LONG_GUN_BARREL_RADIUS } from "./LONG_GUN_BARREL_RADIUS";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
@@ -41,9 +42,18 @@ export function declareLongGun(
     Record<AutoMovieArchetypeLongGun.Dimension, number>
   >;
   const steel: string = "#2c2f33";
-  const breech: number = length - barrel;
+  const breech: number = sumDrawnSizes(0, [1, length], [-1, barrel]);
   // The stock ends behind the grip by the room a hand takes.
-  const neck: number = pull - 0.175;
+  const neck: number = sumDrawnSizes(-0.175, [1, pull]);
+  const root: number =
+    kind === "carbine"
+      ? sumDrawnSizes(-0.012, [1, neck], [-1, travel])
+      : sumDrawnSizes(-0.02, [1, neck]);
+  const wristEnd: number = sumDrawnSizes(-0.08, [1, pull]);
+  const receiver: number = sumDrawnSizes(0.1, [1, breech], [-1, pull]);
+  const foreBack: number = sumDrawnSizes(-0.1, [1, hold]);
+  const foreFront: number = sumDrawnSizes(0.1, [1, hold]);
+  const trigger: number = sumDrawnSizes(-0.055, [1, pull]);
   const comb: number = -0.035;
   const rear = { part: "barrel", align: { y: "min" }, axes: "model" } as const;
   const muzzle = {
@@ -70,13 +80,8 @@ export function declareLongGun(
         shape: {
           type: "strut",
           radius: 0.015,
-          from: {
-            part: null,
-            offset: {
-              z: kind === "carbine" ? neck - travel - 0.012 : neck - 0.02,
-            },
-          },
-          to: { part: null, offset: { z: pull - 0.08 } },
+          from: { part: null, offset: { z: root } },
+          to: { part: null, offset: { z: wristEnd } },
         },
       },
       {
@@ -86,7 +91,7 @@ export function declareLongGun(
           type: "box",
           width: 0.045,
           height: 0.07,
-          depth: breech - pull + 0.1,
+          depth: receiver,
         },
       },
       {
@@ -106,8 +111,8 @@ export function declareLongGun(
         shape: {
           type: "strut",
           radius: LONG_GUN_FORE_END / 2,
-          from: { part: null, offset: { z: hold - 0.1 } },
-          to: { part: null, offset: { z: hold + 0.1 } },
+          from: { part: null, offset: { z: foreBack } },
+          to: { part: null, offset: { z: foreFront } },
         },
       },
       {
@@ -116,8 +121,8 @@ export function declareLongGun(
         shape: {
           type: "strut",
           radius: 0.02,
-          from: { part: null, offset: { y: -0.035, z: pull - 0.055 } },
-          to: { part: null, offset: { y: -0.13, z: pull - 0.055 } },
+          from: { part: null, offset: { y: -0.035, z: trigger } },
+          to: { part: null, offset: { y: -0.13, z: trigger } },
         },
       },
       {

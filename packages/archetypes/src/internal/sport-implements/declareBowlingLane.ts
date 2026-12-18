@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -28,9 +29,14 @@ export function declareBowlingLane(
   const gutter: number = 9.25 * inch;
   const sunk: number = -0.11;
   const height: number = 0.08;
+  /** The lane with its two gutters. */
+  const across: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: 2 * gutter }] },
+    { width },
+  );
   const gutters = [
-    { name: "leftGutter", x: (width + gutter) / 2 },
-    { name: "rightGutter", x: -(width + gutter) / 2 },
+    { name: "leftGutter", side: "max" },
+    { name: "rightGutter", side: "min" },
   ] as const;
   // A triangle of pins 12 in apart: each pin lies one spacing from a pin of the
   // row before it, 30 degrees to one side of the lane's axis.
@@ -76,7 +82,7 @@ export function declareBowlingLane(
         color: "#b68b52",
         shape: {
           type: "box",
-          width: width + 2 * gutter,
+          width: across,
           height,
           depth: approach - inch,
         },
@@ -84,7 +90,7 @@ export function declareBowlingLane(
       {
         id: "foulLine",
         color: "#24201e",
-        shape: { type: "box", width: width + 2 * gutter, height, depth: inch },
+        shape: { type: "box", width: across, height, depth: inch },
       },
       {
         id: "lane",
@@ -125,9 +131,16 @@ export function declareBowlingLane(
         child: { part: "lane", align: { y: "max", z: "min" } },
       },
       ...gutters.map(
-        ({ name, x }): IAutoMovieModelConnection => ({
-          parent: { part: null, offset: { x, y: sunk } },
-          child: { part: name, align: { y: "max", z: "min" } },
+        ({ name, side }): IAutoMovieModelConnection => ({
+          parent: {
+            part: "lane",
+            align: { x: side, y: "max", z: "min" },
+            offset: { y: sunk },
+          },
+          child: {
+            part: name,
+            align: { x: side === "max" ? "min" : "max", y: "max", z: "min" },
+          },
         }),
       ),
     ],
@@ -147,7 +160,7 @@ export function declareBowlingLane(
         id: "approach",
         kind: "surface",
         at: { part: null, offset: { z: -approach / 2 } },
-        width: width + 2 * gutter,
+        width: across,
         depth: approach,
       },
       {

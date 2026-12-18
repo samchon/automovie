@@ -17,17 +17,22 @@ export function declareStrings(
   nut: { at: IAutoMovieModelAnchor; span: number },
   bridge: { at: IAutoMovieModelAnchor; span: number },
 ): readonly IAutoMovieModelSite<`string${number}`>[] {
-  return Array.from({ length: count }, (_, k) => {
-    const share: number = k / (count - 1) - 0.5;
-    return {
-      id: `string${k + 1}` as const,
-      kind: "bar",
-      symmetry: "round",
-      at: {
-        ...bridge.at,
-        offset: { ...bridge.at.offset, z: share * bridge.span },
-      },
-      to: { ...nut.at, offset: { ...nut.at.offset, z: share * nut.span } },
-    };
+  const place = (
+    end: { at: IAutoMovieModelAnchor; span: number },
+    index: number,
+  ): IAutoMovieModelAnchor => ({
+    ...end.at,
+    spread: {
+      index,
+      count,
+      course: { type: "line", along: "z", align: "center", length: end.span },
+    },
   });
+  return Array.from({ length: count }, (_, k) => ({
+    id: `string${k + 1}` as const,
+    kind: "bar",
+    symmetry: "round",
+    at: place(bridge, k),
+    to: place(nut, k),
+  }));
 }

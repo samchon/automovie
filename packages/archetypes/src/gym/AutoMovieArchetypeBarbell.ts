@@ -57,11 +57,10 @@ export namespace AutoMovieArchetypeBarbell {
    * A weightlifting barbell: a steel bar with a sleeve at each end, and the
    * discs loaded on the sleeves when a load is given.
    *
-   * The bar lies along `X`, its middle at the origin, its axis a disc's radius
-   * above nothing: the origin is on the bar's axis, so a scene that rests it on
-   * the floor places it a loaded disc's radius up. `gripLeft` (on `+X`) and
-   * `gripRight` are where the two hands hold it, taken from the `-Z` side,
-   * `grip` apart.
+   * The bar lies along `X` with its middle at the origin. The origin is on the
+   * bar's axis, so a scene that rests the bar on the floor places it a loaded
+   * disc's radius up. `gripLeft` (on `+X`) and `gripRight` are where the two
+   * hands hold it, taken from the `-Z` side, `grip` apart.
    *
    * @param params The kind, any dimension the author fixes, and the load.
    * @param seed Draws within each free dimension's band. Omit for midpoints.

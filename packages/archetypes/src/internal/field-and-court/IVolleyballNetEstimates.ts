@@ -1,19 +1,19 @@
 /**
- * The shape of ESTIMATES.
+ * The shape of `VOLLEYBALL_NET_ESTIMATES`, sizes in metres.
  */
 export interface IVolleyballNetEstimates {
   /**
-   * The `post` entry.
+   * A post's diameter.
    */
   post: number;
 
   /**
-   * The `mesh` entry.
+   * The net's thickness.
    */
   mesh: number;
 
   /**
-   * The `antenna` entry.
+   * An antenna's radius.
    */
   antenna: number;
 }

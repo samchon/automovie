@@ -22,9 +22,10 @@ export function createBroomArchetype(
     drawLongImplement("broom", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeBroom.Dimension, number>
   >;
+  const { mass } = values;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "broom",
@@ -37,8 +38,7 @@ export function createBroomArchetype(
         color: "#c9a24a",
         density: 1,
       },
-      shaftDiameter / 2,
-      length,
+      values,
     ),
     physics: { mass, material: "composite", acoustic: "wood" },
   });

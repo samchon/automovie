@@ -139,14 +139,35 @@ function declareSeat(
   const round: boolean = kind === "stool" || kind === "barStool";
   const soft: boolean = kind === "sofa" || kind === "armchair";
   const office: boolean = kind === "office";
-  const width: number = values.seatWidth! * places;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    read: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, read);
+  const scaled = (factor: number, name: string, value: number): number =>
+    law([{ factor, powers: { [name]: 1 } }], { [name]: value });
+  const width: number = scaled(places, "seatWidth", values.seatWidth!);
   const depth: number = round ? width : values.seatDepth!;
   const back: number | undefined = values.backHeight;
   const arm: number | undefined = values.armHeight;
   const arms = arm === undefined ? [] : ARMS;
   const legs = office || kind === "sofa" ? [] : LEGS;
-  const x: number = width / 2 - LEG * (round ? 3 : 1);
-  const z: number = depth / 2 - LEG * (round ? 3 : 1);
+  const inset = (name: string, value: number): number =>
+    law(
+      [
+        { factor: 0.5, powers: { [name]: 1 } },
+        { factor: -LEG * (round ? 3 : 1) },
+      ],
+      { [name]: value },
+    );
+  const x: number = inset("width", width);
+  const z: number = inset("depth", depth);
+  const half: number = scaled(0.5, "width", width);
+  const armDepth: number = scaled(0.7, "depth", depth);
+  const armBack: number = scaled(-0.15, "depth", depth);
+  const drop: number | undefined =
+    values.footrestDrop === undefined
+      ? undefined
+      : scaled(-1, "footrestDrop", values.footrestDrop);
   return {
     id: params.id,
     name: NAMES[kind],
@@ -155,7 +176,7 @@ function declareSeat(
       {
         id: "seat",
         shape: round
-          ? { type: "cylinder", radius: width / 2, height: SLAB }
+          ? { type: "cylinder", radius: half, height: SLAB }
           : { type: "box", width, height: SLAB, depth },
         color: soft ? CLOTH : WOOD,
       },
@@ -164,7 +185,15 @@ function declareSeat(
         ? [
             {
               id: "plinth",
-              shape: { type: "box", width, height: height - SLAB, depth },
+              shape: {
+                type: "box",
+                width,
+                height: law(
+                  [{ factor: 1, powers: { height: 1 } }, { factor: -SLAB }],
+                  { height },
+                ),
+                depth,
+              },
               color: CLOTH,
               density: 0.4,
             } as const,
@@ -196,12 +225,12 @@ function declareSeat(
                 from: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x: -x, y: -values.footrestDrop!, z },
+                  offset: { x: scaled(-1, "x", x), y: drop!, z },
                 },
                 to: {
                   part: "seat",
                   align: { y: "max" },
-                  offset: { x, y: -values.footrestDrop!, z },
+                  offset: { x, y: drop!, z },
                 },
               },
               color: METAL,
@@ -223,8 +252,16 @@ function declareSeat(
           shape: {
             type: "box",
             width: ARM,
-            height: office ? PANEL : height + arm!,
-            depth: depth * 0.7,
+            height: office
+              ? PANEL
+              : law(
+                  [
+                    { factor: 1, powers: { height: 1 } },
+                    { factor: 1, powers: { arm: 1 } },
+                  ],
+                  { height, arm: arm! },
+                ),
+            depth: armDepth,
           },
           color: office ? METAL : CLOTH,
           density: office ? 1 : 0.4,
@@ -239,7 +276,7 @@ function declareSeat(
                   from: {
                     part: "seat",
                     align: { x: edge },
-                    offset: { x: -sign * LEG, z: -depth * 0.15 },
+                    offset: { x: -sign * LEG, z: armBack },
                   },
                   to: { part: `arm-${side}`, align: { y: "min" } },
                 },
@@ -275,7 +312,7 @@ function declareSeat(
           parent: {
             part: "seat",
             align: { x: edge, y: "max" },
-            offset: { y: arm!, z: -depth * 0.15 },
+            offset: { y: arm!, z: armBack },
           },
           child: { part: `arm-${side}`, align: { x: inner, y: "max" } },
         }),
@@ -294,9 +331,7 @@ function declareSeat(
           ? { footrests: { left: "leftFootrest", right: "rightFootrest" } }
           : {}),
       },
-      ...(kind === "barStool"
-        ? declareFootrests(x, values.footrestDrop!, z)
-        : []),
+      ...(kind === "barStool" ? declareFootrests(x, drop!, z) : []),
       ...(back === undefined ? [] : declareBack(width, back)),
       ...arms.map(
         ([side]): Site => ({
@@ -304,7 +339,7 @@ function declareSeat(
           kind: "surface",
           at: { part: `arm-${side}`, align: { y: "max" } },
           width: ARM,
-          depth: depth * 0.7,
+          depth: armDepth,
         }),
       ),
       ...(kind === "bench" || kind === "backlessBench" || kind === "sofa"
@@ -348,7 +383,7 @@ function declareSeat(
           ],
         }),
     physics: {
-      mass: values.mass! * places,
+      mass: scaled(places, "mass", values.mass!),
       material: "composite",
       acoustic: soft ? "soft" : office ? "plastic" : "wood",
       ...(params.fractureEnergy === undefined
@@ -391,13 +426,21 @@ function declareOfficeBase(): readonly IAutoMovieModelElement[] {
   ];
 }
 
-/** The bar a bar stool's feet rest on, and each foot's half of it. */
+/**
+ * The bar a bar stool's feet rest on, `drop` from the seat's top, and each
+ * foot's half of it.
+ */
 function declareFootrests(x: number, drop: number, z: number): readonly Site[] {
+  const scaled = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { x: 1 } }] },
+      { x },
+    );
   return (
     [
-      ["footrest", 0, 2 * x],
-      ["leftFootrest", x / 2, x],
-      ["rightFootrest", -x / 2, x],
+      ["footrest", 0, scaled(2)],
+      ["leftFootrest", scaled(0.5), x],
+      ["rightFootrest", scaled(-0.5), x],
     ] as const
   ).map(([id, middle, length]) => ({
     id,
@@ -406,7 +449,7 @@ function declareFootrests(x: number, drop: number, z: number): readonly Site[] {
     at: {
       part: "seat",
       align: { y: "max" },
-      offset: { x: middle, y: -drop, z },
+      offset: { x: middle, y: drop, z },
     },
     length,
     aperture: 0.024,

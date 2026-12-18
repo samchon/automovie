@@ -10,6 +10,10 @@ import type { IHumanScalpSurface } from "./IHumanScalpSurface";
 export interface IHumanScalpBinding extends IHumanScalpSurface {
   /** Pole of the ray fan in figure metres. */
   readonly origin: AutoMovieVector3Tuple;
+
+  /** Polar angle of the hairline from +Y at an azimuth, radians. */
+  readonly extent: (azimuth: number) => number;
+
   /** Contact and original body triangle for independent pose checks. */
   readonly sample: (azimuth: number, fraction: number) =>
     IHumanScalpSample & { readonly contact: IAutoMovieHumanSkinPoint };

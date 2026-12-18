@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -30,7 +31,11 @@ export function declareThrowingCircle(
     material: "composite",
     acoustic: "stone",
   } as const;
-  if (event === "javelin")
+  if (event === "javelin") {
+    const run: number = AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 4, powers: { width: 1 } }] },
+      { width },
+    );
     return {
       id,
       name: `${event} throwing runway`,
@@ -43,7 +48,7 @@ export function declareThrowingCircle(
             type: "box",
             width,
             height: THROWING_CIRCLE_LINE,
-            depth: 4 * width,
+            depth: run,
           },
         },
       ],
@@ -58,6 +63,11 @@ export function declareThrowingCircle(
       ],
       physics,
     };
+  }
+  const outer: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: `${event} throwing circle`,
@@ -70,8 +80,8 @@ export function declareThrowingCircle(
           type: "tube",
           segments: THROWING_CIRCLE_SIDES,
           stations: [
-            { y: 0, outer: diameter / 2 },
-            { y: THROWING_CIRCLE_LINE, outer: diameter / 2 },
+            { y: 0, outer },
+            { y: THROWING_CIRCLE_LINE, outer },
           ],
         },
       },

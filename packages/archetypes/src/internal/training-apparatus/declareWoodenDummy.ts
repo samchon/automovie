@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -20,23 +22,49 @@ export function declareWoodenDummy(
   AutoMovieArchetypeWoodenDummy.Affordance,
   AutoMovieArchetypeWoodenDummy.Dimension
 > {
-  const { height, diameter, arm, leg, shoulder, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeWoodenDummy.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeWoodenDummy.Dimension, number>
+  >;
+  const { height, diameter, shoulder, mass } = values;
   const color: string = "#7a4a26";
   const radius: number = 0.025;
   const thigh: number = 1.4 * radius;
-  const middle: number = shoulder - WOODEN_DUMMY_UPPER_TO_MIDDLE;
-  const knee: number = middle - WOODEN_DUMMY_MIDDLE_TO_LEG;
-  const reach: number = diameter / 2 + arm;
-  const foot: number = diameter / 2 + leg;
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeWoodenDummy.Dimension>[]
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // The middle arm and the leg hang their stated drops below the upper arms.
+  const below = (drop: number): number =>
+    sum({ factor: 1, powers: { shoulder: 1 } }, { factor: -drop });
+  const middle: number = below(WOODEN_DUMMY_UPPER_TO_MIDDLE);
+  const knee: number = below(
+    WOODEN_DUMMY_UPPER_TO_MIDDLE + WOODEN_DUMMY_MIDDLE_TO_LEG,
+  );
+  // The arms' ends and the foot, forward of the trunk's face.
+  const reach: number = sum(
+    { factor: 1 / 2, powers: { diameter: 1 } },
+    { factor: 1, powers: { arm: 1 } },
+  );
+  const foot: number = sum(
+    { factor: 1 / 2, powers: { diameter: 1 } },
+    { factor: 1, powers: { leg: 1 } },
+  );
+  const bend: number = sum(
+    { factor: 0.55 / 2, powers: { diameter: 1 } },
+    { factor: 0.55, powers: { leg: 1 } },
+  );
   const along = { x: 1, y: 0, z: 0 };
   // The upper arms leave the trunk 6 cm off its middle and splay to 12 cm.
   const arms = [
-    { name: "armLeft", from: 0.06, to: 0.12, y: shoulder },
-    { name: "armRight", from: -0.06, to: -0.12, y: shoulder },
-    { name: "armMiddle", from: 0, to: 0, y: middle },
+    { name: "armLeft", from: 0.06, to: 0.12, y: shoulder, drop: 0 },
+    { name: "armRight", from: -0.06, to: -0.12, y: shoulder, drop: 0 },
+    {
+      name: "armMiddle",
+      from: 0,
+      to: 0,
+      y: middle,
+      drop: WOODEN_DUMMY_UPPER_TO_MIDDLE,
+    },
   ] as const;
   return {
     id,
@@ -46,7 +74,11 @@ export function declareWoodenDummy(
       {
         id: "trunk",
         color,
-        shape: { type: "cylinder", radius: diameter / 2, height },
+        shape: {
+          type: "cylinder",
+          radius: sum({ factor: 1 / 2, powers: { diameter: 1 } }),
+          height,
+        },
       },
       ...arms.map(
         ({ name, from, to, y }): IAutoMovieModelElement => ({
@@ -67,7 +99,7 @@ export function declareWoodenDummy(
           type: "strut",
           radius: thigh,
           from: { part: null, offset: { y: knee } },
-          to: { part: null, offset: { y: knee, z: 0.55 * foot } },
+          to: { part: null, offset: { y: knee, z: bend } },
         },
       },
       {
@@ -76,7 +108,7 @@ export function declareWoodenDummy(
         shape: {
           type: "strut",
           radius: thigh,
-          from: { part: null, offset: { y: knee, z: 0.55 * foot } },
+          from: { part: null, offset: { y: knee, z: bend } },
           to: { part: null, offset: { z: foot } },
           // Its flat end's rim, not its axis, meets the floor.
           rim: "to",
@@ -96,7 +128,10 @@ export function declareWoodenDummy(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: (shoulder + middle) / 2, z: diameter / 2 },
+          offset: {
+            y: below(WOODEN_DUMMY_UPPER_TO_MIDDLE / 2),
+            z: sum({ factor: 1 / 2, powers: { diameter: 1 } }),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
         width: diameter,
@@ -106,13 +141,21 @@ export function declareWoodenDummy(
         ({
           name,
           to,
-          y,
+          drop,
         }): IAutoMovieModelSite<AutoMovieArchetypeWoodenDummy.Affordance> => ({
           id: name,
           kind: "surface",
           at: {
             part: null,
-            offset: { x: to, y: y + radius, z: reach - 0.05 },
+            offset: {
+              x: to,
+              y: below(drop - radius),
+              z: sum(
+                { factor: 1 / 2, powers: { diameter: 1 } },
+                { factor: 1, powers: { arm: 1 } },
+                { factor: -0.05 },
+              ),
+            },
           },
           width: 2 * radius,
           depth: 2 * radius,
@@ -123,7 +166,14 @@ export function declareWoodenDummy(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: knee, z: 0.55 * foot + thigh },
+          offset: {
+            y: knee,
+            z: sum(
+              { factor: 0.55 / 2, powers: { diameter: 1 } },
+              { factor: 0.55, powers: { leg: 1 } },
+              { factor: thigh },
+            ),
+          },
           facing: { out: { x: 0, y: 0.4, z: 1 }, along },
         },
         width: 2 * thigh,

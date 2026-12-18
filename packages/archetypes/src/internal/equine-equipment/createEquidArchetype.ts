@@ -16,6 +16,7 @@ import type { IEquidRecipe } from "./IEquidRecipe";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import { declareEquineSites } from "./declareEquineSites";
 import { declareEquineTack } from "./declareEquineTack";
+import { lengthenEquid } from "./lengthenEquid";
 
 type Dimension = AutoMovieArchetypeEquine.Dimension;
 type Option = IAutoMovieModelOption<Dimension>;
@@ -59,9 +60,12 @@ export function createEquidArchetype(
         value: recipe.value,
         options: Object.fromEntries(
           Object.entries(recipe.profiles).map(
-            ([name, { bands, figures }]): [string, Option] => [
+            ([name, { bands, bones, figures }]): [string, Option] => [
               name,
-              { bands, ...(figures === undefined ? {} : { figures }) },
+              {
+                bands: { ...bands, ...bones },
+                ...(figures === undefined ? {} : { figures }),
+              },
             ],
           ),
         ),
@@ -84,11 +88,16 @@ function declareEquid(
   profile: AutoMovieArchetypeEquine.IProfile,
   dimensions: IAutoMovieModelDimensions<Dimension, Record<string, string>>,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeEquine.Affordance, Dimension> {
-  const { body } = profile;
   const { values } = dimensions;
+  const body = lengthenEquid(profile.body, values);
   const tack = dimensions.choices.tack as AutoMovieArchetypeEquine.Tack;
   const withers: number = values.withersHeight!;
-  const girth: number = values.girth ?? withers * profile.girth!;
+  const girth: number =
+    values.girth ??
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { withers: 1, share: 1 } }] },
+      { withers, share: profile.girth! },
+    );
   const mass: number =
     values.mass ?? profile.mass ?? massEquineArchetype(withers, girth);
   const derived = { girth, mass };
@@ -124,7 +133,10 @@ function declareEquid(
     lines: forms.flatMap(({ lines }) => lines ?? []),
     entity: animal.entity,
     physics: {
-      mass: mass + worn.mass,
+      mass: AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: 1, powers: { mass: 1 } }, { factor: worn.mass }] },
+        { mass },
+      ),
       material: "skin",
       ...(body.foot === undefined ? {} : { rests: body.foot }),
       ...(shares === undefined ? {} : { shares }),

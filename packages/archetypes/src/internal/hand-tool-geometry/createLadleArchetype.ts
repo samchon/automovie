@@ -21,12 +21,22 @@ export function createLadleArchetype(
     drawHandTool("ladle", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, bowl, gripDiameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeLadle.Dimension, number>>;
-  const handle = declareToolHandle(length - bowl, gripDiameter / 2, {
-    steel: true,
-    precision: true,
-  });
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeLadle.Dimension, number>
+  >;
+  const { mass } = values;
+  const round: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { bowl: 1 } }] },
+    values,
+  );
+  const handle = declareToolHandle(
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -1, powers: { bowl: 1 } },
+    ],
+    values,
+    { steel: true, precision: true },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "ladle",
@@ -35,7 +45,7 @@ export function createLadleArchetype(
       handle.part,
       {
         id: "bowl",
-        shape: { type: "sphere", radius: bowl / 2 },
+        shape: { type: "sphere", radius: round },
         color: "#b9bcc0",
         surface: "steel",
       },

@@ -13,7 +13,7 @@ import type {
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
 
-import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { prepareHumanGripFrame } from "../../object-grips/prepareHumanGripFrame";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanBaseOnly } from "../../part-composition/prepareHumanBaseOnly";
@@ -175,8 +175,8 @@ describe("upright", () => {
       (time) => body.poseResolution.resolveMap(display(descent(time, [], undefined, posture))),
     );
     for (const side of ["left", "right"] as const) {
-      const grip: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
-        AutoMovieMotionHumanObject.prepareGrip(body, { side });
+      const grip: ReturnType<typeof prepareHumanGripFrame> =
+        prepareHumanGripFrame(body, { side });
       const { position }: ReturnType<typeof grip> = grip(held);
       assert.ok(position.y > 2, side);
       for (const sample of samples) assert.deepEqual(grip(sample).position, position, side);

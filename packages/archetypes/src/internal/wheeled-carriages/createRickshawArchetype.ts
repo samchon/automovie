@@ -2,6 +2,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeRickshaw } from "../../vehicles/land/AutoMovieArchetypeRickshaw";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -42,13 +43,19 @@ export function createRickshawArchetype(
 function declareRickshaw(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
-  const radius: number = d.wheelDiameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
   const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
   const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
   const front: number = 0.2;
   const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
-  const tip: number = d.length - radius;
-  const hold: number = tip - AutoMovieArchetypeCart.RICKSHAW_HOLD / 2;
+  const tip: number = sumArchetypeTerms([1, d.length], [-1, radius]);
+  const hold: number = sumArchetypeTerms(
+    [1, tip],
+    [-0.5, AutoMovieArchetypeCart.RICKSHAW_HOLD],
+  );
+  // The seat box runs from the floor's line up to under the cushion.
+  const box: number = sumArchetypeTerms([seat], [-0.05], [-1, radius]);
+  const footing: number = sumArchetypeTerms([1, radius], [0.04]);
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
@@ -62,7 +69,7 @@ function declareRickshaw(
     },
     {
       id: "seat-box",
-      size: [2 * half, seat - 0.05 - radius, 0.45],
+      size: [2 * half, box, 0.45],
       on: placeCart(0, radius, front),
       by: { y: "min", z: "max" },
       ...paint,
@@ -101,8 +108,13 @@ function declareRickshaw(
               {
                 id: `strut-${side}`,
                 radius: AutoMovieArchetypeCart.SHAFT_RADIUS,
-                from: placeCart(sign * half, radius + 0.04, board),
-                to: placeCart(x, d.gripHeight, board),
+                // From the floor's front corner to its shaft's rear end.
+                from: {
+                  part: "floor",
+                  align: { x: sign > 0 ? "max" : "min", y: "max", z: "max" },
+                  axes: "model",
+                },
+                to: { part: `shaft-${side}`, align: { y: "min" } },
                 ...wood,
               },
             ];
@@ -122,7 +134,7 @@ function declareRickshaw(
         {
           id: "footboard",
           kind: "surface",
-          at: placeCart(0, radius + 0.04, (front + board) / 2),
+          at: placeCart(0, footing, (front + board) / 2),
           width: 2 * half,
           depth: board - front,
         },
@@ -146,7 +158,7 @@ function declareRickshaw(
       ],
     },
     declareCartWheels({
-      track: d.width - AutoMovieArchetypeUnits.INCH,
+      track: sumArchetypeTerms([1, d.width], [-AutoMovieArchetypeUnits.INCH]),
       radius,
       spokes: 12,
       z: 0,

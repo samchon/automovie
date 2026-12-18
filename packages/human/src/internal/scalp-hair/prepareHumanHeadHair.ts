@@ -7,13 +7,12 @@ import type { IHumanHairCranium } from "../hair-surface/IHumanHairCranium";
 import type { IHumanScalpBinding } from "../hair-surface/IHumanScalpBinding";
 import { prepareHumanHairCranium } from "../hair-surface/prepareHumanHairCranium";
 import { prepareHumanScalpSurface } from "../hair-surface/prepareHumanScalpSurface";
+import type { IHumanHairlineSkin } from "./IHumanHairlineSkin";
 import type { IHumanScalpHair } from "./IHumanScalpHair";
 import { isHumanHairlineShaped } from "./isHumanHairlineShaped";
 import { listHumanScalpHairRefusals } from "./listHumanScalpHairRefusals";
 import { prepareHumanDrapedHair } from "./prepareHumanDrapedHair";
-import { shapeHumanHairline } from "./shapeHumanHairline";
-
-const DEGREE: number = Math.PI / 180;
+import { prepareHumanHairline } from "./prepareHumanHairline";
 
 /**
  * Cut one authored hair on a generated head, for every consumer of it.
@@ -30,7 +29,7 @@ const DEGREE: number = Math.PI / 180;
  *   query, or for a cut that does not fit the head.
  */
 export function prepareHumanHeadHair(
-  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "coordinates" | "owners" | "restBones">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
   hair: IAutoMovieHumanScalpHair,
 ): IHumanScalpHair | null {
   // Refuse before the cranial index, the costly step of a new cut.
@@ -40,12 +39,9 @@ export function prepareHumanHeadHair(
   if (!isHumanHairlineShaped(hair.hairline))
     throw new Error("Expected an admitted hairline.");
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
-  const line: typeof boundary = hair.hairline === "round"
-    ? boundary
-    : shapeHumanHairline(hair.hairline, boundary, cranium.height);
   let binding: IHumanScalpBinding | undefined = prepareHumanScalpSurface(
     skin,
-    line,
+    prepareHumanHairline(skin, hair.hairline),
   );
   const result: IHumanScalpHair = prepareHumanDrapedHair(
     {
@@ -58,16 +54,8 @@ export function prepareHumanHeadHair(
     },
     cranium,
     hair,
-    { count: 1601, sectors: 128, width: 0.018, boundary: line },
+    { count: 1601, sectors: 128, width: 0.018, boundary: binding.extent },
   );
   binding = undefined;
   return result;
-}
-
-/**
- * Authored round hairline in degrees from the superior ray at forehead,
- * temples and nape. The generated cranial wall sets every radius.
- */
-function boundary(azimuth: number): number {
-  return (70 - 32 * Math.cos(azimuth)) * DEGREE;
 }

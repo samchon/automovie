@@ -8,10 +8,12 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { type IBaysRow, declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
@@ -78,12 +80,18 @@ function declareTransitBus(
     ...doors(),
     ...seats(aisleWidth),
   ]);
+  const runs = bays().map(declareBays);
   return {
     id,
     name: "low-floor transit bus",
     dimensions,
-    parts: [...parts, ...declareBars(bars())],
-    connections,
+    parts: [
+      ...parts,
+      ...runs.flatMap((run) => run.parts),
+      ...declareBars(bars()),
+    ],
+    connections: [...connections, ...runs.flatMap((run) => run.connections)],
+    repeats: runs.map((run) => run.repeat),
     joints: DOORS.flatMap(
       ({
         door,
@@ -247,7 +255,6 @@ function shell(): IBoxRow[] {
 function streetWall(): IBoxRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
   return [
-    ...windows(1, "street", -bus.end, bus.end),
     boxBetween(
       "street-header",
       [bus.half - bus.wall, bus.half],
@@ -277,11 +284,9 @@ function curbWall(): IBoxRow[] {
   const entryAft: number = entry.z - bus.leaf;
   const entryFore: number = entry.z + bus.leaf;
   return [
-    ...windows(-1, "curb-rear", -bus.end, exitAft),
     sill(-1, "curb-rear-sill-before-rear", -bus.end, bus.rear - bus.arch),
     arch(-1, "curb-rear-arch-rear", bus.rear),
     sill(-1, "curb-rear-sill-end", bus.rear + bus.arch, exitAft),
-    ...windows(-1, "curb-middle", exitFore, entryAft),
     sill(
       -1,
       "curb-middle-sill-before-front",
@@ -290,7 +295,6 @@ function curbWall(): IBoxRow[] {
     ),
     arch(-1, "curb-middle-arch-front", bus.front),
     sill(-1, "curb-middle-sill-end", bus.front + bus.arch, entryAft),
-    ...windows(-1, "curb-front", entryFore, bus.end),
     sill(-1, "curb-front-sill-end", entryFore, bus.end),
     boxBetween(
       "curb-header",
@@ -302,25 +306,31 @@ function curbWall(): IBoxRow[] {
   ];
 }
 
-/** The fewest equal window bays of at most 1.45 m, each behind its post. */
-function windows(
-  side: -1 | 1,
-  wall: string,
-  start: number,
-  stop: number,
-): IBoxRow[] {
+/** The runs of window bays, each in equal steps of at most 1.45 m. */
+function bays(): IBaysRow[] {
   const bus: typeof TRANSIT_BUS = TRANSIT_BUS;
-  const x = mirrored(side, bus.half - bus.wall, bus.half);
-  const y = [bus.floor + 0.93, bus.floor + bus.doorHeight] as const;
-  const bays: number = Math.ceil((stop - start) / 1.45);
-  const pitch: number = (stop - start) / bays;
-  return Array.from({ length: bays }, (_, bay: number): IBoxRow[] => {
-    const z: number = start + bay * pitch;
-    return [
-      boxBetween(`${wall}-post-${bay}`, x, y, [z, z + 0.07], BODY),
-      boxBetween(`${wall}-window-${bay}`, x, y, [z + 0.07, z + pitch], GLASS),
-    ];
-  }).flat();
+  const [entry, exit] = DOORS;
+  const run = (
+    side: -1 | 1,
+    id: string,
+    start: number,
+    stop: number,
+  ): IBaysRow => ({
+    id,
+    x: mirrored(side, bus.half - bus.wall, bus.half),
+    y: [bus.floor + 0.93, bus.floor + bus.doorHeight],
+    z: [start, stop],
+    most: 1.45,
+    post: 0.07,
+    frame: BODY,
+    glass: GLASS,
+  });
+  return [
+    run(1, "street", -bus.end, bus.end),
+    run(-1, "curb-rear", -bus.end, exit.z - bus.leaf),
+    run(-1, "curb-middle", exit.z + bus.leaf, entry.z - bus.leaf),
+    run(-1, "curb-front", entry.z + bus.leaf, bus.end),
+  ];
 }
 
 function sill(
@@ -432,6 +442,16 @@ function doors(): IBoxRow[] {
 function seats(aisle: number): IBoxRow[] {
   const { floor, seat }: typeof TRANSIT_BUS = TRANSIT_BUS;
   const top: number = floor + seat.height;
+  const edge: number = sumArchetypeTerms([0.5, aisle]);
+  const middle: number = sumArchetypeTerms([1, edge], [seat.width]);
+  const supportInner: number = sumArchetypeTerms([1, middle], [-0.05]);
+  const supportOuter: number = sumArchetypeTerms([1, middle], [0.05]);
+  const windowInner: number = sumArchetypeTerms([1, middle], [0.006]);
+  const windowOuter: number = sumArchetypeTerms(
+    [1, middle],
+    [seat.width],
+    [-0.006],
+  );
   return (
     [
       ["street", 1],
@@ -441,11 +461,10 @@ function seats(aisle: number): IBoxRow[] {
     ROWS[name].flatMap((front: number): IBoxRow[] => {
       const row: string = `${name}-${front}`;
       const back: number = front - seat.depth;
-      const middle: number = aisle / 2 + seat.width;
       return [
         boxBetween(
           `${row}-support`,
-          mirrored(side, middle - 0.05, middle + 0.05),
+          mirrored(side, supportInner, supportOuter),
           [floor, top - 0.06],
           [back + 0.085, front - 0.085],
           DARK,
@@ -453,8 +472,8 @@ function seats(aisle: number): IBoxRow[] {
         // The window seat is a little narrower, clear of the wall.
         ...(
           [
-            [-side, aisle / 2, middle],
-            [side, middle + 0.006, middle + seat.width - 0.006],
+            [-side, edge, middle],
+            [side, windowInner, windowOuter],
           ] as const
         ).flatMap(([place, inner, outer]) => [
           boxBetween(

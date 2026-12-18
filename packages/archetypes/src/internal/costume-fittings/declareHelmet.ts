@@ -8,6 +8,8 @@ import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeA
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
+import { deriveArmourSize } from "./deriveArmourSize";
+import { halveArmourSize } from "./halveArmourSize";
 
 /** Degrees one facet of a bowl spans, along and round it. */
 const FACET: number = 22.5;
@@ -32,14 +34,26 @@ export function declareHelmet(
 ): IArmourShell {
   const { height, width, depth, thickness, pad } = values;
   const ball: number | undefined =
-    measure === undefined ? undefined : measure.headRadius + pad + thickness;
+    measure === undefined
+      ? undefined
+      : deriveArmourSize(
+          [
+            { factor: 1, powers: { head: 1 } },
+            { factor: 1, powers: { pad: 1 } },
+            { factor: 1, powers: { thickness: 1 } },
+          ],
+          { head: measure.headRadius, pad, thickness },
+        );
   const radii =
     ball === undefined
       ? {
-          x: width / 2,
+          x: halveArmourSize(width),
           // The courses end 45 degrees below the widest level, sqrt(1/2) of the bowl's rise under it.
-          y: height / (1 + Math.SQRT1_2),
-          z: depth / 2,
+          y: deriveArmourSize(
+            [{ factor: 1 / (1 + Math.SQRT1_2), powers: { height: 1 } }],
+            { height },
+          ),
+          z: halveArmourSize(depth),
         }
       : { x: ball, y: ball, z: ball };
   const cover = HELMET_COVER[model];
@@ -71,7 +85,7 @@ export function declareHelmet(
       ...(ball === undefined
         ? [
             {
-              parent: { part: null, offset: { y: height / 2 } },
+              parent: { part: null, offset: { y: halveArmourSize(height) } },
               child: { part: "bowl", align: { y: "max" } },
             } as const,
           ]
@@ -83,9 +97,16 @@ export function declareHelmet(
       ball === undefined
         ? {}
         : {
-            height: ball * (1 + Math.SQRT1_2),
-            width: 2 * ball,
-            depth: 2 * ball,
+            height: deriveArmourSize(
+              [{ factor: 1 + Math.SQRT1_2, powers: { ball: 1 } }],
+              { ball },
+            ),
+            width: deriveArmourSize([{ factor: 2, powers: { ball: 1 } }], {
+              ball,
+            }),
+            depth: deriveArmourSize([{ factor: 2, powers: { ball: 1 } }], {
+              ball,
+            }),
           },
   };
 }

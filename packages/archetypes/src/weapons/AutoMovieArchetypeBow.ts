@@ -196,7 +196,7 @@ export namespace AutoMovieArchetypeBow {
    * - `brace`: a horse bow's and a recurve's brace height, belly to string; a
    *   longbow's follows its length by `BRACE`.
    * - `draw`: the force holding the string drawn the kind's `DRAW_LENGTH`,
-   *   newtons.
+   *   newtons. A record that shapes no part.
    * - `nockHeight`: a hand-drawn bow's nocking point above square to its rest.
    * - `mass`: kilograms.
    */

@@ -18,20 +18,16 @@ import type {
 } from "@automovie/interface";
 
 import {
-  AutoMovieMotionHumanFrame,
-} from "../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import {
-  AutoMovieMotionHumanPhases,
-} from "../../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import {
   prepareFrozen as gymnasticsFlightPrepareFrozen,
 } from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareScalarProgress } from "../../../phase-clock/prepareScalarProgress";
 import {
   prepareHumanShapeBlend,
 } from "../../../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareReferenceFrameAt } from "../../../reference-frames/prepareReferenceFrameAt";
 import type { ILine as IRopeLineLine } from "../../../rope/rope-line/ILine";
 import { read as ropeLineRead } from "../../../rope/rope-line/read";
 import { refusal as ropeLineRefusal } from "../../../rope/rope-line/refusal";
@@ -90,7 +86,7 @@ export function ropeSwing(
   );
   if (!target.success) return withContactWarnings(target, bound);
   const landing: IAutoMovieVector3 = target.value;
-  const hips: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const hips: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: { type: "link", link: "hips" },
   })(0);
   if (!hips.success) return withContactWarnings(hips, bound, target);
@@ -154,7 +150,7 @@ export function ropeSwing(
   const release: IRelease = best;
   // The pendulum and the flight determine these lengths, so manner, skill
   // and seeds leave every contact and event on the same physical clock.
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"swing" | "release" | "touchdown">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"swing" | "release" | "touchdown">> = prepareAuthoredHumanPhaseSequenceResult(
     context,
     {
       phases: [

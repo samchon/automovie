@@ -1,8 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
@@ -21,23 +23,40 @@ export function declareUnevenBars(
   AutoMovieArchetypeUnevenBars.Affordance,
   AutoMovieArchetypeUnevenBars.Dimension
 > {
-  const { length, diameter, lowHeight, highHeight, diagonal, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeUnevenBars.Dimension, number>
-    >;
-  const radius: number = diameter / 2;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeUnevenBars.Dimension, number>
+  >;
+  const { length, diameter, mass } = values;
+  /** A sum of drawn figures, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeUnevenBars.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const radius: number = sum({ factor: 0.5, powers: { diameter: 1 } });
+  /** A bar's axis height, half its thickness under its drawn top. */
+  const axis = (top: "lowHeight" | "highHeight"): number =>
+    sum(
+      { factor: 1, powers: { [top]: 1 } },
+      { factor: -0.5, powers: { diameter: 1 } },
+    );
+  const end: number = sum({ factor: 0.5, powers: { length: 1 } });
   // The high bar's axis stands over the origin and the low bar's axis at the
   // norm's diagonal from it, measured between the bars' inner sides.
   const high: IAutoMovieModelAnchor = {
     part: null,
-    offset: { y: highHeight - radius },
+    offset: { y: axis("highHeight") },
   };
   const low: IAutoMovieModelAnchor = {
     part: null,
     cast: {
-      from: { part: null, offset: { y: lowHeight - radius } },
+      from: { part: null, offset: { y: axis("lowHeight") } },
       toward: { x: 0, y: 0, z: -1 },
-      stop: { distance: diagonal + diameter, from: high },
+      stop: {
+        distance: sum(
+          { factor: 1, powers: { diagonal: 1 } },
+          { factor: 1, powers: { diameter: 1 } },
+        ),
+        from: high,
+      },
     },
   };
   const ends = [
@@ -51,7 +70,7 @@ export function declareUnevenBars(
   /** The bar's axis at one end's post, level with the bar. */
   const at = (axis: IAutoMovieModelAnchor, x: number): IAutoMovieModelAnchor => ({
     ...axis,
-    offset: { x },
+    offset: { ...axis.offset, x },
   });
   /** The floor under a bar's axis at one end's post, moved along the bars' line. */
   const floor = (
@@ -71,18 +90,21 @@ export function declareUnevenBars(
     id,
     name: "uneven bars",
     dimensions,
-    origin: { part: null, between: { from: high, to: low } },
+    origin: {
+      part: "highBar",
+      spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" },
+    },
     parts: [
       ...ends.map(
-        (end): IAutoMovieModelElement => ({
-          id: `foot-${end.name}`,
+        (side): IAutoMovieModelElement => ({
+          id: `foot-${side.name}`,
           color: "#535969",
           shape: {
             type: "plate",
             width: 0.14,
             thickness: FOOT,
-            from: floor(low, end.x, -OVERHANG),
-            to: floor(high, end.x, OVERHANG),
+            from: floor(low, side.x, -OVERHANG),
+            to: floor(high, side.x, OVERHANG),
             lies: "above",
           },
         }),
@@ -94,13 +116,13 @@ export function declareUnevenBars(
           shape: {
             type: "strut",
             radius,
-            from: at(bar.axis, -length / 2),
-            to: at(bar.axis, length / 2),
+            from: at(bar.axis, sum({ factor: -0.5, powers: { length: 1 } })),
+            to: at(bar.axis, end),
           },
         },
         ...ends.map(
-          (end): IAutoMovieModelElement => ({
-            id: `${bar.id}-post-${end.name}`,
+          (side): IAutoMovieModelElement => ({
+            id: `${bar.id}-post-${side.name}`,
             color: "#8a9399",
             shape: {
               type: "strut",
@@ -108,12 +130,12 @@ export function declareUnevenBars(
               from: {
                 part: null,
                 cast: {
-                  from: at(bar.axis, end.x),
+                  from: at(bar.axis, side.x),
                   toward: { x: 0, y: -1, z: 0 },
                   stop: { plane: { part: null, offset: { y: FOOT } } },
                 },
               },
-              to: at(bar.axis, end.x),
+              to: at(bar.axis, side.x),
             },
           }),
         ),

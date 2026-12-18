@@ -3,8 +3,8 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-import { CLUB_BUILD_BANDS } from "./CLUB_BUILD_BANDS";
 import { CLUB_BUILD_MODELS } from "./CLUB_BUILD_MODELS";
+import { CLUB_BUILD_OPTIONS } from "./CLUB_BUILD_OPTIONS";
 import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { declareBaseballBat } from "./declareBaseballBat";
 
@@ -17,24 +17,25 @@ export function createBaseballBatArchetype(
   AutoMovieArchetypeBaseballBat.Affordance,
   AutoMovieArchetypeBaseballBat.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
-    family: "club",
-    units: CLUB_BUILD_UNITS,
-    seed,
-    fixed: params,
-    bands: CLUB_BUILD_BANDS.bat,
-    choices: {
-      model: {
-        value: params.model,
-        options: {
-          s154: { figures: CLUB_BUILD_MODELS.bat.s154 },
-          s155: { figures: CLUB_BUILD_MODELS.bat.s155 },
-          t153: { figures: CLUB_BUILD_MODELS.bat.t153 },
-          t156: { figures: CLUB_BUILD_MODELS.bat.t156 },
+  const dimensions =
+    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeBaseballBat.Dimension>({
+      family: "club",
+      units: CLUB_BUILD_UNITS,
+      seed,
+      fixed: params,
+      choices: {
+        kind: { value: "bat", options: CLUB_BUILD_OPTIONS },
+        model: {
+          value: params.model,
+          options: {
+            s154: { figures: CLUB_BUILD_MODELS.bat.s154 },
+            s155: { figures: CLUB_BUILD_MODELS.bat.s155 },
+            t153: { figures: CLUB_BUILD_MODELS.bat.t153 },
+            t156: { figures: CLUB_BUILD_MODELS.bat.t156 },
+          },
         },
       },
-    },
-  });
+    });
   if (!dimensions.success) return dimensions;
   return AutoMovieArchetype.compile(
     declareBaseballBat(dimensions.value, params.id),

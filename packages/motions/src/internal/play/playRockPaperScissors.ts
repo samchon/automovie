@@ -5,7 +5,6 @@ import type {
 
 import type { AutoMovieMotionHumanPlay } from "../../templates/performance/play/AutoMovieMotionHumanPlay";
 import { PLAY_ROCK_PAPER_SCISSORS } from "./PLAY_ROCK_PAPER_SCISSORS";
-import { PUMPS } from "./PUMPS";
 import { SIGNS } from "./SIGNS";
 import type { SelectedSignPhase } from "./SelectedSignPhase";
 
@@ -45,23 +44,18 @@ export function playRockPaperScissors(
             angles: { [`${side}LowerArm`]: [flexion, 0, 0] },
           },
         },
-        ...PUMPS.map(
-          ([
-            start,
-            end,
-          ]): IAutoMovieMotionHumanPartOf<SelectedSignPhase> => ({
-            type: "of",
-            props: {
-              start,
-              end,
-              count: 1,
-              stroke: {
-                type: "joint",
-                angles: { [`${side}LowerArm`]: [pump, 0, 0] },
-              },
+        {
+          type: "of",
+          props: {
+            start: "pump1",
+            end: "present",
+            count: 3,
+            stroke: {
+              type: "joint",
+              angles: { [`${side}LowerArm`]: [pump, 0, 0] },
             },
-          }),
-        ),
+          },
+        } satisfies IAutoMovieMotionHumanPartOf<SelectedSignPhase>,
         {
           type: "handSequence",
           props: {

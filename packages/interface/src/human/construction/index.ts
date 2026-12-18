@@ -19,7 +19,6 @@ export type * from "./IAutoMovieHumanFootConstruction";
 export type * from "./IAutoMovieHumanFootInterimAnkleSource";
 export type * from "./IAutoMovieHumanFootSource";
 export type * from "./IAutoMovieHumanFootToeSources";
-export type * from "./IAutoMovieHumanGlutealConnection";
 export type * from "./IAutoMovieHumanHandAttachment";
 export type * from "./IAutoMovieHumanHandConstruction";
 export type * from "./IAutoMovieHumanHandJoints";

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -22,9 +23,13 @@ export function declareRemote(
   AutoMovieArchetypeRemote.Affordance,
   AutoMovieArchetypeDevice.Dimension
 > {
-  const { height } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDevice.Dimension, number>
   >;
+  const up: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.75, powers: { height: 1 } }] },
+    values,
+  );
   return {
     ...declareDeviceSlab(dimensions, id, "remote control"),
     joints: [
@@ -34,7 +39,7 @@ export function declareRemote(
         at: {
           part: "body",
           align: { y: "min", z: "max" },
-          offset: { y: height * 0.75 },
+          offset: { y: up },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         carries: [],

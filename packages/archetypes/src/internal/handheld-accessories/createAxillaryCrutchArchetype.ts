@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_GRIP } from "./AXILLARY_CRUTCH_GRIP";
 import { AXILLARY_CRUTCH_GRIP_LENGTH } from "./AXILLARY_CRUTCH_GRIP_LENGTH";
@@ -35,7 +36,21 @@ export function createAxillaryCrutchArchetype(
   const { length, diameter, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeAxillaryCrutch.Dimension, number>
   >;
-  const grip: number = AXILLARY_CRUTCH_GRIP * length;
+  const grip: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: AXILLARY_CRUTCH_GRIP, powers: { length: 1 } }] },
+    { length },
+  );
+  // The shaft ends where the pad, which tops the drawn length, begins.
+  const shaft: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -AXILLARY_CRUTCH_PAD_HEIGHT },
+      ],
+    },
+    { length },
+  );
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "axillary crutch",
@@ -45,9 +60,9 @@ export function createAxillaryCrutchArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
-          to: { part: null, offset: { y: length - AXILLARY_CRUTCH_PAD_HEIGHT } },
+          to: { part: null, offset: { y: shaft } },
         },
         color: "#b8bcc2",
       },
@@ -55,7 +70,7 @@ export function createAxillaryCrutchArchetype(
         id: "handgrip",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: {
             part: null,
             offset: { y: grip, z: -AXILLARY_CRUTCH_GRIP_LENGTH / 2 },

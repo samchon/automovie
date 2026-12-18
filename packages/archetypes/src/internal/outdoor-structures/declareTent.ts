@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -37,6 +38,32 @@ export function declareTent(
     Record<AutoMovieArchetypeTent.Dimension, number>
   >;
   const color: string = "#c9c2a8";
+  const slab: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: TENT_SLAB, powers: { width: 1 } }] },
+    { width },
+  );
+  const rise: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { centre: 1 } },
+        { factor: -1, powers: { wall: 1 } },
+      ],
+    },
+    { centre, wall },
+  );
+  const span: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { base: 1 } },
+        { factor: -1, powers: { ridge: 1 } },
+      ],
+    },
+    { base, ridge },
+  );
+  const reach: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { span: 1 } }] },
+    { span },
+  );
   const roofs = [
     { roof: "roofLeft", eave: "max" },
     { roof: "roofRight", eave: "min" },
@@ -62,7 +89,7 @@ export function declareTent(
         // ridge's length and is as wide as the slab is thick.
         shape: {
           type: "plate" as const,
-          width: width * TENT_SLAB,
+          width: slab,
           thickness: ridge,
           from: {
             part: "walls",
@@ -71,7 +98,7 @@ export function declareTent(
           to: {
             part: "walls",
             align: { y: "max" as const, z: "max" as const },
-            offset: { y: centre - wall },
+            offset: { y: rise },
           },
           lies: "above" as const,
         },
@@ -83,7 +110,7 @@ export function declareTent(
           type: "box" as const,
           width: endWidth,
           height: door,
-          depth: (base - ridge) / 2,
+          depth: reach,
         },
       })),
     ],

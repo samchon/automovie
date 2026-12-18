@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -21,6 +22,21 @@ export function declareSwitch(
   >;
   const rocker: boolean = dimensions.choices.kind === "rocker";
   const out = { x: 0, y: 0, z: 1 } as const;
+  // A measure of the control as a law of its drawn figures.
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { size, width });
+  // The plate stands 15 mm past the face on every side.
+  const plateWidth: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: 0.03 },
+  ]);
+  const plateHeight: number = law([
+    { factor: 1, powers: { size: 1 } },
+    { factor: 0.03 },
+  ]);
+  const radius: number = law([{ factor: 0.5, powers: { size: 1 } }]);
   return {
     id,
     name: rocker ? "light switch" : "call button",
@@ -31,8 +47,8 @@ export function declareSwitch(
         color: "#e9e6df",
         shape: {
           type: "box",
-          width: width + 0.03,
-          height: size + 0.03,
+          width: plateWidth,
+          height: plateHeight,
           depth: 0.004,
         },
       },
@@ -47,7 +63,7 @@ export function declareSwitch(
             color: "#c9ccd1",
             shape: {
               type: "strut",
-              radius: size / 2,
+              radius,
               from: { part: "plate", align: { z: "max" } },
               to: { part: "plate", align: { z: "max" }, offset: { z: 0.006 } },
             },

@@ -10,14 +10,15 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanFrame,
   AutoMovieMotionHumanObject,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPosture,
 } from "../../../../index";
+import { prepareEnteredBase } from "../../../entry-support/prepareEnteredBase";
 import { evaluatorPrepareRead } from "../../../evaluator/evaluatorPrepareRead";
+import { prepareHumanAuthoringResult } from "../../../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhase } from "../../../phase-clock/prepareAuthoredHumanPhase";
+import type { IHumanFrameReader } from "../../../reference-frames/IHumanFrameReader";
+import { prepareExternalHumanFrame } from "../../../reference-frames/prepareExternalHumanFrame";
 import { requireArchetypeFixture } from "../../requireArchetypeFixture";
 
 /** Shared rail, clock and playback inputs for the grip geometry tests. */
@@ -38,7 +39,7 @@ export namespace GripGeometryFixture {
   export function phasesOf(
     context: IAutoMovieMotionHumanActionContext,
   ): IAutoMovieMotionHumanPhases {
-    return requireMotionValue(AutoMovieMotionHumanPhases.of(context, {
+    return requireMotionValue(prepareAuthoredHumanPhase(context, {
       approach: 0.6,
       hold: 0.5,
       release: 0.4,
@@ -52,20 +53,18 @@ export namespace GripGeometryFixture {
   ): (time: number) => IAutoMovieResolvedBones {
     const phases = phasesOf(context);
     const prepared: IAutoMovieMotionHumanPrepared =
-      requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+      requireMotionValue(prepareHumanAuthoringResult(context, {
         phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
+        base: prepareEnteredBase(context, { phases }),
         parts: [grip],
       }));
     const sample = evaluatorPrepareRead(
       context.body,
       prepared,
     );
-    const inputs: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>[] = prepared.inputs.map(({ target, delay }: IAutoMovieMotionHumanPrepared["inputs"][number]): ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample> =>
-      AutoMovieMotionHumanFrame.prepareSample(context, {
-        target,
-        ...(delay === undefined ? {} : { delay }),
-      }),
+    const inputs: IHumanFrameReader["sample"][] = prepared.inputs.map(
+      ({ target, delay }: IAutoMovieMotionHumanPrepared["inputs"][number]): IHumanFrameReader["sample"] =>
+        prepareExternalHumanFrame(context, target, delay).sample,
     );
     const pose = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
     return (t: number): IAutoMovieResolvedBones =>
@@ -73,7 +72,7 @@ export namespace GripGeometryFixture {
         pose(
           sample(
             t,
-            inputs.map((input: ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>): IAutoMovieMotionFrameSample => requireMotionValue(input(t))),
+            inputs.map((input: IHumanFrameReader["sample"]): IAutoMovieMotionFrameSample => requireMotionValue(input(t))),
             undefined,
             context.entry.posture,
           ),

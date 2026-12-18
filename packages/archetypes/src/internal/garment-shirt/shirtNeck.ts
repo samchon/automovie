@@ -1,7 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
-import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 
 /**
@@ -13,6 +12,9 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * which the source fits to a collar. A front's neckline is cut where its facing
  * ends, as `lineIntersectsCurve` cuts it in
  * `designs/simon/src/buttonplacket.mjs` 36-43.
+ *
+ * The points read the figures `slopeTurn`, the direction of the shoulder line,
+ * and `<face>.neck`, the neckline's height, which `declareShirt` states.
  */
 export function shirtNeck(
   params: Shirt.IParams,
@@ -23,8 +25,10 @@ export function shirtNeck(
   curve: IAutoMovieGarmentDeclaration.ICurve;
 } {
   const { torso, halfNeck } = params;
-  const level: number =
-    torso - (face === "front" ? params.frontDrop : params.backDrop);
+  const level: IAutoMovieGarmentDeclaration.Coordinate = {
+    at: 0,
+    plus: { [`${face}.neck`]: 1 },
+  };
   const curve: IAutoMovieGarmentDeclaration.ICurve = {
     from: "neck",
     // 207-208.
@@ -43,7 +47,7 @@ export function shirtNeck(
         type: "shift",
         id: "slope",
         from: "tip",
-        degrees: 180 - (params.slope ?? FREESEWING_BODY.shoulderSlope),
+        degrees: { at: 0, plus: { slopeTurn: 1 } },
         length: shoulder,
       },
       {

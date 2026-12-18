@@ -1,0 +1,7 @@
+# packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.squatSit
+
+## @evidence ../../../../../../packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.squatSit
+
+<!-- @evidenceReview ../../../../../../packages/motions/src/templates/everyday/tasks/AutoMovieMotionHumanStandingTransitions.ts#AutoMovieMotionHumanStandingTransitions.squatSit #a86a381 Opened the method, standingTransitionsSquatSit.ts, everydayCrouch.ts, EVERYDAY_CROUCH.ts, declareEverydayBalance.ts, prepareBuiltinMotion.ts and prepareHumanOperand.ts. -->
+
+Motion template for a full squat held on the heels. Paths are under `packages/motions/src/`. `internal/standing-transitions/standingTransitionsSquatSit.ts#standingTransitionsSquatSit` lays the squat preset over the parameters and calls `internal/everyday/everydayCrouch.ts#everydayCrouch`, which states the scaled descent, a `stand` operand, a `trunkCrouch` with knee degrees, palm bearings and any balance from `internal/everyday/declareEverydayBalance.ts#declareEverydayBalance` for `internal/everyday/EVERYDAY_CROUCH.ts#EVERYDAY_CROUCH`, built by `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The compiler's `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` computes the body.

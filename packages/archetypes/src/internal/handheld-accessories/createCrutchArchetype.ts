@@ -49,6 +49,11 @@ export function createCrutchArchetype(
     CRUTCH_SHAPE;
   const junction = { part: null, offset: { y: height } } as const;
   const section: number = CUFF / 2 + cuffSection;
+  // The cuff's post tops out above the handle by a fixed rise.
+  const top: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: RISE }] },
+    { height },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "forearm crutch",
@@ -80,7 +85,7 @@ export function createCrutchArchetype(
           type: "strut",
           radius: shaft,
           from: junction,
-          to: { part: null, offset: { y: height + RISE, z: -topSetback } },
+          to: { part: null, offset: { y: top, z: -topSetback } },
         },
         color: "#a5b0b7",
       },

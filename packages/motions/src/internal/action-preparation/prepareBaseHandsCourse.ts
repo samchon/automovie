@@ -29,8 +29,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
@@ -109,7 +109,7 @@ export function prepareBaseHandsCourse(
     left: entryGoal("left"),
     right: entryGoal("right"),
   };
-  const entered: IAutoMovieVector3 = AutoMovieMotionHumanObject.prepareGrip(body, {
+  const entered: IAutoMovieVector3 = prepareHumanGripFrame(body, {
     side: first,
   })(bones).position;
   const miss: number = AutoMovieCoreVector3.distance(
@@ -339,8 +339,8 @@ function bindHold(
         read.prop.affordances?.some(({ id }): boolean => id === target.site))
     ) {
       readers.set(target.entity, read);
-      const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+      const frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+        prepareReferenceFrameAt(context, { target })(0);
       if (!frame.success) return frame;
       return {
         ...frame,

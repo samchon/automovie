@@ -1,7 +1,5 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
-
 /**
  * The armhole of one face, from the underarm over its hollow and its pitch to
  * the shoulder's `tip`, which `shirtNeck` states with the `neck`.
@@ -9,22 +7,27 @@ import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
  * The steps follow `designs/brian/src/base.mjs` of freesewing/freesewing
  * `8a8de5a271` (MIT, Joost De Cock).
  *
- * @param props.chest The finished width of this face at the underarm, from its
- *   centre line.
- * @param props.deeper What the pitch is cut deeper than the block's, zero on the
- *   back.
+ * The points read the figures `underarm`, `pitchLevel`, `upperLevel`,
+ * `tipLength`, `<side>.pitch` and `<side>.chest.<face>`, which `declareShirt`
+ * states. A front reads `deeper` besides, what its pitch is cut deeper than the
+ * block's.
  */
 export function shirtArmhole(props: {
-  torso: number;
+  side: "left" | "right";
+  face: "front" | "back";
   depth: number;
-  shoulder: number;
-  chest: number;
-  deeper: number;
 }): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { torso, depth, shoulder, chest, deeper } = props;
-  const x: number = shoulder * BRIAN_BLOCK.pitch;
-  const underarm: number = torso - depth;
-  const pitch: number = torso - depth / 2;
+  const { side, face, depth } = props;
+  const figure = (
+    plus: Readonly<Record<string, number>>,
+  ): IAutoMovieGarmentDeclaration.Coordinate => ({ at: 0, plus });
+  const x = figure({ [`${side}.pitch`]: 1 });
+  const moved = figure({
+    [`${side}.pitch`]: 1,
+    ...(face === "front" ? { deeper: -1 } : {}),
+  });
+  const underarm = figure({ underarm: 1 });
+  const pitch = figure({ pitchLevel: 1 });
   const distance = (
     measure: "x" | "y",
     from: IAutoMovieGarmentDeclaration.Point,
@@ -36,7 +39,12 @@ export function shirtArmhole(props: {
   });
   return [
     // 126-129.
-    { type: "point", id: "underarm", x: chest, y: underarm },
+    {
+      type: "point",
+      id: "underarm",
+      x: figure({ [`${side}.chest.${face}`]: 1 }),
+      y: underarm,
+    },
     // 151-159, from the pitch of 141-146.
     { type: "point", id: "hollowCorner", x, y: underarm },
     {
@@ -82,7 +90,7 @@ export function shirtArmhole(props: {
       length: distance("x", "hollowCorner", "hollow", 1),
     },
     // 141-146 and 169-178, moved in by 222-226.
-    { type: "point", id: "pitch", x: x - deeper, y: pitch },
+    { type: "point", id: "pitch", x: moved, y: pitch },
     {
       type: "shift",
       id: "pitchBefore",
@@ -90,14 +98,19 @@ export function shirtArmhole(props: {
       degrees: -90,
       length: distance("y", "hollow", "pitch", 1 / 2),
     },
-    { type: "point", id: "pitchAfter", x: x - deeper, y: torso - depth / 4 },
+    {
+      type: "point",
+      id: "pitchAfter",
+      x: moved,
+      y: figure({ upperLevel: 1 }),
+    },
     // 181-183.
     {
       type: "toward",
       id: "tipAim",
       from: "tip",
       to: "neck",
-      length: depth / 2 / 5,
+      length: figure({ tipLength: 1 }),
     },
     {
       type: "rotate",

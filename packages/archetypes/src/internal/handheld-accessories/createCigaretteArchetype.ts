@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import { drawSmoking } from "./drawSmoking";
 
@@ -22,7 +23,7 @@ export function createCigaretteArchetype(
   if (!dimensions.success) return dimensions;
   const { length, diameter, filter, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeCigarette.Dimension, number>>;
-  const radius: number = diameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "cigarette",

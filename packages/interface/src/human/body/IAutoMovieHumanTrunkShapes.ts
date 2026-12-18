@@ -1,6 +1,6 @@
 /**
- * Dimensionless trunk section proportions and explicitly fitted shoulder
- * observations. Runtime construction and admission remain with
+ * Dimensionless trunk section proportions and the shoulder's places.
+ * Runtime construction and admission remain with
  * AutoMovieHumanTrunkShapes in Human.
  */
 export namespace IAutoMovieHumanTrunkShapes {
@@ -23,17 +23,15 @@ export namespace IAutoMovieHumanTrunkShapes {
   }
 
   /**
-   * At the shoulder point: the front and back midlines' places and the widest
-   * point's as shares of stature, and the squareness, read at 0.894 of the span
-   * on the two men's references (the women's loops there are open). Fitted,
-   * flagged.
+   * At the shoulder point, with the arms: the front, the back and the widest
+   * point's places as shares of stature, and the squareness.
    */
   export interface IShoulder {
-    /** Front midline's forward place as a fraction of stature. */
+    /** The foremost skin's place as a fraction of stature. */
     front: number;
     /**
-     * Back midline's forward place as a fraction of stature; posterior
-     * coordinates are negative.
+     * The rearmost skin's place as a fraction of stature; posterior coordinates
+     * are negative.
      */
     back: number;
     /** Forward place of maximum breadth as a fraction of stature. */

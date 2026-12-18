@@ -3,6 +3,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSqueezeTube } from "../../props/container/AutoMovieArchetypeSqueezeTube";
 import type { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
@@ -25,6 +26,20 @@ export function createSqueezeTubeArchetype(
   const { length, width, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeSqueezeTube.Dimension, number>
   >;
+  // The body is what the cap leaves of the length, and the cap's radius and
+  // grip are shares of the tube's width.
+  const body: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -CAP }] },
+    { length },
+  );
+  const cap: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.3, powers: { width: 1 } }] },
+    { width },
+  );
+  const twist: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.6, powers: { width: 1 } }] },
+    { width },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.tube,
@@ -34,9 +49,9 @@ export function createSqueezeTubeArchetype(
         id: "body",
         shape: {
           type: "strut",
-          radius: width / 2,
+          radius: sumArchetypeTerms([0.5, width]),
           from: { part: null },
-          to: { part: null, offset: { z: length - CAP } },
+          to: { part: null, offset: { z: body } },
         },
         color: "#e9e2d0",
       },
@@ -44,7 +59,7 @@ export function createSqueezeTubeArchetype(
         id: "cap",
         shape: {
           type: "strut",
-          radius: width * 0.3,
+          radius: cap,
           from: { part: "body", align: { y: "max" } },
           to: { part: "body", align: { y: "max" }, offset: { y: CAP } },
         },
@@ -64,7 +79,7 @@ export function createSqueezeTubeArchetype(
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         grip: "precision",
-        aperture: width * 0.6,
+        aperture: twist,
         travel: 720,
         carries: ["cap"],
       },
@@ -81,7 +96,7 @@ export function createSqueezeTubeArchetype(
         },
         grip: "power",
         aperture: width,
-        length: length - CAP,
+        length: body,
       },
       {
         id: "face",

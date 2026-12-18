@@ -58,7 +58,14 @@ function declareToilet(
     Record<AutoMovieArchetypeSanitary.Dimension, number>
   >;
   const { ring, lid } = ESTIMATES;
-  const bowl: number = seat - ring;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const bowl: number = law(
+    [{ factor: 1, powers: { seat: 1 } }, { factor: -ring }],
+    { seat },
+  );
   return {
     id,
     name: "toilet",
@@ -66,7 +73,15 @@ function declareToilet(
     parts: [
       {
         id: "bowl",
-        shape: { type: "box", width, height: bowl, depth: length - OFF },
+        shape: {
+          type: "box",
+          width,
+          height: bowl,
+          depth: law(
+            [{ factor: 1, powers: { length: 1 } }, { factor: -OFF }],
+            { length },
+          ),
+        },
         color: CHINA,
       },
       {
@@ -84,7 +99,13 @@ function declareToilet(
         shape: {
           type: "box",
           width: tankWidth,
-          height: tankTop - bowl,
+          height: law(
+            [
+              { factor: 1, powers: { tankTop: 1 } },
+              { factor: -1, powers: { bowl: 1 } },
+            ],
+            { tankTop, bowl },
+          ),
           depth: tankDepth,
         },
         color: CHINA,

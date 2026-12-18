@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartBrace,
   IAutoMovieMotionHumanPartClimb,
+  IAutoMovieMotionHumanPartCoast,
   IAutoMovieMotionHumanPartCrawl,
   IAutoMovieMotionHumanPartCrawlDown,
   IAutoMovieMotionHumanPartEntered,
@@ -19,8 +20,11 @@ import type {
   IAutoMovieMotionHumanPartLie,
   IAutoMovieMotionHumanPartLieDown,
   IAutoMovieMotionHumanPartLieOn,
+  IAutoMovieMotionHumanPartLower,
+  IAutoMovieMotionHumanPartNestle,
   IAutoMovieMotionHumanPartRide,
   IAutoMovieMotionHumanPartScoot,
+  IAutoMovieMotionHumanPartSettle,
   IAutoMovieMotionHumanPartSided,
   IAutoMovieMotionHumanPartStanceSupport,
   IAutoMovieMotionHumanPartStand,
@@ -34,6 +38,7 @@ import type {
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanTravelCar,
+  IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
 import { declareCarEntry } from "../../../../internal/base/declareCarEntry";
@@ -414,6 +419,21 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Lower from standing so a palm reaches a low point, then stand upright.
+   *
+   * A named free hand braces on its own thigh (Kingma, Faber and van Dieen
+   * 2016).
+   *
+   * @param props The instants, goal, hand, strategy and thigh brace.
+   * @returns The lowering and return.
+   */
+  export function lower<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanBase.ILower<Instant>, "phases">,
+  ): IAutoMovieMotionHumanPartLower<Instant> {
+    return { type: "lower", props };
+  }
+
+  /**
    * Dip the hips over the planted feet and come back up.
    *
    * @param props The instants and the depth in metres.
@@ -456,6 +476,30 @@ export namespace AutoMovieMotionHumanBase {
     props: Omit<IAutoMovieMotionHumanBase.IFly<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartFly<Instant> {
     return { type: "fly", props };
+  }
+
+  /**
+   * Slide a lying body to a partner's region and follow it from contact.
+   *
+   * @param props The partner, regions, gap and window.
+   * @returns The slide and attachment.
+   */
+  export function nestle<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanBase.INestle<Instant>, "phases">,
+  ): IAutoMovieMotionHumanPartNestle<Instant> {
+    return { type: "nestle", props };
+  }
+
+  /**
+   * Settle from the entry posture into a posture expressed in a live frame.
+   *
+   * @param props The target posture, live frame, via points and window.
+   * @returns The settle base.
+   */
+  export function settle<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases">,
+  ): IAutoMovieMotionHumanPartSettle<Instant> {
+    return { type: "settle", props };
   }
 
   /**
@@ -774,6 +818,18 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Drift weightlessly between an optional push-off and an optional catch.
+   *
+   * @param props The push-off, catch and spin.
+   * @returns The weightless drift.
+   */
+  export function coast<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanBase.ICoast<Instant>, "phases">,
+  ): IAutoMovieMotionHumanPartCoast<Instant> {
+    return { type: "coast", props };
+  }
+
+  /**
    * Swing the body about fixed grips under gravity.
    *
    * @param props The grips, the amplitude in degrees, the window, the draw, the
@@ -863,6 +919,28 @@ export namespace AutoMovieMotionHumanBase {
     span: Pick<IAutoMovieMotionHumanOperationLength, "start" | "end"> = {},
   ): IAutoMovieMotionHumanOperationLength {
     return { type: "operation", operation, ...span };
+  }
+
+  /**
+   * Declare a rigid vertical anchor's constant-velocity horizontal movement.
+   *
+   * Pass the returned movement to a prop's `movement` so `climb` can carry a
+   * rope course on it.
+   *
+   * @param props The anchor's frame at film second zero and its world velocity.
+   * @returns The entity movement declaration.
+   */
+  export function ropeTranslation(
+    props: IAutoMovieMotionHumanBase.IRopeTranslation,
+  ): IAutoMovieMotionMovementEntity {
+    return {
+      type: "entity",
+      course: {
+        type: "translation",
+        frame: props.frame,
+        velocity: props.velocity,
+      },
+    };
   }
 
   /**

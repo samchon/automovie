@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -74,15 +74,11 @@ export function custodyLoose<Instant extends string>(
     context.offset + release,
   );
   // The releasing hand's velocity on the body the parts beneath carry.
-  const hand: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareSample>> = AutoMovieMotionHumanFrame.prepareSample(
-    context,
-    {
-      target: {
-        type: "link",
-        link: props.side === "left" ? "leftHand" : "rightHand",
-      },
-    },
-  )(release);
+  const hand: ReturnType<ReturnType<typeof prepareExternalHumanFrame>["sample"]> =
+    prepareExternalHumanFrame(context, {
+      type: "link",
+      link: props.side === "left" ? "leftHand" : "rightHand",
+    }).sample(release);
   if (!hand.success) return hand;
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     launches: [

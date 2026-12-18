@@ -37,10 +37,25 @@ export function createPaperArchetype(
     .values as Readonly<Record<AutoMovieArchetypePaper.Dimension, number>>;
   const folded: boolean = format === "foldedMap";
   const base: string = folded ? "map" : "sheet";
+  // Half the closed thickness: one layer of a map, and the middle of either.
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { thickness: 1 } }] },
+    { thickness },
+  );
+  // A loose sheet is pinched inside its near edge, a map at it.
+  const pinch: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { length: 1 } },
+        { factor: folded ? 0 : -INSET },
+      ],
+    },
+    { length },
+  );
   const layer = {
     type: "box",
     width,
-    height: folded ? thickness / 2 : thickness,
+    height: folded ? half : thickness,
     depth: length,
   } as const;
   return AutoMovieArchetype.compile({
@@ -90,7 +105,7 @@ export function createPaperArchetype(
         symmetry: "none",
         at: {
           part: null,
-          offset: { y: thickness / 2, z: length / 2 - (folded ? 0 : INSET) },
+          offset: { y: half, z: pinch },
         },
         grip: "precision",
         aperture: thickness,

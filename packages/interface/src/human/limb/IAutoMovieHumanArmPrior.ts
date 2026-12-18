@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanHandFingerPosture } from "../rig/IAutoMovieHumanHandFingerPosture";
+import type { IAutoMovieHumanHandThumbPosture } from "../rig/IAutoMovieHumanHandThumbPosture";
 
 /**
  * Arm and hand priors: the bind's axes, digit proportions and the hand of a
@@ -39,14 +40,11 @@ export namespace IAutoMovieHumanArmPrior {
      */
     thumbProximal: number;
 
-    /**
-     * Direction from the wrist to the thumb's base along, across and through
-     * the palm. Only the ratio of the components counts.
-     */
-    metacarpal: readonly [number, number, number];
-
     /** The bind's finger posture. */
     posture: IAutoMovieHumanHandFingerPosture;
+
+    /** The bind's thumb posture. */
+    thumb: IAutoMovieHumanHandThumbPosture;
 
     /** Unit axis along the hand, left side. */
     along: readonly [number, number, number];
@@ -58,22 +56,16 @@ export namespace IAutoMovieHumanArmPrior {
     through: readonly [number, number, number];
   }
 
-  /**
-   * Hand inputs of a person without measures: lines in `[1, stature, hand
-   * tape]`.
-   */
+  /** Hand inputs of one sex's person without hand measures. */
   export interface IExpected {
-    /** Hand length. */
+    /** Hand length, mm: the line `[intercept, per stature]`. */
     length: readonly number[];
 
-    /** Palm length. */
-    palm: readonly number[];
+    /** Palm length over hand length. */
+    palm: number;
 
-    /** Hand breadth. */
-    breadth: readonly number[];
-
-    /** Thumb length. */
-    thumb: readonly number[];
+    /** Thumb length over hand length. */
+    thumb: number;
   }
 
   /** The prior. */
@@ -84,7 +76,10 @@ export namespace IAutoMovieHumanArmPrior {
     /** Hand. */
     hand: IHandPrior;
 
-    /** Hand inputs when none are given. */
-    expected: IExpected;
+    /**
+     * Hand inputs when none are given, women then men; the hand breadth follows
+     * the hand circumference.
+     */
+    expected: readonly IExpected[];
   }
 }

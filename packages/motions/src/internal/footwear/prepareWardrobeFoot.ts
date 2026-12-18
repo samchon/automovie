@@ -32,7 +32,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { mapPreparedHumanPlan } from "../action-preparation/mapPreparedHumanPlan";
 import { readPreparedHumanPlan } from "../action-preparation/readPreparedHumanPlan";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
@@ -315,7 +315,7 @@ export function prepareWardrobeFoot(
     remove ? undefined : prepareHumanHandFingers(hand, "relaxed", 0)(1);
   const releaseDuration = remove || round === undefined
     ? undefined
-    : AutoMovieMotionHumanDefaults.number(context, { key: "grip.open" });
+    : defaultsNumber(context, { key: "grip.open" });
   const openFingers = releaseDuration === undefined
     ? undefined
     : prepareHumanHandFingers(hand, "bridge", 0)(1);

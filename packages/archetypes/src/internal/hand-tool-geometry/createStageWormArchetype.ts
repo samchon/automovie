@@ -2,8 +2,8 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageWorm } from "../../props/equipment/AutoMovieArchetypeStageWorm";
-import { FIELD_IMPLEMENTS_BANDS } from "./FIELD_IMPLEMENTS_BANDS";
 import { declareStageWorm } from "./declareStageWorm";
+import { drawLongImplement } from "./drawLongImplement";
 
 /** Draw and compile a field gun's worm. */
 export function createStageWormArchetype(
@@ -13,14 +13,9 @@ export function createStageWormArchetype(
   AutoMovieArchetypeStageWorm.Affordance,
   AutoMovieArchetypeStageWorm.Dimension
 > {
-  const dimensions =
-    AutoMovieCoreModelCompiler.draw<AutoMovieArchetypeStageWorm.Dimension>({
-      family: "longTool",
-      units: { length: "m", shaftDiameter: "m", mass: "kg" },
-      seed,
-      fixed: params,
-      bands: FIELD_IMPLEMENTS_BANDS.worm,
-    });
+  const dimensions = AutoMovieCoreModelCompiler.draw(
+    drawLongImplement("worm", params, seed),
+  );
   if (!dimensions.success) return dimensions;
   return AutoMovieArchetype.compile(
     declareStageWorm(dimensions.value, params.id),

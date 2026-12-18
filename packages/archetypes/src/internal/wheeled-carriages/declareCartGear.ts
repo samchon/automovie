@@ -5,7 +5,6 @@ import { declareBars } from "../vehicle-structures/declareBars";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { declareCartWheels } from "./declareCartWheels";
-import { placeCart } from "./placeCart";
 import { reachCartPole } from "./reachCartPole";
 
 /**
@@ -45,7 +44,7 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
           // Its end lies one pole's length ahead of the axle, on the plane of
           // its end's height.
           to: reachCartPole(
-            placeCart(0, front, gear.wheelbase),
+            { part: "front-axle", axes: "model" },
             gear.pole,
             gear.tip,
           ),

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
 import { prepareMotionDemand } from "../motion-compiler/demand/prepareMotionDemand";
 import { prepareHumanFootwork } from "../prepared-tracks/prepareHumanFootwork";
 
@@ -22,7 +22,7 @@ export function baseFootwork<Instant extends string>(
     return prepareHumanFootwork(
       context,
       props,
-      AutoMovieMotionHumanBase.entered(context, props),
+      prepareEnteredBase(context, props),
       demand,
     );
   } finally {

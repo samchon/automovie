@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,17 +26,29 @@ export function declareStageSpongeRammer(
   AutoMovieArchetypeStageSpongeRammer.Affordance,
   AutoMovieArchetypeStageSpongeRammer.Dimension
 > {
-  const { length, shaftDiameter, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageSpongeRammer.Dimension, number>
   >;
+  const { mass } = values;
   const { rammer, rammerDiameter, sponge, spongeDiameter, loops, wool } =
     FIELD_IMPLEMENTS_SPONGE_RAMMER;
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
     density: FIELD_IMPLEMENTS_ASH,
-    radius: shaftDiameter / 2,
-    height: length - rammer - sponge,
+    radius: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+      values,
+    ),
+    height: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { length: 1 } },
+          { factor: -rammer - sponge },
+        ],
+      },
+      values,
+    ),
   };
   const implement = declareStageFieldImplement({
     id,

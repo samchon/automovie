@@ -1,10 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
-  IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -14,7 +12,7 @@ import { declareStorageFaces } from "./declareStorageFaces";
 import { drawStorage } from "./drawStorage";
 
 /** The BILLY's one fixed and four adjustable shelves, at even steps. */
-const SHELVES: readonly number[] = [1, 2, 3, 4, 5];
+const SHELVES: number = 5;
 
 /** Panel thickness and the base board under the lowest shelf, estimates, metres. */
 const PANEL: number = 0.02;
@@ -50,10 +48,24 @@ function declareBookcase(
   const { width, height, depth, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStorage.Dimension, number>
   >;
-  const inner: number = width - 2 * PANEL;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { width, depth });
+  const inner: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: -2 * PANEL },
+  ]);
+  const shelf: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -PANEL },
+  ]);
+  const left: number = law([{ factor: 0.5, powers: { width: 1 } }]);
+  const right: number = law([{ factor: -0.5, powers: { width: 1 } }]);
+  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
   const board = (part: string, tall: number): IAutoMovieModelElement => ({
     id: part,
-    shape: { type: "box", width: inner, height: tall, depth: depth - PANEL },
+    shape: { type: "box", width: inner, height: tall, depth: shelf },
     color: "#efece6",
   });
   return {
@@ -75,21 +87,41 @@ function declareBookcase(
       },
       board("plinth", PLINTH),
       board("roof", PANEL),
-      ...SHELVES.map(
-        (k): IAutoMovieModelElement => board(`shelf-${k}`, PANEL),
-      ),
+      board("shelf", PANEL),
+    ],
+    repeats: [
+      {
+        parts: ["shelf"],
+        at: { part: "back", align: { y: "min", z: "max" } },
+        course: {
+          type: "line",
+          along: "y",
+          align: "min",
+          length: height,
+          space: "evenly",
+        },
+        count: SHELVES,
+        first: 1,
+        sites: [
+          {
+            id: "shelf",
+            kind: "stack-top",
+            at: { part: "shelf", align: { y: "max" } },
+          },
+        ],
+      },
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: width / 2 } },
+        parent: { part: null, offset: { x: left } },
         child: { part: "side-left", align: { x: "max", y: "min" } },
       },
       {
-        parent: { part: null, offset: { x: -width / 2 } },
+        parent: { part: null, offset: { x: right } },
         child: { part: "side-right", align: { x: "min", y: "min" } },
       },
       {
-        parent: { part: null, offset: { z: -depth / 2 } },
+        parent: { part: null, offset: { z: rear } },
         child: { part: "back", align: { y: "min", z: "min" } },
       },
       {
@@ -100,27 +132,12 @@ function declareBookcase(
         parent: { part: "back", align: { y: "max", z: "max" } },
         child: { part: "roof", align: { y: "max", z: "min" } },
       },
-      ...SHELVES.map(
-        (k): IAutoMovieModelConnection => ({
-          parent: {
-            part: "back",
-            align: { y: "min", z: "max" },
-            offset: { y: (height * k) / (SHELVES.length + 1) },
-          },
-          child: { part: `shelf-${k}`, align: { y: "max", z: "min" } },
-        }),
-      ),
+      {
+        parent: { part: null },
+        child: { part: "shelf", align: { y: "max", z: "min" } },
+      },
     ],
-    sites: [
-      ...SHELVES.map(
-        (k): IAutoMovieModelSite<`shelf${number}`> => ({
-          id: `shelf${k}`,
-          kind: "stack-top",
-          at: { part: `shelf-${k}`, align: { y: "max" } },
-        }),
-      ),
-      ...declareStorageFaces(width, height, depth),
-    ],
+    sites: declareStorageFaces(width, height, depth),
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }

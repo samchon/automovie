@@ -5,11 +5,21 @@ import { createHumanSkinTubeFace } from "./createHumanSkinTubeFace";
 import { createHumanSkinTubeFrames } from "./createHumanSkinTubeFrames";
 import { createHumanSkinTubeMesh } from "./createHumanSkinTubeMesh";
 
+/** Height, half breadth and half depth of the trunk, whose ends nearly close. */
+const TRUNK: readonly (readonly [number, number, number])[] = [
+  [0.84, 0.02, 0.02], [0.85, 0.13, 0.08], [0.9, 0.15, 0.095], [1.08, 0.115, 0.075],
+  [1.22, 0.155, 0.115], [1.36, 0.125, 0.08], [1.42, 0.06, 0.055], [1.47, 0.05, 0.05],
+  [1.55, 0.07, 0.07], [1.63, 0.06, 0.06], [1.64, 0.01, 0.01],
+];
+
+/** Top and foot of a leg with its radius and its distance from the midline there. */
+const LEG = { top: [0.86, 0.07, 0.085], foot: [0.075, 0.035, 0.125] } as const;
+
 /**
- * Give the tube rig a continuous garment test surface. Its ordinary trunk
- * ends inside the pelvic region and intersects both open leg tubes. Here the
- * trunk extends below the entire cut and the limbs move on separate axes.
- * The moving thigh panels and chest use the original skin rig.
+ * Give the tube rig a surface that garments can be measured on and worn by: a
+ * trunk with a seat, a waist, a chest, shoulders and a neck, and legs that stand
+ * apart below it. The ordinary trunk is one straight open tube that ends inside
+ * the pelvic region and crosses both leg tubes.
  */
 export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
   const mesh: ReturnType<typeof createHumanSkinTubeMesh> = createHumanSkinTubeMesh();
@@ -19,24 +29,28 @@ export function prepareHumanGarmentTube(): IAutoMovieHumanPreparedSkin {
     const y: number = positions[i + 1]!;
     const side: number = owner.endsWith(".mirror") ? -1 : 1;
     if (owner === "trunk") {
-      // A 90 mm radius leaves clearance to the moving limb tubes.
-      const factor: number = 0.09 / Math.hypot(positions[i]!, positions[i + 2]!);
-      positions[i]! *= factor;
-      positions[i + 2]! *= factor;
-      positions[i + 1] = 1.64 - (1.64 - y) * (1.64 - 0.67) / (1.64 - 0.86);
-    } else if (/^(?:root\.)?arm(?:\.mirror)?$/u.test(owner)) {
-      positions[i + 2]! += side * Math.min(0.15, Math.max(0, y - 1.1));
+      const level: number = 1.64 - (1.64 - y) * (1.64 - 0.84) / (1.64 - 0.86);
+      const above: number = Math.max(1, TRUNK.findIndex(([height]) => height >= level));
+      const [low, high] = [TRUNK[above - 1]!, TRUNK[above]!];
+      const share: number = (level - low[0]) / (high[0] - low[0]);
+      const radius: number = Math.hypot(positions[i]!, positions[i + 2]!);
+      positions[i]! *= (low[2] + share * (high[2] - low[2])) / radius;
+      positions[i + 1] = level;
+      positions[i + 2]! *= (low[1] + share * (high[1] - low[1])) / radius;
     } else if (/^(?:band\.)?leg(?:\.mirror)?$/u.test(owner)) {
-      // Preserve the shared ring and keep the unconnected proximal ends
-      // outside the coverage region even when the knees bend.
+      // Preserve the ring that both parts share.
       const phase: number = coordinates[i + 2]!;
       const station: number = coordinates[i + 1]! / 1000;
-      const kneeSide: number = 0.8 - Math.hypot(0.03, 0.05, 0.03);
-      positions[i] = 0.035 * Math.cos(phase);
-      positions[i + 1] = owner.startsWith("band.")
-        ? 0.8 - station
-        : kneeSide - (kneeSide - 0.075) * station / Math.hypot(0.01, 0.805, 0.025);
-      positions[i + 2] = side * (0.19 + 0.035 * Math.sin(phase));
+      const { top, foot } = LEG;
+      const shared: number = top[0] - Math.hypot(0.03, 0.05, 0.03);
+      const level: number = owner.startsWith("band.")
+        ? top[0] - station
+        : shared - (shared - foot[0]) * station / Math.hypot(0.01, 0.805, 0.025);
+      const share: number = (top[0] - level) / (top[0] - foot[0]);
+      const radius: number = top[1] + share * (foot[1] - top[1]);
+      positions[i] = radius * Math.cos(phase);
+      positions[i + 1] = level;
+      positions[i + 2] = side * (top[2] + share * (foot[2] - top[2]) + radius * Math.sin(phase));
     }
   }
   const prepared: IAutoMovieHumanPreparedSkin = prepareHumanSkin(mesh, createHumanSkinTubeFrames(), {

@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
@@ -39,16 +40,16 @@ export function createMedalArchetype(
         id: "disc",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius: sumArchetypeTerms([0.5, diameter]),
           from: {
             part: "ribbon",
             align: { y: "min" },
-            offset: { y: -diameter / 2, z: -0.004 },
+            offset: { y: sumArchetypeTerms([-0.5, diameter]), z: -0.004 },
           },
           to: {
             part: "ribbon",
             align: { y: "min" },
-            offset: { y: -diameter / 2, z: 0.004 },
+            offset: { y: sumArchetypeTerms([-0.5, diameter]), z: 0.004 },
           },
         },
         color: "#c9a227",

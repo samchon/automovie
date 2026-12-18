@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,7 +26,10 @@ export function declareSignPost(
   const { height, diameter, head, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeSignPost.Dimension, number>
   >;
-  const half: number = head / 2;
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
+    { head },
+  );
   // Flats at the top, bottom and sides, `head` across them: a regular octagon
   // whose edge middles lie on the circle, its first corner an eighth of a turn
   // from the side flat.
@@ -48,7 +52,15 @@ export function declareSignPost(
         shape: {
           type: "box",
           width: diameter,
-          height: height + head,
+          height: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: 1, powers: { height: 1 } },
+                { factor: 1, powers: { head: 1 } },
+              ],
+            },
+            { height, head },
+          ),
           depth: diameter,
         },
       },
@@ -84,7 +96,12 @@ export function declareSignPost(
         at: {
           part: "post",
           align: { y: "min" },
-          offset: { y: height / 2 },
+          offset: {
+            y: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 0.5, powers: { height: 1 } }] },
+              { height },
+            ),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

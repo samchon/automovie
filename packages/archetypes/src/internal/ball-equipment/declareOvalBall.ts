@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,12 +19,26 @@ export function declareOvalBall(
   AutoMovieArchetypeOvalBall.Affordance,
   AutoMovieArchetypeOvalBall.Dimension
 > {
-  const { diameter, length, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeOvalBall.Dimension, number>
   >;
+  const { diameter, mass } = values;
   const kind: AutoMovieArchetypeOvalBall.Kind = dimensions.choices.kind;
-  const radius: number = diameter / 2;
-  const half: number = length / 2 - radius;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    values,
+  );
+  // The round ends' centres stand one radius inside the drawn length's ends.
+  const end = (side: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: side * 0.5, powers: { length: 1 } },
+          { factor: side * -0.5, powers: { diameter: 1 } },
+        ],
+      },
+      values,
+    );
   return {
     id,
     name: `${kind} ball`,
@@ -35,8 +50,8 @@ export function declareOvalBall(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -half } },
-          to: { part: null, offset: { x: half } },
+          from: { part: null, offset: { x: end(-1) } },
+          to: { part: null, offset: { x: end(1) } },
           round: true,
         },
       },

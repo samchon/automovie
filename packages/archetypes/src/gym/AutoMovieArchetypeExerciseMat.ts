@@ -102,8 +102,9 @@ export namespace AutoMovieArchetypeExerciseMat {
 
   /**
    * The figures each size fixes, by kind, the default first: the Manduka PRO 6
-   * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg (both at the
-   * addresses `MANDUKA` gives).
+   * mm at 71 in weighs 7.5 lb (3.4 kg) and at 85 in 4.3 kg
+   * (https://www.manduka.com/products/manduka-pro-yoga-mat,
+   * https://eu.manduka.com/blogs/faq/help-center-pro-series-yoga-mats-manduka-eu).
    */
   export const SIZES: Readonly<{
     [K in Kind]?: Readonly<

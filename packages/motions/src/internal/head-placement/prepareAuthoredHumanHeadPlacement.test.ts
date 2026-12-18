@@ -9,8 +9,8 @@ import type {
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
-import { AutoMovieMotionHumanBody } from "../../primitives/human/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { narrowHumanBody } from "../motion-compiler/body/narrowHumanBody";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { prepareAuthoredHumanHeadPlacement } from "./prepareAuthoredHumanHeadPlacement";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
@@ -22,7 +22,7 @@ test("tries each tip attitude once on an overlapping key and never solves its fr
   const body = await humanFixtureBody("m-average");
   const fixed: IAutoMovieMotionHumanLimits.IRange = { minimum: 0, maximum: 0 };
   const locked: IAutoMovieMotionHumanLimits.IJoint = { flexion: fixed, abduction: fixed, twist: fixed };
-  const rigid = AutoMovieMotionHumanBody.narrow(body, {
+  const rigid = narrowHumanBody(body, {
     spine: locked,
     chest: locked,
     upperChest: locked,
@@ -51,7 +51,7 @@ test("tries each tip attitude once on an overlapping key and never solves its fr
       work.push(item);
     },
   };
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> = requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 0.4, hold: 0.4, release: 0.4 }));
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> = requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 0.4, hold: 0.4, release: 0.4 }));
   const result: ReturnType<typeof prepareAuthoredHumanHeadPlacement> =
       prepareAuthoredHumanHeadPlacement(context, {
         phases,

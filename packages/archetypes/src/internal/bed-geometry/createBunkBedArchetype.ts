@@ -79,9 +79,23 @@ function declareBunkBed(
   } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBed.Dimension, number>
   >;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { clearance, gap, overallWidth, overallLength },
+    );
   // The rail clears the thickest mattress the frame admits, not only this one.
-  const guard: number =
-    clearance + gap + BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2;
+  const guard: number = law([
+    { factor: 1, powers: { clearance: 1 } },
+    { factor: 1, powers: { gap: 1 } },
+    { factor: BED_BANDS.bunk.thickness!.maximum + GUARD - BAR / 2 },
+  ]);
+  const rail: number = law([
+    { factor: 1, powers: { overallLength: 1 } },
+    { factor: -POST },
+  ]);
   const guardrail = (
     part: string,
     head: string,
@@ -137,7 +151,10 @@ function declareBunkBed(
         ([k, sx, x, sz, z]): IAutoMovieModelConnection => ({
           parent: {
             part: null,
-            offset: { x: (sx * overallWidth) / 2, z: (sz * overallLength) / 2 },
+            offset: {
+              x: law([{ factor: 0.5 * sx, powers: { overallWidth: 1 } }]),
+              z: law([{ factor: 0.5 * sz, powers: { overallLength: 1 } }]),
+            },
           },
           child: { part: `post-${k}`, align: { x, y: "min", z } },
         }),
@@ -168,7 +185,7 @@ function declareBunkBed(
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        length: overallLength - POST,
+        length: rail,
       },
       {
         id: "upper",

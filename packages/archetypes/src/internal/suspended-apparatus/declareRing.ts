@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,15 +19,23 @@ export function declareRing(
   AutoMovieArchetypeRing.Affordance,
   AutoMovieArchetypeRing.Dimension
 > {
-  const { size, platform, topRope, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeRing.Dimension, number>
   >;
-  const half: number = size / 2;
+  const { size, platform, topRope, mass } = values;
+  // The platform runs an apron past the ropes on every side.
+  const deck: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 1, powers: { size: 1 } }, { factor: 2 * RING_APRON }],
+    },
+    values,
+  );
+  // Each post stands an apron in from a corner of the platform's top.
   const corners = [
-    { id: "corner1", x: half, z: half },
-    { id: "corner2", x: -half, z: half },
-    { id: "corner3", x: -half, z: -half },
-    { id: "corner4", x: half, z: -half },
+    { id: "corner1", x: "max", z: "max", in: { x: -1, z: -1 } },
+    { id: "corner2", x: "min", z: "max", in: { x: 1, z: -1 } },
+    { id: "corner3", x: "min", z: "min", in: { x: 1, z: 1 } },
+    { id: "corner4", x: "max", z: "min", in: { x: -1, z: 1 } },
   ] as const;
   const x = { x: 1, y: 0, z: 0 };
   const z = { x: 0, y: 0, z: 1 };
@@ -48,27 +57,31 @@ export function declareRing(
         color: "#3a3d42",
         shape: {
           type: "box",
-          width: size + 2 * RING_APRON,
+          width: deck,
           height: platform,
-          depth: size + 2 * RING_APRON,
+          depth: deck,
         },
       },
       ...corners.map(
-        (corner): IAutoMovieModelElement => ({
-          id: `${corner.id}Post`,
+        ({ id: corner, x, z, in: inset }): IAutoMovieModelElement => ({
+          id: `${corner}Post`,
           color: "#c9ccd1",
           shape: {
             type: "strut",
             radius: RING_POST / 2,
             from: {
               part: "platform",
-              align: { y: "max" },
-              offset: { x: corner.x, z: corner.z },
+              align: { x, y: "max", z },
+              offset: { x: inset.x * RING_APRON, z: inset.z * RING_APRON },
             },
             to: {
               part: "platform",
-              align: { y: "max" },
-              offset: { x: corner.x, y: topRope, z: corner.z },
+              align: { x, y: "max", z },
+              offset: {
+                x: inset.x * RING_APRON,
+                y: topRope,
+                z: inset.z * RING_APRON,
+              },
             },
           },
         }),
@@ -83,13 +96,11 @@ export function declareRing(
               radius: RING_ROPE / 2,
               from: {
                 part: `${side.from}Post`,
-                align: { y: "min" },
-                offset: { y: (topRope * level) / highest },
+                align: { y: { share: level / highest } },
               },
               to: {
                 part: `${side.to}Post`,
-                align: { y: "min" },
-                offset: { y: (topRope * level) / highest },
+                align: { y: { share: level / highest } },
               },
             },
           }),

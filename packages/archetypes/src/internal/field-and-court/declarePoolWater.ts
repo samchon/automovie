@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -10,9 +11,22 @@ export function declarePoolWater(
   dimensions: IAutoMovieModelDimensions<AutoMovieArchetypePoolWater.Dimension>,
   id: string | undefined,
 ): IAutoMovieModelDeclaration<"water", AutoMovieArchetypePoolWater.Dimension> {
-  const { width, length } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypePoolWater.Dimension, number>
   >;
+  const { width, length } = values;
+  const across = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { width: 1 } }] },
+      values,
+    );
+  const along = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { length: 1 } }] },
+      values,
+    );
+  const [left, right] = [across(-0.5), across(0.5)];
+  const [near, far] = [along(-0.5), along(0.5)];
   return {
     id,
     name: "Pool water",
@@ -26,10 +40,10 @@ export function declarePoolWater(
         shape: {
           type: "sheet",
           outline: [
-            { x: -width / 2, y: -length / 2 },
-            { x: width / 2, y: -length / 2 },
-            { x: width / 2, y: length / 2 },
-            { x: -width / 2, y: length / 2 },
+            { x: left, y: near },
+            { x: right, y: near },
+            { x: right, y: far },
+            { x: left, y: far },
           ],
         },
       },

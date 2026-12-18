@@ -84,17 +84,64 @@ function declareWashingMachine(
     Record<AutoMovieArchetypeAppliance.Dimension, number>
   >;
   const { white, dark, metal, door } = APPLIANCE_LOOK;
-  const body: number = depth - door;
-  const radius: number = diameter / 2;
-  const centre: number = height - PANEL - radius;
-  const free: number = radius - HANDLE.inset;
-  const entry: number = body - LIP.depth;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, width, depth, diameter },
+    );
+  // The door's centre, `lift` above the middle of the panel's lower edge.
+  const under = (lift: number) =>
+    law([
+      { factor: 1, powers: { height: 1 } },
+      { factor: -0.5, powers: { diameter: 1 } },
+      { factor: lift - PANEL },
+    ]);
+  const half = (of: "height" | "width" | "depth", side: number) =>
+    law([{ factor: 0.5 * side, powers: { [of]: 1 } }]);
+  const body: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -door },
+  ]);
+  const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
+  const centre: number = under(0);
+  const free: number = law([
+    { factor: 0.5, powers: { diameter: 1 } },
+    { factor: -HANDLE.inset },
+  ]);
+  const entry: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -door - LIP.depth },
+  ]);
+  const back: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -door - LIP.depth - DRUM.depth },
+  ]);
+  // The door's centre from the middle of the front.
+  const hole: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { diameter: 1 } },
+    { factor: -PANEL },
+  ]);
+  const handleLow: number = under(-HANDLE.length / 2);
+  const handleHigh: number = under(HANDLE.length / 2);
+  const seat: number = under(-DRUM.floor);
+  const handleOut: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: HANDLE.radius },
+  ]);
+  const hinge: number = law([{ factor: -0.5, powers: { diameter: 1 } }]);
+  const left: number = half("width", -1);
+  const right: number = half("width", 1);
   const front: readonly IAutoMovieModelOutlinePoint[] = [
-    { x: -width / 2, y: -height / 2 },
-    { x: width / 2, y: -height / 2 },
-    { x: width / 2, y: height / 2 },
-    { x: -width / 2, y: height / 2 },
+    { x: left, y: half("height", -1) },
+    { x: right, y: half("height", -1) },
+    { x: right, y: half("height", 1) },
+    { x: left, y: half("height", 1) },
   ];
+  const rear: number = half("depth", -1);
+  const forward: number = half("depth", 1);
   return {
     id,
     name: "washing machine",
@@ -102,7 +149,7 @@ function declareWashingMachine(
     parts: [
       {
         id: "body-back",
-        shape: { type: "box", width, height, depth: entry - DRUM.depth },
+        shape: { type: "box", width, height, depth: back },
         color: white,
       },
       {
@@ -113,7 +160,7 @@ function declareWashingMachine(
           holes: [
             [
               {
-                center: { x: 0, y: centre - height / 2 },
+                center: { x: 0, y: hole },
                 radii: { x: DRUM.radius, y: DRUM.radius },
                 from: 22.5,
                 to: 382.5,
@@ -133,7 +180,7 @@ function declareWashingMachine(
           holes: [
             [
               {
-                center: { x: 0, y: centre - height / 2 },
+                center: { x: 0, y: hole },
                 radii: { x: LIP.radius, y: LIP.radius },
                 from: 15,
                 to: 375,
@@ -160,22 +207,8 @@ function declareWashingMachine(
         shape: {
           type: "strut",
           radius: HANDLE.radius,
-          from: {
-            part: null,
-            offset: {
-              x: free,
-              y: centre - HANDLE.length / 2,
-              z: depth + HANDLE.radius,
-            },
-          },
-          to: {
-            part: null,
-            offset: {
-              x: free,
-              y: centre + HANDLE.length / 2,
-              z: depth + HANDLE.radius,
-            },
-          },
+          from: { part: null, offset: { x: free, y: handleLow, z: handleOut } },
+          to: { part: null, offset: { x: free, y: handleHigh, z: handleOut } },
         },
         color: dark,
       },
@@ -218,7 +251,7 @@ function declareWashingMachine(
         kind: "hinge",
         at: {
           part: null,
-          offset: { x: -radius, y: centre, z: depth },
+          offset: { x: hinge, y: centre, z: depth },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         carries: ["door-ring", "door-handle"],
@@ -263,17 +296,17 @@ function declareWashingMachine(
       {
         id: "drumSeat",
         kind: "socket",
-        at: { part: null, offset: { y: centre - DRUM.floor, z: entry } },
+        at: { part: null, offset: { y: seat, z: entry } },
       },
       {
         id: "top",
         kind: "stack-top",
-        at: { part: null, offset: { y: height, z: depth / 2 } },
+        at: { part: null, offset: { y: height, z: forward } },
         extent: [
-          { x: -width / 2, y: 0, z: -depth / 2 },
-          { x: width / 2, y: 0, z: -depth / 2 },
-          { x: width / 2, y: 0, z: depth / 2 },
-          { x: -width / 2, y: 0, z: depth / 2 },
+          { x: left, y: 0, z: rear },
+          { x: right, y: 0, z: rear },
+          { x: right, y: 0, z: forward },
+          { x: left, y: 0, z: forward },
         ],
       },
     ],

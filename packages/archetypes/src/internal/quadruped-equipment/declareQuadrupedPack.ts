@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
@@ -47,7 +49,16 @@ export function declareQuadrupedPack(
         reach: { y: railRadius },
       }) as const;
     const hung = declareQuadrupedHook(`pack-${side}-hook`, id, hook, rail, {
-      x: sign * (thickness / 2 + hook.radius),
+      // Against the pad's outer face.
+      x: AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            { factor: 0.5 * sign, powers: { thickness: 1 } },
+            { factor: sign, powers: { bar: 1 } },
+          ],
+        },
+        { thickness, bar: hook.radius },
+      ),
     });
     return {
       parts: [
@@ -99,7 +110,8 @@ export function declareQuadrupedPack(
             part: "trunk",
             align: { x: sign > 0 ? "max" : "min", y: "center" } as const,
             ...UPRIGHT,
-            offset: { x: sign * (clearance + thickness / 2) },
+            offset: { x: sumArchetypeTerms([sign, clearance]) },
+            reach: { x: sumArchetypeTerms([0.5 * sign, thickness]) },
           },
           child: { part: `pack-${side}-pad` },
         },

@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -19,10 +21,34 @@ export function declareBasketballHoop(
   AutoMovieArchetypeBasketballHoop.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const { width, board, thickness, height, ring, bar, offset, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeBasketballHoop.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeBasketballHoop.Dimension, number>
+  >;
+  const { width, board, thickness, bar, offset, mass } = values;
+  /** A sum of drawn figures and constants, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeBasketballHoop.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // The rods' middles stand half a rod's thickness below the ring's height.
+  const level: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: -0.5, powers: { bar: 1 } },
+  );
+  // The circle through the rods' middles clears the inside by half a rod.
+  const around: number = sum(
+    { factor: 0.5, powers: { ring: 1 } },
+    { factor: 0.5, powers: { bar: 1 } },
+  );
+  const rod: number = sum({ factor: 0.5, powers: { bar: 1 } });
+  const opening: number = sum({ factor: 0.5, powers: { ring: 1 } });
+  const reach: number = sum(
+    { factor: 1, powers: { offset: 1 } },
+    { factor: 0.5, powers: { ring: 1 } },
+  );
+  const foot: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: -BASKETBALL_HOOP_BOARD_BELOW_RING },
+  );
   const sector: number = 360 / BASKETBALL_HOOP_RING_RODS;
   const grips = [
     { name: "rim", turn: 0 },
@@ -44,9 +70,9 @@ export function declareBasketballHoop(
         color: "#d9531e",
         shape: {
           type: "strut",
-          radius: bar / 2,
-          from: { part: null, offset: { y: height - bar / 2 } },
-          to: { part: null, offset: { y: height - bar / 2, z: offset } },
+          radius: rod,
+          from: { part: null, offset: { y: level } },
+          to: { part: null, offset: { y: level, z: offset } },
         },
       },
       {
@@ -55,8 +81,8 @@ export function declareBasketballHoop(
         color: "#d9531e",
         shape: {
           type: "torus",
-          radius: (ring + bar) / 2,
-          tube: bar / 2,
+          radius: around,
+          tube: rod,
           segments: BASKETBALL_HOOP_RING_RODS,
           arc: { from: 90 - sector / 2, to: 450 - sector / 2 },
           radii: "face",
@@ -65,17 +91,11 @@ export function declareBasketballHoop(
     ],
     connections: [
       {
-        parent: {
-          part: null,
-          offset: { y: height - BASKETBALL_HOOP_BOARD_BELOW_RING },
-        },
+        parent: { part: null, offset: { y: foot } },
         child: { part: "backboard", align: { y: "min", z: "max" } },
       },
       {
-        parent: {
-          part: null,
-          offset: { y: height - bar / 2, z: offset + ring / 2 },
-        },
+        parent: { part: null, offset: { y: level, z: reach } },
         child: { part: "ring" },
       },
     ],
@@ -93,7 +113,7 @@ export function declareBasketballHoop(
           at: {
             part: "ring",
             turn: { x: 90, z: turn },
-            reach: { y: (ring + bar) / 2 },
+            reach: { y: around },
           },
           grip: "hook",
           aperture: bar,
@@ -114,7 +134,7 @@ export function declareBasketballHoop(
         id: "rimOpening",
         kind: "circular-aperture",
         at: { part: "ring" },
-        radius: ring / 2,
+        radius: opening,
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

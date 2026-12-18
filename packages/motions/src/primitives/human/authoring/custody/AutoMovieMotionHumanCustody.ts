@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPartCustodyBend,
   IAutoMovieMotionHumanPartCustodyCarry,
   IAutoMovieMotionHumanPartCustodyCradle,
   IAutoMovieMotionHumanPartCustodyGive,
@@ -169,6 +170,23 @@ export namespace AutoMovieMotionHumanCustody {
     props: Omit<IAutoMovieMotionHumanCustody.ICradle<Instant>, "phases">,
   ): IAutoMovieMotionHumanPartCustodyCradle<Instant> {
     return { type: "custodyCradle", props };
+  }
+
+  /**
+   * Bend a held, hinged pole between a tip planted on a target and the top
+   * hand's grip, as a vaulting pole bends.
+   *
+   * Over the interval the tip stays on `plant` and the pole runs through the top
+   * hand, straight above it. The pole keeps its hold.
+   *
+   * @param props The pole, where its tip is planted, the top hand and the
+   *   interval.
+   * @returns The bend of the pole's hinges.
+   */
+  export function bend<Instant extends string>(
+    props: Omit<IAutoMovieMotionHumanCustody.IBend<Instant>, "phases">,
+  ): IAutoMovieMotionHumanPartCustodyBend<Instant> {
+    return { type: "custodyBend", props };
   }
 
   /**

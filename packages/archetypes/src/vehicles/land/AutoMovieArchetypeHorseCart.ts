@@ -62,7 +62,10 @@ export namespace AutoMovieArchetypeHorseCart {
     AutoMovieArchetypeCart.IParams,
     "id" | "track" | "clearance" | "seatHeight" | "withersHeight" | "mass"
   > {
-    /** Which read cart; drawn from the seed when absent. */
+    /**
+     * Which read cart; drawn from the seed when absent, with a clearance fixed
+     * from those without read shafts.
+     */
     model?: Model;
 
     /** Which read shafts, for `multiUse`; drawn from the seed when absent. */

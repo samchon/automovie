@@ -1,0 +1,7 @@
+# packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.tipHat
+
+## @evidence ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.tipHat
+
+<!-- @evidenceReview ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanWardrobe.ts#AutoMovieMotionHumanWardrobe.tipHat #4137fe1 Opened tipHat.ts, TIP_HAT.ts, prepareHumanOperand.ts and measurePhaseLength.ts. -->
+
+Motion template lifting and reseating a worn hat; returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. `packages/motions/src/internal/apparel/tipHat.ts#tipHat` (declaration builder) states the brim site, worn and lifted frames with the literal ratio 1/3 of a head radius, a `gripOn` operand and four `aimed`/`transport` phases, then applies `packages/motions/src/internal/apparel/TIP_HAT.ts#TIP_HAT`, a data composition with literal `stand` and `walk` cuts, lowered through `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `AutoMovieMotionCompiler.human`. The motion compiler holds and re-places the hat in `packages/motions/src/internal/grip/gripOn.ts#gripOn` and times each travel in `packages/motions/src/internal/phase-clock/measurePhaseLength.ts#measurePhaseLength`.

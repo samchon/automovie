@@ -45,7 +45,10 @@ export function createEscalatorArchetype(
     fixed,
     bands: ESCALATOR_BANDS,
     choices: {
-      incline: { value: `${incline}`, options: inclinesEscalator(speed) },
+      incline: {
+        value: `${incline}`,
+        options: inclinesEscalator(speed, fixed.rise),
+      },
     },
   });
   if (!dimensions.success) return dimensions;
@@ -68,10 +71,40 @@ function declareEscalator(
   // EN 115-1 as KONE 5.7 and 5.9 state it: two horizontal steps at 0.5 m/s up to a 6 m
   // rise, three up to 0.65 m/s or above a 6 m rise, four above 0.65 m/s.
   const { speed } = dimensions.choices;
-  const level: number =
-    speed === "0.75" ? 4 : speed === "0.65" || d.rise > 6 ? 3 : 2;
-  const flat: number = level * ESCALATOR_PITCH;
-  const rail: number = d.width / 2 + ESCALATOR_RAIL_OFFSET;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // Two steps, one more above 0.6 m/s or above a 6 m rise, counted once, and
+  // one more above 0.7 m/s.
+  const level: number = law(
+    [
+      { factor: 2 },
+      { factor: 1, above: { speed: 0.6 } },
+      { factor: 1, above: { rise: 6 } },
+      { factor: -1, above: { speed: 0.6, rise: 6 } },
+      { factor: 1, above: { speed: 0.7 } },
+    ],
+    { speed: Number(speed), rise: d.rise },
+  );
+  const flat: number = law(
+    [{ factor: ESCALATOR_PITCH, powers: { level: 1 } }],
+    { level },
+  );
+  const rail: number = law(
+    [
+      { factor: 0.5, powers: { width: 1 } },
+      { factor: ESCALATOR_RAIL_OFFSET },
+    ],
+    { width: d.width },
+  );
+  const side: number = law([{ factor: 0.5, powers: { width: 1 } }], {
+    width: d.width,
+  });
+  const otherSide: number = law([{ factor: -0.5, powers: { width: 1 } }], {
+    width: d.width,
+  });
+  const across: number = law([{ factor: 2, powers: { rail: 1 } }], { rail });
   // The upper transition's centre stands its radius below the rise and off the
   // inclined run, on the line that runs both radii off the lower one's centre.
   const centre: IAutoMovieModelAnchor = {
@@ -80,10 +113,35 @@ function declareEscalator(
       from: {
         part: null,
         offset: { y: d.lowerRadius, z: flat },
-        turn: { x: 90 - d.incline },
-        reach: { z: d.lowerRadius + d.upperRadius },
+        turn: {
+          x: law([{ factor: 90 }, { factor: -1, powers: { incline: 1 } }], {
+            incline: d.incline,
+          }),
+        },
+        reach: {
+          z: law(
+            [
+              { factor: 1, powers: { lowerRadius: 1 } },
+              { factor: 1, powers: { upperRadius: 1 } },
+            ],
+            { lowerRadius: d.lowerRadius, upperRadius: d.upperRadius },
+          ),
+        },
       },
-      stop: { plane: { part: null, offset: { y: d.rise - d.upperRadius } } },
+      stop: {
+        plane: {
+          part: null,
+          offset: {
+            y: law(
+              [
+                { factor: 1, powers: { rise: 1 } },
+                { factor: -1, powers: { upperRadius: 1 } },
+              ],
+              { rise: d.rise, upperRadius: d.upperRadius },
+            ),
+          },
+        },
+      },
     },
   };
   // A point beside the lower steps and the upper steps, metres along each.
@@ -92,7 +150,20 @@ function declareEscalator(
     (x, y) => ({ part: null, offset: { x, y, z } });
   const high =
     (z: number): Place =>
-    (x, y) => ({ ...centre, offset: { x, y: d.upperRadius + y, z } });
+    (x, y) => ({
+      ...centre,
+      offset: {
+        x,
+        y: law(
+          [
+            { factor: 1, powers: { upperRadius: 1 } },
+            { factor: 1, powers: { above: 1 } },
+          ],
+          { upperRadius: d.upperRadius, above: y },
+        ),
+        z,
+      },
+    });
   const runs = [
     { run: "lower", from: low(0), to: low(flat) },
     { run: "incline", from: low(flat), to: high(0) },
@@ -106,7 +177,7 @@ function declareEscalator(
       ] as const
     ).map(([landing, at, comb]) => ({
       id: landing,
-      size: [2 * rail, ESCALATOR_PLATE, ESCALATOR_LANDING],
+      size: [across, ESCALATOR_PLATE, ESCALATOR_LANDING],
       on: at(0, 0),
       by: { y: "max", z: comb },
       color: "#8a8f96",
@@ -129,25 +200,28 @@ function declareEscalator(
           shape: {
             type: "loft",
             outer: [from, to].map((at) => [
-              at(-d.width / 2, 0),
-              at(d.width / 2, 0),
-              at(d.width / 2, -ESCALATOR_PLATE),
-              at(-d.width / 2, -ESCALATOR_PLATE),
+              at(otherSide, 0),
+              at(side, 0),
+              at(side, -ESCALATOR_PLATE),
+              at(otherSide, -ESCALATOR_PLATE),
             ]),
           },
           color: "#4b5058",
         }),
       ),
       ...declareBars(
-        sides.flatMap(([side, sign]) =>
-          runs.map(({ run, from, to }) => ({
+        sides.flatMap(([side, sign]) => {
+          const x: number = law([{ factor: sign, powers: { rail: 1 } }], {
+            rail,
+          });
+          return runs.map(({ run, from, to }) => ({
             id: `${side}${run}Rail`,
             radius: 0.04,
-            from: from(sign * rail, d.handrail),
-            to: to(sign * rail, d.handrail),
+            from: from(x, d.handrail),
+            to: to(x, d.handrail),
             color: "#111111",
-          })),
-        ),
+          }));
+        }),
       ),
     ],
     connections: landings.connections,

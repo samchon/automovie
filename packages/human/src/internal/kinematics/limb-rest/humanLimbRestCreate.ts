@@ -16,11 +16,9 @@ import { humanArmBonesPlace } from "../../arm/arm-bones/humanArmBonesPlace";
 import { humanArmLawDirection } from "../../arm/arm-law/humanArmLawDirection";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanFootBonesOf } from "../../foot/foot-bones/humanFootBonesOf";
-import { HUMAN_FOOT_PRIOR_PRIOR } from "../../foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 import { humanHandBonesOf } from "../../hand/hand-bones/humanHandBonesOf";
 import { humanHandBonesSided } from "../../hand/hand-bones/humanHandBonesSided";
 import { humanLegBonesOf } from "../../leg/leg-bones/humanLegBonesOf";
-import { humanBodyFrameSkeletalAnkleForward } from "../body-frame/humanBodyFrameSkeletalAnkleForward";
 
 /**
  * Own one invocation's actual sided numerical rest records, without a whole
@@ -126,21 +124,14 @@ function leg(
   inputs: IAutoMovieHumanLegConstruction.IInputs,
   side: "left" | "right",
   ankleHeight: number,
-  hipForward: number,
+  hipForward: number | undefined,
 ): IAutoMovieHumanLimbRest.ILegPlacement {
   const sign: number = side === "left" ? 1 : -1;
-  const ankleForward: number = humanBodyFrameSkeletalAnkleForward(
-    inputs.fat,
-    inputs.muscularity,
-    inputs.scale,
-  );
   const joints: IAutoMovieHumanLegBones.IBones = humanLegBonesOf({
     stature,
     scale: inputs.scale,
     ankleHeight,
-    medial: HUMAN_FOOT_PRIOR_PRIOR.malleoli.medial.height,
-    hipForward,
-    ankleForward,
+    ...(hipForward === undefined ? {} : { hipForward }),
   });
   function reflect(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return [point[0], point[1], sign * point[2]];

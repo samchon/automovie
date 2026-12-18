@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -8,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../weapons/AutoMovieArchetypeStageHandBowProp";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BOW_BRACE } from "../stage-prop-geometry/BOW_BRACE";
 import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 import { BOW_RISER } from "../stage-prop-geometry/BOW_RISER";
@@ -32,11 +34,43 @@ export function declareHandBow(
   const { length, depth, nockHeight, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBow.Dimension, number>
   >;
-  const brace: number = dimensions.values.brace ?? length * BOW_BRACE;
-  const radius: number = depth / 2;
-  const string: number = radius + brace;
+  const brace: number =
+    dimensions.values.brace ??
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: BOW_BRACE, powers: { length: 1 } }] },
+      { length },
+    );
+  const radius: number = sumArchetypeTerms([0.5, depth]);
+  // The string stands the brace height beyond the stave's face.
+  const string: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { depth: 1 } },
+        { factor: 1, powers: { brace: 1 } },
+      ],
+    },
+    { depth, brace },
+  );
   const longbow: boolean = kind === "longbow";
-  const hinge: number = longbow ? 0 : (length * BOW_RISER) / 2;
+  const hinge: number = longbow
+    ? 0
+    : AutoMovieCoreModelCompiler.derive(
+        { terms: [{ factor: BOW_RISER / 2, powers: { length: 1 } }] },
+        { length },
+      );
+  const riser: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.55, powers: { depth: 1 } }] },
+    { depth },
+  );
+  const draw: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: BOW_DRAW_LENGTH[kind] },
+        { factor: -1, powers: { string: 1 } },
+      ],
+    },
+    { string },
+  );
   const wood = longbow ? ({ surface: "wood" } as const) : {};
   const limbs = [
     { id: "lowerLimb", line: "string-lower", side: -1 },
@@ -58,7 +92,7 @@ export function declareHandBow(
               color: "#8a5a2b",
               shape: {
                 type: "strut",
-                radius: radius * 1.1,
+                radius: riser,
                 from: { part: "grip", offset: { y: -hinge } },
                 to: { part: "grip", offset: { y: hinge } },
               },
@@ -75,7 +109,7 @@ export function declareHandBow(
             from: { part: "grip", offset: { y: limb.side * hinge } },
             to: {
               part: "nockingPoint",
-              offset: { y: (limb.side * length) / 2 },
+              offset: { y: sumArchetypeTerms([limb.side * 0.5, length]) },
             },
           },
         }),
@@ -106,7 +140,7 @@ export function declareHandBow(
           part: "nockingPoint",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: BOW_DRAW_LENGTH[kind] - string,
+        travel: draw,
         carries: ["nockingPoint"],
         rides: null,
       },

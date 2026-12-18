@@ -7,7 +7,12 @@ import type {
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import type { ISkirtQuarter } from "./ISkirtDraft";
 import { declareSkirt } from "./declareSkirt";
+
+type Formula = IAutoMovieGarmentDeclaration.Formula;
+type Figure = IAutoMovieGarmentDeclaration.IFigure;
+type Quarter = (typeof GARMENT_QUARTERS)[number];
 
 /** Each panel with its own two quarters. */
 const PANELS = [
@@ -26,23 +31,27 @@ export function declareSkirtFromSections(
   hip: IAutoMovieGarmentSection,
   style: Skirt.IStyle,
 ): IAutoMovieGarmentDeclaration {
-  const hipDrop: number = waist.center.y - hip.center.y;
+  const hipDrop: Formula = below(waist, hip);
   const profile = (style.profile ?? []).map(({ section, ease }, i) => ({
     section,
     ease,
     path: `profile[${i}]`,
-    drop: waist.center.y - section.center.y,
+    id: `profile.${i}`,
   }));
-  const quarter = (name: (typeof GARMENT_QUARTERS)[number]): Skirt.IQuarter => {
+  const quarter = (name: Quarter): ISkirtQuarter => {
     const { centre, depth, waistEase, hipEase } = style[name];
     return {
       centre,
       depth,
-      waist: waist[name] + waistEase,
-      hip: Math.max(
-        hip[name] + hipEase,
-        ...profile.map(({ section, ease }) => section[name] + ease[name]),
-      ),
+      waist: { sum: [waist[name], waistEase] },
+      hip: {
+        most: [
+          { sum: [hip[name], hipEase] },
+          ...profile.map(({ section, ease }) => ({
+            sum: [section[name], ease[name]],
+          })),
+        ],
+      },
     };
   };
   const quarters = {
@@ -51,51 +60,100 @@ export function declareSkirtFromSections(
     backLeft: quarter("backLeft"),
     backRight: quarter("backRight"),
   };
-  return declareSkirt({ ...style, hipDrop, ...quarters }, [
-    ...garmentLimits("waist", waist, GARMENT_QUARTERS, {
-      above: 0,
-      reason: "a skin arc is positive",
-    }),
-    ...garmentLimits("hip", hip, GARMENT_QUARTERS, {
-      above: 0,
-      reason: "a skin arc is positive",
-    }),
-    ...GARMENT_QUARTERS.flatMap((name) =>
-      garmentLimits(name, style[name], ["waistEase", "hipEase"], {
-        reason: "an ease is a finite length",
-      }),
-    ),
-    ...profile.flatMap(({ drop, section, ease, path }) => [
+  // What each controlling section states for its limits.
+  const figures: readonly Figure[] = profile.flatMap(
+    ({ section, ease, id }): Figure[] => [
+      { id: `${id}.drop`, value: below(waist, section) },
+      // Above zero while the section lies between the waist and the hip.
       {
-        path: `${path}.section`,
-        value: drop,
-        above: 0,
-        maximum: style.length,
-        reason: "a controlling section lies below the waist, down to the hem",
+        id: `${id}.between`,
+        value: {
+          least: [
+            `${id}.drop`,
+            { sum: ["hipDrop", { product: [-1, `${id}.drop`] }] },
+          ],
+        },
       },
-      ...GARMENT_QUARTERS.flatMap((name): IAutoMovieGarmentLimit[] => [
+      ...GARMENT_QUARTERS.map(
+        (name): Figure => ({
+          id: `${id}.${name}`,
+          value: { sum: [section[name], ease[name]] },
+        }),
+      ),
+      ...PANELS.map(
+        ({ piece, quarters: own }): Figure => ({
+          id: `${id}.${piece}`,
+          value: { sum: own.map((name) => `${id}.${name}`) },
+        }),
+      ),
+    ],
+  );
+  return declareSkirt(
+    { ...style, hipDrop, ...quarters },
+    [
+      ...garmentLimits("waist", waist, GARMENT_QUARTERS, {
+        above: 0,
+        reason: "a skin arc is positive",
+      }),
+      ...garmentLimits("hip", hip, GARMENT_QUARTERS, {
+        above: 0,
+        reason: "a skin arc is positive",
+      }),
+      ...GARMENT_QUARTERS.flatMap((name) =>
+        garmentLimits(name, style[name], ["waistEase", "hipEase"], {
+          reason: "an ease is a finite length",
+        }),
+      ),
+      ...profile.flatMap(({ section, path, id }): IAutoMovieGarmentLimit[] => [
         {
-          path: `${path}.section.${name}`,
-          value: section[name],
+          path: `${path}.section`,
+          value: { at: 0, plus: { [`${id}.drop`]: 1 } },
           above: 0,
-          reason: "a skin arc is positive",
+          maximum: style.length,
+          reason: "a controlling section lies below the waist, down to the hem",
         },
-        {
-          path: `${path}.ease.${name}`,
-          value: section[name] + ease[name],
-          above: 0,
-          reason: "the eased arc stays positive",
-        },
-      ]),
-      // The side runs in above the hip and out below it.
-      ...(drop > 0 && drop < hipDrop
-        ? PANELS.map(({ piece, quarters: own }): IAutoMovieGarmentLimit => ({
+        ...GARMENT_QUARTERS.flatMap((name): IAutoMovieGarmentLimit[] => [
+          {
+            path: `${path}.section.${name}`,
+            value: section[name],
+            above: 0,
+            reason: "a skin arc is positive",
+          },
+          {
+            path: `${path}.ease.${name}`,
+            value: { at: 0, plus: { [`${id}.${name}`]: 1 } },
+            above: 0,
+            reason: "the eased arc stays positive",
+          },
+        ]),
+        // The side runs in above the hip and out below it.
+        ...PANELS.map(
+          ({ piece }): IAutoMovieGarmentLimit => ({
             path: `${path}.section`,
-            value: { across: [{ piece, point: { x: 0, y: -drop } }] },
-            minimum: own.reduce((sum, name) => sum + section[name] + ease[name], 0),
-            reason: "both quarters of a panel admit the eased arcs at each section",
-          }))
-        : []),
-    ]),
-  ]);
+            when: { figure: `${id}.between`, positive: true },
+            value: {
+              across: [
+                {
+                  piece,
+                  point: { x: 0, y: { at: 0, plus: { [`${id}.drop`]: -1 } } },
+                },
+              ],
+            },
+            minimum: `${id}.${piece}`,
+            reason:
+              "both quarters of a panel admit the eased arcs at each section",
+          }),
+        ),
+      ]),
+    ],
+    figures,
+  );
+}
+
+/** How far a section lies below the waist's. */
+function below(
+  waist: IAutoMovieGarmentSection,
+  section: IAutoMovieGarmentSection,
+): Formula {
+  return { sum: [waist.center.y, { product: [-1, section.center.y] }] };
 }

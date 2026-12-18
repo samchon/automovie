@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,10 +21,18 @@ export function declareBoxingGlove(
   AutoMovieArchetypeBoxingGlove.Affordance,
   AutoMovieArchetypeBoxingGlove.Dimension
 > {
-  const { length, height, width, cuff, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBoxingGlove.Dimension, number>
   >;
+  const { length, height, width, cuff, mass } = values;
   const along = { x: 1, y: 0, z: 0 };
+  const cuffed = (dimension: "width" | "height"): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [{ factor: BOXING_GLOVE_CUFF, powers: { [dimension]: 1 } }],
+      },
+      values,
+    );
   return {
     id,
     name: `boxing glove ${dimensions.choices.weight}`,
@@ -39,8 +48,8 @@ export function declareBoxingGlove(
         color: "#b3262d",
         shape: {
           type: "box",
-          width: width * BOXING_GLOVE_CUFF,
-          height: height * BOXING_GLOVE_CUFF,
+          width: cuffed("width"),
+          height: cuffed("height"),
           depth: cuff,
         },
       },

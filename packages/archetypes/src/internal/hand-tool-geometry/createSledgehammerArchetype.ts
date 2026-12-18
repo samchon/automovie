@@ -48,6 +48,11 @@ export function createSledgehammerArchetype(
     Record<AutoMovieArchetypeSledgehammer.Dimension, number>
   >;
   const pick: boolean = dimensions.value.choices.kind === "pickaxe";
+  // The handle the hands hold, above the head.
+  const grip: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -eye }] },
+    { length },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: pick ? "a pickaxe" : "a sledgehammer",
@@ -100,7 +105,7 @@ export function createSledgehammerArchetype(
         },
         grip: "two-hand",
         aperture: 2 * SLEDGEHAMMER_HANDLE_RADIUS,
-        length: length - eye,
+        length: grip,
       },
     ],
     physics: { mass, material: "steel" },

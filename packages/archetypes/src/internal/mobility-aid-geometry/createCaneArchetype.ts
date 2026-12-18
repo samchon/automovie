@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCane } from "../../props/equipment/AutoMovieArchetypeCane";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CANE_HANDLE } from "./CANE_HANDLE";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -21,7 +22,27 @@ export function createCaneArchetype(
   const { height, diameter, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeCane.Dimension, number>
   >;
-  const radius: number = diameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  // The handle's axis lies on the cane's top, so the shaft stops a radius short.
+  const shaft: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -0.5, powers: { diameter: 1 } },
+      ],
+    },
+    { height, diameter },
+  );
+  // The hand's room runs from the handle's rear end to its front.
+  const hold: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: CANE_HANDLE },
+        { factor: 0.5, powers: { diameter: 1 } },
+      ],
+    },
+    { diameter },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "walking cane",
@@ -33,7 +54,7 @@ export function createCaneArchetype(
           type: "strut",
           radius,
           from: { part: null },
-          to: { part: null, offset: { y: height - radius } },
+          to: { part: null, offset: { y: shaft } },
         },
         color: mobilityAidConstructionMetal,
       },
@@ -68,7 +89,7 @@ export function createCaneArchetype(
         },
         grip: "power",
         aperture: diameter,
-        length: CANE_HANDLE + radius,
+        length: hold,
       },
       {
         id: "tip",

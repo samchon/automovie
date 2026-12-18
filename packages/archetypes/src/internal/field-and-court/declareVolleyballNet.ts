@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,22 +27,42 @@ export function declareVolleyballNet(
   AutoMovieArchetypeVolleyballNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const { width, height, board, offset, post, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeVolleyballNet.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeVolleyballNet.Dimension, number>
+  >;
+  const { width, height, board, post, mass } = values;
+  // The posts stand the drawn offset outside the side lines.
+  const stand = (toward: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: toward * VOLLEYBALL_NET_SIDE },
+          { factor: toward, powers: { offset: 1 } },
+        ],
+      },
+      values,
+    );
   const sides = [
-    { name: "left", site: "leftPost", sign: 1 },
-    { name: "right", site: "rightPost", sign: -1 },
+    {
+      name: "left",
+      site: "leftPost",
+      post: stand(1),
+      sideline: VOLLEYBALL_NET_SIDE,
+    },
+    {
+      name: "right",
+      site: "rightPost",
+      post: stand(-1),
+      sideline: -VOLLEYBALL_NET_SIDE,
+    },
   ] as const;
   return {
     id,
     name: `${dimensions.choices.net}'s ${GOAL_BUILD_NAMES.volleyballNet}`,
     dimensions,
     parts: [
-      ...sides.map(({ name, sign }): IAutoMovieModelElement => {
-        const x: number = sign * (VOLLEYBALL_NET_SIDE + offset);
-        return {
+      ...sides.map(
+        ({ name, post: x }): IAutoMovieModelElement => ({
           id: `post-${name}`,
           color: "#d0d4d8",
           shape: {
@@ -50,8 +71,8 @@ export function declareVolleyballNet(
             from: { part: null, offset: { x } },
             to: { part: null, offset: { x, y: post } },
           },
-        };
-      }),
+        }),
+      ),
       {
         id: "net",
         color: "#1d1d1d",
@@ -63,9 +84,8 @@ export function declareVolleyballNet(
           depth: VOLLEYBALL_NET_ESTIMATES.mesh,
         },
       },
-      ...sides.map(({ name, sign }): IAutoMovieModelElement => {
-        const x: number = sign * VOLLEYBALL_NET_SIDE;
-        return {
+      ...sides.map(
+        ({ name, sideline: x }): IAutoMovieModelElement => ({
           id: `antenna-${name}`,
           color: "#e53935",
           shape: {
@@ -78,8 +98,8 @@ export function declareVolleyballNet(
               offset: { x, y: VOLLEYBALL_NET_ANTENNA_ABOVE },
             },
           },
-        };
-      }),
+        }),
+      ),
     ],
     connections: [
       {

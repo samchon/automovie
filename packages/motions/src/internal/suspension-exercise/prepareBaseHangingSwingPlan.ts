@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
@@ -121,7 +121,7 @@ export function prepareBaseHangingSwingPlan(
       readers.set(entity, reader);
     }
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+      prepareReferenceFrameAt(context, { target })(0);
     warnings.push(...(frame.warnings ?? []));
     if (!frame.success) return { ...frame, warnings };
     const grip: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(

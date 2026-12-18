@@ -69,10 +69,39 @@ function declareCrib(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeBed.Dimension, number>
     >;
-  const support: number = height - rail;
-  const x: number = width / 2 + BAR / 2;
-  const z: number = length / 2 + BAR / 2;
-  const top: number = height - BAR / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, length, height, rail },
+    );
+  const support: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -1, powers: { rail: 1 } },
+  ]);
+  const x: number = law([
+    { factor: 0.5, powers: { width: 1 } },
+    { factor: BAR / 2 },
+  ]);
+  const z: number = law([
+    { factor: 0.5, powers: { length: 1 } },
+    { factor: BAR / 2 },
+  ]);
+  const top: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -BAR / 2 },
+  ]);
+  // A slat runs from the support's top, `rail` under the frame's, to the
+  // underside of the top rail.
+  const slat: number = law([
+    { factor: 1, powers: { rail: 1 } },
+    { factor: -BAR },
+  ]);
+  const east: number = law([{ factor: 0.5, powers: { width: 1 } }]);
+  const west: number = law([{ factor: -0.5, powers: { width: 1 } }]);
+  const near: number = law([{ factor: -0.5, powers: { length: 1 } }]);
+  const far: number = law([{ factor: 0.5, powers: { length: 1 } }]);
   return {
     id,
     name: "crib bed",
@@ -99,8 +128,8 @@ function declareCrib(
       ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelElement[] => [
         declareBar(
           `rail-${side}`,
-          { x: sign * x, y: top, z: -length / 2 },
-          { x: sign * x, y: top, z: length / 2 },
+          { x: sign * x, y: top, z: near },
+          { x: sign * x, y: top, z: far },
         ),
         {
           id: `base-side-${tag}`,
@@ -114,11 +143,11 @@ function declareCrib(
         },
         declareBar(
           `rail-end-${tag}`,
-          { x: -width / 2, y: top, z: sign * z },
-          { x: width / 2, y: top, z: sign * z },
+          { x: west, y: top, z: sign * z },
+          { x: east, y: top, z: sign * z },
         ),
-        declareSlat(`slat-side-${tag}`, height - BAR - support),
-        declareSlat(`slat-end-${tag}`, height - BAR - support),
+        declareSlat(`slat-side-${tag}`, slat),
+        declareSlat(`slat-end-${tag}`, slat),
       ]),
     ],
     repeats: SIDES.flatMap(
@@ -140,7 +169,10 @@ function declareCrib(
         ([k, sx, , sz]): IAutoMovieModelConnection => ({
           parent: {
             part: null,
-            offset: { x: (sx * width) / 2, z: (sz * length) / 2 },
+            offset: {
+              x: law([{ factor: 0.5 * sx, powers: { width: 1 } }]),
+              z: law([{ factor: 0.5 * sz, powers: { length: 1 } }]),
+            },
           },
           child: {
             part: `post-${k}`,
@@ -245,8 +277,14 @@ function declareSlatRow(
   return {
     parts: [id],
     at: { part: base, align: { y: "max" } },
-    course: { type: "line", along, align: "center", length: span, space: "around" },
-    count: Math.ceil(span / (GAP + SLAT)),
+    course: {
+      type: "line",
+      along,
+      align: "center",
+      length: span,
+      space: "around",
+    },
+    spacing: { most: GAP + SLAT },
     first: 1,
   };
 }

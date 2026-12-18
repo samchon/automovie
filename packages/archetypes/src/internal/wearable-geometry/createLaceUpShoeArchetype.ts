@@ -40,9 +40,15 @@ export function createLaceUpShoeArchetype(
     Record<AutoMovieArchetypeLaceUpShoe.Dimension, number>
   >;
   const at = (x: number, y: number, z: number): IAutoMovieVector3 => ({
-    x: (x * width) / 0.115,
+    x: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: x / 0.115, powers: { width: 1 } }] },
+      { width },
+    ),
     y,
-    z: (z * length) / 0.29,
+    z: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: z / 0.29, powers: { length: 1 } }] },
+      { length },
+    ),
   });
   const boxes = [
     {

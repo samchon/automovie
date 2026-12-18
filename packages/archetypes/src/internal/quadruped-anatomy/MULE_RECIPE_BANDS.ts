@@ -4,14 +4,15 @@ import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArc
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 
 /**
- * The band of each dimension a mule draws: the horse's tack, which the rider's
- * hand and foot set, not the mule's size; its height is its sex's
- * (`MEASURES`).
+ * The band of each dimension a mule draws: the horse's tack and tempo, which
+ * the rider's hand and foot and the gait's spread set, not the mule's size;
+ * its height is its sex's (`MEASURES`).
  */
 export const MULE_RECIPE_BANDS: Readonly<
   Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
 > = {
   stirrupDrop: HORSE_BANDS.stirrupDrop,
   stirrupWidth: HORSE_BANDS.stirrupWidth,
+  tempo: HORSE_BANDS.tempo,
   breechingDrop: HORSE_BANDS.breechingDrop,
 };

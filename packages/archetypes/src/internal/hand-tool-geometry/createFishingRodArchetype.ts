@@ -17,9 +17,14 @@ export function createFishingRodArchetype(
     drawLongImplement("fishingRod", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeFishingRod.Dimension, number>
   >;
+  const { length, shaftDiameter, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "fishingRod",
@@ -29,7 +34,7 @@ export function createFishingRodArchetype(
         id: "rod",
         shape: {
           type: "strut",
-          radius: shaftDiameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: length } },
         },

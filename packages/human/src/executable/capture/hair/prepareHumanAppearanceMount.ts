@@ -9,7 +9,7 @@ import * as THREE from "three";
 
 import type { IHumanBrowProfile } from "../../../internal/brow-appearance/IHumanBrowProfile";
 import { prepareHumanBrowAppearance } from "../../../internal/brow-appearance/prepareHumanBrowAppearance";
-import { listHumanScalpHairRefusals } from "../../../internal/scalp-hair";
+import { listHumanScalpHairRefusals, type IHumanHairlineSkin } from "../../../internal/scalp-hair";
 import type { IHumanDrawnSkin } from "../IHumanDrawnSkin";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { prepareHumanDrawnSkin } from "../prepareHumanDrawnSkin";
@@ -37,10 +37,7 @@ import { prepareHumanHairMount } from "./prepareHumanHairMount";
  *   a skinned head, or a drawn body that does not match the prepared skin.
  */
 export function prepareHumanAppearanceMount(
-  skin: Pick<
-    IAutoMovieHumanPreparedSkin,
-    "bodyMesh" | "coordinates" | "lidMargins" | "owners" | "restBones" | "revision"
-  >,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "lidMargins" | "restBones" | "revision">,
   instance: IAutoMovieRenderModelInstance,
   readSource = prepareHumanDrawSource(),
 ): IHumanAppearanceMount {

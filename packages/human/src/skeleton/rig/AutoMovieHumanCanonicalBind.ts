@@ -39,6 +39,27 @@ export namespace AutoMovieHumanCanonicalBind {
     heels: Record<"left" | "right", AutoMovieVector3Tuple>;
 
     /**
+     * The middle of each heel's breadth on the same rear plane, calibration
+     * millimetres.
+     */
+    heelMiddles: Record<"left" | "right", AutoMovieVector3Tuple>;
+
+    /**
+     * Each toe's half depth at its distal pad, hallux first, calibration
+     * millimetres: the radius of every joint of that toe.
+     */
+    toeRadii: Record<"left" | "right", readonly number[]>;
+
+    /**
+     * The middle of each foot's breadth across the metatarsal heads, on the
+     * floor, calibration millimetres.
+     */
+    ballMiddles: Record<"left" | "right", AutoMovieVector3Tuple>;
+
+    /** Each foot's breadth across the metatarsal heads, calibration millimetres. */
+    ballBreadths: Record<"left" | "right", number>;
+
+    /**
      * Station for the lateral ear ray relative to the head's tragion-level
      * pivot, in Human calibration millimetres. The sagittal coordinate
      * follows tragion and the height follows the upper auricle.

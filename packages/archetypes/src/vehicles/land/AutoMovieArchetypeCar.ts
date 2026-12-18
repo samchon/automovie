@@ -235,6 +235,7 @@ export namespace AutoMovieArchetypeCar {
    * @param seatHeight The seating reference point above the accelerator heel
    *   point, SAE J1100's H30, metres.
    * @returns The angle, degrees, rising forward from the heel.
+   * @throws {Error} If the equation has no finite value at the height.
    */
   export function pedalPlane(seatHeight: number): number {
     return pedalPlaneCarRecipe(seatHeight);
@@ -246,6 +247,7 @@ export namespace AutoMovieArchetypeCar {
    *
    * @param seatHeight SAE J1100's H30, metres.
    * @returns The distance aft, metres.
+   * @throws {Error} If the line has no finite value at the height.
    */
   export function seatAft(seatHeight: number): number {
     return seatAftCarRecipe(seatHeight);

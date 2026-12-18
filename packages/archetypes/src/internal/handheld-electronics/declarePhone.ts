@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
@@ -22,9 +24,13 @@ export function declarePhone(
   AutoMovieArchetypePhone.Affordance,
   AutoMovieArchetypeDevice.Dimension
 > {
-  const { width, height } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDevice.Dimension, number>
   >;
+  /** A sum of drawn figures, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeDevice.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   return {
     ...declareDeviceSlab(dimensions, id, "smartphone"),
     sites: [
@@ -38,8 +44,8 @@ export function declarePhone(
           align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: width * 0.94,
-        depth: height * 0.94,
+        width: sum({ factor: 0.94, powers: { width: 1 } }),
+        depth: sum({ factor: 0.94, powers: { height: 1 } }),
       },
       {
         id: "lens",
@@ -48,7 +54,7 @@ export function declarePhone(
         at: {
           part: "body",
           align: { y: "min", z: "min" },
-          offset: { y: height * 0.9 },
+          offset: { y: sum({ factor: 0.9, powers: { height: 1 } }) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: -1, y: 0, z: 0 } },
         },
       },

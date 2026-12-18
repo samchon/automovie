@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 
 /**
  * The distance one crawl cycle covers for this swimmer, metres.
@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/
 export function readSurfaceSwimStrokeLength(
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanVariation.IQuantified {
-  return AutoMovieMotionHumanVariation.quantity(context, { range: LENGTH });
+  return varyHumanQuantity(context, { range: LENGTH });
 }
 
 const LENGTH: IAutoMovieMotionHumanVariation.IRange = {

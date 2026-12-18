@@ -54,6 +54,25 @@ const COLORS: Readonly<Record<AutoMovieArchetypeBag.Kind, string>> = {
 const PULL_RISE: number = 0.02;
 const PULL_INSET: number = 0.03;
 
+const law = (
+  terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+
+/** A value scaled by a constant. */
+const scaled = (value: number, factor: number): number =>
+  law([{ factor, powers: { value: 1 } }], { value });
+
+/** The sum of a value and another, the other scaled. */
+const summed = (value: number, other: number, factor: number = 1): number =>
+  law(
+    [
+      { factor: 1, powers: { value: 1 } },
+      { factor, powers: { other: 1 } },
+    ],
+    { value, other },
+  );
+
 /** A bag, case or toolbox with the handles and straps it is carried by. */
 export function createBagArchetype(
   params: AutoMovieArchetypeBag.IParams,
@@ -157,7 +176,7 @@ function declareBag(
     joints: fittings.joints,
     sites: fittings.sites,
     physics: {
-      mass: d.mass + d.load,
+      mass: summed(d.mass, d.load),
       material: "composite",
       acoustic:
         kind === "toolbox" ? "metal" : kind === "suitcase" ? "plastic" : "soft",
@@ -169,11 +188,11 @@ function declareFittings(
   kind: AutoMovieArchetypeBag.Kind,
   d: Readonly<Record<AutoMovieArchetypeBag.Dimension, number>>,
 ): Fittings {
-  const bar: number = d.handleDiameter / 2;
+  const bar: number = scaled(d.handleDiameter, 0.5);
   const grip: Fittings = declareCarry(
     "handle",
     d.height,
-    BAG_HANDLE.clearance + bar,
+    summed(BAG_HANDLE.clearance, bar),
     BAG_HANDLE.length,
     bar,
   );
@@ -181,8 +200,20 @@ function declareFittings(
     case "tote":
       return join(
         declareToteWalls(d),
-        declareCarry("handle", d.height, d.handleDrop, d.width * 0.4, bar),
-        declareCarry("strap", d.height, d.strapDrop, d.width * 0.3, bar),
+        declareCarry(
+          "handle",
+          d.height,
+          d.handleDrop,
+          scaled(d.width, 0.4),
+          bar,
+        ),
+        declareCarry(
+          "strap",
+          d.height,
+          d.strapDrop,
+          scaled(d.width, 0.3),
+          bar,
+        ),
       );
     case "backpack":
       return join(
@@ -193,7 +224,7 @@ function declareFittings(
       return declareCarry(
         "handle",
         d.height,
-        d.handleDrop - bar,
+        summed(d.handleDrop, bar, -1),
         BAG_HANDLE.length,
         bar,
       );
@@ -221,6 +252,8 @@ function declareCarry(
   span: number,
   radius: number,
 ): Fittings {
+  const top: number = summed(height, rise);
+  const half: number = scaled(span, 0.5);
   return {
     parts: [
       {
@@ -228,8 +261,8 @@ function declareCarry(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -span / 2, y: height + rise } },
-          to: { part: null, offset: { x: span / 2, y: height + rise } },
+          from: { part: null, offset: { x: scaled(half, -1), y: top } },
+          to: { part: null, offset: { x: half, y: top } },
         },
         color: WEBBING,
       },
@@ -238,14 +271,14 @@ function declareCarry(
           id: `${id}-riser-${side.id}`,
           shape: {
             type: "strut",
-            radius: radius / 2,
+            radius: scaled(radius, 0.5),
             from: {
               part: null,
-              offset: { x: (side.out * span) / 2, y: height },
+              offset: { x: scaled(half, side.out), y: height },
             },
             to: {
               part: null,
-              offset: { x: (side.out * span) / 2, y: height + rise },
+              offset: { x: scaled(half, side.out), y: top },
             },
           },
           color: WEBBING,
@@ -265,7 +298,7 @@ function declareCarry(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: id === "strap" ? "hook" : "power",
-        aperture: 2 * radius,
+        aperture: scaled(radius, 2),
         length: span,
       },
     ],
@@ -282,6 +315,9 @@ function declareToteWalls(
     { id: "wall-left", edge: { x: "max" } },
     { id: "wall-right", edge: { x: "min" } },
   ] as const;
+  const tall: number = summed(d.height, BAG_WALL, -1);
+  const span: number = summed(d.width, BAG_WALL, -2);
+  const reach: number = summed(d.depth, BAG_WALL, -2);
   return {
     parts: walls.map(
       (wall): IAutoMovieModelElement => ({
@@ -289,8 +325,8 @@ function declareToteWalls(
         shape: {
           type: "box",
           width: "z" in wall.edge ? d.width : BAG_WALL,
-          height: d.height - BAG_WALL,
-          depth: "z" in wall.edge ? BAG_WALL : d.depth - 2 * BAG_WALL,
+          height: tall,
+          depth: "z" in wall.edge ? BAG_WALL : reach,
         },
         color: COLORS.tote,
       }),
@@ -311,15 +347,15 @@ function declareToteWalls(
           offset: { y: d.height },
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
-        width: d.width - 2 * BAG_WALL,
-        height: d.depth - 2 * BAG_WALL,
+        width: span,
+        height: reach,
       },
       {
         id: "inside",
         kind: "surface",
         at: { part: "body", align: { y: "max" } },
-        width: d.width - 2 * BAG_WALL,
-        depth: d.depth - 2 * BAG_WALL,
+        width: span,
+        depth: reach,
       },
     ],
   };
@@ -334,9 +370,12 @@ function declareShoulderStraps(
   radius: number,
 ): Fittings {
   const straps = [
-    { id: "strap-left", site: "leftStrap", x: -d.width * 0.25 },
-    { id: "strap-right", site: "rightStrap", x: d.width * 0.25 },
+    { id: "strap-left", site: "leftStrap", x: scaled(d.width, -0.25) },
+    { id: "strap-right", site: "rightStrap", x: scaled(d.width, 0.25) },
   ] as const;
+  const low: number = scaled(d.height, 0.15);
+  const high: number = scaled(d.height, 0.95);
+  const behind: number = scaled(radius, -1);
   return {
     parts: straps.map((strap): IAutoMovieModelElement => {
       const back = {
@@ -350,11 +389,11 @@ function declareShoulderStraps(
           radius,
           from: {
             ...back,
-            offset: { x: strap.x, y: d.height * 0.15, z: -radius },
+            offset: { x: strap.x, y: low, z: behind },
           },
           to: {
             ...back,
-            offset: { x: strap.x, y: d.height * 0.95, z: -radius },
+            offset: { x: strap.x, y: high, z: behind },
           },
         },
         color: WEBBING,
@@ -373,8 +412,8 @@ function declareShoulderStraps(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "hook",
-        aperture: 2 * radius,
-        length: d.height * 0.8,
+        aperture: scaled(radius, 2),
+        length: scaled(d.height, 0.8),
       }),
     ),
   };
@@ -386,8 +425,14 @@ function declarePull(
   radius: number,
 ): Fittings {
   const back = { part: "body", align: { y: "max", z: "min" } } as const;
-  const travel: number = d.pullHeight - (d.height + PULL_RISE);
+  const travel: number = summed(
+    d.pullHeight,
+    summed(d.height, PULL_RISE),
+    -1,
+  );
   const offset = { y: PULL_RISE, z: PULL_INSET };
+  const half: number = scaled(d.width, 0.2);
+  const foot: number = summed(PULL_RISE, travel, -1);
   return {
     parts: [
       {
@@ -395,8 +440,8 @@ function declarePull(
         shape: {
           type: "strut",
           radius,
-          from: { ...back, offset: { ...offset, x: -d.width * 0.2 } },
-          to: { ...back, offset: { ...offset, x: d.width * 0.2 } },
+          from: { ...back, offset: { ...offset, x: scaled(half, -1) } },
+          to: { ...back, offset: { ...offset, x: half } },
         },
         color: "#22262b",
       },
@@ -409,14 +454,14 @@ function declarePull(
             from: {
               ...back,
               offset: {
-                x: side.out * d.width * 0.2,
-                y: PULL_RISE - travel,
+                x: scaled(half, side.out),
+                y: foot,
                 z: PULL_INSET,
               },
             },
             to: {
               ...back,
-              offset: { ...offset, x: side.out * d.width * 0.2 },
+              offset: { ...offset, x: scaled(half, side.out) },
             },
           },
           color: "#8a8d91",
@@ -448,8 +493,8 @@ function declarePull(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } },
         },
         grip: "power",
-        aperture: 2 * radius,
-        length: d.width * 0.4,
+        aperture: scaled(radius, 2),
+        length: scaled(d.width, 0.4),
       },
     ],
   };

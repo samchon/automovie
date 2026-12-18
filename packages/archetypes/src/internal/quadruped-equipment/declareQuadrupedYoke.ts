@@ -1,4 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
@@ -16,14 +19,27 @@ export function declareQuadrupedYoke(
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius, neckAt, hook } = yoke;
   const color = QUADRUPED_EQUIPMENT_WOOD;
-  const crestAt = (y: number) =>
+  // A beam's radius to either side of the beam's place along the neck.
+  const under: number = sumArchetypeTerms([-1, radius]);
+  const crestAt = (end: -1 | 1) =>
     ({
       part: "neck",
       align: { y: "min", z: "min" },
-      offset: { y, z: -radius },
+      offset: { y: neckAt, z: under },
+      reach: { y: sumArchetypeTerms([end, radius]) },
     }) as const;
   const hitch = declareQuadrupedHook("yoke-hitch", "hitch", hook, "yoke-beam", {
-    z: radius + hook.opening / 2 + 2 * hook.radius,
+    // The hook's rear upright stands a bar's radius ahead of the beam.
+    z: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { beam: 1 } },
+          { factor: 0.5, powers: { opening: 1 } },
+          { factor: 2, powers: { bar: 1 } },
+        ],
+      },
+      { beam: radius, opening: hook.opening, bar: hook.radius },
+    ),
   });
   const parts: IQuadrupedFragment["parts"] = [
     {
@@ -36,8 +52,8 @@ export function declareQuadrupedYoke(
         id: "yoke-bearing",
         radius,
         color,
-        from: crestAt(neckAt - radius),
-        to: crestAt(neckAt + radius),
+        from: crestAt(-1),
+        to: crestAt(1),
       },
       {
         id: "yoke-bearing-link",

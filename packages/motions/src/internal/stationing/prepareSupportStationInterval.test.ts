@@ -13,7 +13,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanObject } from "../../index";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
@@ -81,10 +81,10 @@ test("retains both material palm stations through a prepared interval", async ()
     prepareDisplayHumanPosture(body);
   const resolve: ReturnType<typeof preparePoseBones> =
     preparePoseBones(body, ["leftHand", "rightHand"]);
-  const grips: readonly ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip>[] =
+  const grips: readonly ReturnType<typeof prepareHumanGripFrame>[] =
     [
-      AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" }),
-      AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" }),
+      prepareHumanGripFrame(body, { side: "left" }),
+      prepareHumanGripFrame(body, { side: "right" }),
     ];
   const stations: readonly IAutoMovieVector3[] = points(opening);
   const parts: readonly ("leftHand" | "rightHand")[] = [

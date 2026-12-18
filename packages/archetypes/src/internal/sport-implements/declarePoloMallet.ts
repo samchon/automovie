@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -23,8 +24,41 @@ export function declarePoloMallet(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypePoloMallet.Dimension, number>
     >;
-  const radius: number = headDiameter / 2;
-  const end: number = headLength / 2 - radius;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { headDiameter: 1 } }] },
+    { headDiameter },
+  );
+  const end: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { headLength: 1 } },
+        { factor: -0.5, powers: { headDiameter: 1 } },
+      ],
+    },
+    { headLength, headDiameter },
+  );
+  const start: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: -0.5, powers: { headLength: 1 } },
+        { factor: 0.5, powers: { headDiameter: 1 } },
+      ],
+    },
+    { headLength, headDiameter },
+  );
+  const cane: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -POLO_MALLET_GRIP_LENGTH },
+      ],
+    },
+    { length },
+  );
+  const wrapped: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { gripDiameter: 1 } }] },
+    { gripDiameter },
+  );
   const held = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -42,7 +76,7 @@ export function declarePoloMallet(
           type: "strut",
           radius,
           round: true,
-          from: { part: null, offset: { x: -end, y: radius } },
+          from: { part: null, offset: { x: start, y: radius } },
           to: { part: null, offset: { x: end, y: radius } },
         },
       },
@@ -53,7 +87,7 @@ export function declarePoloMallet(
           type: "strut",
           radius: POLO_MALLET_CANE / 2,
           from: { part: null, offset: { y: headDiameter } },
-          to: { part: null, offset: { y: length - POLO_MALLET_GRIP_LENGTH } },
+          to: { part: null, offset: { y: cane } },
         },
       },
       {
@@ -61,7 +95,7 @@ export function declarePoloMallet(
         color: "#2b2622",
         shape: {
           type: "strut",
-          radius: gripDiameter / 2,
+          radius: wrapped,
           from: { part: "shaft", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },

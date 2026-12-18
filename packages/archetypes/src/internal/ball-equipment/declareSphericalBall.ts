@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,6 +26,10 @@ export function declareSphericalBall(
   >;
   const kind: AutoMovieArchetypeSphericalBall.Kind = dimensions.choices.kind;
   const contact = SPHERICAL_BALL_CONTACTS[kind];
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id: params.id,
     name: `${kind} ball`,
@@ -33,7 +38,7 @@ export function declareSphericalBall(
       {
         id: "ball",
         color: BALL_BUILD_COLORS[kind],
-        shape: { type: "sphere", radius: diameter / 2 },
+        shape: { type: "sphere", radius },
       },
     ],
     connections: [

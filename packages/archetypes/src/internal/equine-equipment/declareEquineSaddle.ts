@@ -1,4 +1,5 @@
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
@@ -36,7 +37,10 @@ export function declareEquineSaddle(
           }),
         tread: (ahead) =>
           placeEquineBeside(
-            placeEquineBack({ y: deck - d.stirrupDrop, z: ahead }),
+            placeEquineBack({
+              y: sumArchetypeTerms([deck], [-1, d.stirrupDrop]),
+              z: ahead,
+            }),
             sign,
             0.03,
           ),

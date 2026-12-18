@@ -8,9 +8,9 @@ export namespace AutoMovieArchetypeCat {
    * One bare adult domestic cat of the shared four-legged body, with two coarse
    * pinna plates.
    *
-   * @param params Optional model identity and bare mass in kilograms.
-   * @param seed Unused by the fixed shape.
-   * @returns The cat or the findings for its mass.
+   * @param params Optional model identity, bare mass in kilograms and tempo.
+   * @param seed Draws an omitted tempo; the shape is fixed.
+   * @returns The cat or the findings for its mass and tempo.
    */
   export function create(
     params: AutoMovieArchetypeCat.IParams | undefined = undefined,
@@ -34,5 +34,11 @@ export namespace AutoMovieArchetypeCat {
      * @exclusiveMinimum 0
      */
     mass?: number;
+
+    /**
+     * Stride-time coordinate from -1 to 1; zero without a seed. The model keeps
+     * it as the dimension `tempo`; give it to the gait as `body.tempo`.
+     */
+    tempo?: number;
   }
 }

@@ -1,24 +1,26 @@
-import { AutoMovieArchetypeUnderwear } from "@automovie/archetypes";
 import type {
-  IAutoMovieGarmentWearer,
+  IAutoMovieGarmentStretchFit,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import * as THREE from "three";
 
-import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import type { IHumanUnderwearDraw } from "./IHumanUnderwearDraw";
 import type { IHumanUnderwearMount } from "./IHumanUnderwearMount";
 import type { IHumanUnderwearRegion } from "./IHumanUnderwearRegion";
 import { describeHumanGarmentCoverage } from "./describeHumanGarmentCoverage";
+import { fitHumanUnderwear } from "./fitHumanUnderwear";
 
 /**
  * Bind fitted layers to posed skin, including corrective morphs. Test the
  * actual float32 draw buffers against that pose before revealing either
  * layer. A rejected pose leaves both hidden, names its failed evidence in
  * the message and attaches its measurements to the error as the cause.
+ *
+ * The garments are cut and fitted once, to the rest shape the instance has
+ * when they are mounted. A later change of that shape leaves them hidden.
  */
 export function prepareHumanUnderwearMount(
   skin: IAutoMovieHumanPreparedSkin,
@@ -30,14 +32,9 @@ export function prepareHumanUnderwearMount(
   if (!(body instanceof
     THREE.SkinnedMesh))
     throw new Error("Missing skinned wearer.");
-  const binding: AutoMovieHumanGarmentWearer.Result<AutoMovieHumanGarmentWearer.IBinding> =
-    AutoMovieHumanGarmentWearer.prepare(skin);
-  if (!binding.success)
-    throw new Error("Expected indexed wearer surface.", { cause: binding.errors });
-  const wearer: IAutoMovieGarmentWearer = binding.value.neutral;
-  const { shells, update: updatePose }: AutoMovieArchetypeUnderwear.IPose =
-    AutoMovieArchetypeUnderwear.preparePose(wearer, choice);
-  const posed: Float64Array = new Float64Array(wearer.positions.length);
+  const revision: number = instance.shapeRevision;
+  const fit: IAutoMovieGarmentStretchFit = fitHumanUnderwear(skin, choice);
+  const posed: Float64Array = new Float64Array(skin.coordinates.length);
   const pieces: THREE.SkinnedMesh[] = [body, ...body.children].filter(
     (part: THREE.Object3D): part is THREE.SkinnedMesh => part instanceof THREE.SkinnedMesh &&
       (part === body || part.userData.automovieMorphRegion === true),
@@ -55,23 +52,23 @@ export function prepareHumanUnderwearMount(
       throw new Error("Invalid garment region mapping.");
     return { part, source, count };
   });
-  const draws: IHumanUnderwearDraw[] = shells.map((
-    shell: AutoMovieArchetypeUnderwear.IShell,
+  const draws: IHumanUnderwearDraw[] = fit.layers.map((
+    layer: IAutoMovieGarmentStretchFit.ILayer,
   ): IHumanUnderwearDraw => {
+    const { r, g, b } = layer.color;
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-    geometry.setIndex(shell.indices);
+    geometry.setIndex([...layer.indices]);
     const attribute: THREE.Float32BufferAttribute =
-      new THREE.Float32BufferAttribute(shell.positions, 3).setUsage(THREE.DynamicDrawUsage);
+      new THREE.Float32BufferAttribute(layer.positions, 3).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute("position", attribute);
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(shell.colors, 3));
     const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.88, side: THREE.DoubleSide,
+      color: new THREE.Color(r, g, b), roughness: 0.88, side: THREE.DoubleSide,
     }));
-    mesh.name = "underwear." + shell.name;
+    mesh.name = "underwear." + layer.name;
     mesh.visible = false;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    return { shell, mesh, attribute };
+    return { layer, mesh, attribute };
   });
   const layers: readonly Float32Array[] = draws.map(
     ({ attribute }: IHumanUnderwearDraw): Float32Array => {
@@ -85,6 +82,8 @@ export function prepareHumanUnderwearMount(
   return {
     update(): void {
       for (const { mesh } of draws) mesh.visible = false;
+      if (instance.shapeRevision !== revision)
+        throw new Error("Changed garment rest shape.");
       // An uncovered part can obstruct a witness. Read the complete surface
       // once and use that same snapshot for both interpolation and inspection.
       posed.fill(NaN);
@@ -113,20 +112,20 @@ export function prepareHumanUnderwearMount(
       }
       if (written !== posed.length)
         throw new Error("Missing garment vertex binding.");
-      for (const [layer, { shell, mesh, attribute }] of draws.entries()) {
+      for (const [i, { layer, mesh, attribute }] of draws.entries()) {
         const { index, drawRange } = mesh.geometry;
         if (mesh.parent !== instance.model.object ||
             !mesh.matrixWorld.equals(instance.model.object.matrixWorld) ||
-            mesh.geometry.getAttribute("position") !== attribute || attribute.array !== layers[layer] ||
+            mesh.geometry.getAttribute("position") !== attribute || attribute.array !== layers[i] ||
             attribute.itemSize !== 3 || attribute.normalized ||
-            index === null || index.count !== shell.indices.length ||
+            index === null || index.count !== layer.indices.length ||
             drawRange.start !== 0 || !(drawRange.count >= index.count))
           throw new Error("Invalid garment draw binding.");
-        for (let i: number = 0; i < index.count; ++i)
-          if (index.getX(i) !== shell.indices[i])
+        for (let j: number = 0; j < index.count; ++j)
+          if (index.getX(j) !== layer.indices[j])
             throw new Error("Changed garment triangle.");
       }
-      const report: AutoMovieArchetypeUnderwear.ICoverageReport = updatePose(posed, layers);
+      const report: IAutoMovieGarmentStretchFit.IReport = fit.update(posed, layers);
       if (!report.success)
         throw new Error(`Garment coverage failed: ${describeHumanGarmentCoverage(report)}.`, { cause: report });
       for (const { mesh, attribute } of draws) {

@@ -30,7 +30,8 @@ export namespace AutoMovieArchetypeGuitar {
 
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
-   * records kilograms.
+   * records kilograms. The compiler derives the neck reach, fingerboard length
+   * and midpoint width, and the start and span of midpoint fret contacts.
    */
   export type Dimension =
     | "bodyDepth"
@@ -39,7 +40,12 @@ export namespace AutoMovieArchetypeGuitar {
     | "mass"
     | "nut"
     | "saddle"
-    | "scale";
+    | "scale"
+    | "guitarNeckReach"
+    | "guitarFingerboardLength"
+    | "guitarFingerboardMidWidth"
+    | "guitarFretStart"
+    | "guitarFretSpan";
 
   /**
    * The affordance ids. The guitar lies on its back with its neck toward `+X`,

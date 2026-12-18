@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -22,25 +23,40 @@ export function declareStageSling(
   AutoMovieArchetypeStageSling.Affordance,
   AutoMovieArchetypeStageSling.Dimension
 > {
-  const { length, shaftDiameter, pouchLength, pouchWidth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeStageSling.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeStageSling.Dimension, number>
+  >;
+  const { length, shaftDiameter, pouchLength, pouchWidth, mass } = values;
   const { loop, knot } = THROWERS_ESTIMATES;
   const wool: string = "#a08a6a";
+  const cordRadius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+    values,
+  );
   const cords = [
     { id: "cord-loop", from: { part: "pouch", align: { z: "max" } } },
     { id: "cord-release", from: { part: "pouch", align: { z: "min" } } },
   ] as const;
   const hand: IAutoMovieModelAnchor = {
     part: "pouch",
-    start: {
-      type: "meeting",
-      of: cords.map(({ from }) => ({
-        from,
-        distance: (length - pouchLength) / 2,
-      })),
-      toward: { x: 0, y: 1, z: 0 },
+    // Both cords end the same distance from their pouch ends, so the hand is
+    // where a line lowered over the pouch's middle first comes that near.
+    cast: {
+      from: { part: "pouch", offset: { y: length } },
+      toward: { x: 0, y: -1, z: 0 },
+      stop: {
+        // Half of the cord the pouch does not take, for each side.
+        distance: AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 0.5, powers: { length: 1 } },
+              { factor: -0.5, powers: { pouchLength: 1 } },
+            ],
+          },
+          values,
+        ),
+        from: cords[0].from,
+      },
     },
   };
   return {
@@ -63,7 +79,7 @@ export function declareStageSling(
           ({
             id: cord,
             color: wool,
-            shape: { type: "strut", radius: shaftDiameter / 2, from, to: hand },
+            shape: { type: "strut", radius: cordRadius, from, to: hand },
           }) as const,
       ),
       {

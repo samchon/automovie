@@ -66,10 +66,6 @@ function build(
       sex: inputs.sex,
       diagnostics: root.diagnostics ?? [],
       shoulder: () => ({ success: true, value: inputs.trunk }),
-      hipForward: humanTrunkLandmarksAxisAt(
-        inputs.trunk,
-        inputs.trunk.crotch,
-      )[0],
     });
   const legs: Record<"left" | "right", IAutoMovieHumanLimbRest.ILeg> = {
     left: limbs.leg("left"),

@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
@@ -37,11 +37,11 @@ export function admitLadderClimb(
 ): IAutoMovieResult<IAdmitted, IAutoMovieMotionError, null> {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const facing: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "ladder.facing" });
+    defaultsNumber(context, { key: "ladder.facing" });
   const near: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "ladder.near" });
+    defaultsNumber(context, { key: "ladder.near" });
   const drop: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "ladder.gripDrop" });
+    defaultsNumber(context, { key: "ladder.gripDrop" });
   const facingCheck: ReturnType<typeof admitLadderRange> = admitLadderRange(
     context,
     "facing",
@@ -55,13 +55,13 @@ export function admitLadderClimb(
     "degrees",
   );
   if (!facingCheck.success) return facingCheck;
-  const leftToe: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftToes" } })(
+  const leftToe: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "link", link: "leftToes" } })(
       0,
     );
   if (!leftToe.success) return leftToe;
-  const rightToe: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightToes" } })(
+  const rightToe: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "link", link: "rightToes" } })(
       0,
     );
   if (!rightToe.success) return withContactWarnings(rightToe, leftToe);
@@ -83,14 +83,14 @@ export function admitLadderClimb(
   );
   if (!toesCheck.success)
     return withContactWarnings(toesCheck, leftToe, rightToe);
-  const leftFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "leftFoot" } })(
+  const leftFoot: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "link", link: "leftFoot" } })(
       0,
     );
   if (!leftFoot.success)
     return withContactWarnings(leftFoot, leftToe, rightToe);
-  const rightFoot: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: { type: "link", link: "rightFoot" } })(
+  const rightFoot: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, { target: { type: "link", link: "rightFoot" } })(
       0,
     );
   if (!rightFoot.success)

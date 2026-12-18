@@ -32,7 +32,25 @@ export function createInfantArchetype(
   const { length, head, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeInfant.Dimension, number>
   >;
-  const body: number = length - head;
+  // The bundle is what the head leaves of the crown-to-seat length.
+  const body: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
+  const back: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.55, powers: { body: 1 } }] },
+    { body },
+  );
+  const face = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { head: 1 } }] },
+      { head },
+    );
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -50,7 +68,7 @@ export function createInfantArchetype(
       },
       {
         id: "head",
-        shape: { type: "sphere", radius: head / 2 },
+        shape: { type: "sphere", radius: face(0.5) },
         color: "#e7c1a3",
         share: 0.25,
       },
@@ -97,7 +115,7 @@ export function createInfantArchetype(
         at: {
           part: "bundle",
           align: { y: "min", z: "min" },
-          offset: { y: 0.55 * body },
+          offset: { y: back },
           facing: behind,
         },
         width: 0.12,
@@ -107,7 +125,7 @@ export function createInfantArchetype(
         kind: "socket",
         at: {
           part: "head",
-          offset: { y: -0.1 * head, z: 0.45 * head },
+          offset: { y: face(-0.1), z: face(0.45) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },

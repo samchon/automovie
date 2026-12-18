@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -74,7 +74,7 @@ export function planHumanRide(
   // The lean share the law states, or the defaults table's, its use reported.
   const leaned: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.share === undefined
-      ? AutoMovieMotionHumanDefaults.number(context, {
+      ? defaultsNumber(context, {
           key: "ride.leanShare",
         })
       : undefined;

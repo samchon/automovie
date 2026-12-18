@@ -1,6 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWheelbarrow } from "../../vehicles/land/AutoMovieArchetypeWheelbarrow";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -35,13 +36,17 @@ export function createWheelbarrowArchetype(
 function declareWheelbarrow(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm {
-  const grip: number = d.gripDiameter / 2;
-  const wheel: number = d.wheelDiameter / 2;
-  const back: number = -d.length / 2;
-  const rear: number = back + AutoMovieArchetypeCart.GRIP;
-  const axle: number = d.length / 2 - wheel;
+  const grip: number = sumArchetypeTerms([0.5, d.gripDiameter]);
+  const wheel: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
+  const back: number = sumArchetypeTerms([-0.5, d.length]);
+  const rear: number = sumArchetypeTerms(
+    [1, back],
+    [AutoMovieArchetypeCart.GRIP],
+  );
+  const axle: number = sumArchetypeTerms([0.5, d.length], [-1, wheel]);
   // The tray's 0.88 m length and 0.3 m depth are authored.
   const tray: number = 0.88;
+  const prop: number = sumArchetypeTerms([1, d.handleHeight], [-0.2]);
   const steel = { color: "#8a8d91" };
   const { parts, connections } = declareBoxes([
     {
@@ -49,8 +54,13 @@ function declareWheelbarrow(
       size: [d.width, 0.3, tray],
       on: placeCart(
         0,
-        d.handleHeight - 0.05,
-        d.length / 2 - d.wheelDiameter - tray / 2 + 0.2,
+        sumArchetypeTerms([1, d.handleHeight], [-0.05]),
+        sumArchetypeTerms(
+          [0.5, d.length],
+          [-1, d.wheelDiameter],
+          [-tray / 2],
+          [0.2],
+        ),
       ),
       color: "#4f7f5a",
       density: 0.2,
@@ -69,13 +79,15 @@ function declareWheelbarrow(
           surface: "rubber",
         },
         ...CART_SIDES.flatMap(({ side, sign }): IBarRow[] => {
-          const x: number = (sign * d.handleSpacing) / 2;
+          const x: number = sumArchetypeTerms([sign / 2, d.handleSpacing]);
+          const foot: number = sumArchetypeTerms([0.8, x]);
           return [
             {
               id: `shaft-${side}`,
               radius: grip,
-              from: placeCart(x, d.handleHeight, rear),
-              to: placeCart(sign * 0.08, wheel, axle),
+              from: { part: `grip-${side}`, align: { y: "max" } },
+              // To the wheel's axle, 80 mm out from its middle.
+              to: { part: "wheel", axes: "model", offset: { x: sign * 0.08 } },
               ...steel,
             },
             {
@@ -88,8 +100,8 @@ function declareWheelbarrow(
             {
               id: `leg-${side}`,
               radius: 0.015,
-              from: placeCart(x * 0.8, 0, -0.1),
-              to: placeCart(x * 0.8, d.handleHeight - 0.2, -0.1),
+              from: placeCart(foot, 0, -0.1),
+              to: placeCart(foot, prop, -0.1),
               ...steel,
             },
           ];
@@ -98,16 +110,13 @@ function declareWheelbarrow(
     ],
     connections,
     sites: [
-      ...CART_SIDES.map(({ side, sign }) => ({
+      ...CART_SIDES.map(({ side }) => ({
         id: `${side}Handle` as const,
         kind: "handle" as const,
         symmetry: "round" as const,
         at: {
-          ...placeCart(
-            (sign * d.handleSpacing) / 2,
-            d.handleHeight,
-            back + AutoMovieArchetypeCart.GRIP / 2,
-          ),
+          part: `grip-${side}`,
+          axes: "model" as const,
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power" as const,

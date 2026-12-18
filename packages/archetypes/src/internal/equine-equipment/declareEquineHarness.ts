@@ -7,6 +7,7 @@ import type {
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_HEAD } from "./EQUINE_HARNESS_HEAD";
@@ -39,7 +40,13 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
   } = EQUINE_HARNESS_ESTIMATES;
   const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
-  const head: number = body.head.radius * d.withersHeight;
+  const head: number = sumArchetypeTerms([
+    1,
+    body.head.radius,
+    d.withersHeight,
+  ]);
+  // From the head's middle to the strap that lies on its side.
+  const beside: number = sumArchetypeTerms([1, head], [1, radius]);
   const last: number = segments - 1;
   const poll = { part: "head", align: { y: "min" }, axes: "model" } as const;
   const collar: IAutoMovieModelAnchor = {
@@ -48,7 +55,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
     ...UPRIGHT,
   };
   const breeching: IAutoMovieModelAnchor = {
-    ...placeEquineRump({ y: -d.breechingDrop }),
+    ...placeEquineRump({ y: sumArchetypeTerms([-1, d.breechingDrop]) }),
     ...UPRIGHT,
   };
   /**
@@ -89,14 +96,14 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         id: `crown-${side}`,
         ...strap,
         radius,
-        from: { ...poll, offset: { y: head + radius } },
-        to: { ...poll, offset: { x: sign * (head + radius) } },
+        from: { ...poll, offset: { y: beside } },
+        to: { ...poll, offset: { x: sumArchetypeTerms([sign, beside]) } },
       },
       {
         id: `cheek-${side}`,
         ...strap,
         radius,
-        from: { ...poll, offset: { x: sign * (head + radius) } },
+        from: { ...poll, offset: { x: sumArchetypeTerms([sign, beside]) } },
         to: { part: `bit-${side}` },
       },
     ];
@@ -181,7 +188,7 @@ export function declareEquineHarness(props: IEquineTackProps): IEquineTackForm {
         EQUINE_HARNESS_ENDS.bit[side],
         ring,
         metal,
-        placeEquineMouth(props, sign * (head + radius)),
+        placeEquineMouth(props, sumArchetypeTerms([sign, beside])),
       ),
     ];
     return {

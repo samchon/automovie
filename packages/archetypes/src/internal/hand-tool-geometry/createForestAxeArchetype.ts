@@ -32,8 +32,20 @@ export function createForestAxeArchetype(
     drawLongImplement("forestAxe", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, edge, headLength, headMass, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeForestAxe.Dimension, number>>;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeForestAxe.Dimension, number>
+  >;
+  const { length, edge, headLength, headMass, mass } = values;
+  // The bar both hands take is the handle above the head.
+  const bare: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { edge: 1 } },
+      ],
+    },
+    values,
+  );
   const held: IAutoMovieModelAnchor = {
     part: "shaft",
     facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
@@ -58,7 +70,7 @@ export function createForestAxeArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: { mass: mass - headMass, density: FOREST_AXE_HICKORY },
+          radius: { after: ["head"], density: FOREST_AXE_HICKORY },
           from: { part: null, offset: { y: edge } },
           to: { part: null, offset: { y: length } },
         },
@@ -98,7 +110,7 @@ export function createForestAxeArchetype(
         at: held,
         grip: "two-hand",
         aperture: { part: "shaft" },
-        length: length - edge,
+        length: bare,
       },
       {
         id: "grip",

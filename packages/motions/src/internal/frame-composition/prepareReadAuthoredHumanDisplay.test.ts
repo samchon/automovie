@@ -12,13 +12,11 @@ import { requireMotionValue } from "../test/motions/requireMotionValue";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { AutoMovieCoreBoneIndex } from "@automovie/core";
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanPhases,
-} from "../../index";
+import { AutoMovieMotionHumanChain } from "../../index";
 
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
@@ -34,12 +32,12 @@ describe("prepareReadAuthoredHumanDisplay", () => {
       name: "stand",
       params: { sway: 0 },
       template(context: IAutoMovieMotionHumanActionContext) {
-        const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+        const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "held"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
           phases: [{ name: "held", length: 2, fixed: true, event: false }],
         }));
-        return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, {
+        return requireMotionValue(prepareHumanAuthoringResult(context, {
           phases,
-          base: AutoMovieMotionHumanBase.entered(context, { phases }),
+          base: prepareEnteredBase(context, { phases }),
           parts: [],
         }));
       },

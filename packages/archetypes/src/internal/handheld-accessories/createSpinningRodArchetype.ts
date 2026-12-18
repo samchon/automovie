@@ -31,6 +31,11 @@ export function createSpinningRodArchetype(
     Record<AutoMovieArchetypeSpinningRod.Dimension, number>
   >;
   const side: number = -0.03;
+  // The knob hangs the crank's length below the reel's axis.
+  const hung: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { crank: 1 } }] },
+    { crank },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "spinning rod",
@@ -57,7 +62,7 @@ export function createSpinningRodArchetype(
           type: "strut",
           radius: 0.004,
           from: { part: "reel", offset: { x: side } },
-          to: { part: "reel", offset: { x: side, y: -crank } },
+          to: { part: "reel", offset: { x: side, y: hung } },
         },
         color: "#4a4e53",
       },
@@ -66,8 +71,8 @@ export function createSpinningRodArchetype(
         shape: {
           type: "strut",
           radius: 0.008,
-          from: { part: "reel", offset: { x: side, y: -crank } },
-          to: { part: "reel", offset: { x: -0.055, y: -crank } },
+          from: { part: "reel", offset: { x: side, y: hung } },
+          to: { part: "reel", offset: { x: -0.055, y: hung } },
         },
         color: "#1d1f22",
       },

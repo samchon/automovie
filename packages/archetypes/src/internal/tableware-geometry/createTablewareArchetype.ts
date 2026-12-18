@@ -47,7 +47,14 @@ export function createTablewareArchetype(
         id: "plate",
         shape: platter
           ? { type: "box", width: d.length, height: d.height, depth: d.width }
-          : { type: "cylinder", radius: d.diameter / 2, height: d.height },
+          : {
+              type: "cylinder",
+              radius: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+                { diameter: d.diameter },
+              ),
+              height: d.height,
+            },
         color: "#f2efe8",
       },
     ],

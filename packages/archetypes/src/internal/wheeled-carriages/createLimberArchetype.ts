@@ -1,6 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeLimber } from "../../vehicles/land/AutoMovieArchetypeLimber";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";
@@ -40,7 +41,7 @@ function declareLimber(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
   const { rear, chest, board, pintle } = AutoMovieArchetypeCart.LIMBER;
-  const radius: number = d.wheelDiameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
   // The chest's outside, its boards included, sits on the frame.
   const width: number = chest.length + 2 * board;
   const depth: number = chest.width + 2 * board;
@@ -49,7 +50,8 @@ function declareLimber(
     {
       id: "frame",
       size: [0.5, 0.08, d.length],
-      on: placeCart(0, radius, -rear),
+      // A rear's length behind the axle's middle.
+      on: { part: "axle", axes: "model", offset: { z: -rear } },
       by: { x: "center", y: "min", z: "min" },
       color: AutoMovieArchetypeCart.COLORS.wood,
     },

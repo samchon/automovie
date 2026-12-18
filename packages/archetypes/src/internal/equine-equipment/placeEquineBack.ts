@@ -1,5 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 
@@ -20,6 +21,9 @@ export function placeEquineBack(
       stop: "exit",
     },
     ...UPRIGHT,
-    offset: { ...offset, z: (offset.z ?? 0) - EQUINE_SADDLE_BEHIND },
+    offset: {
+      ...offset,
+      z: sumArchetypeTerms([1, offset.z ?? 0], [-EQUINE_SADDLE_BEHIND]),
+    },
   };
 }

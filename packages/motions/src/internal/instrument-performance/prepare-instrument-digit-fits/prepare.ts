@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
@@ -39,10 +39,10 @@ export function prepare(
   side: AutoMovieHumanSide,
   digits: readonly IInstrumentDigit[],
 ): IInstrumentDigitFits {
-  const point = AutoMovieMotionHumanDefaults.number(context, {
+  const point = defaultsNumber(context, {
     key: "contact.point",
   });
-  const touch = AutoMovieMotionHumanDefaults.number(context, {
+  const touch = defaultsNumber(context, {
     key: "contact.touch",
   });
   const sensors = digits.map(({ digit, surface }: IInstrumentDigit) => {

@@ -1,5 +1,7 @@
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import { EQUINE_SIDE_SADDLE_HEAD } from "./EQUINE_SIDE_SADDLE_HEAD";
 import { EQUINE_SIDE_SADDLE_SHORTER } from "./EQUINE_SIDE_SADDLE_SHORTER";
 import { EQUINE_SIDE_SADDLE_WEIGHT } from "./EQUINE_SIDE_SADDLE_WEIGHT";
@@ -76,7 +78,7 @@ export function declareEquineSideSaddle(
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           depth: half + 0.02,
-          width: d.seatSize / 2,
+          width: sumArchetypeTerms([0.5, d.seatSize]),
           footrests: { left: "leftStirrup" },
         },
         {
@@ -94,23 +96,35 @@ export function declareEquineSideSaddle(
         {
           id: "leapingHead",
           kind: "bar",
+          // Along the bar from its start to its end, the palm under it.
           at: {
-            part: "leaping-head",
+            ...leaping.from,
             axes: "model",
-            facing: { out: { x: 0, y: -1, z: 0 }, along: "y" },
+            facing: { out: { x: 0, y: -1, z: 0 } },
           },
+          to: leaping.to,
           aperture: 0.04,
-          length: 0.1175,
         },
       ],
     },
     declareEquineStirrup({
       side: "left",
-      bar: (ahead) => placeEquineBack({ x: half, y: 0.02, z: ahead }),
+      // The bar is on the tree, over the barrel as the riding saddle's is, so
+      // the leather lies on the flank of a narrow horse too.
+      bar: (ahead) =>
+        placeEquineBack({
+          x: EQUINE_SADDLE_TREE_WIDTHS.twist / 2,
+          y: 0.02,
+          z: ahead,
+        }),
       tread: (ahead) =>
         placeEquineBeside(
           placeEquineBack({
-            y: 0.04 - d.stirrupDrop + EQUINE_SIDE_SADDLE_SHORTER,
+            y: sumArchetypeTerms(
+              [0.04],
+              [-1, d.stirrupDrop],
+              [EQUINE_SIDE_SADDLE_SHORTER],
+            ),
             z: ahead,
           }),
           1,
@@ -118,7 +132,10 @@ export function declareEquineSideSaddle(
         ),
       ahead: -0.12,
       width: d.stirrupWidth,
-      drop: d.stirrupDrop - EQUINE_SIDE_SADDLE_SHORTER,
+      drop: sumArchetypeTerms(
+        [1, d.stirrupDrop],
+        [-EQUINE_SIDE_SADDLE_SHORTER],
+      ),
       leathers: [
         HORSE_BANDS.stirrupDrop.minimum - EQUINE_SIDE_SADDLE_SHORTER,
         HORSE_BANDS.stirrupDrop.maximum - EQUINE_SIDE_SADDLE_SHORTER,

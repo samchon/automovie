@@ -56,6 +56,17 @@ function declareHighChair(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeHighChair.Dimension, number>
     >;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, depth, height, seatHeight },
+    );
+  const back: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -1, powers: { seatHeight: 1 } },
+  ]);
   return {
     id,
     name: "high chair",
@@ -70,9 +81,15 @@ function declareHighChair(
             from: {
               part: null,
               offset: {
-                x: (sx * (width - LEG)) / 2,
+                x: law([
+                  { factor: 0.5 * sx, powers: { width: 1 } },
+                  { factor: (-0.5 * sx) * LEG },
+                ]),
                 y: LEG / 2,
-                z: (sz * (depth - LEG)) / 2,
+                z: law([
+                  { factor: 0.5 * sz, powers: { depth: 1 } },
+                  { factor: (-0.5 * sz) * LEG },
+                ]),
               },
             },
             to: { part: "seat", align: { x, y: "min", z } },
@@ -96,7 +113,7 @@ function declareHighChair(
         shape: {
           type: "box",
           width: seatWidth,
-          height: height - seatHeight,
+          height: back,
           depth: SHELL,
         },
         color: "#f2f2f2",

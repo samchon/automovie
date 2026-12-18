@@ -12,6 +12,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
 import { DRINKWARE_CAPACITY } from "./DRINKWARE_CAPACITY";
@@ -144,8 +145,10 @@ function declareDrinkware(
   const bottle: boolean =
     kind === "beerBottle" || kind === "waterBottle" || kind === "wineBottle";
   const stemmed: boolean = kind === "wineGlass";
-  const body: number =
-    d.height * (bottle ? 1 - NECK : 1) - (stemmed ? d.stemLength : 0);
+  const rise: number = sumArchetypeTerms([bottle ? 1 - NECK : 1, d.height]);
+  const body: number = stemmed
+    ? sumArchetypeTerms([1, rise], [-1, d.stemLength])
+    : rise;
   const fittings: IFittings = bottle
     ? declareNeck(d, color)
     : stemmed
@@ -162,7 +165,11 @@ function declareDrinkware(
     parts: [
       {
         id: "body",
-        shape: { type: "cylinder", radius: d.diameter / 2, height: body },
+        shape: {
+          type: "cylinder",
+          radius: sumArchetypeTerms([0.5, d.diameter]),
+          height: body,
+        },
         color,
       },
       ...fittings.parts,
@@ -195,7 +202,10 @@ function declareDrinkware(
           part: null,
           offset: {
             y: d.height,
-            z: (bottle ? d.neckDiameter : d.diameter) / 2,
+            z: sumArchetypeTerms([
+              0.5,
+              bottle ? d.neckDiameter : d.diameter,
+            ]),
           },
         },
       },
@@ -206,7 +216,10 @@ function declareDrinkware(
       : { fragments: [{ id: "shards", parts: ["body"], sites: ["body"] }] }),
     physics: {
       // One kilogram a litre.
-      mass: d.mass + d.fill * DRINKWARE_CAPACITY[kind],
+      mass: sumArchetypeTerms(
+        [1, d.mass],
+        [DRINKWARE_CAPACITY[kind], d.fill],
+      ),
       material: d.fill > 0 ? "composite" : MATERIALS[kind],
       acoustic: SOUNDS[kind],
       ...(breaking === undefined ? {} : { outcome: { fracture: breaking } }),
@@ -223,10 +236,30 @@ function declareHandle(
   d: Readonly<Record<AutoMovieArchetypeDrinkware.Dimension, number>>,
   color: string,
 ): IFittings {
-  const bar: number = d.handleDiameter / 2;
-  const out: number = d.handleOpening + bar;
-  const low: number = Math.max((d.height - d.handleLoop) / 2 - bar, bar);
-  const high: number = low + d.handleLoop + 2 * bar;
+  const bar: number = sumArchetypeTerms([0.5, d.handleDiameter]);
+  const out: number = sumArchetypeTerms([1, d.handleOpening], [1, bar]);
+  const centred: number = sumArchetypeTerms(
+    [0.5, d.height],
+    [-0.5, d.handleLoop],
+    [-1, bar],
+  );
+  // The greater of the centred stub and one bar above the base.
+  const short: number = sumArchetypeTerms([1, bar], [-1, centred]);
+  const low: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { centred: 1 } },
+        { factor: -1, powers: { centred: 1 }, above: { short: 0 } },
+        { factor: 1, powers: { bar: 1 }, above: { short: 0 } },
+      ],
+    },
+    { centred, bar, short },
+  );
+  const high: number = sumArchetypeTerms(
+    [1, low],
+    [1, d.handleLoop],
+    [2, bar],
+  );
   const wall = { part: "body", align: { x: "max", y: "min" } } as const;
   return {
     parts: [
@@ -286,19 +319,24 @@ function declareStem(
   d: Readonly<Record<AutoMovieArchetypeDrinkware.Dimension, number>>,
   color: string,
 ): IFittings {
+  const stem: number = sumArchetypeTerms([1, d.stemLength], [-FOOT]);
   return {
     parts: [
       {
         id: "foot",
-        shape: { type: "cylinder", radius: d.baseDiameter / 2, height: FOOT },
+        shape: {
+          type: "cylinder",
+          radius: sumArchetypeTerms([0.5, d.baseDiameter]),
+          height: FOOT,
+        },
         color,
       },
       {
         id: "stem",
         shape: {
           type: "cylinder",
-          radius: d.stemDiameter / 2,
-          height: d.stemLength - FOOT,
+          radius: sumArchetypeTerms([0.5, d.stemDiameter]),
+          height: stem,
         },
         color,
       },
@@ -318,7 +356,7 @@ function declareStem(
         at: { part: "stem", facing: ROUND },
         grip: "precision",
         aperture: d.stemDiameter,
-        length: d.stemLength - FOOT,
+        length: stem,
       },
     ],
   };
@@ -329,14 +367,15 @@ function declareNeck(
   d: Readonly<Record<AutoMovieArchetypeDrinkware.Dimension, number>>,
   color: string,
 ): IFittings {
+  const neck: number = sumArchetypeTerms([NECK, d.height]);
   return {
     parts: [
       {
         id: "neck",
         shape: {
           type: "cylinder",
-          radius: d.neckDiameter / 2,
-          height: d.height * NECK,
+          radius: sumArchetypeTerms([0.5, d.neckDiameter]),
+          height: neck,
         },
         color,
       },
@@ -355,7 +394,7 @@ function declareNeck(
         at: { part: "neck", facing: ROUND },
         grip: "power",
         aperture: d.neckDiameter,
-        length: d.height * NECK,
+        length: neck,
       },
       {
         id: "mouth",

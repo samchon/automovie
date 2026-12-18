@@ -1,36 +1,65 @@
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { ISkirtDraft, ISkirtQuarter } from "./ISkirtDraft";
 
 /**
- * One quarter of a skirt above its hip, by `FittedSkirtPanel` in
+ * The figures of one quarter of a skirt, by `FittedSkirtPanel` in
  * `assets/garment_programs/skirt_paneled.py` of maria-korosteleva/GarmentCode
- * `d449629979` (MIT, Maria Korosteleva), whose lines the steps name.
+ * `d449629979` (MIT, Maria Korosteleva), whose lines the steps name. Each is
+ * named `<face>.<side>.<figure>`:
+ *
+ * - `centre`: the dart's middle along the waist from the centre line.
+ * - `run`: what the side seam runs in from the hip to the waist.
+ * - `intake`: the cloth the dart takes up, zero where the side seam takes all.
+ * - `depth`: the distance of the dart's apex from this waist.
+ * - `low`: the quarter's width of the hem.
+ * - `tilt`: how far the hem stands lower at this side.
+ *
+ * They read `hipDrop`, `girth`, `<face>.rise` and the quarter's own arcs
+ * `hipArc` and `waistArc`, which `declareSkirt` states before them.
  */
 export function skirtTop(
-  { hipDrop, inclination }: Pick<Skirt.IDraft, "hipDrop" | "inclination">,
-  { waist, hip, depth }: Skirt.IQuarter,
+  draft: ISkirtDraft,
+  quarter: ISkirtQuarter,
   face: "front" | "back",
-): {
-  /** Height of the waist over the front's. */
-  readonly rise: number;
-
-  /** What the side seam runs in from the hip to the waist. */
-  readonly run: number;
-
-  /** Cloth the dart takes up, zero where the side seam takes all. */
-  readonly intake: number;
-
-  /** Distance of the dart's apex from this waist. */
-  readonly depth: number;
-} {
-  // 123, with the back's `hipline_ext` of 359.
-  const extent: number = face === "front" ? 1 : 1.05;
-  const rise: number = hipDrop * (extent - 1);
-  // 118, 128-133 and 243-245, the hip's depth taken with the back's rise.
-  const excess: number = hip - waist;
-  const run: number = Math.min(
-    Math.tan((inclination * Math.PI) / 180) * hipDrop * extent,
-    excess,
-  );
-  // 124-125, the caller stating the depth under the front's waist.
-  return { rise, run, intake: excess - run, depth: depth + rise };
+  side: "left" | "right",
+): readonly IAutoMovieGarmentDeclaration.IFigure[] {
+  const { inclination, flare, lowAngle } = draft;
+  const id = (name: string): string => `${face}.${side}.${name}`;
+  return [
+    { id: id("centre"), value: quarter.centre },
+    // 118, 128-133 and 243-245, the hip's depth taken with the back's rise.
+    {
+      id: id("excess"),
+      value: { sum: [id("hipArc"), { product: [-1, id("waistArc")] }] },
+    },
+    {
+      id: id("lean"),
+      value: {
+        product: [{ tan: inclination }, "hipDrop", SKIRT_EXTENT[face]],
+      },
+    },
+    { id: id("run"), value: { least: [id("lean"), id("excess")] } },
+    {
+      id: id("intake"),
+      value: { sum: [id("excess"), { product: [-1, id("run")] }] },
+    },
+    // 124-125, the caller stating the depth under the front's waist.
+    { id: id("depth"), value: { sum: [quarter.depth, `${face}.rise`] } },
+    // 120, the body's girth shared among the four quarters.
+    {
+      id: id("low"),
+      value: {
+        sum: [id("hipArc"), { product: ["girth", { sum: [flare, -1] }, 0.25] }],
+      },
+    },
+    // 136, the left side lower by what the right side is higher.
+    { id: id("tilt"), value: { product: [{ tan: lowAngle }, id("low")] } },
+  ];
 }
+
+/** 123, with the back's `hipline_ext` of 359. */
+export const SKIRT_EXTENT: Readonly<Record<"front" | "back", number>> = {
+  front: 1,
+  back: 1.05,
+};

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -27,18 +28,43 @@ export function declareSkateboard(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeSkateboard.Dimension, number>
     >;
-  const radius: number = wheel / 2;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { wheel: 1 } }] },
+    { wheel },
+  );
   const tread: number = SKATEBOARD_ESTIMATES.wheel;
   const baseplate: number = SKATEBOARD_ESTIMATES.baseplate;
+  const fore: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { wheelbase: 1 } }] },
+    { wheelbase },
+  );
+  const aft: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { wheelbase: 1 } }] },
+    { wheelbase },
+  );
+  const hanger: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: -2 * tread }] },
+    { width },
+  );
+  const inboard: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { wheel: 1 } }] },
+    { wheel },
+  );
   const trucks = [
-    { end: "front", stance: "frontStance", z: -wheelbase / 2 },
-    { end: "back", stance: "rearStance", z: wheelbase / 2 },
+    { end: "front", stance: "frontStance", z: fore },
+    { end: "back", stance: "rearStance", z: aft },
   ] as const;
+  // Each axle runs from its truck's end out through the wheel's tread.
   const wheels = trucks.flatMap(
-    ({ end, z }) =>
+    ({ end }) =>
       [
-        { name: `wheel-${end}-left`, side: 1, z },
-        { name: `wheel-${end}-right`, side: -1, z },
+        { name: `wheel-${end}-left`, truck: `truck-${end}`, side: "max", out: 1 },
+        {
+          name: `wheel-${end}-right`,
+          truck: `truck-${end}`,
+          side: "min",
+          out: -1,
+        },
       ] as const,
   );
   const up = { x: 0, y: 1, z: 0 } as const;
@@ -58,26 +84,24 @@ export function declareSkateboard(
           color: "#9aa1a8",
           shape: {
             type: "box",
-            width: width - 2 * tread,
+            width: hanger,
             height: truck,
             depth: baseplate,
           },
         }),
       ),
       ...wheels.map(
-        ({ name, side, z }): IAutoMovieModelElement => ({
+        ({ name, truck: carrier, side, out }): IAutoMovieModelElement => ({
           id: name,
           color: "#f2efe6",
           shape: {
             type: "strut",
             radius,
-            from: {
-              part: null,
-              offset: { x: side * (width / 2 - tread), z },
-            },
+            from: { part: carrier, align: { x: side, y: "min" } },
             to: {
-              part: null,
-              offset: { x: (side * width) / 2, z },
+              part: carrier,
+              align: { x: side, y: "min" },
+              offset: { x: out * tread },
             },
           },
         }),
@@ -100,15 +124,10 @@ export function declareSkateboard(
       ...wheels.map(
         ({
           name,
-          side,
-          z,
         }): IAutoMovieModelSite<AutoMovieArchetypeSkateboard.Affordance> => ({
           id: name,
           kind: "ledge",
-          at: {
-            part: null,
-            offset: { x: side * (width / 2 - tread / 2), z },
-          },
+          at: { part: name },
           length: tread,
         }),
       ),
@@ -161,7 +180,7 @@ export function declareSkateboard(
         at: {
           part: "deck",
           align: { y: "max", z: "max" },
-          offset: { z: -radius },
+          offset: { z: inboard },
         },
         width,
         depth: wheel,

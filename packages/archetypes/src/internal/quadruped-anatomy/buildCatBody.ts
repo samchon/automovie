@@ -1,6 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
+import { sumQuadrupedMeasures } from "./sumQuadrupedMeasures";
 
 /**
  * A coarse adult domestic cat assembled from separate male reference samples.
@@ -26,11 +28,11 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
       measures: {
         withers: height,
         girth: CAT_BODY_REFERENCE.girth,
-        body: 0.5577 - head - neck,
+        body: sumQuadrupedMeasures([1, 0.5577], [-1, head], [-1, neck]),
         neck,
         neckRadius: 0.035,
         head,
-        headDiameter: 0.2304 / Math.PI,
+        headDiameter: ratioQuadrupedMeasure(0.2304, Math.PI),
         tail: 0.2738,
       },
       fore: [0.1039, 0.1007, 0.032, 0.018],
@@ -55,13 +57,13 @@ export function buildCatBody(): AutoMovieArchetypeQuadrupedBody.IBody {
   );
   return {
     ...body,
-    neck: { ...body.neck, blend: 0.028 / height },
+    neck: { ...body.neck, blend: ratioQuadrupedMeasure(0.028, height) },
     head: {
       ...body.head,
       ears: {
-        length: 0.04 / height,
-        width: 0.029 / height,
-        plateThickness: 0.006 / height,
+        length: ratioQuadrupedMeasure(0.04, height),
+        width: ratioQuadrupedMeasure(0.029, height),
+        plateThickness: ratioQuadrupedMeasure(0.006, height),
         direction: { x: 0.25, y: 1, z: 0.06 },
       },
     },

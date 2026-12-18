@@ -1,4 +1,6 @@
-import { boxBetween } from "../vehicle-structures/boxBetween";
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
+
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -12,6 +14,8 @@ import { CAR_RECIPE_WHEEL_AFT } from "./CAR_RECIPE_WHEEL_AFT";
 import { CAR_RECIPE_WHEEL_HEIGHT } from "./CAR_RECIPE_WHEEL_HEIGHT";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
+import { seatAftCarRecipe } from "./seatAftCarRecipe";
+import { shiftCarAnchor } from "./shiftCarAnchor";
 
 const UP = { x: 0, y: 1, z: 0 };
 
@@ -23,12 +27,13 @@ const DEPTH: number = 0.48;
  * reclining back.
  */
 export function declareCarSeats(l: ICarLayout): ICarGroup {
+  const row = shiftCarAnchor;
   const seats = [
     {
       id: "driverSeat",
       name: "driver",
       x: l.driver,
-      rear: l.seat - CAR_RECIPE_BACK_OFFSET,
+      at: l.at.seat,
       width: 0.5,
       holds: {
         footrests: { left: "driverLeftRest", right: "accelerator" },
@@ -38,8 +43,8 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
     {
       id: "passengerSeat",
       name: "passenger",
-      x: -l.driver,
-      rear: l.seat - CAR_RECIPE_BACK_OFFSET,
+      x: sumArchetypeTerms([-1, l.driver]),
+      at: l.at.seat,
       width: 0.5,
       holds: {
         footrests: { left: "passengerLeftRest", right: "passengerRightRest" },
@@ -49,29 +54,39 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
       id: "rearSeat",
       name: "rear",
       x: 0,
-      rear: l.seat - CAR_RECIPE_ROW_PITCH - CAR_RECIPE_BACK_OFFSET,
-      width: l.d.width - 0.3,
+      at: row(l.at.seat, { z: -CAR_RECIPE_ROW_PITCH }),
+      width: sumArchetypeTerms([1, l.d.width], [-0.3]),
       holds: {},
     },
   ] as const;
   const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
+  const cushionTop: number = sumArchetypeTerms([1, l.cushion], [-1, l.floor]);
   return {
     ...declareBoxes(
-      rows.flatMap(({ name, x, rear, width }) => [
-        boxBetween(
-          `cushion-${name}`,
-          [x - width / 2, x + width / 2],
-          [l.cushion - 0.12, l.cushion],
-          [rear, rear + DEPTH],
-          CAR_LOOKS.cloth,
-        ),
-        boxBetween(
-          `backrest-${name}`,
-          [x - width / 2, x + width / 2],
-          [l.cushion, l.cushion + CAR_RECIPE_BACK_HEIGHT],
-          [rear - CAR_RECIPE_BACK_DEPTH, rear],
-          CAR_LOOKS.cloth,
-        ),
+      rows.flatMap(({ name, x, at, width }) => [
+        {
+          id: `cushion-${name}`,
+          size: [width, 0.12, DEPTH] as const,
+          // The seating reference lies a back's offset ahead of the cushion's
+          // rear edge.
+          on: row(at, {
+            x,
+            y: cushionTop,
+            z: -CAR_RECIPE_BACK_OFFSET,
+          }),
+          by: { y: "max", z: "min" } as const,
+          ...CAR_LOOKS.cloth,
+        },
+        {
+          id: `backrest-${name}`,
+          size: [width, CAR_RECIPE_BACK_HEIGHT, CAR_RECIPE_BACK_DEPTH] as const,
+          on: {
+            part: `cushion-${name}`,
+            align: { y: "max", z: "min" },
+          } as const,
+          by: { y: "min", z: "max" } as const,
+          ...CAR_LOOKS.cloth,
+        },
       ]),
     ),
     // A back whose recline is 0 does not recline, so it has no hinge.
@@ -110,7 +125,27 @@ export function declareCarSeats(l: ICarLayout): ICarGroup {
 export function declareCarControls(l: ICarLayout): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const rim = { part: "steering-rim" };
-  const radius: number = steeringDiameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, steeringDiameter]);
+  const spoke: number = sumArchetypeTerms([-1, radius]);
+  const lean: number = sumArchetypeTerms([-1, l.pedal]);
+  // SAE J1516: the ball of foot lies its tool reference distance ahead of the
+  // seating reference point, and the heel point 203 mm back down the pedal
+  // plane from it.
+  const ball: number = seatAftCarRecipe(l.d.seatHeight);
+  const ballFloor = shiftCarAnchor(l.at.seat, { z: ball });
+  const heel: IAutoMovieModelAnchor = {
+    part: null,
+    cast: {
+      from: {
+        ...ballFloor,
+        turn: { x: lean },
+        reach: { z: -CAR_RECIPE_BALL },
+      },
+      toward: { x: 0, y: 1, z: 0 },
+      stop: { plane: ballFloor },
+    },
+  };
+  const sole = (x: number) => shiftCarAnchor(heel, { x });
   return {
     parts: [
       {
@@ -129,7 +164,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         {
           id: "steering-spoke",
           radius: 0.008,
-          from: { ...rim, offset: { x: -radius, y: 0.02 } },
+          from: { ...rim, offset: { x: spoke, y: 0.02 } },
           to: { ...rim, offset: { x: radius, y: 0.02 } },
           ...CAR_LOOKS.metal,
         },
@@ -144,22 +179,20 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
       {
         // The wheel's plane leans from upright, its face toward the driver.
         parent: {
-          part: null,
-          offset: {
+          ...shiftCarAnchor(l.at.seat, {
             x: l.driver,
-            y: l.floor + CAR_RECIPE_WHEEL_HEIGHT,
-            z: l.ball - CAR_RECIPE_WHEEL_AFT,
-          },
-          turn: { x: steeringAngle - 90 },
+            y: CAR_RECIPE_WHEEL_HEIGHT,
+            z: sumArchetypeTerms([1, ball], [-CAR_RECIPE_WHEEL_AFT]),
+          }),
+          turn: { x: sumArchetypeTerms([1, steeringAngle], [-90]) },
         },
         child: rim,
       },
       {
         // Up the pedal plane from the heel point to the ball of foot.
         parent: {
-          part: null,
-          offset: { x: l.driver - CAR_RECIPE_FOOT, y: l.floor, z: l.heel },
-          turn: { x: -l.pedal },
+          ...sole(sumArchetypeTerms([1, l.driver], [-CAR_RECIPE_FOOT])),
+          turn: { x: lean },
           reach: { z: CAR_RECIPE_BALL },
         },
         child: { part: "pedal-accelerator" },
@@ -175,7 +208,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         grip: "power",
         aperture: 0.03,
         radius,
-        travel: lockTurns * 180,
+        travel: sumArchetypeTerms([180, lockTurns]),
       },
       {
         id: "accelerator",
@@ -195,7 +228,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         symmetry: "round",
         at: {
           ...rim,
-          offset: { x: -radius },
+          offset: { x: spoke },
           facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
@@ -203,16 +236,25 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
       },
       ...(
         [
-          ["driverLeftRest", l.driver + CAR_RECIPE_FOOT],
-          ["passengerLeftRest", CAR_RECIPE_FOOT - l.driver],
-          ["passengerRightRest", -l.driver - CAR_RECIPE_FOOT],
+          [
+            "driverLeftRest",
+            sumArchetypeTerms([1, l.driver], [CAR_RECIPE_FOOT]),
+          ],
+          [
+            "passengerLeftRest",
+            sumArchetypeTerms([CAR_RECIPE_FOOT], [-1, l.driver]),
+          ],
+          [
+            "passengerRightRest",
+            sumArchetypeTerms([-1, l.driver], [-CAR_RECIPE_FOOT]),
+          ],
         ] as const
       ).map(
         ([id, x]) =>
           ({
             id,
             kind: "surface",
-            at: { part: null, offset: { x, y: l.floor, z: l.heel } },
+            at: sole(x),
           }) as const,
       ),
     ],

@@ -7,8 +7,8 @@ import { DONKEY_VERACRUZ_SOURCE } from "./DONKEY_VERACRUZ_SOURCE";
 
 /**
  * The band of each dimension a donkey draws: its height over the weighed
- * sample's range, and the horse's tack, which the rider's hand and foot set,
- * not the donkey's size.
+ * sample's range, and the horse's tack and tempo, which the rider's hand and
+ * foot and the gait's spread set, not the donkey's size.
  */
 export const DONKEY_BANDS: Readonly<
   Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieModelBand>>
@@ -20,5 +20,6 @@ export const DONKEY_BANDS: Readonly<
   ),
   stirrupDrop: HORSE_BANDS.stirrupDrop,
   stirrupWidth: HORSE_BANDS.stirrupWidth,
+  tempo: HORSE_BANDS.tempo,
   breechingDrop: HORSE_BANDS.breechingDrop,
 };

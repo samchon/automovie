@@ -6,6 +6,7 @@ import type { DeerCohortsName } from "./DeerCohortsName";
 import type { IDeerCohortsMeasures } from "./IDeerCohortsMeasures";
 import type { IDeerCohortsSkeleton } from "./IDeerCohortsSkeleton";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse adult Boso sika body with separately sampled same-sex skeletal
@@ -33,29 +34,22 @@ export function buildDeerBody(
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<IDeerCohortsMeasures> = DEER_COHORTS_MEASURES[cohort];
   const bone: Readonly<IDeerCohortsSkeleton> = DEER_COHORTS_SKELETONS[cohort];
+  const ofHeight = (share: number): number =>
+    scaleQuadrupedMeasure(share, m.withers);
+  const distal: number = ofHeight(DEER_BODY_CONSTRUCTION.distalLength);
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
       body: m.body,
-      neck: DEER_BODY_CONSTRUCTION.neckLength * m.withers,
-      neckRadius: DEER_BODY_CONSTRUCTION.neckRadius * m.withers,
+      neck: ofHeight(DEER_BODY_CONSTRUCTION.neckLength),
+      neckRadius: ofHeight(DEER_BODY_CONSTRUCTION.neckRadius),
       head: bone.head,
       headDiameter: bone.headWidth,
-      tail: DEER_BODY_CONSTRUCTION.tailLength * m.withers,
+      tail: ofHeight(DEER_BODY_CONSTRUCTION.tailLength),
     },
-    fore: [
-      bone.fore[0],
-      bone.fore[1],
-      bone.fore[2],
-      DEER_BODY_CONSTRUCTION.distalLength * m.withers,
-    ],
-    hind: [
-      bone.hind[0],
-      bone.hind[1],
-      bone.hind[2],
-      DEER_BODY_CONSTRUCTION.distalLength * m.withers,
-    ],
+    fore: [bone.fore[0], bone.fore[1], bone.fore[2], distal],
+    hind: [bone.hind[0], bone.hind[1], bone.hind[2], distal],
     construction: DEER_BODY_CONSTRUCTION,
     colors: { coat: "#96613e", tail: "#dad2bb" },
   });

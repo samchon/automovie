@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
+import { defaultsValue } from "../../defaults/defaultsValue";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -32,7 +32,7 @@ export function prepareShareRecourse({
 }: IShareRecourse): IAutoMovieResult<readonly IAutoMovieMotionHumanPreparedPart[], IAutoMovieMotionError, null> {
   const defaults: IAutoMovieMotionHumanDefault.IValued | undefined =
     props.recourse === undefined
-      ? AutoMovieMotionHumanDefaults.value(context, { key: "reach.recourse" })
+      ? defaultsValue(context, { key: "reach.recourse" })
       : undefined;
   const ladder: readonly IAutoMovieMotionHumanDefault.Recourse[] =
     props.recourse ?? (Array.isArray(defaults?.value)
@@ -106,7 +106,7 @@ export function prepareShareRecourse({
       if (needs.size < 2 || !ladder.includes("lean") || !prepared.success ||
           prepared.value.tracks.length === 0) continue;
       const leaned: ReturnType<typeof prepareShareLean> = prepareShareLean(
-        AutoMovieMotionHumanAuthoring.over(context, [prepared.value]),
+        extendHumanAuthoringContext(context, [prepared.value]),
         keys,
       );
       const combined: ReturnType<typeof admit> = admit(
@@ -151,7 +151,7 @@ export function prepareShareRecourse({
     ];
     const adjusted: ReturnType<typeof prepareHumanBeneathObservation> =
       prepareHumanBeneathObservation(
-        AutoMovieMotionHumanAuthoring.over(context, parts),
+        extendHumanAuthoringContext(context, parts),
         props.phases.end,
       );
     const poses: ReturnType<typeof prepareKeys> = prepareKeys(adjusted);

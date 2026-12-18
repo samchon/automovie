@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -29,6 +30,12 @@ export function declareWall(
   const { breach, fractureEnergy } = params;
   const low: boolean = dimensions.choices.kind === "low";
   const size = { width: length, height, depth: thickness } as const;
+  const half = (name: "height" | "thickness"): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { [name]: 1 } }] },
+      { height, thickness },
+    );
+  const front: number = half("thickness");
   return {
     id: params.id,
     name: low ? "low wall" : "wall",
@@ -65,7 +72,7 @@ export function declareWall(
         kind: "surface",
         at: {
           part: null,
-          offset: { y: height / 2, z: thickness / 2 },
+          offset: { y: half("height"), z: front },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width: length,
@@ -74,7 +81,7 @@ export function declareWall(
       {
         id: "top",
         kind: "ledge",
-        at: { part: null, offset: { y: height, z: thickness / 2 } },
+        at: { part: null, offset: { y: height, z: front } },
         length,
       },
       ...(low
@@ -82,7 +89,7 @@ export function declareWall(
             {
               id: "seat" as const,
               kind: "seat" as const,
-              at: { part: null, offset: { y: height, z: thickness / 2 } },
+              at: { part: null, offset: { y: height, z: front } },
               width: length,
               depth: thickness,
             },

@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -25,18 +27,29 @@ export function declareQuadrupedHook(
   at: Readonly<{ x?: number; z?: number }>,
 ): IQuadrupedFragment<AutoMovieArchetypeQuadrupedEquipment.Affordance> {
   const { radius } = hook;
-  const half: number = hook.opening / 2 + radius;
+  // From the lower bar's middle to an upright's axis: half the opening and the
+  // bar's radius.
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { opening: 1 } },
+        { factor: 1, powers: { radius: 1 } },
+      ],
+    },
+    { opening: hook.opening, radius },
+  );
   const look = { radius, color: QUADRUPED_EQUIPMENT_METAL };
   const base: string = `${name}-base`;
-  const endOf = (z: number): IAutoMovieModelAnchor => ({
+  const endOf = (end: -1 | 1): IAutoMovieModelAnchor => ({
     part: from,
     axes: "model",
-    offset: { ...at, z: (at.z ?? 0) + z },
+    offset: at,
+    reach: { z: sumArchetypeTerms([end, half]) },
   });
   return {
     parts: declareBars([
       { ...look, id: `${name}-link`, from: { part: from }, to: { part: base } },
-      { ...look, id: base, from: endOf(-half), to: endOf(half) },
+      { ...look, id: base, from: endOf(-1), to: endOf(1) },
       ...([-1, 1] as const).map((end) => {
         const foot: IAutoMovieModelAnchor = {
           part: base,
@@ -47,7 +60,7 @@ export function declareQuadrupedHook(
           ...look,
           id: `${name}-upright-${end}`,
           from: foot,
-          to: { ...foot, reach: { y: radius + hook.depth } },
+          to: { ...foot, offset: { y: radius }, reach: { y: hook.depth } },
         };
       }),
     ]),

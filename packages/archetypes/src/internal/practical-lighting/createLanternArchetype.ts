@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
 import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
 import { drawLight } from "./drawLight";
@@ -27,10 +28,18 @@ export function createLanternArchetype(
   const { overall, bail, base, height, shade, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeLantern.Dimension, number>>;
   const { fount, wire, globe } = LIGHT_LANTERN_ESTIMATES;
-  const crown: number = fount + height;
-  const side: number = base / 2;
+  const crown: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: fount }] },
+    { height },
+  );
+  const side: number = sumArchetypeTerms([0.5, base]);
+  const other: number = sumArchetypeTerms([-1, side]);
+  const globed: number = sumArchetypeTerms([0.5, shade]);
   // The raised height is read at the top of the wire.
-  const hang: number = bail - wire / 2;
+  const hang: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { bail: 1 } }, { factor: -wire / 2 }] },
+    { bail },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "lantern",
@@ -50,7 +59,7 @@ export function createLanternArchetype(
         id: "globe",
         shape: {
           type: "strut",
-          radius: shade / 2,
+          radius: globed,
           from: { part: null, offset: { y: fount } },
           to: { part: null, offset: { y: crown } },
         },
@@ -82,8 +91,8 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: wire / 2,
-          from: { part: null, offset: { x: -side, y: fount } },
-          to: { part: null, offset: { x: -side, y: hang } },
+          from: { part: null, offset: { x: other, y: fount } },
+          to: { part: null, offset: { x: other, y: hang } },
         },
         color: WIRE,
       },
@@ -92,7 +101,7 @@ export function createLanternArchetype(
         shape: {
           type: "strut",
           radius: wire / 2,
-          from: { part: null, offset: { x: -side, y: hang } },
+          from: { part: null, offset: { x: other, y: hang } },
           to: { part: null, offset: { x: side, y: hang } },
         },
         color: WIRE,

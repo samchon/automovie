@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -25,14 +26,44 @@ export function declareBellFrame(
   const wood: string = "#674d3a";
   const bronze: string = "#7c6546";
   const lip: string = "#4f4636";
-  const post: number = 0.09 * width;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+    most?: number,
+  ): number => AutoMovieCoreModelCompiler.derive({ terms, most }, values);
+  const post: number = law([{ factor: 0.09, powers: { width: 1 } }], { width });
   const plinth: number = 0.22;
   const step: number = 0.38;
-  const eave: number = height - 0.26 * width;
-  const overhang: number = width / 2 + post;
-  const bell: number = 0.32 * Math.min(width - 2 * post, depth);
-  const waist: number = 0.62 * bell;
-  const flare: number = 0.65 * bell;
+  const eave: number = law(
+    [
+      { factor: 1, powers: { height: 1 } },
+      { factor: -0.26, powers: { width: 1 } },
+    ],
+    { height, width },
+  );
+  const overhang: number = law(
+    [
+      { factor: 0.5, powers: { width: 1 } },
+      { factor: 1, powers: { post: 1 } },
+    ],
+    { width, post },
+  );
+  const inner: number = law(
+    [
+      { factor: 1, powers: { width: 1 } },
+      { factor: -2, powers: { post: 1 } },
+    ],
+    { width, post },
+  );
+  const bell: number = law(
+    [{ factor: 0.32, powers: { inner: 1 } }],
+    { inner },
+    law([{ factor: 0.32, powers: { depth: 1 } }], { depth }),
+  );
+  const times = (factor: number): number =>
+    law([{ factor, powers: { bell: 1 } }], { bell });
+  const waist: number = times(0.62);
+  const flare: number = times(0.65);
 
   const sides = [
     { side: -1, x: "min" },
@@ -50,7 +81,15 @@ export function declareBellFrame(
       {
         id: "plinth",
         color: "#8a8170",
-        shape: { type: "box", width, height: plinth, depth: depth + step },
+        shape: {
+          type: "box",
+          width,
+          height: plinth,
+          depth: law(
+            [{ factor: 1, powers: { depth: 1 } }, { factor: step }],
+            { depth },
+          ),
+        },
       },
       ...sides.flatMap(({ side }): IAutoMovieModelElement[] => [
         ...ends.map(
@@ -60,7 +99,10 @@ export function declareBellFrame(
             shape: {
               type: "box",
               width: post,
-              height: eave - plinth,
+              height: law(
+                [{ factor: 1, powers: { eave: 1 } }, { factor: -plinth }],
+                { eave },
+              ),
               depth: post,
             },
           }),
@@ -72,7 +114,13 @@ export function declareBellFrame(
             type: "box",
             width: post,
             height: post,
-            depth: depth - 2 * post,
+            depth: law(
+              [
+                { factor: 1, powers: { depth: 1 } },
+                { factor: -2, powers: { post: 1 } },
+              ],
+              { depth, post },
+            ),
           },
         },
       ]),
@@ -81,7 +129,7 @@ export function declareBellFrame(
         color: wood,
         shape: {
           type: "box",
-          width: width - 2 * post,
+          width: inner,
           height: post,
           depth: post,
         },
@@ -92,11 +140,29 @@ export function declareBellFrame(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -overhang, y: 0 },
+            {
+              x: law([{ factor: -1, powers: { overhang: 1 } }], { overhang }),
+              y: 0,
+            },
             { x: overhang, y: 0 },
-            { x: 0, y: height - eave },
+            {
+              x: 0,
+              y: law(
+                [
+                  { factor: 1, powers: { height: 1 } },
+                  { factor: -1, powers: { eave: 1 } },
+                ],
+                { height, eave },
+              ),
+            },
           ],
-          depth: depth + 2 * post,
+          depth: law(
+            [
+              { factor: 1, powers: { depth: 1 } },
+              { factor: 2, powers: { post: 1 } },
+            ],
+            { depth, post },
+          ),
         },
       },
       {
@@ -106,7 +172,16 @@ export function declareBellFrame(
           type: "tube",
           stations: [
             { y: 0, outer: waist },
-            { y: 1.6 * bell - flare, outer: 0.37 * bell },
+            {
+              y: law(
+                [
+                  { factor: 1.6, powers: { bell: 1 } },
+                  { factor: -1, powers: { flare: 1 } },
+                ],
+                { bell, flare },
+              ),
+              outer: times(0.37),
+            },
           ],
           segments: 12,
         },
@@ -126,17 +201,22 @@ export function declareBellFrame(
       {
         id: "bell-lip",
         color: lip,
-        shape: { type: "cylinder", radius: 1.03 * bell, height: 0.09 * bell },
+        shape: { type: "cylinder", radius: times(1.03), height: times(0.09) },
       },
       {
         id: "clapper",
         color: lip,
-        shape: { type: "sphere", radius: 0.12 * bell },
+        shape: { type: "sphere", radius: times(0.12) },
       },
     ],
     connections: [
       {
-        parent: { part: null, offset: { z: -depth / 2 } },
+        parent: {
+          part: null,
+          offset: {
+            z: law([{ factor: -0.5, powers: { depth: 1 } }], { depth }),
+          },
+        },
         child: { part: "plinth", align: { y: "min", z: "min" } },
       },
       ...sides.flatMap(({ side, x }): IAutoMovieModelConnection[] => [
@@ -179,7 +259,7 @@ export function declareBellFrame(
         parent: {
           part: "bell-flare",
           align: { y: "min" },
-          offset: { y: -0.13 * bell },
+          offset: { y: times(-0.13) },
         },
         child: { part: "clapper" },
       },

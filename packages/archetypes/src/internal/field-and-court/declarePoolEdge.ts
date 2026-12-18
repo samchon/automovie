@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -22,22 +24,24 @@ export function declarePoolEdge(
   AutoMovieArchetypePoolEdge.Affordance,
   AutoMovieArchetypePoolEdge.Dimension
 > {
-  const {
-    width,
-    freeboard,
-    poolDepth,
-    ledgeDepth,
-    ledgeWidth,
-    platformHeight,
-    platformSize,
-    gripHeight,
-    slope,
-    mass,
-  } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypePoolEdge.Dimension, number>
   >;
+  const { width, ledgeWidth, platformSize, slope, mass } = values;
   const { deck, ledge, slab, recess, grip } = POOL_EDGE_ESTIMATES;
-  const wall: number = freeboard + poolDepth;
+  /** A sum of drawn figures and constants, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypePoolEdge.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const wall: number = sum(
+    { factor: 1, powers: { freeboard: 1 } },
+    { factor: 1, powers: { poolDepth: 1 } },
+  );
+  // The rest ledge hangs its drawn depth under the water.
+  const rest: number = sum(
+    { factor: -1, powers: { freeboard: 1 } },
+    { factor: -1, powers: { ledgeDepth: 1 } },
+  );
   const edge: IAutoMovieModelDeclaration<
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
@@ -66,7 +70,7 @@ export function declarePoolEdge(
         child: { part: "wall", align: { y: "max", z: "max" } },
       },
       {
-        parent: { part: null, offset: { y: -freeboard - ledgeDepth } },
+        parent: { part: null, offset: { y: rest } },
         child: { part: "rest-ledge", align: { y: "max", z: "min" } },
       },
     ],
@@ -96,7 +100,10 @@ export function declarePoolEdge(
       {
         id: "water",
         kind: "surface",
-        at: { part: null, offset: { y: -freeboard } },
+        at: {
+          part: null,
+          offset: { y: sum({ factor: -1, powers: { freeboard: 1 } }) },
+        },
         width,
       },
       {
@@ -109,6 +116,25 @@ export function declarePoolEdge(
     physics: { mass, material: "composite", acoustic: "stone" },
   };
   if (dimensions.choices.kind === "deckEdge") return edge;
+  // The pedestal reaches back from the recess to the platform's own depth.
+  const sole: number = sum(
+    { factor: 1, powers: { platformSize: 1 } },
+    { factor: -recess },
+  );
+  const behind: number = sum(
+    { factor: -0.5, powers: { platformSize: 1 } },
+    { factor: -recess / 2 },
+  );
+  const centre: number = sum({ factor: -0.5, powers: { platformSize: 1 } });
+  const side: number = sum({ factor: 0.5, powers: { platformSize: 1 } });
+  const hand: number = sum(
+    { factor: 1, powers: { gripHeight: 1 } },
+    { factor: -1, powers: { freeboard: 1 } },
+  );
+  const rise: number = sum(
+    { factor: 1, powers: { platformHeight: 1 } },
+    { factor: -1, powers: { freeboard: 1 } },
+  );
   return {
     ...edge,
     parts: [
@@ -119,12 +145,12 @@ export function declarePoolEdge(
         color: "#e7e9ec",
         shape: {
           type: "strut",
-          section: { width: platformSize, depth: platformSize - recess },
-          from: { part: null, offset: { z: -(platformSize + recess) / 2 } },
+          section: { width: platformSize, depth: sole },
+          from: { part: null, offset: { z: behind } },
           to: {
             part: "top",
             cast: {
-              from: { part: null, offset: { z: -(platformSize + recess) / 2 } },
+              from: { part: null, offset: { z: behind } },
               toward: { x: 0, y: 1, z: 0 },
             },
           },
@@ -148,19 +174,11 @@ export function declarePoolEdge(
           radius: grip / 2,
           from: {
             part: null,
-            offset: {
-              x: -platformSize / 2,
-              y: gripHeight - freeboard,
-              z: -grip / 2,
-            },
+            offset: { x: centre, y: hand, z: -grip / 2 },
           },
           to: {
             part: null,
-            offset: {
-              x: platformSize / 2,
-              y: gripHeight - freeboard,
-              z: -grip / 2,
-            },
+            offset: { x: side, y: hand, z: -grip / 2 },
           },
         },
       },
@@ -172,7 +190,7 @@ export function declarePoolEdge(
         // behind the wall's line, and slopes down toward the water.
         parent: {
           part: null,
-          offset: { y: platformHeight - freeboard, z: -platformSize / 2 },
+          offset: { y: rise, z: centre },
           turn: { x: slope },
         },
         child: { part: "top", align: { y: "max" } },

@@ -65,19 +65,23 @@ export namespace AutoMovieArchetypeLongTool {
    */
   export type Kind = LongImplementDrawKind;
 
-  /** The original kinds for the saved long implement recipe. */
+  /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = LONG_IMPLEMENT_DRAW_KINDS;
 
-  /** The original rod_grip for the saved long implement recipe. */
+  /**
+   * A fishing rod's grip length, metres: the 120 mm CCOHS recommends for a tool
+   * handle
+   * (https://www.ccohs.ca/oshanswers/ergonomics/handtools/tooldesign.html).
+   */
   export const ROD_GRIP: number = LONG_IMPLEMENT_DRAW_ROD_GRIP;
 
-  /** The original head_width for the saved long implement recipe. */
+  /** The width of a broom's or a mop's head along `+X`, metres: an estimate. */
   export const HEAD_WIDTH: number = LONG_IMPLEMENT_DRAW_HEAD_WIDTH;
 
-  /** The original blade_width for the saved long implement recipe. */
+  /** The width of a shovel's blade along `+X`, metres: an estimate. */
   export const BLADE_WIDTH: number = LONG_IMPLEMENT_DRAW_BLADE_WIDTH;
 
-  /** The original d_grip for the saved long implement recipe. */
+  /** The length of a shovel's D grip cross bar, metres: an estimate. */
   export const D_GRIP: number = LONG_IMPLEMENT_DRAW_D_GRIP;
 
   /**
@@ -85,8 +89,10 @@ export namespace AutoMovieArchetypeLongTool {
    * own producer lists and places:
    *
    * - `shaft`: the shaft or staff, a bar both hands hold at places along it.
-   * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, a
-   *   sling's finger loop or an atlatl's handle.
+   * - `grip`: a single hand's hold: a shovel's D grip, a fishing rod's butt, the
+   *   middle of an axe's handle, a sling's finger loop or an atlatl's handle.
+   * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
+   * - `point`: the floor point under an axe's head.
    * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft.
    * - `face`: the working end: a broom's, mop's or shovel's face down onto the
    *   ground, an axe's edge toward `+Z`, a rammer head's or handspike's lower
@@ -100,29 +106,29 @@ export namespace AutoMovieArchetypeLongTool {
    */
   export type Affordance = LongImplementDrawAffordance;
 
-  /** The original dimension for the saved long implement recipe. */
+  /** The dimensions the long tools draw or derive, across every kind. */
   export type Dimension = LongImplementDrawDimension;
 
-  /** The original units for the saved long implement recipe. */
+  /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieModelUnit>
   > = LONG_IMPLEMENT_DRAW_UNITS;
 
-  /** The original iparams for the saved long implement recipe. */
+  /** The parameters of a saved long implement recipe: the kind and its choices. */
   export type IParams = ILongImplementDrawParams;
 
-  /** The original figures for the saved long implement recipe. */
+  /** A model's read figures, by dimension. */
   export type Figures = LongImplementDrawFigures;
 
-  /** The original model for the saved long implement recipe. */
+  /** The name of a model read for some kind. */
   export type Model = LongImplementDrawModel;
 
-  /** The original models for the saved long implement recipe. */
+  /** The figures of each read model, by kind. */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<ILongImplementDrawKindModels[K], Figures>>;
   }> = LONG_IMPLEMENT_DRAW_MODELS;
 
-  /** The original bands for the saved long implement recipe. */
+  /** The band of each free dimension, by kind. */
   export const BANDS: LongImplementDrawBands = LONG_IMPLEMENT_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */

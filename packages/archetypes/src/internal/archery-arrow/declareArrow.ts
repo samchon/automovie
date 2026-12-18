@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -23,6 +24,10 @@ export function declareArrow(
     along: { x: 0, y: 1, z: 0 },
   } as const;
   const head = { part: "shaft", align: { y: "max" } } as const;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: "arrow",
@@ -32,7 +37,7 @@ export function declareArrow(
         id: "shaft",
         color: "#b98d5b",
         surface: "wood",
-        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        shape: { type: "cylinder", radius, height: length },
       },
     ],
     connections: [
@@ -78,7 +83,7 @@ export function declareArrow(
       mass,
       material: "wood",
       rests: "wood",
-      ...projectileFlight("arrow", diameter / 2),
+      ...projectileFlight("arrow", radius),
     },
   };
 }

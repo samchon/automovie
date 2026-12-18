@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFingerRing } from "../../props/equipment/AutoMovieArchetypeFingerRing";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";
@@ -26,7 +27,16 @@ export function createFingerRingArchetype(
   const { circumference, wire, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeFingerRing.Dimension, number>
   >;
-  const radius: number = circumference / (2 * Math.PI) + wire / 2;
+  // The wire's centreline lies half a wire outside the inner circumference.
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1 / (2 * Math.PI), powers: { circumference: 1 } },
+        { factor: 0.5, powers: { wire: 1 } },
+      ],
+    },
+    { circumference, wire },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "finger ring",
@@ -37,7 +47,7 @@ export function createFingerRingArchetype(
         shape: {
           type: "torus",
           radius,
-          tube: wire / 2,
+          tube: sumArchetypeTerms([0.5, wire]),
           segments: FINGER_RING_PIECES,
         },
         color: "#d4af37",

@@ -7,7 +7,8 @@ import { RAKE_UNITS } from "./RAKE_UNITS";
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
- * blade toward `+Z`. A hoe's blade reaches below the head.
+ * blade toward `+Z`. It stands on its tines; a hoe's blade reaches below the
+ * head, which therefore stands higher.
  */
 export function createRakeArchetype(
   params: AutoMovieArchetypeRake.IParams = {},
@@ -30,13 +31,23 @@ export function createRakeArchetype(
     },
   });
   if (!dimensions.success) return dimensions;
-  const { length, width, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeRake.Dimension, number>
   >;
+  const { length, width, mass } = values;
   const hoe: boolean = dimensions.value.choices.kind === "hoe";
   const head: number = 0.03;
   const tines: number = 0.08;
   const radius: number = 0.014;
+  // A hoe's 10 cm blade tops out with the head and stands on the origin, so its
+  // head is raised by what the blade reaches below it.
+  const blade: number = hoe ? 0.1 : 0.01;
+  const lift: number = hoe ? blade - head : 0;
+  // The hands' bar is the handle above the head.
+  const bare: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -lift - head }] },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: hoe ? "a hoe" : "a garden rake",
@@ -50,7 +61,7 @@ export function createRakeArchetype(
       },
       {
         id: "tines",
-        shape: { type: "box", width, height: hoe ? 0.1 : 0.01, depth: tines },
+        shape: { type: "box", width, height: blade, depth: tines },
         color: "#5c6066",
         share: 0.15,
       },
@@ -67,12 +78,15 @@ export function createRakeArchetype(
       },
     ],
     connections: [
-      { parent: { part: null }, child: { part: "head", align: { y: "min" } } },
+      {
+        parent: { part: null, offset: { y: lift } },
+        child: { part: "head", align: { y: "min" } },
+      },
       {
         parent: {
           part: "head",
           align: { y: "min", z: "max" },
-          offset: { y: hoe ? 0.03 : 0.01 },
+          offset: { y: hoe ? head : blade },
         },
         child: { part: "tines", align: { y: "max", z: "min" } },
       },
@@ -99,7 +113,7 @@ export function createRakeArchetype(
         },
         grip: "two-hand",
         aperture: 2 * radius,
-        length: length - head,
+        length: bare,
       },
     ],
     physics: { mass, material: "steel" },

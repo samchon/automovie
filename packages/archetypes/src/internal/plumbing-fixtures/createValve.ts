@@ -1,8 +1,5 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
-  IAutoMovieModelAnchor,
-  IAutoMovieModelElement,
-} from "@automovie/interface";
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -20,9 +17,6 @@ const IRON: string = "#4d5357";
 const RUN: number = 0.5;
 const RIM: number = 0.02;
 const BONNET: number = 1.4;
-
-/** The four straight pieces the handwheel's rim is drawn with. */
-const PIECES = [1, 2, 3, 4] as const;
 
 /** A gate valve on a pipe, opened and closed by its handwheel. */
 export function createValve(
@@ -55,15 +49,32 @@ export function createValve(
   const { bore, height, wheel, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeValve.Dimension, number>
   >;
-  const axis: number = bore / 2;
-  const top: number = axis + height;
+  // A measure of the valve as a law of its model's figures.
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { bore, height, wheel });
+  // The pipe's axis, a bore's radius up, and the handwheel's level.
+  const axis: number = law([{ factor: 0.5, powers: { bore: 1 } }]);
+  const top: number = law([
+    { factor: 0.5, powers: { bore: 1 } },
+    { factor: 1, powers: { height: 1 } },
+  ]);
+  const middle: number = law([
+    { factor: 0.25, powers: { bore: 1 } },
+    { factor: 0.5, powers: { height: 1 } },
+  ]);
+  const left: number = law([{ factor: -RUN, powers: { height: 1 } }]);
+  const right: number = law([{ factor: RUN, powers: { height: 1 } }]);
+  const bonnet: number = law([{ factor: 0.5 * BONNET, powers: { bore: 1 } }]);
+  const radius: number = law([{ factor: 0.5, powers: { wheel: 1 } }]);
 
-  /** A corner of the handwheel's rim, counted round from the front left. */
-  const corner = (k: number): IAutoMovieModelAnchor => ({
+  /** A corner of the handwheel's rim, at a bearing from the front. */
+  const corner = (bearing: number): IAutoMovieModelAnchor => ({
     part: null,
     offset: { y: top },
-    turn: { y: 45 - 90 * k },
-    reach: { x: wheel / 2 },
+    turn: { y: bearing },
+    reach: { x: radius },
   });
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeValve.Affordance,
@@ -78,8 +89,8 @@ export function createValve(
         shape: {
           type: "strut",
           radius: axis,
-          from: { part: null, offset: { x: -RUN * height, y: axis } },
-          to: { part: null, offset: { x: RUN * height, y: axis } },
+          from: { part: null, offset: { x: left, y: axis } },
+          to: { part: null, offset: { x: right, y: axis } },
         },
         color: IRON,
         surface: "steel",
@@ -88,9 +99,9 @@ export function createValve(
         id: "bonnet",
         shape: {
           type: "strut",
-          radius: BONNET * axis,
+          radius: bonnet,
           from: { part: null, offset: { y: axis } },
-          to: { part: null, offset: { y: top / 2 } },
+          to: { part: null, offset: { y: middle } },
         },
         color: IRON,
       },
@@ -99,23 +110,30 @@ export function createValve(
         shape: {
           type: "strut",
           radius: RIM / 2,
-          from: { part: null, offset: { y: top / 2 } },
+          from: { part: null, offset: { y: middle } },
           to: { part: null, offset: { y: top } },
         },
         color: "#b9bec4",
       },
-      ...PIECES.map(
-        (k): IAutoMovieModelElement => ({
-          id: `rim-${k}`,
-          shape: {
-            type: "strut",
-            radius: RIM / 2,
-            from: corner(k),
-            to: corner(k + 1),
-          },
-          color: "#c8102e",
-        }),
-      ),
+      {
+        id: "rim",
+        shape: {
+          type: "strut",
+          radius: RIM / 2,
+          from: corner(45),
+          to: corner(-45),
+        },
+        color: "#c8102e",
+      },
+    ],
+    // The rim is four sides of a square a quarter turn apart.
+    repeats: [
+      {
+        parts: ["rim"],
+        course: { type: "circle" },
+        count: 4,
+        first: 1,
+      },
     ],
     joints: [
       {
@@ -124,7 +142,7 @@ export function createValve(
         at: { part: null, offset: { y: top } },
         carries: [],
         grip: "power",
-        radius: wheel / 2,
+        radius,
       },
     ],
     physics: { mass, material: "steel", rests: "steel" },

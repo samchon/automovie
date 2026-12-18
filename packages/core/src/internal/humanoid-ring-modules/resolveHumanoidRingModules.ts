@@ -433,6 +433,10 @@ export function resolveHumanoidRingModules(
     const heel: IAutoMovieVector3 = at(subtalar);
     let lateral: IAutoMovieVector3 = RING_LEFT;
     let footAxis: IAutoMovieVector3;
+    // Without a measured heel the ankle's girth stands for its breadth.
+    let heelHalf: number = subtalar.radius;
+    // A measured heel lies on the floor the sole stands on.
+    let floor: number | null = null;
     if (foot?.heel !== undefined && tip !== null && tip !== undefined) {
       const rear: IAutoMovieVector3 = vector(foot.heel);
       const axis: IAutoMovieVector3 = {
@@ -446,9 +450,20 @@ export function resolveHumanoidRingModules(
       footAxis = scale(axis, 1 / length);
       footAxes[side] = footAxis;
       lateral = crossVector3(footAxis, UP);
+      if (
+        foot.heelMiddle === undefined ||
+        !(foot.heelBreadth !== undefined && foot.heelBreadth > 0)
+      )
+        throw new Error(`A polygon heel needs its middle and breadth: ${foot.bone}`);
+      heelHalf = foot.heelBreadth / 2;
+      floor = rear.y;
+      // The heel section stands on the heel's rear plane, centred across the
+      // heel's own breadth rather than under the ankle.
+      const offset: IAutoMovieVector3 = subtract(vector(foot.heelMiddle), heel);
       const retreat: number = dot(subtract(rear, heel), footAxis);
-      heel.x += footAxis.x * retreat;
-      heel.z += footAxis.z * retreat;
+      const aside: number = dot(offset, lateral);
+      heel.x += footAxis.x * retreat + lateral.x * aside;
+      heel.z += footAxis.z * retreat + lateral.z * aside;
     } else {
       // With no measured outline the bind frame gives lateral +Z and
       // forward +X. A skewed toe row must not turn either section axis.
@@ -470,6 +485,18 @@ export function resolveHumanoidRingModules(
       inner = Math.min(inner, across - toe.radius);
       outer = Math.max(outer, across + toe.radius);
       toeReach = Math.max(toeReach, Math.abs(across) + toe.radius);
+    }
+    // A measured ball spans the foot's breadth across the metatarsal heads,
+    // which the toe roots, being joint centres inside the skin, fall short of.
+    if (floor !== null) {
+      if (
+        foot!.ballMiddle === undefined ||
+        !(foot!.ballBreadth !== undefined && foot!.ballBreadth > 0)
+      )
+        throw new Error(`A polygon ball needs its middle and breadth: ${foot!.bone}`);
+      const across: number = dot(subtract(vector(foot!.ballMiddle), toeCentre), lateral);
+      inner = across - foot!.ballBreadth / 2;
+      outer = across + foot!.ballBreadth / 2;
     }
     const footWidth: number = Math.max(subtalar.radius, (outer - inner) / 2);
     const middle: number = (outer + inner) / 2;
@@ -495,9 +522,10 @@ export function resolveHumanoidRingModules(
       footAxis,
       forward,
     );
-    // Heel and ball sockets share the lowest plantar plane. Extend each
+    // Heel and ball sockets share one plantar plane: the measured heel's
+    // floor, else the lowest of the sections' girth depths. Extend each
     // section to that plane while keeping its dorsal edge and width.
-    const sole: number = Math.min(
+    const sole: number = floor ?? Math.min(
       heel.y - subtalar.radius,
       midfootCentre.y - depth,
       forefoot.y - depth,
@@ -517,7 +545,7 @@ export function resolveHumanoidRingModules(
     const tread: ISection = planted(centred(midfootCentre), depth, footWidth);
     add(
       subtalar,
-      [planted(heel, subtalar.radius, subtalar.radius), tread],
+      [planted(heel, subtalar.radius, heelHalf), tread],
       footAxis,
       lateral,
       null,

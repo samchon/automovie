@@ -10,7 +10,9 @@ import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SCAPULA_CENTRE } from "./QUADRUPED_SCAPULA_CENTRE";
 import { QUADRUPED_SCAPULA_LENGTH } from "./QUADRUPED_SCAPULA_LENGTH";
 import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+import { sumQuadrupedMeasures } from "./sumQuadrupedMeasures";
 
 /**
  * One limb: a bar for each of its four bones from its uppermost joint down, and
@@ -48,6 +50,8 @@ export function declareQuadrupedLimb(
     body.bones.pastern,
   ];
   const look = { color: body.colors.coat, opacity: 0 } as const;
+  const ofHeight = (share: number): number =>
+    scaleQuadrupedMeasure(share, withers);
   const bars: IAutoMovieModelElement[] = bones.map(
     (
       bone: AutoMovieArchetypeQuadrupedBody.LimbBone,
@@ -63,7 +67,7 @@ export function declareQuadrupedLimb(
               }
             : {
                 part: null,
-                offset: { ...top, y: chain.joint * withers },
+                offset: { ...top, y: ofHeight(chain.joint) },
               }
           : { part: bones[k - 1]!, align: { y: "max" } };
       return {
@@ -71,7 +75,7 @@ export function declareQuadrupedLimb(
         id: bone,
         shape: {
           type: "strut",
-          radius: radii[k]! * withers,
+          radius: ofHeight(radii[k]!),
           round: k < 3,
           from: joint,
           to:
@@ -79,14 +83,16 @@ export function declareQuadrupedLimb(
               ? {
                   ...joint,
                   axes: "model",
-                  turn: { x: -angles![k]! },
-                  reach: { y: -lengths![k]! * withers },
+                  turn: { x: scaleQuadrupedMeasure(angles![k]!, -1) },
+                  reach: {
+                    y: scaleQuadrupedMeasure(ofHeight(lengths![k]!), -1),
+                  },
                 }
               : {
                   ...joint,
                   axes: "model",
                   reach: {
-                    y: -chain.offsets[k]!.down,
+                    y: scaleQuadrupedMeasure(chain.offsets[k]!.down, -1),
                     z: chain.offsets[k]!.ahead,
                   },
                 },
@@ -101,13 +107,18 @@ export function declareQuadrupedLimb(
   );
   if (limb !== "leftFore" && limb !== "rightFore") return bars;
 
-  const reach: number =
-    (1 - QUADRUPED_SCAPULA_CENTRE) * QUADRUPED_SCAPULA_LENGTH * withers;
+  // The blade beyond the point it turns about.
+  const reach: number = ofHeight(
+    scaleQuadrupedMeasure(
+      QUADRUPED_SCAPULA_LENGTH,
+      sumQuadrupedMeasures([1, 1], [-1, QUADRUPED_SCAPULA_CENTRE]),
+    ),
+  );
   const blade: IAutoMovieModelAnchor = {
     part: bones[0],
     align: { y: "min" },
     axes: "model",
-    offset: { x: -top.x },
+    offset: { x: scaleQuadrupedMeasure(top.x, -1) },
     turn: { x: -QUADRUPED_SCAPULA_SLOPE },
   };
   return [
@@ -116,9 +127,9 @@ export function declareQuadrupedLimb(
       id: QUADRUPED_SCAPULA_BONES[limb],
       shape: {
         type: "strut",
-        radius: body.bones.upperLimb * withers,
+        radius: ofHeight(body.bones.upperLimb),
         from: { ...blade, reach: { y: reach } },
-        to: { ...blade, reach: { y: reach / 2 } },
+        to: { ...blade, reach: { y: scaleQuadrupedMeasure(reach, 0.5) } },
       },
       ...(shares === undefined ? { density: 0 } : { share: 0 }),
     },

@@ -25,7 +25,11 @@ export function createMirrorArchetype(
       size: {
         value: params.size,
         options: Object.fromEntries(
-          Object.entries(MIRROR_SIZES[kind] ?? {}).map(([size, figures]) => [
+          Object.entries<
+            Readonly<
+              Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>
+            >
+          >(MIRROR_SIZES[kind] ?? {}).map(([size, figures]) => [
             size,
             { figures },
           ]),

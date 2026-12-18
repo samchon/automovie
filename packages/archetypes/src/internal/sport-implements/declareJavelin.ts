@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,8 +27,36 @@ export function declareJavelin(
     Record<AutoMovieArchetypeJavelin.Dimension, number>
   >;
   const { kind } = dimensions.choices;
-  const cord: number = diameter + 2 * JAVELIN_CORD;
   const width: number = JAVELIN_CORD_WIDTH[kind];
+  const cord: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { diameter: 1 } },
+        { factor: 2 * JAVELIN_CORD },
+      ],
+    },
+    { diameter },
+  );
+  const lower: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 1, powers: { balance: 1 } }, { factor: -width / 2 }],
+    },
+    { balance },
+  );
+  const upper: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 1, powers: { balance: 1 } }, { factor: width / 2 }],
+    },
+    { balance },
+  );
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const wrapped: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { cord: 1 } }] },
+    { cord },
+  );
   return {
     id,
     name: `${kind}'s javelin`,
@@ -38,7 +67,7 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: balance } },
         },
@@ -48,7 +77,7 @@ export function declareJavelin(
         color: "#c9ccd1",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: "shaft", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
@@ -59,9 +88,9 @@ export function declareJavelin(
         density: 0,
         shape: {
           type: "strut",
-          radius: cord / 2,
-          from: { part: null, offset: { y: balance - width / 2 } },
-          to: { part: null, offset: { y: balance + width / 2 } },
+          radius: wrapped,
+          from: { part: null, offset: { y: lower } },
+          to: { part: null, offset: { y: upper } },
         },
       },
     ],

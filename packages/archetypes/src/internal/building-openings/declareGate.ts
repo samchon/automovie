@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -34,6 +35,10 @@ export function declareGate(
       { name: "right", sign: -1, inner: "max", outer: "min" },
     ] as const
   ).filter(({ name }) => !turnstile || name === "right");
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { passage, barrier, arm });
   return {
     id,
     name: `${turnstile ? "turnstile" : "speed gate"} ${lane} mm`,
@@ -51,7 +56,7 @@ export function declareGate(
               color: "#55595f",
               shape: {
                 type: "strut" as const,
-                radius: arm / 2,
+                radius: law([{ factor: 0.5, powers: { arm: 1 } }]),
                 from: {
                   part: "cabinet-right",
                   align: { x: "max" as const, y: "min" as const },
@@ -70,15 +75,21 @@ export function declareGate(
             color: "#d6e6ef",
             shape: {
               type: "box" as const,
-              width: passage / 2,
-              height: barrier - GATE_WING_FOOT,
+              width: law([{ factor: 0.5, powers: { passage: 1 } }]),
+              height: law([
+                { factor: 1, powers: { barrier: 1 } },
+                { factor: -GATE_WING_FOOT },
+              ]),
               depth: GATE_ESTIMATES.wing,
             },
           }))),
     ],
     connections: sides.flatMap(({ name, sign, inner, outer }) => [
       {
-        parent: { part: null, offset: { x: (sign * passage) / 2 } },
+        parent: {
+          part: null,
+          offset: { x: law([{ factor: sign * 0.5, powers: { passage: 1 } }]) },
+        },
         child: { part: `cabinet-${name}`, align: { x: inner, y: "min" as const } },
       },
       ...(turnstile

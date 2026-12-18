@@ -16,10 +16,11 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanObject, AutoMovieMotionHumanPhases } from "../../../index";
+import { AutoMovieMotionHumanObject } from "../../../index";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanMaterialContactPosture } from "../../material-contact/posture/prepareHumanMaterialContactPosture";
 import { prepareHumanMaterialContact } from "../../material-contact/site/prepareHumanMaterialContact";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
@@ -62,7 +63,7 @@ test("one collider map per roll sample leaves only the two bearing reads and liv
     }],
   });
   const phases: IAutoMovieMotionHumanPhases<string> = requireMotionValue(
-    AutoMovieMotionHumanPhases.sequenceResult<string>(context, {
+    prepareAuthoredHumanPhaseSequenceResult<string>(context, {
       phases: [{ name: "lower", length: 1 }, { name: "side", length: 1 }, { name: "back", length: 1 }],
     }),
   );

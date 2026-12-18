@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
@@ -146,7 +146,7 @@ export function prepareStepShuffleLocomotion(
   const clock: IAutoMovieResult<IAutoMovieMotionHumanPhases<
     "leadSwing" | "followSwing" | "pairLanded" | "start" | "end"
   >, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         { name: "leadSwing", length: period / 2, fixed: true },
         { name: "followSwing", length: period / 2, fixed: true },
@@ -185,7 +185,7 @@ export function prepareStepShuffleLocomotion(
       const admitted: ReturnType<typeof admitLocomotionEnd> = admitLocomotionEnd(
         start, window.phases.time(window.end), arrival,
       );
-      const entered: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
+      const entered: IAutoMovieMotionHumanPreparedPart = prepareEnteredBase(context, { phases: window.phases });
       if (!admitted.success) return { ...admitted, value: entered };
       const retimed: ReturnType<typeof retimeHumanPart> = retimeHumanPart(local, {
         offset: start, scale: 1, sourceEnd: localPhases.end, targetEnd: window.phases.end,

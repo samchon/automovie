@@ -1,0 +1,7 @@
+# packages/archetypes/src/vehicles/land/AutoMovieArchetypeWheelbarrow.ts#AutoMovieArchetypeWheelbarrow.create
+
+## @evidence ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeWheelbarrow.ts#AutoMovieArchetypeWheelbarrow.create
+
+<!-- @evidenceReview ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeWheelbarrow.ts#AutoMovieArchetypeWheelbarrow.create #92a2eb7 Opened createWheelbarrowArchetype with declareWheelbarrow, drawCart, declareCart, sumArchetypeTerms and the compiler's derive. -->
+
+The single-wheeled barrow. `createWheelbarrowArchetype` receives the sizes `drawCart` obtained from `AutoMovieCoreModelCompiler.draw` and returns `AutoMovieArchetype.compile` of one form. In `declareWheelbarrow` the tray is a `declareBoxes` row, while the rubber wheel, the two handgrips, the steel shafts running from each grip to the wheel's axle and the two legs are `declareBars` rows, mirrored by `CART_SIDES`. The handle sites reuse the grip bars and take their length from the data-sheet constant `AutoMovieArchetypeCart.GRIP`; the load site sits on the tray's top. Where these rows stand along the barrow's drawn length, spacing and heights is computed by `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive` from laws built by `packages/archetypes/src/internal/model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms`; only the authored tray length and other literals stay in the source. Solids, their joining and the mass properties come from the compiler.

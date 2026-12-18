@@ -171,7 +171,8 @@ export namespace AutoMovieArchetypeCannon {
    * - `wheelDiameter`: the wheels' height.
    * - `track`: between the wheels.
    * - `recoil`: how far the carriage runs back on firing.
-   * - `ball`: the shot's diameter, the calibre of the round shot it fires.
+   * - `ball`: the shot's diameter, the calibre of the round shot it fires. A
+   *   record that shapes no part.
    * - `bore`: the bore's diameter.
    * - `frontWheelDiameter`: a naval carriage's fore trucks; `wheelDiameter` is
    *   then its hind trucks'.

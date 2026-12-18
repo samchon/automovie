@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import type { IPlannedAim } from "./IPlannedAim";
@@ -30,8 +30,8 @@ export function prepareAimed(
         value: { velocity: { ...aim.velocity } },
       });
     case "target": {
-      const target: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
+      const target: ReturnType<typeof prepareReferenceFrameAt> =
+        prepareReferenceFrameAt(context, { target: aim.target });
       return (
         t: number,
         point: IAutoMovieVector3,
@@ -53,8 +53,8 @@ export function prepareAimed(
       };
     }
     case "angle": {
-      const aimed: ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt> =
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: aim.target });
+      const aimed: ReturnType<typeof prepareReferenceFrameAt> =
+        prepareReferenceFrameAt(context, { target: aim.target });
       return (
         t: number,
         point: IAutoMovieVector3,

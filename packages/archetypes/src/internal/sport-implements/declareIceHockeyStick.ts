@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,6 +20,15 @@ export function declareIceHockeyStick(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeIceHockeyStick.Dimension, number>
     >;
+  const shaft: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
   return {
     id,
     name: "ice hockey stick",
@@ -37,7 +47,7 @@ export function declareIceHockeyStick(
       {
         id: "shaft",
         color: "#d8d8d8",
-        shape: { type: "box", width, height: length - head, depth },
+        shape: { type: "box", width, height: shaft, depth },
       },
     ],
     connections: [
@@ -64,7 +74,7 @@ export function declareIceHockeyStick(
         },
         grip: "two-hand",
         aperture: depth,
-        length: length - head,
+        length: shaft,
       },
       {
         id: "blade",

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -68,6 +69,11 @@ export function declareControl(
         acoustic: "metal",
       },
     };
+  const half = (of: "hub" | "arm" | "knob" | "bore"): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { [of]: 1 } }] },
+      { hub, arm, knob, bore },
+    );
   return {
     id,
     name: "ball lever",
@@ -78,7 +84,7 @@ export function declareControl(
         color: steel,
         shape: {
           type: "strut",
-          radius: hub / 2,
+          radius: half("hub"),
           from: axis(0),
           to: axis(bore),
         },
@@ -88,10 +94,10 @@ export function declareControl(
         color: steel,
         shape: {
           type: "strut",
-          radius: arm / 2,
-          from: axis(bore / 2),
+          radius: half("arm"),
+          from: axis(half("bore")),
           to: {
-            ...axis(bore / 2),
+            ...axis(half("bore")),
             turn: { x: CONTROL_RISE },
             reach: { y: length },
           },
@@ -100,7 +106,7 @@ export function declareControl(
       {
         id: "ball",
         color: black,
-        shape: { type: "sphere", radius: knob / 2 },
+        shape: { type: "sphere", radius: half("knob") },
       },
     ],
     connections: [

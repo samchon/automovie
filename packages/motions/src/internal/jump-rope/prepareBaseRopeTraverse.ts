@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -143,11 +143,11 @@ function plan(
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const stepped: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "rope.step" });
+    defaultsNumber(context, { key: "rope.step" });
   const beat: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "rope.beat" });
+    defaultsNumber(context, { key: "rope.beat" });
   const hooked: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "rope.hooked" });
+    defaultsNumber(context, { key: "rope.hooked" });
   const arm: number = measure.upperArm + measure.forearm;
   const step: number = stepped.value * arm;
   if (

@@ -58,7 +58,17 @@ export function createAtmArchetype(
     Record<AutoMovieArchetypeMachine.Dimension, number>
   >;
   const cabinet = declareServiceCabinet(size, "#b3202a");
-  const edge: number = size.depth / 2 + SHELF.out;
+  // A place `back` from the shelf's front edge, half the depth and the shelf out.
+  const fromEdge = (back: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 0.5, powers: { depth: 1 } },
+          { factor: SHELF.out - back },
+        ],
+      },
+      { depth: size.depth },
+    );
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeAtm.Affordance,
     AutoMovieArchetypeMachine.Dimension
@@ -96,7 +106,7 @@ export function createAtmArchetype(
         kind: "button",
         at: {
           part: null,
-          offset: { y: KEY.y, z: edge - KEY.depth },
+          offset: { y: KEY.y, z: fromEdge(KEY.depth) },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         carries: [],
@@ -115,7 +125,7 @@ export function createAtmArchetype(
           kind: "socket",
           at: {
             part: null,
-            offset: { x, y, z: edge - depth },
+            offset: { x, y, z: fromEdge(depth) },
             facing: { out: { x: 0, y: 0, z: 1 } },
           },
         }),

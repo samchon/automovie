@@ -37,12 +37,10 @@ export function prepareHumanLoadedWalk(
       end: "end",
     },
   };
-  // The load settles in at most half of the walk.
   const clock: Omit<IAutoMovieMotionHumanPhasesSplit, "take"> = {
     type: "split",
     of: { type: "operation", operation: walk },
     lead: { type: "default", key: "carry.ramp" },
-    most: 0.5,
   };
   const held: IHeld = hold(params, load);
   return LOADED_WALK(context, {

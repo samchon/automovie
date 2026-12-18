@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -15,7 +16,14 @@ export function declarePuttingGreen(
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
   const { side } = dimensions.values as Readonly<Record<"side", number>>;
   const base: number = 0.02;
-  const half: number = side / 2;
+  // The slab's edges, half its drawn side to either way.
+  const edge = (toward: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: toward * 0.5, powers: { side: 1 } }] },
+      { side },
+    );
+  const low: number = edge(-1);
+  const high: number = edge(1);
   const cup: number = PUTTING_GREEN_CUP_DIAMETER / 2;
   return {
     id,
@@ -28,10 +36,10 @@ export function declarePuttingGreen(
         shape: {
           type: "extrusion",
           outer: [
-            { x: -half, y: -half },
-            { x: half, y: -half },
-            { x: half, y: half },
-            { x: -half, y: half },
+            { x: low, y: low },
+            { x: high, y: low },
+            { x: high, y: high },
+            { x: low, y: high },
           ],
           holes: [
             [

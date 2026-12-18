@@ -86,13 +86,12 @@ export function humanLegLawsOf(
       : humanReferenceOutlinesAt(
           HUMAN_REFERENCE_OUTLINES_SHANK_SPLIT,
           "lateral",
-          (height - ankle) / (knee - ankle),
+          (height - malleolus) / (knee - malleolus),
         );
   }
 
-  // A site's box from its girth: the estimated breadth over depth at the
-  // site's share of the ankle-to-crotch span (`AutoMovieHumanLegSectionProportion`,
-  // estimated from the private reference set: no published source found).
+  // A site's box from its girth: the breadth over depth at the site's share of
+  // the ankle-to-crotch span (`AutoMovieHumanLegSectionProportion`).
   function law(
     height: number,
     girth: number,
@@ -130,17 +129,26 @@ export function humanLegLawsOf(
     ),
     ankle: law(ankle, measures.ankleCircumference * scale),
   };
-  // Retained four-reference thigh-girth ratios author intermediate shape
-  // at their hip-to-knee shares. They are not new public tapes or proof
-  // that the old rig/horizontal profile is anatomical on this bone-normal
-  // chart. Existing public thigh and lower-thigh sites take precedence.
+  // The thigh's girth ratios author intermediate shape at their hip-to-knee
+  // shares, each over the ratio at the thigh tape's own share, so the tape
+  // keeps its place on the profile. The public thigh and lower-thigh sites
+  // take precedence.
+  const profile: IAutoMovieNaturalCubicSpline = AutoMovieCoreNaturalSpline.create(
+    HUMAN_LEG_GIRTH_THIGH.map(([share]: readonly [number, number]): number => share),
+    HUMAN_LEG_GIRTH_THIGH.map(([, ratio]: readonly [number, number]): number => ratio),
+  );
+  const tapeShare: number = (laws.thigh!.height - hip) / (knee - hip);
+  const tapeRatio: number = AutoMovieCoreNaturalSpline.evaluate(
+    profile,
+    Math.max(HUMAN_LEG_GIRTH_THIGH[0]![0], Math.min(HUMAN_LEG_GIRTH_THIGH.at(-1)![0], tapeShare)),
+  );
   const intermediate: string[] = [];
   for (const [share, ratio] of HUMAN_LEG_GIRTH_THIGH) {
     const height: number = hip + share * (knee - hip);
     if (height >= laws.thigh!.height || height <= laws.lowerThigh!.height)
       continue;
     const site: string = `shape.thigh.${share}`;
-    laws[site] = law(height, ratio * measures.thighCircumference * scale);
+    laws[site] = law(height, (ratio / tapeRatio) * measures.thighCircumference * scale);
     intermediate.push(site);
   }
   const resolve: IAutoMovieHumanLegWalk.ILaw = (

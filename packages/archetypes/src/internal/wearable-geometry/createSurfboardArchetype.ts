@@ -40,6 +40,14 @@ export function createSurfboardArchetype(
   if (!dimensions.success) return dimensions;
   const { width, thickness, length, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeSurfboard.Dimension, number>>;
+  const share = (
+    dimension: AutoMovieArchetypeSurfboard.Dimension,
+    factor: number,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [dimension]: 1 } }] },
+      dimensions.value.values,
+    );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: `surfboard ${dimensions.value.choices.model}`,
@@ -60,34 +68,40 @@ export function createSurfboardArchetype(
           { id: "deck", offset: {}, width, depth: length },
           {
             id: "prone",
-            offset: { z: length / 12 },
+            offset: { z: share("length", 1 / 12) },
             width,
-            depth: length / 3,
+            depth: share("length", 1 / 3),
           },
           // The palms press inside the rails, ahead of the prone hips.
           {
             id: "leftPalm",
-            offset: { x: -width / 3, z: -length / 6 },
-            width: width / 3,
-            depth: length / 6,
+            offset: {
+              x: share("width", -1 / 3),
+              z: share("length", -1 / 6),
+            },
+            width: share("width", 1 / 3),
+            depth: share("length", 1 / 6),
           },
           {
             id: "rightPalm",
-            offset: { x: width / 3, z: -length / 6 },
-            width: width / 3,
-            depth: length / 6,
+            offset: {
+              x: share("width", 1 / 3),
+              z: share("length", -1 / 6),
+            },
+            width: share("width", 1 / 3),
+            depth: share("length", 1 / 6),
           },
           {
             id: "frontStance",
-            offset: { z: -length / 5 },
+            offset: { z: share("length", -1 / 5) },
             width,
-            depth: length / 5,
+            depth: share("length", 1 / 5),
           },
           {
             id: "rearStance",
-            offset: { z: length / 5 },
+            offset: { z: share("length", 1 / 5) },
             width,
-            depth: length / 5,
+            depth: share("length", 1 / 5),
           },
         ] as const
       ).map(

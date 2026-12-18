@@ -9,6 +9,7 @@ import {
   prepareHumanHeadHair,
   readHumanHairDetail,
   type IHumanHairDetail,
+  type IHumanHairlineSkin,
   type IHumanScalpHair,
 } from "../../../internal/scalp-hair";
 import type { IHumanHairMaterials } from "../hair-material/IHumanHairMaterials";
@@ -33,7 +34,7 @@ import { detailHumanHair } from "./detailHumanHair";
  * @param registration Figure metres into the head joint's rest frame.
  */
 export function prepareHumanHairMount(
-  skin: Pick<IAutoMovieHumanPreparedSkin, "bodyMesh" | "coordinates" | "owners" | "restBones">,
+  skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
   head: THREE.Object3D,
   registration: THREE.Matrix4,
 ): IHumanHairMount {

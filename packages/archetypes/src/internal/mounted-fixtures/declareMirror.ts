@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -32,6 +33,10 @@ export function declareMirror(
     acoustic: "glass",
   } as const;
   const out = { x: 0, y: 0, z: 1 } as const;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   if (dimensions.choices.kind === "wall")
     return {
       id,
@@ -43,8 +48,20 @@ export function declareMirror(
           color: "#b9bec4",
           shape: {
             type: "box",
-            width: width + 2 * frame,
-            height: height + 2 * frame,
+            width: law(
+              [
+                { factor: 1, powers: { width: 1 } },
+                { factor: 2, powers: { frame: 1 } },
+              ],
+              { width, frame },
+            ),
+            height: law(
+              [
+                { factor: 1, powers: { height: 1 } },
+                { factor: 2, powers: { frame: 1 } },
+              ],
+              { height, frame },
+            ),
             depth: offset,
           },
         },
@@ -77,6 +94,10 @@ export function declareMirror(
     height: foot,
     depth,
   } as const;
+  const glass: number = law(
+    [{ factor: 1, powers: { height: 1 } }, { factor: -foot }],
+    { height },
+  );
   return {
     id,
     name: "standing mirror",
@@ -85,7 +106,7 @@ export function declareMirror(
       {
         id: "panel",
         color: wood,
-        shape: { type: "box", width, height: height - foot, depth: panel },
+        shape: { type: "box", width, height: glass, depth: panel },
       },
       { id: "foot-left", color: wood, shape: footing },
       { id: "foot-right", color: wood, shape: footing },
@@ -110,7 +131,7 @@ export function declareMirror(
         kind: "surface",
         at: { part: "panel", align: { z: "max" }, facing: { out } },
         width,
-        depth: height - foot,
+        depth: glass,
       },
     ],
     physics,

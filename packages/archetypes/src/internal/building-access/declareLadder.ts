@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -27,19 +28,47 @@ export function declareLadder(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeLadder.Dimension, number>
     >;
-  const length: number = (rungs + 1) * spacing;
-  const radius: number = rungDiameter / 2;
+  // A measure of the ladder as a law of its drawn figures.
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { rungs, spacing, width, rungDiameter, pitch },
+    );
+  // The rails run one spacing past the last rung.
+  const run = (factor: number): number =>
+    law([
+      { factor, powers: { rungs: 1, spacing: 1 } },
+      { factor, powers: { spacing: 1 } },
+    ]);
+  const length: number = run(1);
+  const radius: number = law([{ factor: 0.5, powers: { rungDiameter: 1 } }]);
   const color: string = "#b9bcc0";
   /** A point of the ladder's plane, whose `+Y` faces the climber and `-Z` runs up. */
-  const on = (across: number, up: number): IAutoMovieModelAnchor => ({
+  const on = (across: number, z: number): IAutoMovieModelAnchor => ({
     part: null,
     turn: { x: pitch },
-    reach: { x: across, z: -up },
+    reach: { x: across, z },
   });
+  // A rail's axis lies one radius outside the clear width.
+  const beside = (side: number): number =>
+    law([
+      { factor: 0.5 * side, powers: { width: 1 } },
+      { factor: 0.5 * side, powers: { rungDiameter: 1 } },
+    ]);
   const sides = [
-    { name: "left", across: width / 2 + radius },
-    { name: "right", across: -(width / 2 + radius) },
+    { name: "left", across: beside(1) },
+    { name: "right", across: beside(-1) },
   ] as const;
+  const end = (side: number): number =>
+    law([{ factor: 0.5 * side, powers: { width: 1 } }]);
+  const top: number = run(-1);
+  const middle: number = run(0.5);
+  const over: number = law([
+    { factor: 1, powers: { pitch: 1 } },
+    { factor: 180 },
+  ]);
   return {
     id,
     name: `${dimensions.choices.kind} ladder`,
@@ -53,7 +82,7 @@ export function declareLadder(
             type: "strut",
             radius,
             from: on(across, 0),
-            to: on(across, length),
+            to: on(across, top),
           },
         }),
       ),
@@ -63,8 +92,8 @@ export function declareLadder(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -width / 2 } },
-          to: { part: null, offset: { x: width / 2 } },
+          from: { part: null, offset: { x: end(-1) } },
+          to: { part: null, offset: { x: end(1) } },
         },
       },
     ],
@@ -73,7 +102,7 @@ export function declareLadder(
     repeats: [
       {
         parts: ["rung"],
-        at: { part: null, turn: { x: pitch + 180 }, reach: { z: spacing } },
+        at: { part: null, turn: { x: over }, reach: { z: spacing } },
         course: { type: "line", along: "z", align: "min" },
         count: rungs,
         spacing,
@@ -105,7 +134,7 @@ export function declareLadder(
           at: {
             part: null,
             turn: { x: pitch, y: 90 },
-            reach: { x: length / 2, z: across },
+            reach: { x: middle, z: across },
           },
           grip: "power",
           aperture: rungDiameter,

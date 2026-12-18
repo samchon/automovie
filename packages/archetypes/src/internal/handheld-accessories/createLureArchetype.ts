@@ -28,6 +28,10 @@ export function createLureArchetype(
   const { length, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeLure.Dimension, number>
   >;
+  const thickness: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.25, powers: { length: 1 } }] },
+    { length },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "lure",
@@ -37,8 +41,8 @@ export function createLureArchetype(
         id: "body",
         shape: {
           type: "box",
-          width: length / 4,
-          height: length / 4,
+          width: thickness,
+          height: thickness,
           depth: length,
         },
         color: "#c0c4c8",

@@ -6,7 +6,7 @@ import { SHUTTLECOCK_BWF_SOURCE } from "./SHUTTLECOCK_BWF_SOURCE";
 
 /** BWF Law 2.2's shuttlecock dimensions and mass limits. */
 export const SHUTTLECOCK_BANDS: Readonly<
-  Record<AutoMovieArchetypeShuttlecock.Dimension, IAutoMovieModelBand>
+  Partial<Record<AutoMovieArchetypeShuttlecock.Dimension, IAutoMovieModelBand>>
 > = {
   corkDiameter: AutoMovieArchetypeBand.metres(
     0.025,

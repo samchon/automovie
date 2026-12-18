@@ -10,6 +10,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeKayak } from "../../vehicles/water/AutoMovieArchetypeKayak";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { KAYAK_BANDS } from "./KAYAK_BANDS";
 import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
 import { KAYAK_PAINT } from "./KAYAK_PAINT";
@@ -47,20 +48,25 @@ function declareKayak(
   const d = dimensions.values as Readonly<
     Record<AutoMovieArchetypeKayak.Dimension, number>
   >;
-  const end: number = d.length / 2;
-  const middle: number = d.cockpitLength / 2;
-  const rim: number = KAYAK_FLOOR + d.depth;
-  const opening: number = d.cockpitWidth / 2;
+  const end: number = sumArchetypeTerms([0.5, d.length]);
+  const middle: number = sumArchetypeTerms([0.5, d.cockpitLength]);
+  const rim: number = sumArchetypeTerms([KAYAK_FLOOR], [1, d.depth]);
+  const opening: number = sumArchetypeTerms([0.5, d.cockpitWidth]);
+  const back: number = sumArchetypeTerms([-1, end]);
+  const tail: number = sumArchetypeTerms([-1, middle]);
+  const aftMiddle: number = sumArchetypeTerms([-0.78, middle]);
+  const foreMiddle: number = sumArchetypeTerms([0.78, middle]);
+  const widest: number = sumArchetypeTerms([0.5, d.beam]);
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [number, number, number, number])[] = [
-    [-end, 0.008, rim - 0.06, 0],
-    [-end * 0.7, d.beam * 0.31, KAYAK_FLOOR * 0.68, 0],
-    [-middle, d.beam * 0.46, KAYAK_FLOOR, 0],
-    [-middle * 0.78, d.beam / 2, KAYAK_FLOOR, opening],
-    [middle * 0.78, d.beam / 2, KAYAK_FLOOR, opening],
-    [middle, d.beam * 0.44, KAYAK_FLOOR, 0],
-    [end * 0.7, d.beam * 0.26, KAYAK_FLOOR * 0.59, 0],
-    [end, 0.008, rim - 0.05, 0],
+    [back, 0.008, sumArchetypeTerms([1, rim], [-0.06]), 0],
+    [sumArchetypeTerms([-0.7, end]), sumArchetypeTerms([0.31, d.beam]), KAYAK_FLOOR * 0.68, 0],
+    [tail, sumArchetypeTerms([0.46, d.beam]), KAYAK_FLOOR, 0],
+    [aftMiddle, widest, KAYAK_FLOOR, opening],
+    [foreMiddle, widest, KAYAK_FLOOR, opening],
+    [middle, sumArchetypeTerms([0.44, d.beam]), KAYAK_FLOOR, 0],
+    [sumArchetypeTerms([0.7, end]), sumArchetypeTerms([0.26, d.beam]), KAYAK_FLOOR * 0.59, 0],
+    [end, 0.008, sumArchetypeTerms([1, rim], [-0.05]), 0],
   ];
   const sides = [
     ["left", 1],
@@ -108,19 +114,19 @@ function declareKayak(
         "side",
         KAYAK_PAINT,
         stations.map(([z, half, keel]) => {
-          const inside: number = half * 0.93;
-          const chine: number = (keel + rim) * 0.46;
+          const inside: number = sumArchetypeTerms([0.93, half]);
+          const chine: number = sumArchetypeTerms([0.46, keel], [0.46, rim]);
           return {
             z,
             outer: [
-              [half * 0.94, rim],
+              [sumArchetypeTerms([0.94, half]), rim],
               [half, chine],
-              [half * 0.56, keel],
+              [sumArchetypeTerms([0.56, half]), keel],
             ],
             inner: [
-              [inside * 0.94, rim],
-              [inside, chine + KAYAK_WALL],
-              [inside * 0.56, keel + KAYAK_WALL],
+              [sumArchetypeTerms([0.94, inside]), rim],
+              [inside, sumArchetypeTerms([1, chine], [KAYAK_WALL])],
+              [sumArchetypeTerms([0.56, inside]), sumArchetypeTerms([1, keel], [KAYAK_WALL])],
             ],
           };
         }),
@@ -130,12 +136,17 @@ function declareKayak(
           id: `deck-${side}`,
           shape: {
             type: "loft",
-            outer: stations.map(([z, half, , open]) => [
-              { x: sign * half * 0.94, y: rim, z },
-              { x: sign * open, y: rim, z },
-              { x: sign * open, y: rim - KAYAK_WALL, z },
-              { x: sign * half * 0.94, y: rim - KAYAK_WALL, z },
-            ]),
+            outer: stations.map(([z, half, , open]) => {
+              const chined: number = sumArchetypeTerms([sign * 0.94, half]);
+              const edge: number = sumArchetypeTerms([sign, open]);
+              const under: number = sumArchetypeTerms([1, rim], [-KAYAK_WALL]);
+              return [
+                { x: chined, y: rim, z },
+                { x: edge, y: rim, z },
+                { x: edge, y: under, z },
+                { x: chined, y: under, z },
+              ];
+            }),
           },
           color: KAYAK_PAINT,
         }),
@@ -147,12 +158,12 @@ function declareKayak(
           radius: 0.012,
           closed: true,
           points: [
-            { x: 0, y: rim, z: -middle },
-            { x: opening, y: rim, z: -middle * 0.78 },
-            { x: opening, y: rim, z: middle * 0.78 },
+            { x: 0, y: rim, z: tail },
+            { x: opening, y: rim, z: aftMiddle },
+            { x: opening, y: rim, z: foreMiddle },
             { x: 0, y: rim, z: middle },
-            { x: -opening, y: rim, z: middle * 0.78 },
-            { x: -opening, y: rim, z: -middle * 0.78 },
+            { x: sumArchetypeTerms([-1, opening]), y: rim, z: foreMiddle },
+            { x: sumArchetypeTerms([-1, opening]), y: rim, z: aftMiddle },
           ],
         },
         color: KAYAK_POLYMER,

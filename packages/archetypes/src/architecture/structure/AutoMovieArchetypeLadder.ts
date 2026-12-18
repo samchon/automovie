@@ -100,9 +100,9 @@ export namespace AutoMovieArchetypeLadder {
   /**
    * Inclusive bands for each ladder kind.
    *
-   * Both use 0.25?0.36 m spacing and 0.025?0.035 m diameter. `fixed` takes
-   * 0.41?0.50 m width, 90? pitch and 1.5?3 kg per rung. `leaning` takes
-   * 0.29?0.41 m width, arccos(0.25) in degrees and 0.8?1.5 kg per rung.
+   * Both use 0.25-0.36 m spacing and 0.025-0.035 m diameter. `fixed` takes
+   * 0.41-0.50 m width, 90 degrees pitch and 1.5-3 kg per rung. `leaning` takes
+   * 0.29-0.41 m width, arccos(0.25) in degrees and 0.8-1.5 kg per rung.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieModelBand>>>

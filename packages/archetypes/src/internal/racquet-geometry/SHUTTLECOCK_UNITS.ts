@@ -9,5 +9,6 @@ export const SHUTTLECOCK_UNITS: Readonly<
   corkDiameter: "m",
   featherLength: "m",
   skirtDiameter: "m",
+  vaneTipHalfChord: "m",
   mass: "kg",
 };

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -30,7 +31,14 @@ export function declareBollard(
         id: "shaft",
         color: "#e2b714",
         surface: "steel",
-        shape: { type: "cylinder", radius: diameter / 2, height },
+        shape: {
+          type: "cylinder",
+          radius: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+            { diameter },
+          ),
+          height,
+        },
       },
     ],
     connections: [

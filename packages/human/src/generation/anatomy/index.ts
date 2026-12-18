@@ -30,7 +30,6 @@ export * from "./AutoMovieHumanLegCentreLine";
 export * from "./AutoMovieHumanLegDistal";
 export * from "./AutoMovieHumanLegHull";
 export * from "./AutoMovieHumanLegLaws";
-export * from "./AutoMovieHumanLegPrior";
 export * from "./AutoMovieHumanLegProximal";
 export * from "./AutoMovieHumanLegReflection";
 export * from "./AutoMovieHumanLegRegion";

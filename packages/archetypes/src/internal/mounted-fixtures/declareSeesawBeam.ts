@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -19,8 +20,16 @@ export function declareSeesawBeam(
   AutoMovieArchetypeSeesaw.BeamAffordance,
   AutoMovieArchetypeSeesaw.BeamDimension
 > {
+  // A figure of the beam as a law of its length.
+  const law = (factor: number, inboard: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [{ factor, powers: { length: 1 } }, { factor: inboard }],
+      },
+      { length },
+    );
   // 12 kg a metre of steel beam: a provisional construction estimate.
-  const mass: number = 12 * length;
+  const mass: number = law(12, 0);
   const ends = [
     {
       seat: "frontSeat",
@@ -57,7 +66,8 @@ export function declareSeesawBeam(
       ...ends.map(({ bar, end }): IAutoMovieModelElement => {
         const offset = {
           y: SEESAW_SEAT + SEESAW_RISE,
-          z: end * (length / 2 - 0.15 - SEESAW_HANDLE),
+          // Inboard of the seat by the handle's distance.
+          z: law(end * 0.5, -end * (0.15 + SEESAW_HANDLE)),
         };
         return {
           id: bar,
@@ -84,7 +94,7 @@ export function declareSeesawBeam(
           kind: "seat",
           at: {
             part: "beam",
-            offset: { y: SEESAW_SEAT, z: end * (length / 2 - 0.3) },
+            offset: { y: SEESAW_SEAT, z: law(end * 0.5, -end * 0.3) },
             facing: {
               out: { x: 0, y: 1, z: 0 },
               along: { x: -end, y: 0, z: 0 },

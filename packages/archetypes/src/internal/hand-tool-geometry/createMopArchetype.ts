@@ -28,9 +28,10 @@ export function createMopArchetype(
     drawLongImplement("mop", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeMop.Dimension, number>
   >;
+  const { shaftDiameter, mass } = values;
   const tool = declareGroundTool(
     {
       width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
@@ -39,8 +40,7 @@ export function createMopArchetype(
       color: "#c9a24a",
       density: 1,
     },
-    shaftDiameter / 2,
-    length,
+    values,
   );
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -62,8 +62,7 @@ export function createMopArchetype(
           symmetry: "round",
           at: {
             part: "shaft",
-            align: { y: "min" },
-            offset: { y: share * (length - MOP_PAD) },
+            align: { y: { share } },
             facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
           },
           grip: "power",

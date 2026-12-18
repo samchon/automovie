@@ -1,3 +1,5 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_FLIGHT } from "./PROJECTILE_FLIGHT";
 
@@ -25,7 +27,10 @@ export function projectileFlight(
               kind === "arrow"
                 ? PROJECTILE_FLIGHT.arrow
                 : PROJECTILE_FLIGHT.sphere,
-            area: Math.PI * radius * radius,
+            area: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: Math.PI, powers: { radius: 2 } }] },
+              { radius },
+            ),
           },
         }),
     ...(kind === "roundShot" || kind === "grenade" || kind === "stone"

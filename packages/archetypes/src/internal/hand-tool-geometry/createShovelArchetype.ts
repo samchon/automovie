@@ -26,11 +26,29 @@ export function createShovelArchetype(
     drawLongImplement("shovel", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, shaftDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeShovel.Dimension, number>
   >;
-  const radius: number = shaftDiameter / 2;
-  const bar: number = length - radius;
+  const { shaftDiameter, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+    values,
+  );
+  // The cross bar's axis lies a radius under the tool's length, and the yoke
+  // fills what the bar leaves of the D grip's ten centimetres.
+  const bar: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -0.5, powers: { shaftDiameter: 1 } },
+      ],
+    },
+    values,
+  );
+  const yoke: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.1 }, { factor: -1, powers: { shaftDiameter: 1 } }] },
+    values,
+  );
   const tool = declareGroundTool(
     {
       width: LONG_IMPLEMENT_DRAW_BLADE_WIDTH,
@@ -39,8 +57,8 @@ export function createShovelArchetype(
       color: "#6c7076",
       density: 8,
     },
-    radius,
-    length - 0.1,
+    values,
+    0.1,
   );
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -69,7 +87,7 @@ export function createShovelArchetype(
         shape: {
           type: "box",
           width: 0.12,
-          height: 0.1 - shaftDiameter,
+          height: yoke,
           depth: 0.01,
         },
         color: "#b98d5b",

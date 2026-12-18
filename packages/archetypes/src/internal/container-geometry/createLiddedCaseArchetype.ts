@@ -48,10 +48,20 @@ export function createLiddedCaseArchetype(
     .values as Readonly<
     Record<AutoMovieArchetypeLiddedCase.Dimension, number>
   >;
+  const within = (size: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { size: 1 } },
+          { factor: -2, powers: { wall: 1 } },
+        ],
+      },
+      { size, wall },
+    );
   const inner: { width: number; depth: number; height: number } = {
-    width: width - 2 * wall,
-    depth: depth - 2 * wall,
-    height: height - 2 * wall,
+    width: within(width),
+    depth: within(depth),
+    height: within(height),
   };
   const board = (
     id: string,

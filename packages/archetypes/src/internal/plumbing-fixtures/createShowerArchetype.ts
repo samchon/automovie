@@ -64,9 +64,28 @@ function declareShower(
       Record<AutoMovieArchetypeSanitary.Dimension, number>
     >;
   const { wall, seatThickness } = ESTIMATES;
-  const outer: number = interior + 2 * wall;
-  const rise: number = wallHeight - threshold;
-  const run: number = interior - SHORT;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const across = (factor: number, constant: number = 0): number =>
+    law([{ factor, powers: { interior: 1 } }, { factor: constant }], {
+      interior,
+    });
+  const outer: number = across(1, 2 * wall);
+  const rise: number = law(
+    [
+      { factor: 1, powers: { wallHeight: 1 } },
+      { factor: -1, powers: { threshold: 1 } },
+    ],
+    { wallHeight, threshold },
+  );
+  const run: number = across(1, -SHORT);
+  const side: number = across(-0.5);
+  const knob: number = law(
+    [{ factor: 0.5, powers: { run: 1 } }, { factor: wall }],
+    { run },
+  );
   return {
     id,
     name: "transfer shower",
@@ -78,7 +97,7 @@ function declareShower(
           type: "box",
           width: outer,
           height: threshold,
-          depth: interior + wall,
+          depth: across(1, wall),
         },
         color: CHINA,
       },
@@ -112,13 +131,10 @@ function declareShower(
         shape: {
           type: "strut",
           radius: VALVE,
-          from: {
-            part: null,
-            offset: { x: -interior / 2, y: control, z: wall + run / 2 },
-          },
+          from: { part: null, offset: { x: side, y: control, z: knob } },
           to: {
             part: null,
-            offset: { x: -interior / 2 + VALVE, y: control, z: wall + run / 2 },
+            offset: { x: across(-0.5, VALVE), y: control, z: knob },
           },
         },
         color: CHROME,
@@ -142,7 +158,7 @@ function declareShower(
         child: { part: "wall-right", align: { x: "min", z: "min" } },
       },
       {
-        parent: { part: null, offset: { x: interior / 2, y: seat, z: wall } },
+        parent: { part: null, offset: { x: across(0.5), y: seat, z: wall } },
         child: { part: "seat", align: { x: "max", y: "max", z: "min" } },
       },
     ],
@@ -152,7 +168,7 @@ function declareShower(
         kind: "knob",
         at: {
           part: null,
-          offset: { x: -interior / 2, y: control, z: wall + run / 2 },
+          offset: { x: side, y: control, z: knob },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: [],
@@ -167,7 +183,7 @@ function declareShower(
         at: {
           part: "tray",
           align: { y: "max", z: "max" },
-          offset: { z: -interior / 2 },
+          offset: { z: side },
         },
         width: interior,
         depth: interior,

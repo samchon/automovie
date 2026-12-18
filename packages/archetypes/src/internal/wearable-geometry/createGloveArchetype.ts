@@ -1,4 +1,5 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelLaw } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
@@ -37,9 +38,13 @@ export function createGloveArchetype(
   });
   if (!dimensions.success) return dimensions;
   const { kind } = dimensions.value.choices;
-  const { width, length, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeGlove.Dimension, number>
   >;
+  const { width, length, mass } = values;
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeGlove.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: kind === "fielder" ? "fielder's glove" : "catcher's mitt",
@@ -74,8 +79,8 @@ export function createGloveArchetype(
         kind: "surface",
         direction: "normal",
         at: { part: "glove", align: { y: "max" } },
-        width: width / 2,
-        depth: length / 3,
+        width: sum({ factor: 1 / 2, powers: { width: 1 } }),
+        depth: sum({ factor: 1 / 3, powers: { length: 1 } }),
       },
     ],
     physics: { mass, material: "leather" },

@@ -1,11 +1,9 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelJoint,
-} from "@automovie/interface";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { UMBRELLA_BANDS } from "./UMBRELLA_BANDS";
 import { UMBRELLA_CANOPY } from "./UMBRELLA_CANOPY";
 import { UMBRELLA_HANDLE } from "./UMBRELLA_HANDLE";
@@ -78,7 +76,7 @@ export function createUmbrellaArchetype(
         id: "handle",
         shape: {
           type: "cylinder",
-          radius: gripDiameter / 2,
+          radius: sumArchetypeTerms([0.5, gripDiameter]),
           height: UMBRELLA_HANDLE,
         },
         color: "#3a2a1e",
@@ -88,7 +86,7 @@ export function createUmbrellaArchetype(
         shape: {
           type: "cylinder",
           radius: UMBRELLA_SHAFT,
-          height: length - UMBRELLA_HANDLE,
+          height: sumArchetypeTerms([1, length], [-UMBRELLA_HANDLE]),
         },
         color: METAL,
       },
@@ -134,7 +132,7 @@ function declareCanopy(diameter: number): Form {
         id: "canopy",
         shape: {
           type: "cylinder",
-          radius: diameter / 2,
+          radius: sumArchetypeTerms([0.5, diameter]),
           height: UMBRELLA_CANOPY,
         },
         color: CLOTH,
@@ -160,19 +158,13 @@ function declareCanopy(diameter: number): Form {
 /** The ribs hanging along the shaft, and the runner that raises them. */
 function declareFurled(canopy: number): Form {
   // A rib is as long as makes the ribs opened to `OPEN` span the canopy.
-  const rib: number =
-    canopy / 2 / Math.sin((UMBRELLA_RUNNER_OPEN * Math.PI) / 180);
-  const crank: number = UMBRELLA_RUNNER_STRETCHER_AT * rib;
-  const rod: number = UMBRELLA_RUNNER_STRETCHER * rib;
-  const ribs = Array.from(
-    { length: UMBRELLA_RUNNER_RIBS },
-    (_, i) =>
-      ({
-        id: `rib${i}`,
-        part: `rib-${i}`,
-        heading: (360 / UMBRELLA_RUNNER_RIBS) * i,
-      }) as const,
-  );
+  const rib: number = sumArchetypeTerms([
+    0.5 / Math.sin((UMBRELLA_RUNNER_OPEN * Math.PI) / 180),
+    canopy,
+  ]);
+  const crank: number = sumArchetypeTerms([UMBRELLA_RUNNER_STRETCHER_AT, rib]);
+  const rod: number = sumArchetypeTerms([UMBRELLA_RUNNER_STRETCHER, rib]);
+  const drop: number = sumArchetypeTerms([-1, crank], [-1, rod]);
   return {
     parts: [
       {
@@ -192,11 +184,29 @@ function declareFurled(canopy: number): Form {
         at: NOTCH,
         course: { type: "circle" },
         count: UMBRELLA_RUNNER_RIBS,
+        // Each copy's frame is turned to its heading, so the hinge is stated once.
+        joints: [
+          {
+            id: "rib",
+            kind: "hinge",
+            at: { part: "rib", align: { y: "max" }, turn: { x: 90, z: 90 } },
+            travel: UMBRELLA_RUNNER_OPEN,
+            carries: ["rib"],
+            rides: null,
+            follows: {
+              type: "slider-crank",
+              id: "runner",
+              crank,
+              rod,
+              step: UMBRELLA_RUNNER_STEP,
+            },
+          },
+        ],
       },
     ],
     connections: [
       {
-        parent: { ...NOTCH, offset: { y: -(crank + rod) } },
+        parent: { ...NOTCH, offset: { y: drop } },
         child: { part: "runner" },
       },
       {
@@ -215,31 +225,6 @@ function declareFurled(canopy: number): Form {
         carries: ["runner"],
         rides: null,
       },
-      ...ribs.map(
-        ({
-          id,
-          part,
-          heading,
-        }): IAutoMovieModelJoint<AutoMovieArchetypeUmbrella.Affordance> => ({
-          id,
-          kind: "hinge",
-          at: {
-            part,
-            align: { y: "max" },
-            turn: { x: 90, z: 90 - heading },
-          },
-          travel: UMBRELLA_RUNNER_OPEN,
-          carries: [part],
-          rides: null,
-          follows: {
-            type: "slider-crank",
-            id: "runner",
-            crank,
-            rod,
-            step: UMBRELLA_RUNNER_STEP,
-          },
-        }),
-      ),
     ],
     sites: [],
   };

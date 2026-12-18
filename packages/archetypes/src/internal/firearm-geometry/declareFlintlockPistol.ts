@@ -9,6 +9,7 @@ import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A flintlock pistol: the stock runs from the backstrap under the rear of the
@@ -28,9 +29,14 @@ export function declareFlintlockPistol(
   >;
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const wood: string = "#6b4a2f";
-  const bore: number = height - e.bore;
-  const breech: number = length - barrel;
-  const hold = declareHandgunHold(dimensions, bore - e.bore, wood);
+  const bore: number = sumDrawnSizes(-e.bore, [1, height]);
+  const breech: number = sumDrawnSizes(0, [1, length], [-1, barrel]);
+  const stock: number = sumDrawnSizes(0, [1, breech], [e.fore, barrel]);
+  const hold = declareHandgunHold(
+    dimensions,
+    sumDrawnSizes(-e.bore, [1, bore]),
+    wood,
+  );
   const lock = declareFlintlock();
   return {
     id,
@@ -47,7 +53,7 @@ export function declareFlintlockPistol(
           type: "box",
           width,
           height: e.stock,
-          depth: breech + e.fore * barrel,
+          depth: stock,
         },
       },
       {
@@ -77,7 +83,7 @@ export function declareFlintlockPistol(
       ...declareHandgunSights(barrel, 0, "socket"),
     ],
     physics: {
-      mass: mass + rounds,
+      mass: sumDrawnSizes(rounds, [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

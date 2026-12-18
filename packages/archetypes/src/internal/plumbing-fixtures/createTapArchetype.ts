@@ -32,6 +32,17 @@ export function createTapArchetype(
   const { height, diameter, reach, outlet, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeTap.Dimension, number>>;
   const radius: number = TAP_SPOUT / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, diameter, reach, outlet },
+    );
+  const axis: number = law([
+    { factor: 1, powers: { outlet: 1 } },
+    { factor: radius },
+  ]);
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
@@ -44,7 +55,7 @@ export function createTapArchetype(
         id: "body",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius: law([{ factor: 0.5, powers: { diameter: 1 } }]),
           from: { part: null },
           to: { part: null, offset: { y: height } },
         },
@@ -55,8 +66,8 @@ export function createTapArchetype(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { y: outlet + radius } },
-          to: { part: null, offset: { y: outlet + radius, z: reach } },
+          from: { part: null, offset: { y: axis } },
+          to: { part: null, offset: { y: axis, z: reach } },
         },
         color: "#c9ccd1",
       },
@@ -72,7 +83,15 @@ export function createTapArchetype(
       {
         id: "lever",
         kind: "knob",
-        at: { part: null, offset: { y: height + LEVER.height } },
+        at: {
+          part: null,
+          offset: {
+            y: law([
+              { factor: 1, powers: { height: 1 } },
+              { factor: LEVER.height },
+            ]),
+          },
+        },
         carries: ["lever"],
         grip: "precision",
         aperture: LEVER.width,
@@ -85,7 +104,10 @@ export function createTapArchetype(
         kind: "socket",
         at: {
           part: null,
-          offset: { y: outlet, z: reach - radius },
+          offset: {
+            y: outlet,
+            z: law([{ factor: 1, powers: { reach: 1 } }, { factor: -radius }]),
+          },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

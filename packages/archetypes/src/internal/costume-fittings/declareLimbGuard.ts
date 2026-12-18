@@ -4,6 +4,8 @@ import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeA
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";
+import { deriveArmourSize } from "./deriveArmourSize";
+import { halveArmourSize } from "./halveArmourSize";
 
 /**
  * A vambrace or a greave: an open oval tube over the whole forearm or lower leg.
@@ -23,14 +25,20 @@ export function declareLimbGuard(
         ? { radius: measure.shankRadius, height: measure.shank }
         : { radius: measure.forearmRadius, height: measure.forearm };
   const { thickness } = values;
-  const size =
+  const across: number | null =
     fit === null
+      ? null
+      : deriveArmourSize(
+          [
+            { factor: 2, powers: { radius: 1 } },
+            { factor: 2, powers: { thickness: 1 } },
+          ],
+          { radius: fit.radius, thickness },
+        );
+  const size =
+    fit === null || across === null
       ? values
-      : {
-          height: fit.height,
-          width: 2 * (fit.radius + thickness),
-          depth: 2 * (fit.radius + thickness),
-        };
+      : { height: fit.height, width: across, depth: across };
   return {
     parts: [
       {
@@ -38,8 +46,8 @@ export function declareLimbGuard(
         ...ARMOUR_PLATE,
         shape: armourSleeve(
           size.height,
-          size.width / 2,
-          size.depth / 2,
+          halveArmourSize(size.width),
+          halveArmourSize(size.depth),
           thickness,
           fit !== null,
         ),
@@ -47,7 +55,7 @@ export function declareLimbGuard(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -size.height / 2 } },
+        parent: { part: null, offset: { y: -halveArmourSize(size.height) } },
         child: { part: "guard" },
       },
     ],

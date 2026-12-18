@@ -14,15 +14,14 @@ import { humanFootInterimPrepare } from "../../../internal/foot/foot-interim/hum
 import { humanFootInterimToes } from "../../../internal/foot/foot-interim/humanFootInterimToes";
 
 /**
- * A foot and its toes from the person's foot dimensions and the reference set's
- * foot outline (`AutoMovieHumanReferenceOutlines.FOOT`: lateral and medial
- * edges about the heel-to-toe axis and the dorsum's and sole's heights, per
- * foot length; `AutoMovieHumanFootPlaces`: the foot's yaw, the ankle's place
- * along it, the toes' along maxima and across loop means; estimated from the private reference set, no
- * published source gives a foot's outline).
+ * A foot and its toes from the person's foot dimensions and the foot outline of
+ * MakeHuman's average bodies (`AutoMovieHumanReferenceOutlines.FOOT`: lateral
+ * and medial edges about the heel-to-toe axis and the dorsum's and sole's
+ * heights, per foot length; `AutoMovieHumanFootPlaces`: the ankle's place along
+ * the foot, the toes' foremost skin and their end joints across it).
  *
- * The foot's axis turns out by its yaw from the heel, which stands behind the
- * ankle centre by the ankle's place. Its sites are the heel half-way to the
+ * The foot points straight ahead from the heel, which stands behind the ankle
+ * centre by the ankle's place. Its sites are the heel half-way to the
  * ankle's place, the ankle's place, the instep and the ball (`instepLength`,
  * `ballOfFootLength`), plus all distinct outline-table rows. The
  * axis stands at half the lowest dorsum among the sites, and each site's box
@@ -30,10 +29,9 @@ import { humanFootInterimToes } from "../../../internal/foot/foot-interim/humanF
  * from the ball to the shortest toe's tip, where the toes have taken over.
  *
  * Each toe runs from its retained cascade/root-u proxy to a generated distal apex. That apex
- * combines its retained foremost along reach with its first accepted loop's
- * vertex-mean across position: these are different observations, not a
- * measured three-dimensional tip or MTP/PIP/DIP landmarks.
- * Its breadth is a packing proxy: the mean gap to its neighbours' across means,
+ * combines its foremost along reach with its end joint's across position: these
+ * are different observations, not a measured three-dimensional tip.
+ * Its breadth is a packing proxy: the mean gap to its neighbours' across places,
  * or the one gap at either end, since the toes fill the
  * forefoot side by side. The actual leg's sagittal cut replaces the retained
  * ankle-cut envelope in the dorsal source. Each toe root and hidden start
@@ -42,8 +40,8 @@ import { humanFootInterimToes } from "../../../internal/foot/foot-interim/humanF
  * its available physical derivatives and original frame retained explicitly.
  * Distal depth belongs to the individual toe: the retained FootPrior D/B
  * ratio times its across-gap breadth in the original per-L pattern, before
- * the common transverse scale. That ratio's extraction site is unverified,
- * and its transfer to this foot-axis chart is a modelling proxy. The FOOT
+ * the common transverse scale. That ratio is read across the toe's own bones,
+ * so its transfer to this foot-axis chart is a modelling proxy. The FOOT
  * dorsum envelope includes all toes and cannot supply an individual depth.
  * The moving origin height and signed plantar edge share one angle clock,
  * knot partition and jets; their sum is the authored nonnegative absolute

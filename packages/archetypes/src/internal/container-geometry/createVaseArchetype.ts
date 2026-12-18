@@ -36,7 +36,12 @@ export function createVaseArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: height / 2 },
+          offset: {
+            y: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: 0.5, powers: { height: 1 } }] },
+              { height },
+            ),
+          },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

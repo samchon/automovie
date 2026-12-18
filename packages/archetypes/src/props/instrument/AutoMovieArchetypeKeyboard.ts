@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeKeyboard {
   /** The manufacturer models shared by the saved kinds. */
   export type Model = IKindModels[Kind];
 
-  /** The original saved kind order. */
+  /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["keyboard", "laptop"];
 
   /** Distance between adjacent key centres, in metres. */

@@ -64,6 +64,15 @@ function declareLoad(
   >;
   const kind: AutoMovieArchetypeLoad.Kind = dimensions.choices.kind;
   const crate: boolean = kind === "crate";
+  const gross: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { mass: 1 } },
+        { factor: 1, powers: { load: 1 } },
+      ],
+    },
+    { mass, load },
+  );
   return {
     id,
     name: kind,
@@ -111,7 +120,7 @@ function declareLoad(
       },
     ],
     physics: {
-      mass: mass + load,
+      mass: gross,
       material: "composite",
       acoustic: crate ? "wood" : "soft",
     },

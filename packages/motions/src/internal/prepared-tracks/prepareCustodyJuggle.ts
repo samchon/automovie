@@ -26,7 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
@@ -243,7 +243,7 @@ export function prepareCustodyJuggle<Instant extends string>(
   }
 
   const margin: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+    defaultsNumber(context, { key: "reach.margin" });
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks,
     contacts,

@@ -153,6 +153,9 @@ export namespace AutoMovieArchetypeInstrument {
    *   key's travel; `blackRise`: a black key's top above the white keys'.
    * - `scale`: the strings' sounding length from the nut; `nut`: a guitar's nut
    *   width; `saddle`: its outer strings' span at the saddle.
+   * - `guitarNeckReach`, `guitarFingerboardLength`,
+   *   `guitarFingerboardMidWidth`, `guitarFretStart` and `guitarFretSpan`: the
+   *   guitar dimensions derived from its scale, nut and saddle.
    * - `bodyLength`, `bodyWidth`, `bodyDepth`: a guitar's body; a violin's back
    *   length.
    * - `neck`: a violin's neck from the body to the nut; `upperBout`, `waist`,
@@ -174,6 +177,11 @@ export namespace AutoMovieArchetypeInstrument {
     | "dip"
     | "blackRise"
     | "scale"
+    | "guitarNeckReach"
+    | "guitarFingerboardLength"
+    | "guitarFingerboardMidWidth"
+    | "guitarFretStart"
+    | "guitarFretSpan"
     | "nut"
     | "saddle"
     | "bodyLength"
@@ -202,7 +210,13 @@ export namespace AutoMovieArchetypeInstrument {
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
    */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<Exclude<Dimension,
+    | "guitarNeckReach"
+    | "guitarFingerboardLength"
+    | "guitarFingerboardMidWidth"
+    | "guitarFretStart"
+    | "guitarFretSpan"
+  >, number>> {
     /** Which instrument. */
     kind: Kind;
 

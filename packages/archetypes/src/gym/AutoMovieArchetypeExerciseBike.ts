@@ -42,8 +42,8 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /**
-   * The floor footprint, metres: the Peloton Bike's 120 x 60 cm (see the
-   * source).
+   * The floor footprint, metres: the 120 x 60 cm of the Peloton Bike user
+   * manual's specifications.
    */
   export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 

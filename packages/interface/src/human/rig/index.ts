@@ -14,7 +14,6 @@ export type * from "./IAutoMovieHumanForearmPose";
 export type * from "./IAutoMovieHumanHalluxPose";
 export type * from "./IAutoMovieHumanHandFingerPosture";
 export type * from "./IAutoMovieHumanHandPose";
-export type * from "./IAutoMovieHumanHandPosture";
 export type * from "./IAutoMovieHumanHandThumbPosture";
 export type * from "./IAutoMovieHumanHeadPose";
 export type * from "./IAutoMovieHumanHipPose";

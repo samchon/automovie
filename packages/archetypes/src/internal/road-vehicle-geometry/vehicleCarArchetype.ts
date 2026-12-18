@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 
 /**
  * The car's running gear as a vehicle law reads it
@@ -14,18 +16,27 @@ import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchety
 export function vehicleCarArchetype(
   car: AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension>,
 ): IAutoMovieVehicleAckermann<AutoMovieArchetypeCar.Affordance> {
-  const radius: number = car.dimensions.wheelDiameter! / 2;
+  const radius: number = sumArchetypeTerms([0.5, car.dimensions.wheelDiameter!]);
   return {
     type: "ackermann",
     wheelbase: car.dimensions.wheelbase!,
-    track: Math.abs(
-      car.affordance("frontLeftWheel").frame.translation.x -
-        car.affordance("frontRightWheel").frame.translation.x,
+    // Between the compiled front steering pivots, the left one on `+X`.
+    track: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { left: 1 } },
+          { factor: -1, powers: { right: 1 } },
+        ],
+      },
+      {
+        left: car.affordance("frontLeftWheel").frame.translation.x,
+        right: car.affordance("frontRightWheel").frame.translation.x,
+      },
     ),
-    rear: car.dimensions.wheelbase! / 2,
+    rear: sumArchetypeTerms([0.5, car.dimensions.wheelbase!]),
     column: "wheel",
     ratio: car.dimensions.steeringRatio!,
-    lock: car.dimensions.lockTurns! * 180,
+    lock: sumArchetypeTerms([180, car.dimensions.lockTurns!]),
     wheels: [
       { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
       { spin: "frontRightSpin", steer: "frontRightWheel", radius },

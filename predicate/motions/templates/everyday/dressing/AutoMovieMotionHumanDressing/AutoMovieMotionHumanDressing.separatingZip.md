@@ -1,0 +1,7 @@
+# packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.separatingZip
+
+## @evidence ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.separatingZip
+
+<!-- @evidenceReview ../../../../../../packages/motions/src/templates/everyday/dressing/AutoMovieMotionHumanDressing.ts#AutoMovieMotionHumanDressing.separatingZip #afa34d3 Opened the method, prepareSeparatingZipAction.ts, SEPARATING_ZIP.ts and prepareHumanOperand.ts. -->
+
+Motion template for a straight separating zipper. It returns `IAutoMovieResult<IAutoMovieMotionHumanPrepared, IAutoMovieMotionError, IAutoMovieMotionHumanPrepared | null>`. It calls `packages/motions/src/internal/fastening/prepareSeparatingZipAction.ts#prepareSeparatingZipAction` (builds declarations: four fixed authored lengths, one `handSeparatingZip` operand, the decisive cue by direction), which applies `packages/motions/src/internal/fastening/SEPARATING_ZIP.ts#SEPARATING_ZIP` (data composition from `packages/motions/src/internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` and `packages/motions/src/primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.human`). The motion compiler computes the pinches and sliders through `packages/motions/src/internal/fastening/prepareHumanSeparatingZip.ts#prepareHumanSeparatingZip`, dispatched by `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

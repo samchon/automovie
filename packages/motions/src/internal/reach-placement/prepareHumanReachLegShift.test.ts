@@ -15,7 +15,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPhases, AutoMovieMotionHumanPosture } from "../../index";
+import { AutoMovieMotionHumanFoot, AutoMovieMotionHumanPosture } from "../../index";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { reachLeg } from "../reach/reachLeg";
 import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -97,8 +98,8 @@ test("a support residual uses bounded local probes on the hip sphere and rejects
 test("automatic placement preserves the turned support rather than its entry ankle", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> =
-    requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 }));
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> =
+    requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 1, hold: 0.5, release: 1 }));
   const pivot: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanFoot.pivot(context, {
     phases, side: "left", point: "ball", yaw: 15, heel: 10, start: "start", end: "contact", back: "end",
   }));
@@ -185,8 +186,8 @@ test("automatic placement preserves the turned support rather than its entry ank
 test("only an enabled level shift can bring the shin midpoint into reach", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: NonNullable<ReturnType<typeof AutoMovieMotionHumanPhases.of<never>>["value"]> =
-    requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 1, hold: 0.5, release: 1 }));
+  const phases: NonNullable<ReturnType<typeof prepareAuthoredHumanPhase<never>>["value"]> =
+    requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 1, hold: 0.5, release: 1 }));
   const hip: IAutoMovieVector3 =
     body.poseResolution.resolveMap(context.entry.pose)[AutoMovieCoreBoneIndex.rightUpperLeg]!.worldPosition;
   const radius: number = body.measure.thigh + body.measure.shank / 2;

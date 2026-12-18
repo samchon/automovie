@@ -1,6 +1,9 @@
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
+
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeChariot } from "../../vehicles/land/AutoMovieArchetypeChariot";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -9,7 +12,6 @@ import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
-import { placeCart } from "./placeCart";
 import { reachCartPole } from "./reachCartPole";
 
 /** Two-wheeled standing chariot. */
@@ -35,6 +37,9 @@ export function createChariotArchetype(
   );
 }
 
+/** The middle of the axle, standing as the carrier does. */
+const AXLE_MIDDLE: IAutoMovieModelAnchor = { part: "axle", axes: "model" };
+
 /**
  * A floor on the axle with a siding round its front, and a pole rising from
  * the axle to the yoke on the horses' withers.
@@ -42,15 +47,15 @@ export function createChariotArchetype(
 function declareChariot(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
-  const radius: number = d.wheelDiameter / 2;
-  const half: number = d.floorWidth / 2;
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
   const siding = { color: AutoMovieArchetypeCart.COLORS.paint, density: 0.3 };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const { parts, connections } = declareBoxes([
     {
       id: "floor",
-      size: [2 * half, 0.03, d.floorDepth],
-      on: placeCart(0, radius, 0),
+      size: [d.floorWidth, 0.03, d.floorDepth],
+      // From the axle's middle, forward.
+      on: AXLE_MIDDLE,
       by: { y: "min", z: "min" },
       ...wood,
       density: 0.4,
@@ -58,7 +63,7 @@ function declareChariot(
     {
       // Standing on the floor's front end, centred on it.
       id: "siding-front",
-      size: [2 * half, d.railHeight, 0.02],
+      size: [d.floorWidth, d.railHeight, 0.02],
       on: { part: "floor", align: { y: "max", z: "max" } },
       by: { y: "min" },
       ...siding,
@@ -89,12 +94,8 @@ function declareChariot(
           {
             id: "pole",
             radius: 0.028,
-            from: placeCart(0, radius, 0),
-            to: reachCartPole(
-              placeCart(0, radius, 0),
-              d.poleLength,
-              d.withersHeight,
-            ),
+            from: AXLE_MIDDLE,
+            to: reachCartPole(AXLE_MIDDLE, d.poleLength, d.withersHeight),
             ...wood,
           },
         ]),

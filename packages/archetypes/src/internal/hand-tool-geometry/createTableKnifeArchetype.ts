@@ -21,11 +21,26 @@ export function createTableKnifeArchetype(
     drawHandTool("knife", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, blade, bladeWidth, gripDiameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeTableKnife.Dimension, number>>;
-  const handle = declareToolHandle(length - blade, gripDiameter / 2, {
-    precision: true,
-  });
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeTableKnife.Dimension, number>
+  >;
+  const { blade, bladeWidth, mass } = values;
+  const handle = declareToolHandle(
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -1, powers: { blade: 1 } },
+    ],
+    values,
+    { precision: true },
+  );
+  const thickness: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: HAND_TOOL_DRAW_KNIFE_THICKNESS, powers: { bladeWidth: 1 } },
+      ],
+    },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "knife",
@@ -36,7 +51,7 @@ export function createTableKnifeArchetype(
         id: "blade",
         shape: {
           type: "box",
-          width: bladeWidth * HAND_TOOL_DRAW_KNIFE_THICKNESS,
+          width: thickness,
           height: blade,
           depth: bladeWidth,
         },

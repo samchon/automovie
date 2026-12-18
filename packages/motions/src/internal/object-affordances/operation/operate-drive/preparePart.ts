@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanObject } from "../../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { readHumanObjectArticulateSite } from "../../../object-articulation/readHumanObjectArticulateSite";
 import { readHumanPropBinding } from "../../../human-performance-reading/readHumanPropBinding";
 import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { locateHumanObjectFinding } from "../../../object-articulation/locateHumanObjectFinding";
@@ -135,7 +135,7 @@ export function preparePart(
     return AutoMovieCoreAffordanceArticulation.leader(sites, id) ?? id;
   }
   const narrow: typeof held.prop.articulateSite =
-    AutoMovieMotionHumanObject.articulateSite(held.prop);
+    readHumanObjectArticulateSite(held.prop);
   const unrelated: Record<string, number> = {};
   for (const [id, travel] of Object.entries(before)) {
     const leader: string = leading(id);

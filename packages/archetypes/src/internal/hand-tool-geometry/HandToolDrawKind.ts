@@ -1,4 +1,3 @@
-/** Admits shared hand-tool measurements and prepares their straight grips. */
 /**
  * The hand tools' kinds, documented on `AutoMovieArchetypeTool.Kind`: the
  * tools `hammer`, `saw` and `screwdriver`, the cutlery `spoon`, `fork`,

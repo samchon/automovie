@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,18 +20,29 @@ export function declareParallelBars(
   AutoMovieArchetypeParallelBars.Affordance,
   AutoMovieArchetypeParallelBars.Dimension
 > {
-  const { height, length, spacing, diameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeParallelBars.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeParallelBars.Dimension, number>
+  >;
+  const { height, length, diameter, mass } = values;
   const dips: boolean = dimensions.choices.kind === "dipStation";
+  /** A share of one drawn figure, in metres. */
+  const part = (
+    name: AutoMovieArchetypeParallelBars.Dimension,
+    factor: number,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [name]: 1 } }] },
+      values,
+    );
+  const end: number = part("length", 0.5);
+  const under: number = part("diameter", -0.5);
   const sides = [
-    { name: "left", bar: "barLeft", x: spacing / 2 },
-    { name: "right", bar: "barRight", x: -spacing / 2 },
+    { name: "left", bar: "barLeft", x: part("spacing", 0.5) },
+    { name: "right", bar: "barRight", x: part("spacing", -0.5) },
   ] as const;
   const ends = [
-    { name: "front", z: (length / 2) * PARALLEL_BARS_SET },
-    { name: "back", z: -(length / 2) * PARALLEL_BARS_SET },
+    { name: "front", z: part("length", 0.5 * PARALLEL_BARS_SET) },
+    { name: "back", z: part("length", -0.5 * PARALLEL_BARS_SET) },
   ] as const;
   return {
     id,
@@ -42,23 +54,26 @@ export function declareParallelBars(
         color: "#c9a36b",
         shape: {
           type: "strut",
-          radius: diameter / 2,
-          from: { part: null, offset: { x, y: height, z: -length / 2 } },
-          to: { part: null, offset: { x, y: height, z: length / 2 } },
+          radius: part("diameter", 0.5),
+          from: {
+            part: null,
+            offset: { x, y: height, z: part("length", -0.5) },
+          },
+          to: { part: null, offset: { x, y: height, z: end } },
         },
       },
       ...ends.map(
-        (end): IAutoMovieModelElement => ({
-          id: `upright-${name}-${end.name}`,
+        (post): IAutoMovieModelElement => ({
+          id: `upright-${name}-${post.name}`,
           color: "#5a5f66",
           shape: {
             type: "strut",
             radius: PARALLEL_BARS_UPRIGHT,
-            from: { part: null, offset: { x, z: end.z } },
+            from: { part: null, offset: { x, z: post.z } },
             to: {
               part: `bar-${name}`,
               axes: "model",
-              offset: { y: -diameter / 2, z: end.z },
+              offset: { y: under, z: post.z },
             },
           },
         }),

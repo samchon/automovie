@@ -70,8 +70,8 @@ export namespace AutoMovieArchetypeRamp {
   }
 
   /**
-   * Accepts slope 1:20?1:12, rise 0.15?0.76 m, width 0.915?1.2 m and mass
-   * 200?600 kg, including both ends.
+   * Accepts slope 1:20 to 1:12, rise 0.15-0.76 m, width 0.915-1.2 m and mass
+   * 200-600 kg, including both ends.
    */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
     RAMP_BANDS;

@@ -1,8 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -28,20 +30,48 @@ export function declareTennisNet(
   AutoMovieArchetypeTennisNet.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const { width, height, post, offset, bar, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeTennisNet.Dimension, number>
-    >;
-  const span: number = width / 2 + offset;
-  const tall: number = post + TENNIS_NET_POST_ABOVE;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeTennisNet.Dimension, number>
+  >;
+  const { height, post, bar, mass } = values;
+  /** A sum of drawn figures and constants, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeTennisNet.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const across = (side: number): number =>
+    sum(
+      { factor: side * 0.5, powers: { width: 1 } },
+      { factor: side, powers: { offset: 1 } },
+    );
+  const span: number = across(1);
+  const tall: number = sum(
+    { factor: 1, powers: { post: 1 } },
+    { factor: TENNIS_NET_POST_ABOVE },
+  );
   // The tape hangs from the cord's top, and the netting ends behind it.
   const fold: number = (TENNIS_NET_CORD - TENNIS_NET_TAPE) / 2;
   const hem: number = fold - TENNIS_NET_TAPE / 2 + TENNIS_NET_TWINE;
   const foot: number = TENNIS_NET_TWINE / 2;
   const binding: number = TENNIS_NET_CORD + TENNIS_NET_TWINE;
+  const postHem: number = sum(
+    { factor: 1, powers: { post: 1 } },
+    { factor: hem },
+  );
+  const centreHem: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: hem },
+  );
+  const postFold: number = sum(
+    { factor: 1, powers: { post: 1 } },
+    { factor: fold },
+  );
+  const centreFold: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: fold },
+  );
   const sides = [
-    { name: "left", site: "leftPost", x: span },
-    { name: "right", site: "rightPost", x: -span },
+    { name: "left", site: "leftPost", x: span, inner: "min" },
+    { name: "right", site: "rightPost", x: across(-1), inner: "max" },
   ] as const;
   function tape(
     part: string,
@@ -124,8 +154,8 @@ export function declareTennisNet(
             corners: [
               { x: 0, y: foot },
               { x, y: foot },
-              { x, y: post + hem },
-              { x: 0, y: height + hem },
+              { x, y: postHem },
+              { x: 0, y: centreHem },
             ],
             pitch: TENNIS_NET_PITCH,
             width: TENNIS_NET_TWINE,
@@ -136,8 +166,8 @@ export function declareTennisNet(
         tape(
           `net-tape-${name}`,
           TENNIS_NET_TAPE,
-          { x, y: post + fold },
-          { x: 0, y: height + fold },
+          { x, y: postFold },
+          { x: 0, y: centreFold },
           { x: 0, y: 1, z: 0 },
         ),
       ]),
@@ -145,18 +175,22 @@ export function declareTennisNet(
         "net-strap",
         TENNIS_NET_STRAP,
         { x: 0, y: 0 },
-        { x: 0, y: height + fold },
+        { x: 0, y: centreFold },
         { x: 1, y: 0, z: 0 },
       ),
     ],
-    connections: sides.flatMap(({ name, x }): IAutoMovieModelConnection[] => [
+    connections: sides.flatMap(({ name, x, inner }): IAutoMovieModelConnection[] => [
       {
         parent: { part: null, offset: { x } },
         child: { part: `post-${name}`, align: { y: "min" } },
       },
       {
-        parent: { part: null, offset: { x: x / 2 } },
-        child: { part: `net-${name}`, align: { y: "min" } },
+        // The panel runs from the middle out to its post.
+        parent: { part: null },
+        child: {
+          part: `net-${name}`,
+          align: { x: inner, y: "min" },
+        },
       },
     ]),
     sites: [

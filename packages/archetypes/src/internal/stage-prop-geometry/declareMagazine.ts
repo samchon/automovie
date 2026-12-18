@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,6 +21,18 @@ export function declareMagazine(
   const { length, width, depth, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeMagazine.Dimension, number>
   >;
+  const carried: number =
+    params.loaded === true
+      ? AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { mass: 1 } },
+              { factor: MAGAZINE_ROUNDS[params.kind] },
+            ],
+          },
+          { mass },
+        )
+      : mass;
   return {
     id: params.id,
     name: `${params.kind} magazine`,
@@ -64,7 +77,7 @@ export function declareMagazine(
       },
     ],
     physics: {
-      mass: mass + (params.loaded === true ? MAGAZINE_ROUNDS[params.kind] : 0),
+      mass: carried,
       material: "composite",
       acoustic: "metal",
     },

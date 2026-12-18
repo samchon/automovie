@@ -42,6 +42,9 @@ export function createBoatArchetype(
       ];
     },
   );
+  // Only a canoe hull is laid up: elsewhere the choice is declared empty, so the
+  // compiler refuses a stated layup.
+  const unlaid = { layup: { value: params.layup, options: {} } };
   const dimensions = AutoMovieCoreModelCompiler.draw<
     AutoMovieArchetypeBoat.Dimension,
     IChoices
@@ -61,6 +64,7 @@ export function createBoatArchetype(
                 value: params.model,
                 options: Object.fromEntries(rowboats),
               },
+              ...unlaid,
             },
           },
           canoe: {
@@ -72,7 +76,9 @@ export function createBoatArchetype(
               },
             },
           },
-          launch: { bands: BOAT_BANDS.launch },
+          // A saved launch's model is passed over: it has always been drawn
+          // from its bands.
+          launch: { bands: BOAT_BANDS.launch, choices: unlaid },
         },
       },
     },

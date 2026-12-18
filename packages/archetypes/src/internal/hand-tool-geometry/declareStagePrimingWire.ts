@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -17,10 +18,16 @@ export function declareStagePrimingWire(
   AutoMovieArchetypeStagePrimingWire.Affordance,
   AutoMovieArchetypeStagePrimingWire.Dimension
 > {
-  const { length, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStagePrimingWire.Dimension, number>
   >;
+  const { length, mass } = values;
   const { wire, ring } = PRIMING_WIRE;
+  // The stem stands on the ring and ends at the wire's length.
+  const stem: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -ring }] },
+    values,
+  );
   return {
     id,
     name: "primingWire",
@@ -41,7 +48,7 @@ export function declareStagePrimingWire(
         id: "stem",
         color: "#4a4d52",
         surface: "steel",
-        shape: { type: "cylinder", radius: wire / 2, height: length - ring },
+        shape: { type: "cylinder", radius: wire / 2, height: stem },
       },
     ],
     connections: [

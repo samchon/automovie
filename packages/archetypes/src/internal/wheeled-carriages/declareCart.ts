@@ -32,6 +32,7 @@ export function declareCart(
     connections: forms.flatMap((form) => form.connections ?? []),
     joints: forms.flatMap((form) => form.joints ?? []),
     sites: forms.flatMap((form) => form.sites ?? []),
+    repeats: forms.flatMap((form) => form.repeats ?? []),
     physics: {
       mass: dimensions.values.mass!,
       material: "composite",

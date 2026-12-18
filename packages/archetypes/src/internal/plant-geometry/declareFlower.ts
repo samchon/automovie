@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -35,7 +36,23 @@ export function declareFlower(
     leafWidest,
     leafRise,
   } = FLOWER_PROPORTIONS;
-  const half: number = (leafWidth * leaf) / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { height, bloom, leaf });
+  const half: number = law([
+    { factor: 0.5 * leafWidth, powers: { leaf: 1 } },
+  ]);
+  const mirrored: number = law([
+    { factor: -0.5 * leafWidth, powers: { leaf: 1 } },
+  ]);
+  const widest: number = law([{ factor: leafWidest, powers: { leaf: 1 } }]);
+  const radius: number = law([{ factor: 0.5, powers: { bloom: 1 } }]);
+  const centre: number = law([{ factor: 0.5 * disc, powers: { bloom: 1 } }]);
+  const stem: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -0.5 * Math.SQRT1_2, powers: { bloom: 1 } },
+  ]);
   return {
     id,
     name: "flower",
@@ -47,20 +64,20 @@ export function declareFlower(
         shape: {
           type: "cylinder",
           radius: stemRadius,
-          height: height - (bloom / 2) * Math.SQRT1_2,
+          height: stem,
         },
       },
       {
         id: "rays",
         color: "#f4f2ea",
-        shape: { type: "cylinder", radius: bloom / 2, height: rayThickness },
+        shape: { type: "cylinder", radius, height: rayThickness },
       },
       {
         id: "disc",
         color: "#e3b318",
         shape: {
           type: "cylinder",
-          radius: (disc * bloom) / 2,
+          radius: centre,
           height: discThickness,
         },
       },
@@ -71,9 +88,9 @@ export function declareFlower(
           type: "extrusion",
           outer: [
             { x: 0, y: stemRadius },
-            { x: half, y: leafWidest * leaf },
+            { x: half, y: widest },
             { x: 0, y: leaf },
-            { x: -half, y: leafWidest * leaf },
+            { x: mirrored, y: widest },
           ],
           depth: leafThickness,
         },

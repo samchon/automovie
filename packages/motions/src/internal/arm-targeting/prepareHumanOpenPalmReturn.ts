@@ -23,8 +23,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { handPrepareBlend } from "../hand/handPrepareBlend";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareRangeHumanElbow } from "../action-preparation/prepareRangeHumanElbow";
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
@@ -160,8 +160,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   const observed: ReturnType<typeof beneath> = beneath(0);
   if (!observed.success) return observed;
   const entry: IAutoMovieMotionHumanPosture = observed.value;
-  const angles: ReturnType<typeof AutoMovieMotionHumanReach.prepareAngles> =
-    AutoMovieMotionHumanReach.prepareAngles(side);
+  const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const flat: IAutoMovieMotionHumanPosture = {
@@ -288,8 +288,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
   if (strike?.success === false) return withContactWarnings(strike, arrival);
   const before: number = ready - Math.min(straight(setback), ready / 2);
   const raised: Joints = strike?.value ?? atPalm;
-  const blend: ReturnType<typeof AutoMovieMotionHumanHand.prepareBlend> =
-    AutoMovieMotionHumanHand.prepareBlend(from, raised);
+  const blend: ReturnType<typeof handPrepareBlend> =
+    handPrepareBlend(from, raised);
   const { share }: AutoMovieCoreMotionSampling.IMinimumJerk =
     AutoMovieCoreMotionSampling.prepareMinimumJerk();
   // Keep one spatial refinement step of reserve inside the 10 mm self-clearance
@@ -538,10 +538,10 @@ function prepareClaspKeys(
     return { success: false, value: null, errors: [
       ...(raised.success ? [] : raised.errors), ...(lowered.success ? [] : lowered.errors),
     ], ...notes };
-  const up: ReturnType<typeof AutoMovieMotionHumanHand.prepareBlend> =
-    AutoMovieMotionHumanHand.prepareBlend(atPalm, raised.value);
-  const down: ReturnType<typeof AutoMovieMotionHumanHand.prepareBlend> =
-    AutoMovieMotionHumanHand.prepareBlend(atPalm, lowered.value);
+  const up: ReturnType<typeof handPrepareBlend> =
+    handPrepareBlend(atPalm, raised.value);
+  const down: ReturnType<typeof handPrepareBlend> =
+    handPrepareBlend(atPalm, lowered.value);
   const start: number = timing?.start ?? ready;
   const span: number = timing === undefined ? hold : timing.end - start;
   const steps: number = pump.count * PUMP_KEYS;

@@ -24,7 +24,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../../defaults/defaultsValue";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareFitHumanDigits } from "../../body-kinematics/prepareFitHumanDigits";
@@ -121,7 +121,7 @@ export function prepareHumanHandSequence<Instant extends string>(
     : undefined;
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const touch: IAutoMovieMotionHumanDefault.IValued =
-    AutoMovieMotionHumanDefaults.value(context, { key: "contact.touch" });
+    defaultsValue(context, { key: "contact.touch" });
   const tolerance: number = touch.value as number;
   const entered: Angles = anglesOf(entry.pose.joints);
   const staged: IStagedKey[] = [{ time: start, stop: true, angles: entered }];

@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
 import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { declareQuiver } from "../costume-fittings/declareQuiver";
-import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
 
 /** Draw and compile a quiver. */
 export function createStageQuiverArchetype(
@@ -20,7 +20,7 @@ export function createStageQuiverArchetype(
       units: { length: "m", diameter: "m", slots: "", mass: "kg" },
       seed,
       fixed: { ...params, slots: params.slots ?? HOLSTER_SLOTS.quiver!.slots },
-      bands: HOLSTER_BANDS.quiver,
+      choices: { kind: { value: "quiver", options: HOLSTER_OPTIONS } },
     });
   if (!dimensions.success) return dimensions;
   return AutoMovieArchetype.compile(declareQuiver(dimensions.value, params.id));

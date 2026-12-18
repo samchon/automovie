@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -17,29 +19,44 @@ export function declareStillRings(
   AutoMovieArchetypeStillRings.Affordance,
   AutoMovieArchetypeStillRings.Dimension
 > {
-  const {
-    opening,
-    diameter,
-    innerHeight,
-    suspension,
-    spacing,
-    strapLength,
-    strapWidth,
-    mass,
-  } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStillRings.Dimension, number>
   >;
-  const pivot: number = innerHeight + suspension;
-  const tube: number = diameter / 2;
-  const radius: number = opening / 2 + tube;
+  const { diameter, innerHeight, strapLength, strapWidth, mass } = values;
+  /** A sum of drawn figures, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeStillRings.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const pivot: number = sum(
+    { factor: 1, powers: { innerHeight: 1 } },
+    { factor: 1, powers: { suspension: 1 } },
+  );
+  const tube: number = sum({ factor: 0.5, powers: { diameter: 1 } });
+  // The ring's centre line lies half a rim outside its opening.
+  const radius: number = sum(
+    { factor: 0.5, powers: { opening: 1 } },
+    { factor: 0.5, powers: { diameter: 1 } },
+  );
+  // From the ring's centre: its outer edge, and its inner edge at the bottom.
+  const outer: number = sum(
+    { factor: 0.5, powers: { opening: 1 } },
+    { factor: 1, powers: { diameter: 1 } },
+  );
+  const inner: number = sum({ factor: -0.5, powers: { opening: 1 } });
+  const apart: number = sum({ factor: 0.5, powers: { spacing: 1 } });
+  // The grip hangs below the ring's centre by its centre line's radius.
+  const hung: number = sum(
+    { factor: -0.5, powers: { opening: 1 } },
+    { factor: -0.5, powers: { diameter: 1 } },
+  );
   const sections: number = 12;
   const posts = [
-    { name: "left", x: 1.57 },
-    { name: "right", x: -1.57 },
+    { name: "left", end: "max" },
+    { name: "right", end: "min" },
   ] as const;
   const rings = [
-    { name: "left", x: spacing / 2 },
-    { name: "right", x: -spacing / 2 },
+    { name: "left", x: apart },
+    { name: "right", x: sum({ factor: -0.5, powers: { spacing: 1 } }) },
   ] as const;
   return {
     id,
@@ -125,10 +142,11 @@ export function declareStillRings(
         parent: { part: null, offset: { y: pivot } },
         child: { part: "beam", align: { y: "min" } },
       },
-      ...posts.flatMap(({ name, x }): IAutoMovieModelConnection[] => [
+      ...posts.flatMap(({ name, end }): IAutoMovieModelConnection[] => [
         {
-          parent: { part: "beam", align: { y: "min" }, offset: { x } },
-          child: { part: `${name}-post`, align: { y: "max" } },
+          // Each post stands under an end of the beam.
+          parent: { part: "beam", align: { x: end, y: "min" } },
+          child: { part: `${name}-post`, align: { x: end, y: "max" } },
         },
         {
           parent: { part: `${name}-post`, align: { y: "min" } },
@@ -142,12 +160,12 @@ export function declareStillRings(
             offset: { x, y: innerHeight },
             turn: { x: -90 },
           },
-          child: { part: `${name}-ring`, offset: { z: tube - radius } },
+          child: { part: `${name}-ring`, offset: { z: inner } },
         },
         {
           parent: {
             part: `${name}-ring`,
-            offset: { z: radius + tube },
+            offset: { z: outer },
             turn: { x: 90 },
           },
           child: { part: `${name}-strap`, align: { y: "min" } },
@@ -180,7 +198,7 @@ export function declareStillRings(
         kind: "handle",
         symmetry: "round",
         // On the bottom section, whose straight run gives the grip's length.
-        at: { part: `${name}-ring`, offset: { z: -radius }, turn: { x: 90 } },
+        at: { part: `${name}-ring`, offset: { z: hung }, turn: { x: 90 } },
         aperture: diameter,
       }),
     ),

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,7 +21,40 @@ export function declareCue(
     Record<AutoMovieArchetypeCue.Dimension, number>
   >;
   const { buttSize, shaft } = dimensions.choices;
-  const y: number = butt / 2;
+  const y: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { butt: 1 } }] },
+    { butt },
+  );
+  const start: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { length: 1 } }] },
+    { length },
+  );
+  const quarter: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.25, powers: { length: 1 } }] },
+    { length },
+  );
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    { length },
+  );
+  const back: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 3 / 8, powers: { butt: 1 } },
+        { factor: 1 / 8, powers: { tip: 1 } },
+      ],
+    },
+    { butt, tip },
+  );
+  const front: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1 / 8, powers: { butt: 1 } },
+        { factor: 3 / 8, powers: { tip: 1 } },
+      ],
+    },
+    { butt, tip },
+  );
   const along = { x: 1, y: 0, z: 0 };
   return {
     id,
@@ -32,8 +66,8 @@ export function declareCue(
         color: "#3b2414",
         shape: {
           type: "strut",
-          radius: butt / 2,
-          from: { part: null, offset: { x: -length / 2, y } },
+          radius: y,
+          from: { part: null, offset: { x: start, y } },
           to: { part: null, offset: { y } },
         },
       },
@@ -43,9 +77,9 @@ export function declareCue(
         color: "#e8d8b8",
         shape: {
           type: "strut",
-          radius: (3 * butt + tip) / 8,
+          radius: back,
           from: { part: null, offset: { y } },
-          to: { part: null, offset: { x: length / 4, y } },
+          to: { part: null, offset: { x: quarter, y } },
         },
       },
       {
@@ -53,9 +87,9 @@ export function declareCue(
         color: "#e8d8b8",
         shape: {
           type: "strut",
-          radius: (butt + 3 * tip) / 8,
-          from: { part: null, offset: { x: length / 4, y } },
-          to: { part: null, offset: { x: length / 2, y } },
+          radius: front,
+          from: { part: null, offset: { x: quarter, y } },
+          to: { part: null, offset: { x: half, y } },
         },
       },
     ],
@@ -71,7 +105,7 @@ export function declareCue(
         },
         grip: "power",
         aperture: butt,
-        length: length / 2,
+        length: half,
       },
       {
         id: "shaft",
@@ -84,7 +118,7 @@ export function declareCue(
           facing: { out: { x: 0, y: 0, z: 1 }, along },
         },
         grip: "precision",
-        length: length / 2,
+        length: half,
       },
       {
         id: "tip",

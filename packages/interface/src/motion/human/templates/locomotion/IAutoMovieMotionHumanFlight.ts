@@ -22,6 +22,7 @@ import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanFlightRebound } from "./IAutoMovieMotionHumanFlightRebound";
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
+import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
 
 /**
  * A performer's airborne interval expressed as shares of the action's duration,
@@ -255,6 +256,45 @@ export namespace IAutoMovieMotionHumanFlight {
      * at least `bounced`'s `seconds` after `from`.
      */
     end: Instant;
+  }
+
+  /** What launches a struck or thrown body (`AutoMovieMotionHumanFlight.impact`). */
+  export type IImpactLaunch =
+    | IAutoMovieMotionHumanFlightImpulse
+    | IAutoMovieMotionHumanFlightVelocity;
+
+  /**
+   * A body launched through the air onto one of its parts
+   * (`AutoMovieMotionHumanFlight.impact`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IImpact<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** What launches the body. */
+    launch: IImpactLaunch;
+
+    /** The launch acts. */
+    start: Instant;
+
+    /** The landing part touches. */
+    time: Instant;
+
+    /** The body rests on it, or hands over to a roll or slide. */
+    end: Instant;
+
+    /** The part that lands. */
+    land: "back" | "leftSide" | "rightSide" | "front" | "hands" | "feet";
+
+    /** The surface landed on; the ground under the flight when absent. */
+    target?: IAutoMovieMotionFrameTarget;
+
+    /** Whole-body postures in the air; the launch's own response when absent. */
+    keys?: readonly IAutoMovieMotionHumanBase.ISupportKey<Instant>[];
   }
 
   /** A leap from a seat, as `AutoMovieMotionHumanFlight.measureLeap` takes it. */

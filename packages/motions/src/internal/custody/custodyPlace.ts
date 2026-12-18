@@ -12,9 +12,9 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { handShape } from "../hand/handShape";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { reachPrepareArm } from "../reach/reachPrepareArm";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../compose/readMotionHumanHeld";
 import { gripOn } from "../grip/gripOn";
@@ -137,7 +137,7 @@ export function custodyPlace<Instant extends string>(
   function fitBearing(
     pin: boolean,
   ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-    const reached: ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> = AutoMovieMotionHumanReach.prepareArm(context, {
+    const reached: ReturnType<typeof reachPrepareArm> = reachPrepareArm(context, {
       phases: props.phases,
       side: props.side,
       stages: [
@@ -165,7 +165,7 @@ export function custodyPlace<Instant extends string>(
     ]);
     if (!rest) return { ...reached, value };
     const seated: ReturnType<typeof admitCustodyRest> = admitCustodyRest(
-      AutoMovieMotionHumanAuthoring.over(context, [value]),
+      extendHumanAuthoringContext(context, [value]),
       props,
       goal.target,
       props.phases.time(props.time),
@@ -205,7 +205,7 @@ export function custodyPlace<Instant extends string>(
   const supporting: ReturnType<typeof gripOn> | undefined = support === undefined
     ? undefined
     : gripOn(
-        AutoMovieMotionHumanAuthoring.over(context, [reach]),
+        extendHumanAuthoringContext(context, [reach]),
         {
           phases: props.phases,
           side: support.side,
@@ -224,8 +224,8 @@ export function custodyPlace<Instant extends string>(
     ? {}
     : { warnings };
   if (supporting?.success === false) return { ...supporting, ...findings };
-  const shaped: ReturnType<typeof AutoMovieMotionHumanHand.shape> =
-    AutoMovieMotionHumanHand.shape(context, {
+  const shaped: ReturnType<typeof handShape> =
+    handShape(context, {
       phases: props.phases,
       side: props.side,
       shape: "relaxed",

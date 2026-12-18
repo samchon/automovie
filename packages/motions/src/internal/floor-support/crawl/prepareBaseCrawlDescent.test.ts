@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPhases } from "@au
 
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { AutoMovieMotionHumanPhases } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareBaseCrawlDescent } from "./prepareBaseCrawlDescent";
 import { readMotionFinding } from "../../test/motions/readMotionFinding";
 
@@ -14,7 +14,7 @@ describe("prepareBaseCrawlDescent", () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const context = motionActionContext(body, {}, { seed: "crawl-descent", base: { kind: base } });
     const phases: IAutoMovieMotionHumanPhases<"start" | "lower" | "palms" | "down" | "end"> =
-      requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, {
+      requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
         phases: [
           { name: "lower", length: toPalms, fixed: true, event: false },
           { name: "palms", length: settle, fixed: true },

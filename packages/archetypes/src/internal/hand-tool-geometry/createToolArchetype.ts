@@ -11,7 +11,7 @@ import { createSpoonArchetype } from "./createSpoonArchetype";
 import { createStagePrimingWireArchetype } from "./createStagePrimingWireArchetype";
 import { createTableKnifeArchetype } from "./createTableKnifeArchetype";
 
-/** Read a saved tool recipe and call the producer for its kind. */
+/** Draw and compile the tool of the kind the params name. */
 export function createToolArchetype(
   params: AutoMovieArchetypeTool.IParams,
   seed?: number,
@@ -19,7 +19,7 @@ export function createToolArchetype(
   AutoMovieArchetypeTool.Affordance,
   AutoMovieArchetypeTool.Dimension
 > {
-  // The saved input spans every variant. The selected producer checks its original recipe.
+  // The input spans every kind; the kind's producer checks what its own kind takes.
   if (!Object.hasOwn(HAND_TOOL_DRAW_BANDS, params.kind))
     return refuseArchetypeVariant("tool", "kind", params.kind, HAND_TOOL_DRAW_BANDS);
   switch (params.kind) {

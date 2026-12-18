@@ -4,7 +4,8 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { HUMAN_VARIATION_STYLE } from "../../seeded-variation/HUMAN_VARIATION_STYLE";
+import { varyHumanQuantity } from "../../seeded-variation/varyHumanQuantity";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";
@@ -26,7 +27,7 @@ export function sized(
     return { scale: 1, extremes: [1] };
   const range: IAutoMovieMotionHumanVariation.IRange = HUMAN_TRACE_AMPLITUDE;
   const [novice, elite] = range.scatter ?? [0, 0];
-  const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
+  const share: number = range.style ?? HUMAN_VARIATION_STYLE;
   const envelope: number =
     humanSkillQuantity(context.skill, range.axis ?? "path", novice, elite) *
     HUMAN_VARIATION_DRAW_TRUNCATE *
@@ -34,7 +35,7 @@ export function sized(
   const fit: number =
     envelope === 0 ? 0 : Math.min(1, (room - 1) / envelope);
   const drawn: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range });
+    varyHumanQuantity(context, { range });
   const scale: number = 1 + fit * (drawn.value - 1);
   return {
     scale,

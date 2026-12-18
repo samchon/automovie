@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -28,7 +29,7 @@ export function declareBin(
   AutoMovieArchetypeBin.Affordance,
   AutoMovieArchetypeBin.Dimension
 > {
-  const { width, depth, height, top, reach, handle, wheel, mass } =
+  const { width, depth, height, reach, handle, mass } =
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeBin.Dimension, number>
     >;
@@ -36,8 +37,26 @@ export function declareBin(
   const wheeled: boolean = kind === "wheelieBin";
   const { bar, lid } = BIN_ESTIMATES;
   const green: string = "#2f6b3a";
-  const body: number = wheeled ? height : (height + top) / 2 - lid;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      dimensions.values as Readonly<Record<string, number>>,
+    );
+  const times = (
+    factor: number,
+    name: AutoMovieArchetypeBin.Dimension,
+  ): number => law([{ factor, powers: { [name]: 1 } }]);
+  const body: number = wheeled
+    ? height
+    : law([
+        { factor: 0.5, powers: { height: 1 } },
+        { factor: 0.5, powers: { top: 1 } },
+        { factor: -lid },
+      ]);
   const base: number = wheeled ? depth : reach;
+  const front: number = times(0.5, "depth");
 
   const parts: IAutoMovieModelElement[] = [
     {
@@ -52,14 +71,19 @@ export function declareBin(
       shape: {
         type: "box",
         width,
-        height: wheeled ? top - height : lid,
+        height: wheeled
+          ? law([
+              { factor: 1, powers: { top: 1 } },
+              { factor: -1, powers: { height: 1 } },
+            ])
+          : lid,
         depth,
       },
     },
   ];
   const connections: IAutoMovieModelConnection[] = [
     {
-      parent: { part: null, offset: { z: -depth / 2 } },
+      parent: { part: null, offset: { z: times(-0.5, "depth") } },
       child: { part: "body", align: { y: "min", z: "min" } },
     },
     {
@@ -73,7 +97,7 @@ export function declareBin(
       kind: "surface",
       at: {
         part: null,
-        offset: { y: height / 2, z: depth / 2 },
+        offset: { y: times(0.5, "height"), z: front },
         facing: { out: { x: 0, y: 0, z: 1 } },
       },
       width,
@@ -81,6 +105,7 @@ export function declareBin(
     },
   ];
   if (wheeled) {
+    const hub: number = times(0.5, "wheel");
     for (const { side, end, inward } of [
       { side: "left", end: "max", inward: -bar },
       { side: "right", end: "min", inward: bar },
@@ -91,25 +116,22 @@ export function declareBin(
         color: "#1d1d1d",
         shape: {
           type: "strut",
-          radius: wheel / 2,
-          from: { part: "body", align: foot, offset: { y: wheel / 2 } },
-          to: {
-            part: "body",
-            align: foot,
-            offset: { x: inward, y: wheel / 2 },
-          },
+          radius: hub,
+          from: { part: "body", align: foot, offset: { y: hub } },
+          to: { part: "body", align: foot, offset: { x: inward, y: hub } },
         },
       });
     }
     const behind = { part: "body", align: { y: "max", z: "max" } } as const;
+    const back: number = times(-1, "reach");
     parts.push({
       id: "handle",
       color: green,
       shape: {
         type: "strut",
         radius: bar / 2,
-        from: { ...behind, offset: { x: -handle / 2, z: -reach } },
-        to: { ...behind, offset: { x: handle / 2, z: -reach } },
+        from: { ...behind, offset: { x: times(-0.5, "handle"), z: back } },
+        to: { ...behind, offset: { x: times(0.5, "handle"), z: back } },
       },
     });
     sites.push({
@@ -129,7 +151,18 @@ export function declareBin(
       id: "hopper",
       color: "#2c4f7c",
       surface: "steel",
-      shape: { type: "box", width, height: body / 2, depth: depth - base },
+      shape: {
+        type: "box",
+        width,
+        height: AutoMovieCoreModelCompiler.derive(
+          { terms: [{ factor: 0.5, powers: { body: 1 } }] },
+          { body },
+        ),
+        depth: law([
+          { factor: 1, powers: { depth: 1 } },
+          { factor: -1, powers: { reach: 1 } },
+        ]),
+      },
     });
     connections.push({
       parent: { part: "body", align: { y: "max", z: "max" } },

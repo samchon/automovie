@@ -1,0 +1,7 @@
+# packages/archetypes/src/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.vehicle
+
+## @evidence ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.vehicle
+
+<!-- @evidenceReview ../../../../../packages/archetypes/src/vehicles/land/AutoMovieArchetypeCar.ts#AutoMovieArchetypeCar.vehicle #69621fa Opened the declaration, vehicleCarArchetype, the wheel sides in declareCarWheels, AutoMovieArchetype.affordance, sumArchetypeTerms and AutoMovieCoreModelCompiler.derive. -->
+
+The reader turns a built car into its Ackermann sheet. `AutoMovieArchetypeCar.vehicle` passes the car to `packages/archetypes/src/internal/road-vehicle-geometry/vehicleCarArchetype.ts#vehicleCarArchetype`, which copies the wheelbase and steering ratio from the dimensions and names the steering column, spins and steered wheels. The track is the only measure between two compiled places: the left front pivot's lateral coordinate less the right's, evaluated by `packages/core/src/model/AutoMovieCoreModelCompiler.ts#AutoMovieCoreModelCompiler.derive`. The wheel radius as half the tyre's diameter, the rear offset as half the wheelbase and the lock as half the lock-to-lock turns in degrees are the sheet's own definitions; the reader states each factor and dimension to `packages/archetypes/src/internal/model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms`, which forms the law the same `derive` evaluates.

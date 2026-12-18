@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "./BICYCLE_CHAINSTAY";
@@ -48,9 +49,17 @@ function declareBicycle(
   const d = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBicycle.Dimension, number>
   >;
-  const radius: number = d.wheelDiameter / 2;
+  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
   // The stem's rise above the horizontal, degrees.
-  const rise: number = 90 - d.headAngle + BICYCLE_STEM_RISE;
+  const rise: number = sumArchetypeTerms(
+    [90 + BICYCLE_STEM_RISE],
+    [-1, d.headAngle],
+  );
+  // The seat tube's lean from upright, degrees.
+  const lean: number = sumArchetypeTerms([1, d.seatAngle], [-90]);
+  // The handlebar's half-width and the crank arms' place across the frame.
+  const halfbar: number = sumArchetypeTerms([0.5, d.handlebarWidth]);
+  const halfstance: number = sumArchetypeTerms([0.5, d.stance]);
 
   const bracket: IAutoMovieModelAnchor = {
     part: null,
@@ -63,8 +72,8 @@ function declareBicycle(
   };
   const steerer: IAutoMovieModelAnchor = {
     ...bars,
-    turn: { x: -rise },
-    reach: { z: -d.stem },
+    turn: { x: sumArchetypeTerms([-1, rise]) },
+    reach: { z: sumArchetypeTerms([-1, d.stem]) },
   };
   const cluster: IAutoMovieModelAnchor = {
     part: "saddle",
@@ -104,8 +113,8 @@ function declareBicycle(
             part: "stem",
             align: { y: "min" },
             axes: "model",
-            turn: { x: d.headAngle + 90 },
-            reach: { z: -d.forkOffset },
+            turn: { x: sumArchetypeTerms([1, d.headAngle], [90]) },
+            reach: { z: sumArchetypeTerms([-1, d.forkOffset]) },
           },
           stop: { plane: { part: null, offset: { y: radius } } },
         },
@@ -154,7 +163,7 @@ function declareBicycle(
           shape: {
             type: "box",
             width: 0.028,
-            height: radius * 0.76,
+            height: sumArchetypeTerms([0.76, radius]),
             depth: 0.008,
           },
           color: "#8a8d91",
@@ -181,18 +190,18 @@ function declareBicycle(
         id: "handlebar",
         shape: {
           type: "strut",
-          radius: d.gripDiameter / 2,
+          radius: sumArchetypeTerms([0.5, d.gripDiameter]),
           from: {
             part: "stem",
             align: { y: "max" },
             axes: "model",
-            offset: { x: -d.handlebarWidth / 2 },
+            offset: { x: sumArchetypeTerms([-1, halfbar]) },
           },
           to: {
             part: "stem",
             align: { y: "max" },
             axes: "model",
-            offset: { x: d.handlebarWidth / 2 },
+            offset: { x: halfbar },
           },
         },
         color: "#55595f",
@@ -205,13 +214,16 @@ function declareBicycle(
             radius: 0.01,
             from: {
               part: null,
-              offset: { x: (sign * d.stance) / 2, y: d.bottomBracket },
+              offset: {
+                x: sumArchetypeTerms([sign, halfstance]),
+                y: d.bottomBracket,
+              },
             },
             to: {
               part: null,
               offset: {
-                x: (sign * d.stance) / 2,
-                y: d.bottomBracket + sign * d.crank,
+                x: sumArchetypeTerms([sign, halfstance]),
+                y: sumArchetypeTerms([1, d.bottomBracket], [sign, d.crank]),
               },
             },
           },
@@ -233,20 +245,20 @@ function declareBicycle(
       {
         parent: {
           ...bracket,
-          turn: { x: d.seatAngle - 90 },
+          turn: { x: lean },
           reach: { y: d.saddleHeight },
         },
         child: {
           part: "saddle",
           align: { y: "max" },
-          turn: { x: d.seatAngle - 90 },
+          turn: { x: lean },
         },
       },
       ...wheels.map((wheel) => ({
         parent: {
           part: wheel.stay,
           align: { y: "max" as const },
-          offset: { y: radius * 0.45 },
+          offset: { y: sumArchetypeTerms([0.45, radius]) },
           ...UPRIGHT,
         },
         child: { part: `${wheel.id}-marker` },
@@ -276,7 +288,7 @@ function declareBicycle(
         kind: "crank",
         at: {
           part: null,
-          offset: { x: d.stance / 2, y: d.bottomBracket },
+          offset: { x: halfstance, y: d.bottomBracket },
           ...AXLE,
         },
         radius: d.crank,
@@ -318,7 +330,7 @@ function declareBicycle(
         symmetry: "round" as const,
         at: {
           part: "handlebar",
-          offset: { x: sign * (d.handlebarWidth / 2 - 0.06) },
+          offset: { x: sumArchetypeTerms([sign, halfbar], [-0.06 * sign]) },
           ...UPRIGHT,
         },
         grip: "power" as const,

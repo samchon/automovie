@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -21,13 +22,18 @@ export function declareSled(
   AutoMovieArchetypeSled.Affordance,
   AutoMovieArchetypeSled.Dimension
 > {
-  const { height, spacing, length, width, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeSled.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeSled.Dimension, number>
+  >;
+  const { height, length, width, mass } = values;
+  const across = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { spacing: 1 } }] },
+      values,
+    );
   const sides = [
-    { name: "left", x: spacing / 2 },
-    { name: "right", x: -spacing / 2 },
+    { name: "left", x: across(1 / 2) },
+    { name: "right", x: across(-1 / 2) },
   ] as const;
   return {
     id,

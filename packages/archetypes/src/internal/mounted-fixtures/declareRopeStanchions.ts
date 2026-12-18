@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -27,10 +28,18 @@ export function declareRopeStanchions(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeRopeStanchions.Dimension, number>
     >;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { length, height, post, base, ropeDiameter },
+    );
   const sides = [
-    { id: "leftPost", x: length / 2 },
-    { id: "rightPost", x: -length / 2 },
+    { id: "leftPost", x: law([{ factor: 0.5, powers: { length: 1 } }]) },
+    { id: "rightPost", x: law([{ factor: -0.5, powers: { length: 1 } }]) },
   ] as const;
+  const hang: number = law([{ factor: -0.5, powers: { ropeDiameter: 1 } }]);
   return {
     id,
     name: "rope and posts",
@@ -42,7 +51,7 @@ export function declareRopeStanchions(
           color: "#55595f",
           shape: {
             type: "cylinder",
-            radius: base / 2,
+            radius: law([{ factor: 0.5, powers: { base: 1 } }]),
             height: ROPE_STANCHIONS_BASE_THICKNESS,
           },
         },
@@ -51,8 +60,11 @@ export function declareRopeStanchions(
           color: "#c9a845",
           shape: {
             type: "cylinder",
-            radius: post / 2,
-            height: height - ROPE_STANCHIONS_BASE_THICKNESS,
+            radius: law([{ factor: 0.5, powers: { post: 1 } }]),
+            height: law([
+              { factor: 1, powers: { height: 1 } },
+              { factor: -ROPE_STANCHIONS_BASE_THICKNESS },
+            ]),
           },
         },
       ]),
@@ -61,16 +73,16 @@ export function declareRopeStanchions(
         color: "#8a1c2b",
         shape: {
           type: "strut",
-          radius: ropeDiameter / 2,
+          radius: law([{ factor: 0.5, powers: { ropeDiameter: 1 } }]),
           from: {
             part: "rightPost-post",
             align: { x: "max", y: "max" },
-            offset: { y: -ropeDiameter / 2 },
+            offset: { y: hang },
           },
           to: {
             part: "leftPost-post",
             align: { x: "min", y: "max" },
-            offset: { y: -ropeDiameter / 2 },
+            offset: { y: hang },
           },
         },
       },
@@ -99,7 +111,7 @@ export function declareRopeStanchions(
           at: {
             part: `${side}-base`,
             align: { y: "min" },
-            offset: { y: height / 2 },
+            offset: { y: law([{ factor: 0.5, powers: { height: 1 } }]) },
             facing: {
               out: { x: 0, y: 0, z: 1 },
               along: { x: 0, y: 1, z: 0 },
@@ -120,7 +132,10 @@ export function declareRopeStanchions(
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
         aperture: ropeDiameter,
-        length: length - post,
+        length: law([
+          { factor: 1, powers: { length: 1 } },
+          { factor: -1, powers: { post: 1 } },
+        ]),
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

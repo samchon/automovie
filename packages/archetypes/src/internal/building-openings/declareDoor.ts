@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -43,13 +44,37 @@ export function declareDoor(
   const turns: boolean = hardware === "lever" || hardware === "knob";
   const grasp: number =
     dimensions.values.hardwareHeight ?? CREATE_DOOR_MEASURES_PULL_HEIGHT;
-  // The room an open leaf keeps of its own opening.
-  const kept: number = sliding ? 0.1 : thickness;
-
   // The hinges' side, toward which a sliding leaf runs.
   const side = hinge === "right"
     ? ({ sign: 1, hinge: "max", latch: "min", pin: "min" } as const)
     : ({ sign: -1, hinge: "min", latch: "max", pin: "max" } as const);
+
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      {
+        width,
+        height,
+        thickness,
+        backset,
+        grip,
+        projection,
+        hardwareHeight: grasp,
+      },
+    );
+  // The room an open leaf keeps of its own opening: a sliding leaf's 0.1 m, a
+  // hinged leaf's thickness.
+  const opening: number = law([
+    { factor: 1, powers: { width: 1 } },
+    sliding ? { factor: -0.1 } : { factor: -1, powers: { thickness: 1 } },
+  ]);
+  const middle: number = law([
+    sliding
+      ? { factor: -side.sign * 0.05 }
+      : { factor: -side.sign * 0.5, powers: { thickness: 1 } },
+  ]);
   const inward: IAutoMovieVector3 = { x: side.sign, y: 0, z: 0 };
   const jambs = (
     [
@@ -62,6 +87,15 @@ export function declareDoor(
     { id: "push", edge: "min", out: -1 },
   ] as const;
 
+  // From the latch edge toward the hinges: the backset, and there a lever's arm.
+  const axis: number = law([{ factor: side.sign, powers: { backset: 1 } }]);
+  const tip: number = turns
+    ? law([
+        { factor: side.sign, powers: { backset: 1 } },
+        { factor: side.sign, powers: { grip: 1 } },
+      ])
+    : 0;
+
   /** The hardware's axis on one face, so high and so far off the face. */
   const at = (
     edge: "min" | "max",
@@ -70,7 +104,7 @@ export function declareDoor(
     part: "leaf",
     align: { x: side.latch, y: "min", z: edge },
     offset: {
-      x: side.sign * (backset + (offset.x ?? 0)),
+      x: offset.x ?? axis,
       y: offset.y,
       z: offset.z ?? 0,
     },
@@ -81,7 +115,15 @@ export function declareDoor(
       (jamb): IAutoMovieModelElement => ({
         id: jamb.id,
         color: FRAME,
-        shape: { type: "box", width: JAMB, height: height + JAMB, depth: 0.1 },
+        shape: {
+          type: "box",
+          width: JAMB,
+          height: law([
+            { factor: 1, powers: { height: 1 } },
+            { factor: JAMB },
+          ]),
+          depth: 0.1,
+        },
       }),
     ),
     {
@@ -112,8 +154,8 @@ export function declareDoor(
     {
       id: "aperture",
       kind: "aperture",
-      at: { part: null, offset: { x: (-side.sign * kept) / 2 } },
-      width: width - kept,
+      at: { part: null, offset: { x: middle } },
+      width: opening,
       height,
     },
   ];
@@ -122,7 +164,7 @@ export function declareDoor(
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
-      const off: number = out * projection;
+      const off: number = law([{ factor: out, powers: { projection: 1 } }]);
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,
@@ -142,7 +184,7 @@ export function declareDoor(
             type: "strut",
             radius: BAR,
             from: at(edge, { y: grasp, z: off }),
-            to: at(edge, { x: grip, y: grasp, z: off }),
+            to: at(edge, { x: tip, y: grasp, z: off }),
             round: true,
           },
         });
@@ -150,7 +192,10 @@ export function declareDoor(
         parts.push({
           id: `${face}-grip`,
           color: METAL,
-          shape: { type: "sphere", radius: grip / 2 },
+          shape: {
+            type: "sphere",
+            radius: law([{ factor: 0.5, powers: { grip: 1 } }]),
+          },
         });
         connections.push({
           parent: at(edge, { y: grasp, z: off }),
@@ -209,8 +254,20 @@ export function declareDoor(
         shape: {
           type: "strut",
           radius: BAR,
-          from: at(edge, { y: grasp - PULL.length / 2, z: off }),
-          to: at(edge, { y: grasp + PULL.length / 2, z: off }),
+          from: at(edge, {
+            y: law([
+              { factor: 1, powers: { hardwareHeight: 1 } },
+              { factor: -PULL.length / 2 },
+            ]),
+            z: off,
+          }),
+          to: at(edge, {
+            y: law([
+              { factor: 1, powers: { hardwareHeight: 1 } },
+              { factor: PULL.length / 2 },
+            ]),
+            z: off,
+          }),
         },
       });
       sites.push({
@@ -245,7 +302,7 @@ export function declareDoor(
               ...at("max", { y: grasp }),
               facing: { out: { x: 0, y: 0, z: 1 }, along: inward },
             },
-            travel: width - kept,
+            travel: opening,
             carries: fixed,
             rides: null,
           }

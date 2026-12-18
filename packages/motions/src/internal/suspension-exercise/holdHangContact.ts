@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
 import type { HangHoldAnchor } from "./HangHoldAnchor";
@@ -37,7 +37,7 @@ export function holdHangContact(
   // is a fixed world point with its normal, read once.
   if (anchor.type === "surface") {
     const measured: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+      prepareReferenceFrameAt(context, { target })(0);
     if (!measured.success) return measured;
     const ground: IAutoMovieRigidTransform = measured.value;
     return {
@@ -69,7 +69,7 @@ export function holdHangContact(
       subject: anchor.entity,
       name,
       target,
-      frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
+      frame: prepareReferenceFrameAt(context, { target }),
     });
   }
   return {

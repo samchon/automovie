@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelElement,
@@ -5,6 +6,7 @@ import type {
 
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_STIRRUP_FILLIS } from "./EQUINE_STIRRUP_FILLIS";
 import { EQUINE_STIRRUP_HANG } from "./EQUINE_STIRRUP_HANG";
@@ -49,11 +51,37 @@ export function declareEquineStirrup({
   const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + steel;
   const above: number = EQUINE_STIRRUP_FILLIS.height - thickness - steel;
   const lower: number = above - 2 * wrap;
-  const half: number = width / 2 + steel;
+  const half: number = sumArchetypeTerms([0.5, width], [steel]);
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = EQUINE_HARNESS_ESTIMATES.arc - 1;
   const bearing: string = `${prefix}-bearing`;
+  // A drop authored outside the read leathers widens their range to it: the
+  // leather lets out by the longest leather over the drop, or not at all.
+  const letOut: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { short: 1 } }] },
+    {
+      short: AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            { factor: 1, powers: { drop: 1 } },
+            { factor: -1, powers: { longest: 1 } },
+          ],
+          most: 0,
+        },
+        { drop, longest: leathers[1] },
+      ),
+    },
+  );
+  const up: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { drop: 1 } },
+        { factor: -1, powers: { shortest: 1 } },
+      ],
+    },
+    { drop, shortest: leathers[0] },
+  );
 
   /** A place on the iron from the middle of the tread's top. */
   const iron = (x: number, y: number): IAutoMovieModelAnchor => ({
@@ -85,7 +113,7 @@ export function declareEquineStirrup({
       ...metal,
       shape: {
         type: "box",
-        width: 2 * half,
+        width: sumArchetypeTerms([2, half]),
         height: thickness / 2,
         depth,
       },
@@ -100,10 +128,17 @@ export function declareEquineStirrup({
           radius: steel / 2,
           round: true,
           points: [
-            { x: end * (half - steel / 2), y: -steel, z: 0 },
+            {
+              x: sumArchetypeTerms([end, half], [-end / 2, steel]),
+              y: -steel,
+              z: 0,
+            },
             {
               center: { x: end * (eye - steel / 2), y: steel },
-              radii: { x: half - eye, y: lower - steel },
+              radii: {
+                x: sumArchetypeTerms([1, half], [-eye]),
+                y: lower - steel,
+              },
               from: end > 0 ? 0 : 180,
               to: 90,
               segments: 3,
@@ -216,9 +251,8 @@ export function declareEquineStirrup({
         kind: "slider",
         at: { ...leaves, facing: { out, along: { to: { part: bearing } } } },
         carries: [],
-        // A drop authored outside the read leathers widens their range to it.
-        travel: Math.max(leathers[1], drop) - drop,
-        ...(drop > leathers[0] ? { reverse: drop - leathers[0] } : {}),
+        travel: letOut,
+        ...(up > 0 ? { reverse: up } : {}),
         rides: `${side}StirrupSwing`,
       },
       {

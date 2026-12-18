@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
+
 /** One cross-section of an open hull, stated on the left and mirrored. */
 export interface IHullSection {
   /** The section's place along the hull, metres, the bow `+Z`. */
@@ -45,7 +47,7 @@ export function around(
   corners: IHullSection.Corners,
 ): IAutoMovieVector3[] {
   return [
-    ...corners.map(([x, y]) => ({ x: -x, y, z })),
+    ...corners.map(([x, y]) => ({ x: sumArchetypeTerms([-1, x]), y, z })),
     ...[...corners].reverse().map(([x, y]) => ({ x, y, z })),
   ];
 }

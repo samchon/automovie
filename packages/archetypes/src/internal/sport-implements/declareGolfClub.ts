@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,9 +27,22 @@ export function declareGolfClub(
     >;
   const { kind } = dimensions.choices;
   const hands = [
-    { name: "primaryGrip", y: -GOLF_CLUB_GRIP_LENGTH / 4 },
-    { name: "supportGrip", y: GOLF_CLUB_GRIP_LENGTH / 4 },
+    { name: "primaryGrip", share: 1 / 4 },
+    { name: "supportGrip", share: 3 / 4 },
   ] as const;
+  const neck: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -GOLF_CLUB_GRIP_LENGTH },
+      ],
+    },
+    { length },
+  );
+  const wrapped: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { gripDiameter: 1 } }] },
+    { gripDiameter },
+  );
   const held = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -56,7 +70,7 @@ export function declareGolfClub(
           type: "strut",
           radius: GOLF_CLUB_SHAFT / 2,
           from: { part: "head", align: { x: "min", y: "max" } },
-          to: { part: null, offset: { y: length - GOLF_CLUB_GRIP_LENGTH } },
+          to: { part: null, offset: { y: neck } },
         },
       },
       {
@@ -64,7 +78,7 @@ export function declareGolfClub(
         color: "#1d1f22",
         shape: {
           type: "strut",
-          radius: gripDiameter / 2,
+          radius: wrapped,
           from: { part: "shaft", align: { y: "max" } },
           to: { part: null, offset: { y: length } },
         },
@@ -89,12 +103,17 @@ export function declareGolfClub(
       ...hands.map(
         ({
           name,
-          y,
+          share,
         }): IAutoMovieModelSite<AutoMovieArchetypeGolfClub.Affordance> => ({
           id: name,
           kind: "handle",
           symmetry: "round",
-          at: { part: "grip", axes: "model", offset: { y }, facing: held },
+          at: {
+            part: "grip",
+            axes: "model",
+            align: { y: { share } },
+            facing: held,
+          },
           grip: "power",
           aperture: gripDiameter,
           length: GOLF_CLUB_GRIP_LENGTH / 2,

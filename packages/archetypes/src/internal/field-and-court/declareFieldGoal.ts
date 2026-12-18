@@ -1,8 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -24,17 +26,41 @@ export function declareFieldGoal(
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
-  const { width, height, bar, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFieldGoal.Dimension, number>
   >;
+  const { width, height, bar, mass } = values;
   const { kind } = dimensions.choices;
   const round: boolean = kind === "iceHockeyGoal" || kind === "lacrosseGoal";
   const color: string = round ? "#d53635" : "#f7f7f7";
-  const x: number = (width + bar) / 2;
-  const y: number = height + bar / 2;
+  /** A sum of drawn figures, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeFieldGoal.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // Each post's middle stands half a bar outside the mouth, and the bar's
+  // middle half a bar above it.
+  const x = (side: number): number =>
+    sum(
+      { factor: side * 0.5, powers: { width: 1 } },
+      { factor: side * 0.5, powers: { bar: 1 } },
+    );
+  const radius: number = sum({ factor: 0.5, powers: { bar: 1 } });
+  const y: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: 0.5, powers: { bar: 1 } },
+  );
+  const tall: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: 1, powers: { bar: 1 } },
+  );
+  const span: number = sum(
+    { factor: 1, powers: { width: 1 } },
+    { factor: 2, powers: { bar: 1 } },
+  );
+  const middle: number = sum({ factor: 0.5, powers: { height: 1 } });
   const posts = [
-    { name: "post-left", site: "leftPost", x },
-    { name: "post-right", site: "rightPost", x: -x },
+    { name: "post-left", site: "leftPost", x: x(1) },
+    { name: "post-right", site: "rightPost", x: x(-1) },
   ] as const;
   return {
     id,
@@ -48,7 +74,7 @@ export function declareFieldGoal(
               color,
               shape: {
                 type: "strut",
-                radius: bar / 2,
+                radius,
                 from: { part: null, offset: { x: post.x } },
                 to: { part: null, offset: { x: post.x, y } },
               },
@@ -59,7 +85,7 @@ export function declareFieldGoal(
             color,
             shape: {
               type: "strut",
-              radius: bar / 2,
+              radius,
               from: { part: "post-right", align: { y: "max" } },
               to: { part: "post-left", align: { y: "max" } },
             },
@@ -73,7 +99,7 @@ export function declareFieldGoal(
               shape: {
                 type: "box",
                 width: bar,
-                height: height + bar,
+                height: tall,
                 depth: bar,
               },
             }),
@@ -83,7 +109,7 @@ export function declareFieldGoal(
             color,
             shape: {
               type: "box",
-              width: width + 2 * bar,
+              width: span,
               height: bar,
               depth: bar,
             },
@@ -115,7 +141,7 @@ export function declareFieldGoal(
         },
         grip: "power",
         aperture: bar,
-        length: width + 2 * bar,
+        length: span,
       },
       ...posts.map(
         (post): IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance> => ({
@@ -126,7 +152,7 @@ export function declareFieldGoal(
             part: post.name,
             align: { y: "min" },
             axes: "model",
-            offset: { y: height / 2 },
+            offset: { y: middle },
             facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
           },
           grip: "power",

@@ -74,27 +74,23 @@ function classOf(
         value: params.model,
         options: Object.fromEntries(
           models.map(([model, figures]) => {
-            const tyres = CAR_MODELS.tyres[model];
             return [
               model,
               {
                 figures,
                 bands: CAR_MODELS.ranges[model] ?? {},
-                ...(tyres === undefined
-                  ? {}
-                  : {
-                      choices: {
-                        tyre: {
-                          value: params.tyre,
-                          options: Object.fromEntries(
-                            Object.entries(tyres).map(([tyre, size]) => [
-                              tyre,
-                              { figures: size },
-                            ]),
-                          ),
-                        },
-                      },
-                    }),
+                choices: {
+                  // A model on a single tyre offers none, so a stated one is
+                  // refused.
+                  tyre: {
+                    value: params.tyre,
+                    options: Object.fromEntries(
+                      Object.entries(CAR_MODELS.tyres[model] ?? {}).map(
+                        ([tyre, size]) => [tyre, { figures: size }],
+                      ),
+                    ),
+                  },
+                },
               },
             ];
           }),

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -17,11 +18,20 @@ export function declareStageAtlatl(
   AutoMovieArchetypeStageAtlatl.Affordance,
   AutoMovieArchetypeStageAtlatl.Dimension
 > {
-  const { length, width, gripSetback, spurSetback, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeStageAtlatl.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeStageAtlatl.Dimension, number>
+  >;
+  const { length, width, gripSetback, mass } = values;
   const { thickness } = THROWERS_ESTIMATES;
+  // The hold's middle above the butt, and the spur below the top end.
+  const hold: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { gripSetback: 1 } }] },
+    values,
+  );
+  const spur: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { spurSetback: 1 } }] },
+    values,
+  );
   return {
     id,
     name: "atlatl",
@@ -44,7 +54,7 @@ export function declareStageAtlatl(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: gripSetback / 2 },
+          offset: { y: hold },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",
@@ -58,7 +68,7 @@ export function declareStageAtlatl(
         at: {
           part: "shaft",
           align: { y: "max", z: "max" },
-          offset: { y: -spurSetback },
+          offset: { y: spur },
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

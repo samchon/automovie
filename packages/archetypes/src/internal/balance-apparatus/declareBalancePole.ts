@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -13,12 +14,22 @@ export function declareBalancePole(
   AutoMovieArchetypeBalancePole.Affordance,
   AutoMovieArchetypeBalancePole.Dimension
 > {
-  const { length, diameter, grip, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBalancePole.Dimension, number>
   >;
+  const { diameter, mass } = values;
+  /** Half a drawn figure to one side, in metres. */
+  const half = (
+    name: "length" | "grip" | "diameter",
+    factor: 0.5 | -0.5 = 0.5,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [name]: 1 } }] },
+      values,
+    );
   const hands = [
-    { id: "leftGrip", x: grip / 2 },
-    { id: "rightGrip", x: -grip / 2 },
+    { id: "leftGrip", x: half("grip") },
+    { id: "rightGrip", x: half("grip", -0.5) },
   ] as const;
   return {
     id,
@@ -30,9 +41,9 @@ export function declareBalancePole(
         color: "#a07a4c",
         shape: {
           type: "strut",
-          radius: diameter / 2,
-          from: { part: null, offset: { x: -length / 2 } },
-          to: { part: null, offset: { x: length / 2 } },
+          radius: half("diameter"),
+          from: { part: null, offset: { x: half("length", -0.5) } },
+          to: { part: null, offset: { x: half("length") } },
         },
       },
     ],

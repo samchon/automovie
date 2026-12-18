@@ -14,8 +14,6 @@ import { faceHumanToolWork } from "./faceHumanToolWork";
  * State where a tool's face meets its work, the cycle it repeats there and how
  * long one cycle lasts.
  *
- * Without a measured period, a screwdriver turns on a 0.7 s cycle.
- *
  * @see Leventhal et al. 2010, J Hand Surg Am 35:1097: a hammer's 70 degree windup
  * @see Petrič et al. 2017, Front Comput Neurosci 11:45: hammering at 2 Hz
  * @see Starke and Baber 2017, PLOS ONE 12:e0173281, experiment 5: sawing at 2 Hz
@@ -52,16 +50,12 @@ export function declareHumanToolStroke({
         cycleSeconds: 0.5,
       };
     case "saw": {
-      const sloped: IAutoMovieMotionHumanEffectorGoal = {
-        ...goal,
-        tolerance: { rotation: { type: "angle", degrees: 20 } },
-      };
       return {
-        goal: sloped,
+        goal,
         stroke: {
           type: "between",
-          from: { ...sloped, target: alongSaw(work, -0.25) },
-          to: { ...sloped, target: alongSaw(work, 0.25) },
+          from: { ...goal, target: alongSaw(work, -0.25) },
+          to: { ...goal, target: alongSaw(work, 0.25) },
         },
         count,
         cycleSeconds: 0.5,
@@ -72,7 +66,6 @@ export function declareHumanToolStroke({
         goal,
         stroke: { type: "twist", effector, angle: 30 },
         count,
-        cycleSeconds: 0.7,
       };
     case "stir": {
       const spoon: IAutoMovieMotionHumanEffectorHeld = {
@@ -92,7 +85,7 @@ export function declareHumanToolStroke({
       };
       const circle: IAutoMovieMotionHumanTraceCircle = {
         type: "circle",
-        radius: { site: rim, measure: "radius", share: 0.5 },
+        radius: { site: rim, measure: "radius" },
       };
       return {
         goal: {

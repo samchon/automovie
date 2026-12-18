@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
@@ -48,7 +48,7 @@ export function prepareCourse<Instant extends string>(
       : { name: `custody.push:${props.carrier}:course`, target };
   const parent: IPushCourse["at"] | undefined =
     props.path !== undefined && target !== undefined
-      ? AutoMovieMotionHumanFrame.prepareAt(context, { target })
+      ? prepareReferenceFrameAt(context, { target })
       : undefined;
   function root(
     posture: IAutoMovieMotionHumanPosture,

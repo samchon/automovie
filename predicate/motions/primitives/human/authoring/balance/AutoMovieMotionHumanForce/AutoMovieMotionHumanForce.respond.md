@@ -1,0 +1,7 @@
+# packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.respond
+
+## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.respond
+
+<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.respond #ad11d13 Opened the function, prepareHumanOperand.ts, prepareAnswerForce.ts, measureAnswerForce.ts, judgeAnswerForce.ts and timeAnswerForce.ts. -->
+
+Motion primitive. It declares how a body answers the forces on it: an `answerForce` part with a window and, optionally, the outcome. It decides nothing; whether the body braces or is drawn off its base is the compiler's to compute. `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends it to `packages/motions/src/internal/motion-compiler/physics/prepareAnswerForce.ts#prepareAnswerForce`, which computes resisting, absorbing and stepping answers to a push stated as an impulse or a speed on two planted feet, timed by `packages/motions/src/internal/motion-compiler/timing/timeAnswerForce.ts#timeAnswerForce`; `packages/motions/src/internal/motion-compiler/physics/measureAnswerForce.ts#measureAnswerForce` refuses an answer with no stated push, so sustained forces are not answered yet, and `packages/motions/src/internal/motion-compiler/physics/judgeAnswerForce.ts#judgeAnswerForce` refuses a drawn answer, a fulcrum and a fall.

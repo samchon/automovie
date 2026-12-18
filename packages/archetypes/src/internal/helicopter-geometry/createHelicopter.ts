@@ -8,6 +8,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -52,27 +53,45 @@ function declareHelicopter(
     >;
   // The overall length runs from the main rotor's tip ahead of the mast to
   // the tail rotor's tip behind its hub; the hub tops the height.
-  const tail: number = -(length - rotor / 2 - tailRotor / 2);
-  const nose: number = NOSE_AHEAD * length;
-  const shoulder: number = nose - SHOULDER_BEHIND * length;
-  const back: number = -CABIN_BACK * length;
-  const floor: number = FLOOR * height;
-  const roof: number = ROOF * height;
-  const half: number = width / 2;
-  const boom: number = BOOM * height;
-  const boomHalf: number = BOOM_HALF * half;
-  const boomTip: number = BOOM_TAPER * boomHalf;
-  const fin: number = FIN * length;
-  const tread: number = TREAD * width;
+  const tail: number = sumArchetypeTerms(
+    [-1, length],
+    [0.5, rotor],
+    [0.5, tailRotor],
+  );
+  const nose: number = sumArchetypeTerms([NOSE_AHEAD, length]);
+  const shoulder: number = sumArchetypeTerms(
+    [1, nose],
+    [-SHOULDER_BEHIND, length],
+  );
+  const back: number = sumArchetypeTerms([-CABIN_BACK, length]);
+  const floor: number = sumArchetypeTerms([FLOOR, height]);
+  const roof: number = sumArchetypeTerms([ROOF, height]);
+  const half: number = sumArchetypeTerms([0.5, width]);
+  const boom: number = sumArchetypeTerms([BOOM, height]);
+  const boomHalf: number = sumArchetypeTerms([BOOM_HALF, half]);
+  const boomTip: number = sumArchetypeTerms([BOOM_TAPER, boomHalf]);
+  const fin: number = sumArchetypeTerms([FIN, length]);
+  // The windshield's chin and top across the cabin's height, and the skids'
+  // half-tread.
+  const chin: number = sumArchetypeTerms([1 - CHIN, floor], [CHIN, roof]);
+  const brow: number = sumArchetypeTerms(
+    [1 - NOSE_TOP, floor],
+    [NOSE_TOP, roof],
+  );
+  const tread: number = sumArchetypeTerms([TREAD / 2, width]);
 
   const hub: IAutoMovieModelAnchor = {
     part: null,
-    offset: { y: height - HUB_CAP },
+    offset: { y: sumArchetypeTerms([1, height], [-HUB_CAP]) },
   };
   // On the boom's left, +X.
   const tailHub: IAutoMovieModelAnchor = {
     part: null,
-    offset: { x: boomTip + TAIL_HUB_OFFSET, y: boom, z: tail },
+    offset: {
+      x: sumArchetypeTerms([1, boomTip], [TAIL_HUB_OFFSET]),
+      y: boom,
+      z: tail,
+    },
   };
   const hulls: IAutoMovieModelElement[] = [
     {
@@ -84,9 +103,9 @@ function declareHelicopter(
         points: [
           ...fuselageStation(
             nose,
-            floor + CHIN * (roof - floor),
-            floor + NOSE_TOP * (roof - floor),
-            NOSE_HALF * half,
+            chin,
+            brow,
+            sumArchetypeTerms([NOSE_HALF, half]),
           ),
           ...fuselageStation(shoulder, floor, roof, half),
           ...fuselageStation(back, floor, roof, half),
@@ -100,8 +119,18 @@ function declareHelicopter(
       shape: {
         type: "convex",
         points: [
-          ...fuselageStation(back, boom - boomHalf, boom + boomHalf, boomHalf),
-          ...fuselageStation(tail, boom - boomTip, boom + boomTip, boomTip),
+          ...fuselageStation(
+            back,
+            sumArchetypeTerms([1, boom], [-1, boomHalf]),
+            sumArchetypeTerms([1, boom], [1, boomHalf]),
+            boomHalf,
+          ),
+          ...fuselageStation(
+            tail,
+            sumArchetypeTerms([1, boom], [-1, boomTip]),
+            sumArchetypeTerms([1, boom], [1, boomTip]),
+            boomTip,
+          ),
         ],
       },
       color: BODY,
@@ -112,7 +141,7 @@ function declareHelicopter(
       shape: {
         type: "convex",
         points: [FIN_THICKNESS / 2, -FIN_THICKNESS / 2].flatMap((x) => [
-          { x, y: -fin, z: 0 },
+          { x, y: sumArchetypeTerms([-1, fin]), z: 0 },
           { x, y: fin, z: 0 },
           { x, y: 0, z: fin },
         ]),
@@ -140,21 +169,25 @@ function declareHelicopter(
         from: {
           part: null,
           offset: {
-            x: (sign * tread) / 2,
+            x: sumArchetypeTerms([sign, tread]),
             y: SKID_RADIUS,
-            z: nose - SKID_AHEAD * length,
+            z: sumArchetypeTerms([1, nose], [-SKID_AHEAD, length]),
           },
         },
         to: {
           part: null,
-          offset: { x: (sign * tread) / 2, y: SKID_RADIUS, z: back },
+          offset: {
+            x: sumArchetypeTerms([sign, tread]),
+            y: SKID_RADIUS,
+            z: back,
+          },
         },
         color: TRIM,
       },
       ...(
         [
           ["front", shoulder],
-          ["rear", back + SKID_RADIUS * 4],
+          ["rear", sumArchetypeTerms([1, back], [SKID_RADIUS * 4])],
         ] as const
       ).map(
         ([cross, z]): IBarRow => ({
@@ -162,9 +195,16 @@ function declareHelicopter(
           radius: SKID_RADIUS,
           from: {
             part: null,
-            offset: { x: (sign * tread) / 2, y: SKID_RADIUS, z },
+            offset: {
+              x: sumArchetypeTerms([sign, tread]),
+              y: SKID_RADIUS,
+              z,
+            },
           },
-          to: { part: null, offset: { x: sign * half, y: floor, z } },
+          to: {
+            part: null,
+            offset: { x: sumArchetypeTerms([sign, half]), y: floor, z },
+          },
           color: TRIM,
         }),
       ),
@@ -175,7 +215,11 @@ function declareHelicopter(
     ...SIDES.map(
       ([side, , root]): IBoxRow => ({
         id: `${side}-rotor-blade`,
-        size: [rotor / 2, BLADE_THICKNESS, MAIN_CHORD],
+        size: [
+          sumArchetypeTerms([0.5, rotor]),
+          BLADE_THICKNESS,
+          MAIN_CHORD,
+        ],
         on: { part: "rotor-hub" },
         by: { x: root },
         color: BLADE,
@@ -190,7 +234,11 @@ function declareHelicopter(
     ).map(
       ([blade, root]): IBoxRow => ({
         id: blade,
-        size: [BLADE_THICKNESS, tailRotor / 2, TAIL_CHORD],
+        size: [
+          BLADE_THICKNESS,
+          sumArchetypeTerms([0.5, tailRotor]),
+          TAIL_CHORD,
+        ],
         on: tailHub,
         by: { y: root },
         color: BLADE,

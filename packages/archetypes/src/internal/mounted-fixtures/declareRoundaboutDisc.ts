@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelElement,
-  IAutoMovieModelSite,
-} from "@automovie/interface";
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
 import { ROUNDABOUT_BAR } from "./ROUNDABOUT_BAR";
@@ -21,14 +18,23 @@ export function declareRoundaboutDisc(
   AutoMovieArchetypeRoundabout.DiscDimension
 > {
   // 60 kg a square metre of steel deck: a provisional construction estimate.
-  const mass: number = 60 * Math.PI * radius * radius;
-  const reach: number = radius - ROUNDABOUT_INBOARD;
-  const bars = [
-    { id: "bar0", out: { x: 0, y: 0, z: 1 } },
-    { id: "bar1", out: { x: 1, y: 0, z: 0 } },
-    { id: "bar2", out: { x: 0, y: 0, z: -1 } },
-    { id: "bar3", out: { x: -1, y: 0, z: 0 } },
-  ] as const;
+  const mass: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 60 * Math.PI, powers: { radius: 2 } }] },
+    { radius },
+  );
+  const reach: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { radius: 1 } },
+        { factor: -ROUNDABOUT_INBOARD },
+      ],
+    },
+    { radius },
+  );
+  const across: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 2, powers: { radius: 1 } }] },
+    { radius },
+  );
   return {
     name: "roundabout disc",
     dimensions: {
@@ -46,23 +52,48 @@ export function declareRoundaboutDisc(
         color: "#3a86ff",
         shape: { type: "cylinder", radius, height: ROUNDABOUT_DECK },
       },
-      ...bars.map(({ id, out }): IAutoMovieModelElement => {
-        const foot = { x: out.x * reach, z: out.z * reach };
-        return {
-          id: `${id}Post`,
-          color: "#333333",
-          shape: {
-            type: "strut",
-            radius: 0.02,
-            from: { part: "platform", align: { y: "max" }, offset: foot },
-            to: {
-              part: "platform",
-              align: { y: "max" },
-              offset: { ...foot, y: ROUNDABOUT_BAR },
+      {
+        id: "bar",
+        color: "#333333",
+        shape: {
+          type: "strut",
+          radius: 0.02,
+          from: { part: null, offset: { z: reach } },
+          to: { part: null, offset: { y: ROUNDABOUT_BAR, z: reach } },
+        },
+      },
+    ],
+    // Four posts a quarter turn apart, the first toward +Z: `bar0Post` to
+    // `bar3Post`, each with its grab site `bar0` to `bar3`.
+    repeats: [
+      {
+        parts: ["bar"],
+        separator: "",
+        tail: "Post",
+        at: { part: "platform", align: { y: "max" } },
+        course: { type: "circle" },
+        count: 4,
+        sites: [
+          {
+            id: "bar",
+            kind: "handle",
+            symmetry: "round",
+            grip: "power",
+            // In the copy's own frame, so that the contact faces out along its
+            // radius whichever way the strut's roll lies.
+            at: {
+              part: null,
+              offset: { y: ROUNDABOUT_BAR, z: reach },
+              facing: {
+                out: { x: 0, y: 0, z: 1 },
+                along: { x: 0, y: 1, z: 0 },
+              },
             },
+            length: 0.2,
+            aperture: 0.03,
           },
-        };
-      }),
+        ],
+      },
     ],
     connections: [
       {
@@ -75,28 +106,9 @@ export function declareRoundaboutDisc(
         id: "platform",
         kind: "surface",
         at: { part: "platform", align: { y: "max" } },
-        width: 2 * radius,
-        depth: 2 * radius,
+        width: across,
+        depth: across,
       },
-      ...bars.map(
-        ({
-          id,
-          out,
-        }): IAutoMovieModelSite<AutoMovieArchetypeRoundabout.DiscAffordance> => ({
-          id,
-          kind: "handle",
-          symmetry: "round",
-          grip: "power",
-          at: {
-            part: `${id}Post`,
-            align: { y: "max" },
-            axes: "model",
-            facing: { out, along: { x: 0, y: 1, z: 0 } },
-          },
-          length: 0.2,
-          aperture: 0.03,
-        }),
-      ),
     ],
     physics: { mass, material: "steel" },
   };

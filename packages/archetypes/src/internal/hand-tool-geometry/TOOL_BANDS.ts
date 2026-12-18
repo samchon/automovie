@@ -12,11 +12,10 @@ import { TOOL_SCREWDRIVER_SOURCE } from "./TOOL_SCREWDRIVER_SOURCE";
 import { TOOL_SPOON_SOURCE } from "./TOOL_SPOON_SOURCE";
 
 /**
- * The band of each free dimension of createTool, by kind, with the
- * sources they are read at: kept apart from the producer so each file stays
- * within its size. One cited band per dimension per kind, in metres and
- * kilograms, read only as `createTool.BANDS`; every band names its source, and
- * one not read at its primary source is provisional.
+ * The band of each free dimension of `AutoMovieArchetypeTool`, by kind, with
+ * the sources they are read at. One cited band per dimension per kind, in
+ * metres and kilograms, read through `HAND_TOOL_DRAW_BANDS`; every band names
+ * its source, and one not read at its primary source is provisional.
  */
 export const TOOL_BANDS: HandToolDrawBands = {
   hammer: {

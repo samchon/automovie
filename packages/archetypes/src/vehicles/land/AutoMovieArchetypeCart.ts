@@ -14,13 +14,11 @@ import { towedCartArchetype } from "../../internal/towing-geometry/towedCartArch
 import { CART_HARNESS_LINES } from "../../internal/wheeled-carriages/CART_HARNESS_LINES";
 import { CART_LINE_LENGTH } from "../../internal/wheeled-carriages/CART_LINE_LENGTH";
 import type { ICartCarriage } from "../../internal/wheeled-carriages/ICartCarriage";
-import type { ICartDimensionRange } from "../../internal/wheeled-carriages/ICartDimensionRange";
 import type { ICartHarnessLine } from "../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../internal/wheeled-carriages/ICartModels";
 import type { ICartRest } from "../../internal/wheeled-carriages/ICartRest";
 import type { ICartWagon } from "../../internal/wheeled-carriages/ICartWagon";
-import { spreadCartFigures } from "../../internal/wheeled-carriages/spreadCartFigures";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -643,7 +641,8 @@ export namespace AutoMovieArchetypeCart {
    * - `track`: between a drawn kind's wheels, centre to centre.
    * - `shaftLength`: a cart's shafts from the tip to the single tree.
    * - `clearance`: a cart's single tree behind the horse's point of buttock,
-   *   which sets the shafts' length where they are not read.
+   *   which sets the shafts' length where they are not read; beside read shafts
+   *   it follows from their length and the horse, and cannot be fixed.
    * - `seatHeight`: a cart's seat above the ground.
    * - `gripHeight`: a rickshaw's shafts above the ground where the standing
    *   runner's hands hold them, the hanging wrist's height.
@@ -717,7 +716,8 @@ export namespace AutoMovieArchetypeCart {
 
     /**
      * Which read model of the kind; drawn from the seed when absent, a cart's
-     * among those made for a fixed withers height.
+     * among those made for a fixed withers height and, with a clearance fixed,
+     * those without read shafts.
      */
     model?: Model;
 
@@ -774,15 +774,6 @@ export namespace AutoMovieArchetypeCart {
     wrist:
       "the wrist centre's height above the floor, ANSUR II stylion height less 1.5 mm: women's mean 793 mm, men's 846 mm (packages/human/docs/anatomy/skeleton.md, after the ANSUR II working databases)",
   };
-
-  const chariotRail: ICartDimensionRange = spreadCartFigures(
-    MODELS.figures.chariot,
-    "railHeight",
-  );
-  const carriageWheelbase: ICartDimensionRange = spreadCartFigures(
-    MODELS.figures.carriage,
-    "wheelbase",
-  );
 
   /**
    * The band of each free dimension of a cart, by kind, with the source it was
@@ -848,11 +839,11 @@ export namespace AutoMovieArchetypeCart {
       mass: AutoMovieArchetypeBand.of("kg", 18.6, 18.6, SOURCES.barrow),
     },
     cart: {
-      track: AutoMovieArchetypeBand.metres(
-        1.37,
-        spreadCartFigures(MODELS.figures.cart, "track").maximum,
+      track: AutoMovieArchetypeBand.across(
+        MODELS.figures.cart,
+        "track",
         `${SOURCES.intro}; ${SOURCES.multi}: the read tracks, borrowed by the gig, whose page gives none and whose track no law gives from its wheels (searched: the Carriage Foundation's record)`,
-        true,
+        { least: 1.37 },
       ),
       clearance: AutoMovieArchetypeBand.metres(
         8 * AutoMovieArchetypeUnits.INCH,
@@ -875,11 +866,11 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     rickshaw: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        42 * AutoMovieArchetypeUnits.INCH,
-        spreadCartFigures(MODELS.figures.rickshaw, "wheelDiameter").maximum,
+      wheelDiameter: AutoMovieArchetypeBand.across(
+        MODELS.figures.rickshaw,
+        "wheelDiameter",
         `${SOURCES.rickshaw}: the 1882 rule's and the Edo rickshaw's wheels, borrowed by the records that give none`,
-        true,
+        { least: 42 * AutoMovieArchetypeUnits.INCH },
       ),
       gripHeight: AutoMovieArchetypeBand.metres(0.793, 0.846, SOURCES.wrist),
       mass: AutoMovieArchetypeBand.of(
@@ -891,17 +882,30 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     chariot: {
-      wheelDiameter: AutoMovieArchetypeBand.metres(0.9, 0.97, SOURCES.chariot),
+      wheelDiameter: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "wheelDiameter",
+        SOURCES.chariot,
+        { most: 0.97 },
+      ),
       track: AutoMovieArchetypeBand.metres(1.57, 1.8, SOURCES.chariot),
       floorWidth: AutoMovieArchetypeBand.metres(0.92, 1.11, SOURCES.chariot),
-      floorDepth: AutoMovieArchetypeBand.metres(0.39, 0.54, SOURCES.chariot),
-      railHeight: AutoMovieArchetypeBand.metres(
-        chariotRail.minimum,
-        chariotRail.maximum,
-        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
-        true,
+      floorDepth: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "floorDepth",
+        SOURCES.chariot,
+        { most: 0.54 },
       ),
-      poleLength: AutoMovieArchetypeBand.metres(2.43, 2.6, SOURCES.chariot),
+      railHeight: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "railHeight",
+        `${SOURCES.chariot}: Carter's greatest heights of the body, taken from the floor, borrowed by the chariots whose rows give none`,
+      ),
+      poleLength: AutoMovieArchetypeBand.across(
+        MODELS.figures.chariot,
+        "poleLength",
+        SOURCES.chariot,
+      ),
       withersHeight: HORSE_BANDS.withersHeight,
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -987,11 +991,10 @@ export namespace AutoMovieArchetypeCart {
       ),
     },
     carriage: {
-      wheelbase: AutoMovieArchetypeBand.metres(
-        carriageWheelbase.minimum,
-        carriageWheelbase.maximum,
+      wheelbase: AutoMovieArchetypeBand.across(
+        MODELS.figures.carriage,
+        "wheelbase",
         `${SOURCES.brougham}: the two read wheelbases, borrowed by the Peters brougham, whose record gives none`,
-        true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

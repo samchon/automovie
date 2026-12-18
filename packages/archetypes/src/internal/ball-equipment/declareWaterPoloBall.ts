@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -13,10 +14,17 @@ export function declareWaterPoloBall(
   AutoMovieArchetypeWaterPoloBall.Affordance,
   AutoMovieArchetypeWaterPoloBall.Dimension
 > {
-  const { circumference, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeWaterPoloBall.Dimension, number>
   >;
-  const radius: number = circumference / (2 * Math.PI);
+  const { mass } = values;
+  /** A share of the drawn circumference, in metres. */
+  const round = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { circumference: 1 } }] },
+      values,
+    );
+  const radius: number = round(1 / (2 * Math.PI));
   return {
     id,
     name: "water polo ball",
@@ -31,7 +39,7 @@ export function declareWaterPoloBall(
         symmetry: "round",
         at: { part: "ball" },
         grip: "power",
-        aperture: 2 * radius,
+        aperture: round(1 / Math.PI),
       },
       { id: "top", kind: "surface", at: { part: "ball", align: { y: "max" } } },
     ],

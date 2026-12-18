@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 
@@ -25,7 +25,7 @@ export function waterEntrySupport(
   let admitted: IAutoMovieResult<IAutoMovieMotionHumanPerformanceAim.IResult, IAutoMovieMotionError, null>;
   if (support.point === undefined) {
     const frame: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-      AutoMovieMotionHumanFrame.prepareAt(context, {
+      prepareReferenceFrameAt(context, {
         target: { type: "root", entity: support.subject },
       })(0);
     admitted = frame.success ? { ...frame, value: {

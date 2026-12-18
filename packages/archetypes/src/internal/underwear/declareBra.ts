@@ -33,13 +33,12 @@ const ORIGIN = { x: 0, y: 0 };
  * has no dart.
  */
 export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclaration {
-  const { chest, hpsToBust, hpsToWaistBack } = params.measures;
-  const { underarm, underbust, band } = levels(params.measures);
-  const shoulder: number = params.measures.shoulderToShoulder / 2;
+  const { hpsToWaistBack } = params.measures;
   return {
     name: "bra",
     density: params.support.fabric.density,
     spacing: params.spacing,
+    figures: figures(params.measures),
     pieces: SIDES.flatMap((side) =>
       FACES.flatMap((face) => pieces(params, side, face)),
     ),
@@ -109,28 +108,28 @@ export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclarat
       },
       {
         path: "measures.waistToArmpit",
-        value: underarm,
+        value: of({ underarm: 1 }),
         above: 0,
-        below: hpsToBust,
+        below: "bustLevel",
         reason: "the underarm lies between the shoulder and the bust line",
       },
       {
         path: "measures.waistToUnderbust",
-        value: underbust,
-        above: Math.max(hpsToBust, underarm * BIBI_BLOCK.hem),
+        value: of({ underbust: 1 }),
+        above: "bandTop",
         below: hpsToWaistBack,
         reason: "the band lies between the bust line and the waist",
       },
       {
         path: "measures.neck",
-        value: params.measures.neck / BIBI_BLOCK.collar,
-        below: shoulder,
+        value: of({ high: 1 }),
+        below: "shoulder",
         reason: "the shoulder ends outside the neck",
       },
       {
         path: "measures.shoulderToShoulder",
-        value: shoulder * BIBI_BLOCK.pitch,
-        below: (chest * BIBI_BLOCK.girth.chest) / 4,
+        value: of({ pitch: 1 }),
+        below: "chestWidth",
         reason: "the armhole runs out from its pitch to the underarm",
       },
       {
@@ -139,25 +138,153 @@ export function declareBra(params: Underwear.IParams): IAutoMovieGarmentDeclarat
         minimum: 0,
         reason: "a cut line lies outside its stitch line",
       },
-      { path: "band", value: band, above: 0, reason: "a band has a height" },
+      {
+        path: "band",
+        value: of({ band: 1 }),
+        above: 0,
+        reason: "a band has a height",
+      },
     ],
   };
 }
 
-/** Levels below the high point of the shoulder, and the band's height. */
-function levels(measures: Underwear.IMeasures) {
-  const { hpsToWaistBack, waistToArmpit, waistToUnderbust, waistToHips } =
-    measures;
-  return {
+/** A sum of shares of declared figures, on a fixed part. */
+function of(
+  plus: Readonly<Record<string, number>>,
+  at: number = 0,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return { at, plus };
+}
+
+/**
+ * The levels below the high point of the shoulder and the widths of a quarter,
+ * by the lines each step names.
+ */
+function figures(
+  measures: Underwear.IMeasures,
+): readonly IAutoMovieGarmentDeclaration.IFigure[] {
+  const { hpsToBust, hpsToWaistBack, waistToArmpit, waistToHips } = measures;
+  return [
+    // The pieces are placed by it: the high point of the shoulder above the waist.
+    { id: "waistBack", value: hpsToWaistBack },
+    { id: "bustLevel", value: hpsToBust },
     // `brian/src/base.mjs` 111-115.
-    underarm: hpsToWaistBack - waistToArmpit * BIBI_BLOCK.underarm,
+    {
+      id: "underarm",
+      value: {
+        sum: [
+          hpsToWaistBack,
+          { product: [-1, waistToArmpit, BIBI_BLOCK.underarm] },
+        ],
+      },
+    },
+    // The band's line lies below both the bust line and the block's hem.
+    {
+      id: "bandTop",
+      value: {
+        most: ["bustLevel", { product: ["underarm", BIBI_BLOCK.hem] }],
+      },
+    },
     // 64 and 98.
-    underbust:
-      hpsToWaistBack -
-      (waistToUnderbust ?? hpsToWaistBack * BIBI_BLOCK.underbust),
+    {
+      id: "underbust",
+      value: {
+        sum: [
+          hpsToWaistBack,
+          {
+            product: [
+              -1,
+              measures.waistToUnderbust ??
+                { product: [hpsToWaistBack, BIBI_BLOCK.underbust] },
+            ],
+          },
+        ],
+      },
+    },
     // `waistband.mjs` 103-106.
-    band: (hpsToWaistBack + waistToHips) * BIBI_BLOCK.band.height,
-  };
+    {
+      id: "band",
+      value: {
+        product: [
+          { sum: [hpsToWaistBack, waistToHips] },
+          BIBI_BLOCK.band.height,
+        ],
+      },
+    },
+    // `brian/src/base.mjs` 82-93.
+    {
+      id: "shoulder",
+      value: { product: [measures.shoulderToShoulder, 0.5] },
+    },
+    { id: "high", value: { product: [measures.neck, 1 / BIBI_BLOCK.collar] } },
+    { id: "pitch", value: { product: ["shoulder", BIBI_BLOCK.pitch] } },
+    // 42-53 and 88-95.
+    {
+      id: "chestWidth",
+      value: { product: [measures.chest, BIBI_BLOCK.girth.chest, 0.25] },
+    },
+    {
+      id: "waistWidth",
+      value: {
+        most: [
+          { product: [measures.waist, BIBI_BLOCK.girth.waist, 0.25] },
+          { product: ["chestWidth", BIBI_BLOCK.waist] },
+        ],
+      },
+    },
+    // 180-187: a fifth of the bust level, or the whole way to the underarm
+    // where that is longer.
+    {
+      id: "bustDrop",
+      value: {
+        most: [
+          { product: [hpsToBust, 0.2] },
+          { sum: [hpsToBust, { product: [-1, "underarm"] }] },
+        ],
+      },
+    },
+    // 452.
+    {
+      id: "waistRise",
+      value: {
+        product: [
+          { sum: [hpsToWaistBack, { product: [-1, "underarm"] }] },
+          0.2,
+        ],
+      },
+    },
+    // 206-209, with `curvatureAdjustment` at one half.
+    {
+      id: "hemHandle",
+      value: {
+        sum: [
+          { product: [-1, "underbust"] },
+          {
+            product: [
+              { sum: ["underbust", { product: [-1, hpsToBust] }] },
+              0.5,
+            ],
+          },
+        ],
+      },
+    },
+    // 616-637: three quarters of the way in from the underarm to the pitch.
+    {
+      id: "underarmIn",
+      value: {
+        sum: [
+          "chestWidth",
+          {
+            product: [
+              -1,
+              { sum: ["chestWidth", { product: [-1, "pitch"] }] },
+              0.75,
+            ],
+          },
+        ],
+      },
+    },
+  ];
 }
 
 /** One quarter and the quarter of the band below it. */
@@ -167,13 +294,17 @@ function pieces(
   face: Face,
 ): IAutoMovieGarmentDeclaration.IPiece[] {
   const { measures, segments, allowance } = params;
-  const { underbust, band } = levels(measures);
+  const hemY: IAutoMovieGarmentDeclaration.Coordinate = of({ underbust: -1 });
+  const rimY: IAutoMovieGarmentDeclaration.Coordinate = of({
+    underbust: -1,
+    band: -1,
+  });
   const id: string = `${side}.${face}`;
   const mirror: boolean = (side === "left") !== (face === "front");
   const placement = (drop: number) => ({
     translation: {
       x: (side === "left" ? 1 : -1) * GARMENT_STAND.middle,
-      y: measures.hpsToWaistBack - drop,
+      y: of({ waistBack: 1 }, -drop),
       z: GARMENT_STAND.bodice[face],
     },
     turn: { y: face === "front" ? 0 : 180 },
@@ -190,7 +321,7 @@ function pieces(
       points: [...seam, ...topPoints(measures, face)],
       runs: [
         // 504-512. The side ends square to it, so the source's curve is straight.
-        { id: "hem", from: { x: 0, y: -underbust }, ...curve },
+        { id: "hem", from: { x: 0, y: hemY }, ...curve },
         // 368-383.
         {
           id: "side",
@@ -229,13 +360,13 @@ function pieces(
       runs: [
         {
           id: "rim",
-          from: { x: 0, y: -underbust - band },
+          from: { x: 0, y: rimY },
           opening: "band",
           ...curve,
         },
-        { id: "side", from: { x: width, y: -underbust - band }, allowance },
-        { id: "join", from: { x: width, y: -underbust }, ...curve },
-        { id: "centre", from: { x: 0, y: -underbust }, allowance },
+        { id: "side", from: { x: width, y: rimY }, allowance },
+        { id: "join", from: { x: width, y: hemY }, ...curve },
+        { id: "centre", from: { x: 0, y: hemY }, allowance },
       ],
     },
   ];
@@ -246,13 +377,8 @@ function sidePoints(
   measures: Underwear.IMeasures,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const { hpsToBust, hpsToWaistBack } = measures;
-  const { underarm, underbust } = levels(measures);
-  // 42-53 and 88-95.
-  const chest: number = (measures.chest * BIBI_BLOCK.girth.chest) / 4;
-  const waist: number = Math.max(
-    (measures.waist * BIBI_BLOCK.girth.waist) / 4,
-    chest * BIBI_BLOCK.waist,
-  );
+  const chest: IAutoMovieGarmentDeclaration.Coordinate = of({ chestWidth: 1 });
+  const waist: IAutoMovieGarmentDeclaration.Coordinate = of({ waistWidth: 1 });
   return [
     { type: "point", id: "bust", x: chest, y: -hpsToBust },
     // 180-187.
@@ -260,9 +386,7 @@ function sidePoints(
       type: "point",
       id: "bustHandle",
       x: chest,
-      y:
-        -hpsToBust -
-        (underarm > hpsToBust * 0.8 ? hpsToBust * 0.2 : hpsToBust - underarm),
+      y: of({ bustDrop: -1 }, -hpsToBust),
     },
     { type: "point", id: "waist", x: waist, y: -hpsToWaistBack },
     // 452.
@@ -270,21 +394,21 @@ function sidePoints(
       type: "point",
       id: "waistHandle",
       x: waist,
-      y: -hpsToWaistBack + (hpsToWaistBack - underarm) * 0.2,
+      y: of({ waistRise: 1 }, -hpsToWaistBack),
     },
     // 352-367.
     {
       type: "cross",
       id: "hem",
       curve: { from: "bust", bend: ["bustHandle", "waistHandle"], to: "waist" },
-      y: -underbust,
+      y: of({ underbust: -1 }),
     },
-    // 206-209, with `curvatureAdjustment` at one half.
+    // 206-209.
     {
       type: "point",
       id: "hemHandle",
       x: share("x", ORIGIN, "hem", 1),
-      y: -underbust + (underbust - hpsToBust) / 2,
+      y: of({ hemHandle: 1 }),
     },
   ];
 }
@@ -294,15 +418,13 @@ function topPoints(
   measures: Underwear.IMeasures,
   face: Face,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
-  const { hpsToBust, shoulderToShoulder } = measures;
-  const shoulder: number = shoulderToShoulder / 2;
-  const level: number = -levels(measures).underarm;
-  const chest: number = (measures.chest * BIBI_BLOCK.girth.chest) / 4;
+  const shoulder: IAutoMovieGarmentDeclaration.Coordinate = of({ shoulder: 1 });
+  const level: IAutoMovieGarmentDeclaration.Coordinate = of({ underarm: -1 });
   const depth: number = BIBI_BLOCK.neck[face];
   const { curve, drop } = BIBI_BLOCK.armhole[face];
   return [
     // `brian/src/base.mjs` 82-93.
-    { type: "point", id: "high", x: measures.neck / BIBI_BLOCK.collar, y: 0 },
+    { type: "point", id: "high", x: of({ high: 1 }), y: 0 },
     {
       type: "shift",
       id: "slope",
@@ -331,7 +453,10 @@ function topPoints(
       type: "point",
       id: "centre",
       x: 0,
-      y: share("y", ORIGIN, "neck", 1 - depth, -hpsToBust * depth),
+      y: {
+        ...share("y", ORIGIN, "neck", 1 - depth),
+        plus: { bustLevel: -depth },
+      },
     },
     {
       type: "point",
@@ -361,7 +486,7 @@ function topPoints(
       to: "tip",
       fraction: BIBI_BLOCK.strap.outer,
     },
-    { type: "point", id: "underarm", x: chest, y: level },
+    { type: "point", id: "underarm", x: of({ chestWidth: 1 }), y: level },
     {
       type: "toward",
       id: "strapAim",
@@ -380,7 +505,7 @@ function topPoints(
     {
       type: "point",
       id: "underarmIn",
-      x: chest - ((chest - shoulder * BIBI_BLOCK.pitch) * 3) / 4,
+      x: of({ underarmIn: 1 }),
       y: level,
     },
     {

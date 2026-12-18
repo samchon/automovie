@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelJoint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
@@ -21,7 +22,10 @@ export function declareElevatorLeaves(
     Extract<AutoMovieArchetypeElevator.Affordance, "leftDoor" | "rightDoor">
   >[];
 } {
-  const half: number = d.door / 2;
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { door: 1 } }] },
+    { door: d.door },
+  );
   const sides = [
     ["leftDoor", 1, "min"],
     ["rightDoor", -1, "max"],

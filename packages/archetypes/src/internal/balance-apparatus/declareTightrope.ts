@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
@@ -15,12 +17,33 @@ export function declareTightrope(
   AutoMovieArchetypeTightrope.Affordance,
   AutoMovieArchetypeTightrope.Dimension
 > {
-  const { height, span, diameter, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeTightrope.Dimension, number>
   >;
+  const { height, span, diameter, mass } = values;
+  /** A sum of drawn figures and constants, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeTightrope.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const end: number = sum({ factor: 0.5, powers: { span: 1 } });
+  // A post stands one post radius outside the wire's end.
+  const out: number = sum(
+    { factor: 0.5, powers: { span: 1 } },
+    { factor: TIGHTROPE_POST },
+  );
+  const top: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: 0.1 },
+  );
   const posts = [
-    { id: "post-left", x: span / 2 + TIGHTROPE_POST },
-    { id: "post-right", x: -span / 2 - TIGHTROPE_POST },
+    { id: "post-left", x: out },
+    {
+      id: "post-right",
+      x: sum(
+        { factor: -0.5, powers: { span: 1 } },
+        { factor: -TIGHTROPE_POST },
+      ),
+    },
   ] as const;
   return {
     id,
@@ -32,9 +55,12 @@ export function declareTightrope(
         color: "#c8c3b8",
         shape: {
           type: "strut",
-          radius: diameter / 2,
-          from: { part: null, offset: { x: -span / 2, y: height } },
-          to: { part: null, offset: { x: span / 2, y: height } },
+          radius: sum({ factor: 0.5, powers: { diameter: 1 } }),
+          from: {
+            part: null,
+            offset: { x: sum({ factor: -0.5, powers: { span: 1 } }), y: height },
+          },
+          to: { part: null, offset: { x: end, y: height } },
         },
       },
       ...posts.map(
@@ -45,7 +71,7 @@ export function declareTightrope(
             type: "strut",
             radius: TIGHTROPE_POST,
             from: { part: null, offset: { x: post.x } },
-            to: { part: null, offset: { x: post.x, y: height + 0.1 } },
+            to: { part: null, offset: { x: post.x, y: top } },
           },
         }),
       ),

@@ -7,9 +7,9 @@ export namespace AutoMovieArchetypeUprightPiano {
   /**
    * An upright piano with articulating keys, fallboard and damper pedal.
    *
-   * The piano stands with its back at the origin's Z, its keyboard toward +Z
-   * and the bass keys at -X. A foot presses damperPedal and each key has its
-   * own travel.
+   * The piano stands with its back at Z = 0, its keyboard toward +Z and the
+   * bass keys at -X. A foot presses damperPedal and each key has its own
+   * travel.
    *
    * @param params The optional identifier and dimensions fixed within their
    *   recorded bands.

@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
@@ -210,8 +210,8 @@ export function prepareStepDock<Instant extends string>(
     return { success: true, value: goal };
   }
 
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"shift" | Instant>> =
-    AutoMovieMotionHumanPhases.sequenceResult<"shift" | Instant>(context, {
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"shift" | Instant>> =
+    prepareAuthoredHumanPhaseSequenceResult<"shift" | Instant>(context, {
       phases: [
         { name: "shift", length: { type: "at", time: leadOff }, event: false },
         { name: cues.leadToeOff, length: { type: "at", time: leadOn } },
@@ -256,7 +256,7 @@ export function prepareStepDock<Instant extends string>(
   const left: IPreparedDockLeg = leg("left", leftGoal);
   const right: IPreparedDockLeg = leg("right", rightGoal);
   const entered: IAutoMovieMotionHumanPreparedPart =
-    AutoMovieMotionHumanBase.entered(context, { phases });
+    prepareEnteredBase(context, { phases });
   const { posture }: IAutoMovieMotionHumanEntryState = entry;
   const root: IAutoMovieRigidTransform =
     entry.pose.root === null

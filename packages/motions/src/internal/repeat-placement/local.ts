@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareRelativeReferenceFrame } from "../reference-frames/prepareRelativeReferenceFrame";
 import type { ILocal } from "./ILocal";
 import { humanStrokeFramed } from "./humanStrokeFramed";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
@@ -32,8 +32,8 @@ export function local(
     t,
   );
   if (!target.success) return withContactWarnings(target, side);
-  const relative: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareRelative>> =
-    AutoMovieMotionHumanFrame.prepareRelative(context, {
+  const relative: ReturnType<ReturnType<typeof prepareRelativeReferenceFrame>> =
+    prepareRelativeReferenceFrame(context, {
       target: target.value,
       in: { type: "link", link: side.value === "left" ? "leftHand" : "rightHand" },
     })(t);

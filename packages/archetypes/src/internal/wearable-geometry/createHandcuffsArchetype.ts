@@ -48,7 +48,37 @@ export function createHandcuffsArchetype(
   const { perimeter, chain, mass } = dimensions.value.values as Readonly<
     Record<"perimeter" | "chain" | "mass", number>
   >;
-  const bore: number = perimeter / (2 * Math.PI);
+  const bore: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / (2 * Math.PI), powers: { perimeter: 1 } }] },
+    { perimeter },
+  );
+  // The strands' centrelines lie a strand's radius outside the bore, the pivot
+  // across the ring from the lock box, and each box half the chain from the
+  // middle.
+  const ring: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { bore: 1 } }, { factor: STRAND }] },
+    { bore },
+  );
+  const pivot: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 2, powers: { bore: 1 } }, { factor: STRAND }] },
+    { bore },
+  );
+  const middle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { chain: 1 } }] },
+    { chain },
+  );
+  // The pair's length: the chain and, at each end, a ring across its outside
+  // and its lock box.
+  const length: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { chain: 1 } },
+        { factor: 4, powers: { bore: 1 } },
+        { factor: 4 * STRAND + 2 * BOX_LENGTH },
+      ],
+    },
+    { chain, bore },
+  );
   const cuffs = [
     {
       box: "wornBox",
@@ -82,7 +112,7 @@ export function createHandcuffsArchetype(
       points: [
         {
           center: { x: 0, y: 0 },
-          radii: { x: bore + STRAND, y: bore + STRAND },
+          radii: { x: ring, y: ring },
           from,
           to,
           segments: PIECES,
@@ -97,9 +127,7 @@ export function createHandcuffsArchetype(
     id: params.id,
     name: "handcuffs",
     dimensions: dimensions.value,
-    derived: {
-      length: chain + 2 * (2 * bore + 2 * STRAND + BOX_LENGTH),
-    },
+    derived: { length },
     parts: cuffs.flatMap(({ box, double, single }) => [
       half(double, 180, 360),
       half(single, 0, 180),
@@ -117,7 +145,7 @@ export function createHandcuffsArchetype(
     connections: cuffs.flatMap(
       ({ box, double, single, sign, near, far }): IAutoMovieModelConnection[] => [
         {
-          parent: { part: null, offset: { x: (-sign * chain) / 2 } },
+          parent: { part: null, offset: { x: -sign * middle } },
           child: { part: box, align: { x: near, y: "min" } },
         },
         ...[double, single].map((part) => ({
@@ -145,7 +173,7 @@ export function createHandcuffsArchetype(
         at: {
           part: box,
           align: { x: far },
-          offset: { x: -sign * (2 * bore + STRAND) },
+          offset: { x: -sign * pivot },
           facing: {
             out: { x: 0, y: -sign, z: 0 },
             along: { x: sign, y: 0, z: 0 },

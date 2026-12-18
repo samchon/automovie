@@ -1,3 +1,4 @@
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_BEHIND } from "./EQUINE_SADDLE_BEHIND";
 import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
@@ -12,7 +13,7 @@ import { placeEquineMouth } from "./placeEquineMouth";
  */
 export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
   const { d } = props;
-  const bit: number = 0.05 * d.withersHeight;
+  const bit: number = sumArchetypeTerms([0.05, d.withersHeight]);
   return {
     sites: EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
       id: `${side}Rein`,
@@ -27,7 +28,9 @@ export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
         }),
         facing: {
           out: { x: 0, y: 1, z: 0 },
-          along: { to: placeEquineMouth(props, sign * bit) },
+          along: {
+            to: placeEquineMouth(props, sumArchetypeTerms([sign, bit])),
+          },
         },
       },
       grip: "power",
@@ -41,8 +44,8 @@ export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
         contact: `${side}Rein`,
         overhang: EQUINE_SADDLE_HELD.rein / 2,
       },
-      to: placeEquineMouth(props, sign * bit),
-      radius: d.reinWidth / 2,
+      to: placeEquineMouth(props, sumArchetypeTerms([sign, bit])),
+      radius: sumArchetypeTerms([0.5, d.reinWidth]),
       color: "#4a3324",
       share: 0,
     })),

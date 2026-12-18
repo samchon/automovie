@@ -148,8 +148,8 @@ export namespace AutoMovieArchetypeStairs {
    * Inclusive intervals for dimensions that callers may fix or let the seed
    * draw.
    *
-   * Riser 0.102?0.178 m, tread 0.279?0.3302 m, rail height 0.865?0.965 m, rail
-   * diameter 0.032?0.051 m and mass 30?60 kg per riser.
+   * Riser 0.102-0.178 m, tread 0.279-0.3302 m, rail height 0.865-0.965 m, rail
+   * diameter 0.032-0.051 m and mass 30-60 kg per riser.
    */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "width">, IAutoMovieModelBand>

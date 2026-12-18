@@ -45,6 +45,11 @@ export function createPaletteArchetype(
   if (!dimensions.success) return dimensions;
   const { kind } = dimensions.value.choices;
   const { width, depth, thickness, mass } = PALETTE_SIZES[kind];
+  // The working face spans what the hand's breadth leaves of the board.
+  const face: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: -HELD }] },
+    { width },
+  );
   return AutoMovieArchetype.compile({
     id: params.id ?? kind,
     name: kind,
@@ -75,7 +80,7 @@ export function createPaletteArchetype(
         id: "face",
         kind: "surface",
         at: { part: "board", align: { y: "max" }, offset: { x: HELD / 2 } },
-        width: width - HELD,
+        width: face,
         depth,
       },
     ],

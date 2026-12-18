@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
@@ -18,12 +20,19 @@ export function declareMicrophoneStand(
   AutoMovieArchetypeMicrophone.Affordance,
   AutoMovieArchetypeMicrophone.Dimension
 > {
-  const { minHeight, maxHeight, boom, spread, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeMicrophone.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeMicrophone.Dimension, number>
+  >;
+  const { minHeight, boom, mass } = values;
   const { lower, upper, leg, hub, overlap, clip } = MICROPHONE_ESTIMATES;
-  const sleeve: number = minHeight - overlap;
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeMicrophone.Dimension>[]
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, values);
+  // The upper tube's lower end lies an overlap below the lower tube's top.
+  const lowest = { factor: 1, powers: { minHeight: 1 } };
+  const sleeve: number = sum(lowest, { factor: -overlap });
+  const sunk: number = sum(lowest, { factor: -2 * overlap });
   return {
     id,
     name: "microphone stand",
@@ -35,7 +44,11 @@ export function declareMicrophoneStand(
           type: "strut",
           radius: leg / 2,
           from: { part: null, offset: { y: hub } },
-          to: { part: null, offset: { y: leg / 2 }, reach: { z: spread / 2 } },
+          to: {
+            part: null,
+            offset: { y: leg / 2 },
+            reach: { z: sum({ factor: 1 / 2, powers: { spread: 1 } }) },
+          },
           round: true,
         },
         color: "#2b2b2e",
@@ -55,7 +68,7 @@ export function declareMicrophoneStand(
         shape: {
           type: "strut",
           radius: upper / 2,
-          from: { part: null, offset: { y: sleeve - overlap } },
+          from: { part: null, offset: { y: sunk } },
           to: { part: null, offset: { y: minHeight } },
         },
         color: "#55595f",
@@ -109,7 +122,10 @@ export function declareMicrophoneStand(
           align: { y: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: "y" },
         },
-        travel: maxHeight - minHeight,
+        travel: sum(
+          { factor: 1, powers: { maxHeight: 1 } },
+          { factor: -1, powers: { minHeight: 1 } },
+        ),
         carries: ["upper-tube", "boom", "clip"],
         rides: null,
       },

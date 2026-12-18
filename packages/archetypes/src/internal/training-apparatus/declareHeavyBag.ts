@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -13,9 +14,14 @@ export function declareHeavyBag(
   AutoMovieArchetypeHeavyBag.Affordance,
   AutoMovieArchetypeHeavyBag.Dimension
 > {
-  const { height, diameter, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeHeavyBag.Dimension, number>
   >;
+  const { height, diameter, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    values,
+  );
   return {
     id,
     name: "heavy bag",
@@ -24,7 +30,7 @@ export function declareHeavyBag(
       {
         id: "bag",
         color: "#2b2b2e",
-        shape: { type: "cylinder", radius: diameter / 2, height },
+        shape: { type: "cylinder", radius, height },
       },
     ],
     connections: [
@@ -36,7 +42,7 @@ export function declareHeavyBag(
         kind: "surface",
         at: {
           part: "bag",
-          offset: { z: diameter / 2 },
+          align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: diameter,

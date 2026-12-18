@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -9,8 +10,8 @@ import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
 
 /**
- * An iron worm on an ash staff. The staff carries all but the iron's measured
- * weight, which the coil and the socket share by volume.
+ * An iron worm on an ash staff. The coil and the socket together carry the iron's
+ * measured weight, shared by volume, and the staff the rest of the total.
  */
 export function declareStageWorm(
   dimensions: IAutoMovieModelDimensions<
@@ -22,17 +23,23 @@ export function declareStageWorm(
   AutoMovieArchetypeStageWorm.Affordance,
   AutoMovieArchetypeStageWorm.Dimension
 > {
-  const { length, shaftDiameter, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageWorm.Dimension, number>
   >;
+  const { mass } = values;
   const { iron, socket, socketDiameter, circle, wormMass } =
     FIELD_IMPLEMENTS_WORM;
   const staff: IStageImplementRod = {
     id: "staff",
     color: "#c8a874",
-    mass: mass - wormMass,
-    radius: shaftDiameter / 2,
-    height: length - iron,
+    radius: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+      values,
+    ),
+    height: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -iron }] },
+      values,
+    ),
   };
   return declareStageFieldImplement({
     id,
@@ -56,5 +63,6 @@ export function declareStageWorm(
     held: staff,
     face: "along",
     mass,
+    shares: [{ parts: ["coil", "socket"], mass: wormMass }],
   });
 }

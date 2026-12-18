@@ -26,6 +26,9 @@ describe("humanFootFrameOf", () => {
     assert.ok(Math.abs(along[0] * frame.lateral[0] + along[2] * frame.lateral[2]) <= TOLERANCE);
   });
 
+  test("points the foot straight ahead when no yaw is measured", () => {
+    near(frame.at(a + 1, u, 0), [260, 0, 0]);
+  });
 
   test("rotates the foot around the chosen ankle at fixed lever length", (): void => {
     const dimensions: IAutoMovieHumanFootFrame.IDimensions = {

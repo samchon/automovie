@@ -68,13 +68,34 @@ function declareWashbasin(
   } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeSanitary.Dimension, number>
   >;
-  const deck: number = (depth - bowlDepth) / 4;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const deck: number = law(
+    [
+      { factor: 0.25, powers: { depth: 1 } },
+      { factor: -0.25, powers: { bowlDepth: 1 } },
+    ],
+    { depth, bowlDepth },
+  );
+  const mouth: number = law(
+    [
+      { factor: 1, powers: { deck: 1 } },
+      { factor: 1, powers: { tapReach: 1 } },
+    ],
+    { deck, tapReach },
+  );
+  const spoutAxis: number = law(
+    [{ factor: 1, powers: { tapOutlet: 1 } }, { factor: TAP_SPOUT / 2 }],
+    { tapOutlet },
+  );
 
-  /** A place on the mixer, above the deck and out from its body. */
-  const mixer = (y: number, out: number): IAutoMovieModelAnchor => ({
+  /** A place on the mixer, above the deck and out from the basin's back. */
+  const mixer = (y: number, z: number): IAutoMovieModelAnchor => ({
     part: "basin",
     align: { y: "max", z: "min" },
-    offset: { y, z: deck + out },
+    offset: { y, z },
   });
   return {
     id,
@@ -90,8 +111,13 @@ function declareWashbasin(
         id: "pedestal",
         shape: {
           type: "strut",
-          radius: width / 6,
-          from: { part: null, offset: { z: depth / 2 } },
+          radius: law([{ factor: 1 / 6, powers: { width: 1 } }], { width }),
+          from: {
+            part: null,
+            offset: {
+              z: law([{ factor: 0.5, powers: { depth: 1 } }], { depth }),
+            },
+          },
           to: { part: "basin", align: { y: "min" } },
         },
         color: CHINA,
@@ -101,8 +127,8 @@ function declareWashbasin(
         shape: {
           type: "strut",
           radius: 0.02,
-          from: mixer(0, 0),
-          to: mixer(tapHeight, 0),
+          from: mixer(0, deck),
+          to: mixer(tapHeight, deck),
         },
         color: CHROME,
       },
@@ -111,8 +137,8 @@ function declareWashbasin(
         shape: {
           type: "strut",
           radius: TAP_SPOUT / 2,
-          from: mixer(tapOutlet + TAP_SPOUT / 2, 0),
-          to: mixer(tapOutlet + TAP_SPOUT / 2, tapReach),
+          from: mixer(spoutAxis, deck),
+          to: mixer(spoutAxis, mouth),
         },
         color: CHROME,
       },
@@ -128,7 +154,7 @@ function declareWashbasin(
         child: { part: "basin", align: { y: "max", z: "min" } },
       },
       {
-        parent: mixer(tapHeight, 0),
+        parent: mixer(tapHeight, deck),
         child: { part: "tap-lever", align: { y: "min" } },
       },
     ],
@@ -136,7 +162,7 @@ function declareWashbasin(
       {
         id: "tap",
         kind: "knob",
-        at: mixer(tapHeight, 0),
+        at: mixer(tapHeight, deck),
         carries: [],
         grip: "precision",
         travel: TURN,
@@ -146,7 +172,7 @@ function declareWashbasin(
         id: "lift",
         kind: "hinge",
         at: {
-          ...mixer(tapHeight, 0),
+          ...mixer(tapHeight, deck),
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         carries: ["tap-lever"],
@@ -172,7 +198,7 @@ function declareWashbasin(
         id: "spout",
         kind: "socket",
         at: {
-          ...mixer(tapOutlet, tapReach),
+          ...mixer(tapOutlet, mouth),
           facing: { out: { x: 0, y: -1, z: 0 } },
         },
       },

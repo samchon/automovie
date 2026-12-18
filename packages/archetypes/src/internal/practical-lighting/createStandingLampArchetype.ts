@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "./LIGHT_STEM";
@@ -23,7 +24,11 @@ export function createStandingLampArchetype(
     .values as Readonly<
     Record<AutoMovieArchetypeStandingLamp.Dimension, number>
   >;
-  const plate: number = base * LIGHT_BASE;
+  const plate: number = sumArchetypeTerms([LIGHT_BASE, base]);
+  const foot: number = sumArchetypeTerms([0.5, base]);
+  const post: number = sumArchetypeTerms([LIGHT_STEM, base]);
+  const hem: number = sumArchetypeTerms([1, overall], [-1, height]);
+  const shaded: number = sumArchetypeTerms([0.5, shade]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: params.kind === "tableLamp" ? "table lamp" : "floor lamp",
@@ -33,7 +38,7 @@ export function createStandingLampArchetype(
         id: "base",
         shape: {
           type: "strut",
-          radius: base / 2,
+          radius: foot,
           from: { part: null },
           to: { part: null, offset: { y: plate } },
         },
@@ -43,7 +48,7 @@ export function createStandingLampArchetype(
         id: "stem",
         shape: {
           type: "strut",
-          radius: base * LIGHT_STEM,
+          radius: post,
           from: { part: null, offset: { y: plate } },
           to: { part: null, offset: { y: stem } },
         },
@@ -53,8 +58,8 @@ export function createStandingLampArchetype(
         id: "shade",
         shape: {
           type: "strut",
-          radius: shade / 2,
-          from: { part: null, offset: { y: overall - height } },
+          radius: shaded,
+          from: { part: null, offset: { y: hem } },
           to: { part: null, offset: { y: overall } },
         },
         color: "#efece4",

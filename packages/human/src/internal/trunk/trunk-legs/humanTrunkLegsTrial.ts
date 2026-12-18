@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanTrunkSectionFamily,
   IAutoMovieHumanTrunkTape,
   IAutoMovieHumanTrunkViews,
+  IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
 import { humanResultFailure } from "../../result/humanResultFailure";
@@ -11,14 +12,21 @@ import { humanGlutealCutRecords } from "../gluteal-cut/humanGlutealCutRecords";
 import { HUMAN_TRUNK_TAPE_PHASES } from "../trunk-tape/HUMAN_TRUNK_TAPE_PHASES";
 import { humanTrunkTapeParent } from "../trunk-tape/humanTrunkTapeParent";
 import { humanTrunkViewPartDefine } from "../trunk-view-part/humanTrunkViewPartDefine";
+import { humanTrunkLegsMoved } from "./humanTrunkLegsMoved";
 import { humanTrunkLegsPair } from "./humanTrunkLegsPair";
 
-/** One shoulder trial prepares its actual whole trunk source and the legs that consume it. No raw loft, public-width clamp or alternate hip section supplies the cuts. */
+/**
+ * One shoulder trial prepares its actual whole trunk source and the legs that
+ * consume it. No raw loft, public-width clamp or alternate hip section supplies
+ * the cuts. Each leg's reliefs move its cut points along their level
+ * directions, which keep them in the cut's plane.
+ */
 export function humanTrunkLegsTrial(
   input: IAutoMovieHumanTrunkLegs.IInput,
   site: IAutoMovieHumanTrunkViews.ISite,
   shoulder: number,
   sections: ReadonlyMap<string, IAutoMovieHumanTrunkSectionFamily.IPlane>,
+  reliefs: Record<"left" | "right", readonly IAutoMovieLoftRelief[]> = { left: [], right: [] },
 ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]> {
   const parent: IAutoMovieHumanSourceDefinition =
     humanTrunkViewPartDefine(
@@ -53,10 +61,9 @@ export function humanTrunkLegsTrial(
               "$input.legs", { side, diagnostics: leg?.diagnostics },
               "an admitted original for the coupled leg", "construction",
             )
-          : humanGlutealCutRecords(
-              leg.part,
-              site.y,
-              HUMAN_TRUNK_TAPE_PHASES,
+          : humanTrunkLegsMoved(
+              humanGlutealCutRecords(leg.part, site.y, HUMAN_TRUNK_TAPE_PHASES),
+              reliefs[side],
             ),
       );
     },

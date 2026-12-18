@@ -59,6 +59,7 @@ export function humanTrunkBuildCreate(
       (mass: IAutoMovieHumanBodyTree.IFold): boolean =>
         !failed.has(mass.partFace),
     ),
+    legReliefs: original.legReliefs,
     diagnostics,
     sources,
   };

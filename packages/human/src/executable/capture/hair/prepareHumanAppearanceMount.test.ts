@@ -132,6 +132,8 @@ function figure(revision: () => string = (): string => "figure", fold: boolean =
   const skin: ISkin = {
     get revision(): string { return revision(); },
     bodyMesh, coordinates: Float64Array.from(coordinates), owners, restBones,
+    // The cranial box ends at the chin.
+    mouth: { menton: [0, -125] },
   };
   const template: IAutoMovieRenderPreparedModel = AutoMovieRenderPreparedModel.prepare(model);
   const instance: IAutoMovieRenderModelInstance = template.instantiate();

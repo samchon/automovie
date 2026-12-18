@@ -12,6 +12,8 @@ import { HANDGUN_ACTIONS_HAMMER } from "../stage-mechanisms/HANDGUN_ACTIONS_HAMM
 import { HANDGUN_NAMES } from "../stage-mechanisms/HANDGUN_NAMES";
 import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
+import { scaleDrawnSize } from "./scaleDrawnSize";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A revolver: the frame over the grip, as wide as the cylinder it holds, the
@@ -34,18 +36,22 @@ export function declareRevolver(
   >;
   const e: typeof HANDGUN_ACTIONS_ESTIMATES = HANDGUN_ACTIONS_ESTIMATES;
   const color: string = "#2c2f33";
-  const bore: number = height - e.bore;
-  const muzzle: number = length - e.tip;
-  const breech: number = muzzle - barrel;
-  const back: number = breech - e.cylinder;
+  const bore: number = sumDrawnSizes(-e.bore, [1, height]);
+  const muzzle: number = sumDrawnSizes(-e.tip, [1, length]);
+  const breech: number = sumDrawnSizes(0, [1, muzzle], [-1, barrel]);
+  const back: number = sumDrawnSizes(-e.cylinder, [1, breech]);
   const step: number = 360 / HANDGUN_ACTIONS_CHAMBERS;
   // The spur's read travel along its arc about the pivot.
   const cocked: number =
     HANDGUN_ACTIONS_HAMMER.full / e.spur / AutoMovieArchetypeUnits.DEGREE;
   // Where its maker gives none: from the groove behind the cylinder to the muzzle.
   const sightRadius: number =
-    dimensions.values.sightRadius ?? barrel + e.cylinder;
-  const hold = declareHandgunHold(dimensions, bore - e.bore, color);
+    dimensions.values.sightRadius ?? sumDrawnSizes(e.cylinder, [1, barrel]);
+  const hold = declareHandgunHold(
+    dimensions,
+    sumDrawnSizes(-e.bore, [1, bore]),
+    color,
+  );
   return {
     id,
     name: HANDGUN_NAMES.revolver,
@@ -63,7 +69,7 @@ export function declareRevolver(
         color,
         shape: {
           type: "strut",
-          radius: width / 2,
+          radius: scaleDrawnSize(width, 0.5),
           from: {
             part: "frame",
             align: { z: "max" },
@@ -187,7 +193,7 @@ export function declareRevolver(
       ),
     ],
     physics: {
-      mass: mass + rounds,
+      mass: sumDrawnSizes(rounds, [1, mass]),
       material: "composite",
       acoustic: "metal",
     },

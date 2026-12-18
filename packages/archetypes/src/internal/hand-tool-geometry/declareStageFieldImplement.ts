@@ -1,6 +1,8 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelPhysics,
 } from "@automovie/interface";
 
 import type { IStageImplementRod } from "./IStageImplementRod";
@@ -17,6 +19,7 @@ export function declareStageFieldImplement<Dimension extends string>(props: {
   held: IStageImplementRod;
   face: "normal" | "along";
   mass: number;
+  shares?: IAutoMovieModelPhysics["shares"];
 }): IAutoMovieModelDeclaration<"face" | "shaft", Dimension> {
   const { rods, held } = props;
   return {
@@ -54,10 +57,18 @@ export function declareStageFieldImplement<Dimension extends string>(props: {
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "two-hand",
-        aperture: 2 * held.radius,
+        aperture: AutoMovieCoreModelCompiler.derive(
+          { terms: [{ factor: 2, powers: { radius: 1 } }] },
+          { radius: held.radius },
+        ),
         length: held.height,
       },
     ],
-    physics: { mass: props.mass, material: "composite", acoustic: "wood" },
+    physics: {
+      mass: props.mass,
+      shares: props.shares,
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }

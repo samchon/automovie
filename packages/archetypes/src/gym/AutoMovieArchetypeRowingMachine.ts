@@ -71,6 +71,8 @@ export namespace AutoMovieArchetypeRowingMachine {
    *
    * - `seat`: the seat at the catch, `+Z` the way the rower faces.
    * - `handle`: the handle, a bar along `X` taken from the rower's side.
+   * - `leftGrip`, `rightGrip`: the handle's half on `+X` and on `-X`.
+   * - `seatTravel`, `handleTravel`: the sliders the seat and the handle run on.
    * - `leftFoot`, `rightFoot`: the stretchers' plates, `+Y` out toward the soles.
    */
   export type Affordance =
@@ -105,7 +107,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * Each legs' seat height and mass, metres and kilograms, the default first:
    * Concept2's "14 in (36 cm) from the floor on the standard legs and 20 in (51
    * cm) on the tall legs", "57 lb on the standard legs, 68 lb on the tall legs"
-   * (at the address `CONCEPT2` gives).
+   * (https://www.concept2.com/ergs/rowerg).
    */
   export const LEGS: Readonly<
     Record<Legs, Readonly<Partial<Record<Dimension, number>>>>

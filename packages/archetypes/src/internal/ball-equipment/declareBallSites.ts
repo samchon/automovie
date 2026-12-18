@@ -25,7 +25,7 @@ export function declareBallSites(
     {
       id: "top",
       kind: "surface",
-      at: { part: "ball", axes: "model", offset: { y: high / 2 }, facing },
+      at: { part: "ball", axes: "model", align: { y: "max" }, facing },
     },
   ];
 }

@@ -1,5 +1,3 @@
-import "@automovie/core";
-
 import type { IKeyboardConstructionEstimates } from "./IKeyboardConstructionEstimates";
 
 /**

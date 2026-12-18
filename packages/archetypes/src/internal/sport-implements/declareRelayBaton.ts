@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -16,6 +17,10 @@ export function declareRelayBaton(
   const { length, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeRelayBaton.Dimension, number>
   >;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: "relay baton",
@@ -24,7 +29,7 @@ export function declareRelayBaton(
       {
         id: "tube",
         color: "#d4a017",
-        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        shape: { type: "cylinder", radius, height: length },
       },
     ],
     connections: [

@@ -1,3 +1,5 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import { EQUINE_EAR_PROFILES_MULES } from "./EQUINE_EAR_PROFILES_MULES";
 import { profileEquineEarProfiles } from "./profileEquineEarProfiles";
@@ -6,14 +8,13 @@ import { profileEquineEarProfiles } from "./profileEquineEarProfiles";
 export function muleEquineEarProfiles(
   sex: "male" | "female",
 ): AutoMovieArchetypeQuadrupedEars.IProfile {
-  let height: number = 0;
-  let length: number = 0;
-  let width: number = 0;
-  for (const row of EQUINE_EAR_PROFILES_MULES)
-    if (row.sex === sex) {
-      height += row.withers;
-      length += row.length;
-      width += row.width;
-    }
-  return profileEquineEarProfiles(height, length, width);
+  const rows = EQUINE_EAR_PROFILES_MULES.filter((row) => row.sex === sex);
+  // The sheet's ratios are of the sex's means, which are the ratios of its
+  // sums, one term of the law to a row.
+  const sum = (measure: "withers" | "length" | "width"): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: rows.map((row) => ({ factor: row[measure] })) },
+      {},
+    );
+  return profileEquineEarProfiles(sum("withers"), sum("length"), sum("width"));
 }

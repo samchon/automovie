@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
@@ -12,8 +13,9 @@ import type {
  *
  * @param head The head's width, height and depth in metres, its colour and its
  *   density beside the shaft's.
- * @param radius The shaft's radius, metres.
- * @param top The height of the shaft's end, metres.
+ * @param values The drawn figures, of which the tool's length places the
+ *   shaft's end and the shaft diameter sizes it.
+ * @param drop How far below that length the shaft ends, metres.
  */
 export function declareGroundTool(
   head: {
@@ -23,14 +25,24 @@ export function declareGroundTool(
     color: string;
     density: number;
   },
-  radius: number,
-  top: number,
+  values: Readonly<Record<"length" | "shaftDiameter", number>>,
+  drop: number = 0,
 ): {
   parts: readonly IAutoMovieModelElement[];
   connections: readonly IAutoMovieModelConnection[];
   sites: readonly IAutoMovieModelSite<"face" | "shaft">[];
 } {
   const { width, height, depth, color, density } = head;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { shaftDiameter: 1 } }] },
+    values,
+  );
+  /** The tool's length less a constant run, metres. */
+  const short = (run: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -run }] },
+      values,
+    );
   return {
     parts: [
       { id: "head", shape: { type: "box", width, height, depth }, color, density },
@@ -40,7 +52,7 @@ export function declareGroundTool(
           type: "strut",
           radius,
           from: { part: "head", align: { y: "max" } },
-          to: { part: null, offset: { y: top } },
+          to: { part: null, offset: { y: short(drop) } },
         },
         color: "#b98d5b",
       },
@@ -69,8 +81,8 @@ export function declareGroundTool(
           facing: { out: { x: 0, y: 0, z: -1 }, along: "y" },
         },
         grip: "two-hand",
-        aperture: 2 * radius,
-        length: top - height,
+        aperture: values.shaftDiameter,
+        length: short(drop + height),
       },
     ],
   };

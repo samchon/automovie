@@ -42,6 +42,7 @@ export function playHandshake(
       { name: "responder", subject: responder, side },
     ],
   });
+  let pump: IAutoMovieMotionHumanOperand<Instant> | undefined;
 
   return performMutual<Instant>(context, {
     family: "handshake",
@@ -150,7 +151,7 @@ export function playHandshake(
 
   /** The joined hands go up and down about the clasp. */
   function pumps(): IAutoMovieMotionHumanOperand<Instant> {
-    return actWithSide<Instant>(side, (acting) => ({
+    return (pump ??= actWithSide<Instant>(side, (acting) => ({
       type: "of",
       props: {
         stroke: { type: "meeting", meeting, amplitude: meeting.amplitude! },
@@ -160,6 +161,6 @@ export function playHandshake(
         start: "ready",
         end: "shakeEnd",
       },
-    }));
+    })));
   }
 }

@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { drawLight } from "./drawLight";
 
 /** A taper candle standing on its base, its wick at the top. */
@@ -19,6 +20,8 @@ export function createCandleArchetype(
   const { length, diameter, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeCandle.Dimension, number>
   >;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const middle: number = sumArchetypeTerms([0.5, length]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "candle",
@@ -28,7 +31,7 @@ export function createCandleArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: length } },
         },
@@ -42,7 +45,7 @@ export function createCandleArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: length / 2 },
+          offset: { y: middle },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "precision",

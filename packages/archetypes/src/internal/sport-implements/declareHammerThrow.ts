@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,8 +27,20 @@ export function declareHammerThrow(
   const { length, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeHammerThrow.Dimension, number>
   >;
-  const y: number = length + HAMMER_THROW_HANDLE / 2;
+  const y: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: HAMMER_THROW_HANDLE / 2 },
+      ],
+    },
+    { length },
+  );
   const x: number = HAMMER_THROW_HANDLE_WIDTH / 2;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: `${dimensions.choices.kind}'s hammer`,
@@ -36,7 +49,7 @@ export function declareHammerThrow(
       {
         id: "head",
         color: "#4a4d52",
-        shape: { type: "sphere", radius: diameter / 2 },
+        shape: { type: "sphere", radius },
       },
       {
         id: "wire",

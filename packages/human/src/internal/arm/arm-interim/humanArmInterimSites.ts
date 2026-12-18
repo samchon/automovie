@@ -7,12 +7,15 @@ import type {
   IAutoMovieHumanReferenceOutlineTypes,
 } from "@automovie/interface";
 
+import { HUMAN_REFERENCE_OUTLINES_PALM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_PALM";
 import { HUMAN_REFERENCE_OUTLINES_FOREARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_FOREARM";
 import { HUMAN_REFERENCE_OUTLINES_UPPER_ARM } from "../../body-anatomy/reference-outlines/HUMAN_REFERENCE_OUTLINES_UPPER_ARM";
 import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/humanReferenceOutlinesAt";
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { HUMAN_DELTOID_SPAN_ROOT } from "../deltoid-span/HUMAN_DELTOID_SPAN_ROOT";
 import { HUMAN_DELTOID_SPAN_ROOT_GIRTH } from "../deltoid-span/HUMAN_DELTOID_SPAN_ROOT_GIRTH";
+import { HUMAN_ARM_INTERIM_BELLY } from "./HUMAN_ARM_INTERIM_BELLY";
+import { HUMAN_ARM_INTERIM_KNUCKLE_DORSAL } from "./HUMAN_ARM_INTERIM_KNUCKLE_DORSAL";
 import { humanArmInterimEllipseDepth } from "./humanArmInterimEllipseDepth";
 
 /**
@@ -69,11 +72,16 @@ export function humanArmInterimSites(
     hand.breadth,
     inputs.circumference,
   );
+  // The knuckles' depth splits about knuckle III as SOMA-X's template, whose
+  // joints place the hand, splits it: its back is the lateral side.
+  const [plus, minus]: [number, number] = side === "left"
+    ? [HUMAN_ARM_INTERIM_KNUCKLE_DORSAL, 1 - HUMAN_ARM_INTERIM_KNUCKLE_DORSAL]
+    : [1 - HUMAN_ARM_INTERIM_KNUCKLE_DORSAL, HUMAN_ARM_INTERIM_KNUCKLE_DORSAL];
   const palm: [number, number, number, number] = [
     hand.breadth / 2 + radialCenter,
-    depth / 2,
+    plus * depth,
     -hand.breadth / 2 + radialCenter,
-    -depth / 2,
+    -minus * depth,
   ];
   return [
     {
@@ -111,10 +119,10 @@ export function humanArmInterimSites(
     {
       site: "forearm",
       bone: 2,
-      share: 0.215 * (1 - HUMAN_ARM_BONES_STYLION_WRIST / forearm),
+      share: HUMAN_ARM_INTERIM_BELLY * (1 - HUMAN_ARM_BONES_STYLION_WRIST / forearm),
       edges: box(
         HUMAN_REFERENCE_OUTLINES_FOREARM,
-        1 - 0.215,
+        1 - HUMAN_ARM_INTERIM_BELLY,
         inputs.forearm,
       ),
       fullness: { type: "girth", girth: inputs.forearm },
@@ -126,6 +134,22 @@ export function humanArmInterimSites(
       edges: box(HUMAN_REFERENCE_OUTLINES_FOREARM, 0, inputs.wrist),
       fullness: { type: "girth", girth: inputs.wrist },
     },
+    // The palm between them with the thenar flesh round the thumb's CMC, as
+    // SOMA-X's template: each section per its girth, the girth per the
+    // wrist's.
+    ...HUMAN_REFERENCE_OUTLINES_PALM.rows.map(
+      (row: IAutoMovieHumanReferenceOutlineTypes.IRow): IAutoMovieHumanArmWalk.ISiteLaw => {
+        const girth: number =
+          humanReferenceOutlinesAt(HUMAN_REFERENCE_OUTLINES_PALM, "girth", row.share) * inputs.wrist;
+        return {
+          site: `palm ${row.share}`,
+          bone: 3,
+          share: row.share,
+          edges: box(HUMAN_REFERENCE_OUTLINES_PALM, row.share, girth),
+          fullness: { type: "girth", girth },
+        };
+      },
+    ),
     {
       site: "knuckles",
       bone: 3,

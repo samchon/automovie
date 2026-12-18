@@ -4,7 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
+import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
+import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
+import { readHumanEntrySupport } from "../../action-entry/readHumanEntrySupport";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 
@@ -12,17 +14,17 @@ import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SID
 export function admitStepGround(
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
-  const base: ReturnType<typeof AutoMovieMotionHumanEntry.base> = AutoMovieMotionHumanEntry.base(
+  const base: ReturnType<typeof admitHumanEntryBase> = admitHumanEntryBase(
     context,
     ["standing"],
   );
   if (!base.success) return base;
-  const feet: ReturnType<typeof AutoMovieMotionHumanEntry.planted> = AutoMovieMotionHumanEntry.planted(
+  const feet: ReturnType<typeof admitHumanEntryPlanted> = admitHumanEntryPlanted(
     context,
   );
   if (!feet.success) return feet;
   for (const side of PREPARE_STEP_FOOTWORK_SIDES) {
-    const support = AutoMovieMotionHumanEntry.support(context, `${side}Foot`);
+    const support = readHumanEntrySupport(context, `${side}Foot`);
     if (support?.support.kind === "ground") continue;
     return refuseHumanMotion(
       {

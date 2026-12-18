@@ -57,6 +57,7 @@ export function declareQuadrupedEntity(
       {
         id: "haunches",
         kind: "pelvis",
+        optional: true,
         at: {
           part: "hindquarters",
           touch: {
@@ -66,6 +67,7 @@ export function declareQuadrupedEntity(
               axes: "model",
               turn: { y: 180 },
             },
+            most: 90,
           },
         },
         chain: [],

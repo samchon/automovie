@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelElement,
   IAutoMovieModelShapeSkin,
@@ -9,6 +10,7 @@ import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 import { QUADRUPED_SKIN_SIDES } from "./QUADRUPED_SKIN_SIDES";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * The coat over the torso, the neck and the limbs, whose bars it hides.
@@ -27,20 +29,38 @@ export function declareQuadrupedSkin({
   "body" | "withers" | "girth"
 >): IAutoMovieModelElement {
   const torso = {
-    across: body.section.across * girth,
-    along: body.section.along * girth,
+    across: scaleQuadrupedMeasure(body.section.across, girth),
+    along: scaleQuadrupedMeasure(body.section.along, girth),
   } as const;
+  const ofHeight = (share: number): number =>
+    scaleQuadrupedMeasure(share, withers);
+  // The croup's own depth, or else the run of the hindquarters' axis behind the
+  // hip joints, which follows from the lengths as the body states it.
   const rump: number =
     body.croup === undefined
-      ? (body.buttock - body.lengths.trunk) * withers - torso.along
-      : body.croup.depth * withers;
-  const neck: number = body.neck.radius * withers;
-  const nape: number = (body.neck.blend ?? body.neck.radius) * withers;
+      ? AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { withers: 1, buttock: 1 } },
+              { factor: -1, powers: { withers: 1, trunk: 1 } },
+              { factor: -1, powers: { along: 1 } },
+            ],
+          },
+          {
+            withers,
+            buttock: body.buttock,
+            trunk: body.lengths.trunk,
+            along: torso.along,
+          },
+        )
+      : ofHeight(body.croup.depth);
+  const neck: number = ofHeight(body.neck.radius);
+  const nape: number = ofHeight(body.neck.blend ?? body.neck.radius);
   const radii = [
-    body.bones.upperLimb * withers,
-    body.bones.lowerLimb * withers,
-    body.bones.cannon * withers,
-    body.bones.pastern * withers,
+    ofHeight(body.bones.upperLimb),
+    ofHeight(body.bones.lowerLimb),
+    ofHeight(body.bones.cannon),
+    ofHeight(body.bones.pastern),
   ] as const;
   return {
     id: "skin",
@@ -52,14 +72,19 @@ export function declareQuadrupedSkin({
           type: "chain",
           sides: QUADRUPED_BARREL_SIDES,
           latitudes: QUADRUPED_BARREL_LATITUDES,
-          start:
-            body.croup === undefined ? torso.along : body.croup.depth * withers,
+          start: body.croup === undefined ? torso.along : rump,
           end: torso.along,
           bars: [
             { part: "hindquarters", ...torso },
             { part: "trunk", ...torso },
           ],
-          joints: [{ ...torso, reach: CROUP_BLEND * rump, steps: STEPS }],
+          joints: [
+            {
+              ...torso,
+              reach: scaleQuadrupedMeasure(rump, CROUP_BLEND),
+              steps: STEPS,
+            },
+          ],
         },
         {
           type: "chain",
@@ -88,17 +113,9 @@ export function declareQuadrupedSkin({
                   along: radii[k]!,
                 }),
               ),
-              joints: [0, 1, 2].map(
-                (k: number): IAutoMovieModelShapeSkin.IJoint => {
-                  const wide: number = Math.max(radii[k]!, radii[k + 1]!);
-                  return {
-                    across: wide,
-                    along: wide,
-                    reach: Math.min(radii[k]!, radii[k + 1]!),
-                    steps: STEPS,
-                  };
-                },
-              ),
+              // Each joint takes the thicker bar's section and blends over
+              // the thinner one's half-width.
+              joints: [{ steps: STEPS }, { steps: STEPS }, { steps: STEPS }],
               before: {
                 part:
                   limb === "leftFore" || limb === "rightFore"

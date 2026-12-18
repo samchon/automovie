@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,8 +19,18 @@ export function declareGolfTee(
   const head: number = 0.0055;
   const seat: number = 0.003;
   const lip: number = 0.00045;
-  const neck: number = height - 0.003;
-  const shoulder: number = neck + 0.0012;
+  const neck: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -0.003 }] },
+    { height },
+  );
+  const shoulder: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -0.0018 }] },
+    { height },
+  );
+  const rim: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: lip }] },
+    { height },
+  );
   return {
     id,
     name: "golf tee",
@@ -35,7 +46,7 @@ export function declareGolfTee(
             { x: 0, y: 0 },
             { x: stem, y: 0 },
             { x: stem, y: neck },
-            { x: head, y: height + lip },
+            { x: head, y: rim },
             { x: seat, y: height },
             { x: 0, y: height },
           ],

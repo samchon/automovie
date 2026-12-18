@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
 
-/** Reads a saved instrument recipe using its canonical producer. */
+/** Draw and compile the instrument of the kind the params name. */
 export function createInstrumentArchetype(
   params: AutoMovieArchetypeInstrument.IParams,
   seed?: number,

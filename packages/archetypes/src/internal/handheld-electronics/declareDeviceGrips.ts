@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDimensions,
   IAutoMovieModelSite,
@@ -16,9 +17,16 @@ export function declareDeviceGrips(
     object
   >,
 ): readonly IAutoMovieModelSite<"grip" | "pinch">[] {
-  const { width, height, thickness } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDevice.Dimension, number>
   >;
+  const { width, thickness } = values;
+  /** A share of the case's height, in metres. */
+  const up = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { height: 1 } }] },
+      values,
+    );
   return [
     {
       id: "grip",
@@ -27,12 +35,12 @@ export function declareDeviceGrips(
       at: {
         part: "body",
         align: { y: "min" },
-        offset: { y: height * 0.4 },
+        offset: { y: up(0.4) },
         facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
       },
       grip: "power",
       aperture: thickness,
-      length: height * 0.6,
+      length: up(0.6),
     },
     {
       id: "pinch",

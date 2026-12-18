@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeInfusionStand } from "../../props/equipment/AutoMovieArchetypeInfusionStand";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { INFUSION_STAND } from "./INFUSION_STAND";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
@@ -27,7 +28,16 @@ export function createInfusionStandArchetype(
   >;
   const { legs, castor, leg, outer, inner, base } = INFUSION_STAND;
   const hub: number = castor + leg / 2;
-  const reach: number = (width - castor) / 2;
+  // The legs end where the castors stay within the base's width.
+  const reach: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { width: 1 } }, { factor: -castor / 2 }] },
+    { width },
+  );
+  // The assembly weighs the base, and the stand's own entry the rest.
+  const rest: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { mass: 1 } }, { factor: -base }] },
+    { mass },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "infusion stand",
@@ -87,7 +97,7 @@ export function createInfusionStandArchetype(
         id: "outerTube",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius: sumArchetypeTerms([0.5, diameter]),
           from: { part: null, offset: { y: hub } },
           to: { part: null, offset: { y: hub + outer } },
         },
@@ -128,6 +138,6 @@ export function createInfusionStandArchetype(
         at: { part: null, facing: { out: { x: 0, y: -1, z: 0 } } },
       },
     ],
-    physics: { mass: mass - base, material: "composite", acoustic: "wood" },
+    physics: { mass: rest, material: "composite", acoustic: "wood" },
   });
 }

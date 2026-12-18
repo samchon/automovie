@@ -12,7 +12,9 @@ export function createStageCasingArchetype(
   AutoMovieArchetypeStageCasing.Affordance,
   AutoMovieArchetypeStageCasing.Dimension
 > {
-  const dimensions = AutoMovieCoreModelCompiler.draw({
+  const dimensions = AutoMovieCoreModelCompiler.draw<
+    AutoMovieArchetypeStageCasing.Dimension
+  >({
     family: "stageCasing",
     units: { length: "m", diameter: "m", mass: "kg" },
     choices: {

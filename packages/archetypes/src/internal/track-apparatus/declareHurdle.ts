@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -21,13 +22,25 @@ export function declareHurdle(
   AutoMovieArchetypeHurdle.Affordance,
   AutoMovieArchetypeHurdle.Dimension
 > {
-  const { height, width, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeHurdle.Dimension, number>
   >;
+  const { height, width, mass } = values;
   const post: number = AutoMovieArchetypeHurdle.POST;
+  // Each upright's middle stands half its thickness inside the bar's end.
+  const inset = (side: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: side * 0.5, powers: { width: 1 } },
+          { factor: side * (-post / 2) },
+        ],
+      },
+      values,
+    );
   const sides = [
-    { name: "left", x: (post - width) / 2 },
-    { name: "right", x: (width - post) / 2 },
+    { name: "left", x: inset(-1) },
+    { name: "right", x: inset(1) },
   ] as const;
   return {
     id,

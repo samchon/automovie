@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLipstick } from "../../props/equipment/AutoMovieArchetypeLipstick";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
@@ -25,7 +26,21 @@ export function createLipstickArchetype(
   const { length, width, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeLipstick.Dimension, number>
   >;
-  const casing: number = length - GROOMING_PROP_DRAW_BULLET;
+  // The case ends where the bullet, which tops the drawn length, comes out of
+  // it, and the bullet is narrower than the case.
+  const casing: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -GROOMING_PROP_DRAW_BULLET },
+      ],
+    },
+    { length },
+  );
+  const bullet: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.3, powers: { width: 1 } }] },
+    { width },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.lipstick,
@@ -35,7 +50,7 @@ export function createLipstickArchetype(
         id: "case",
         shape: {
           type: "strut",
-          radius: width / 2,
+          radius: sumArchetypeTerms([0.5, width]),
           from: { part: null },
           to: { part: null, offset: { z: casing } },
         },
@@ -45,7 +60,7 @@ export function createLipstickArchetype(
         id: "bullet",
         shape: {
           type: "strut",
-          radius: width * 0.3,
+          radius: bullet,
           from: { part: "case", align: { y: "max" } },
           to: {
             part: "case",

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,10 +21,25 @@ export function declareTransitionRack(
     Record<AutoMovieArchetypeTransitionRack.Dimension, number>
   >;
   const radius: number = TRANSITION_RACK_BAR / 2;
-  const axis: number = height - radius;
+  const axis: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -radius }] },
+    { height },
+  );
+  const drop: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { height: 1 } }, { factor: radius }] },
+    { height },
+  );
+  const left: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { length: 1 } }] },
+    { length },
+  );
+  const right: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    { length },
+  );
   const ends = [
-    { name: "left", x: -length / 2 },
-    { name: "right", x: length / 2 },
+    { name: "left", x: left },
+    { name: "right", x: right },
   ] as const;
   // Each leg runs from the bar's end toward a floor point 0.4 m fore or aft and
   // ends in a round cap whose centre lies one radius up that line.
@@ -42,8 +58,8 @@ export function declareTransitionRack(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -length / 2, y: axis } },
-          to: { part: null, offset: { x: length / 2, y: axis } },
+          from: { part: null, offset: { x: left, y: axis } },
+          to: { part: null, offset: { x: right, y: axis } },
         },
       },
       ...ends.flatMap(({ name: end, x }) =>
@@ -59,7 +75,7 @@ export function declareTransitionRack(
                 part: null,
                 cast: {
                   from: { part: null, offset: { x, y: axis } },
-                  toward: { x: 0, y: -axis, z },
+                  toward: { x: 0, y: drop, z },
                   stop: { plane: { part: null, offset: { y: radius } } },
                 },
               },

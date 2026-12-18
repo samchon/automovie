@@ -1,4 +1,3 @@
-import "@automovie/core";
 import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";

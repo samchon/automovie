@@ -82,6 +82,12 @@ function declareConsole(
   const { width, height, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeConsole.Dimension, number>
   >;
+  const leg: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 1, powers: { height: 1 } }, { factor: -THICKNESS }],
+    },
+    { height },
+  );
   return {
     id,
     name: `control console ${dimensions.choices.size}`,
@@ -98,7 +104,7 @@ function declareConsole(
           shape: {
             type: "box",
             width: PANEL,
-            height: height - THICKNESS,
+            height: leg,
             depth: SURFACE,
           },
           color: GREY,

@@ -12,7 +12,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { reachArm } from "../../reach/reachArm";
 import { fastenAffordance } from "../../fastening/prepare-human-fasten-geometry/fastenAffordance";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../../fastening/prepare-human-fasten-geometry/fastenSite";
 import { fixedFastenProp } from "../../fastening/prepare-human-fasten-geometry/fixedFastenProp";
@@ -27,7 +27,7 @@ export function steady<Instant extends string>(
   site: IAutoMovieMotionFrameTargetSite,
   at: number,
   contactEnd: number,
-): ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> {
+): ReturnType<typeof reachArm<Instant>> {
   const subject: string | undefined = site.entity;
   if (subject === undefined)
     return refuseHumanMotion({
@@ -66,8 +66,8 @@ export function steady<Instant extends string>(
   if (!placed.success) return placed;
   const side: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
   const frame: IAutoMovieRigidTransform = placed.value;
-  const fitted: ReturnType<typeof AutoMovieMotionHumanReach.arm<Instant>> = reachable(
-    AutoMovieMotionHumanReach.arm(context, {
+  const fitted: ReturnType<typeof reachArm<Instant>> = reachable(
+    reachArm(context, {
       phases: props.phases,
       side,
       start: props.start,

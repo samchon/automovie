@@ -21,13 +21,18 @@ export function createScrewdriverArchetype(
     drawHandTool("screwdriver", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, blade, gripDiameter, mass } = dimensions.value
-    .values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeScrewdriver.Dimension, number>
   >;
-  const handle = declareToolHandle(length - blade, gripDiameter / 2, {
-    round: true,
-  });
+  const { blade, mass } = values;
+  const handle = declareToolHandle(
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -1, powers: { blade: 1 } },
+    ],
+    values,
+    { round: true },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "screwdriver",

@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanHandMeasures } from "@automovie/interface";
+import type {
+  AutoMovieHumanSex,
+  IAutoMovieHumanHandMeasures,
+} from "@automovie/interface";
 
 import { humanArmConstructionExpected } from "../../internal/arm/arm-construction/humanArmConstructionExpected";
 import { humanArmConstructionOwns } from "../../internal/arm/arm-construction/humanArmConstructionOwns";
@@ -20,18 +23,22 @@ export namespace AutoMovieHumanArmConstruction {
 
   /**
    * Hand measures of a person whose hands are not measured, world
-   * millimetres: lines in `[1, stature, hand tape]`.
+   * millimetres: hand length on stature (ANSUR II), palm and thumb as its
+   * surveys' shares of hand length, and hand breadth on the hand
+   * circumference (ANSUR 1988).
    *
    * @param stature Stature, mm.
-   * @param tape Hand tape, mm.
+   * @param tape Hand circumference, mm.
+   * @param sex The person's sex.
    * @param scale Calibration millimetres per world millimetre.
    * @returns The hand's measures.
    */
   export function expected(
     stature: number,
     tape: number,
+    sex: AutoMovieHumanSex,
     scale: number,
   ): IAutoMovieHumanHandMeasures {
-    return humanArmConstructionExpected(stature, tape, scale);
+    return humanArmConstructionExpected(stature, tape, sex, scale);
   }
 }

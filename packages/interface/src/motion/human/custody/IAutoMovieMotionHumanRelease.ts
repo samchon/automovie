@@ -35,8 +35,8 @@ export namespace IAutoMovieMotionHumanRelease {
     /** The point its line runs to, such as the arrow's `tip`. */
     to: string;
     /**
-     * The launcher's speed along the line, metres per second, such as a bow's
-     * `launchSpeed` at the string's travel. The hand's own velocity is added.
+     * The launcher's speed along the line, metres per second, as the author
+     * states it. The hand's own velocity is added.
      */
     speed: number;
   }

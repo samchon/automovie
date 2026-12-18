@@ -28,6 +28,10 @@ export function createFeedingBottleArchetype(
   const { height, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeFeedingBottle.Dimension, number>
   >;
+  const barrel: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -TEAT }] },
+    { height },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "a feeding bottle",
@@ -35,7 +39,7 @@ export function createFeedingBottleArchetype(
     parts: [
       {
         id: "barrel",
-        shape: { type: "cylinder", radius: BARREL, height: height - TEAT },
+        shape: { type: "cylinder", radius: BARREL, height: barrel },
         color: "#f4f1ea",
         share: 0.9,
       },
@@ -64,7 +68,7 @@ export function createFeedingBottleArchetype(
         },
         grip: "power",
         aperture: 2 * BARREL,
-        length: height - TEAT,
+        length: barrel,
       },
       {
         id: "teat",

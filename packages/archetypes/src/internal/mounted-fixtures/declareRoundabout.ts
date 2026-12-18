@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,6 +21,20 @@ export function declareRoundabout(
   const { radius, height, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeRoundabout.Dimension, number>
   >;
+  // The spindle ends under the deck; the ground square runs 1 m past the rim.
+  const top: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -ROUNDABOUT_DECK },
+      ],
+    },
+    { height },
+  );
+  const side: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 2, powers: { radius: 1 } }, { factor: 2 }] },
+    { radius },
+  );
   return {
     id,
     name: "roundabout",
@@ -32,7 +47,7 @@ export function declareRoundabout(
           type: "strut",
           radius: 0.06,
           from: { part: null },
-          to: { part: null, offset: { y: height - ROUNDABOUT_DECK } },
+          to: { part: null, offset: { y: top } },
         },
       },
     ],
@@ -41,8 +56,8 @@ export function declareRoundabout(
         id: "ground",
         kind: "surface",
         at: { part: null },
-        width: 2 * radius + 2,
-        depth: 2 * radius + 2,
+        width: side,
+        depth: side,
       },
     ],
     physics: { mass, material: "steel" },

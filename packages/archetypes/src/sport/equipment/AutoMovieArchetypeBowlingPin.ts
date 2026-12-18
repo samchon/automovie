@@ -7,6 +7,10 @@ export namespace AutoMovieArchetypeBowlingPin {
    * A ten-pin bowling pin standing at its own base origin, so ten independent
    * instances can move after a hit.
    *
+   * `base` is the socket at the model's origin where the pin stands. `belly` is
+   * the socket on its axis 4.5 in above the base, the height of its widest
+   * section.
+   *
    * @param params Optional pin id, distinct across the rack.
    * @param seed Seed for mass.
    * @returns The admitted model or independent authored input findings.

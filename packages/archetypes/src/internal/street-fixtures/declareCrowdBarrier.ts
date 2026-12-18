@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,8 +27,26 @@ export function declareCrowdBarrier(
       Record<AutoMovieArchetypeCrowdBarrier.Dimension, number>
     >;
   const { foot, bottomRail, picket } = CROWD_BARRIER_ESTIMATES;
-  const radius: number = tube / 2;
-  const span: number = length - 2 * tube;
+  /** `of` shares of the drawn dimensions, plus a fixed figure. */
+  const sum = (
+    of: Partial<Record<"height" | "length" | "tube", number>>,
+    fixed: number = 0,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          ...(["height", "length", "tube"] as const).flatMap((key) =>
+            of[key] === undefined
+              ? []
+              : [{ factor: of[key], powers: { [key]: 1 } }],
+          ),
+          { factor: fixed },
+        ],
+      },
+      { height, length, tube },
+    );
+  const radius: number = sum({ tube: 0.5 });
+  const span: number = sum({ length: 1, tube: -2 });
   const color: string = "#a7abb0";
   return {
     id,
@@ -35,8 +54,8 @@ export function declareCrowdBarrier(
     dimensions,
     parts: [
       ...[
-        { side: "left", x: length / 2 - radius },
-        { side: "right", x: radius - length / 2 },
+        { side: "left", x: sum({ length: 0.5, tube: -0.5 }) },
+        { side: "right", x: sum({ length: -0.5, tube: 0.5 }) },
       ].flatMap(({ side, x }): IAutoMovieModelElement[] => [
         {
           id: `foot-${side}`,
@@ -62,7 +81,7 @@ export function declareCrowdBarrier(
             to: {
               part: `foot-${side}`,
               axes: "model",
-              offset: { y: height - tube },
+              offset: { y: sum({ height: 1, tube: -1 }) },
             },
           },
         },
@@ -86,12 +105,12 @@ export function declareCrowdBarrier(
           from: {
             part: "post-right",
             align: { y: "min" },
-            offset: { y: bottomRail - tube },
+            offset: { y: sum({ tube: -1 }, bottomRail) },
           },
           to: {
             part: "post-left",
             align: { y: "min" },
-            offset: { y: bottomRail - tube },
+            offset: { y: sum({ tube: -1 }, bottomRail) },
           },
         },
       },
@@ -105,7 +124,7 @@ export function declareCrowdBarrier(
           to: {
             part: null,
             axes: "model",
-            offset: { y: height - radius - bottomRail },
+            offset: { y: sum({ height: 1, tube: -0.5 }, -bottomRail) },
           },
         },
       },

@@ -22,6 +22,19 @@ export function createPlatformBedArchetype(
   if (!dimensions.success) return dimensions;
   const { width, length, height, thickness, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeBed.Dimension, number>>;
+  const base: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -1, powers: { thickness: 1 } },
+      ],
+    },
+    { height, thickness },
+  );
+  const headboard: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: 0.4 }] },
+    { height },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: `${params.kind} bed`,
@@ -38,7 +51,7 @@ export function createPlatformBedArchetype(
         shape: {
           type: "box",
           width,
-          height: height - thickness,
+          height: base,
           depth: length,
         },
         color: WOOD,
@@ -46,7 +59,7 @@ export function createPlatformBedArchetype(
       },
       {
         id: "headboard",
-        shape: { type: "box", width, height: height + 0.4, depth: 0.04 },
+        shape: { type: "box", width, height: headboard, depth: 0.04 },
         color: WOOD,
       },
     ],

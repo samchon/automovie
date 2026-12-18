@@ -54,7 +54,11 @@ export namespace AutoMovieArchetypeSpinningRod {
    */
   export type Affordance = "grip" | "tip" | "crank" | "handle";
 
-  /** The dimensions the author may fix inside their bands. */
+  /**
+   * The dimensions the author may fix inside their bands. `retrieve` is the line
+   * the reel takes up per turn of the handle: it shapes no part, and the model
+   * records it in `dimensions` for whoever pays the line in.
+   */
   export type Dimension = "length" | "mass" | "retrieve" | "crank";
 
   /** Each dimension's unit. */

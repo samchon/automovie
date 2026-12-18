@@ -52,10 +52,53 @@ function declareMicrowave(
       Record<AutoMovieArchetypeAppliance.Dimension, number>
     >;
   const { white, dark } = APPLIANCE_LOOK;
-  const wall: number = (height - cavityHeight) / 2;
-  const door: number = (depth - cavityDepth) / 2;
-  const oven: number = wall + cavityWidth;
-  const shell: number = depth - door;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, width, depth, cavityHeight, cavityWidth, cavityDepth },
+    );
+  const wall: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { cavityHeight: 1 } },
+  ]);
+  const door: number = law([
+    { factor: 0.5, powers: { depth: 1 } },
+    { factor: -0.5, powers: { cavityDepth: 1 } },
+  ]);
+  // The wall and the cavity together: the width of the door's side.
+  const oven: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { cavityHeight: 1 } },
+    { factor: 1, powers: { cavityWidth: 1 } },
+  ]);
+  const shell: number = law([
+    { factor: 0.5, powers: { depth: 1 } },
+    { factor: 0.5, powers: { cavityDepth: 1 } },
+  ]);
+  const panel: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: -0.5, powers: { height: 1 } },
+    { factor: 0.5, powers: { cavityHeight: 1 } },
+    { factor: -1, powers: { cavityWidth: 1 } },
+  ]);
+  const left: number = law([{ factor: -0.5, powers: { width: 1 } }]);
+  const right: number = law([{ factor: 0.5, powers: { width: 1 } }]);
+  const front: number = law([{ factor: 0.5, powers: { depth: 1 } }]);
+  const back: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
+  const cavityLeft: number = law([
+    { factor: -0.5, powers: { cavityWidth: 1 } },
+  ]);
+  const cavityRight: number = law([
+    { factor: 0.5, powers: { cavityWidth: 1 } },
+  ]);
+  const cavityBack: number = law([
+    { factor: -0.5, powers: { cavityDepth: 1 } },
+  ]);
+  const cavityFront: number = law([
+    { factor: 0.5, powers: { cavityDepth: 1 } },
+  ]);
   return {
     id,
     name: "microwave",
@@ -88,7 +131,7 @@ function declareMicrowave(
       },
       {
         id: "panel",
-        shape: { type: "box", width: width - oven, height, depth },
+        shape: { type: "box", width: panel, height, depth },
         color: dark,
       },
       {
@@ -99,7 +142,7 @@ function declareMicrowave(
     ],
     connections: [
       {
-        parent: { part: null, offset: { x: -width / 2 } },
+        parent: { part: null, offset: { x: left } },
         child: { part: "bottom", align: { x: "min", y: "min", z: "min" } },
       },
       {
@@ -143,24 +186,24 @@ function declareMicrowave(
         at: {
           part: "bottom",
           align: { x: "max", y: "max", z: "max" },
-          offset: { x: -cavityWidth / 2, z: -cavityDepth / 2 },
+          offset: { x: cavityLeft, z: cavityBack },
         },
         extent: [
-          { x: -cavityWidth / 2, y: 0, z: -cavityDepth / 2 },
-          { x: cavityWidth / 2, y: 0, z: -cavityDepth / 2 },
-          { x: cavityWidth / 2, y: 0, z: cavityDepth / 2 },
-          { x: -cavityWidth / 2, y: 0, z: cavityDepth / 2 },
+          { x: cavityLeft, y: 0, z: cavityBack },
+          { x: cavityRight, y: 0, z: cavityBack },
+          { x: cavityRight, y: 0, z: cavityFront },
+          { x: cavityLeft, y: 0, z: cavityFront },
         ],
       },
       {
         id: "top",
         kind: "stack-top",
-        at: { part: null, offset: { y: height, z: depth / 2 } },
+        at: { part: null, offset: { y: height, z: front } },
         extent: [
-          { x: -width / 2, y: 0, z: -depth / 2 },
-          { x: width / 2, y: 0, z: -depth / 2 },
-          { x: width / 2, y: 0, z: depth / 2 },
-          { x: -width / 2, y: 0, z: depth / 2 },
+          { x: left, y: 0, z: back },
+          { x: right, y: 0, z: back },
+          { x: right, y: 0, z: front },
+          { x: left, y: 0, z: front },
         ],
       },
     ],

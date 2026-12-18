@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -56,7 +57,17 @@ export function declareKeyboard(
         id: "keys",
         kind: "surface",
         at: middle,
-        width: width - 2 * KEYBOARD_HARDWARE_MARGIN,
+        width: AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: 1, powers: { width: 1 } },
+              { factor: -2 * KEYBOARD_HARDWARE_MARGIN },
+            ],
+          },
+          dimensions.values as Readonly<
+            Record<AutoMovieArchetypeKeyboard.Dimension, number>
+          >,
+        ),
         depth: field,
       },
       {

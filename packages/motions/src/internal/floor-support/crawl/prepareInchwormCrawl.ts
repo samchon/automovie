@@ -14,7 +14,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { baseSupport } from "../../base/baseSupport";
 import { createHumanRangeRefusal } from "../../human-refusal-diagnostics/createHumanRangeRefusal";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { standQuietKey } from "../../locomotion/standQuietKey";
@@ -223,7 +223,7 @@ export function prepareInchwormCrawl(
 
   // The walk's events on the support plan's keys: a limb lifts as the
   // stance before its step is left and touches down as its step bears.
-  const support = AutoMovieMotionHumanBase.support(context, {
+  const support = baseSupport(context, {
     stances,
     ends: { kind: "standing" },
     ...(context.params.balance === undefined ? {} : { balance: context.params.balance }),

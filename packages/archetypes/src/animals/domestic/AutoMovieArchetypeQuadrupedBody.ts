@@ -136,8 +136,16 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    * - `girth`: the heart girth's circumference, which sizes the barrel.
    * - `collarWidth`: the collar's width along the neck, at most the neck's length.
    *   Only an animal with a collar or a lead has it.
+   * - `tempo`: how far this animal's stride time lies from the mean, in standard
+   *   deviations from -1 to 1. The model does not move: give it to the gait as
+   *   `body.tempo`.
    */
-  export type Dimension = "withersHeight" | "mass" | "girth" | "collarWidth";
+  export type Dimension =
+    | "withersHeight"
+    | "mass"
+    | "girth"
+    | "collarWidth"
+    | "tempo";
 
   /** Radii of each limb segment's bar, relative to withers height. */
   export interface IBoneRadii {

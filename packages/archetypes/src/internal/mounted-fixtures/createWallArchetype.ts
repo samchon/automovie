@@ -44,5 +44,22 @@ export function createWallArchetype(
         "a breach breaks only at a calibrated energy, and no source fixes one for a wall",
       fix: "author the scene's fracture calibration as fractureEnergy, or leave the breach out",
     });
-  return AutoMovieArchetype.compile(declareWall(dimensions.value, params));
+  const built = AutoMovieArchetype.compile(
+    declareWall(dimensions.value, params),
+  );
+  if (built.success) return built;
+  // The compiler names what it refuses by the declaration's fields; an author
+  // fixes it at the wall's own parameters.
+  const names: Readonly<Record<string, string>> =
+    params.breach === undefined
+      ? { "outcome.fracture": "breach" }
+      : { "outcome.fracture": "fractureEnergy", wall: "breach" };
+  return {
+    ...built,
+    errors: built.errors.map((error) =>
+      "axis" in error && Object.hasOwn(names, error.axis)
+        ? { ...error, axis: names[error.axis]! }
+        : error,
+    ),
+  };
 }

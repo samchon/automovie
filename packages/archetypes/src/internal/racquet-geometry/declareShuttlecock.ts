@@ -1,7 +1,9 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
+  IAutoMovieModelLaw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
@@ -18,13 +20,26 @@ export function declareShuttlecock(
   AutoMovieArchetypeShuttlecock.Affordance,
   AutoMovieArchetypeShuttlecock.Dimension
 > {
-  const { corkDiameter, featherLength, skirtDiameter, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeShuttlecock.Dimension, number>
-    >;
-  const radius: number = corkDiameter / 2;
-  const mount: number = radius * 0.68;
-  const tip: number = skirtDiameter / 2;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeShuttlecock.Dimension, number>
+  >;
+  const { corkDiameter, featherLength, mass, vaneTipHalfChord } = values;
+  /** A sum of drawn figures, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeShuttlecock.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const radius: number = sum({
+    factor: 1 / 2,
+    powers: { corkDiameter: 1 },
+  });
+  // The quills mount 0.68 of the cork's radius from its axis.
+  const mount: number = sum({ factor: 0.68 / 2, powers: { corkDiameter: 1 } });
+  const tip: number = sum({ factor: 0.5, powers: { skirtDiameter: 1 } });
+  const crest: number = sum(
+    { factor: 1, powers: { corkDiameter: 1 } },
+    { factor: 1, powers: { featherLength: 1 } },
+  );
+  const seat: number = sum({ factor: 1.55 / 2, powers: { corkDiameter: 1 } });
   // The base's top, where the feather's length starts.
   const base: IAutoMovieModelAnchor = {
     part: null,
@@ -35,7 +50,7 @@ export function declareShuttlecock(
   const top: IAutoMovieModelAnchor = {
     part: null,
     cast: {
-      from: { part: null, offset: { x: tip, y: corkDiameter + featherLength } },
+      from: { part: null, offset: { x: tip, y: crest } },
       toward: { x: 0, y: -1, z: 0 },
       stop: { distance: featherLength, from: base },
     },
@@ -47,14 +62,16 @@ export function declareShuttlecock(
     cast: {
       from: top,
       toward: { to: base },
-      stop: { plane: { part: null, offset: { y: radius * 1.55 } } },
+      stop: { plane: { part: null, offset: { y: seat } } },
     },
   };
-  // Each vane fills 96 percent of its sixteenth of the skirt: 0.195090322 is
-  // the half chord of that sector on a unit circle.
   const ends = [
-    { at: root, half: 0.0012 },
-    { at: top, half: tip * 0.195090322 * 0.96 },
+    { at: root, low: -0.0012, high: 0.0012 },
+    {
+      at: top,
+      low: sum({ factor: -1, powers: { vaneTipHalfChord: 1 } }),
+      high: vaneTipHalfChord,
+    },
   ];
   return {
     id,
@@ -69,11 +86,11 @@ export function declareShuttlecock(
         density: 0.075,
         shape: {
           type: "convex",
-          points: ends.flatMap(({ at, half }) => [
-            { ...at, offset: { x: -0.00035, z: -half } },
-            { ...at, offset: { x: 0.00035, z: -half } },
-            { ...at, offset: { x: 0.00035, z: half } },
-            { ...at, offset: { x: -0.00035, z: half } },
+          points: ends.flatMap(({ at, low, high }) => [
+            { ...at, offset: { x: -0.00035, z: low } },
+            { ...at, offset: { x: 0.00035, z: low } },
+            { ...at, offset: { x: 0.00035, z: high } },
+            { ...at, offset: { x: -0.00035, z: high } },
           ]),
         },
       },

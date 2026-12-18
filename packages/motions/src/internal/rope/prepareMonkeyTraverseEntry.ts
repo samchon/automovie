@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
@@ -100,7 +100,7 @@ export function prepareMonkeyTraverseEntry(
       );
     const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined = window?.support;
     const entering: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, part);
+      readHumanEntrySupport(context, part);
     const holding: string | undefined = entry.holds[side];
     if (support?.kind !== "prop" || support.subject !== route.rope ||
       (hand && holding !== undefined && holding !== route.rope) ||
@@ -114,12 +114,12 @@ export function prepareMonkeyTraverseEntry(
     if (target?.of.site !== route.line)
       return refusal("line", route.line, `the entered ${part} bears on a different site`, entry.time);
 
-    const readHold: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+    const readHold: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      prepareReferenceFrameAt(context, { target })(0);
     if (!readHold.success) return readHold;
     const held: IAutoMovieVector3 = readHold.value.position;
     const shown: IAutoMovieVector3 = hand
-      ? AutoMovieMotionHumanObject.prepareGrip(body, { side })(bones).position
+      ? prepareHumanGripFrame(body, { side })(bones).position
       : bones[AutoMovieCoreBoneIndex[`${side}Toes`]]!.worldPosition;
     const station: number = AutoMovieCoreVector3.dot(
       AutoMovieCoreVector3.subtract(held, line.low),

@@ -22,15 +22,27 @@ export function createSpoonArchetype(
     drawHandTool("spoon", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, gripDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeSpoon.Dimension, number>
   >;
+  const { mass } = values;
   const handle = declareToolHandle(
-    length - 2 * HAND_TOOL_DRAW_BOWL,
-    gripDiameter / 2,
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -2 * HAND_TOOL_DRAW_BOWL },
+    ],
+    values,
     { steel: true, precision: true },
   );
-  const centre: number = length - HAND_TOOL_DRAW_BOWL;
+  const centre: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -HAND_TOOL_DRAW_BOWL },
+      ],
+    },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "spoon",

@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { gripOn } from "../grip/gripOn";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
   prepareHumanClosedCollarRemovalCourse as course,
@@ -28,7 +28,7 @@ export function prepareHumanReachRemoveClosedCollar<Instant extends string>(
   const route = prepared.value;
   const lift = certifyLift(garment, route);
   if (!lift.success) return lift;
-  const acquired: ReturnType<typeof AutoMovieMotionHumanGrip.on> = AutoMovieMotionHumanGrip.on(
+  const acquired: ReturnType<typeof gripOn> = gripOn(
     context,
     {
       phases,

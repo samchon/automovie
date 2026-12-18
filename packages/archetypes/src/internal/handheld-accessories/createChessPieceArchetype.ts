@@ -62,6 +62,18 @@ export function createChessPieceArchetype(
     Record<AutoMovieArchetypeChessPiece.Dimension, number>
   >;
   const color: string = COLORS[side];
+  // The profile's levels and widths are shares of the chosen piece's height and
+  // base.
+  const tall = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { height: 1 } }] },
+      { height },
+    );
+  const wide = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { base: 1 } }] },
+      { base },
+    );
   return AutoMovieArchetype.compile({
     id: params.id ?? "chessPiece",
     name: `${side} ${kind}`,
@@ -69,15 +81,15 @@ export function createChessPieceArchetype(
     parts: [
       {
         id: "base",
-        shape: { type: "cylinder", radius: base / 2, height: 0.15 * height },
+        shape: { type: "cylinder", radius: wide(0.5), height: tall(0.15) },
         color,
       },
       {
         id: "body",
-        shape: { type: "cylinder", radius: base / 4, height: 0.65 * height },
+        shape: { type: "cylinder", radius: wide(0.25), height: tall(0.65) },
         color,
       },
-      { id: "head", shape: { type: "sphere", radius: 0.1 * height }, color },
+      { id: "head", shape: { type: "sphere", radius: tall(0.1) }, color },
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
@@ -95,10 +107,10 @@ export function createChessPieceArchetype(
         id: "grip",
         kind: "handle",
         symmetry: "round",
-        at: { part: null, offset: { y: 0.85 * height } },
+        at: { part: null, offset: { y: tall(0.85) } },
         grip: "precision",
-        aperture: base / 2,
-        length: 0.3 * height,
+        aperture: wide(0.5),
+        length: tall(0.3),
       },
       { id: "base", kind: "socket", at: { part: null } },
     ],

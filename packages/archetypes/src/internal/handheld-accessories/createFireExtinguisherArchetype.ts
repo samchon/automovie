@@ -16,6 +16,17 @@ const HANDLE_AT: number = -0.035;
 /** How far the carrying handle runs behind the valve, free for the hand. */
 const FREE: number = HANDLE / 2 - HANDLE_AT - VALVE / 2;
 
+/** The heights of the carrying handle's and the lever's middles, and each one's
+ * thickness. */
+const GRIP_AT: number = 0.045;
+const GRIP: number = 0.012;
+const LEVER_AT: number = 0.07;
+const LEVER: number = 0.01;
+
+/** From the carrying handle's underside to the lever's top, what one hand
+ * squeezes together. */
+const SQUEEZED: number = LEVER_AT + LEVER / 2 - (GRIP_AT - GRIP / 2);
+
 const BLACK: string = "#2a2a2a";
 
 /**
@@ -60,12 +71,12 @@ export function createFireExtinguisherArchetype(
         },
         {
           id: "handle",
-          shape: { type: "box", width: 0.025, height: 0.012, depth: HANDLE },
+          shape: { type: "box", width: 0.025, height: GRIP, depth: HANDLE },
           color: BLACK,
         },
         {
           id: "lever",
-          shape: { type: "box", width: 0.025, height: 0.01, depth: HANDLE },
+          shape: { type: "box", width: 0.025, height: LEVER, depth: HANDLE },
           color: BLACK,
         },
         {
@@ -96,11 +107,11 @@ export function createFireExtinguisherArchetype(
         },
         { parent: shoulder, child: { part: "valve", align: { y: "min" } } },
         {
-          parent: { ...shoulder, offset: { y: 0.045, z: HANDLE_AT } },
+          parent: { ...shoulder, offset: { y: GRIP_AT, z: HANDLE_AT } },
           child: { part: "handle" },
         },
         {
-          parent: { ...shoulder, offset: { y: 0.07, z: HANDLE_AT } },
+          parent: { ...shoulder, offset: { y: LEVER_AT, z: HANDLE_AT } },
           child: { part: "lever" },
         },
       ],
@@ -110,7 +121,7 @@ export function createFireExtinguisherArchetype(
           kind: "hinge",
           at: {
             ...shoulder,
-            offset: { y: 0.07, z: 0.015 },
+            offset: { y: LEVER_AT, z: 0.015 },
             facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           travel: lever,
@@ -134,18 +145,22 @@ export function createFireExtinguisherArchetype(
       ],
       sites: [
         {
-          // The hand closes on the handle clear of the valve and the pin's ring.
+          // One hand squeezes the lever to the carrying handle, the palm on the
+          // lever and the fingers under the handle, clear of the valve and the
+          // pin's ring: Buckeye's and Amerex's operating steps squeeze the lever
+          // of the valve's handle pair to discharge (Amerex owner's manual
+          // 05602). The point is the middle of the pair.
           id: "handle",
           kind: "handle",
           symmetry: "none",
           at: {
             part: "handle",
             align: { y: "min", z: "min" },
-            offset: { z: FREE / 2 },
-            facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
+            offset: { y: SQUEEZED / 2, z: FREE / 2 },
+            facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           grip: "power",
-          aperture: 0.03,
+          aperture: SQUEEZED,
           length: FREE,
         },
         {

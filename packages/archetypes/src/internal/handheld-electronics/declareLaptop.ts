@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -78,7 +79,12 @@ export function declareLaptop(
         },
         grip: "precision",
         aperture: KEYBOARD_HARDWARE_LID_THICKNESS,
-        length: width / 3,
+        length: AutoMovieCoreModelCompiler.derive(
+          { terms: [{ factor: 1 / 3, powers: { width: 1 } }] },
+          dimensions.values as Readonly<
+            Record<AutoMovieArchetypeKeyboard.Dimension, number>
+          >,
+        ),
       },
     ],
   };

@@ -30,6 +30,8 @@ import { prepareFlightLandTouchdown } from "./prepareFlightLandTouchdown";
  * @param phases The clock that names the touchdown and the rest.
  * @param props The bearing feet, their ground and the depth of the knees.
  * @param path The operand's address, for the findings.
+ * @param floor The height of the level ground under the flight when no
+ *   surface is named, metres.
  * @returns The landing, or a finding for a time off the clock, a support that
  *   moves or tilts, a sole off its target, or a landing that has no method yet:
  *   staggered feet, the back or chest, and a support that gives.
@@ -39,6 +41,7 @@ export function prepareFlightLand<Instant extends string>(
   phases: IAutoMovieMotionHumanPhases<Instant>,
   props: IAutoMovieMotionHumanFlight.ILand<Instant>,
   path: string,
+  floor: number = 0,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const { feet = "both", target, on, give, depth }: IAutoMovieMotionHumanFlight.ILand<Instant> =
     props;
@@ -75,7 +78,7 @@ export function prepareFlightLand<Instant extends string>(
     }, context.offset + start);
 
   const support: ReturnType<typeof fixedFlightSurface> =
-    on === undefined ? { success: true, value: 0 } : fixedFlightSurface(context, on);
+    on === undefined ? { success: true, value: floor } : fixedFlightSurface(context, on);
   if (!support.success) return support;
   const plane: number = support.value;
   if (on !== undefined)

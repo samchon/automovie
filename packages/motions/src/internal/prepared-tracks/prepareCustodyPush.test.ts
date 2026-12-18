@@ -10,7 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareAuthoredHumanPhase } from "../phase-clock/prepareAuthoredHumanPhase";
 import { handover } from "../action-placement/prepare-pace-human-motion/handover";
 import { drivenCarrierFixture } from "../test/motions/authoring/drivenCarrierFixture";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
@@ -23,7 +23,7 @@ test("settlement keeps a fitted push until a handle moves beyond reach", async (
   const prop: IAutoMovieMotionHumanProp = drivenCarrierFixture(body);
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {}, { props: [prop] });
   const phases: IAutoMovieMotionHumanPhases = requireMotionValue(
-    AutoMovieMotionHumanPhases.of(context, { approach: 0.4, hold: 1, release: 0.2 }),
+    prepareAuthoredHumanPhase(context, { approach: 0.4, hold: 1, release: 0.2 }),
   );
   const placed: ReturnType<typeof handover> = handover(undefined, undefined, true);
   let fits: number = 0;
@@ -73,7 +73,7 @@ test("a settled two-hand push rereads the course and refuses the same first hand
   let travel: number = 0.025;
   let reads: number = 0;
   const props: IAutoMovieMotionHumanCustody.IPush = {
-    phases: requireMotionValue(AutoMovieMotionHumanPhases.of(context, { approach: 0.4, hold: 1, release: 0.2 })),
+    phases: requireMotionValue(prepareAuthoredHumanPhase(context, { approach: 0.4, hold: 1, release: 0.2 })),
     carrier: prop.subject,
     handles: [{ side: "left", site: "left" }, { side: "right", site: "right" }],
     direction: "push",

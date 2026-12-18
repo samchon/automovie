@@ -232,6 +232,39 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     assert.equal(missed.errors[0]!.axis, "land");
   });
 
+  test("an impact flies one ballistic arc from its delayed launch and lands both feet on its cue", () => {
+    const g: number = AutoMovieCoreGravity.STANDARD;
+    const speed: number = 0.8;
+    const context = motionActionContext(body, {}, { offset: 7 });
+    const cue = clock(context, [
+      { name: "before", length: 0.2, event: false },
+      { name: "flight", length: (2 * speed) / g, event: false },
+      { name: "land", length: 1, event: false },
+    ]);
+    const input = {
+      phases: cue,
+      launch: { type: "velocity", velocity: { x: 0, y: speed, z: 0 } },
+      land: "feet",
+      start: "flight",
+      time: "land",
+      end: "end",
+    } as const;
+    const impact = requireMotionValue(AutoMovieMotionHumanFlight.impact(context, input));
+    const read = evaluatorPrepareRead(body, { ...preparedMotion.of(impact.tracks), end: cue.end });
+    const rootAt = (t: number) => read(t, [], undefined, context.entry.posture).root;
+    const start: number = cue.time("flight");
+    const touch: number = cue.time("land");
+    const rise: number = rootAt(start + speed / g).y - rootAt(start).y;
+    assert.ok(Math.abs(rise - speed ** 2 / (2 * g)) < 1e-10, `${rise} m`);
+    assert.ok(Math.abs(rootAt(touch).y - rootAt(start).y) < 1e-10, `${rootAt(touch).y} m`);
+    assert.deepEqual(names(impact), ["launched", "landed"]);
+    assert.equal(impact.events[1]!.time, touch);
+    assert.equal(impact.ends?.kind, "standing");
+    const back = AutoMovieMotionHumanFlight.impact(context, { ...input, land: "back" });
+    if (back.success) assert.fail("an impact on the back was not refused");
+    assert.equal(back.errors[0]!.axis, "land");
+  });
+
   test("a solved flight carries the flying point onto its target by its apex or its time", () => {
     const context = motionActionContext(body, {});
     const g: number = AutoMovieCoreGravity.STANDARD;

@@ -6,7 +6,6 @@ export * from "./AutoMovieHumanEventJoinVector";
 export * from "./AutoMovieHumanFootConnection";
 export * from "./AutoMovieHumanFootJunction";
 export * from "./AutoMovieHumanFootToeJoints";
-export * from "./AutoMovieHumanGlutealConnection";
 export * from "./AutoMovieHumanGlutealParent";
 export * from "./AutoMovieHumanHandAttachment";
 export * from "./AutoMovieHumanHandJoints";

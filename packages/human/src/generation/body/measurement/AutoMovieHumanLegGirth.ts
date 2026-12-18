@@ -7,8 +7,8 @@ import { humanLegGirthRatioAt } from "../../../internal/leg/leg-girth/humanLegGi
 export namespace AutoMovieHumanLegGirth {
   /**
    * Thigh rows, `[share of the thigh, girth over the thigh tape]`. The row 1 is
-   * the knee centre and is left to the knee knot. The rows still await a
-   * published source.
+   * the knee centre and is left to the knee knot. Read on MakeHuman's average
+   * bodies.
    */
   export const THIGH = HUMAN_LEG_GIRTH_THIGH;
 

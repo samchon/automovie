@@ -13,11 +13,12 @@ import { humanReferenceOutlinesAt } from "../../internal/body-anatomy/reference-
 
 /**
  * Outline data between the published measures that size the view parts: knot
- * tables that still await a published source, and the separately cited public
+ * tables read on MakeHuman's average young woman and man
+ * (`src/executable/convertHumanBodyShape.ts`), and the separately cited public
  * upper-lid Bézier control points, {@link SHIN_UPPER_LID}.
  *
- * Each row is a station share and the mean of each column; a cell left out
- * reads through from its neighbours.
+ * Each row is a station share, the mean of each column over both bodies and
+ * their standard deviation; a cell left out reads through from its neighbours.
  *
  * Scaling: the tables contain shares of the person's own measures; stations
  * are shares between landmarks. SHIN_UPPER_LID instead retains its published
@@ -63,19 +64,15 @@ export namespace AutoMovieHumanReferenceOutlines {
   export const THIGH_SPLIT = HUMAN_REFERENCE_OUTLINES_THIGH_SPLIT;
 
   /**
-   * The breast's footprint about the bust point, women. The lateral edge is
-   * where the setback reaches the amplitude, and the chest wall curves back
-   * laterally, so the lateral edge is the near bound of the base, not the
-   * anterior axillary line.
+   * The breast's footprint about the bust point, women: the average woman's
+   * reach over herself at the least cup.
    */
   export const BREAST_FOOTPRINT = HUMAN_REFERENCE_OUTLINES_BREAST_FOOTPRINT;
 
   /**
    * The gluteal mass's footprint about the buttock's most posterior point,
-   * women and men apart, as {@link BREAST_FOOTPRINT}: the wall's line runs from
-   * the gluteal fold to the back hull's first vertex toward iliocristale, the
-   * medial edge toward the cleft. The down edge's spread is near its mean in
-   * women (the fold reads at varying depth on the leg's sections).
+   * women and men apart, as {@link BREAST_FOOTPRINT} over the least buttock
+   * volume.
    */
   export const GLUTEAL_FOOTPRINT = HUMAN_REFERENCE_OUTLINES_GLUTEAL_FOOTPRINT;
 

@@ -56,7 +56,8 @@ export function prepareHumanInsertion(
         from: { type: "site", entity: insert.prop, site },
         to: socket,
       },
-      width: 0.03,
+      target: 0,
+      grip: false,
       stroke: {
         type: "operation",
         operation: {
@@ -67,7 +68,6 @@ export function prepareHumanInsertion(
             start: "start",
             end: "end",
             events: "home",
-            speed: 0.4,
           },
         },
         ...(insert.withdraw === true ? {} : { end: "home1" }),

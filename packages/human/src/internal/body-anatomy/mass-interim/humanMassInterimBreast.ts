@@ -14,9 +14,7 @@ import { HUMAN_MASS_INTERIM_DOME } from "./HUMAN_MASS_INTERIM_DOME";
  * its Z exactly half the public bust-point width and its X the back source
  * plus whole chest depth. The old relieved point's displaced X/Z is not
  * transferred. Its four footprint edges retain the reference ratios and
- * its profile today's dome. The table's lateral edge is where the skin falls back by the
- * amplitude, so it is the base's near bound (the chest wall curves away
- * beyond it). None for a man.
+ * its profile today's dome. None for a man.
  *
  * @param measures The person's measures, world mm.
  * @param scale Calibration millimetres per world millimetre.

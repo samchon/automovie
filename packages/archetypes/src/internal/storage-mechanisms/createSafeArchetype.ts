@@ -47,6 +47,25 @@ function declareSafe(
       Record<AutoMovieArchetypeSafe.Dimension, number>
     >;
   const right: boolean = params.hinge !== "left";
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { height, width, depth, clearHeight, clearWidth, door },
+    );
+  const body: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -1, powers: { door: 1 } },
+  ]);
+  const stile: number = law([
+    { factor: 0.5, powers: { width: 1 } },
+    { factor: -0.5, powers: { clearWidth: 1 } },
+  ]);
+  const rail: number = law([
+    { factor: 0.5, powers: { height: 1 } },
+    { factor: -0.5, powers: { clearHeight: 1 } },
+  ]);
   return {
     id: params.id,
     name: "gun safe",
@@ -54,7 +73,7 @@ function declareSafe(
     parts: [
       {
         id: "body",
-        shape: { type: "box", width, height, depth: depth - door },
+        shape: { type: "box", width, height, depth: body },
         color: STEEL,
         surface: "steel",
       },
@@ -63,7 +82,7 @@ function declareSafe(
           id,
           shape: {
             type: "box",
-            width: (width - clearWidth) / 2,
+            width: stile,
             height,
             depth: door,
           },
@@ -77,7 +96,7 @@ function declareSafe(
           shape: {
             type: "box",
             width: clearWidth,
-            height: (height - clearHeight) / 2,
+            height: rail,
             depth: door,
           },
           color: STEEL,

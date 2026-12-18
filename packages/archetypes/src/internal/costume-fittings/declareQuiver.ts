@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**
@@ -23,6 +24,7 @@ export function declareQuiver(
   const { length, diameter, slots, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageQuiver.Dimension, number>
   >;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   return {
     id,
     name: "quiver",
@@ -31,7 +33,7 @@ export function declareQuiver(
       {
         id: "tube",
         color: "#6b4a2b",
-        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        shape: { type: "cylinder", radius, height: length },
       },
     ],
     connections: [
@@ -48,7 +50,7 @@ export function declareQuiver(
             at: {
               part: "tube",
               align: { y: "max" },
-              spread: { index, count: slots, radius: diameter / 2 },
+              spread: { index, count: slots, radius },
             },
           }) as const,
       ),

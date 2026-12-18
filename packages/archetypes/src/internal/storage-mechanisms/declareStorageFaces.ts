@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
 /**
@@ -9,13 +10,21 @@ export function declareStorageFaces(
   height: number,
   depth: number,
 ): readonly IAutoMovieModelSite<"push" | "top">[] {
+  const side: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
+    { width },
+  );
+  const middle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { height: 1 } }] },
+    { height },
+  );
   return [
     {
       id: "push",
       kind: "surface",
       at: {
         part: null,
-        offset: { x: width / 2, y: height / 2 },
+        offset: { x: side, y: middle },
         facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
       width: depth,

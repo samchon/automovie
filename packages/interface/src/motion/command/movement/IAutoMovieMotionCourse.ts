@@ -9,6 +9,7 @@ import type { IAutoMovieMotionCoursePlaning } from "./IAutoMovieMotionCoursePlan
 import type { IAutoMovieMotionCourseSail } from "./IAutoMovieMotionCourseSail";
 import type { IAutoMovieMotionCourseStates } from "./IAutoMovieMotionCourseStates";
 import type { IAutoMovieMotionCourseTrajectory } from "./IAutoMovieMotionCourseTrajectory";
+import type { IAutoMovieMotionCourseTranslation } from "./IAutoMovieMotionCourseTranslation";
 
 /** What a moving root follows. */
 export type IAutoMovieMotionCourse =
@@ -22,4 +23,5 @@ export type IAutoMovieMotionCourse =
   | IAutoMovieMotionCoursePlaning
   | IAutoMovieMotionCourseSail
   | IAutoMovieMotionCourseStates
-  | IAutoMovieMotionCourseTrajectory;
+  | IAutoMovieMotionCourseTrajectory
+  | IAutoMovieMotionCourseTranslation;

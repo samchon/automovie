@@ -1,9 +1,7 @@
-import "@automovie/core";
-
 import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
 
 /**
- * The display names retained from the saved goal dispatcher.
+ * Each goal, hoop and net kind's readable name.
  */
 export const GOAL_BUILD_NAMES: Readonly<Record<AutoMovieArchetypeGoal.Kind, string>> = {
   footballGoal: "football goal",

@@ -33,6 +33,10 @@ export function createLecternArchetype(
   if (!dimensions.success) return dimensions;
   const { width, depth, height, slope, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeLectern.Dimension, number>>;
+  const cabinet: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -RISE }] },
+    { height },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "lectern",
@@ -43,7 +47,7 @@ export function createLecternArchetype(
         shape: {
           type: "box",
           width,
-          height: height - RISE,
+          height: cabinet,
           depth: RUN,
         },
         color: "#6b4a2f",

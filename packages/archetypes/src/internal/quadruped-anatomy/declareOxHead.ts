@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
@@ -21,6 +22,7 @@ export function declareOxHead(
   const { horn, ear } = OX_BODY_MEASURES;
   const hornRadius: number = horn * OX_CONSTRUCTION.hornRadius;
   const earRadius: number = ear * OX_CONSTRUCTION.earRadius;
+  const rise: number = sumArchetypeTerms([0.5, headRadius]);
   const poll = {
     part: "head",
     align: { y: "min" },
@@ -35,9 +37,14 @@ export function declareOxHead(
     ).flatMap(([side, sign]): IAutoMovieModelElement[] => {
       const base: IAutoMovieModelAnchor = {
         ...poll,
-        offset: { x: (sign * headRadius) / 2, y: headRadius / 2 },
+        offset: { x: sumArchetypeTerms([0.5 * sign, headRadius]), y: rise },
       };
-      const root: number = headRadius - earRadius;
+      // The ear's root lies its radius inside the side of the skull.
+      const root: IAutoMovieModelAnchor = {
+        ...poll,
+        offset: { x: sumArchetypeTerms([sign, headRadius]) },
+        reach: { x: -sign * earRadius },
+      };
       return [
         {
           id: `${side}Horn`,
@@ -55,8 +62,15 @@ export function declareOxHead(
           shape: {
             type: "strut",
             radius: earRadius,
-            from: { ...poll, offset: { x: sign * root } },
-            to: { ...poll, offset: { x: sign * (root + ear) } },
+            from: root,
+            to: {
+              part: "head",
+              cast: {
+                from: root,
+                toward: { x: sign, y: 0, z: 0 },
+                stop: { distance: ear, from: root },
+              },
+            },
           },
         },
       ];
@@ -67,13 +81,13 @@ export function declareOxHead(
         kind: "surface",
         direction: "normal",
         at: poll,
-        width: 2 * headRadius,
+        width: sumArchetypeTerms([2, headRadius]),
       },
       {
         id: "horns",
         kind: "surface",
         direction: "normal",
-        at: { ...poll, offset: { y: headRadius / 2 } },
+        at: { ...poll, offset: { y: rise } },
         width: headRadius,
       },
       {
@@ -84,10 +98,10 @@ export function declareOxHead(
           part: "leftHindTibia",
           align: { y: "max" },
           axes: "model",
-          offset: { x: -track },
+          offset: { x: sumArchetypeTerms([-1, track]) },
         },
         rides: null,
-        width: 2 * track,
+        width: sumArchetypeTerms([2, track]),
       },
     ],
     carried: { head: ["leftHorn", "rightHorn"] },

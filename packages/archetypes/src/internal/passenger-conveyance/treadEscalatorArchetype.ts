@@ -28,6 +28,17 @@ export function treadEscalatorArchetype(
     Record<AutoMovieArchetypeEscalator.Dimension, number>
   >;
   const mass: number = 15;
+  // Each handrail's centre beyond the step's side, `sign` toward `+X` or `-X`.
+  const beside = (sign: 1 | -1): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: sign * 0.5, powers: { width: 1 } },
+          { factor: sign * ESCALATOR_RAIL_OFFSET },
+        ],
+      },
+      { width },
+    );
   return readArchetypeOperation(
     AutoMovieArchetype.compile<
       AutoMovieArchetypeEscalator.TreadAffordance,
@@ -64,11 +75,11 @@ export function treadEscalatorArchetype(
         // above a step keeps its place beside it.
         ...(
           [
-            ["leftRail", 1],
-            ["rightRail", -1],
+            ["leftRail", beside(1)],
+            ["rightRail", beside(-1)],
           ] as const
         ).map(
-          ([id, sign]) =>
+          ([id, x]) =>
             ({
               id,
               kind: "handle",
@@ -76,10 +87,7 @@ export function treadEscalatorArchetype(
               grip: "power",
               at: {
                 part: null,
-                offset: {
-                  x: sign * (width / 2 + ESCALATOR_RAIL_OFFSET),
-                  y: handrail,
-                },
+                offset: { x, y: handrail },
                 facing: {
                   out: { x: 0, y: 1, z: 0 },
                   along: { x: 0, y: 0, z: 1 },

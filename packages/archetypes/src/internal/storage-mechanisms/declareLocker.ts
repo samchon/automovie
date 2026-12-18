@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -58,16 +59,38 @@ export function declareLocker(
     color: STEEL,
     surface: "steel",
   });
-  const inner: number = width - 2 * PANEL;
-  const inside: number = depth - 2 * PANEL;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, height, depth, legs },
+    );
+  const inner: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: -2 * PANEL },
+  ]);
+  const inside: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -2 * PANEL },
+  ]);
+  const side: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -PANEL },
+  ]);
+  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
+  const stature: number = law([
+    { factor: 1, powers: { legs: 1 } },
+    { factor: 1, powers: { height: 1 } },
+  ]);
   return {
     id,
     name: "locker",
     dimensions,
     parts: [
       ...LEGS.map(([leg]) => panel(leg, [LEG, legs, LEG])),
-      panel("side-left", [PANEL, height, depth - PANEL]),
-      panel("side-right", [PANEL, height, depth - PANEL]),
+      panel("side-left", [PANEL, height, side]),
+      panel("side-right", [PANEL, height, side]),
       panel("back", [inner, height, PANEL]),
       panel("bottom", [inner, PANEL, inside]),
       panel("roof", [inner, PANEL, inside]),
@@ -79,13 +102,16 @@ export function declareLocker(
         ([leg, sx, x, sz, z]): IAutoMovieModelConnection => ({
           parent: {
             part: null,
-            offset: { x: (sx * width) / 2, z: (sz * depth) / 2 },
+            offset: {
+              x: law([{ factor: 0.5 * sx, powers: { width: 1 } }]),
+              z: law([{ factor: 0.5 * sz, powers: { depth: 1 } }]),
+            },
           },
           child: { part: leg, align: { x, y: "min", z } },
         }),
       ),
       {
-        parent: { part: null, offset: { y: legs, z: -depth / 2 } },
+        parent: { part: null, offset: { y: legs, z: rear } },
         child: { part: "back", align: { y: "min", z: "min" } },
       },
       {
@@ -136,7 +162,7 @@ export function declareLocker(
         kind: "stack-top",
         at: { part: "shelf", align: { y: "max" } },
       },
-      ...declareStorageFaces(width, legs + height, depth),
+      ...declareStorageFaces(width, stature, depth),
     ],
     physics: {
       mass,

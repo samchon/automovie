@@ -10,14 +10,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieCoreBoneIndex, AutoMovieCoreComposition, AutoMovieCoreQuaternion } from "@automovie/core";
 
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
+import { prepareAuthoredHumanTrunkTurn } from "../trunk-authoring/prepareAuthoredHumanTrunkTurn";
 import {
   HUMAN_PLACEMENT_BASIS,
   type IHumanPlacementBasisContext,
@@ -36,27 +37,27 @@ test("simultaneous fits see the other carrier through their shared window in eit
         name: "stand",
         params: {},
         template(context) {
-          const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "hold"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, { phases: [
+          const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "hold"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, { phases: [
             { name: "hold", length: interval, fixed: true },
           ] }));
-          const base = AutoMovieMotionHumanBase.entered(context, { phases });
-          return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [] }));
+          const base = prepareEnteredBase(context, { phases });
+          return requireMotionValue(prepareHumanAuthoringResult(context, { phases, base, parts: [] }));
         },
       };
       return AutoMovieMotionHumanChain.subject(subject).play(stand).play({
         name: "stand",
         params: {},
         template(context: IAutoMovieMotionHumanActionContext & IHumanPlacementBasisContext) {
-          const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "turn"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(context, { phases: [
+          const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "turn"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, { phases: [
             { name: "turn", length: interval, fixed: true },
           ] }));
-          const base = AutoMovieMotionHumanBase.entered(context, { phases });
-          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(AutoMovieMotionHumanTrunk.turn(context, {
+          const base = prepareEnteredBase(context, { phases });
+          const turn: IAutoMovieMotionHumanPreparedPart = requireMotionValue(prepareAuthoredHumanTrunkTurn(context, {
             phases, by: { type: "yaw", degrees }, start: "start", end: "end", rise: interval / 2, fall: interval / 2,
           }));
           const reader = context.performer(other).prepareBones(["head"]);
           reader(context.offset);
-          const carrier = AutoMovieMotionHumanAuthoring.over(context, [base, turn]);
+          const carrier = extendHumanAuthoringContext(context, [base, turn]);
           let fitting: boolean = false;
           const measured: IAutoMovieMotionHumanActionContext = {
             ...carrier,
@@ -70,7 +71,7 @@ test("simultaneous fits see the other carrier through their shared window in eit
             observations.set(other, samples.map((time: number): IAutoMovieQuaternion =>
               reader(context.offset + time)[head]!.worldRotation));
             fitting = false;
-            return requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(context, { phases, base, parts: [turn] }));
+            return requireMotionValue(prepareHumanAuthoringResult(context, { phases, base, parts: [turn] }));
           });
         },
       });

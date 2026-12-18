@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,23 +19,32 @@ export function declareJumpRopeHandle(
   const { handleLength: length, gripDiameter } = dimensions.values as Readonly<
     Record<Exclude<JumpRopeHandleDimension, "mass">, number>
   >;
-  // Half the middle of the whole rope's provisional mass, for one of two handles.
+  // The middle of the whole rope's provisional mass, shared by its two handles.
   const { minimum, maximum } = JUMP_ROPE_BANDS.mass;
-  const mass: number = (minimum + maximum) / 4;
+  const mass: number = (minimum + maximum) / 2;
+  // The barrel's two ends, half its length to either side of the origin.
+  const end = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { handleLength: 1 } }] },
+      { handleLength: length },
+    );
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { gripDiameter: 1 } }] },
+    { gripDiameter },
+  );
   return {
     id,
     name: `skipping rope handle ${dimensions.choices.handle}`,
     dimensions,
-    derived: { mass },
     parts: [
       {
         id: "barrel",
         color: "#2c2f33",
         shape: {
           type: "strut",
-          radius: gripDiameter / 2,
-          from: { part: null, offset: { z: -length / 2 } },
-          to: { part: null, offset: { z: length / 2 } },
+          radius,
+          from: { part: null, offset: { z: end(-1 / 2) } },
+          to: { part: null, offset: { z: end(1 / 2) } },
         },
       },
     ],
@@ -58,11 +68,11 @@ export function declareJumpRopeHandle(
         at: {
           part: "barrel",
           axes: "model",
-          offset: { z: length / 2 },
+          align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
       },
     ],
-    physics: { mass, material: "composite", acoustic: "plastic" },
+    physics: { mass, pieces: 2, material: "composite", acoustic: "plastic" },
   };
 }

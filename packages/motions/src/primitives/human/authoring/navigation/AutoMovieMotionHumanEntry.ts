@@ -59,4 +59,16 @@ export namespace AutoMovieMotionHumanEntry {
   ): IAutoMovieMotionHumanBase.IEntryRequirement {
     return { free: sides };
   }
+
+  /**
+   * Require another performer to act with.
+   *
+   * @param props The partner's subject.
+   * @returns The requirement.
+   */
+  export function partner(
+    props: IAutoMovieMotionHumanBase.IEntryPartner,
+  ): IAutoMovieMotionHumanBase.IEntryRequirement {
+    return { partner: [props] };
+  }
 }

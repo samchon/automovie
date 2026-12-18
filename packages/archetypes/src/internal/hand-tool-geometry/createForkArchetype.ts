@@ -22,12 +22,16 @@ export function createForkArchetype(
     drawHandTool("fork", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, gripDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeFork.Dimension, number>
   >;
+  const { mass } = values;
   const handle = declareToolHandle(
-    length - HAND_TOOL_DRAW_TINES.length,
-    gripDiameter / 2,
+    [
+      { factor: 1, powers: { length: 1 } },
+      { factor: -HAND_TOOL_DRAW_TINES.length },
+    ],
+    values,
     { steel: true, precision: true },
   );
   return AutoMovieArchetype.compile({

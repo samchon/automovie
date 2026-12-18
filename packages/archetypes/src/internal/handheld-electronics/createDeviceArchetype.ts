@@ -29,6 +29,7 @@ export function createDeviceArchetype(
   );
 }
 
+/** The declaration of the drawn device's own kind. */
 function declareDevice(
   kind: AutoMovieArchetypeDevice.Kind,
   dimensions: IAutoMovieModelDimensions<

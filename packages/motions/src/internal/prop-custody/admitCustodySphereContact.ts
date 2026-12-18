@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../reference-frames/UP";
 
@@ -22,7 +22,7 @@ export function admitCustodySphereContact(
   filmTime: number,
 ): IAutoMovieResult<IAutoMovieMotionHumanDefault.IUse, IAutoMovieMotionError, null> {
   const tolerance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "contact.point" });
+    defaultsNumber(context, { key: "contact.point" });
   const centre: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     frame.position,
     AutoMovieCoreQuaternion.rotateVector(frame.rotation, sphere.centre),

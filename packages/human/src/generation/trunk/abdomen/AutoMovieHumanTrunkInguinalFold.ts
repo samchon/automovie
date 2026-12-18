@@ -21,19 +21,10 @@ import { humanTrunkInguinalFoldSoftness } from "../../../internal/trunk/trunk-in
  * guide and the anterior axillary guide, so the sectors past it carry none.
  */
 export namespace AutoMovieHumanTrunkInguinalFold {
-  /**
-   * The pull at the ring, a share of the front depth. Measured on f1 the
-   * midline's pull reads 1.07, 0.88, 0.70, 0.45 and 0.32 at 0, 5, 10, 20 and
-   * 30 mm above the ring (generalization.md, Trunk). Fitted, flagged.
-   */
+  /** The midline's pull behind the section's hull at the ring, a share of the front depth, read on MakeHuman's average bodies. */
   export const PULL = HUMAN_TRUNK_INGUINAL_FOLD_PULL;
 
-  /**
-   * Decay length of the pull across the body and up it, mm: the front stands
-   * back 1.07, 0.55, 0.27 and 0.13 of its depth at 0, 20, 40 and 60 mm
-   * (f1), a length of 29 mm; 27 mm gives the measured 0.70 at 10 mm. Fitted,
-   * flagged.
-   */
+  /** Height over the ring where the pull has fallen to 1/e, mm, taken across the body too. */
   export const DECAY = HUMAN_TRUNK_INGUINAL_FOLD_DECAY;
 
   /** The fold's softness in sampling pitches: a band about two and a half samples wide, so each ring and each row carries it whole. Conventional. */

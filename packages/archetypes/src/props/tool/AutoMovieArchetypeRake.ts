@@ -9,9 +9,10 @@ import { createRakeArchetype } from "../../internal/hand-tool-geometry/createRak
 export namespace AutoMovieArchetypeRake {
   /**
    * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
-   * ground in two hands. Its head lies at the origin with the handle up `+Y`
-   * and the tines (a hoe's blade) toward `+Z`; `face` is the line of the tine
-   * tips facing `+Z`, and `shaft` the handle the two hands hold.
+   * ground in two hands. It stands on the origin on its tines (a hoe on its
+   * blade's lower edge, its head 7 cm up) with the handle up `+Y` and the tines
+   * toward `+Z`; `face` is the line of the tine tips facing `+Z`, and `shaft`
+   * the handle the two hands hold.
    *
    * @param params Scene identity, the kind and dimensions within their bands.
    * @param seed Draws free dimensions within their bands.
@@ -37,8 +38,8 @@ export namespace AutoMovieArchetypeRake {
   export type Kind = "rake" | "hoe";
 
   /**
-   * The affordance ids. The tool lies on its head with the handle up `+Y` and
-   * the tines toward `+Z`:
+   * The affordance ids. The tool stands on its tines or blade with the handle
+   * up `+Y` and the tines toward `+Z`:
    *
    * - `face`: the line of the tine tips (a hoe's blade edge), 9.5 cm out along
    *   `+Z`, the working face pulled through the ground. Its `+Y` points out

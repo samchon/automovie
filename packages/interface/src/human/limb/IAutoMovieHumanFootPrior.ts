@@ -5,30 +5,33 @@
 export namespace IAutoMovieHumanFootPrior {
   /** One toe. */
   export interface IToe {
-    /** Tip `[a, u]`. Reference median, awaiting a published value. */
+    /** Tip `[a, u]`. */
     tip: readonly [number, number];
 
-    /**
-     * Across place of the toe's line at its metatarsal head, `u`. Reference
-     * median.
-     */
+    /** Across place of its metatarsophalangeal joint, `u`. */
     head: number;
 
-    /** Height of its metatarsal head's centre, foot lengths. Reference median. */
+    /** Height of the foot's middle at that joint, foot lengths. */
     height: number;
 
-    /** Breadth of the toe, foot breadths. Reference median. */
+    /**
+     * The toe's middle halfway along its distal phalanx, `[a, u, height]`, the
+     * height in foot lengths: the toe's line runs through it.
+     */
+    pad: readonly [number, number, number];
+
+    /** Breadth of the toe at its last joint, foot breadths. */
     breadth: number;
 
-    /** Depth over breadth. Reference median. */
+    /** Depth over breadth, at the distal pulp. */
     depth: number;
 
-    /** The distal pulp's breadth over the shaft's. Reference median. */
+    /** The distal pulp's breadth over the shaft's. */
     pulp: number;
 
     /**
      * Phalanx joints along the line from the head to the tip, shares of its
-     * length. Convention.
+     * length.
      */
     joints: readonly number[];
   }
@@ -36,29 +39,19 @@ export namespace IAutoMovieHumanFootPrior {
   /** The prior. */
   export interface IPrior {
     /**
-     * The foot axis turned out from forward, radians. Reference median (8.2 to
-     * 11.1 deg).
-     */
-    yaw: number;
-
-    /**
      * Dimensions when none are given: ANSUR II women's and men's ratios and
      * lines, mixed by the masculine-feminine control.
      */
     expected: IPriorExpected;
 
-    /**
-     * Height of the ankle ring, the leg's start, per lateral malleolus height.
-     *
-     * Fitted, with no published or measured basis.
-     */
-    ring: number;
+    /** The ankle's joint centre, `[a, u]`. */
+    ankle: readonly [number, number];
 
     /**
-     * The ankle centre, `[a, u]`: the column's centre at the ankle ring.
-     * Reference median.
+     * The middle of the heel's breadth, `u`: where the heel is broadest behind
+     * the malleoli.
      */
-    ankle: readonly [number, number];
+    heel: number;
 
     /** First metatarsal head, `a`: ANSUR II ball-of-foot length (0.739, 0.741). */
     first: number;
@@ -74,28 +67,16 @@ export namespace IAutoMovieHumanFootPrior {
     /** The toes, hallux first. */
     toes: readonly IToe[];
 
-    /** The malleoli's centres on the ankle's column. */
+    /** The malleoli beside the ankle centre, at its height. */
     malleoli: IPriorMalleoli;
-
-    /** Dorsal share of a toe's depth. Convention. */
-    toeDorsal: number;
   }
 
   /** The malleoli object of {@link IPrior}. */
   export interface IPriorMalleoli {
-    /** Lateral malleolus, whose height defines the datum. */
-    lateral: IPriorMalleolus;
-    /** Medial malleolus, which stands above the lateral one (Gray). */
-    medial: IPriorMalleolus;
-  }
-
-  /** One malleolus of {@link IPriorMalleoli}. */
-  export interface IPriorMalleolus {
-    /**
-     * Malleolus centre height divided by the lateral-malleolus height; the
-     * lateral centre is 1 by definition.
-     */
-    height: number;
+    /** Lateral malleolus, `[a, u]`. */
+    lateral: readonly [number, number];
+    /** Medial malleolus, `[a, u]`. */
+    medial: readonly [number, number];
   }
 
   /** The expected object of {@link IPrior}. */

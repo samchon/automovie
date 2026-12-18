@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
@@ -41,9 +42,15 @@ export function declareBench(
         shape: { type: "box", width, height: BENCH_PAD, depth: length },
       },
       ...corners.map(({ name, x, z }): IAutoMovieModelElement => {
-        const offset = {
-          x: x * (width / 2 - BENCH_LEG),
-          z: z * (length / 2 - BENCH_INSET),
+        // Under the pad's corner, inset from its two edges, and down to the floor.
+        const under: IAutoMovieModelAnchor = {
+          part: "pad",
+          align: {
+            x: x > 0 ? "max" : "min",
+            y: "min",
+            z: z > 0 ? "max" : "min",
+          },
+          offset: { x: -x * BENCH_LEG, z: -z * BENCH_INSET },
         };
         return {
           id: `leg-${name}`,
@@ -51,8 +58,15 @@ export function declareBench(
           shape: {
             type: "strut",
             radius: BENCH_LEG,
-            from: { part: null, offset },
-            to: { part: "pad", align: { y: "min" }, offset },
+            from: {
+              part: null,
+              cast: {
+                from: under,
+                toward: { x: 0, y: -1, z: 0 },
+                stop: { plane: { part: null } },
+              },
+            },
+            to: under,
           },
         };
       }),

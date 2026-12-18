@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -17,22 +18,27 @@ export function declareTrampoline(
   AutoMovieArchetypeTrampoline.Affordance,
   AutoMovieArchetypeTrampoline.Dimension
 > {
-  const { height, width, length, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeTrampoline.Dimension, number>
   >;
-  const x: number = width / 2 + TRAMPOLINE_MARGIN;
-  const z: number = length / 2 + TRAMPOLINE_MARGIN;
+  const { height, width, length, mass } = values;
+  // The floor, seen from the bed's top.
+  const floor: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { height: 1 } }] },
+    values,
+  );
   const rails = [
     { name: "left", from: "leg-3", to: "leg-1" },
     { name: "right", from: "leg-4", to: "leg-2" },
     { name: "front", from: "leg-2", to: "leg-1" },
     { name: "back", from: "leg-4", to: "leg-3" },
   ] as const;
+  // Each leg stands a margin outside a corner of the bed's top.
   const legs = [
-    { name: "leg-1", x, z },
-    { name: "leg-2", x: -x, z },
-    { name: "leg-3", x, z: -z },
-    { name: "leg-4", x: -x, z: -z },
+    { name: "leg-1", x: "max", z: "max", out: { x: 1, z: 1 } },
+    { name: "leg-2", x: "min", z: "max", out: { x: -1, z: 1 } },
+    { name: "leg-3", x: "max", z: "min", out: { x: 1, z: -1 } },
+    { name: "leg-4", x: "min", z: "min", out: { x: -1, z: -1 } },
   ] as const;
   return {
     id,
@@ -57,14 +63,29 @@ export function declareTrampoline(
         }),
       ),
       ...legs.map(
-        (leg): IAutoMovieModelElement => ({
-          id: leg.name,
+        ({ name, x, z, out }): IAutoMovieModelElement => ({
+          id: name,
           color: "#3c6fb4",
           shape: {
             type: "strut",
             radius: TRAMPOLINE_RAIL,
-            from: { part: null, offset: { x: leg.x, z: leg.z } },
-            to: { part: null, offset: { x: leg.x, y: height, z: leg.z } },
+            from: {
+              part: "bed",
+              align: { x, y: "max", z },
+              offset: {
+                x: out.x * TRAMPOLINE_MARGIN,
+                y: floor,
+                z: out.z * TRAMPOLINE_MARGIN,
+              },
+            },
+            to: {
+              part: "bed",
+              align: { x, y: "max", z },
+              offset: {
+                x: out.x * TRAMPOLINE_MARGIN,
+                z: out.z * TRAMPOLINE_MARGIN,
+              },
+            },
           },
         }),
       ),

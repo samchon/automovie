@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { drawLight } from "./drawLight";
 
 /** A period torch standing upright, its wick head round the shaft's top. */
@@ -19,7 +20,15 @@ export function createFireTorchArchetype(
   const { length, diameter, headDiameter, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeFireTorch.Dimension, number>>;
   // The wick head is as tall as it is wide.
-  const held: number = length - headDiameter;
+  const held: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { headDiameter: 1 } },
+      ],
+    },
+    { length, headDiameter },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "fire torch",
@@ -29,7 +38,7 @@ export function createFireTorchArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius: sumArchetypeTerms([0.5, diameter]),
           from: { part: null },
           to: { part: null, offset: { y: length } },
         },
@@ -39,7 +48,7 @@ export function createFireTorchArchetype(
         id: "head",
         shape: {
           type: "strut",
-          radius: headDiameter / 2,
+          radius: sumArchetypeTerms([0.5, headDiameter]),
           from: { part: null, offset: { y: held } },
           to: { part: null, offset: { y: length } },
         },
@@ -53,7 +62,7 @@ export function createFireTorchArchetype(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: length / 2 },
+          offset: { y: sumArchetypeTerms([0.5, length]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

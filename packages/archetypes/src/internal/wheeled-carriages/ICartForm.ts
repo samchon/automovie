@@ -8,5 +8,5 @@ export interface ICartForm extends Pick<
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >,
-  "parts" | "connections" | "joints" | "sites"
+  "parts" | "connections" | "joints" | "sites" | "repeats"
 > {}

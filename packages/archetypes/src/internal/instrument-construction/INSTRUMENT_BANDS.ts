@@ -15,7 +15,7 @@ import { INSTRUMENT_U1_SOURCE } from "./INSTRUMENT_U1_SOURCE";
 import { INSTRUMENT_VIOLIN_SOURCE } from "./INSTRUMENT_VIOLIN_SOURCE";
 
 /**
- * The band of each free dimension of createInstrument, by kind.
+ * The band of each free dimension of `AutoMovieArchetypeInstrument`, by kind.
  */
 export const INSTRUMENT_BANDS: Readonly<
   Record<

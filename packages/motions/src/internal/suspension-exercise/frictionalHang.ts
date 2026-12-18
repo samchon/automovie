@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { readHumanActionPlan } from "../action-preparation/readHumanActionPlan";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -166,15 +166,15 @@ export function frictionalHang(
   );
   // Each read hold's frame reader, prepared at its first read.
   const frames: (
-    | ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>
+    | ReturnType<typeof prepareReferenceFrameAt>
     | undefined
   )[] = [];
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   for (const [hold, middle] of reads) {
     const own: IHangRubbing = rubbing[hold]!;
-    const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      (frames[hold] ??= AutoMovieMotionHumanFrame.prepareAt(context, {
+    const frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      (frames[hold] ??= prepareReferenceFrameAt(context, {
         target: own.target,
       }))(middle);
     warnings.push(...(frame.warnings ?? []));

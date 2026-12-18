@@ -29,6 +29,7 @@ export function humanBodyLawLimbInputs(
     ? humanArmConstructionExpected(
         measures.stature,
         measures.handCircumference,
+        measures.sex,
         legs.scale,
       )
     : dimensions(hands.left);

@@ -1,6 +1,12 @@
+import type { IAutoMovieModelAnchor } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
 
-/** A car's planes and seating package, metres in the car's space. */
+/**
+ * A car's references: the heights and widths its dimensions state, and the
+ * stations along it as faces of its own parts. Every station anchor lies on
+ * the centre line at the height of the cabin floor.
+ */
 export interface ICarLayout {
   /** The class. */
   kind: AutoMovieArchetypeCar.Kind;
@@ -14,11 +20,8 @@ export interface ICarLayout {
   /** Half the width. */
   half: number;
 
-  /** The front bumper's station. */
+  /** The front bumper's station: the front axle's and the front overhang. */
   front: number;
-
-  /** The rear bumper's station. */
-  rear: number;
 
   /** The cabin floor's height, the heel's rest. */
   floor: number;
@@ -26,32 +29,11 @@ export interface ICarLayout {
   /** The belt line's height, the doors' top edge and the windows' bottom. */
   belt: number;
 
-  /** The side windows' top edge. */
-  window: number;
-
   /** The roof's height. */
   top: number;
 
-  /** The front doors' front edge, their hinges' station. */
-  door: number;
-
-  /** The middle pillar's station, or the van partition's cargo face. */
-  pillar: number;
-
-  /**
-   * The rear of the passenger cabin: the rear pillar at the rear doors'
-   * trailing edge, a pickup's cab back, a van's rear doors' inner face.
-   */
-  back: number;
-
-  /** The footwell's forward end, at the windscreen's foot. */
-  firewall: number;
-
   /** The driver's distance from the centre line, positive to the left. */
   driver: number;
-
-  /** The front seating reference's station. */
-  seat: number;
 
   /** The seat cushions' top. */
   cushion: number;
@@ -59,9 +41,27 @@ export interface ICarLayout {
   /** The pedal plane's angle from the floor, degrees. */
   pedal: number;
 
-  /** The ball of foot's station. */
-  ball: number;
+  /** The stations along the car. */
+  at: {
+    /** The rear bumper, the floor's rear face. */
+    rear: IAutoMovieModelAnchor;
 
-  /** The accelerator heel point's station, on the floor. */
-  heel: number;
+    /** The front doors' hinges, behind the front axle by a measured distance. */
+    hinge: IAutoMovieModelAnchor;
+
+    /** The middle pillar's station, or the van partition's cargo face. */
+    pillar: IAutoMovieModelAnchor;
+
+    /**
+     * The rear of the passenger cabin: the rear pillar at the rear doors'
+     * trailing edge, a pickup's cab back, a van's rear doors' inner face.
+     */
+    back: IAutoMovieModelAnchor;
+
+    /** The footwell's forward end, at the windscreen's foot. */
+    firewall: IAutoMovieModelAnchor;
+
+    /** The front seating reference point. */
+    seat: IAutoMovieModelAnchor;
+  };
 }

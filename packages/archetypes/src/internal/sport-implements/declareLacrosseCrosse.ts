@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -20,6 +21,43 @@ export function declareLacrosseCrosse(
   >;
   const section: number = 0.007;
   const pocketDepth: number = 0.045;
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
+  const middle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { head: 1 } }] },
+    { head },
+  );
+  const center: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: section / 2 }],
+    },
+    { head },
+  );
+  const rimHeight: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: -section / 2 }],
+    },
+    { head },
+  );
+  const rimWidth: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { width: 1 } }, { factor: section }] },
+    { width },
+  );
+  const pocket: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { head: 1 } }, { factor: -0.032 }] },
+    { head },
+  );
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { depth: 1 } }] },
+    { depth },
+  );
   return {
     id,
     name: "lacrosse crosse",
@@ -30,7 +68,7 @@ export function declareLacrosseCrosse(
         color: "#28323d",
         shape: {
           type: "strut",
-          radius: depth / 2,
+          radius,
           from: { part: null, offset: { y: head } },
           to: { part: null, offset: { y: length } },
         },
@@ -46,8 +84,8 @@ export function declareLacrosseCrosse(
           round: true,
           points: [
             {
-              center: { x: 0, y: section + (head - section) / 2 },
-              radii: { x: width / 2 + section, y: (head - section) / 2 },
+              center: { x: 0, y: center },
+              radii: { x: rimWidth, y: rimHeight },
               from: 90,
               to: -270,
               segments: 12,
@@ -63,7 +101,7 @@ export function declareLacrosseCrosse(
             type: "strut",
             radius: 0.0015,
             from: { part: `rim-${step}`, align: { y: "min" } },
-            to: { part: null, offset: { y: head / 2, z: -pocketDepth } },
+            to: { part: null, offset: { y: middle, z: -pocketDepth } },
           },
         }),
       ),
@@ -74,7 +112,7 @@ export function declareLacrosseCrosse(
         // bottom. Its centre sits inside the pocket behind the face.
         id: "pocket",
         kind: "surface",
-        at: { part: null, offset: { y: head / 2 - 0.032, z: -0.018 } },
+        at: { part: null, offset: { y: pocket, z: -0.018 } },
       },
       {
         id: "scoop",
@@ -102,7 +140,7 @@ export function declareLacrosseCrosse(
         },
         grip: "two-hand",
         aperture: depth,
-        length: length - head,
+        length: handle,
       },
       {
         id: "blade",
@@ -110,7 +148,7 @@ export function declareLacrosseCrosse(
         direction: "normal",
         at: {
           part: null,
-          offset: { y: head / 2 },
+          offset: { y: middle },
           facing: { out: { x: 0, y: 0, z: 1 } },
         },
         width,

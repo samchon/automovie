@@ -9,11 +9,10 @@ import { humanReferenceOutlinesAt } from "../../body-anatomy/reference-outlines/
 import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
 
 /**
- * Torso-only axilla and acromion boundaries above the chest. The old
- * table's upper half-breadth includes the arms, so the shoulder's
+ * Torso-only axilla and acromion boundaries above the chest. The shoulder's
  * public biacromial breadth supplies the acromion's lateral place; an upper-arm
  * circle radius medial to it defines the axilla attachment convention.
- * Front/back and quadrant fullness retain the existing outline table.
+ * Front/back and quadrant fullness are the trunk's outline table's.
  * These anatomical knots do not by themselves bound the natural cubic
  * spans: their slope/curvature and reference comparison remain required.
  * The last site is the neck seat, the
@@ -42,6 +41,7 @@ export function humanTrunkInterimUpperSites(
   function table(
     site: string,
     y: number,
+    half: number,
   ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number] {
     const share: number = (y - crotch) / (top - crotch);
     function read(column: string): number {
@@ -54,7 +54,7 @@ export function humanTrunkInterimUpperSites(
     return {
       site,
       y,
-      half: read("halfBreadth") * stature,
+      half,
       front: cervicale + read("front") * stature,
       back: cervicale + read("back") * stature,
       shoulder: (read("shoulderFront") + read("shoulderBack")) / 2,
@@ -62,20 +62,15 @@ export function humanTrunkInterimUpperSites(
   }
   const seat: IAutoMovieHumanTrunkSolution["seat"] = solution.seat;
   const chest: number = solution.landmarks.bustPoint[1];
-  // The old table's upper breadth includes arms in its horizontal
-  // envelope. Torso-only source landmarks instead use the shoulder point
-  // set at public biacromial/2, and an axilla one upper-arm
-  // circle radius medial to it. The latter is an explicit geometric
-  // attachment convention, not a newly fitted anatomical ratio.
+  // The shoulder point stands at public biacromial/2 and the axilla one
+  // upper-arm circle radius medial to it. The latter is an explicit
+  // geometric attachment convention, not a fitted anatomical ratio.
   const shoulder: [number, number, number] = solution.landmarks.shoulder;
   const radius: number =
     (measures.upperArmCircumference * scale) / (2 * Math.PI);
   const upper: IAutoMovieHumanTrunkViewLaws.ILaws["upper"] = [
-    {
-      ...table("axilla", measures.axillaHeight * scale),
-      half: shoulder[2] - radius,
-    },
-    { ...table("acromion", shoulder[1]), half: shoulder[2] },
+    table("axilla", measures.axillaHeight * scale, shoulder[2] - radius),
+    table("acromion", shoulder[1], shoulder[2]),
   ].filter(
     (site: IAutoMovieHumanTrunkViewLaws.ILaws["upper"][number]): boolean =>
       site.y > chest + HUMAN_TRUNK_VIEW_PART_GAP &&
@@ -84,12 +79,9 @@ export function humanTrunkInterimUpperSites(
   return [
     ...upper,
     {
-      site: "neck",
-      y: seat.y,
-      half: seat.width,
+      ...table("neck", seat.y, seat.width),
       front: seat.front[0],
       back: seat.back[0],
-      shoulder: table("neck", seat.y).shoulder,
     },
   ];
 }

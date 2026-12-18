@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -29,6 +30,10 @@ export function declareSki(
   const aft: number = (SKI_WIDTH.waist + SKI_WIDTH.tail) / 2;
   // The snow contact runs as far behind the stance as the waist lies before it.
   const contact: number = 2 * SKI_STANCE;
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    { length },
+  );
   const up = { x: 0, y: 1, z: 0 } as const;
   return {
     id,
@@ -42,13 +47,13 @@ export function declareSki(
           type: "box",
           width: fore,
           height: thickness,
-          depth: length / 2,
+          depth: half,
         },
       },
       {
         id: "afterbody",
         color: red,
-        shape: { type: "box", width: aft, height: thickness, depth: length / 2 },
+        shape: { type: "box", width: aft, height: thickness, depth: half },
       },
     ],
     connections: [

@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeScenicShip } from "../../vehicles/water/AutoMovi
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { SCENIC_SHIP_BENCH } from "./SCENIC_SHIP_BENCH";
 import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
 
@@ -25,7 +26,7 @@ export function declareShipOars(
 } {
   const bench = SCENIC_SHIP_BENCH;
   const { width, rail, radius } = SCENIC_SHIP_PASSAGE;
-  const half: number = d.beam / 2;
+  const half: number = sumArchetypeTerms([0.5, d.beam]);
   const wood = { color: "#ad7d4e" };
   const rows = ([0, 1, 2, 3] as const).flatMap((index) =>
     (
@@ -34,22 +35,33 @@ export function declareShipOars(
         ["starboard", -1],
       ] as const
     ).map(([label, side]) => {
-      const z: number = d.length * [-0.19, -0.09, 0.09, 0.19][index]!;
+      const z: number = sumArchetypeTerms([
+        [-0.19, -0.09, 0.09, 0.19][index]!,
+        d.length,
+      ]);
       const place = (
         x: number,
         y: number,
         aft: number = 0,
       ): IAutoMovieModelAnchor => ({
         part: null,
-        offset: { x: side * x, y, z: z - aft },
+        offset: {
+          x: sumArchetypeTerms([side, x]),
+          y,
+          z: sumArchetypeTerms([1, z], [-aft]),
+        },
       });
       return {
         id: `rower-${label}-${index}` as const,
-        seat: place(half - width - bench.width / 2, d.freeboard + bench.height),
-        lock: place(half, d.freeboard + rail / 2),
-        blade: place(half + 1.2, 0.16, 0.25),
+        seat: place(
+          sumArchetypeTerms([1, half], [-width - bench.width / 2]),
+          sumArchetypeTerms([1, d.freeboard], [bench.height]),
+        ),
+        // The oar rests on its stanchion's middle.
+        lock: { part: `oar-stanchion-rower-${label}-${index}` },
+        blade: place(sumArchetypeTerms([1, half], [1.2]), 0.16, 0.25),
         foot: place(half, d.freeboard),
-        head: place(half, d.freeboard + rail),
+        head: place(half, sumArchetypeTerms([1, d.freeboard], [rail])),
       };
     }),
   );

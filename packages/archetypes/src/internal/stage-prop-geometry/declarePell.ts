@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -16,6 +17,10 @@ export function declarePell(
   const { height, diameter, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypePell.Dimension, number>
   >;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: "pell",
@@ -24,7 +29,7 @@ export function declarePell(
       {
         id: "post",
         color: "#a9825a",
-        shape: { type: "cylinder", radius: diameter / 2, height },
+        shape: { type: "cylinder", radius, height },
       },
     ],
     connections: [

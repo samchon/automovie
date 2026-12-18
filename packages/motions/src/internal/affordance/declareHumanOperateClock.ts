@@ -1,53 +1,60 @@
 import type {
+  IAutoMovieMotionHumanPhasesGripWidth,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesTravel,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { HUMAN_OPERATE_DWELL } from "./HUMAN_OPERATE_DWELL";
 import type { OperatePhase } from "./OperatePhase";
 
 /**
- * Time a hand's work on a part: an aimed reach to its width, a brief dwell, the
- * work, a second dwell and a return as long as the reach.
+ * Name the reach, work and return phases without supplying an unmeasured pace.
  */
 export function declareHumanOperateClock(props: {
   /** The distance to the part. */
   reach: IAutoMovieMotionHumanPhasesTravel;
 
-  /** The part's width, metres. */
-  width: number;
+  /** The grip width to approach, or zero for a point contact. */
+  target: number | IAutoMovieMotionHumanPhasesGripWidth;
+
+  /** Whether the hand must close on the part before driving it. */
+  grip: boolean;
 
   /** How long the work takes. */
   stroke: IAutoMovieMotionHumanPhases.Length;
 
   /** The performer's manner. */
   manner: IAutoMovieMotionManner | undefined;
-}): IAutoMovieMotionHumanPhases.ISequence<OperatePhase, "stroke"> {
+}): IAutoMovieMotionHumanPhases.ISequence<
+  OperatePhase,
+  "ready" | "strokeEnd" | "stroke"
+> {
   return {
     phases: [
       {
         name: "reach",
-        length: { type: "aimed", reach: props.reach, target: props.width },
+        length: { type: "aimed", reach: props.reach, target: props.target },
         event: false,
       },
-      {
-        name: "ready",
-        length: { type: "range", range: HUMAN_OPERATE_DWELL },
-        still: true,
-      },
+      ...(props.grip
+        ? [
+            {
+              name: "ready" as const,
+              length: { type: "default" as const, key: "grip.closure" },
+              still: true,
+            },
+          ]
+        : []),
       { name: "strokeStart", length: props.stroke },
       {
-        name: "strokeEnd",
-        length: { type: "range", range: HUMAN_OPERATE_DWELL, repeat: 1 },
-        still: true,
-      },
-      {
         name: "relax",
-        length: { type: "aimed", reach: props.reach, target: props.width },
+        length: { type: "aimed", reach: props.reach, target: props.target },
       },
     ],
-    names: { strokeEnd: "stroke" },
+    names: {
+      ...(props.grip ? {} : { strokeStart: ["ready"] as const }),
+      relax: ["strokeEnd", "stroke"],
+    },
     ...(props.manner === undefined ? {} : { manner: props.manner }),
   };
 }

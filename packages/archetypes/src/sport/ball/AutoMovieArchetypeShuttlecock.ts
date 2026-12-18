@@ -9,16 +9,19 @@ import { createShuttlecockArchetype } from "../../internal/racquet-geometry/crea
 /** Canonical producer and authoring contract for Shuttlecock. */
 export namespace AutoMovieArchetypeShuttlecock {
   /** The scene subject and optional fixed values for the drawn dimensions. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<
+    Record<Exclude<Dimension, "vaneTipHalfChord">, number>
+  > {
     /** Unique scene subject. */
     id?: string;
   }
 
-  /** Cork and feather dimensions in metres, and whole-shuttle mass in kilograms. */
+  /** Cork, feather, skirt and derived vane dimensions in metres; mass in kg. */
   export type Dimension =
     | "corkDiameter"
     | "featherLength"
     | "skirtDiameter"
+    | "vaneTipHalfChord"
     | "mass";
 
   /**
@@ -43,7 +46,7 @@ export namespace AutoMovieArchetypeShuttlecock {
   export const FEATHERS: number = SHUTTLECOCK_FEATHERS;
 
   /** BWF Law 2.2's dimensions and mass limits. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> =
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     SHUTTLECOCK_BANDS;
 
   /**

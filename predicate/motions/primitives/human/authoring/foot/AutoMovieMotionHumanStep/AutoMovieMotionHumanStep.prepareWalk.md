@@ -1,0 +1,7 @@
+# packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.prepareWalk
+
+## @evidence ../../../../../../../packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.prepareWalk
+
+<!-- @evidenceReview ../../../../../../../packages/motions/src/primitives/human/authoring/foot/AutoMovieMotionHumanStep.ts#AutoMovieMotionHumanStep.prepareWalk #f4ac688 Read the method, declareWalk, declareTimedTravel, floorPoint and Base.travel. -->
+
+Motion primitive. It declares a walk to a floor point on a clock as long as the route takes, as an `IAutoMovieMotionHumanTimedOperation`. It calls `packages/motions/src/internal/locomotion/declareWalk.ts#declareWalk`, which only sorts the caller's parameters into a travel: each floor point goes through `packages/motions/src/internal/locomotion/floorPoint.ts#floorPoint` (a world frame with identity rotation), the facing and gait manner are copied, then `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.travel` wraps the part and `packages/motions/src/internal/locomotion/declareTimedTravel.ts#declareTimedTravel` gives it one fixed phase whose length names the operation. No distance or duration is calculated; the motion compiler plans the route and its time: `packages/motions/src/internal/base/baseTravel.ts#baseTravel` walks it and `packages/motions/src/internal/motion-compiler/timing/timeHumanRoute.ts#timeHumanRoute` times the phase.

@@ -44,6 +44,15 @@ export function createGurneyArchetype(
   } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeBed.Dimension, number>
   >;
+  const deck: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { litter: 1 } },
+        { factor: -2 * CASTER },
+      ],
+    },
+    { litter },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "stretcher",
@@ -61,7 +70,7 @@ export function createGurneyArchetype(
         shape: {
           type: "box",
           width,
-          height: litter - 2 * CASTER,
+          height: deck,
           depth: overallLength,
         },
         color: "#c9cdd2",
@@ -87,7 +96,12 @@ export function createGurneyArchetype(
           parent: {
             part: "base",
             align: { y: "min", z },
-            offset: { x: (sx * overallWidth) / 2 },
+            offset: {
+              x: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: 0.5 * sx, powers: { overallWidth: 1 } }] },
+                { overallWidth },
+              ),
+            },
           },
           child: { part: `caster-${k}`, align: { x, y: "max", z } },
         }),

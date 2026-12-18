@@ -3,8 +3,6 @@ export * from "./AutoMovieHumanFootArch";
 export * from "./AutoMovieHumanFootBodyChain";
 export * from "./AutoMovieHumanFootBones";
 export * from "./AutoMovieHumanFootBreadth";
-export * from "./AutoMovieHumanFootColumn";
-export * from "./AutoMovieHumanFootColumnLaw";
 export * from "./AutoMovieHumanFootConstruction";
 export * from "./AutoMovieHumanFootDorsum";
 export * from "./AutoMovieHumanFootFrame";

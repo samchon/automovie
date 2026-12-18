@@ -24,8 +24,43 @@ export function createLighterArchetype(
   } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeLighter.Dimension, number>
   >;
-  const wheel: number = depth * 0.3;
-  const body: number = height - 2 * wheel;
+  // The wheel's radius is a share of the case depth, and the body is what the
+  // wheel's diameter leaves of the height.
+  const wheel: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.3, powers: { depth: 1 } }] },
+    { depth },
+  );
+  const body: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -2, powers: { wheel: 1 } },
+      ],
+    },
+    { height, wheel },
+  );
+  const side: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.2, powers: { width: 1 } }] },
+    { width },
+  );
+  const axle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.1, powers: { depth: 1 } }] },
+    { depth },
+  );
+  const valve: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.25, powers: { depth: 1 } }] },
+    { depth },
+  );
+  const flame = {
+    y: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 2, powers: { wheel: 1 } }, { factor: 0.015 }] },
+      { wheel },
+    ),
+    z: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 0.3, powers: { depth: 1 } }] },
+      { depth },
+    ),
+  };
   const top = { part: "body", align: { y: "max" } } as const;
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -42,11 +77,8 @@ export function createLighterArchetype(
         shape: {
           type: "strut",
           radius: wheel,
-          from: {
-            ...top,
-            offset: { x: -width * 0.2, y: wheel, z: depth * 0.1 },
-          },
-          to: { ...top, offset: { x: width * 0.2, y: wheel, z: depth * 0.1 } },
+          from: { ...top, offset: { x: -side, y: wheel, z: axle } },
+          to: { ...top, offset: { x: side, y: wheel, z: axle } },
         },
         color: "#8a8d91",
       },
@@ -60,7 +92,7 @@ export function createLighterArchetype(
         kind: "knob",
         at: {
           ...top,
-          offset: { y: wheel, z: depth * 0.1 },
+          offset: { y: wheel, z: axle },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         travel: 90,
@@ -69,7 +101,7 @@ export function createLighterArchetype(
       {
         id: "valve",
         kind: "button",
-        at: { ...top, offset: { z: -depth * 0.25 } },
+        at: { ...top, offset: { z: valve } },
         travel: 0.003,
         carries: [],
       },
@@ -91,7 +123,7 @@ export function createLighterArchetype(
         id: "flame",
         kind: "socket",
         direction: "along",
-        at: { ...top, offset: { y: 2 * wheel + 0.015, z: depth * 0.3 } },
+        at: { ...top, offset: flame },
       },
     ],
     physics: { mass, material: "composite", acoustic: "soft" },

@@ -9,7 +9,6 @@ import type {
 import { humanFootToeJointsOf } from "../../digit/foot-toe-joints/humanFootToeJointsOf";
 import { humanFootToeLinesOf } from "../../digit/foot-toe-lines/humanFootToeLinesOf";
 import { humanFootHeadsOf } from "../../head/foot-heads/humanFootHeadsOf";
-import { humanFootColumnCentre } from "../foot-column/humanFootColumnCentre";
 import { humanFootFrameOf } from "../foot-frame/humanFootFrameOf";
 import { humanFootGeometrySided } from "../foot-geometry/humanFootGeometrySided";
 import { HUMAN_FOOT_PRIOR_PRIOR } from "../foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
@@ -33,6 +32,9 @@ export function humanFootBonesOf(
   function sided(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
     return humanFootGeometrySided(p, sign);
   }
+  function malleolus(which: "lateral" | "medial"): AutoMovieVector3Tuple {
+    return sided(frame.at(...HUMAN_FOOT_PRIOR_PRIOR.malleoli[which], frame.H));
+  }
 
   return {
     frame,
@@ -40,20 +42,8 @@ export function humanFootBonesOf(
     bones: {
       ankle: [0, frame.H, 0],
       malleoli: {
-        lateral: sided(
-          humanFootColumnCentre(
-            "lateral",
-            frame,
-            HUMAN_FOOT_PRIOR_PRIOR.malleoli.lateral.height,
-          ),
-        ),
-        medial: sided(
-          humanFootColumnCentre(
-            "medial",
-            frame,
-            HUMAN_FOOT_PRIOR_PRIOR.malleoli.medial.height,
-          ),
-        ),
+        lateral: malleolus("lateral"),
+        medial: malleolus("medial"),
       },
       heads: heads.heads.map(sided),
       ball: sided(heads.ball),

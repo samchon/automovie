@@ -136,12 +136,13 @@ function declareTable(
   >;
   const { kind } = dimensions.choices;
   const thickness: number = kind === "pupilDesk" ? TABLE_PUPIL_TOP : TOP;
-  const support: ISupport = declareSupport(
-    kind,
-    length,
-    height - thickness,
-    depth,
+  const under: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [{ factor: 1, powers: { height: 1 } }, { factor: -thickness }],
+    },
+    { height },
   );
+  const support: ISupport = declareSupport(kind, length, under, depth);
   return {
     id,
     name: NAMES[kind],
@@ -222,12 +223,17 @@ function declareSupport(
   height: number,
   depth: number,
 ): ISupport {
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { length, height, depth });
   switch (kind) {
     case "dining":
     case "desk":
     case "coffee":
     case "workbench":
     case "pupilDesk":
+      const drop: number = law([{ factor: -1, powers: { height: 1 } }]);
       return {
         parts: LEGS.map((leg): IAutoMovieModelElement => {
           const at = {
@@ -241,7 +247,7 @@ function declareSupport(
             shape: {
               type: "strut",
               radius: TABLE_LEG_RADIUS,
-              from: { ...at, offset: { x, y: -height, z } },
+              from: { ...at, offset: { x, y: drop, z } },
               to: { ...at, offset: { x, z } },
             },
             color: WOOD,
@@ -256,9 +262,16 @@ function declareSupport(
             id: pedestal.id,
             shape: {
               type: "box",
-              width: length * TABLE_ALTAR_PEDESTAL.width,
+              width: law([
+                {
+                  factor: TABLE_ALTAR_PEDESTAL.width,
+                  powers: { length: 1 },
+                },
+              ]),
               height,
-              depth: depth * TABLE_ALTAR_PEDESTAL.depth,
+              depth: law([
+                { factor: TABLE_ALTAR_PEDESTAL.depth, powers: { depth: 1 } },
+              ]),
             },
             color: WOOD,
           }),
@@ -285,8 +298,12 @@ function declareSupport(
               type: "box",
               width: length,
               height,
-              depth:
-                depth - (kind === "bar" ? BAR_KNEE : TABLE_COUNTER_OVERHANG),
+              depth: law([
+                { factor: 1, powers: { depth: 1 } },
+                {
+                  factor: -(kind === "bar" ? BAR_KNEE : TABLE_COUNTER_OVERHANG),
+                },
+              ]),
             },
             color: "#d9d5cc",
             density: 0.3,

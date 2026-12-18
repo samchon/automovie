@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A lever action's lever under the grip, which swings down and forward, and the
@@ -14,6 +15,8 @@ export function declareLeverAction(
   const { lever } = LONG_GUN_LOCK_ESTIMATES;
   const color: string = "#2c2f33";
   const breech = { part: "receiver", align: { z: "max" } } as const;
+  const front: number = sumDrawnSizes(lever.ahead, [1, pull]);
+  const loop: number = sumDrawnSizes(lever.ahead - lever.loop, [1, pull]);
   return {
     parts: [
       {
@@ -24,11 +27,11 @@ export function declareLeverAction(
           radius: lever.radius,
           from: {
             part: null,
-            offset: { y: -lever.drop, z: pull + lever.ahead },
+            offset: { y: -lever.drop, z: front },
           },
           to: {
             part: null,
-            offset: { y: -lever.depth, z: pull + lever.ahead - lever.loop },
+            offset: { y: -lever.depth, z: loop },
           },
         },
       },

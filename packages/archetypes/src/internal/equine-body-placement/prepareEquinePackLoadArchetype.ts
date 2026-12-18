@@ -23,24 +23,26 @@ export function prepareEquinePackLoadArchetype(
   const pad: AutoMovieArchetype.IAdmission<IAutoMovieAffordance> =
     horse.affordanceResult("leftLoad");
   if (!pad.success) return pad;
+  // A side of the box is longer than nothing, so each band starts above zero.
+  const thickness: number = Math.max(load.thickness, Number.MIN_VALUE);
   const dimensions = AutoMovieCoreModelCompiler.draw<Dimension>({
     family: "packLoad",
     units: { length: "m", height: "m", thickness: "m" },
     fixed: load,
     bands: {
       length: AutoMovieArchetypeBand.metres(
-        0,
+        Number.MIN_VALUE,
         pad.value.width!,
         "the pad's length along the back",
       ),
       height: AutoMovieArchetypeBand.metres(
-        0,
+        Number.MIN_VALUE,
         pad.value.depth!,
         "the pad's run down the side",
       ),
       thickness: AutoMovieArchetypeBand.metres(
-        load.thickness,
-        load.thickness,
+        thickness,
+        thickness,
         "the author's load",
       ),
     },

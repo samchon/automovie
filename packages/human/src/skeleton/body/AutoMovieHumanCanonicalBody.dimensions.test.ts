@@ -25,7 +25,7 @@ function predictions(params: IAutoMovieHumanParameters): Required<
 > {
   const body: IAutoMovieHumanBodyMeasures = AutoMovieHumanBodyAnatomy.resolve(params);
   const hand: IAutoMovieHumanHandMeasures = AutoMovieHumanArmConstruction.expected(
-    body.stature, body.handCircumference, 1,
+    body.stature, body.handCircumference, body.sex, 1,
   );
   const foot: IAutoMovieHumanFootFrame.IDimensions = AutoMovieHumanFootConstruction.expected(
     body.stature, body.sex === "female" ? 1 : -1, 1,

@@ -100,7 +100,18 @@ export function createBoxArchetype(
         depth: height,
       },
     ],
-    physics: { mass: mass + load, material: "paper" },
+    physics: {
+      mass: AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            { factor: 1, powers: { mass: 1 } },
+            { factor: 1, powers: { load: 1 } },
+          ],
+        },
+        { mass, load },
+      ),
+      material: "paper",
+    },
   });
 }
 

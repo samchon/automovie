@@ -1,8 +1,10 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -21,21 +23,58 @@ export function declareCueTable(
   AutoMovieArchetypeCueTable.Affordance,
   AutoMovieArchetypeCueTable.Dimension
 > {
-  const { width, length, height, nose, rail, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeCueTable.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeCueTable.Dimension, number>
+  >;
+  const { width, length, height, rail, mass } = values;
+  /** A sum of drawn figures and constants, in metres. */
+  const sum = (
+    ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeCueTable.Dimension>[]
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
   const cloth: string = "#3b6e3b";
   const wood: string = "#5a3a22";
   const corner: number = CUE_TABLE_MOUTH.setback;
   const side: number = CUE_TABLE_MOUTH.side;
   // The bed lies 9 cm deep in the cabinet, an authored depth no rule states.
   const drop: number = 0.09;
-  const tray: number = height - drop;
-  const upstand: number = drop + nose * CUE_TABLE_BALL;
+  const tray: number = sum(
+    { factor: 1, powers: { height: 1 } },
+    { factor: -drop },
+  );
+  const upstand: number = sum(
+    { factor: CUE_TABLE_BALL, powers: { nose: 1 } },
+    { factor: drop },
+  );
   // One stretch of side cushion, from the corner pocket to the side pocket.
-  const run: number = length / 2 - corner - side / 2;
-  const across: number = width - 2 * corner;
+  const run: number = sum(
+    { factor: 0.5, powers: { length: 1 } },
+    { factor: -(corner + side / 2) },
+  );
+  const across: number = sum(
+    { factor: 1, powers: { width: 1 } },
+    { factor: -2 * corner },
+  );
+  const outerWidth: number = sum(
+    { factor: 1, powers: { width: 1 } },
+    { factor: 2, powers: { rail: 1 } },
+  );
+  const outerLength: number = sum(
+    { factor: 1, powers: { length: 1 } },
+    { factor: 2, powers: { rail: 1 } },
+  );
+  // Each pocket's place to one side or end of the bed's middle.
+  const sideX = (toward: number): number =>
+    sum({ factor: toward * 0.5, powers: { width: 1 } });
+  const cornerX = (toward: number): number =>
+    sum(
+      { factor: toward * 0.5, powers: { width: 1 } },
+      { factor: toward * (-corner / 2) },
+    );
+  const cornerZ = (toward: number): number =>
+    sum(
+      { factor: toward * 0.5, powers: { length: 1 } },
+      { factor: toward * (-corner / 2) },
+    );
   // Each stretch begins at its side pocket's mouth and ends at the corner
   // pocket's.
   const quarters = [
@@ -77,12 +116,12 @@ export function declareCueTable(
     { name: "rail-foot", edge: "max" },
   ] as const;
   const pockets = [
-    ["headLeftPocket", (width - corner) / 2, -(length - corner) / 2],
-    ["headRightPocket", -(width - corner) / 2, -(length - corner) / 2],
-    ["leftPocket", width / 2, 0],
-    ["rightPocket", -width / 2, 0],
-    ["footLeftPocket", (width - corner) / 2, (length - corner) / 2],
-    ["footRightPocket", -(width - corner) / 2, (length - corner) / 2],
+    ["headLeftPocket", cornerX(1), cornerZ(-1)],
+    ["headRightPocket", cornerX(-1), cornerZ(-1)],
+    ["leftPocket", sideX(1), 0],
+    ["rightPocket", sideX(-1), 0],
+    ["footLeftPocket", cornerX(1), cornerZ(1)],
+    ["footRightPocket", cornerX(-1), cornerZ(1)],
   ] as const;
   const up = { x: 0, y: 1, z: 0 } as const;
   return {
@@ -95,9 +134,9 @@ export function declareCueTable(
         color: "#28352b",
         shape: {
           type: "box",
-          width: width + 2 * rail,
+          width: outerWidth,
           height: tray,
-          depth: length + 2 * rail,
+          depth: outerLength,
         },
       },
       {

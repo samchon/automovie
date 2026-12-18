@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,11 +27,26 @@ export function declareBar(
     Record<AutoMovieArchetypeBar.Dimension, number>
   >;
   const { kind } = dimensions.choices;
-  const radius: number = diameter / 2;
-  const y: number = height - radius;
+  // A level of the bar as a law of its drawn figures.
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { height, diameter, length });
+  const radius: number = law([{ factor: 0.5, powers: { diameter: 1 } }]);
+  const y: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -0.5, powers: { diameter: 1 } },
+  ]);
+  const left: number = law([{ factor: -0.5, powers: { length: 1 } }]);
+  const right: number = law([{ factor: 0.5, powers: { length: 1 } }]);
+  // From the bar's axis back to the wall behind a grab bar.
+  const wall: number = law([
+    { factor: -BAR_GAP },
+    { factor: -0.5, powers: { diameter: 1 } },
+  ]);
   const ends = [
-    { id: "support-left", end: "max", x: length / 2 },
-    { id: "support-right", end: "min", x: -length / 2 },
+    { id: "support-left", end: "max", x: right },
+    { id: "support-right", end: "min", x: left },
   ] as const;
   return {
     id,
@@ -43,8 +59,8 @@ export function declareBar(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { x: -length / 2, y } },
-          to: { part: null, offset: { x: length / 2, y } },
+          from: { part: null, offset: { x: left, y } },
+          to: { part: null, offset: { x: right, y } },
         },
       },
       ...ends.map(
@@ -61,7 +77,7 @@ export function declareBar(
                     part: "bar",
                     align: { y: end },
                     axes: "model",
-                    offset: { z: -BAR_GAP - radius },
+                    offset: { z: wall },
                   }
                 : { part: null, offset: { x } },
           },

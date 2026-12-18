@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -22,17 +23,38 @@ export function declarePoleVaultBox(
     "parts" | "sites"
   >
 > {
-  const { boxLength, boxFloor, boxDepth, boxWidth, boxEnd } =
-    values as Readonly<Record<AutoMovieArchetypeHighJump.Dimension, number>>;
+  const drawn = values as Readonly<
+    Record<AutoMovieArchetypeHighJump.Dimension, number>
+  >;
+  const { boxFloor } = drawn;
+  // The plates take the mean of the box's front and end widths.
+  const mean: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { boxWidth: 1 } },
+        { factor: 0.5, powers: { boxEnd: 1 } },
+      ],
+    },
+    drawn,
+  );
+  // The box lies back from the zero line and below the runway.
+  const back: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { boxLength: 1 } }] },
+    drawn,
+  );
+  const sunk: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { boxDepth: 1 } }] },
+    drawn,
+  );
   const front: IAutoMovieModelAnchor = {
     part: null,
-    offset: { z: -boxLength },
+    offset: { z: back },
   };
   // The floor's length along its slope from the front, at the box's depth.
   const foot: IAutoMovieModelAnchor = {
     part: null,
     cast: {
-      from: { part: null, offset: { y: -boxDepth, z: -boxLength } },
+      from: { part: null, offset: { y: sunk, z: back } },
       toward: { x: 0, y: 0, z: 1 },
       stop: { distance: boxFloor, from: front },
     },
@@ -47,7 +69,7 @@ export function declarePoleVaultBox(
       color: "#4a4d52",
       shape: {
         type: "plate",
-        width: (boxWidth + boxEnd) / 2,
+        width: mean,
         thickness: AutoMovieArchetypeHighJump.PLATE,
         from,
         to,

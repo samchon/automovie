@@ -98,8 +98,11 @@ export namespace IAutoMovieHumanLimbRest {
     /** Explicit common shoulder definition, requested only by an arm. */
     shoulder(): IAutoMovieResult<IShoulder, IAutoMovieGeometryError, null>;
 
-    /** Common lower-body axis datum, calibration mm; no trunk solve. */
-    hipForward: number;
+    /**
+     * Observed hip centre forward of the ankles' midpoint, calibration mm,
+     * for both legs. Absent, the legs' measured default places it.
+     */
+    hipForward?: number;
   }
 
   /** Inputs with an already admitted, fully usable shoulder supplier. */

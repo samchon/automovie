@@ -28,11 +28,45 @@ export function createHandSawArchetype(
     drawHandTool("saw", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, blade, gripDiameter, mass } = dimensions.value
-    .values as Readonly<Record<AutoMovieArchetypeHandSaw.Dimension, number>>;
+  const values = dimensions.value.values as Readonly<
+    Record<AutoMovieArchetypeHandSaw.Dimension, number>
+  >;
+  const { length, blade, gripDiameter, mass } = values;
   const wood: string = "#8a5a35";
-  const radius: number = gripDiameter / 2;
-  const cheek: number = radius / 2;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { gripDiameter: 1 } }] },
+    values,
+  );
+  // Each cheek is half as thick as the handle, and leaves it its own radius
+  // inside the handle's end.
+  const cheek: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.25, powers: { gripDiameter: 1 } }] },
+    values,
+  );
+  const inset: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: HAND_TOOL_DRAW_GRIP / 2 },
+        { factor: -0.5, powers: { gripDiameter: 1 } },
+      ],
+    },
+    values,
+  );
+  // The handle sits halfway along the run below the blade, turned toward the
+  // middle of the tooth line.
+  const heel: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { length: 1 } },
+        { factor: -0.5, powers: { blade: 1 } },
+      ],
+    },
+    values,
+  );
+  const reach: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "saw",
@@ -64,7 +98,12 @@ export function createHandSawArchetype(
           radius: cheek,
           from: {
             part: "handle",
-            offset: { y: side * (HAND_TOOL_DRAW_GRIP / 2 - radius) },
+            offset: {
+              y: AutoMovieCoreModelCompiler.derive(
+                { terms: [{ factor: side, powers: { inset: 1 } }] },
+                { inset },
+              ),
+            },
           },
           to: {
             part: "blade",
@@ -83,9 +122,9 @@ export function createHandSawArchetype(
       {
         parent: {
           part: null,
-          offset: { y: (length - blade) / 2 },
+          offset: { y: heel },
           facing: {
-            out: { x: 0, y: -HAND_TOOL_DRAW_BLADE_DEPTH / 2, z: length / 2 },
+            out: { x: 0, y: -HAND_TOOL_DRAW_BLADE_DEPTH / 2, z: reach },
           },
         },
         child: { part: "handle" },

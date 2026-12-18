@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,8 +26,46 @@ export function declarePolearm(
       Record<AutoMovieArchetypePolearm.Dimension, number>
     >;
   const length: number =
-    kind === "lance" ? POLEARM_LANCE_LENGTH - headLength : drawn.length;
+    kind === "lance"
+      ? AutoMovieCoreModelCompiler.derive(
+          {
+            terms: [
+              { factor: POLEARM_LANCE_LENGTH },
+              { factor: -1, powers: { headLength: 1 } },
+            ],
+          },
+          { headLength },
+        )
+      : drawn.length;
   const bare: boolean = kind === "staff";
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  // The head's measured mass as a share of the whole, the shaft taking the rest.
+  const head = bare
+    ? null
+    : (() => {
+        const share: number = AutoMovieCoreModelCompiler.derive(
+          { terms: [{ factor: 1, powers: { headMass: 1, mass: -1 } }] },
+          { headMass, mass },
+        );
+        return {
+          share,
+          rest: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: 1 }, { factor: -1, powers: { share: 1 } }] },
+            { share },
+          ),
+          width: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: POLEARM_HEAD_THICKNESS, powers: { headWidth: 1 } },
+              ],
+            },
+            { headWidth },
+          ),
+        };
+      })();
   const top = { part: bare ? "shaft" : "head", align: { y: "max" } } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
@@ -41,19 +80,19 @@ export function declarePolearm(
       {
         id: "shaft",
         color: "#b98d5b",
-        ...(bare ? {} : { share: 1 - headMass / mass }),
-        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        ...(head === null ? {} : { share: head.rest }),
+        shape: { type: "cylinder", radius, height: length },
       },
-      ...(bare
+      ...(head === null
         ? []
         : ([
             {
               id: "head",
               color: "#c9ccd1",
-              share: headMass / mass,
+              share: head.share,
               shape: {
                 type: "box",
-                width: headWidth * POLEARM_HEAD_THICKNESS,
+                width: head.width,
                 height: headLength,
                 depth: headWidth,
               },

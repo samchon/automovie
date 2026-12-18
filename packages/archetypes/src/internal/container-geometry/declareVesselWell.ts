@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
@@ -26,11 +27,28 @@ export function declareVesselWell(
   height: number,
   color: string,
 ): IVesselWell {
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const tall: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { height: 1 } }, { factor: -VESSEL_WALL }] },
+    { height },
+  );
+  const inner: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { diameter: 1 } },
+        { factor: -2 * VESSEL_WALL },
+      ],
+    },
+    { diameter },
+  );
   return {
     parts: [
       {
         id: "floor",
-        shape: { type: "cylinder", radius: diameter / 2, height: VESSEL_WALL },
+        shape: { type: "cylinder", radius, height: VESSEL_WALL },
         color,
       },
       ...WALLS.map(
@@ -39,8 +57,8 @@ export function declareVesselWell(
           shape: {
             type: "box",
             width: "z" in wall.edge ? diameter : VESSEL_WALL,
-            height: height - VESSEL_WALL,
-            depth: "z" in wall.edge ? VESSEL_WALL : diameter - 2 * VESSEL_WALL,
+            height: tall,
+            depth: "z" in wall.edge ? VESSEL_WALL : inner,
           },
           color,
         }),

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,6 +19,10 @@ export function declarePuck(
   const { diameter, length, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypePuck.Dimension, number>
   >;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: "puck",
@@ -26,7 +31,7 @@ export function declarePuck(
       {
         id: "ball",
         color: BALL_BUILD_COLORS.puck,
-        shape: { type: "cylinder", radius: diameter / 2, height: length },
+        shape: { type: "cylinder", radius, height: length },
       },
     ],
     connections: [
@@ -40,7 +45,7 @@ export function declarePuck(
         direction: "normal",
         at: {
           part: "ball",
-          offset: { z: diameter / 2 },
+          align: { z: "max" },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
         },
         width: diameter,

@@ -19,21 +19,23 @@ export function prepareHumanOperation(
   const { kind, hand: side = "right", manner, balance }: IAutoMovieMotionHumanOperate.IParams =
     context.params;
   if (kind.kind === "insert") return prepareHumanInsertion(context, kind);
-  const { surface, mechanism, width, speed, length }: IHumanMechanism =
-    declareHumanMechanism(kind);
+  const { surface, mechanism }: IHumanMechanism = declareHumanMechanism(kind);
   const target: IAutoMovieMotionFrameTarget = strikeTarget(kind.at);
   const effector: IAutoMovieMotionHumanEffectorHand = {
     type: "hand",
     side,
     surface,
   };
-  const pace: Pick<IHumanMechanism, "speed"> =
-    speed === undefined ? {} : { speed };
+  const aimedTarget =
+    kind.kind === "button"
+      ? 0
+      : { type: "grip" as const, target, side, mechanism: mechanism.type };
   return OPERATE(context, {
     timing: declareHumanOperateClock({
       reach: { type: "effector", limb: `${side}Arm`, side, target, effector },
-      width,
-      stroke: length ?? {
+      target: aimedTarget,
+      grip: kind.kind !== "button",
+      stroke: {
         type: "operation",
         operation: {
           type: "gripDrive",
@@ -43,7 +45,6 @@ export function prepareHumanOperation(
             mechanism,
             time: "start",
             holdEnd: "end",
-            ...pace,
           },
         },
       },
@@ -62,7 +63,6 @@ export function prepareHumanOperation(
             holdEnd: "strokeEnd",
             release: "relax",
             end: "end",
-            ...pace,
           },
         },
       ],

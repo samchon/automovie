@@ -4,18 +4,22 @@ import type { IAutoMovieModelOption } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { CREATE_COHORT_QUADRUPED_TEMPO } from "../quadruped-placement/CREATE_COHORT_QUADRUPED_TEMPO";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { DEER_BODY_CONSTRUCTION } from "./DEER_BODY_CONSTRUCTION";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
+import { admitQuadrupedInputs } from "./admitQuadrupedInputs";
 import { bandQuadrupedCollar } from "./bandQuadrupedCollar";
 import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
+import { nameQuadrupedCollarWidth } from "./nameQuadrupedCollarWidth";
 
 /**
  * Draw one adult Boso sika reference and compile it with its antlers and
@@ -29,8 +33,13 @@ export function createDeerArchetype(
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   const { lead, antlers } = params;
+  const errors = admitQuadrupedInputs("deer", {
+    mass: params.mass,
+    tempo: params.tempo,
+    lead,
+  });
   if (lead !== undefined && params.mass === undefined)
-    return refusedArchetypeConstruction([
+    errors.push(
       createArchetypeError({
         kind: "parameter",
         archetype: "deer",
@@ -46,7 +55,20 @@ export function createDeerArchetype(
         reason: "the cohort's mean mass is a bare animal's, without a lead",
         fix: "supply the mass of the deer with its lead",
       }),
-    ]);
+    );
+  if (antlers === true && params.cohort === "boso-adult-female")
+    errors.push(
+      createArchetypeError({
+        kind: "parameter",
+        archetype: "deer",
+        axis: "antlers",
+        value: true,
+        feasible: { kind: "alternatives", values: ["false"] },
+        reason: "the female reference has no sourced male antler geometry",
+        fix: "omit antlers or select the adult male reference",
+      }),
+    );
+  if (errors.length > 0) return refusedArchetypeConstruction(errors);
   const option = (
     name: DeerCohortsName,
   ): IAutoMovieModelOption<AutoMovieArchetypeQuadrupedBody.Dimension> => {
@@ -57,7 +79,11 @@ export function createDeerArchetype(
         girth,
         ...(params.mass === undefined ? { mass } : {}),
       },
-      ...bandQuadrupedCollar(lead, DEER_BODY_CONSTRUCTION.neckLength * withers),
+      ...bandQuadrupedCollar(
+        CREATE_COHORT_QUADRUPED_TEMPO,
+        lead,
+        sumArchetypeTerms([DEER_BODY_CONSTRUCTION.neckLength, withers]),
+      ),
     };
   };
   const male = { "boso-adult-male": option("boso-adult-male") } as const;
@@ -68,7 +94,7 @@ export function createDeerArchetype(
     family: "deer",
     units: QUADRUPED_UNITS,
     seed,
-    fixed: { collarWidth: lead?.width },
+    fixed: { collarWidth: lead?.width, tempo: params.tempo },
     choices: {
       cohort: {
         value: params.cohort,
@@ -84,7 +110,11 @@ export function createDeerArchetype(
       },
     },
   });
-  if (!dimensions.success) return dimensions;
+  if (!dimensions.success)
+    return {
+      ...dimensions,
+      errors: nameQuadrupedCollarWidth(dimensions.errors, "lead"),
+    };
   const cohort: DeerCohortsName = dimensions.value.choices.cohort;
   const stag: boolean = cohort === "boso-adult-male";
   const withers: number = dimensions.value.values.withersHeight!;
@@ -99,11 +129,20 @@ export function createDeerArchetype(
       foot: "hoof",
       fragments: [
         ...(stag && antlers !== false
-          ? [declareDeerAntlers(body.head.radius * withers)]
+          ? [
+              declareDeerAntlers(
+                sumArchetypeTerms([1, body.head.radius, withers]),
+              ),
+            ]
           : []),
         ...(lead === undefined
           ? []
-          : [declareQuadrupedLead(lead, body.neck.radius * withers)]),
+          : [
+              declareQuadrupedLead(
+                lead,
+                sumArchetypeTerms([1, body.neck.radius, withers]),
+              ),
+            ]),
       ],
     }),
   );

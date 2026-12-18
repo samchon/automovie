@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 import { BOAT_HULL_WOOD } from "./BOAT_HULL_WOOD";
 import { BOAT_OARS_AFT } from "./BOAT_OARS_AFT";
@@ -28,8 +29,17 @@ import { type BoatOars, declareBoatOars } from "./declareBoatOars";
 interface IThwart {
   id: AutoMovieArchetypeBoat.Affordance;
 
-  /** The front edge's place along the boat, the sitter's knees' side. */
-  edge: number;
+  /**
+   * The front edge's place along the boat, the sitter's knees' side; absent when
+   * the seat stands a gap from another's.
+   */
+  edge?: number;
+
+  /** The seat it stands a gap from, which is ahead of it when the gap is positive. */
+  after?: { seat: AutoMovieArchetypeBoat.Affordance; gap: number };
+
+  /** Whether the seat's middle is the boat's middle, instead of an edge. */
+  centred?: true;
   width: number;
   faces: "bow" | "stern";
 
@@ -54,12 +64,15 @@ export function declareBoat(
   >;
   const { bottom, floor, post, plank, transom, seat, ledge } =
     BOAT_RECIPE_ESTIMATES;
-  const keel: number = -(dimensions.values.draft ?? BOAT_RECIPE_DRAFT[kind]);
-  const gunwale: number = keel + d.depth;
+  const keel: number = sumArchetypeTerms([
+    -1,
+    dimensions.values.draft ?? BOAT_RECIPE_DRAFT[kind],
+  ]);
+  const gunwale: number = sumArchetypeTerms([1, keel], [1, d.depth]);
   const ends: number = kind === "canoe" ? d.endHeight : d.depth;
   // The transom's half-width, zero for a canoe's sharp stern.
   const stern: number =
-    kind === "canoe" ? 0 : (BOAT_RECIPE_TRANSOM * d.beam) / 2;
+    kind === "canoe" ? 0 : sumArchetypeTerms([BOAT_RECIPE_TRANSOM / 2, d.beam]);
   const aft: string = kind === "canoe" ? "sternpost" : "transom";
   const paint = { color: BOAT_HULL_PAINT };
   const wood = { color: BOAT_HULL_WOOD, surface: "wood" } as const;
@@ -88,16 +101,30 @@ export function declareBoat(
 
   // The seats' common top; the oarlocks set a rower's.
   const height: number = {
-    canoe: keel + d.seatHeight,
-    launch: gunwale - BOAT_RECIPE_LAUNCH.below,
-    rowboat: gunwale + BOAT_RECIPE_LOCK - BOAT_OARS_HEIGHT * d.beam,
-  }[kind];
-  const thwarts: readonly IThwart[] = seating(kind, d, 2 * stern);
+    canoe: (): number => sumArchetypeTerms([1, keel], [1, d.seatHeight]),
+    launch: (): number =>
+      sumArchetypeTerms([1, gunwale], [-BOAT_RECIPE_LAUNCH.below]),
+    rowboat: (): number =>
+      sumArchetypeTerms(
+        [1, gunwale],
+        [BOAT_RECIPE_LOCK],
+        [-BOAT_OARS_HEIGHT, d.beam],
+      ),
+  }[kind]();
+  const breadth: number = sumArchetypeTerms([2, stern]);
+  const port: number = sumArchetypeTerms([0.5, d.beam]);
+  const bow: number = sumArchetypeTerms([0.5, d.length]);
+  const quarter: number = sumArchetypeTerms([0.125, d.length]);
+  const thwarts: readonly IThwart[] = seating(kind, d, breadth);
   const oars: BoatOars = kind === "rowboat" ? declareBoatOars(d) : { parts: [] };
   const boxes = declareBoxes([
     {
       id: "bottom",
-      size: [d.beam * bottom.beam, bottom.thickness, d.length * bottom.length],
+      size: [
+        sumArchetypeTerms([bottom.beam, d.beam]),
+        bottom.thickness,
+        sumArchetypeTerms([bottom.length, d.length]),
+      ],
       on: foot(0, 0),
       by: { y: "min" },
       ...paint,
@@ -106,21 +133,25 @@ export function declareBoat(
     {
       id: "stem",
       size: [post, ends, post],
-      on: foot(0, d.length / 2),
+      on: foot(0, bow),
       by: { y: "min" },
       ...paint,
     },
     {
       id: aft,
       size:
-        kind === "canoe" ? [post, ends, post] : [2 * stern, d.depth, transom],
-      on: foot(0, -d.length / 2),
+        kind === "canoe" ? [post, ends, post] : [breadth, d.depth, transom],
+      on: foot(0, sumArchetypeTerms([-1, bow])),
       by: { y: "min" },
       ...paint,
     },
     {
       id: "floor",
-      size: [d.beam * floor.beam, floor.thickness, d.length * floor.length],
+      size: [
+        sumArchetypeTerms([floor.beam, d.beam]),
+        floor.thickness,
+        sumArchetypeTerms([floor.length, d.length]),
+      ],
       on: { part: "bottom", align: { y: "max" } },
       by: { y: "min" },
       ...wood,
@@ -129,8 +160,17 @@ export function declareBoat(
       (row): IBoxRow => ({
         id: `seat-${row.id}`,
         size: [row.width, seat, BOAT_RECIPE_THWART],
-        on: { part: null, offset: { y: height, z: row.edge } },
-        by: { y: "max", z: row.faces === "bow" ? "max" : "min" },
+        on: row.after
+          ? {
+              part: `seat-${row.after.seat}`,
+              align: { y: "max", z: "min" },
+              axes: "model",
+              offset: { z: row.after.gap },
+            }
+          : { part: null, offset: { y: height, z: row.edge ?? 0 } },
+        by: row.centred
+          ? { y: "max" }
+          : { y: "max", z: row.faces === "bow" ? "max" : "min" },
         ...wood,
       }),
     ),
@@ -146,14 +186,17 @@ export function declareBoat(
           ["left", 1],
           ["right", -1],
         ] as const
-      ).flatMap(([side, sign]): IAutoMovieModelElement[] => [
-        panel(
-          `side-${side}-aft`,
-          [sign * stern, -d.length / 2],
-          [(sign * d.beam) / 2, 0],
-        ),
-        panel(`side-${side}-fore`, [(sign * d.beam) / 2, 0], [0, d.length / 2]),
-      ]),
+      ).flatMap(([side, sign]): IAutoMovieModelElement[] => {
+        const beam: number = sumArchetypeTerms([sign, port]);
+        return [
+          panel(
+            `side-${side}-aft`,
+            [sumArchetypeTerms([sign, stern]), sumArchetypeTerms([-1, bow])],
+            [beam, 0],
+          ),
+          panel(`side-${side}-fore`, [beam, 0], [0, bow]),
+        ];
+      }),
       {
         id: "gunwale",
         shape: {
@@ -161,11 +204,11 @@ export function declareBoat(
           radius: BOAT_RECIPE_RAIL / 2,
           from: {
             part: null,
-            offset: { x: d.beam / 2, y: gunwale, z: -d.length / 8 },
+            offset: { x: port, y: gunwale, z: sumArchetypeTerms([-1, quarter]) },
           },
           to: {
             part: null,
-            offset: { x: d.beam / 2, y: gunwale, z: d.length / 8 },
+            offset: { x: port, y: gunwale, z: quarter },
           },
         },
         ...wood,
@@ -179,8 +222,8 @@ export function declareBoat(
         id: "floor",
         kind: "surface",
         at: { part: "floor", align: { y: "max" } },
-        width: d.beam * floor.beam,
-        depth: d.length * floor.length,
+        width: sumArchetypeTerms([floor.beam, d.beam]),
+        depth: sumArchetypeTerms([floor.length, d.length]),
       },
       {
         id: "gunwale",
@@ -193,7 +236,7 @@ export function declareBoat(
         },
         grip: "power",
         aperture: BOAT_RECIPE_RAIL,
-        length: d.length / 4,
+        length: sumArchetypeTerms([0.25, d.length]),
       },
       {
         id: "bow",
@@ -205,7 +248,7 @@ export function declareBoat(
         id: "stern",
         kind: "ledge",
         at: { part: aft, align: { y: "max" }, offset: { z: ledge / 2 } },
-        length: kind === "canoe" ? ledge : 2 * stern,
+        length: kind === "canoe" ? ledge : breadth,
       },
       ...thwarts.map(
         ({
@@ -248,43 +291,51 @@ function seating(
         {
           id: "thwart0",
           edge: BOAT_RECIPE_CANOE.bow,
-          width: beam * seats.canoeBow,
+          width: sumArchetypeTerms([seats.canoeBow, beam]),
           faces: "bow",
         },
         {
           id: "thwart1",
           edge: -BOAT_RECIPE_CANOE.stern,
-          width: beam * seats.canoeStern,
+          width: sumArchetypeTerms([seats.canoeStern, beam]),
           faces: "bow",
         },
       ];
     case "launch":
       return (
-        ["thwart0", "thwart1", "thwart2", "thwart3", "thwart4"] as const
-      ).map((id, k) => ({
+        [
+          ["thwart0", "thwart1", -BOAT_RECIPE_LAUNCH.room],
+          ["thwart1", "thwart2", -BOAT_RECIPE_LAUNCH.room],
+          ["thwart2", undefined, 0],
+          ["thwart3", "thwart2", BOAT_RECIPE_LAUNCH.room],
+          ["thwart4", "thwart3", BOAT_RECIPE_LAUNCH.room],
+        ] as const
+      ).map(([id, seat, gap]) => ({
         id,
-        edge: (k - 2) * BOAT_RECIPE_LAUNCH.room - BOAT_RECIPE_THWART / 2,
-        width: beam * seats.launch,
+        ...(seat === undefined
+          ? { centred: true as const }
+          : { after: { seat, gap } }),
+        width: sumArchetypeTerms([seats.launch, beam]),
         faces: "stern",
       }));
     case "rowboat":
       return [
         {
           id: "thwart0",
-          edge: BOAT_OARS_AFT * beam,
-          width: beam * seats.rowing,
+          edge: sumArchetypeTerms([BOAT_OARS_AFT, beam]),
+          width: sumArchetypeTerms([seats.rowing, beam]),
           faces: "stern",
           works: true,
         },
         {
           id: "thwart1",
-          edge: BOAT_OARS_AFT * beam + BOAT_RECIPE_ROWBOAT.forward,
-          width: beam * seats.forward,
+          after: { seat: "thwart0", gap: BOAT_RECIPE_ROWBOAT.forward },
+          width: sumArchetypeTerms([seats.forward, beam]),
           faces: "stern",
         },
         {
           id: "sternSeat",
-          edge: -length / 2 + BOAT_RECIPE_ROWBOAT.stern,
+          edge: sumArchetypeTerms([-0.5, length], [BOAT_RECIPE_ROWBOAT.stern]),
           width: transom,
           faces: "bow",
         },

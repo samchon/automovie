@@ -1,5 +1,6 @@
 import {
   AutoMovieCoreIllinois,
+  AutoMovieCoreLoftRelief,
   AutoMovieCorePlanarHull,
   AutoMovieCoreViewCurves,
   AutoMovieCoreViewOutline,
@@ -116,9 +117,23 @@ export function humanTrunkTapeSolve(
       (_: unknown, i: number): [number, number] => {
         const phi: number = (2 * Math.PI * i) / HUMAN_TRUNK_TAPE_PHASES;
         const rho: number = AutoMovieCoreViewSection.radius(section, phi)[0];
-        return [
+        const point: [number, number] = [
           input.plane.origin[0] + rho * Math.cos(phi),
           input.plane.origin[1] + rho * Math.sin(phi),
+        ];
+        if (input.relief === undefined) return point;
+        // The relief moves the point along its level direction.
+        const height: number =
+          AutoMovieCoreLoftRelief.height(input.relief, input.plane.y, phi)[0];
+        const along: ReturnType<typeof AutoMovieCoreLoftRelief.along> =
+          AutoMovieCoreLoftRelief.along(input.relief, input.plane.y, phi);
+        if (!along.success) {
+          unavailable = `${input.relief.name}: ${humanResultReason(along)}`;
+          return point;
+        }
+        return [
+          point[0] + height * along.value[0],
+          point[1] + height * along.value[2],
         ];
       },
     );

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -13,9 +14,14 @@ export function declareRhythmicBall(
   AutoMovieArchetypeRhythmicBall.Affordance,
   AutoMovieArchetypeRhythmicBall.Dimension
 > {
-  const { diameter, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeRhythmicBall.Dimension, number>
   >;
+  const { diameter, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    values,
+  );
   return {
     id,
     name: "rhythmic gymnastics ball",
@@ -24,7 +30,7 @@ export function declareRhythmicBall(
       {
         id: "ball",
         color: "#e84d71",
-        shape: { type: "sphere", radius: diameter / 2 },
+        shape: { type: "sphere", radius },
       },
     ],
     connections: [

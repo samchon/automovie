@@ -513,12 +513,9 @@ export namespace AutoMovieMotionHumanPose {
     const support: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
       prepareHumanFrame(context, props.support)().at(0);
     if (!support.success) return support;
-    const height: ReturnType<typeof prepareHumanFloorRestHeight> =
-      prepareHumanFloorRestHeight(context.body);
-    const floor: number = support.value.position.y;
     return {
       ...support,
-      value: (posture: IAutoMovieMotionHumanPosture): number => height(posture) + floor,
+      value: prepareHumanFloorRestHeight(context.body, support.value.position.y),
     };
   }
 }

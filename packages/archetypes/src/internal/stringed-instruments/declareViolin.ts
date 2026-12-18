@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,8 +26,10 @@ export function declareViolin(
   AutoMovieArchetypeViolin.Affordance,
   AutoMovieArchetypeViolin.Dimension
 > {
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeViolin.Dimension, number>
+  >;
   const {
-    bodyLength,
     upperBout,
     waist,
     lowerBout,
@@ -34,14 +37,27 @@ export function declareViolin(
     neck,
     neckThickness,
     fingerboard,
-    scale,
     nutSpacing,
     bridgeSpacing,
     bridgeHeight,
     mass,
-  } = dimensions.values as Readonly<
-    Record<AutoMovieArchetypeViolin.Dimension, number>
-  >;
+  } = values;
+  // The share of the body's length that one of its three boxes takes.
+  const share = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { bodyLength: 1 } }] },
+      values,
+    );
+  // The bridge stands the string's length back from the nut, the neck ahead.
+  const bridge: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { neck: 1 } },
+        { factor: -1, powers: { scale: 1 } },
+      ],
+    },
+    values,
+  );
   return {
     id,
     name: "violin",
@@ -51,7 +67,7 @@ export function declareViolin(
         id: "lower-bout",
         shape: {
           type: "box",
-          width: 0.4 * bodyLength,
+          width: share(0.4),
           height: rib,
           depth: lowerBout,
         },
@@ -61,7 +77,7 @@ export function declareViolin(
         id: "waist",
         shape: {
           type: "box",
-          width: 0.2 * bodyLength,
+          width: share(0.2),
           height: rib,
           depth: waist,
         },
@@ -71,7 +87,7 @@ export function declareViolin(
         id: "upper-bout",
         shape: {
           type: "box",
-          width: 0.4 * bodyLength,
+          width: share(0.4),
           height: rib,
           depth: upperBout,
         },
@@ -131,7 +147,7 @@ export function declareViolin(
           at: {
             part: "upper-bout",
             align: { x: "max", y: "max" },
-            offset: { x: neck - scale, y: bridgeHeight },
+            offset: { x: bridge, y: bridgeHeight },
           },
           span: bridgeSpacing,
         },

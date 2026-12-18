@@ -1,0 +1,127 @@
+import { nclose } from "@automovie/config";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IHumanScalpTrace } from "../hair-surface/IHumanScalpTrace";
+import type { IHumanHairlineSkin as ISkin } from "./IHumanHairlineSkin";
+import { prepareHumanHairline } from "./prepareHumanHairline";
+
+/** Half depth, height and breadth of the ellipsoid head, metres. */
+const HALF: AutoMovieVector3Tuple = [0.1, 0.12, 0.08];
+
+const CENTRE: AutoMovieVector3Tuple = [0.01, 1.5, 0];
+
+/** Ends of the 101 even ear points, in half extents back and up. */
+const EAR: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [[0, -0.3, 1], [0.4, 0.2, 1]];
+
+/** Ear extents by the source's percentiles of those points. */
+const FRONT: number = 0.4 * 0.02;
+const TOP: number = -0.3 + 0.5 * 0.985;
+const BOTTOM: number = -0.3 + 0.5 * 0.015;
+
+/**
+ * Corners of the head's box and its ears, a neck vertex the head carries under
+ * the chin, and one the neck carries beside the head.
+ */
+function head(ears: boolean): ISkin {
+  const points: AutoMovieVector3Tuple[] = [[1, 1, 1], [-1, -1, -1]];
+  const coordinates: number[] = [0, 0, 0, 0, 0, 0];
+  if (ears) for (let i: number = 0; i <= 100; ++i) {
+    const [back, up]: number[] = [0, 1].map((k: number): number =>
+      EAR[0][k]! + (EAR[1][k]! - EAR[0][k]!) * i / 100);
+    points.push([-back!, up!, i % 2 === 0 ? 1 : -1]);
+    coordinates.push(i % 2 === 0 ? 1 : 2, 0, 0);
+  }
+  points.push([0, -2, 3], [-5, 0, 0]);
+  coordinates.push(0, 0, 0, 0, 0, 0);
+  const last: number = points.length - 1;
+  return {
+    mouth: { menton: [0, 1000 * (CENTRE[1] - HALF[1])] },
+    owners: ["head.mass", "auricle.left", "auricle.right"],
+    coordinates: Float64Array.from(coordinates),
+    bodyMesh: {
+      positions: points.flatMap((point: AutoMovieVector3Tuple): number[] =>
+        point.map((value: number, k: number): number => CENTRE[k]! + HALF[k]! * value)),
+      indices: null, normals: null, uvs: null,
+      skin: {
+        joints: ["neck", "head", "jaw"],
+        // Half of each head vertex hangs on the jaw, which the head carries.
+        boneIndices: points.flatMap((_: AutoMovieVector3Tuple, i: number): number[] =>
+          i === last ? [0, 0, 0, 0] : [1, 2, 0, 0]),
+        weights: points.flatMap((_: AutoMovieVector3Tuple, i: number): number[] =>
+          i === last ? [1, 0, 0, 0] : [0.25, 0.25, 0.5, 0]),
+      },
+    },
+  };
+}
+
+/** Where a ray from the head's middle leaves the ellipsoid. */
+const trace: IHumanScalpTrace = (azimuth: number, polar: number): AutoMovieVector3Tuple => {
+  const ray: AutoMovieVector3Tuple =
+    [Math.sin(polar) * Math.cos(azimuth), Math.cos(polar), Math.sin(polar) * Math.sin(azimuth)];
+  const reach: number = 1 / Math.hypot(ray[0] / HALF[0], ray[1] / HALF[1], ray[2] / HALF[2]);
+  return [0, 1, 2].map((k: number): number => CENTRE[k]! + reach * ray[k]!) as AutoMovieVector3Tuple;
+};
+
+/** Height of a line over the middle at an azimuth, in half heights. */
+function height(skin: ISkin, shape: "bellShaped" | "mShaped" | "round", azimuth: number): number {
+  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(skin, shape);
+  return (trace(azimuth, line(azimuth, trace))![1] - CENTRE[1]) / HALF[1];
+}
+
+/** Azimuth of the surface point at a share of the half depth back and of the half height up. */
+function toward(back: number, up: number): number {
+  return Math.atan2(HALF[2] * Math.sqrt(1 - back * back - up * up), -HALF[0] * back);
+}
+
+/** Height over a zone's floor where the source's logistic falls to 0.35. */
+const RIM: number = -0.065 * Math.log(1 / 0.35 - 1);
+
+test("each zone ends where the source's closed form puts it", (): void => {
+  const skin: ISkin = head(true);
+  // Forehead midline. The recession's bell still has its tail there, above a
+  // front more than 0.42 ahead of the middle.
+  assert.ok(nclose(height(skin, "round", 0), 0.44 + RIM, 1e-6));
+  const tail: number = 0.085 * Math.exp(-((0.56 / 0.18) ** 2));
+  assert.ok(nclose(height(skin, "mShaped", 0), 0.43 + tail + RIM, 1e-6));
+  for (const [shape, share] of [["round", 0.44], ["mShaped", 0.2]] as const) {
+    // Over the middle of the ear.
+    const over: number = TOP + 0.008 + RIM;
+    assert.ok(nclose(height(skin, shape, toward(0.2, over)), over, 1e-5));
+    // At the bottom of the sideburn, just before the ear.
+    const bottom: number = BOTTOM + share * (TOP - BOTTOM) + RIM;
+    assert.ok(nclose(height(skin, shape, toward(FRONT - 0.01, bottom)), bottom, 1e-5));
+    // The nape lies far below both.
+    assert.ok(height(skin, shape, Math.PI) < bottom - 0.2);
+  }
+});
+
+test("a bell raises the round midline alone by its measured two centimetres", (): void => {
+  const skin: ISkin = head(true);
+  assert.ok(nclose(HALF[1] * (height(skin, "bellShaped", 0) - height(skin, "round", 0)), 0.02, 1e-7));
+  for (const azimuth of [1, 2, 3])
+    assert.ok(nclose(height(skin, "bellShaped", azimuth), height(skin, "round", azimuth), 1e-6));
+});
+
+test("an M recedes at the temples, and every line is the same on both sides", (): void => {
+  const skin: ISkin = head(true);
+  // Half the breadth to the side, over the outer brow.
+  const temple: number = Math.atan2(0.56 * HALF[2], Math.sqrt(1 - 0.56 ** 2 - 0.4 ** 2) * HALF[0]);
+  assert.ok(height(skin, "mShaped", temple) > height(skin, "round", temple) + 0.05);
+  for (const shape of ["round", "mShaped", "bellShaped"] as const)
+    for (const azimuth of [0.3, 0.9, 1.4, 1.8, 2.6])
+      assert.ok(nclose(height(skin, shape, -azimuth), height(skin, shape, azimuth), 1e-6));
+});
+
+test("a head without ears takes the source's ear, and a line stops where the head does", (): void => {
+  const over: number = 0.25 + 0.008 + RIM;
+  assert.ok(nclose(height(head(false), "round", toward(0.2, over)), over, 1e-5));
+  const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(head(true), "round");
+  const end: number = line(Math.PI, (azimuth: number, polar: number) => polar > 1.7 ? null : trace(azimuth, polar));
+  assert.ok(end <= 1.7 && end > 1.7 - 1e-5);
+  const skin: ISkin = head(true);
+  assert.throws(
+    (): unknown => prepareHumanHairline({ ...skin, bodyMesh: { ...skin.bodyMesh, skin: null } }, "round"), /skinned/u);
+  assert.throws((): unknown => prepareHumanHairline(skin, "round")(0, (): null => null), /crown/u);
+});

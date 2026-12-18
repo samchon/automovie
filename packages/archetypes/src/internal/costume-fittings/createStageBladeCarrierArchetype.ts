@@ -4,6 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
+import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";
 import { declareBladeCarrier } from "./declareBladeCarrier";
 
 /** Draw and compile a scabbard or a sheath made to one blade. */
@@ -23,6 +24,8 @@ export function createStageBladeCarrierArchetype(
         seed,
         fixed: params,
         choices: {
+          // First, so the chosen blade's bands replace the kind's own.
+          carrier: { value: params.kind, options: HOLSTER_OPTIONS },
           kind: {
             value: params.kind,
             options: {

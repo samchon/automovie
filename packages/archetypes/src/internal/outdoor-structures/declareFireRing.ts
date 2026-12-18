@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -24,8 +25,21 @@ export function declareFireRing(
   const { diameter, height, wall, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFireRing.Dimension, number>
   >;
-  const outer: number = diameter / 2;
-  const inner: number = outer - wall;
+  const values = { diameter, wall };
+  const outer: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    values,
+  );
+  const inner: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { diameter: 1 } },
+        { factor: -1, powers: { wall: 1 } },
+      ],
+    },
+    values,
+  );
+  /** Half a plate's share of the circle: fixed by how it is drawn. */
   const turn: number = 180 / FIRE_RING_SEGMENTS;
   return {
     id,
@@ -57,7 +71,12 @@ export function declareFireRing(
         at: {
           part: "plate",
           align: { y: "max", z: "max" },
-          offset: { z: -wall / 2 },
+          offset: {
+            z: AutoMovieCoreModelCompiler.derive(
+              { terms: [{ factor: -0.5, powers: { wall: 1 } }] },
+              values,
+            ),
+          },
         },
       },
       {

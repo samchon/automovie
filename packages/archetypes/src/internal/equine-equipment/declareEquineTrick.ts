@@ -1,6 +1,7 @@
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
@@ -20,7 +21,7 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
   const { horn, strap, hippodrome } = EQUINE_SADDLE_TRICK;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel: number = d.seatSize / 2;
+  const pommel: number = sumArchetypeTerms([0.5, d.seatSize]);
   const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
   const leather = { color: "#4a3324", share: 0 } as const;
   const place = (x: number, y: number, z: number) =>

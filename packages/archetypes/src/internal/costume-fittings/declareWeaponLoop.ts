@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -23,8 +24,19 @@ export function declareWeaponLoop(
     Record<AutoMovieArchetypeWeaponLoop.Dimension, number>
   >;
   const belt: boolean = params.kind === "belt";
-  const span: number = aperture + 2 * WEAPON_LOOP_WALL;
-  const half: number = aperture / 2;
+  const span: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { aperture: 1 } },
+        { factor: 2 * WEAPON_LOOP_WALL },
+      ],
+    },
+    { aperture },
+  );
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { aperture: 1 } }] },
+    { aperture },
+  );
   const across = { width: span, depth: WEAPON_LOOP_WALL } as const;
   const along = { width: WEAPON_LOOP_WALL, depth: aperture } as const;
   const walls = [

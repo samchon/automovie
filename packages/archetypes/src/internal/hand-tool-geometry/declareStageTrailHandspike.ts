@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,15 +20,19 @@ export function declareStageTrailHandspike(
   AutoMovieArchetypeStageTrailHandspike.Affordance,
   AutoMovieArchetypeStageTrailHandspike.Dimension
 > {
-  const { length, mass } = dimensions.values as Readonly<
+  const values = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageTrailHandspike.Dimension, number>
   >;
+  const { mass } = values;
   const { conical, lower, largest, upper } = FIELD_IMPLEMENTS_HANDSPIKE;
   const lever: IStageImplementRod = {
     id: "lever",
     color: "#b98d5b",
     radius: (largest + upper) / 4,
-    height: length - conical,
+    height: AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: 1, powers: { length: 1 } }, { factor: -conical }] },
+      values,
+    ),
   };
   return declareStageFieldImplement({
     id,

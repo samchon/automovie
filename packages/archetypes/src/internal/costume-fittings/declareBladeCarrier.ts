@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,6 +27,37 @@ export function declareBladeCarrier(
   const { length, width, thickness, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeStageBladeCarrier.Dimension, number>
   >;
+  // The body takes the length below the throat, and the throat's lip stands out
+  // past the body's width and thickness.
+  const body: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -HOLSTER_THROAT },
+      ],
+    },
+    { length },
+  );
+  const lipped = {
+    width: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { thickness: 1 } },
+          { factor: HOLSTER_THROAT_LIP },
+        ],
+      },
+      { thickness },
+    ),
+    depth: AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor: 1, powers: { width: 1 } },
+          { factor: HOLSTER_THROAT_LIP },
+        ],
+      },
+      { width },
+    ),
+  };
   return {
     id,
     name: kind,
@@ -37,7 +69,7 @@ export function declareBladeCarrier(
         shape: {
           type: "box",
           width: thickness,
-          height: length - HOLSTER_THROAT,
+          height: body,
           depth: width,
         },
       },
@@ -46,9 +78,9 @@ export function declareBladeCarrier(
         color: "#8a8d91",
         shape: {
           type: "box",
-          width: thickness + HOLSTER_THROAT_LIP,
+          width: lipped.width,
           height: HOLSTER_THROAT,
-          depth: width + HOLSTER_THROAT_LIP,
+          depth: lipped.depth,
         },
       },
     ],

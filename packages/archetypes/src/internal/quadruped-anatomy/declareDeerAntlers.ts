@@ -30,10 +30,19 @@ export function declareDeerAntlers(
   };
   const parts: IAutoMovieModelElement[] = beams.flatMap(
     ([id, side]): IAutoMovieModelElement[] => {
+      // The beam's root lies its radius inside the skull: a head's radius from
+      // the point that far behind the poll on the same line.
+      const out = { x: side, y: 1, z: 0 } as const;
       const root: IAutoMovieModelAnchor = {
-        ...poll,
-        facing: { out: { x: side, y: 1, z: 0 } },
-        reach: { y: headRadius - radius },
+        part: "head",
+        cast: {
+          from: poll,
+          toward: out,
+          stop: {
+            distance: headRadius,
+            from: { ...poll, facing: { out }, reach: { y: -radius } },
+          },
+        },
       };
       return [
         {
@@ -58,8 +67,8 @@ export function declareDeerAntlers(
           (_: unknown, i: number): IAutoMovieModelElement => {
             const from: IAutoMovieModelAnchor = {
               part: id,
-              align: { y: "min" },
-              offset: { y: (curve * (i + 1)) / (DEER_CONSTRUCTION.tines + 1) },
+              // The tines divide the beam evenly.
+              align: { y: { share: (i + 1) / (DEER_CONSTRUCTION.tines + 1) } },
             };
             return {
               id: `${id}Tine${i + 1}`,

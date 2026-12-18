@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -19,10 +20,23 @@ export function declareHobble(
   const { cannon, strap } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeHobble.Dimension, number>
   >;
-  const ring: number = cannon + EQUINE_HOBBLE_CUFF.thickness;
+  const values = { cannon, strap };
+  const ring: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { cannon: 1 } },
+        { factor: EQUINE_HOBBLE_CUFF.thickness },
+      ],
+    },
+    values,
+  );
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { strap: 1 } }] },
+    values,
+  );
   const cuffs = [
-    { part: "leftCuff", x: strap / 2 },
-    { part: "rightCuff", x: -strap / 2 },
+    { part: "leftCuff", x: half },
+    { part: "rightCuff", x: -half },
   ] as const;
   return {
     id,
@@ -48,7 +62,6 @@ export function declareHobble(
         radius: EQUINE_HOBBLE_STRAP,
         from: { part: "leftCuff", offset: { x: -ring } },
         to: { part: "rightCuff", offset: { x: ring } },
-        length: strap - 2 * ring,
       },
     ],
     physics: { mass: EQUINE_HOBBLE_MASS, material: "leather" },

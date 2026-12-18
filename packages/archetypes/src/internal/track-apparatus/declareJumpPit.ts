@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -16,11 +17,20 @@ export function declareJumpPit(
   AutoMovieArchetypeJumpPit.Affordance,
   AutoMovieArchetypeJumpPit.Dimension
 > {
-  const { boardLength, boardWidth, gap, reach, width, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeJumpPit.Dimension, number>
-    >;
-  const length: number = reach - gap;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeJumpPit.Dimension, number>
+  >;
+  const { boardLength, boardWidth, gap, width, mass } = values;
+  // The sand runs from the gap's far side to the reach.
+  const length: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { reach: 1 } },
+        { factor: -1, powers: { gap: 1 } },
+      ],
+    },
+    values,
+  );
   return {
     id,
     name: "long jump pit",

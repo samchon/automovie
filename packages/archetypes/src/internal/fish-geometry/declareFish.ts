@@ -1,13 +1,16 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
+  IAutoMovieModelLaw,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 
 /**
@@ -24,20 +27,20 @@ export function declareFish(
   const { length } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeFish.DrawnDimension, number>
   >;
-  const step: number = (PEDUNCLE * length) / FISH_SEGMENTS;
-  const axis: number = (DEPTH * length) / 2;
-  const depths: readonly number[] = PROFILE.map(
-    (share: number): number => share * axis,
+  const step: number = sumArchetypeTerms([PEDUNCLE / FISH_SEGMENTS, length]);
+  const axis: number = sumArchetypeTerms([DEPTH / 2, length]);
+  const depths: readonly number[] = PROFILE.map((share: number): number =>
+    sumArchetypeTerms([share, axis]),
   );
-  const widths: readonly number[] = PROFILE.map(
-    (share: number): number => (share * WIDTH * length) / 2,
+  const widths: readonly number[] = PROFILE.map((share: number): number =>
+    sumArchetypeTerms([(share * WIDTH) / 2, length]),
   );
-  const thickness: number = FIN_THICKNESS * length;
+  const thickness: number = sumArchetypeTerms([FIN_THICKNESS, length]);
   const section = (k: number, z: number): IAutoMovieVector3[] =>
     OCTAGON.map(
       ([x, y]: readonly [number, number]): IAutoMovieVector3 => ({
-        x: x * widths[k]!,
-        y: y * depths[k]!,
+        x: sumArchetypeTerms([x, widths[k]!]),
+        y: sumArchetypeTerms([y, depths[k]!]),
         z,
       }),
     );
@@ -49,7 +52,13 @@ export function declareFish(
     parts.push({
       id: `segment-${i}`,
       color: i === 0 ? HEAD : FLANK,
-      shape: { type: "loft", outer: [section(i, 0), section(i + 1, -step)] },
+      shape: {
+        type: "loft",
+        outer: [
+          section(i, 0),
+          section(i + 1, sumArchetypeTerms([-1, step])),
+        ],
+      },
     });
     if (i === 0) {
       connections.push({
@@ -79,8 +88,8 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[FISH_SEGMENTS]!;
-  const tail: number = (1 - PEDUNCLE) * length;
-  const spread: number = (CAUDAL_SPREAD * length) / 2;
+  const tail: number = sumArchetypeTerms([1 - PEDUNCLE, length]);
+  const spread: number = sumArchetypeTerms([CAUDAL_SPREAD / 2, length]);
   parts.push(
     {
       id: "dorsal-fin",
@@ -90,7 +99,10 @@ export function declareFish(
         outer: [
           { x: 0, y: depths[DORSAL]! },
           { x: step, y: depths[DORSAL + 1]! },
-          { x: 0.3 * step, y: depths[DORSAL]! + FIN_HEIGHT * length },
+          {
+            x: sumArchetypeTerms([0.3, step]),
+            y: sumArchetypeTerms([1, depths[DORSAL]!], [FIN_HEIGHT, length]),
+          },
         ],
         holes: [],
         depth: thickness,
@@ -102,8 +114,8 @@ export function declareFish(
       shape: {
         type: "extrusion",
         outer: [
-          { x: 0, y: -peduncle },
-          { x: tail, y: -spread },
+          { x: 0, y: sumArchetypeTerms([-1, peduncle]) },
+          { x: tail, y: sumArchetypeTerms([-1, spread]) },
           { x: tail, y: spread },
           { x: 0, y: peduncle },
         ],
@@ -128,16 +140,18 @@ export function declareFish(
   );
 
   // The pectoral fins lie behind the gills, on the head.
-  const pectoral: number = PECTORAL * length;
+  const pectoral: number = sumArchetypeTerms([PECTORAL, length]);
+  const down: number = sumArchetypeTerms([-0.5, depths[1]!]);
   for (const [side, x] of SIDES) {
+    const out: number = sumArchetypeTerms([x, pectoral]);
     parts.push({
       id: `${side}-pectoral-fin`,
       color: FIN,
       shape: {
         type: "loft",
         outer: [
-          pectoralFace(x * pectoral, -depths[1]! / 2, pectoral, 0),
-          pectoralFace(x * pectoral, -depths[1]! / 2, pectoral, thickness),
+          pectoralFace(out, down, pectoral, 0),
+          pectoralFace(out, down, pectoral, thickness),
         ],
       },
     });
@@ -145,14 +159,13 @@ export function declareFish(
       parent: {
         part: "segment-0",
         align: { z: "min" },
-        offset: { x: x * widths[1]!, y: -depths[1]! / 2 },
+        offset: { x: sumArchetypeTerms([x, widths[1]!]), y: down },
       },
       child: { part: `${side}-pectoral-fin` },
     });
   }
 
-  // FishBase's length-weight relation: grams from total length in centimetres.
-  const mass: number = (WEIGHT_A * (length * 100) ** WEIGHT_B) / 1000;
+  const mass: number = AutoMovieCoreModelCompiler.derive(WEIGHT, { length });
   return {
     id,
     name: "fish",
@@ -172,10 +185,11 @@ function pectoralFace(
   back: number,
   y: number,
 ): IAutoMovieVector3[] {
+  const aft: number = sumArchetypeTerms([-1, back]);
   return [
     { x: 0, y, z: 0 },
-    { x: 0, y, z: -back },
-    { x: out, y: y + down, z: -back },
+    { x: 0, y, z: aft },
+    { x: out, y: sumArchetypeTerms([1, y], [1, down]), z: aft },
   ];
 }
 
@@ -216,12 +230,17 @@ const PROFILE: readonly number[] = [
 /**
  * FishBase's Bayesian length-weight relation for Oncorhynchus mykiss, `W = a
  * L^b` with `W` in grams and `L` total length in centimetres: a 0.00933, b
- * 3.03 (https://fishbase.se/summary/239).
+ * 3.03 (https://fishbase.se/summary/239). The factor gives kilograms and `per`
+ * reads the length in centimetres.
  */
-const WEIGHT_A: number = 0.00933;
-
-/** See `WEIGHT_A`. */
-const WEIGHT_B: number = 3.03;
+const WEIGHT: IAutoMovieModelLaw<"length"> = {
+  terms: [
+    {
+      factor: 0.00933 / 1000,
+      powers: { length: { power: 3.03, per: 0.01 } },
+    },
+  ],
+};
 
 /**
  * Shares of the total length, provisional, read off a trout's outline: the

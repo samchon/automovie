@@ -11,16 +11,19 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * at positive `X`.
  *
  * The steps follow `designs/brian/src/sleevecap.mjs` of freesewing/freesewing
- * `8a8de5a271` (MIT, Joost De Cock), which draws both halves as one piece.
+ * `8a8de5a271` (MIT, Joost De Cock), which draws both halves as one piece. Its
+ * `sleeveFactor` scales the cap's height until it fits the armhole. Here the
+ * fitted unknown is that height itself, in metres, the factor times the block's
+ * share of the girth, so that every point takes constant shares of the girth
+ * and the height.
  *
- * @param girth Finished girth of the sleeve at the upper arm before the cap is
- *   fitted.
- * @param factor The unknown that scales the cap's height until it fits the
- *   armhole, `sleeveFactor` of the source.
+ * @param girth The figure of the sleeve's finished girth at the upper arm
+ *   before the cap is fitted.
+ * @param tall The unknown height of the cap.
  */
 export function shirtCap(
-  girth: number,
-  factor: string,
+  girth: string,
+  tall: string,
   face: "front" | "back",
 ): {
   points: readonly Construction[];
@@ -37,15 +40,23 @@ export function shirtCap(
     x,
     y,
   });
+  // A constant share of the girth.
+  const around = (share: number): Coordinate => ({
+    at: 0,
+    plus: { [girth]: share },
+  });
   // 38-45.
   const out = (side: 1 | -1, share: number): Coordinate => {
-    const reach: number = (side * sign * share * girth) / 2;
-    return { at: reach * width, plus: { [factor]: reach * (1 - width) } };
+    const reach: number = (side * sign * share) / 2;
+    return {
+      at: 0,
+      plus: { [girth]: reach * width, [tall]: (reach * (1 - width)) / height },
+    };
   };
   // 29-36.
   const rise = (share: number): Coordinate => ({
     at: 0,
-    plus: { [factor]: share * height * girth },
+    plus: { [tall]: share },
   });
   // 126-132. The centre line cuts the third curve.
   const over: IAutoMovieGarmentDeclaration.ICurve = {
@@ -82,7 +93,7 @@ export function shirtCap(
           id: `${id}.${name}Aim`,
           from: id,
           to: `${id}.base`,
-          length: length * girth,
+          length: around(length),
         },
         {
           type: "rotate",
@@ -105,7 +116,7 @@ export function shirtCap(
           id: `${id}.aim`,
           from: `${id}.base`,
           to: `${own}.pitch`,
-          length: offset * girth,
+          length: around(offset),
         },
         {
           type: "rotate",

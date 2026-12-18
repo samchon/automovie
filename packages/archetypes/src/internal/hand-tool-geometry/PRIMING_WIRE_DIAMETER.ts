@@ -1,8 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/**
- * The read wire, ring and stems, metres, and the garrison wire's weight,
- * kilograms.
- */
+/** The priming wire's diameter, metres: the manual's 0.175 in. */
 export const PRIMING_WIRE_DIAMETER: number = 0.175 *
   AutoMovieArchetypeUnits.INCH;

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -18,6 +19,15 @@ export function declareCricketBat(
   const { length, head, width, depth, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeCricketBat.Dimension, number>
   >;
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
   return {
     id,
     name: "cricket bat",
@@ -56,7 +66,7 @@ export function declareCricketBat(
           },
         },
         grip: "two-hand",
-        length: length - head,
+        length: handle,
       },
       {
         id: "blade",

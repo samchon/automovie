@@ -636,6 +636,33 @@ export namespace IAutoMovieMotionHumanCustody {
     period: number;
   }
 
+  /**
+   * `bend`'s inputs: a held, hinged pole whose tip stays planted while the top
+   * hand carries its grip, so that the pole runs through that hand and bends
+   * between the two.
+   */
+  export interface IBend<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The pole's subject. It declares the hinges that bend. */
+    prop: string;
+
+    /** Where the tip is planted. */
+    plant: IAutoMovieMotionFrameTarget;
+
+    /** The top hand. */
+    side: AutoMovieHumanSide;
+
+    /** The tip is planted and the bend begins. */
+    start: Instant;
+
+    /** The bend ends. */
+    end: Instant;
+  }
+
   /** `strike`'s inputs. */
   export interface IStrike<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,

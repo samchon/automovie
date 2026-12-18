@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { DOUBLE_SCULL_BLADE_LENGTH } from "./DOUBLE_SCULL_BLADE_LENGTH";
 import { DOUBLE_SCULL_CARBON } from "./DOUBLE_SCULL_CARBON";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
@@ -40,7 +41,7 @@ export function declareSculler(
   const carbon = { color: DOUBLE_SCULL_CARBON };
   const rail: number = top - 0.045;
   const inboard: number = 0.88;
-  const outboard: number = oarLength - inboard;
+  const outboard: number = sumArchetypeTerms([1, oarLength], [-inboard]);
   const grip = { length: 0.115, radius: 0.017 };
   const blade = { width: 0.22, thickness: 0.012 };
   // The rower faces aft, so the left scull stands toward -X; its lock is the
@@ -63,7 +64,7 @@ export function declareSculler(
       // A place along the loom, metres outboard of the lock.
       along: (distance: number): IAutoMovieModelAnchor => ({
         ...lock,
-        reach: { x: sign * distance },
+        reach: { x: sumArchetypeTerms([sign, distance]) },
       }),
     };
   });
@@ -137,7 +138,8 @@ export function declareSculler(
               type: "strut",
               radius: 0.019,
               from: along(grip.length - inboard),
-              to: along(outboard - DOUBLE_SCULL_BLADE_LENGTH),
+              // To the blade's inner face.
+            to: { part: `${name}-blade`, align: { x: sign > 0 ? "min" : "max" } },
             },
             ...carbon,
           },

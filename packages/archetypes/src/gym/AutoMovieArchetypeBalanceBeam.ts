@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeBalanceBeam {
    * @param params Fixed dimensions within the admitted model bands and its id.
    * @param seed Draws any unspecified size inside its band; absent selects the
    *   midpoint.
-   * @returns The admitted model or independent authored input findings.corners.
+   * @returns The admitted model or independent authored input findings.
    */
   export function create(
     params: AutoMovieArchetypeBalanceBeam.IParams | undefined = undefined,

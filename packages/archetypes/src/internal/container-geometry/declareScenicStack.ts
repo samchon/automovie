@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
@@ -26,6 +27,11 @@ export function declareScenicStack(
   parts: readonly IAutoMovieModelElement[];
   connections: readonly IAutoMovieModelConnection[];
 } {
+  const share = (size: number, factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { size: 1 } }] },
+      { size },
+    );
   return {
     parts: layers.map((layer): IAutoMovieModelElement => ({
       id: layer.id,
@@ -35,16 +41,16 @@ export function declareScenicStack(
           {
             y: 0,
             radius: {
-              x: (width * layer.lower) / 2,
-              z: (depth * layer.lower) / 2,
+              x: share(width, layer.lower * 0.5),
+              z: share(depth, layer.lower * 0.5),
             },
             segments: 8,
           },
           {
-            y: height * layer.height,
+            y: share(height, layer.height),
             radius: {
-              x: (width * layer.upper) / 2,
-              z: (depth * layer.upper) / 2,
+              x: share(width, layer.upper * 0.5),
+              z: share(depth, layer.upper * 0.5),
             },
             segments: 8,
           },

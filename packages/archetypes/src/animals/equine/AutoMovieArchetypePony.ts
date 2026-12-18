@@ -21,10 +21,9 @@ export namespace AutoMovieArchetypePony {
    * each as Brooks et al. 2010's measured animals of that breed average. Its
    * height at the withers and its heart girth are its breed's, its mass follows
    * them by the girth-squared-times-length law anchored on weighed warmbloods
-   * (`AutoMovieArchetypeEquine.mass`), and its bones are the horse's fractions
-   * of the height, each measured one scaled by its breed's surface measure
-   * against the Thoroughbred's, so a pony is one breed's body, never a blend of
-   * two. Its mass is shared among its bones as the horse's is: Nauwelaerts et
+   * (`AutoMovieArchetypeEquine.mass`), and its bones are the small ponies'
+   * fractions of the height, which no source gives for a single breed, so every
+   * breed shares them. Its mass is shared among its bones as the horse's is: Nauwelaerts et
    * al. 2011 found that an equid's mass distribution does not change with size
    * below 600 kg, so Kubo's horse shares hold for a pony.
    *
@@ -89,7 +88,7 @@ export namespace AutoMovieArchetypePony {
 
   /**
    * A pony breed's profile: its name, bands, read figures and body, the horse's
-   * with its own bone fractions.
+   * with the small ponies' bone fractions.
    *
    * @param breed The breed.
    * @param figures The breed's read figures (`MEASURES`).

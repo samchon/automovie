@@ -81,6 +81,10 @@ function declareBarrel(
     Record<AutoMovieArchetypeBarrel.Dimension, number>
   >;
   const kind: AutoMovieArchetypeBarrel.Kind = dimensions.choices.kind;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: kind === "keg" ? "keg" : "steel drum",
@@ -88,7 +92,7 @@ function declareBarrel(
     parts: [
       {
         id: kind,
-        shape: { type: "cylinder", radius: diameter / 2, height },
+        shape: { type: "cylinder", radius, height },
         color: kind === "keg" ? "#b9bec4" : "#4a6b8a",
         surface: "steel",
       },

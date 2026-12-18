@@ -7,10 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanFrame,
-} from "../../../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { readHumanPropBinding } from "../../../../human-performance-reading/readHumanPropBinding";
+import { prepareReferenceFrameAt } from "../../../../reference-frames/prepareReferenceFrameAt";
 import { refusal as ropeLineRefusal } from "../../../../rope/rope-line/refusal";
 
 /**
@@ -38,7 +36,7 @@ export function surfaceCentre(
       `${subject} has no fixed surface ${id}`,
       context.offset,
     );
-  const frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: {
       type: "offset",
       of: { type: "root", entity: subject },

@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWalker } from "../../props/equipment/AutoMovieArchetypeWalker";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
@@ -22,9 +23,26 @@ export function createWalkerArchetype(
   if (!dimensions.success) return dimensions;
   const { height, width, depth, diameter, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeWalker.Dimension, number>>;
-  const radius: number = diameter / 2;
-  const x: number = width / 2 - radius;
-  const z: number = depth / 2 - radius;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  // The legs stand one tube radius inside the frame's footprint and end one
+  // below its height.
+  const inside = (factor: number, span: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      {
+        terms: [
+          { factor, powers: { span: 1 } },
+          { factor: -0.5, powers: { diameter: 1 } },
+        ],
+      },
+      { span, diameter },
+    );
+  const x: number = inside(0.5, width);
+  const z: number = inside(0.5, depth);
+  const top: number = inside(1, height);
+  const run: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 2, powers: { z: 1 } }] },
+    { z },
+  );
   const grips = [
     { id: "leftGrip", back: "legBackLeft", front: "legFrontLeft" },
     { id: "rightGrip", back: "legBackRight", front: "legFrontRight" },
@@ -49,7 +67,7 @@ export function createWalkerArchetype(
               type: "strut",
               radius,
               from: { part: null, offset: foot },
-              to: { part: null, offset: { ...foot, y: height - radius } },
+              to: { part: null, offset: { ...foot, y: top } },
             },
             color: mobilityAidConstructionMetal,
           }) as const,
@@ -95,7 +113,7 @@ export function createWalkerArchetype(
             },
             grip: "power",
             aperture: diameter,
-            length: 2 * z,
+            length: run,
           }) as const,
       ),
       {

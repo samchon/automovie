@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLongCane } from "../../props/equipment/AutoMovieArchetypeLongCane";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";
@@ -32,7 +33,11 @@ export function createLongCaneArchetype(
   const { length, diameter, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeLongCane.Dimension, number>
   >;
-  const handle: number = 1.4 * diameter;
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1.4, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "long cane",
@@ -42,7 +47,7 @@ export function createLongCaneArchetype(
         id: "shaft",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: FOOT } },
         },
@@ -52,7 +57,7 @@ export function createLongCaneArchetype(
         id: "white",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: "shaft", align: { y: "max" } },
           to: { part: "handle", align: { y: "min" } },
         },
@@ -62,7 +67,7 @@ export function createLongCaneArchetype(
         id: "handle",
         shape: {
           type: "cylinder",
-          radius: handle / 2,
+          radius: sumArchetypeTerms([0.5, handle]),
           height: LONG_CANE_GRIP,
         },
         color: "#202020",

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -25,9 +26,40 @@ export function declareShrub(
   >;
   const { crownBase, stemFoot, stemHeart, stemRadius } = SHRUB_PROPORTIONS;
   const color: string = "#2f5a2a";
-  const base: number = crownBase * height;
-  const middle: number = (base + height) / 2;
-  const across: number = width / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const base: number = law([{ factor: crownBase, powers: { height: 1 } }], {
+    height,
+  });
+  const middle: number = law(
+    [
+      { factor: 0.5, powers: { base: 1 } },
+      { factor: 0.5, powers: { height: 1 } },
+    ],
+    { base, height },
+  );
+  const across: number = law([{ factor: 0.5, powers: { width: 1 } }], {
+    width,
+  });
+  const half: number = law(
+    [
+      { factor: 0.5, powers: { height: 1 } },
+      { factor: -0.5, powers: { base: 1 } },
+    ],
+    { base, height },
+  );
+  const thickness: number = law(
+    [{ factor: stemRadius, powers: { width: 1 } }],
+    { width },
+  );
+  const root: number = law([{ factor: stemFoot, powers: { across: 1 } }], {
+    across,
+  });
+  const heart: number = law([{ factor: stemHeart, powers: { across: 1 } }], {
+    across,
+  });
   const thirds = [0, 1, 2].map((k) => ({
     stem: `stem-${k}`,
     third: `third-${k}`,
@@ -43,7 +75,7 @@ export function declareShrub(
         opacity: 0,
         shape: {
           type: "ellipsoid",
-          radii: { x: across, y: (height - base) / 2, z: across },
+          radii: { x: across, y: half, z: across },
           latitudes: 6,
           longitudes: 6,
           arc: { from: 30, to: 150 },
@@ -54,9 +86,9 @@ export function declareShrub(
         color: "#6b5a3e",
         shape: {
           type: "strut",
-          radius: stemRadius * width,
-          from: { part: null, reach: { z: stemFoot * across } },
-          to: { part: null, reach: { y: middle, z: stemHeart * across } },
+          radius: thickness,
+          from: { part: null, reach: { z: root } },
+          to: { part: null, reach: { y: middle, z: heart } },
         },
       },
       {

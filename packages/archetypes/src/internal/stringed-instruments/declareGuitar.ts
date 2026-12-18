@@ -1,14 +1,14 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
-  IAutoMovieModelSite,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
 import { STRINGED_CONSTRUCTION_EBONY } from "./STRINGED_CONSTRUCTION_EBONY";
 import { STRINGED_CONSTRUCTION_ESTIMATES } from "./STRINGED_CONSTRUCTION_ESTIMATES";
 import { STRINGED_CONSTRUCTION_FRETS } from "./STRINGED_CONSTRUCTION_FRETS";
-import { STRINGED_CONSTRUCTION_JOINT } from "./STRINGED_CONSTRUCTION_JOINT";
 import { STRINGED_CONSTRUCTION_WOOD } from "./STRINGED_CONSTRUCTION_WOOD";
 import { declareStrings } from "./declareStrings";
 
@@ -18,7 +18,8 @@ import { declareStrings } from "./declareStrings";
  * fourteenth fret's distance, and the headstock beyond.
  *
  * The frets and strings lie in the soundboard's plane. `fret<n>` is where a
- * fingertip stops the strings behind the `n`th fret, midway to fret `n - 1`.
+ * fingertip stops the strings behind the `n`th fret, midway to fret `n - 1`:
+ * the frets are the equal-tempered stops of the scale length from the nut.
  */
 export function declareGuitar(
   dimensions: IAutoMovieModelDimensions<AutoMovieArchetypeGuitar.Dimension>,
@@ -27,19 +28,46 @@ export function declareGuitar(
   AutoMovieArchetypeGuitar.Affordance,
   AutoMovieArchetypeGuitar.Dimension
 > {
-  const { scale, nut, saddle, bodyLength, bodyWidth, bodyDepth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeGuitar.Dimension, number>
-    >;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeGuitar.Dimension, number>
+  >;
+  const {
+    nut,
+    saddle,
+    bodyLength,
+    bodyWidth,
+    bodyDepth,
+    mass,
+    guitarNeckReach,
+    guitarFingerboardLength,
+    guitarFingerboardMidWidth,
+    guitarFretSpan,
+  } = values;
   const { neck, head } = STRINGED_CONSTRUCTION_ESTIMATES;
-  /** A fret's distance from the nut, fret 0 being the nut; each semitone divides the sounding length by the twelfth root of two. */
-  const fretAt = (fret: number): number => scale - scale / 2 ** (fret / 12);
-  /** The fingerboard's width at a distance from the nut. */
-  const boardAt = (distance: number): number =>
-    nut + ((saddle - nut) * distance) / scale;
-  const reach: number = fretAt(STRINGED_CONSTRUCTION_JOINT);
-  const board: number = scale - reach;
   const end = { part: "neck", align: { x: "max", y: "max" } } as const;
+  // A share of one dimension.
+  const part = (
+    dimension: AutoMovieArchetypeGuitar.Dimension,
+    factor: number,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [dimension]: 1 } }] },
+      values,
+    );
+  // The strings' outer edges where the fret's own frame crosses them.
+  const cross = (side: 1 | -1): IAutoMovieModelAnchor => ({
+    part: null,
+    cast: {
+      from: { ...end, offset: { z: part("nut", side / 2) } },
+      toward: {
+        to: {
+          ...end,
+          offset: { x: part("scale", -1), z: part("saddle", side / 2) },
+        },
+      },
+      stop: { plane: { part: null, turn: { z: -90 } } },
+    },
+  });
   return {
     id,
     name: "guitar",
@@ -59,15 +87,20 @@ export function declareGuitar(
         id: "neck",
         shape: {
           type: "box",
-          width: reach,
+          width: guitarNeckReach,
           height: neck,
-          depth: boardAt(reach / 2),
+          depth: guitarFingerboardMidWidth,
         },
         color: STRINGED_CONSTRUCTION_EBONY,
       },
       {
         id: "headstock",
-        shape: { type: "box", width: head, height: neck / 2, depth: nut * 1.6 },
+        shape: {
+          type: "box",
+          width: head,
+          height: neck / 2,
+          depth: part("nut", 1.6),
+        },
         color: STRINGED_CONSTRUCTION_WOOD,
       },
     ],
@@ -118,27 +151,10 @@ export function declareGuitar(
           facing: { out: { x: 1, y: 0, z: 0 }, along: "z" },
         },
       },
-      ...Array.from(
-        { length: STRINGED_CONSTRUCTION_FRETS },
-        (_, k): IAutoMovieModelSite<`fret${number}`> => {
-          const distance: number = (fretAt(k) + fretAt(k + 1)) / 2;
-          return {
-            id: `fret${k + 1}`,
-            kind: "bar",
-            symmetry: "half",
-            at: {
-              ...end,
-              offset: { x: -distance },
-              facing: { out: { x: 0, y: 1, z: 0 }, along: "z" },
-            },
-            length: boardAt(distance),
-          };
-        },
-      ),
       ...declareStrings(
         6,
         { at: end, span: nut },
-        { at: { ...end, offset: { x: -scale } }, span: saddle },
+        { at: { ...end, offset: { x: part("scale", -1) } }, span: saddle },
       ),
       {
         id: "neck",
@@ -146,7 +162,7 @@ export function declareGuitar(
         symmetry: "half",
         at: { part: "neck", align: { y: "max" } },
         grip: "power",
-        length: reach,
+        length: guitarNeckReach,
       },
       {
         id: "body",
@@ -154,10 +170,43 @@ export function declareGuitar(
         at: {
           part: "body",
           align: { x: "max", y: "max" },
-          offset: { x: -board / 2 },
+          offset: { x: part("guitarFingerboardLength", -1 / 2) },
         },
-        width: board,
+        width: guitarFingerboardLength,
         depth: saddle,
+      },
+    ],
+    repeats: [
+      {
+        sites: [
+          {
+            id: "fret",
+            kind: "bar",
+            symmetry: "half",
+            at: {
+              part: null,
+              facing: {
+                out: { x: 0, y: 1, z: 0 },
+                along: { x: 0, y: 0, z: -1 },
+              },
+            },
+            length: { between: [cross(1), cross(-1)] },
+          },
+        ],
+        at: {
+          ...end,
+          offset: { x: part("guitarFretStart", -1) },
+          turn: { y: 180 },
+        },
+        course: {
+          type: "line",
+          along: "x",
+          align: "min",
+          length: guitarFretSpan,
+          space: { octave: 12 },
+        },
+        count: STRINGED_CONSTRUCTION_FRETS,
+        first: 1,
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },

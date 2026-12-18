@@ -47,8 +47,26 @@ function declareBathtub(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeSanitary.Dimension, number>
     >;
-  const end: number = (length - wellLength) / 2;
-  const side: number = (width - wellWidth) / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { rim, length, width, waterDepth, wellLength, wellWidth },
+    );
+  const end: number = law([
+    { factor: 0.5, powers: { length: 1 } },
+    { factor: -0.5, powers: { wellLength: 1 } },
+  ]);
+  const side: number = law([
+    { factor: 0.5, powers: { width: 1 } },
+    { factor: -0.5, powers: { wellWidth: 1 } },
+  ]);
+  const floor: number = law([
+    { factor: 1, powers: { rim: 1 } },
+    { factor: -1, powers: { waterDepth: 1 } },
+  ]);
+  const sitting: number = law([{ factor: 0.5, powers: { wellLength: 1 } }]);
   return {
     id,
     name: "bath",
@@ -59,7 +77,7 @@ function declareBathtub(
         shape: {
           type: "box",
           width: length,
-          height: rim - waterDepth,
+          height: floor,
           depth: width,
         },
         color: CHINA,
@@ -152,7 +170,7 @@ function declareBathtub(
           align: { y: "max" },
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
-        depth: wellLength / 2,
+        depth: sitting,
         width: wellWidth,
         back: waterDepth,
       },

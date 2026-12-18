@@ -40,6 +40,29 @@ export namespace IAutoMovieResolveHumanoidRingModules {
     wristRadius?: number;
     /** A point on the heel plane at the hallux tip's transverse station, metres. */
     heel?: readonly [number, number, number];
+    /**
+     * A foot's heel middle: the middle of the heel's breadth on its rear plane,
+     * metres. Given with `heel`.
+     */
+    heelMiddle?: readonly [number, number, number];
+    /**
+     * A foot's heel breadth about {@link heelMiddle}, metres. Given with `heel`.
+     *
+     * @exclusiveMinimum 0
+     */
+    heelBreadth?: number;
+    /**
+     * A foot's ball middle: the middle of its breadth across the metatarsal
+     * heads, metres. Given with `heel`.
+     */
+    ballMiddle?: readonly [number, number, number];
+    /**
+     * A foot's breadth across the metatarsal heads about {@link ballMiddle},
+     * metres. Given with `heel`.
+     *
+     * @exclusiveMinimum 0
+     */
+    ballBreadth?: number;
   }
 
   /** One section of a module. */

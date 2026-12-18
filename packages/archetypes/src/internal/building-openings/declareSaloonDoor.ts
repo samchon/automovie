@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -22,7 +23,11 @@ export function declareSaloonDoor(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeSaloonDoor.Dimension, number>
     >;
-  const half: number = opening / 2;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { opening, height, gap });
+  const half: number = law([{ factor: 0.5, powers: { opening: 1 } }]);
   const leaves = [
     { part: "leaf-left", hinge: "leftLeaf", push: "leftPush", sign: 1, jamb: "max" },
     { part: "leaf-right", hinge: "rightLeaf", push: "rightPush", sign: -1, jamb: "min" },
@@ -37,7 +42,13 @@ export function declareSaloonDoor(
       shape: { type: "box", width: half, height, depth: thickness },
     })),
     connections: leaves.map(({ part, sign, jamb }) => ({
-      parent: { part: null, offset: { x: sign * half, y: gap } },
+      parent: {
+        part: null,
+        offset: {
+          x: law([{ factor: sign * 0.5, powers: { opening: 1 } }]),
+          y: gap,
+        },
+      },
       child: { part, align: { x: jamb, y: "min" } },
     })),
     joints: leaves.map(({ part, hinge, sign, jamb }) => ({
@@ -73,7 +84,10 @@ export function declareSaloonDoor(
         kind: "aperture",
         at: { part: null },
         width: opening,
-        height: gap + height,
+        height: law([
+          { factor: 1, powers: { gap: 1 } },
+          { factor: 1, powers: { height: 1 } },
+        ]),
       },
     ],
     physics: { mass, material: "composite", acoustic: "wood" },

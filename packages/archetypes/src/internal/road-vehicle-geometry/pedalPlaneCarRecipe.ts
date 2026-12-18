@@ -1,5 +1,16 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
+
 /** Estimate the pedal plane angle from driver seat height in metres. */
 export function pedalPlaneCarRecipe(seatHeight: number): number {
-  const z: number = seatHeight * 100;
-  return 78.96 - 0.15 * z - 0.0173 * z * z;
+  // SAE J1516 equation 2, stated for a seat height in centimetres.
+  return AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 78.96 },
+        { factor: -0.15, powers: { seatHeight: { power: 1, per: 0.01 } } },
+        { factor: -0.0173, powers: { seatHeight: { power: 2, per: 0.01 } } },
+      ],
+    },
+    { seatHeight },
+  );
 }

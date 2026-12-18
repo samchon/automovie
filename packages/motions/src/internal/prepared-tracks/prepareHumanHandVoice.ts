@@ -36,7 +36,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { admitHumanEntryFreeHand } from "../action-entry/admitHumanEntryFreeHand";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -205,7 +205,7 @@ export function prepareHumanHandVoice<Instant extends string>(
   }
   const stringTravel = instrument.type !== "fretted"
     ? undefined
-    : AutoMovieMotionHumanDefaults.number(context, { key: "press.string" });
+    : defaultsNumber(context, { key: "press.string" });
   const keyRest: Readonly<Record<string, number>> | undefined =
     instrument.type === "keys" ? prop.state?.(context.offset) : undefined;
   const strokes: IStroke[] = [];
@@ -526,7 +526,7 @@ function fitHand(
   );
   const warnings: IAutoMovieMotionError[] = [];
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body, entry.pose);
-  const hover = AutoMovieMotionHumanDefaults.number(context, {
+  const hover = defaultsNumber(context, {
     key: "press.hover",
   });
   const times: number[] = [...new Set([

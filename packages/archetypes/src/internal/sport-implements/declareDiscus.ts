@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -19,6 +20,14 @@ export function declareDiscus(
   const { diameter, thickness, mass } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeDiscus.Dimension, number>
   >;
+  const ledge: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.25, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   return {
     id,
     name: `${dimensions.choices.kind}'s discus`,
@@ -27,7 +36,7 @@ export function declareDiscus(
       {
         id: "disc",
         color: "#8a8d91",
-        shape: { type: "cylinder", radius: diameter / 2, height: thickness },
+        shape: { type: "cylinder", radius, height: thickness },
       },
     ],
     connections: [
@@ -46,7 +55,7 @@ export function declareDiscus(
         id: "rim",
         kind: "ledge",
         at: { part: "disc", align: { y: "max", z: "max" } },
-        length: diameter / 4,
+        length: ledge,
       },
     ],
     physics: { mass, material: "composite", acoustic: "metal" },

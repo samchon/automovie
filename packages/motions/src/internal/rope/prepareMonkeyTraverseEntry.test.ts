@@ -17,10 +17,10 @@ import { motionActionContext } from "../test/motions/motionActionContext";
 import { preparedMotion } from "../test/motions/preparedMotion";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanAuthoring } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { baseHang } from "../base/baseHang";
+import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
@@ -73,13 +73,13 @@ describe("prepareMonkeyTraverseEntry", () => {
     const rfTarget = holds.at({ x: -0.45, y: 2.2, z: 0 }, UP);
     const lfTarget = holds.at({ x: -0.65, y: 2.2, z: 0 }, UP);
 
-    const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "hang"> = requireMotionValue(AutoMovieMotionHumanPhases.sequenceResult(setupCtx, {
+    const phases: IAutoMovieMotionHumanPhases<"start" | "end" | "hang"> = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(setupCtx, {
       phases: [{ name: "hang", length: 1.0, fixed: true, event: false }],
     }));
-    const hangPrepared: IAutoMovieMotionHumanPrepared = requireMotionValue(AutoMovieMotionHumanAuthoring.prepareResult(setupCtx, {
+    const hangPrepared: IAutoMovieMotionHumanPrepared = requireMotionValue(prepareHumanAuthoringResult(setupCtx, {
       phases,
       base: {
-        ...requireMotionValue(AutoMovieMotionHumanBase.hang(setupCtx, {
+        ...requireMotionValue(baseHang(setupCtx, {
           phases,
           stances: [
             {
@@ -104,8 +104,8 @@ describe("prepareMonkeyTraverseEntry", () => {
     );
     const endPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(endPosture);
     const bones = preparePoseBones(body)(endPose);
-    const shownRightHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position;
-    const shownLeftHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" })(bones).position;
+    const shownRightHand = prepareHumanGripFrame(body, { side: "right" })(bones).position;
+    const shownLeftHand = prepareHumanGripFrame(body, { side: "left" })(bones).position;
     const shownRightFoot = bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
     const shownLeftFoot = bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
 

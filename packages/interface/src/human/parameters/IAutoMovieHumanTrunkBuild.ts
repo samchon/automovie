@@ -1,5 +1,9 @@
 import type { IAutoMovieLoftContract } from "../../construction/assembly/IAutoMovieLoftContract";
+import type { IAutoMovieLoftRelief } from "../../construction/assembly/IAutoMovieLoftRelief";
 import type { IAutoMovieConstructionView } from "../../construction/chart/IAutoMovieConstructionView";
+import type { IAutoMovieViewPart } from "../../construction/chart/IAutoMovieViewPart";
+import type { IAutoMovieGeometryError } from "../../errors/IAutoMovieGeometryError";
+import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
 import type { AutoMovieVector3Tuple } from "../../geometry/primitive/AutoMovieVector3Tuple";
 import type { IAutoMovieHumanMassPart } from "../anthropometry/IAutoMovieHumanMassPart";
 import type { IAutoMovieHumanBodyTree } from "../body/IAutoMovieHumanBodyTree";
@@ -48,9 +52,21 @@ export namespace IAutoMovieHumanTrunkBuild {
     /** The breasts' law, or null where the amplitude leaves none. */
     breast: IMassLaw | null;
 
-    /** The gluteal masses' law, or null. */
-    gluteal: IMassLaw | null;
+    /**
+     * The seat on the base trunk and each leg as one setback field, or null
+     * where the person has none.
+     */
+    seat: ISeat | null;
   }
+
+  /**
+   * The seat's relief on a base part, read from the part's own base points,
+   * or null where the part meets none of it.
+   */
+  export type ISeat = (
+    name: string,
+    part: IAutoMovieViewPart,
+  ) => IAutoMovieResult<IAutoMovieLoftRelief | null, IAutoMovieGeometryError, null>;
 
   /** The tapes object of {@link IInput}. */
   export interface IInputTapes {
@@ -60,8 +76,7 @@ export namespace IAutoMovieHumanTrunkBuild {
      */
     chest: number;
     /**
-     * Closed merged-skin hip tape over the gluteal masses, calibration
-     * millimetres.
+     * Closed merged-skin hip tape over the seat, calibration millimetres.
      */
     hip: number;
   }
@@ -105,6 +120,12 @@ export namespace IAutoMovieHumanTrunkBuild {
 
     /** Each mass's fold onto the base, for the body's tree. */
     masses: IAutoMovieHumanBodyTree.IFold[];
+
+    /**
+     * The seat's reliefs on each leg, for the same legs' production parts;
+     * the trunk's ride on its own source.
+     */
+    legReliefs: Record<"left" | "right", IAutoMovieLoftRelief[]>;
 
     /** Every broken premise. */
     diagnostics: IAutoMovieLoftContract.IDiagnostic[];

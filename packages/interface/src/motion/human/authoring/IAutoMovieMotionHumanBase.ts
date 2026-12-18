@@ -28,6 +28,7 @@ import type { IAutoMovieMotionHumanGait } from "../locomotion/IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanPreparedPosture } from "../performance/IAutoMovieMotionHumanPreparedPosture";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
+import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSupport } from "../support/IAutoMovieMotionHumanSupport";
 import type { IAutoMovieMotionHumanExerciseKey } from "../templates/activity/IAutoMovieMotionHumanExerciseKey";
 import type { IAutoMovieMotionHumanSwim } from "../templates/activity/IAutoMovieMotionHumanSwim";
@@ -157,6 +158,9 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The props the hands must hold; none when absent. */
     held?: readonly IEntryHeld[];
+
+    /** Other performers the action requires to act with; none when absent. */
+    partner?: readonly IEntryPartner[];
   }
 
   /** A prop a performer must enter an action holding. */
@@ -166,6 +170,12 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** The hand that holds it; either one when absent. */
     side?: AutoMovieHumanSide;
+  }
+
+  /** Another performer an action requires at entry. */
+  export interface IEntryPartner {
+    /** The partner's subject; none is named when absent. */
+    partner: string | undefined;
   }
 
   /** A kneeling transition's clock, base, and optional cues for composition. */
@@ -503,10 +513,11 @@ export namespace IAutoMovieMotionHumanBase {
     target: IAutoMovieMotionFrameTarget | IAutoMovieMotionTarget;
 
     /**
-     * The heading on arrival: the last steps' (`path`), or a heading in degrees
-     * about world +Y, 0 toward +Z. The target frame's heading when absent.
+     * The heading on arrival: the last steps' (`path`), the entry heading
+     * (`entry`), or a heading in degrees about world +Y, 0 toward +Z. The
+     * target frame's heading when absent.
      */
-    arrivalFacing?: "path" | IAutoMovieMotionHumanWalkFacingYaw;
+    arrivalFacing?: "path" | "entry" | IAutoMovieMotionHumanWalkFacingYaw;
 
     /**
      * How far short of the target the body stops, facing it. The feet arrive on
@@ -565,14 +576,15 @@ export namespace IAutoMovieMotionHumanBase {
       | IAutoMovieMotionHumanGait.RunPace;
 
     /**
-     * Where the chest faces while walking: along the `path`, toward a frame, at
-     * a fixed heading, or turned from a floor point. It stays on a frame that
-     * moves. A heading is `type: "yaw"` in degrees about world +Y, 0 toward +Z.
-     * `path` when absent; a run faces along its path. `arrivalFacing` sets how
-     * the gait ends.
+     * Where the chest faces while walking: along the `path`, the entry heading
+     * (`entry`), toward a frame, at a fixed heading, or turned from a floor
+     * point. It stays on a frame that moves. A heading is `type: "yaw"` in
+     * degrees about world +Y, 0 toward +Z. `path` when absent; a run faces
+     * along its path. `arrivalFacing` sets how the gait ends.
      */
     facing?:
       | "path"
+      | "entry"
       | IAutoMovieMotionFrameTarget
       | IAutoMovieMotionHumanWalkFacing.IFacing;
 
@@ -1253,6 +1265,92 @@ export namespace IAutoMovieMotionHumanBase {
     site: string;
   }
 
+  /** `lower`'s inputs. */
+  export interface ILower<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The act's instants. */
+    times: IDescentAt<Instant>;
+
+    /** The hand's target. */
+    goal: IAutoMovieMotionFrameTarget;
+
+    /** The reaching hand; the right when absent. */
+    hand?: AutoMovieHumanSide;
+
+    /** The strategy; `auto` when absent. */
+    strategy?: "auto" | "stoop" | "semiSquat" | "squat";
+
+    /** The free hand that braces on its thigh; none when absent. */
+    brace?: AutoMovieHumanSide;
+  }
+
+  /** `nestle`'s inputs. */
+  export interface INestle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /** The partner's subject. */
+    partner: string;
+
+    /** This body's region brought to the partner. */
+    region: AutoMovieHumanoidRegion;
+
+    /** The partner's region it lies against. */
+    partnerRegion: AutoMovieHumanoidRegion;
+
+    /** The gap left, metres; the skin's contact when absent. */
+    gap?: number;
+
+    /** The slide starts. */
+    start: Instant;
+
+    /** The body rests against the partner. */
+    end: Instant;
+  }
+
+  /**
+   * Settle into a posture in a live frame (`AutoMovieMotionHumanBase.settle`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ISettle<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IProps<Instant> {
+    /**
+     * The posture to reach, expressed in `frame`. Its root is in the frame's
+     * metres, +Y the frame's outward normal. Its yaw, pitch and roll are
+     * degrees after the frame's rotation; its joints are clinical degrees. Zero
+     * root and angles land the root on the frame's origin, facing its +Z.
+     */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The frame the posture is expressed in, read live at every second, so a
+     * site on a moving entity carries the body with it; the world frame for a
+     * fixed place.
+     */
+    frame: IAutoMovieMotionFrameTarget;
+
+    /**
+     * Points the root passes through on the way, in order, each a frame target
+     * whose origin is read at its own second; the seconds split the window
+     * evenly. A direct minimum-jerk trajectory when absent.
+     */
+    via?: readonly IAutoMovieMotionFrameTarget[];
+
+    /**
+     * The instant the body leaves the posture it had before. An opening at
+     * action time zero keeps the entry's world root velocity.
+     */
+    start: Instant;
+
+    /**
+     * The instant the body holds the posture, later than `start`. From then
+     * on it rides the frame.
+     */
+    end: Instant;
+  }
+
   /** The instants of a descent and its return. */
   export interface IDescentAt<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -1552,10 +1650,10 @@ export namespace IAutoMovieMotionHumanBase {
      * Where it bears: the origin is the contact point, +Y out of the surface. A
      * described seat bears the seat bones at the depth the thighs allow. When
      * absent, a part borne from the start stays where it was entered, and a part
-     * that lands later meets the ground where the posture of that instant
-     * brings it. A frame on the performer's own body, or on the prop whose point
-     * bears here, is read as the action is entered and names the surface then
-     * under it.
+     * that lands later meets the ground where the posture of that instant, or
+     * the first one stated after it while the part bears, brings it. A frame on
+     * the performer's own body, or on the prop whose point bears here, is read
+     * as the action is entered and names the surface then under it.
      */
     target?:
       | IAutoMovieMotionFrameTarget
@@ -2039,6 +2137,15 @@ export namespace IAutoMovieMotionHumanBase {
 
     /** Body shapes passed through, such as a tap; straight when absent. */
     keys?: readonly ISupportKey<Instant>[];
+  }
+
+  /** Constant horizontal prop motion declared by `Base.ropeTranslation`. */
+  export interface IRopeTranslation {
+    /** The anchor's world frame at film second zero. Its rotation stays fixed. */
+    frame: IAutoMovieRigidTransform;
+
+    /** Constant world velocity, metres per second, with a zero Y component. */
+    velocity: IAutoMovieVector3;
   }
 
   /** A climb, as `AutoMovieMotionHumanBase.measureClimb` takes it. */

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelElement,
-  IAutoMovieModelJoint,
+  IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -30,25 +30,12 @@ const OPEN: number = 66;
 const METAL: string = "#363638";
 
 const SIDES = [
-  { sign: -1, name: "neg", outer: "min", inner: "max" },
-  { sign: 1, name: "pos", outer: "max", inner: "min" },
+  { sign: -1, lip: "lip", gap: "-", outer: "min", inner: "max" },
+  { sign: 1, lip: "lip-", gap: "", outer: "max", inner: "min" },
 ] as const;
 
 /** How far the stem's trailing face runs past a lip's far edge before it is open. */
 const LIP_OPENING: number = 0.02;
-
-/**
- * Four pairs of lips covering the zipper. Each opens only after its far edge is
- * fully behind the slider's stem, and is open 20 millimetres later or where the
- * tab stops.
- */
-const LIPS = [0, 1, 2, 3].flatMap((index) =>
-  SIDES.map((side) => ({
-    ...side,
-    id: `lip-${index}-${side.sign}`,
-    part: `lip-${side.name}-${index}`,
-  })),
-);
 
 /** A fabric pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(
@@ -111,22 +98,54 @@ export function createZipperPouchArchetype(
           color: "#707075",
         },
         ...SIDES.map(
-          ({ name }): IAutoMovieModelElement => ({
-            id: `lip-${name}`,
+          ({ lip }): IAutoMovieModelElement => ({
+            id: lip,
             shape: { type: "box", width: LIP, height: SKIN, depth: DEPTH / 2 },
           }),
         ),
       ],
       // Four lips a side, one length apart, the first one back of the origin.
-      repeats: [
-        {
-          parts: SIDES.map(({ name }) => `lip-${name}`),
+      repeats: SIDES.map(
+        ({ sign, lip, gap, outer }): IAutoMovieModelRepeat => ({
+          parts: [lip],
           at: { part: null, offset: { x: -LIP, y: HEIGHT } },
           course: { type: "line", along: "x", align: "min" },
           count: 4,
           spacing: LIP,
-        },
-      ],
+          // The copies keep the names `lip-<index>-<sign>` and `hinge-lip-<index>-<sign>`.
+          separator: gap,
+          tail: `-${sign}`,
+          contactTail: `-${sign}`,
+          joints: [
+            {
+              id: "hinge-lip-",
+              kind: "hinge",
+              // About the underside, so the thickness swings away from the seam.
+              at: {
+                part: lip,
+                align: { y: "min", z: outer },
+                turn: { z: -90 * sign },
+              },
+              travel: OPEN,
+              carries: [lip],
+              rides: null,
+              // The lip rests until the stem's trailing face reaches the lip's far
+              // edge, a plane square to +X.
+              follows: {
+                type: "passing",
+                id: "zipper",
+                point: { part: "slider-stem", align: { x: "min" } },
+                plane: {
+                  part: lip,
+                  align: { x: "max" },
+                  turn: { z: -90 },
+                },
+                over: LIP_OPENING,
+              },
+            },
+          ],
+        }),
+      ),
       connections: [
         {
           parent: { part: null },
@@ -169,10 +188,10 @@ export function createZipperPouchArchetype(
           child: { part: "tab" },
         },
         ...SIDES.map(
-          ({ name, inner }): IAutoMovieModelConnection => ({
+          ({ lip, inner }): IAutoMovieModelConnection => ({
             parent: { part: null },
             child: {
-              part: `lip-${name}`,
+              part: lip,
               align: { x: "max", y: "max", z: inner },
             },
           }),
@@ -186,30 +205,6 @@ export function createZipperPouchArchetype(
           travel: TRAVEL,
           carries: ["slider-stem", "tab"],
         },
-        ...LIPS.map(
-          ({ id, part, sign, outer }): IAutoMovieModelJoint => ({
-            id: `hinge-${id}`,
-            kind: "hinge",
-            // About the underside, so the thickness swings away from the seam.
-            at: {
-              part,
-              align: { y: "min", z: outer },
-              turn: { z: -90 * sign },
-            },
-            travel: OPEN,
-            carries: [part],
-            rides: null,
-            // The lip rests until the stem's trailing face reaches the lip's far
-            // edge, a plane square to +X.
-            follows: {
-              type: "passing",
-              id: "zipper",
-              point: { part: "slider-stem", align: { x: "min" } },
-              plane: { part, align: { x: "max" }, turn: { z: -90 } },
-              over: LIP_OPENING,
-            },
-          }),
-        ),
       ],
       sites: [
         {

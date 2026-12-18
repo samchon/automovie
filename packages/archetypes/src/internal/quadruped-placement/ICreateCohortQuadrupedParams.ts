@@ -14,6 +14,11 @@ export interface ICreateCohortQuadrupedParams {
    * @exclusiveMinimum 0
    */
   mass?: number;
+  /**
+   * Coordinate -1..1 of the table's declared timing spread. The model keeps it
+   * as the dimension `tempo`; give it to the gait as `body.tempo`.
+   */
+  tempo?: number;
   /** Explicit physical collar/lead dimensions; absent means no lead is drawn. */
   lead?: AutoMovieArchetypeQuadrupedLead.IParams;
 }

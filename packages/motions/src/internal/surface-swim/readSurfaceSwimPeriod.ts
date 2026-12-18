@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanQuantity } from "../seeded-variation/varyHumanQuantity";
 
 /**
  * The seconds of one crawl or tread cycle for this swimmer and take, before
@@ -28,7 +28,7 @@ export function readSurfaceSwimPeriod(
   context: IAutoMovieMotionHumanActionContext,
   prone: boolean,
 ): IAutoMovieMotionHumanVariation.IQuantified {
-  return AutoMovieMotionHumanVariation.quantity(context, {
+  return varyHumanQuantity(context, {
     range: prone ? CRAWL : TREAD,
   });
 }

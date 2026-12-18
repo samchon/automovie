@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -27,6 +28,10 @@ export function declareHandhold(
     Record<AutoMovieArchetypeHandhold.Dimension, number>
   >;
   const { run, tape } = HANDHOLD_ESTIMATES;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   if (dimensions.choices.kind === "pole")
     return {
       id,
@@ -39,7 +44,7 @@ export function declareHandhold(
           surface: "steel",
           shape: {
             type: "strut",
-            radius: diameter / 2,
+            radius,
             from: { part: null },
             to: { part: null, offset: { y: height } },
           },
@@ -73,7 +78,7 @@ export function declareHandhold(
         surface: "steel",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null, offset: { x: -run / 2, y: height } },
           to: { part: null, offset: { x: run / 2, y: height } },
         },
@@ -84,7 +89,16 @@ export function declareHandhold(
         shape: {
           type: "box",
           width: tape,
-          height: length - HANDHOLD_LOOP / 2,
+          // The tape ends half the loop above the grip.
+          height: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: 1, powers: { length: 1 } },
+                { factor: -HANDHOLD_LOOP / 2 },
+              ],
+            },
+            { length },
+          ),
           depth: tape,
         },
       },

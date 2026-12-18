@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -43,6 +44,27 @@ export function declareWardrobe(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeStorage.Dimension, number>
     >;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, depth, pullHeight },
+    );
+  const carcass: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -PANEL },
+  ]);
+  const leaf: number = law([{ factor: 0.5, powers: { width: 1 } }]);
+  const rear: number = law([{ factor: -0.5, powers: { depth: 1 } }]);
+  const low: number = law([
+    { factor: 1, powers: { pullHeight: 1 } },
+    { factor: -GRIP / 2 },
+  ]);
+  const high: number = law([
+    { factor: 1, powers: { pullHeight: 1 } },
+    { factor: GRIP / 2 },
+  ]);
   return {
     id,
     name: "wardrobe",
@@ -50,14 +72,14 @@ export function declareWardrobe(
     parts: [
       {
         id: "carcass",
-        shape: { type: "box", width, height, depth: depth - PANEL },
+        shape: { type: "box", width, height, depth: carcass },
         color: "#9b7a55",
         density: 0.3,
       },
       ...DOORS.flatMap(([side, , inner, sign]): IAutoMovieModelElement[] => [
         {
           id: `door-${side}`,
-          shape: { type: "box", width: width / 2, height, depth: PANEL },
+          shape: { type: "box", width: leaf, height, depth: PANEL },
           color: "#b08a60",
         },
         {
@@ -68,12 +90,12 @@ export function declareWardrobe(
             from: {
               part: `door-${side}`,
               align: { x: inner, y: "min", z: "max" },
-              offset: { x: sign * 0.04, y: pullHeight - GRIP / 2, z: PULL },
+              offset: { x: sign * 0.04, y: low, z: PULL },
             },
             to: {
               part: `door-${side}`,
               align: { x: inner, y: "min", z: "max" },
-              offset: { x: sign * 0.04, y: pullHeight + GRIP / 2, z: PULL },
+              offset: { x: sign * 0.04, y: high, z: PULL },
             },
           },
           color: "#55595f",
@@ -82,7 +104,7 @@ export function declareWardrobe(
     ],
     connections: [
       {
-        parent: { part: null, offset: { z: -depth / 2 } },
+        parent: { part: null, offset: { z: rear } },
         child: { part: "carcass", align: { y: "min", z: "min" } },
       },
       ...DOORS.map(

@@ -68,10 +68,27 @@ function declareCoilBasket(width: number, depth: number, height: number): Body {
 }
 
 function declareFishBasket(width: number, depth: number, height: number): Body {
-  const floor: number = height * FLOOR_HEIGHT;
+  const scaled = (size: number, factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { size: 1 } }] },
+      { size },
+    );
+  const floor: number = scaled(height, FLOOR_HEIGHT);
+  const flare: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -1, powers: { floor: 1 } },
+      ],
+    },
+    { height, floor },
+  );
   const section = (share: number, y: number): IAutoMovieModelRoundSection => ({
     y,
-    radius: { x: (width * share) / 2, z: (depth * share) / 2 },
+    radius: {
+      x: scaled(width, share * 0.5),
+      z: scaled(depth, share * 0.5),
+    },
     segments: PANELS.length,
   });
   return {
@@ -94,8 +111,8 @@ function declareFishBasket(width: number, depth: number, height: number): Body {
           id: `willow-panel-${panel}`,
           shape: {
             type: "loft",
-            outer: [side(FLOOR, 0), side(1, height - floor)],
-            inner: [side(FLOOR * HOLLOW, 0), side(HOLLOW, height - floor)],
+            outer: [side(FLOOR, 0), side(1, flare)],
+            inner: [side(FLOOR * HOLLOW, 0), side(HOLLOW, flare)],
           },
           color: WILLOW[panel % 2]!,
         };

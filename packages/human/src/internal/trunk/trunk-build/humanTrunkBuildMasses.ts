@@ -14,8 +14,6 @@ import type {
 import { humanMassDiagnostics } from "../../body-anatomy/mass-part/humanMassDiagnostics";
 import { humanMassPartDefine } from "../../body-anatomy/mass-part/humanMassPartDefine";
 import { humanBreastConnectionCreate } from "../../chest/breast-connection/humanBreastConnectionCreate";
-import { humanResultFailure } from "../../result/humanResultFailure";
-import { humanGlutealConnectionCreate } from "../gluteal-connection/humanGlutealConnectionCreate";
 import { humanTrunkMassPlacementOf } from "../trunk-mass-placement/humanTrunkMassPlacementOf";
 import { HUMAN_TRUNK_VIEW_PART_GAP } from "../trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
 import type { IHumanTrunkBuildMass } from "./IHumanTrunkBuildMass";
@@ -39,7 +37,7 @@ export function humanTrunkBuildMasses(
 ): IHumanTrunkBuildMass[] {
   const MASS_ORDER: number = 128;
   const out: IHumanTrunkBuildMass[] = [];
-  for (const kind of ["breast", "gluteal"] as const) {
+  for (const kind of ["breast"] as const) {
     const law: IAutoMovieHumanTrunkBuild.IMassLaw | null = input[kind];
     if (law === null) continue;
 
@@ -64,7 +62,7 @@ export function humanTrunkBuildMasses(
         IAutoMovieGeometryError,
         null
       > =
-        humanTrunkMassPlacementOf(part, own.target, kind === "breast" ? 1 : -1);
+        humanTrunkMassPlacementOf(part, own.target, 1);
       const findings: IAutoMovieLoftContract.IDiagnostic[] =
         humanMassDiagnostics(
           `mass.${name}`,
@@ -82,39 +80,19 @@ export function humanTrunkBuildMasses(
         diagnostics.push(...failed.diagnostics);
         continue;
       }
-      const leg: IAutoMovieHumanSourceDefinition | undefined =
-        input.legs?.[side];
       const placement: IAutoMovieHumanTrunkMassPlacement.IPlacement =
         placementResult.value;
       const connectionResult: IAutoMovieResult<
         IAutoMovieHumanMassSource.IConnection,
         IAutoMovieGeometryError,
         null
-      > =
-        kind === "breast"
-          ? humanBreastConnectionCreate({
-              trunk: part,
-              target: own.target,
-              footprint: own.footprint,
-              shoulder: own.shoulder,
-              lateral: side === "left" ? 1 : -1,
-            })
-          : leg?.part !== null && leg?.part !== undefined && leg.view !== null
-            ? humanGlutealConnectionCreate({
-                trunk: part,
-                leg: { part: leg.part, view: leg.view },
-                target: own.target,
-                footprint: own.footprint,
-                shoulder: own.shoulder,
-                lateral: side === "left" ? 1 : -1,
-              })
-            : humanResultFailure(
-                "Gluteal contact requires the identical successful same-leg original",
-                "$input.leg",
-                { side, available: leg !== undefined },
-                "the admitted original for the same leg",
-                "construction",
-              );
+      > = humanBreastConnectionCreate({
+        trunk: part,
+        target: own.target,
+        footprint: own.footprint,
+        shoulder: own.shoulder,
+        lateral: side === "left" ? 1 : -1,
+      });
       findings.push(
         ...humanMassDiagnostics(`mass.${name}`, "parent contact", connectionResult),
       );

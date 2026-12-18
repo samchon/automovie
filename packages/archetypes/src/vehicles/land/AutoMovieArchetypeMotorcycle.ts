@@ -191,8 +191,8 @@ export namespace AutoMovieArchetypeMotorcycle {
    * The machine's running gear as a vehicle law reads it
    * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
    * vehicle leaning into its turns up to `LEAN`, its root centred between the
-   * axles. Its wheels are drawn, not articulated, so the sheet names none, and
-   * its caster is the drawn fork's rake from vertical, steering nothing.
+   * axles. Its wheels and its fork are drawn, not articulated, so the sheet
+   * names no wheel and states no caster, which only a turning fork has.
    *
    * @param machine The motorcycle or scooter.
    * @returns The machine's vehicle sheet.

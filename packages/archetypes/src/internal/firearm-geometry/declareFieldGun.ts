@@ -52,6 +52,28 @@ export function declareFieldGun(
   const under = { part: "tube", offset: { y: -breech, z: -ring } } as const;
   const head = { part: "screw", align: { y: "max" }, axes: "model" } as const;
   const trail = { part: "trail", align: { y: "max", z: "min" } } as const;
+  // The vent's mouth on the bore, and its line leaning up and to the rear.
+  const bored = {
+    part: "tube",
+    offset: {
+      y: FIELD_GUN_TUBE.bore / 2,
+      z:
+        FIELD_GUN_TUBE.trunnionToFace -
+        FIELD_GUN_TUBE.boreLength +
+        FIELD_GUN_TUBE.bore / 4,
+    },
+  } as const;
+  const lean = { x: FIELD_GUN_VENT - 90 } as const;
+  const orifice = {
+    part: "tube/breech",
+    axes: "model",
+    cast: {
+      from: bored,
+      toward: { to: { ...bored, turn: lean, reach: { y: 1 } } },
+      stop: "exit",
+    },
+    turn: lean,
+  } as const;
   const sides = [
     {
       cheek: "cheek-left",
@@ -309,29 +331,16 @@ export function declareFieldGun(
         id: "vent",
         kind: "socket",
         direction: "along",
-        at: {
-          part: "tube",
-          offset: {
-            y: FIELD_GUN_TUBE.bore / 2,
-            z:
-              FIELD_GUN_TUBE.trunnionToFace -
-              FIELD_GUN_TUBE.boreLength +
-              FIELD_GUN_TUBE.bore / 4,
-          },
-          turn: { x: FIELD_GUN_VENT - 90 },
-        },
+        // The orifice: where the vent's line leaves the breech.
+        at: orifice,
         // The breech wall along the vent, from the bore to the outside.
-        depth: { through: "tube/breech" },
+        depth: { between: [bored, orifice] },
       },
       {
         id: "primer",
         kind: "socket",
         direction: "along",
-        at: {
-          part: "tube",
-          contact: "vent",
-          offset: { y: FIELD_GUN_SERVICE.tube },
-        },
+        at: { ...bored, turn: lean, reach: { y: FIELD_GUN_SERVICE.tube } },
       },
       { id: "trail", kind: "surface", at: trail, width },
       {

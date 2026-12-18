@@ -32,8 +32,8 @@ export function pushCarrier(
       armSwing: 0,
       ...(direction === "pull"
         ? {
-            facing: { type: "yaw", yaw: context.entry.posture.yaw },
-            arrivalFacing: { type: "yaw", yaw: context.entry.posture.yaw },
+            facing: "entry",
+            arrivalFacing: "entry",
           }
         : { arrivalFacing: "path" }),
       start: "start",

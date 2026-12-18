@@ -25,6 +25,11 @@ export function createDiveMaskArchetype(
   const { width, height, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeDiveMask.Dimension, number>
   >;
+  // The strap reaches 0.02 past the lens on each side.
+  const strap: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1, powers: { width: 1 } }, { factor: 0.04 }] },
+    { width },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "a diving mask",
@@ -37,7 +42,7 @@ export function createDiveMaskArchetype(
       },
       {
         id: "strap",
-        shape: { type: "box", width: width + 0.04, height: 0.02, depth: 0.01 },
+        shape: { type: "box", width: strap, height: 0.02, depth: 0.01 },
         color: "#1f2a36",
       },
     ],

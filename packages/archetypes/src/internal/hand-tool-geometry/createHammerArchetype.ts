@@ -21,12 +21,16 @@ export function createHammerArchetype(
     drawHandTool("hammer", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, gripDiameter, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeHammer.Dimension, number>
   >;
-  const handle = declareToolHandle(length - 0.03, gripDiameter / 2, {
-    atButt: true,
-  });
+  const { mass } = values;
+  // The shaft ends where the head, three centimetres tall, sits on it.
+  const handle = declareToolHandle(
+    [{ factor: 1, powers: { length: 1 } }, { factor: -0.03 }],
+    values,
+    { atButt: true },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "hammer",

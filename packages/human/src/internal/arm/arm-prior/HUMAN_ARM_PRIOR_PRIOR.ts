@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_HAND_POSTURE_FINGERS } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_FINGERS";
+import { HUMAN_HAND_POSTURE_THUMB } from "../../hand/hand-posture/HUMAN_HAND_POSTURE_THUMB";
 
 // Rig convention in the half-body frame (+X forward, +Y up, +Z outward).
 // Bisect plumb and lateral to maximize the smaller of the downward and
@@ -29,18 +30,19 @@ export const HUMAN_ARM_PRIOR_PRIOR: IAutoMovieHumanArmPrior.IPrior = {
     ],
     external: [0.872, 1, 0.927, 0.716],
     thumbProximal: 0.536,
-    metacarpal: [45.2, 33, 14],
     posture: HUMAN_HAND_POSTURE_FINGERS,
+    thumb: HUMAN_HAND_POSTURE_THUMB,
     // A straight wrist extends the forearm. The radial axis is anterior
     // projected perpendicular to it. Radial × distal faces the other palm.
     along: LOWER,
     across: [Math.SQRT1_2, 0.5, -0.5],
     through: [0, -Math.SQRT1_2, -Math.SQRT1_2],
   },
-  expected: {
-    length: [21.86, 0.0479, 0.23733],
-    palm: [21.847, 0.01624, 0.15005],
-    breadth: [1.977, 0.00028, 0.29488],
-    thumb: [9.013, 0.01912, 0.14324],
-  },
+  // Hand length on stature is ANSUR II's (2012) regression, palm length its
+  // means' ratio of palm to hand length; the thumb over hand length is
+  // Greiner 1991's (docs/sources/ansur-ii.md, greiner-1991-hand.md).
+  expected: [
+    { length: [16.2, 0.1012], palm: 108.7 / 181.1, thumb: 0.351 },
+    { length: [21.7, 0.0977], palm: 116.5 / 193.3, thumb: 0.359 },
+  ],
 };

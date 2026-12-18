@@ -69,6 +69,25 @@ function declareHospitalBed(
   } = dimensions.values as Readonly<
     Record<AutoMovieArchetypeBed.Dimension, number>
   >;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, litter, thickness, overallWidth, rail },
+    );
+  const deck: number = law([
+    { factor: 1, powers: { litter: 1 } },
+    { factor: -2 * CASTER },
+  ]);
+  const railWidth: number = law([
+    { factor: 0.5, powers: { overallWidth: 1 } },
+    { factor: -0.5, powers: { width: 1 } },
+  ]);
+  const railHeight: number = law([
+    { factor: 1, powers: { thickness: 1 } },
+    { factor: 1, powers: { rail: 1 } },
+  ]);
   return {
     id,
     name: "hospital bed",
@@ -86,7 +105,7 @@ function declareHospitalBed(
         shape: {
           type: "box",
           width,
-          height: litter - 2 * CASTER,
+          height: deck,
           depth: overallLength,
         },
         color: "#c9cdd2",
@@ -102,8 +121,8 @@ function declareHospitalBed(
           id: `rail-${side}`,
           shape: {
             type: "box",
-            width: (overallWidth - width) / 2,
-            height: thickness + rail,
+            width: railWidth,
+            height: railHeight,
             depth: length,
           },
           color: "#c9cdd2",
@@ -124,7 +143,9 @@ function declareHospitalBed(
           parent: {
             part: "base",
             align: { y: "min", z },
-            offset: { x: sx * width * SPREAD },
+            offset: {
+              x: law([{ factor: sx * SPREAD, powers: { width: 1 } }]),
+            },
           },
           child: { part: `caster-${k}`, align: { y: "max", z } },
         }),

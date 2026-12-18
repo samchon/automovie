@@ -23,8 +23,8 @@ import { humanBodyAnatomyResolve } from "../body-anatomy/humanBodyAnatomyResolve
 import { humanLimbSourcesNames } from "../limb-sources/humanLimbSourcesNames";
 import { humanMassInterimBreast } from "../mass-interim/humanMassInterimBreast";
 import { humanMassInterimBreastAmplitude } from "../mass-interim/humanMassInterimBreastAmplitude";
-import { humanMassInterimGluteal } from "../mass-interim/humanMassInterimGluteal";
 import { humanMassInterimGlutealAmplitude } from "../mass-interim/humanMassInterimGlutealAmplitude";
+import { humanMassInterimSeat } from "../mass-interim/humanMassInterimSeat";
 
 /**
  * The lane's input.
@@ -176,13 +176,7 @@ export function humanBodyLaneInterimOf(
         laws,
         radius,
       ),
-      gluteal: humanMassInterimGluteal(
-        solution,
-        measures,
-        input.scale,
-        laws,
-        radius,
-      ),
+      seat: humanMassInterimSeat(measures, input.scale, input.crotch),
     },
     sides,
     gap: HUMAN_TRUNK_ROWS_MAX_GAP,

@@ -32,6 +32,10 @@ export function createServingTrayArchetype(
     Record<AutoMovieArchetypeServingTray.Dimension, number>
   >;
   const well = declareTrayWell(width, depth, height, "#6b4a2f");
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { depth: 1 } }] },
+    { depth },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "tray",
@@ -56,7 +60,7 @@ export function createServingTrayArchetype(
           },
           grip: "hook",
           aperture: TRAY_WALL,
-          length: depth / 2,
+          length: half,
         }),
       ),
       {
@@ -70,7 +74,7 @@ export function createServingTrayArchetype(
         },
         grip: "hook",
         aperture: TRAY_WALL,
-        length: depth / 2,
+        length: half,
       },
       {
         id: "rest",

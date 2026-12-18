@@ -33,6 +33,14 @@ export function createPlankCofferArchetype(
   const { width, depth, height, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypePlankCoffer.Dimension, number>
   >;
+  const share = (size: number, factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { size: 1 } }] },
+      { size },
+    );
+  const plankWidth: number = share(width, 0.94);
+  const plankHeight: number = share(height, (1 - LID) / PLANKS.length);
+  const plankDepth: number = share(depth, 0.9);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: SCENIC_CONTAINER_NAMES.plankCoffer,
@@ -43,16 +51,16 @@ export function createPlankCofferArchetype(
           id: plank.id,
           shape: {
             type: "box",
-            width: width * 0.94,
-            height: (height * (1 - LID)) / PLANKS.length,
-            depth: depth * 0.9,
+            width: plankWidth,
+            height: plankHeight,
+            depth: plankDepth,
           },
           color: plank.color,
         }),
       ),
       {
         id: "lid",
-        shape: { type: "box", width, height: height * LID, depth },
+        shape: { type: "box", width, height: share(height, LID), depth },
         color: "#614834",
       },
     ],

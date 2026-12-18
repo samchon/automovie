@@ -1,0 +1,15 @@
+# packages/archetypes/src/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create
+
+## @evidence ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create
+
+<!-- @evidenceReview ../../../../../packages/archetypes/src/animals/domestic/AutoMovieArchetypeDonkey.ts#AutoMovieArchetypeDonkey.create #f65402f Opened the method, the donkey profile with its bone and ear helpers, the equid producer, every tack, site and placement declaration and the shared body declaration, to the end. -->
+
+`AutoMovieArchetypeDonkey.create` is an archetype family producer. It forwards to `packages/archetypes/src/internal/quadruped-anatomy/createDonkeyArchetype.ts#createDonkeyArchetype`, which gives the donkey's profile to `packages/archetypes/src/internal/equine-equipment/createEquidArchetype.ts#createEquidArchetype`. The result is a model declaration for the Model compiler.
+
+- The profile `quadruped-anatomy/DONKEY_PROFILE.ts` holds data. Its bones and ears come from `equine-body-placement/lengthsEquineIndices.ts#lengthsEquineIndices`, `equine-animation-data/donkeyEquineEarProfiles.ts#donkeyEquineEarProfiles`, `horseEquineEarProfiles.ts#horseEquineEarProfiles` through `HORSE_BODY`, and `profileEquineEarProfiles.ts#profileEquineEarProfiles`.
+- `createEquidArchetype` with its local `declareEquid`, `carriedBy` and `optionsOf` asks `AutoMovieCoreModelCompiler.draw` for the dimensions, states a missing girth and the carried mass as laws, and calls `equine-body-placement/massEquineArchetype.ts#massEquineArchetype` and `equine-equipment/lengthenEquid.ts#lengthenEquid`, which only lays drawn lengths over the body's.
+- `equine-equipment/declareEquineTack.ts#declareEquineTack` selects, with `saddleEquinePack.ts#saddleEquinePack` sizing the pack saddle by laws: `declareEquineSaddle`, `declareEquineSaddleTree`, `declareEquineStirrup`, `declareEquineReins`, `declareEquineLead`, `declareEquineMane`, `declareEquinePillion`, `declareEquineTrick`, `declareEquineHarness`, `declareEquineBareback`, `declareEquineSideSaddle`, `declareEquineSurcingle` and `declareEquinePackSaddle`. Each builds parts, sites, lines and joints in its own file, with `vehicle-structures/declareBars.ts#declareBars` for round bars.
+- `declareEquineSites.ts#declareEquineSites` and `placeEquineBack`, `placeEquineBeside`, `placeEquineAxis`, `placeEquineRump`, `placeEquineFlank` and `placeEquineMouth` state places as anchors and casts on the body.
+- `quadruped-anatomy/declareQuadrupedBody.ts#declareQuadrupedBody` with its local `reach`, `declareQuadrupedLimb`, `declareQuadrupedHead`, `declareQuadrupedSkin`, `declareQuadrupedJoints`, `rangesQuadrupedJoints`, `declareQuadrupedEntity`, `soleQuadrupedLimb`, `scaleQuadrupedMeasure`, `ratioQuadrupedMeasure` and `sumQuadrupedMeasures` build the shared body.
+
+Values that follow the drawn animal are laws, stated directly or through `model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms`, that `AutoMovieCoreModelCompiler.derive` computes. `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` hands the declaration to `AutoMovieCoreModelCompiler.compile`.

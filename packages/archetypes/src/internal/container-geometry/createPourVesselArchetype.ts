@@ -120,23 +120,47 @@ function declarePourVessel(
   >;
   const form: IPourVesselForm = FORMS[kind];
   const { color, wall, floor, bar, loop, opening } = form;
-  const rim: number = diameter / 2;
-  const base: number = rim * BASE;
-  const spout: number = rim * form.spout;
-  const back: number = -(rim + opening + bar);
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+    values: Parameters<typeof AutoMovieCoreModelCompiler.derive>[1],
+  ): number => AutoMovieCoreModelCompiler.derive({ terms }, values);
+  const scaled = (value: number, factor: number): number =>
+    law([{ factor, powers: { value: 1 } }], { value });
+  const summed = (value: number, other: number, factor: number = 1): number =>
+    law(
+      [
+        { factor: 1, powers: { value: 1 } },
+        { factor, powers: { other: 1 } },
+      ],
+      { value, other },
+    );
+  const rim: number = scaled(diameter, 0.5);
+  const base: number = scaled(rim, BASE);
+  const spout: number = scaled(rim, form.spout);
+  const back: number = law(
+    [
+      { factor: -1, powers: { rim: 1 } },
+      { factor: -opening },
+      { factor: -bar },
+    ],
+    { rim },
+  );
   const rise: number = loop / 2 + bar;
+  const middle: number = scaled(height, 0.5);
+  const lipped: number = summed(height, floor, -1);
+  const inside: number = summed(rim, wall, -1);
   const foot = (radius: number): IAutoMovieModelRoundSection => ({
     y: 0,
     radius,
     segments: FACETS,
   });
   const lip = (radius: number): IAutoMovieModelRoundSection => ({
-    y: height - floor,
+    y: lipped,
     radius,
     segments: FACETS,
     at: SPOUT.map(({ angle, share }) => ({
       angle,
-      radius: radius + spout * share,
+      radius: summed(radius, spout, share),
     })),
   });
   return {
@@ -158,12 +182,12 @@ function declarePourVessel(
           type: "loft",
           closed: true,
           outer: [foot(base), lip(rim)],
-          inner: [foot(base - wall), lip(rim - wall)],
+          inner: [foot(summed(base, wall, -1)), lip(inside)],
         },
         color,
       },
       ...MOUNTS.map((mount): IAutoMovieModelElement => {
-        const y: number = height / 2 + mount.side * rise;
+        const y: number = summed(middle, rise, mount.side);
         return {
           id: `handle-${mount.id}`,
           shape: {
@@ -173,7 +197,7 @@ function declarePourVessel(
             from: {
               part: "wall",
               cast: {
-                from: { part: "wall", offset: { y: y - floor } },
+                from: { part: "wall", offset: { y: summed(y, floor, -1) } },
                 toward: { x: 0, y: 0, z: -1 },
                 stop: "exit",
               },
@@ -191,8 +215,11 @@ function declarePourVessel(
           type: "strut",
           radius: bar,
           round: true,
-          from: { part: null, offset: { y: height / 2 - rise, z: back } },
-          to: { part: null, offset: { y: height / 2 + rise, z: back } },
+          from: {
+            part: null,
+            offset: { y: summed(middle, rise, -1), z: back },
+          },
+          to: { part: null, offset: { y: summed(middle, rise), z: back } },
         },
         color,
       },
@@ -227,7 +254,10 @@ function declarePourVessel(
         direction: "along",
         at: {
           part: null,
-          offset: { y: height, z: kind === "pitcher" ? rim + spout : rim - wall },
+          offset: {
+            y: height,
+            z: kind === "pitcher" ? summed(rim, spout) : inside,
+          },
         },
       },
     ],

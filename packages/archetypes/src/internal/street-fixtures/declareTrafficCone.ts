@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -26,6 +27,12 @@ export function declareTrafficCone(
     Record<AutoMovieArchetypeTrafficCone.Dimension, number>
   >;
   const { base, foot, top, plate } = TRAFFIC_CONE_PROPORTIONS;
+  // A length of the cone as its fixed share of the drawn height.
+  const of = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { height: 1 } }] },
+      { height },
+    );
   const steps = [
     { step: "cone-1", below: "base", share: 1 / 6, color: "#ff6a13" },
     { step: "cone-2", below: "cone-1", share: 1 / 2, color: "#f2f2f2" },
@@ -41,9 +48,9 @@ export function declareTrafficCone(
         color: "#1d1d1d",
         shape: {
           type: "box",
-          width: base * height,
-          height: plate * height,
-          depth: base * height,
+          width: of(base),
+          height: of(plate),
+          depth: of(base),
         },
       },
       ...steps.map(({ step, share, color }) => ({
@@ -51,8 +58,8 @@ export function declareTrafficCone(
         color,
         shape: {
           type: "cylinder" as const,
-          radius: ((foot + (top - foot) * share) * height) / 2,
-          height: ((1 - plate) * height) / 3,
+          radius: of((foot + (top - foot) * share) / 2),
+          height: of((1 - plate) / 3),
         },
       })),
     ],

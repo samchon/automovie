@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { COAT_PARTNER_COLLAR } from "./COAT_PARTNER_COLLAR";
 
 /**
@@ -18,19 +18,19 @@ export function wardrobeCollar(
   context: IAutoMovieMotionHumanActionContext,
   entity: string = context.subject,
 ): IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> {
-  const root: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(
+  const root: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(
     context,
     { target: { type: "root", entity } },
   )(0);
-  const left: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const left: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: { type: "link", entity, link: "leftUpperArm" },
   })(0);
-  const right: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> = AutoMovieMotionHumanFrame.prepareAt(context, {
+  const right: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> = prepareReferenceFrameAt(context, {
     target: { type: "link", entity, link: "rightUpperArm" },
   })(0);
   const errors: IAutoMovieMotionError[] = [root, left, right].flatMap(
     (
-      frame: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>>,
+      frame: ReturnType<ReturnType<typeof prepareReferenceFrameAt>>,
     ): readonly IAutoMovieMotionError[] =>
       frame.success ? [] : frame.errors,
   );

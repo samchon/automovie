@@ -19,9 +19,14 @@ export function createSideDrumArchetype(
     drawInstrument("sideDrum", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { diameter, depth, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeSideDrum.Dimension, number>
   >;
+  const { diameter, depth, mass } = values;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    values,
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: "side drum",
@@ -31,7 +36,7 @@ export function createSideDrumArchetype(
         id: "shell",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: depth } },
         },

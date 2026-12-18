@@ -23,6 +23,18 @@ export function createCombArchetype(
   if (!dimensions.success) return dimensions;
   const { length, width, thickness, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeComb.Dimension, number>>;
+  const spine: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.4, powers: { width: 1 } }] },
+    { width },
+  );
+  const teeth: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.6, powers: { width: 1 } }] },
+    { width },
+  );
+  const tine: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.6, powers: { thickness: 1 } }] },
+    { thickness },
+  );
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.comb,
@@ -33,7 +45,7 @@ export function createCombArchetype(
         shape: {
           type: "box",
           width: thickness,
-          height: width * 0.4,
+          height: spine,
           depth: length,
         },
         color: "#3a3a3a",
@@ -42,8 +54,8 @@ export function createCombArchetype(
         id: "teeth",
         shape: {
           type: "box",
-          width: thickness * 0.6,
-          height: width * 0.6,
+          width: tine,
+          height: teeth,
           depth: length,
         },
         color: "#4a4a4a",

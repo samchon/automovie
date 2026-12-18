@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -28,11 +29,22 @@ export function declareRowingMachine(
   AutoMovieArchetypeRowingMachine.Affordance,
   AutoMovieArchetypeRowingMachine.Dimension
 > {
-  const { seatHeight, length, width, handleWidth, mass } =
-    dimensions.values as Readonly<
-      Record<AutoMovieArchetypeRowingMachine.Dimension, number>
-    >;
-  const top: number = seatHeight - ROWING_MACHINE_SEAT.thick;
+  const values = dimensions.values as Readonly<
+    Record<AutoMovieArchetypeRowingMachine.Dimension, number>
+  >;
+  const { length, width, handleWidth, mass } = values;
+  // A share of one dimension, and what is added to it.
+  const part = (
+    dimension: AutoMovieArchetypeRowingMachine.Dimension,
+    factor: number,
+    offset: number = 0,
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { [dimension]: 1 } }, { factor: offset }] },
+      values,
+    );
+  const top: number = part("seatHeight", 1, -ROWING_MACHINE_SEAT.thick);
+  const halfGrip: number = part("handleWidth", 1 / 2);
   const back = { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } };
   const grip = { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } };
   const feet = [
@@ -44,9 +56,9 @@ export function declareRowingMachine(
     { name: "rightFoot", x: -0.02, side: "max" },
   ] as const;
   const grips = [
-    { name: "handle", x: 0, length: handleWidth },
-    { name: "leftGrip", x: handleWidth / 4, length: handleWidth / 2 },
-    { name: "rightGrip", x: -handleWidth / 4, length: handleWidth / 2 },
+    { name: "handle", share: 1 / 2, length: handleWidth },
+    { name: "leftGrip", share: 3 / 4, length: halfGrip },
+    { name: "rightGrip", share: 1 / 4, length: halfGrip },
   ] as const;
   return {
     id,
@@ -70,7 +82,11 @@ export function declareRowingMachine(
           shape: {
             type: "box",
             width,
-            height: top - ROWING_MACHINE_RAIL,
+            height: part(
+              "seatHeight",
+              1,
+              -ROWING_MACHINE_SEAT.thick - ROWING_MACHINE_RAIL,
+            ),
             depth: 0.06,
           },
         }),
@@ -111,12 +127,12 @@ export function declareRowingMachine(
           from: {
             part: "rail",
             align: { y: "max", z: "max" },
-            offset: { x: -handleWidth / 2, y: 0.35, z: -0.32 },
+            offset: { x: part("handleWidth", -1 / 2), y: 0.35, z: -0.32 },
           },
           to: {
             part: "rail",
             align: { y: "max", z: "max" },
-            offset: { x: handleWidth / 2, y: 0.35, z: -0.32 },
+            offset: { x: halfGrip, y: 0.35, z: -0.32 },
           },
         },
       },
@@ -161,7 +177,11 @@ export function declareRowingMachine(
         id: "seatTravel",
         kind: "slider",
         at: { part: "seat", align: { y: "max", z: "max" }, facing: back },
-        travel: length - ROWING_MACHINE_REACH - ROWING_MACHINE_SEAT.depth,
+        travel: part(
+          "length",
+          1,
+          -ROWING_MACHINE_REACH - ROWING_MACHINE_SEAT.depth,
+        ),
         carries: ["seat"],
         rides: null,
       },
@@ -169,7 +189,7 @@ export function declareRowingMachine(
         id: "handleTravel",
         kind: "slider",
         at: { part: "handle", axes: "model", facing: back },
-        travel: length - 0.32,
+        travel: part("length", 1, -0.32),
         carries: ["handle"],
         rides: null,
       },
@@ -209,7 +229,7 @@ export function declareRowingMachine(
           at: {
             part: "handle",
             axes: "model",
-            offset: { x: held.x },
+            align: { x: { share: held.share } },
             facing: grip,
           },
           grip: "power",

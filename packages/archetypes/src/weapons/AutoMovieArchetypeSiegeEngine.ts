@@ -80,7 +80,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * - `armLength`: the arm's long end from the axle; `shortArm`: its short end.
    * - `armMass`, `counterweight`, `projectile`: the beam's, the hanging box's
    *   (or, for a mangonel, the weight that pulls as hard as its crew) and the
-   *   stone's, kilograms.
+   *   stone's, kilograms. Records that shape no part.
    * - `axleHeight`: the axle above the ground; `frameWidth`: between the posts.
    * - `cocked`: how far the long end is drawn down from level, degrees; `reach`:
    *   how far it rises past level, derived: through its rest, straight up, and

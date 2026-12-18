@@ -6,6 +6,8 @@ import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
+import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -35,30 +37,34 @@ export function buildCamelBody(
   cohort: CamelCohortsName,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
   const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
-  const scale: number =
-    m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
+  const scale: number = ratioQuadrupedMeasure(
+    m.withers,
+    CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers,
+  );
+  const carried = (length: number): number =>
+    scaleQuadrupedMeasure(length, scale);
   return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
       body: m.body,
       neck: m.neck,
-      neckRadius: m.neckGirth / (2 * Math.PI),
+      neckRadius: ratioQuadrupedMeasure(m.neckGirth, 2 * Math.PI),
       head: m.head,
       headDiameter: m.headBreadth,
-      tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
+      tail: scaleQuadrupedMeasure(CAMEL_BODY_CONSTRUCTION.tailLength, m.withers),
     },
     fore: [
-      CAMEL_LIMB_SEGMENTS.fore[0] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[1] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[2] * scale,
-      CAMEL_LIMB_SEGMENTS.fore[3] * scale,
+      carried(CAMEL_LIMB_SEGMENTS.fore[0]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[1]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[2]),
+      carried(CAMEL_LIMB_SEGMENTS.fore[3]),
     ],
     hind: [
-      CAMEL_LIMB_SEGMENTS.hind[0] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[1] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[2] * scale,
-      CAMEL_LIMB_SEGMENTS.hind[3] * scale,
+      carried(CAMEL_LIMB_SEGMENTS.hind[0]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[1]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[2]),
+      carried(CAMEL_LIMB_SEGMENTS.hind[3]),
     ],
     construction: CAMEL_BODY_CONSTRUCTION,
     colors: { coat: "#aa7951", tail: "#664830" },

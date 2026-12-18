@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { humanStrokeFramed } from "./humanStrokeFramed";
@@ -45,14 +45,14 @@ export function line(
     t,
   );
   if (!target.success) return withContactWarnings(target, side);
-  const grip: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-    AutoMovieMotionHumanFrame.prepareAt(context, {
+  const grip: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+    prepareReferenceFrameAt(context, {
       target: { type: "site", site: side.value === "left" ? "gripLeft" : "gripRight" },
     })(t);
-  const face: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: target.value })(
+  const face: typeof grip = prepareReferenceFrameAt(context, { target: target.value })(
     t,
   );
-  const frame: typeof grip = AutoMovieMotionHumanFrame.prepareAt(context, { target: goal })(
+  const frame: typeof grip = prepareReferenceFrameAt(context, { target: goal })(
     t,
   );
   if (!grip.success || !face.success || !frame.success)

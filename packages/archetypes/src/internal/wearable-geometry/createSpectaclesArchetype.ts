@@ -24,9 +24,24 @@ export function createSpectaclesArchetype(
   const { width, height, depth, mass } = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeSpectacles.Dimension, number>
   >;
+  // Each temple's outer side is flush with the end of the front.
+  const temple: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 0.5, powers: { width: 1 } },
+        { factor: -WORN_PROP_DRAW_THIN / 2 },
+      ],
+    },
+    { width },
+  );
+  const rise = (share: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: share, powers: { height: 1 } }] },
+      { height },
+    );
   const temples = [
-    { id: "leftTemple", x: (width - WORN_PROP_DRAW_THIN) / 2 },
-    { id: "rightTemple", x: (WORN_PROP_DRAW_THIN - width) / 2 },
+    { id: "leftTemple", x: temple },
+    { id: "rightTemple", x: -temple },
   ] as const;
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -48,9 +63,9 @@ export function createSpectaclesArchetype(
               from: {
                 part: "front",
                 align: { y: "min", z: "min" },
-                offset: { x, y: 0.7 * height },
+                offset: { x, y: rise(0.7) },
               },
-              to: { part: null, offset: { x, y: 0.7 * height, z: -depth } },
+              to: { part: null, offset: { x, y: rise(0.7), z: -depth } },
             },
             color: "#1d1f22",
           }) as const,
@@ -74,7 +89,7 @@ export function createSpectaclesArchetype(
         at: {
           part: "front",
           align: { y: "min", z: "min" },
-          offset: { y: 0.4 * height },
+          offset: { y: rise(0.4) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
       },

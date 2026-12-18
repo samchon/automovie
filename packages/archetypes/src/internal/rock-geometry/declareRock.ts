@@ -1,4 +1,4 @@
-import { AutoMovieCoreRandom } from "@automovie/core";
+import { AutoMovieCoreModelCompiler, AutoMovieCoreRandom } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -27,6 +27,14 @@ export function declareRock(
     Record<AutoMovieArchetypeRock.Dimension, number>
   >;
   const { kind, form } = dimensions.choices;
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { diameter: 1 } }] },
+    { diameter },
+  );
+  const density: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1000, powers: { gravity: 1 } }] },
+    { gravity },
+  );
   return {
     id,
     name: kind,
@@ -38,7 +46,7 @@ export function declareRock(
         surface: "stone",
         shape:
           form === "ball"
-            ? { type: "sphere", radius: diameter / 2 }
+            ? { type: "sphere", radius }
             : {
                 type: "stone",
                 diameter,
@@ -65,7 +73,7 @@ export function declareRock(
               symmetry: "round",
               at: {
                 part: "stone",
-                start: { type: "centroid" },
+                align: { x: "centroid", y: "centroid", z: "centroid" },
                 facing: {
                   out: { x: -1, y: 0, z: 0 },
                   along: { x: 0, y: 1, z: 0 },
@@ -81,7 +89,7 @@ export function declareRock(
               kind: "surface",
               at: {
                 part: "stone",
-                start: { type: "support", toward: { x: 0, y: 1, z: 0 } },
+                farthest: { x: 0, y: 1, z: 0 },
               },
             },
             {
@@ -89,15 +97,15 @@ export function declareRock(
               kind: "surface",
               at: {
                 part: "stone",
-                start: {
-                  type: "exit",
+                cast: {
+                  from: { part: "stone", align: { y: "center" } },
                   toward: { x: 0, y: 0, z: 1 },
-                  align: { y: "center" },
+                  stop: "exit",
                 },
                 facing: { out: { x: 0, y: 0, z: 1 } },
               },
             },
           ],
-    physics: { density: 1000 * gravity, material: "stone", rests: "stone" },
+    physics: { density, material: "stone", rests: "stone" },
   };
 }

@@ -250,6 +250,8 @@ export namespace AutoMovieArchetypeEquine {
    * - `stirrupDrop`: a stirrup's tread below the saddle's seat.
    * - `stirrupWidth`: the tread's width.
    * - `reinWidth`: a rein's width, one of `REINS`.
+   * - `tempo`: how far this equid's stride time lies from the mean, in standard
+   *   deviations.
    * - `breechingDrop`: in harness, the breeching's seat below the point of
    *   buttock.
    * - `croupClearance`: under a pack saddle, the croup piece's end above the
@@ -263,8 +265,19 @@ export namespace AutoMovieArchetypeEquine {
     | "stirrupDrop"
     | "stirrupWidth"
     | "reinWidth"
+    | "tempo"
     | "breechingDrop"
-    | "croupClearance";
+    | "croupClearance"
+    | Bone;
+
+  /**
+   * The bone lengths a profile may state as a dimension, as fractions of the
+   * height at the withers, where its source does not measure what the body's
+   * slot holds: the fore digit, the hind cannon with its tarsus, the hind digit
+   * and the trunk's span from shoulder to hip. A profile without them keeps its
+   * body's own lengths.
+   */
+  export type Bone = "foreDigit" | "hindCannon" | "hindDigit" | "trunkSpan";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
@@ -275,8 +288,13 @@ export namespace AutoMovieArchetypeEquine {
     stirrupDrop: "m",
     stirrupWidth: "m",
     reinWidth: "m",
+    tempo: "",
     breechingDrop: "m",
     croupClearance: "m",
+    foreDigit: "",
+    hindCannon: "",
+    hindDigit: "",
+    trunkSpan: "",
   };
 
   /**
@@ -286,7 +304,7 @@ export namespace AutoMovieArchetypeEquine {
   export type Derived = "girth" | "mass" | "seatSize" | "reinWidth";
 
   /** The dimensions drawn from a band. */
-  export type Free = Exclude<Dimension, Derived>;
+  export type Free = Exclude<Dimension, Derived | Bone>;
 
   /**
    * The parameters every equid producer takes: the tack, the seat and the reins
@@ -355,6 +373,12 @@ export namespace AutoMovieArchetypeEquine {
 
     /** The band of each free dimension the read figures do not give. */
     bands: Readonly<Partial<Record<Free, IAutoMovieModelBand>>>;
+
+    /**
+     * The band of each bone length the profile's source does not measure, which
+     * replaces the body's own length for that slot; each is provisional.
+     */
+    bones?: Readonly<Partial<Record<Bone, IAutoMovieModelBand>>>;
 
     /**
      * A read model's figures, such as a pony breed's height at the withers and

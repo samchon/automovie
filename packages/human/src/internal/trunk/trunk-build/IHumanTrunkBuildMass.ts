@@ -11,7 +11,7 @@ export interface IHumanTrunkBuildMass {
   /**
    * Which pair it belongs to.
    */
-  kind: "breast" | "gluteal";
+  kind: "breast";
 
   /**
    * Its law, this side's.

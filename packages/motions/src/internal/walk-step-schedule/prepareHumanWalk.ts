@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { evaluatorPrepareRead } from "../evaluator/evaluatorPrepareRead";
@@ -257,7 +257,7 @@ export function prepareHumanWalk(
     { name: "arrive", time: arrival },
   );
   const clearance: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
+    defaultsNumber(context, { key: "clearance.armSwing" });
   // Fit default and authored carriage over the same root and legs.
   const read: ReturnType<typeof evaluatorPrepareRead> =
     evaluatorPrepareRead(context.body, {

@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
 /**
@@ -9,6 +10,10 @@ export function declareBedSites(
   width: number,
   length: number,
 ): readonly IAutoMovieModelSite<"surface" | "leftSide" | "rightSide">[] {
+  const half: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { width: 1 } }] },
+    { width },
+  );
   return [
     {
       id: "surface",
@@ -26,7 +31,7 @@ export function declareBedSites(
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
       },
       width: length,
-      depth: width / 2,
+      depth: half,
     },
     {
       id: "rightSide",
@@ -37,7 +42,7 @@ export function declareBedSites(
         facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
       },
       width: length,
-      depth: width / 2,
+      depth: half,
     },
   ];
 }

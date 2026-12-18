@@ -50,7 +50,9 @@ export namespace AutoMovieArchetypeSkateboard {
   /**
    * Each deck's width, length and wheelbase, metres, the default first: Powell
    * Peralta's 7.75 x 31.75 in with a 14 in wheelbase and 8.5 x 33.5 in with a
-   * 15 in wheelbase (the pages `POWELL` gives).
+   * 15 in wheelbase
+   * (https://powell-peralta.com/powell-peralta-kilian-martin-wolf-4-skateboard-deck-7-75-x-31-75,
+   * https://powell-peralta.com/powell-peralta-chin-mask-skateboard-deck-black-8-5-x-33-5).
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>

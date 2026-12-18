@@ -3,6 +3,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeShavingRazor } from "../../props/tool/AutoMovieArchetypeShavingRazor";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -27,6 +28,22 @@ export function createShavingRazorArchetype(
     Record<AutoMovieArchetypeShavingRazor.Dimension, number>
   >;
   const cartridge = GROOMING_PROP_DRAW_CARTRIDGE;
+  // The handle ends where the cartridge begins, and the head stands 1.6 handle
+  // widths tall.
+  const handle: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -cartridge.depth },
+      ],
+    },
+    { length },
+  );
+  const head: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1.6, powers: { width: 1 } }] },
+    { width },
+  );
+  const radius: number = sumArchetypeTerms([0.5, width]);
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.razor,
@@ -36,11 +53,11 @@ export function createShavingRazorArchetype(
         id: "handle",
         shape: {
           type: "strut",
-          radius: width / 2,
-          from: { part: null, offset: { y: width / 2 } },
+          radius,
+          from: { part: null, offset: { y: radius } },
           to: {
             part: null,
-            offset: { y: width / 2, z: length - cartridge.depth },
+            offset: { y: radius, z: handle },
           },
         },
         color: "#2c2f33",
@@ -50,7 +67,7 @@ export function createShavingRazorArchetype(
         shape: {
           type: "box",
           width: cartridge.width,
-          height: width * 1.6,
+          height: head,
           depth: cartridge.depth,
         },
         color: "#b9bcc0",
@@ -74,7 +91,7 @@ export function createShavingRazorArchetype(
         },
         grip: "power",
         aperture: width,
-        length: length - cartridge.depth,
+        length: handle,
       },
       {
         id: "face",

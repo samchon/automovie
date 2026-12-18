@@ -3,6 +3,7 @@ import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CLOTH_BANDS } from "./CLOTH_BANDS";
 import { CLOTH_UNITS } from "./CLOTH_UNITS";
 
@@ -98,7 +99,10 @@ function loose(
       grip: "precision" as const,
       aperture: thickness,
     })),
-    physics: { mass: arealMass * width * length, material: "fabric" },
+    physics: {
+      massPer: { squareMetre: arealMass, part: "panel", across: "y" },
+      material: "fabric",
+    },
   });
 }
 
@@ -117,7 +121,20 @@ function flag(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeCloth.Dimension, number>
     >;
-  const clear: number = staffLength - width;
+  const clear: number = sumArchetypeTerms([1, staffLength], [-1, width]);
+  const radius: number = sumArchetypeTerms([0.5, staffDiameter]);
+  // The cloth's volume density follows from its areal mass and thickness.
+  const density: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        {
+          factor: 1 / STAFF_DENSITY,
+          powers: { arealMass: 1, thickness: -1 },
+        },
+      ],
+    },
+    { arealMass, thickness },
+  );
   return AutoMovieArchetype.compile<
     AutoMovieArchetypeCloth.Affordance,
     AutoMovieArchetypeCloth.Dimension
@@ -130,7 +147,7 @@ function flag(
         id: "staff",
         shape: {
           type: "strut",
-          radius: staffDiameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: staffLength } },
         },
@@ -140,14 +157,14 @@ function flag(
         id: "panel",
         shape: { type: "box", width, height: thickness, depth: length },
         color: "#b8322a",
-        density: arealMass / thickness / STAFF_DENSITY,
+        density,
       },
     ],
     connections: [
       {
         parent: {
           part: null,
-          offset: { x: staffDiameter / 2, y: staffLength },
+          offset: { x: radius, y: staffLength },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         child: { part: "panel", align: { x: "max", z: "min" } },
@@ -160,7 +177,7 @@ function flag(
         symmetry: "round",
         at: {
           part: null,
-          offset: { y: clear / 2 },
+          offset: { y: sumArchetypeTerms([0.5, clear]) },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

@@ -1,15 +1,16 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
 /**
- * Three blocks on each other: the vertical curb, the sloped lower face at its
- * mean depth and the upper face at the top's depth.
+ * Three blocks on each other: the vertical curb, the lower faces sloping in at
+ * their angle and the upper faces running on to the top's depth.
  */
 export function declareJerseyBarrier(
   dimensions: IAutoMovieModelDimensions<
@@ -25,10 +26,51 @@ export function declareJerseyBarrier(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeJerseyBarrier.Dimension, number>
     >;
-  const slope: number = Math.tan(
-    JERSEY_BARRIER_LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
-  );
   const color: string = "#b5b2aa";
+  // The lower face's edges: the curb's top edges, and where a line from each at
+  // the face's angle reaches the face's height.
+  const foot = (x: "min" | "max", z: "min" | "max") =>
+    ({ part: "curb", align: { x, y: "max", z } }) as const;
+  const head = (
+    x: "min" | "max",
+    z: "min" | "max",
+  ): IAutoMovieModelAnchor => ({
+    part: "curb",
+    cast: {
+      from: foot(x, z),
+      toward: {
+        to: {
+          ...foot(x, z),
+          // Each face leans in toward the barrier's middle.
+          turn: {
+            x:
+              z === "max"
+                ? JERSEY_BARRIER_LOWER_FACE - 90
+                : 90 - JERSEY_BARRIER_LOWER_FACE,
+          },
+          reach: { y: 1 },
+        },
+      },
+      stop: {
+        plane: {
+          part: "curb",
+          align: { y: "max" },
+          offset: { y: lowerFace },
+        },
+      },
+    },
+  });
+  // Half the top's depth, from the barrier's middle to each top edge.
+  const edge = (side: 1 | -1): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor: side * 0.5, powers: { top: 1 } }] },
+      { top },
+    );
+  const crown = (x: "min" | "max", side: 1 | -1): IAutoMovieModelAnchor => ({
+    part: "curb",
+    align: { x, y: "min" },
+    offset: { y: height, z: edge(side) },
+  });
   return {
     id,
     name: "concrete barrier",
@@ -43,20 +85,35 @@ export function declareJerseyBarrier(
         id: "lower",
         color,
         shape: {
-          type: "box",
-          width: length,
-          height: lowerFace,
-          depth: width - lowerFace / slope,
+          type: "convex",
+          points: [
+            foot("min", "min"),
+            foot("max", "min"),
+            foot("min", "max"),
+            foot("max", "max"),
+            head("min", "min"),
+            head("max", "min"),
+            head("min", "max"),
+            head("max", "max"),
+          ],
         },
       },
       {
         id: "upper",
         color,
+        // From the lower faces' top edges in to the top's edges.
         shape: {
-          type: "box",
-          width: length,
-          height: height - curb - lowerFace,
-          depth: top,
+          type: "convex",
+          points: [
+            head("min", "min"),
+            head("max", "min"),
+            head("min", "max"),
+            head("max", "max"),
+            crown("min", -1),
+            crown("max", -1),
+            crown("min", 1),
+            crown("max", 1),
+          ],
         },
       },
     ],
@@ -65,14 +122,9 @@ export function declareJerseyBarrier(
         parent: { part: null },
         child: { part: "curb", align: { y: "min", z: "min" } },
       },
-      {
-        parent: { part: "curb", align: { y: "max" } },
-        child: { part: "lower", align: { y: "min" } },
-      },
-      {
-        parent: { part: "lower", align: { y: "max" } },
-        child: { part: "upper", align: { y: "min" } },
-      },
+      // Its points already lie in the model.
+      { parent: { part: null }, child: { part: "lower" } },
+      { parent: { part: null }, child: { part: "upper" } },
     ],
     sites: [
       {
@@ -85,7 +137,7 @@ export function declareJerseyBarrier(
       {
         id: "edge",
         kind: "ledge",
-        at: { part: "upper", align: { y: "max", z: "max" } },
+        at: { part: "upper", align: { y: "max" }, offset: { z: edge(1) } },
         length,
       },
     ],

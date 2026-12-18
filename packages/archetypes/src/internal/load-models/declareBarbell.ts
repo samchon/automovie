@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
@@ -6,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
 import { BARBELL_DISC } from "./BARBELL_DISC";
 import { BARBELL_HAND } from "./BARBELL_HAND";
@@ -37,9 +39,48 @@ export function declareBarbell(
     Record<AutoMovieArchetypeBarbell.Dimension, number>
   >;
   const collar: number = BARBELL_BETWEEN / 2;
-  const inner: number = Math.max(0, grip / 2 - BARBELL_HAND);
-  const outer: number = Math.min(collar, grip / 2 + BARBELL_HAND);
-  const disc: number = collar + BARBELL_SHOULDER;
+  /** Where each hand takes the shaft, and each sleeve's end. */
+  const held = (side: 1 | -1): number =>
+    sumArchetypeTerms([0.5 * side, grip]);
+  const tip = (side: 1 | -1): number =>
+    sumArchetypeTerms([0.5 * side, length]);
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
+  const along = (x: number): IAutoMovieModelAnchor => ({
+    part: null,
+    offset: { x },
+  });
+  /** A hand's width along the shaft from where the hand takes it. */
+  const beside = (side: 1 | -1, out: 1 | -1): IAutoMovieModelAnchor => ({
+    part: null,
+    offset: { x: held(side) },
+    reach: { x: side * out * BARBELL_HAND },
+  });
+  /** Where the shaft under a hand ends: past the hand, or at the collar. */
+  const past = (side: 1 | -1): IAutoMovieModelAnchor => ({
+    part: null,
+    cast: {
+      from: beside(side, -1),
+      toward: { x: side, y: 0, z: 0 },
+      stop: [
+        // The plane turns before it reaches, so its `+Y` is the bar's `+X`.
+        {
+          plane: {
+            part: null,
+            offset: { x: held(side) },
+            turn: { z: -90 },
+            reach: { y: side * BARBELL_HAND },
+          },
+        },
+        {
+          plane: {
+            part: null,
+            offset: { x: side * collar },
+            turn: { z: -90 },
+          },
+        },
+      ],
+    },
+  });
   const sides = [
     { name: "left", hand: "gripLeft", side: 1 },
     { name: "right", hand: "gripRight", side: -1 },
@@ -47,51 +88,89 @@ export function declareBarbell(
   function bar(
     part: string,
     radius: number,
-    from: number,
-    to: number,
+    from: IAutoMovieModelAnchor,
+    to: IAutoMovieModelAnchor,
     color: string,
     weight?: number,
-  ): IAutoMovieModelElement[] {
-    return from === to
-      ? []
-      : [
-          {
-            id: part,
-            color,
-            ...(weight === undefined ? {} : { mass: weight }),
-            shape: {
-              type: "strut",
-              radius,
-              from: { part: null, offset: { x: from } },
-              to: { part: null, offset: { x: to } },
+  ): IAutoMovieModelElement {
+    return {
+      id: part,
+      color,
+      ...(weight === undefined ? {} : { mass: weight }),
+      shape: { type: "strut", radius, from, to },
+    };
+  }
+  /** Discs on a sleeve from its shoulder, as thick as their load makes them. */
+  function discs(name: string, side: 1 | -1): IAutoMovieModelElement {
+    const shoulder: IAutoMovieModelAnchor = {
+      part: null,
+      offset: { x: side * collar },
+      reach: { x: side * BARBELL_SHOULDER },
+    };
+    return bar(
+      `discs-${name}`,
+      BARBELL_DISC / 2,
+      shoulder,
+      {
+        part: null,
+        cast: {
+          from: shoulder,
+          toward: { x: side, y: 0, z: 0 },
+          // Never past the sleeve's end.
+          stop: [
+            {
+              distance: sumArchetypeTerms([BARBELL_THICK, load]),
+              from: shoulder,
             },
-          },
-        ];
+            {
+              plane: {
+                part: null,
+                offset: { x: tip(side) },
+                turn: { z: -90 },
+              },
+            },
+          ],
+        },
+      },
+      "#2c2f33",
+      load,
+    );
   }
   // The bar's pieces weigh the bar's mass together; each side's discs weigh
   // what is loaded on it.
   const pieces: IAutoMovieModelElement[] = [
-    ...bar("shaft-middle", diameter / 2, -inner, inner, "#b8bcc2"),
+    bar(
+      "shaft-middle",
+      radius,
+      beside(-1, -1),
+      beside(1, -1),
+      "#b8bcc2",
+    ),
     ...sides.flatMap(({ name, side }): IAutoMovieModelElement[] => [
-      ...bar(
+      bar(
         `shaft-grip-${name}`,
-        diameter / 2,
-        side * inner,
-        side * outer,
+        radius,
+        beside(side, -1),
+        past(side),
         "#b8bcc2",
       ),
-      ...bar(
-        `shaft-end-${name}`,
-        diameter / 2,
-        side * outer,
-        side * collar,
-        "#b8bcc2",
-      ),
-      ...bar(
+      // A grip that reaches the collar leaves no shaft beyond it.
+      {
+        id: `shaft-end-${name}`,
+        color: "#b8bcc2",
+        shape: {
+          type: "strut",
+          radius,
+          from: past(side),
+          to: along(side * collar),
+          vanish: true,
+        },
+      },
+      bar(
         `sleeve-${name}`,
         BARBELL_SLEEVE / 2,
-        side * collar,
-        (side * length) / 2,
+        along(side * collar),
+        along(tip(side)),
         "#b8bcc2",
       ),
     ]),
@@ -103,16 +182,10 @@ export function declareBarbell(
     dimensions,
     parts: [
       ...pieces,
-      ...sides.flatMap(({ name, side }): IAutoMovieModelElement[] =>
-        bar(
-          `discs-${name}`,
-          BARBELL_DISC / 2,
-          side * disc,
-          side * Math.min(length / 2, disc + load * BARBELL_THICK),
-          "#2c2f33",
-          load,
-        ),
-      ),
+      // An empty bar carries no discs.
+      ...(load === 0
+        ? []
+        : sides.map(({ name, side }) => discs(name, side))),
     ],
     sites: sides.map(
       ({
@@ -124,7 +197,7 @@ export function declareBarbell(
         symmetry: "round",
         at: {
           part: null,
-          offset: { x: (side * grip) / 2 },
+          offset: { x: held(side) },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },
         grip: "power",

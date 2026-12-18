@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeKayakPaddle } from "../../vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
@@ -44,7 +45,10 @@ function declareKayakPaddle(
   >;
   // The shaft's 29 mm diameter is authored.
   const diameter: number = 0.029;
-  const shoulder: number = d.length / 2 - d.bladeLength;
+  const shoulder: number = sumArchetypeTerms(
+    [0.5, d.length],
+    [-1, d.bladeLength],
+  );
   const sides = [
     ["left", 1],
     ["right", -1],
@@ -59,7 +63,7 @@ function declareKayakPaddle(
         shape: {
           type: "strut",
           radius: diameter / 2,
-          from: { part: null, offset: { x: -shoulder } },
+          from: { part: null, offset: { x: sumArchetypeTerms([-1, shoulder]) } },
           to: { part: null, offset: { x: shoulder } },
         },
         color: "#353b40",
@@ -67,7 +71,7 @@ function declareKayakPaddle(
       ...sides.flatMap(([side, sign]) =>
         declarePaddleBlade({
           id: `${side}-blade`,
-          shoulder: sign * shoulder,
+          shoulder: sumArchetypeTerms([sign, shoulder]),
           direction: sign,
           length: d.bladeLength,
           width: d.bladeWidth,
@@ -102,13 +106,13 @@ function declareKayakPaddle(
           kind: "surface",
           at: {
             part: null,
-            offset: { x: (sign * d.length) / 2 },
+            offset: { x: sumArchetypeTerms([0.5 * sign, d.length]) },
             facing: {
               out: { x: sign, y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
             },
           },
-          width: 0.66 * d.bladeWidth,
+          width: sumArchetypeTerms([0.66, d.bladeWidth]),
           depth: 0.009,
         },
       ],

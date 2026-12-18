@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
+import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../action-entry/admitHumanEntryPlanted";
@@ -150,8 +150,8 @@ export function prepareLadderCourse(
   let reach: number = 0;
   const warnings: IAutoMovieMotionError[] = [];
   for (const side of ["left", "right"] as const) {
-    const hand: ReturnType<ReturnType<typeof AutoMovieMotionHumanFrame.prepareAt>> =
-      AutoMovieMotionHumanFrame.prepareAt(context, {
+    const hand: ReturnType<ReturnType<typeof prepareReferenceFrameAt>> =
+      prepareReferenceFrameAt(context, {
         target: { type: "link", link: `${side}Hand` },
       })(0);
     if (!hand.success)
@@ -171,8 +171,8 @@ export function prepareLadderCourse(
       ]),
     ),
   };
-  const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<string, string>> =
-    AutoMovieMotionHumanPhases.sequenceResult(context, {
+  const clock: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<string, string>> =
+    prepareAuthoredHumanPhaseSequenceResult(context, {
       phases: [
         {
           name: "reach",

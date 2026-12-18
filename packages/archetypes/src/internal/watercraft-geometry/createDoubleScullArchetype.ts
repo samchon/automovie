@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
 import { DOUBLE_SCULL_FLOOR } from "./DOUBLE_SCULL_FLOOR";
@@ -51,14 +52,30 @@ function declareDoubleScull(
   // Station, half-width at the chine and keel. The footwells lie open between
   // the third and the fourth.
   const aft = [
-    [-length / 2, 0.004, 0.072],
-    [-length * 0.37, beam * 0.19, -0.055],
-    [-length * 0.22, beam / 2, DOUBLE_SCULL_FLOOR],
+    [sumArchetypeTerms([-0.5, length]), 0.004, 0.072],
+    [
+      sumArchetypeTerms([-0.37, length]),
+      sumArchetypeTerms([0.19, beam]),
+      -0.055,
+    ],
+    [
+      sumArchetypeTerms([-0.22, length]),
+      sumArchetypeTerms([0.5, beam]),
+      DOUBLE_SCULL_FLOOR,
+    ],
   ] as const;
   const fore = [
-    [length * 0.22, beam / 2, DOUBLE_SCULL_FLOOR],
-    [length * 0.38, beam * 0.28, -0.055],
-    [length / 2, 0.004, 0.072],
+    [
+      sumArchetypeTerms([0.22, length]),
+      sumArchetypeTerms([0.5, beam]),
+      DOUBLE_SCULL_FLOOR,
+    ],
+    [
+      sumArchetypeTerms([0.38, length]),
+      sumArchetypeTerms([0.28, beam]),
+      -0.055,
+    ],
+    [sumArchetypeTerms([0.5, length]), 0.004, 0.072],
   ] as const;
   const stations = [
     declareSculler("bow", 0.83, oarLength),
@@ -75,14 +92,17 @@ function declareDoubleScull(
         [...aft, ...fore].map(([z, half, keel]) => ({
           z,
           outer: [
-            [half * 1.1, DOUBLE_SCULL_RIM],
+            [sumArchetypeTerms([1.1, half]), DOUBLE_SCULL_RIM],
             [half, 0],
-            [half * 0.57, keel],
+            [sumArchetypeTerms([0.57, half]), keel],
           ],
           inner: [
-            [half * 0.92 * 1.1, DOUBLE_SCULL_RIM],
-            [half * 0.92, DOUBLE_SCULL_WALL],
-            [half * 0.92 * 0.57, keel + DOUBLE_SCULL_WALL],
+            [sumArchetypeTerms([0.92 * 1.1, half]), DOUBLE_SCULL_RIM],
+            [sumArchetypeTerms([0.92, half]), DOUBLE_SCULL_WALL],
+            [
+              sumArchetypeTerms([0.92 * 0.57, half]),
+              sumArchetypeTerms([1, keel], [DOUBLE_SCULL_WALL]),
+            ],
           ],
         })),
       ),
@@ -97,13 +117,14 @@ function declareDoubleScull(
           shape: {
             type: "loft",
             outer: sections.map(([z, half]) => {
-              const x: number = half * 1.1;
+              const x: number = sumArchetypeTerms([1.1, half]);
+              const left: number = sumArchetypeTerms([-1, x]);
               const under: number = DOUBLE_SCULL_RIM - DOUBLE_SCULL_WALL;
               return [
-                { x: -x, y: DOUBLE_SCULL_RIM, z },
+                { x: left, y: DOUBLE_SCULL_RIM, z },
                 { x, y: DOUBLE_SCULL_RIM, z },
                 { x, y: under, z },
-                { x: -x, y: under, z },
+                { x: left, y: under, z },
               ];
             }),
           },

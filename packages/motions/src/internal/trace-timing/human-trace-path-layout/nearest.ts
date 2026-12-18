@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";
+import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**
  * The angle in the frame's XZ plane, radians from +X toward +Z, of the
@@ -19,7 +19,7 @@ export function nearest(
   target: IAutoMovieMotionFrameTarget,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const placed: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
+    prepareReferenceFrameAt(context, { target })(0);
   if (!placed.success) return placed;
   const frame: IAutoMovieRigidTransform = placed.value;
   const local: IAutoMovieVector3 = AutoMovieCoreQuaternion.rotateVector(

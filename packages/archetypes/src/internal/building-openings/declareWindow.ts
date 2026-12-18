@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -46,6 +47,24 @@ export function declareWindow(
     color,
     shape: { type: "box", width: x, height: y, depth: z },
   });
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { width, height });
+  // A size `added` to the opening's width or height.
+  const grown = (of: "width" | "height", added: number): number =>
+    law([{ factor: 1, powers: { [of]: 1 } }, { factor: added }]);
+  const between: number = grown("width", -2 * rail);
+  const right: number = law([{ factor: 0.5, powers: { width: 1 } }]);
+  const left: number = law([{ factor: -0.5, powers: { width: 1 } }]);
+  // The handle's ends on the stile that leaves the frame, `x` off its middle.
+  const stile = (x: number): number => {
+    const sign: 1 | -1 = kind === "casement" ? -1 : 1;
+    return law([
+      { factor: sign * 0.5, powers: { width: 1 } },
+      { factor: x - sign * 0.07 },
+    ]);
+  };
   const grasp = (x: number): IAutoMovieModelAnchor =>
     kind === "hung"
       ? {
@@ -57,7 +76,7 @@ export function declareWindow(
           part: "wall",
           align: { y: "min" },
           offset: {
-            x: (kind === "casement" ? -1 : 1) * (width / 2 - 0.07) + x,
+            x: stile(x),
             y: handleHeight,
             z: 0.035,
           },
@@ -67,15 +86,15 @@ export function declareWindow(
     name: `${kind} window`,
     dimensions,
     parts: [
-      box("wall", width + 0.2, sillHeight, wall),
-      box("jamb-left", 0.1, height + 0.1, wall),
-      box("jamb-right", 0.1, height + 0.1, wall),
+      box("wall", grown("width", 0.2), sillHeight, wall),
+      box("jamb-left", 0.1, grown("height", 0.1), wall),
+      box("jamb-right", 0.1, grown("height", 0.1), wall),
       box("head", width, 0.1, wall),
       box("sash-left", rail, height, depth),
-      box("sash-bottom", width - 2 * rail, rail, depth),
+      box("sash-bottom", between, rail, depth),
       box("sash-right", rail, height, depth),
-      box("sash-top", width - 2 * rail, rail, depth),
-      box("pane", width - 2 * rail, height - 2 * rail, pane, "#a9c8d8"),
+      box("sash-top", between, rail, depth),
+      box("pane", between, grown("height", -2 * rail), pane, "#a9c8d8"),
       {
         id: "handle",
         color: "#55595f",
@@ -90,11 +109,11 @@ export function declareWindow(
     connections: [
       { parent: { part: null }, child: { part: "wall", align: { y: "min" } } },
       {
-        parent: { part: "wall", align: { y: "max" }, offset: { x: width / 2 } },
+        parent: { part: "wall", align: { y: "max" }, offset: { x: right } },
         child: { part: "jamb-left", align: { x: "min", y: "min" } },
       },
       {
-        parent: { part: "wall", align: { y: "max" }, offset: { x: -width / 2 } },
+        parent: { part: "wall", align: { y: "max" }, offset: { x: left } },
         child: { part: "jamb-right", align: { x: "max", y: "min" } },
       },
       {

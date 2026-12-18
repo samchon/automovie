@@ -10,4 +10,5 @@ export const QUADRUPED_UNITS: Readonly<
   girth: "m",
   mass: "kg",
   collarWidth: "m",
+  tempo: "",
 };

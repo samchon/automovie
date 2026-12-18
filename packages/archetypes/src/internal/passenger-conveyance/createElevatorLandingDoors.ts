@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelDimensions } from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
@@ -33,6 +34,11 @@ export function createElevatorLandingDoors(
     side: "max",
     z: -ELEVATOR_WALL / 2,
   });
+  const law = (factor: number, constant: number = 0): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { door: 1 } }, { factor: constant }] },
+      { door: d.door },
+    );
   return AutoMovieArchetype.compile<
     "entrance" | "leftDoor" | "rightDoor",
     AutoMovieArchetypeElevator.Dimension,
@@ -45,7 +51,7 @@ export function createElevatorLandingDoors(
       {
         id: "head",
         size: [
-          d.door + 2 * ELEVATOR_DOOR_FRAME,
+          law(1, 2 * ELEVATOR_DOOR_FRAME),
           ELEVATOR_DOOR_FRAME,
           ELEVATOR_WALL,
         ],
@@ -62,7 +68,7 @@ export function createElevatorLandingDoors(
         ([side, sign, inner]): IBoxRow => ({
           id: `jamb-${side}`,
           size: [ELEVATOR_DOOR_FRAME, d.doorHeight, ELEVATOR_WALL],
-          on: { part: null, offset: { x: (sign * d.door) / 2 } },
+          on: { part: null, offset: { x: law(sign * 0.5) } },
           by: { x: inner, y: "min" },
           ...STEEL,
         }),

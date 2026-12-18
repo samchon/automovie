@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
@@ -28,10 +29,43 @@ export function declareVaultingPole(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeVaultingPole.Dimension, number>
     >;
-  const top: number = length - hold;
+  const top: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { hold: 1 } },
+      ],
+    },
+    { length, hold },
+  );
+  const upper: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { hold: 1 } },
+        { factor: -VAULTING_POLE_HAND / 2 },
+      ],
+    },
+    { length, hold },
+  );
+  const lower: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { hold: 1 } },
+        { factor: -1, powers: { spacing: 1 } },
+        { factor: -VAULTING_POLE_HAND / 2 },
+      ],
+    },
+    { length, hold, spacing },
+  );
+  const radius: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 1 / 2, powers: { diameter: 1 } }] },
+    { diameter },
+  );
   const grips = [
-    { name: "topGrip", y: top - VAULTING_POLE_HAND / 2 },
-    { name: "lowerGrip", y: top - spacing - VAULTING_POLE_HAND / 2 },
+    { name: "topGrip", y: upper },
+    { name: "lowerGrip", y: lower },
   ] as const;
   const taken = {
     out: { x: 0, y: 0, z: -1 },
@@ -47,7 +81,7 @@ export function declareVaultingPole(
         color: "#d8c23a",
         shape: {
           type: "strut",
-          radius: diameter / 2,
+          radius,
           from: { part: null },
           to: { part: null, offset: { y: length } },
         },

@@ -16,8 +16,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { handShape } from "../hand/handShape";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -146,9 +146,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
   }
   if (errors.length !== 0) return failed();
   const margin: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "reach.margin" });
+    defaultsNumber(context, { key: "reach.margin" });
   const touch: IAutoMovieMotionHumanDefault.INumbered =
-    AutoMovieMotionHumanDefaults.number(context, { key: "contact.touch" });
+    defaultsNumber(context, { key: "contact.touch" });
   const { upperArm, forearm }: typeof body.measure = body.measure;
   // The cosine rule bounds extension at the default minimum elbow flexion.
   const reach: number = Math.sqrt(
@@ -274,9 +274,9 @@ export function prepareHumanMeetingLink<Instant extends string>(
       continue;
     }
     const track: IAutoMovieMotionHumanPreparedLimb = fitted.value;
-    const shape: ReturnType<typeof AutoMovieMotionHumanHand.shape<Instant>> | undefined =
+    const shape: ReturnType<typeof handShape<Instant>> | undefined =
       hand.kind === "grip"
-        ? AutoMovieMotionHumanHand.shape(context, {
+        ? handShape(context, {
             phases,
             side: hand.effector.side,
             shape: "fist",

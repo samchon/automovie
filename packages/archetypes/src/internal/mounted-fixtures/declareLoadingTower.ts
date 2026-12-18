@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
@@ -32,9 +33,27 @@ export function declareLoadingTower(
   const trim: string = "#4b3930";
   const thickness: number = 0.12;
   const boarding: number = 0.35;
-  const opening = { width: 0.56 * width, height: 2.05 } as const;
-  const jamb: number = (width - opening.width) / 2;
-  const lower: number = platformHeight - boarding;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms },
+      { width, depth, platformHeight },
+    );
+  const times = (factor: number, name: "width" | "depth"): number =>
+    law([{ factor, powers: { [name]: 1 } }]);
+  const opening = { width: times(0.56, "width"), height: 2.05 } as const;
+  const jamb: number = times(0.22, "width");
+  const lower: number = law([
+    { factor: 1, powers: { platformHeight: 1 } },
+    { factor: -boarding },
+  ]);
+  const inside: number = law([
+    { factor: 1, powers: { width: 1 } },
+    { factor: -2 * thickness },
+  ]);
+  const rear: number = times(-0.5, "depth");
+  const front: number = times(0.5, "depth");
   const wheel: number = 0.44;
 
   const slabs = [
@@ -43,15 +62,15 @@ export function declareLoadingTower(
       width: opening.width,
       depth: 0.85,
       top: boarding,
-      at: -depth / 2,
+      at: rear,
       from: "max",
     },
     {
       id: "platform",
-      width: width - 2 * thickness,
+      width: inside,
       depth,
       top: platformHeight,
-      at: -depth / 2,
+      at: rear,
       from: "min",
     },
     {
@@ -59,13 +78,13 @@ export function declareLoadingTower(
       width: opening.width,
       depth: gangwayDepth,
       top: platformHeight,
-      at: depth / 2,
+      at: front,
       from: "min",
     },
   ] as const;
   const sides = [
-    { side: "left", x: "min", at: -width / 2, out: -1 },
-    { side: "right", x: "max", at: width / 2, out: 1 },
+    { side: "left", x: "min", at: times(-0.5, "width"), out: -1 },
+    { side: "right", x: "max", at: times(0.5, "width"), out: 1 },
   ] as const;
 
   const parts: IAutoMovieModelElement[] = [
@@ -86,7 +105,7 @@ export function declareLoadingTower(
       color: floor,
       shape: {
         type: "box",
-        width: width - 2 * thickness,
+        width: inside,
         height: thickness,
         depth,
       },
@@ -119,13 +138,19 @@ export function declareLoadingTower(
       child: { part: "lower-floor", align: { y: "max" } },
     },
     {
-      parent: { part: null, offset: { y: boarding, z: depth / 2 } },
+      parent: { part: null, offset: { y: boarding, z: front } },
       child: { part: "front-panel", align: { y: "min", z: "max" } },
     },
     {
       parent: {
         part: null,
-        offset: { y: platformHeight + opening.height, z: depth / 2 },
+        offset: {
+          y: law([
+            { factor: 1, powers: { platformHeight: 1 } },
+            { factor: opening.height },
+          ]),
+          z: front,
+        },
       },
       child: { part: "door-lintel", align: { y: "min", z: "max" } },
     },
@@ -169,13 +194,13 @@ export function declareLoadingTower(
         child: { part: `lower-side-${side}`, align: { x, y: "min" } },
       },
       {
-        parent: { part: null, offset: { x: at, y: boarding, z: -depth / 2 } },
+        parent: { part: null, offset: { x: at, y: boarding, z: rear } },
         child: { part: `rear-jamb-${side}`, align: { x, y: "min", z: "min" } },
       },
       {
         parent: {
           part: null,
-          offset: { x: at, y: platformHeight, z: depth / 2 },
+          offset: { x: at, y: platformHeight, z: front },
         },
         child: { part: `front-jamb-${side}`, align: { x, y: "min", z: "max" } },
       },
@@ -185,13 +210,20 @@ export function declareLoadingTower(
       },
     );
     for (const { end, z } of [
-      { end: "rear", z: -depth / 4 },
-      { end: "front", z: depth / 4 },
+      { end: "rear", z: times(-0.25, "depth") },
+      { end: "front", z: times(0.25, "depth") },
     ] as const) {
       // Shallow scenic wheel faces stand on the ground outside the side walls.
       const axle = (reach: number): IAutoMovieModelAnchor => ({
         part: null,
-        offset: { x: at + out * reach, y: wheel, z },
+        offset: {
+          x: law([
+            { factor: out * 0.5, powers: { width: 1 } },
+            { factor: out * reach },
+          ]),
+          y: wheel,
+          z,
+        },
       });
       parts.push(
         {
@@ -239,7 +271,7 @@ export function declareLoadingTower(
       {
         id: "door",
         kind: "aperture",
-        at: { part: null, offset: { y: platformHeight, z: depth / 2 } },
+        at: { part: null, offset: { y: platformHeight, z: front } },
         ...opening,
       },
     ],

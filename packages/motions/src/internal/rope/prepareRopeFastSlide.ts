@@ -19,26 +19,25 @@ import type {
   IAutoMovieMotionHumanRopeDescend,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../../primitives/human/authoring/navigation/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanPhases } from "../../primitives/human/authoring/timing/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanObject } from "../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { admitHumanEntryBase } from "../action-entry/admitHumanEntryBase";
+import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { defaultsNumber } from "../defaults/defaultsNumber";
+import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
+import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
+import { poseKeysResult } from "../pose/poseKeysResult";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
@@ -68,7 +67,7 @@ export function prepareRopeFastSlide(
     }, context.offset);
   const defaultSpeed: IAutoMovieMotionHumanDefault.INumbered | undefined =
     props.speed === undefined
-      ? AutoMovieMotionHumanDefaults.number(context, { key: "rope.descent" })
+      ? defaultsNumber(context, { key: "rope.descent" })
       : undefined;
   const measured: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     "speed",
@@ -122,7 +121,7 @@ export function prepareRopeFastSlide(
     context,
   );
   for (const side of SIDES) {
-    const hand: IAutoMovieMotionHumanEntryState.ISupport | null = AutoMovieMotionHumanEntry.support(
+    const hand: IAutoMovieMotionHumanEntryState.ISupport | null = readHumanEntrySupport(
       context,
       `${side}Hand`,
     );
@@ -130,7 +129,7 @@ export function prepareRopeFastSlide(
     if ((held !== undefined && held !== rope) ||
       !(grips(side, onLine) || (hand?.kind === "bear" && belongs(hand))))
       return entryRefusal("hands", "both hands must already hold or bear on the named line", context.offset);
-    const foot: IAutoMovieMotionHumanEntryState.ISupport | null = AutoMovieMotionHumanEntry.support(
+    const foot: IAutoMovieMotionHumanEntryState.ISupport | null = readHumanEntrySupport(
       context,
       `${side}Foot`,
     );
@@ -149,7 +148,7 @@ export function prepareRopeFastSlide(
 
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const hands: IAutoMovieVector3[] = SIDES.map(
-    (side): IAutoMovieVector3 => AutoMovieMotionHumanObject.prepareGrip(body, { side })(bones).position,
+    (side): IAutoMovieVector3 => prepareHumanGripFrame(body, { side })(bones).position,
   );
   const left: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.leftToes]!.worldPosition;
   const right: IAutoMovieVector3 = bones[AutoMovieCoreBoneIndex.rightToes]!.worldPosition;
@@ -195,7 +194,7 @@ export function prepareRopeFastSlide(
       fix: "shorten the slide or stage a higher starting lock",
     }, context.offset);
 
-  const timed: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"slide">> = AutoMovieMotionHumanPhases.sequenceResult(
+  const timed: ReturnType<typeof prepareAuthoredHumanPhaseSequenceResult<"slide">> = prepareAuthoredHumanPhaseSequenceResult(
     context,
     {
       phases: [{ name: "slide", length: duration, fixed: true, event: false }],
@@ -204,27 +203,23 @@ export function prepareRopeFastSlide(
   if (!timed.success)
     return withContactWarnings(timed, entered, staged, line, stationary);
   const phases: typeof timed.value = timed.value;
-  const held: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
+  const held: IAutoMovieMotionHumanPreparedPart = prepareEnteredBase(
     context,
     { phases },
   );
-  const from: IAutoMovieRigidTransform = {
-    position: root.translation,
-    rotation: root.rotation,
-  };
-  const moving: ReturnType<typeof AutoMovieMotionHumanPose.root> = AutoMovieMotionHumanPose.root(
+  const moving: ReturnType<typeof poseKeysResult> = poseKeysResult(
     context,
     {
+      channels: ["root"],
       phases,
-      frame: "world",
       keys: [
-        { time: "start", root: from },
+        { time: "start", posture: entry.posture },
         {
           time: "end",
-          root: {
-            ...from,
-            position: AutoMovieCoreVector3.addScaled(
-              from.position,
+          posture: {
+            ...entry.posture,
+            root: AutoMovieCoreVector3.addScaled(
+              entry.posture.root,
               bar.axis,
               -distance,
             ),

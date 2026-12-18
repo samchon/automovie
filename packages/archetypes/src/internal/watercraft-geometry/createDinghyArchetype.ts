@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelLaw,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -11,6 +12,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDinghy } from "../../vehicles/water/AutoMovieArchetypeDinghy";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { DINGHY_BANDS } from "./DINGHY_BANDS";
 import { DINGHY_DECK } from "./DINGHY_DECK";
 import { DINGHY_EXTENSION } from "./DINGHY_EXTENSION";
@@ -27,6 +29,16 @@ import {
 
 /** The hull's thickness, metres. */
 const PLANK: number = 0.017;
+
+/** The boom's share of the hull's length, as it was drawn. */
+const BOOM: IAutoMovieModelLaw<"length"> = {
+  terms: [{ factor: 0.64, powers: { length: 1 } }],
+};
+
+/** The luff of a triangular sail of the stated area over the boom. */
+const LUFF: IAutoMovieModelLaw<"boom"> = {
+  terms: [{ factor: 2 * DINGHY_MAIN_AREA, powers: { boom: -1 } }],
+};
 
 /** A frame whose `+Y` stands up and whose `+X` points to the bow. */
 const FORWARD: Pick<IAutoMovieModelAnchor, "axes" | "facing"> = {
@@ -75,25 +87,30 @@ function declareDinghy(
     z,
     outer: [
       [half, rim],
-      [half * 0.76, keel + 0.06],
-      [half * 0.44, keel],
+      [sumArchetypeTerms([0.76, half]), keel + 0.06],
+      [sumArchetypeTerms([0.44, half]), keel],
     ],
     inner: [
-      [half * 0.94, rim],
-      [half * 0.94 * 0.76, keel + 0.06 + PLANK],
-      [half * 0.94 * 0.44, keel + PLANK],
+      [sumArchetypeTerms([0.94, half]), rim],
+      [sumArchetypeTerms([0.94 * 0.76, half]), keel + 0.06 + PLANK],
+      [sumArchetypeTerms([0.94 * 0.44, half]), keel + PLANK],
     ],
   });
-  const stern: IHullSection = section(-length / 2, beam * 0.39, -0.1);
-  const bow: IHullSection = section(length / 2, 0.02, 0.12);
+  const stern: IHullSection = section(
+    sumArchetypeTerms([-0.5, length]),
+    sumArchetypeTerms([0.39, beam]),
+    -0.1,
+  );
+  const bow: IHullSection = section(sumArchetypeTerms([0.5, length]), 0.02, 0.12);
 
   // The gooseneck, where the boom and the sail's foot meet the mast.
   const tack: IAutoMovieModelAnchor = {
     part: null,
-    offset: { y: 1.18, z: length * 0.25 },
+    offset: { y: 1.18, z: sumArchetypeTerms([0.25, length]) },
   };
-  const boom: number = length * 0.64;
-  const luff: number = (2 * DINGHY_MAIN_AREA) / boom;
+  const boom: number = AutoMovieCoreModelCompiler.derive(BOOM, { length });
+  // The sail is a triangle of the boom and the luff: twice its area over the boom.
+  const luff: number = AutoMovieCoreModelCompiler.derive(LUFF, { boom });
   // The share of the sail's height its coloured head starts at.
   const seam: number = 0.29;
   // Each sail panel lies in the gooseneck's frame, `[aft, up]` from the tack.
@@ -106,7 +123,7 @@ function declareDinghy(
     shape: {
       type: "loft",
       outer: [-0.006, 0.006].map((x) =>
-        corners.map(([aft, up]) => ({ x, y: up, z: -aft })),
+        corners.map(([aft, up]) => ({ x, y: up, z: sumArchetypeTerms([-1, aft]) })),
       ),
     },
     color,
@@ -114,7 +131,7 @@ function declareDinghy(
   const sheet = { block: { y: DINGHY_FLOOR + 0.11, z: -0.05 }, hand: { y: 0.7, z: 0.45 } };
   const pivot: IAutoMovieModelAnchor = {
     part: null,
-    offset: { y: 0.32, z: -length / 2 },
+    offset: { y: 0.32, z: sumArchetypeTerms([-0.5, length]) },
   };
   const tiller: IAutoMovieModelAnchor = {
     part: null,
@@ -123,8 +140,11 @@ function declareDinghy(
   const boxes = declareBoxes([
     {
       id: "cockpit",
-      size: [beam * 0.78, 0.055, length * 0.62],
-      on: { part: null, offset: { y: DINGHY_FLOOR, z: -length * 0.11 } },
+      size: [sumArchetypeTerms([0.78, beam]), 0.055, sumArchetypeTerms([0.62, length])],
+      on: {
+        part: null,
+        offset: { y: DINGHY_FLOOR, z: sumArchetypeTerms([-0.11, length]) },
+      },
       by: { y: "max" },
       color: DINGHY_DECK,
     },
@@ -137,7 +157,10 @@ function declareDinghy(
     {
       id: "rudder-blade",
       size: [0.049, 0.72, 0.29],
-      on: { part: null, offset: { y: -0.21, z: -length / 2 - 0.08 } },
+      on: {
+        part: null,
+        offset: { y: -0.21, z: sumArchetypeTerms([-0.5, length], [-0.08]) },
+      },
       color: DINGHY_SPARS,
     },
   ]);
@@ -148,9 +171,13 @@ function declareDinghy(
     parts: [
       declareHullWall("shell", DINGHY_PAINT, [
         stern,
-        section(-length * 0.3, beam / 2, -0.2),
-        section(length * 0.17, beam / 2, -0.2),
-        section(length * 0.38, beam * 0.32, -0.125),
+        section(sumArchetypeTerms([-0.3, length]), sumArchetypeTerms([0.5, beam]), -0.2),
+        section(sumArchetypeTerms([0.17, length]), sumArchetypeTerms([0.5, beam]), -0.2),
+        section(
+          sumArchetypeTerms([0.38, length]),
+          sumArchetypeTerms([0.32, beam]),
+          -0.125,
+        ),
         bow,
       ]),
       ...(
@@ -163,7 +190,10 @@ function declareDinghy(
           id: part,
           shape: {
             type: "loft",
-            outer: [around(z, outer), around(z + inward, outer)],
+            outer: [
+              around(z, outer),
+              around(sumArchetypeTerms([1, z], [inward]), outer),
+            ],
           },
           color: DINGHY_PAINT,
         }),
@@ -174,8 +204,11 @@ function declareDinghy(
         shape: {
           type: "strut",
           radius: 0.045,
-          from: { part: null, offset: { y: DINGHY_FLOOR, z: length * 0.25 } },
-          to: { ...tack, reach: { y: luff + 0.08 } },
+          from: {
+            part: null,
+            offset: { y: DINGHY_FLOOR, z: sumArchetypeTerms([0.25, length]) },
+          },
+          to: { ...tack, reach: { y: sumArchetypeTerms([1, luff], [0.08]) } },
         },
         color: DINGHY_SPARS,
       },
@@ -185,19 +218,19 @@ function declareDinghy(
           type: "strut",
           radius: 0.036,
           from: tack,
-          to: { ...tack, reach: { z: -boom } },
+          to: { ...tack, reach: { z: sumArchetypeTerms([-1, boom]) } },
         },
         color: DINGHY_SPARS,
       },
       sail("sail-lower", "#f8f5ec", [
         [0, 0],
         [boom, 0],
-        [boom * (1 - seam), luff * seam],
-        [0, luff * seam],
+        [sumArchetypeTerms([1 - seam, boom]), sumArchetypeTerms([seam, luff])],
+        [0, sumArchetypeTerms([seam, luff])],
       ]),
       sail("sail-upper", "#cc3d44", [
-        [0, luff * seam],
-        [boom * (1 - seam), luff * seam],
+        [0, sumArchetypeTerms([seam, luff])],
+        [sumArchetypeTerms([1 - seam, boom]), sumArchetypeTerms([seam, luff])],
         [0, luff],
       ]),
       {
@@ -297,7 +330,7 @@ function declareDinghy(
           id: stand,
           kind: "surface",
           at: { part: null, offset: { y: DINGHY_FLOOR, z } },
-          width: beam * 0.78,
+          width: sumArchetypeTerms([0.78, beam]),
           depth: 0.76,
         }),
       ),

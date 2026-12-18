@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
@@ -27,6 +28,11 @@ export function createBookArchetype(
   if (!dimensions.success) return dimensions;
   const { width, length, thickness, mass } = dimensions.value
     .values as Readonly<Record<AutoMovieArchetypeBook.Dimension, number>>;
+  // The front cover takes what the back cover and the leaf leave of the book.
+  const cover: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { thickness: 1 } }, { factor: -LEAF }] },
+    { thickness },
+  );
   const spine = {
     part: "back",
     align: { x: "min", y: "max" },
@@ -38,7 +44,12 @@ export function createBookArchetype(
     parts: [
       {
         id: "back",
-        shape: { type: "box", width, height: thickness / 2, depth: length },
+        shape: {
+          type: "box",
+          width,
+          height: sumArchetypeTerms([0.5, thickness]),
+          depth: length,
+        },
         color: "#7a3b2e",
       },
       {
@@ -46,7 +57,7 @@ export function createBookArchetype(
         shape: {
           type: "box",
           width,
-          height: thickness / 2 - LEAF,
+          height: cover,
           depth: length,
         },
         color: "#8d4636",

@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
+  IAutoMovieModelEllipticArc,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -17,14 +18,15 @@ import { drawAppliance } from "./drawAppliance";
 const PLINTH: number = 0.1;
 const FASCIA: number = 0.1;
 
-/** A zone disc's thickness, its top flush with the hob, metres. */
-const DISC: number = 0.004;
-
 /**
  * The hob's four zones, front left, front right, back left and back right, and
- * the knob under each along the fascia as a share of its width. Diameters in
- * metres, as the Bosch PKF675FP2E hob gives them
- * (https://bosch-home.com/za/en/mkt-product/PKF675FP2E).
+ * the knob under each along the fascia as a share of its width. The zones lie
+ * under the flat ceramic top, so they are pan sites at the hob's height, each
+ * marked by a printed ring lying flush on the top. Diameters in metres, as the
+ * Bosch PKF675FP2E hob gives them
+ * (https://bosch-home.com/za/en/mkt-product/PKF675FP2E). That page gives no
+ * ring width, so `RING` is not read, and it does not say which zone is the
+ * two-ring one, so every mark is a single ring.
  */
 const ZONES = [
   { k: 1, diameter: 0.145, x: -1 / 4, z: 1 / 4, knob: -0.3 },
@@ -32,6 +34,9 @@ const ZONES = [
   { k: 3, diameter: 0.18, x: -1 / 4, z: -1 / 4, knob: 0.1 },
   { k: 4, diameter: 0.21, x: 1 / 4, z: -1 / 4, knob: 0.3 },
 ] as const;
+
+/** Width of a zone's printed ring, metres. Not read from any source. */
+const RING: number = 0.003;
 
 /** A freestanding range with a cooktop and four pan landing surfaces. */
 export function createRangeArchetype(
@@ -67,7 +72,23 @@ function declareRange(
     Record<AutoMovieArchetypeAppliance.Dimension, number>
   >;
   const { white, dark, metal, door } = APPLIANCE_LOOK;
-  const body: number = depth - door;
+  const law = (
+    terms: Parameters<typeof AutoMovieCoreModelCompiler.derive>[0]["terms"],
+  ): number =>
+    AutoMovieCoreModelCompiler.derive({ terms }, { height, width, depth });
+  const body: number = law([
+    { factor: 1, powers: { depth: 1 } },
+    { factor: -door },
+  ]);
+  const oven: number = law([
+    { factor: 1, powers: { height: 1 } },
+    { factor: -FASCIA - PLINTH },
+  ]);
+  // A share of the width to either side of the middle, and of the body's depth.
+  const across = (share: number): number =>
+    law([{ factor: share, powers: { width: 1 } }]);
+  const along = (share: number): number =>
+    law([{ factor: share, powers: { depth: 1 } }, { factor: -share * door }]);
   return {
     id,
     name: "cooker",
@@ -93,7 +114,7 @@ function declareRange(
         shape: {
           type: "box",
           width,
-          height: height - FASCIA - PLINTH,
+          height: oven,
           depth: door,
         },
         color: dark,
@@ -117,13 +138,6 @@ function declareRange(
         color: metal,
       },
       ...ZONES.map(
-        ({ k, diameter }): IAutoMovieModelElement => ({
-          id: `zone-${k}`,
-          shape: { type: "cylinder", radius: diameter / 2, height: DISC },
-          color: dark,
-        }),
-      ),
-      ...ZONES.map(
         ({ k, knob }): IAutoMovieModelElement => ({
           id: `knob-${k}`,
           shape: {
@@ -132,15 +146,26 @@ function declareRange(
             from: {
               part: "fascia",
               align: { z: "max" },
-              offset: { x: width * knob },
+              offset: { x: across(knob) },
             },
             to: {
               part: "fascia",
               align: { z: "max" },
-              offset: { x: width * knob, z: 0.025 },
+              offset: { x: across(knob), z: 0.025 },
             },
           },
           color: "#55595f",
+        }),
+      ),
+      ...ZONES.map(
+        ({ k, diameter }): IAutoMovieModelElement => ({
+          id: `zone-mark-${k}`,
+          color: dark,
+          shape: {
+            type: "sheet",
+            outline: [ring(diameter / 2)],
+            holes: [[ring(diameter / 2 - RING)]],
+          },
         }),
       ),
     ],
@@ -161,14 +186,16 @@ function declareRange(
         parent: { part: "plinth", align: { y: "max" } },
         child: { part: "oven-door", align: { y: "min" } },
       },
+      // A mark lies flush on the top, facing up, at its zone's centre.
       ...ZONES.map(
         ({ k, x, z }): IAutoMovieModelConnection => ({
           parent: {
             part: "body",
             align: { y: "max" },
-            offset: { x: width * x, z: body * z },
+            offset: { x: across(x), z: along(z) },
+            turn: { x: -90 },
           },
-          child: { part: `zone-${k}`, align: { y: "max" } },
+          child: { part: `zone-mark-${k}` },
         }),
       ),
     ],
@@ -181,11 +208,17 @@ function declareRange(
       ...ZONES.map(
         ({
           k,
+          x,
+          z,
           diameter,
         }): IAutoMovieModelSite<AutoMovieArchetypeRange.Affordance> => ({
           id: `zone${k}`,
           kind: "stack-top",
-          at: { part: `zone-${k}`, align: { y: "max" } },
+          at: {
+            part: "body",
+            align: { y: "max" },
+            offset: { x: across(x), z: along(z) },
+          },
           extent: [
             { x: -diameter / 2, y: 0, z: -diameter / 2 },
             { x: diameter / 2, y: 0, z: -diameter / 2 },
@@ -196,5 +229,16 @@ function declareRange(
       ),
     ],
     physics: { mass, material: "composite", acoustic: "metal" },
+  };
+}
+
+/** A circle of the radius as the points of an outline. */
+function ring(radius: number): IAutoMovieModelEllipticArc {
+  return {
+    center: { x: 0, y: 0 },
+    radii: { x: radius, y: radius },
+    from: 0,
+    to: 360,
+    segments: 48,
   };
 }

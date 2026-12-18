@@ -6,6 +6,7 @@ import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIM
 import { LONG_GUN_LOCK_PIPES } from "../stage-mechanisms/LONG_GUN_LOCK_PIPES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
+import { sumDrawnSizes } from "./sumDrawnSizes";
 
 /**
  * A musket's flintlock, its ramrod in four pipes under the barrel, its head at
@@ -28,6 +29,9 @@ export function declareMusketAction(
     axes: "model",
     facing: { out: { x: 0, y: 0, z: 1 } },
   } as const;
+  /** A pipe's end, a fixed reach from its place along the barrel. */
+  const along = (k: number, reach: number): number =>
+    sumDrawnSizes(-pipe + reach, [-k, step]);
   return {
     parts: [
       ...lock.parts,
@@ -51,11 +55,11 @@ export function declareMusketAction(
             radius: band,
             from: {
               ...muzzle,
-              offset: { y: -below, z: -pipe - k * step - ring },
+              offset: { y: -below, z: along(k, -ring) },
             },
             to: {
               ...muzzle,
-              offset: { y: -below, z: -pipe - k * step + ring },
+              offset: { y: -below, z: along(k, ring) },
             },
           },
         }),
@@ -73,7 +77,7 @@ export function declareMusketAction(
           axes: "model",
           facing: { out: { x: 0, y: -1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
-        travel: barrel - pipe + ring,
+        travel: sumDrawnSizes(ring - pipe, [1, barrel]),
         carries: ["ramrod"],
         rides: null,
       },

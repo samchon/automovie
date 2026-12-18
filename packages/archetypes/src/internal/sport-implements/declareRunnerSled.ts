@@ -1,3 +1,4 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -34,17 +35,46 @@ export function declareRunnerSled(
   >;
   const red: string = "#b3261e";
   const birch: string = "#d8b98a";
-  const run: number = length - RUNNER_SLED_NOSE;
-  const underside: number = height - RUNNER_SLED_DECK;
+  const run: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -RUNNER_SLED_NOSE },
+      ],
+    },
+    { length },
+  );
+  const knee: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { height: 1 } },
+        { factor: -(RUNNER_SLED_DECK + RUNNER_SLED_RUNNER_HEIGHT) },
+      ],
+    },
+    { height },
+  );
+  const floor: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -1, powers: { height: 1 } }] },
+    { height },
+  );
+  const tail: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { length: 1 } }] },
+    { length },
+  );
+  const nose: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.5, powers: { length: 1 } }] },
+    { length },
+  );
+  // Each runner stands an inset in from an end of the deck's width.
   const sides = [
-    { name: "left", x: width / 2 - RUNNER_SLED_INSET },
-    { name: "right", x: RUNNER_SLED_INSET - width / 2 },
+    { name: "left", end: "max", in: -1 },
+    { name: "right", end: "min", in: 1 },
   ] as const;
   const knees = sides.flatMap((side) =>
     [15, 50, 85].map((percent) => ({
       name: `${side.name}Knee${percent}`,
       runner: `${side.name}Runner`,
-      z: (percent / 100) * run,
+      share: percent / 100,
     })),
   );
   return {
@@ -52,7 +82,7 @@ export function declareRunnerSled(
     name: `runner sled ${dimensions.choices.model}`,
     dimensions,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelElement[] => [
+      ...sides.flatMap(({ name, end, in: inset }): IAutoMovieModelElement[] => [
         {
           id: `${name}Runner`,
           color: red,
@@ -71,7 +101,11 @@ export function declareRunnerSled(
             type: "strut",
             radius: RUNNER_SLED_RUNNER / 2,
             from: { part: `${name}Runner`, align: { z: "max" } },
-            to: { part: null, offset: { x, y: underside, z: length / 2 } },
+            to: {
+              part: "steeringBar",
+              align: { x: end, y: "min", z: "max" },
+              offset: { x: inset * RUNNER_SLED_INSET },
+            },
           },
         },
       ]),
@@ -82,7 +116,7 @@ export function declareRunnerSled(
           shape: {
             type: "box",
             width: RUNNER_SLED_RUNNER,
-            height: underside - RUNNER_SLED_RUNNER_HEIGHT,
+            height: knee,
             depth: RUNNER_SLED_KNEE,
           },
         }),
@@ -107,27 +141,30 @@ export function declareRunnerSled(
     ],
     connections: [
       ...sides.map(
-        ({ name, x }): IAutoMovieModelConnection => ({
-          parent: { part: null, offset: { x, z: -length / 2 } },
+        ({ name, end, in: inset }): IAutoMovieModelConnection => ({
+          parent: {
+            part: "deck",
+            align: { x: end, y: "max", z: "min" },
+            offset: { x: inset * RUNNER_SLED_INSET, y: floor },
+          },
           child: { part: `${name}Runner`, align: { y: "min", z: "min" } },
         }),
       ),
       ...knees.map(
-        ({ name, runner, z }): IAutoMovieModelConnection => ({
+        ({ name, runner, share }): IAutoMovieModelConnection => ({
           parent: {
             part: runner,
-            align: { y: "max", z: "min" },
-            offset: { z },
+            align: { y: "max", z: { share } },
           },
           child: { part: name, align: { y: "min" } },
         }),
       ),
       {
-        parent: { part: null, offset: { y: height, z: -length / 2 } },
+        parent: { part: null, offset: { y: height, z: tail } },
         child: { part: "deck", align: { y: "max", z: "min" } },
       },
       {
-        parent: { part: null, offset: { y: height, z: length / 2 } },
+        parent: { part: null, offset: { y: height, z: nose } },
         child: { part: "steeringBar", align: { y: "max", z: "max" } },
       },
     ],

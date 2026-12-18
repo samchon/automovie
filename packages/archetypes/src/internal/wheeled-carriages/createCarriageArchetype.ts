@@ -1,6 +1,7 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCarriage } from "../../vehicles/land/AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CART_SIDES } from "./CART_SIDES";
@@ -40,20 +41,28 @@ function declareCarriage(
   const { hubs, floor, seat, box, door, pole, lock } =
     AutoMovieArchetypeCart.CARRIAGE;
   const { apart, ahead: reach } = AutoMovieArchetypeCart.BOX_HANDS;
-  const track: number = d.width - hubs;
-  const front: number = d.frontWheelDiameter / 2;
+  const track: number = sumArchetypeTerms([1, d.width], [-hubs]);
+  const front: number = sumArchetypeTerms([0.5, d.frontWheelDiameter]);
   // The body runs from the rear to behind the front wheels' reach, between the
   // rear wheels, with a door midway along each side.
-  const rear: number = (d.wheelbase - d.length) / 2;
-  const long: number = d.wheelbase - front - 0.05 - rear;
-  const half: number = track / 2 - 0.15;
-  const wall: number = d.height - floor;
+  const rear: number = sumArchetypeTerms([0.5, d.wheelbase], [-0.5, d.length]);
+  const long: number = sumArchetypeTerms(
+    [1, d.wheelbase],
+    [-1, front],
+    [-0.05],
+    [-1, rear],
+  );
+  const inside: number = sumArchetypeTerms([1, track], [-0.3]);
+  const bench: number = sumArchetypeTerms([1, inside], [-0.1]);
+  // Each side's wall runs from an end of the body to the door.
+  const flank: number = sumArchetypeTerms([0.5, long], [-0.5, door.width]);
+  const wall: number = sumArchetypeTerms([1, d.height], [-floor]);
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
       track,
-      radii: [front, d.wheelDiameter / 2],
+      radii: [front, sumArchetypeTerms([0.5, d.wheelDiameter])],
       spokes: [12, 12],
       pole,
       tip: front,
@@ -63,14 +72,14 @@ function declareCarriage(
       ...declareBoxes([
         {
           id: "body-floor",
-          size: [2 * half, 0.05, long],
+          size: [inside, 0.05, long],
           on: placeCart(0, floor, rear),
           by: { y: "max", z: "min" },
           ...paint,
         },
         {
           id: "body-roof",
-          size: [2 * half, 0.05, long],
+          size: [inside, 0.05, long],
           on: placeCart(0, d.height, rear),
           by: { y: "max", z: "min" },
           ...paint,
@@ -78,14 +87,14 @@ function declareCarriage(
         {
           // Walls stand on the floor's top, centred on its rear and front ends.
           id: "body-back",
-          size: [2 * half, wall, 0.04],
+          size: [inside, wall, 0.04],
           on: { part: "body-floor", align: { y: "max", z: "min" } },
           by: { y: "min" },
           ...paint,
         },
         {
           id: "body-front",
-          size: [2 * half, wall, 0.04],
+          size: [inside, wall, 0.04],
           on: { part: "body-floor", align: { y: "max", z: "max" } },
           by: { y: "min" },
           ...paint,
@@ -95,7 +104,7 @@ function declareCarriage(
           return [
             {
               id: `body-${side}-front`,
-              size: [0.04, wall, (long - door.width) / 2],
+              size: [0.04, wall, flank],
               on: {
                 part: "body-floor",
                 align: { x: edge, y: "max", z: "max" },
@@ -105,7 +114,7 @@ function declareCarriage(
             },
             {
               id: `body-${side}-back`,
-              size: [0.04, wall, (long - door.width) / 2],
+              size: [0.04, wall, flank],
               on: {
                 part: "body-floor",
                 align: { x: edge, y: "max", z: "min" },
@@ -125,7 +134,7 @@ function declareCarriage(
         }),
         {
           id: "seat",
-          size: [2 * half - 0.1, seat, 0.5],
+          size: [bench, seat, 0.5],
           on: {
             part: "body-floor",
             align: { y: "max", z: "min" },
@@ -164,8 +173,8 @@ function declareCarriage(
           kind: "seat",
           at: { part: "seat", align: { y: "max", z: "max" } },
           depth: 0.5,
-          width: 2 * half - 0.1,
-          back: d.height - floor - seat - 0.2,
+          width: bench,
+          back: sumArchetypeTerms([1, wall], [-seat], [-0.2]),
         },
         {
           id: "box",
@@ -198,7 +207,7 @@ function declareCarriage(
             ...placeCart(
               (sign * apart) / 2,
               box + AutoMovieArchetypeCart.REST.elbow,
-              d.wheelbase + 0.225 + reach,
+              sumArchetypeTerms([1, d.wheelbase], [0.225], [reach]),
             ),
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
           },

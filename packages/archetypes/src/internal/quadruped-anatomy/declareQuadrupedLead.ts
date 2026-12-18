@@ -1,6 +1,7 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
@@ -17,7 +18,9 @@ export function declareQuadrupedLead(
   neckRadius: number,
   hand?: number,
 ): IQuadrupedFragment<"lead"> {
-  const outer: number = neckRadius + lead.thickness;
+  const outer: number = sumArchetypeTerms([1, neckRadius], [1, lead.thickness]);
+  const half: number = sumArchetypeTerms([0.5, lead.width]);
+  const behind: number = sumArchetypeTerms([-1, half]);
   const from: IAutoMovieModelAnchor = {
     part: "neck",
     align: { y: "center" },
@@ -34,8 +37,8 @@ export function declareQuadrupedLead(
           segments: 32,
           radii: "face",
           stations: [
-            { y: -lead.width / 2, outer, inner: neckRadius },
-            { y: lead.width / 2, outer, inner: neckRadius },
+            { y: behind, outer, inner: neckRadius },
+            { y: half, outer, inner: neckRadius },
           ],
         },
       },
@@ -53,8 +56,13 @@ export function declareQuadrupedLead(
               : {
                   until: {
                     about: { x: 0, y: 0, z: 1 },
-                    point: { x: lead.leadLength / 2, y: 0, z: 0 },
+                    point: {
+                      x: sumArchetypeTerms([0.5, lead.leadLength]),
+                      y: 0,
+                      z: 0,
+                    },
                     plane: { part: null, offset: { y: hand } },
+                    within: { min: 0, max: 58.21166938 },
                   },
                 }),
             reach: { x: lead.leadLength },
@@ -80,7 +88,7 @@ export function declareQuadrupedLead(
           axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: "y" },
         },
-        aperture: 2 * lead.leadRadius,
+        aperture: sumArchetypeTerms([2, lead.leadRadius]),
         length: lead.leadLength,
       },
     ],

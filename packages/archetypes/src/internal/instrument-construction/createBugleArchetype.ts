@@ -23,13 +23,27 @@ export function createBugleArchetype(
     drawInstrument("bugle", params, seed),
   );
   if (!dimensions.success) return dimensions;
-  const { length, bell, mass } = dimensions.value.values as Readonly<
+  const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeBugle.Dimension, number>
   >;
-  const rim: number = bell / 2;
+  const { mass } = values;
+  // The bell's radius, to either side of the bugle's middle plane.
+  const half = (factor: number): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { bell: 1 } }] },
+      values,
+    );
+  const rim: number = half(0.5);
+  const opposite: number = half(-0.5);
   const radius: number = MARCHING_CONSTRUCTION_ESTIMATES.tube / 2;
-  const back: number = -length / 2;
-  const front: number = length / 2 - MARCHING_CONSTRUCTION_ESTIMATES.flare;
+  // A place along the bugle: a share of its length, and a gap from that.
+  const along = (factor: number, gap: number = 0): number =>
+    AutoMovieCoreModelCompiler.derive(
+      { terms: [{ factor, powers: { length: 1 } }, { factor: gap }] },
+      values,
+    );
+  const back: number = along(-1 / 2);
+  const front: number = along(1 / 2, -MARCHING_CONSTRUCTION_ESTIMATES.flare);
   const tube = (
     id: string,
     radius: number,
@@ -52,18 +66,34 @@ export function createBugleArchetype(
     name: "bugle",
     dimensions: dimensions.value,
     parts: [
-      tube("run-lower", radius, { x: back, z: -rim }, { x: front, z: -rim }),
+      tube(
+        "run-lower",
+        radius,
+        { x: back, z: opposite },
+        { x: front, z: opposite },
+      ),
       tube("run-upper", radius, { x: back, z: rim }, { x: front, z: rim }),
       // Round ends close each elbow over the ends of the runs.
-      tube("bend-back", radius, { x: back, z: -rim }, { x: back, z: rim }, true),
+      tube(
+        "bend-back",
+        radius,
+        { x: back, z: opposite },
+        { x: back, z: rim },
+        true,
+      ),
       tube(
         "bend-front",
         radius,
-        { x: front, z: -rim },
+        { x: front, z: opposite },
         { x: front, z: rim },
         true,
       ),
-      tube("bell", rim, { x: front, z: -rim }, { x: length / 2, z: -rim }),
+      tube(
+        "bell",
+        rim,
+        { x: front, z: opposite },
+        { x: along(1 / 2), z: opposite },
+      ),
     ],
     sites: [
       {

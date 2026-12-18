@@ -8,15 +8,22 @@ import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
-import { TITAN_BLOCK } from "./TITAN_BLOCK";
+import { trouserFigures } from "./trouserFigures";
 import { trouserPoints } from "./trouserPoints";
-import { trouserSeat } from "./trouserSeat";
 
 type Face = "front" | "back";
 type Side = "left" | "right";
 
 const FACES: readonly Face[] = ["front", "back"];
 const SIDES: readonly Side[] = ["left", "right"];
+
+/** The side and face of each quarter, as its figures are named. */
+const QUARTER: Readonly<Record<(typeof GARMENT_QUARTERS)[number], string>> = {
+  frontLeft: "left.front",
+  frontRight: "right.front",
+  backLeft: "left.back",
+  backRight: "right.back",
+};
 
 /** Each face as the second word of a piece's name. */
 const FACE = { front: "Front", back: "Back" } as const;
@@ -48,50 +55,88 @@ export function declareTrousers(
     name: "trousers",
     density: params.density ?? 1,
     spacing: params.spacing,
+    figures: trouserFigures(params),
     pieces: SIDES.flatMap((side) => FACES.map((face) => piece(params, side, face))),
-    unknowns: SIDES.flatMap((side) => {
-      const { knee, inseam: length } = params[side];
-      const leg: number = Math.min(knee, length);
-      return [
-        // The fork stays outside the centre line, within the seat's own width.
-        ...FACES.map((face, i) => {
-          const seat: number = trouserSeat(params, quarters(side)[i]!);
-          return {
-            id: `${side}.${face}.fork`,
-            above: -seat,
-            below: seat * TITAN_BLOCK.fork,
-          };
-        }),
-        // The knee, or the hem above it, stays below the fork.
-        { id: `${side}.raise`, above: -leg, below: leg },
-        { id: `${side}.out`, above: -90, below: 90 },
-        { id: `${side}.in`, above: -90, below: 90 },
-      ];
-    }),
+    unknowns: SIDES.flatMap((side) => [
+      // The fork stays outside the centre line, within the seat's own width.
+      ...FACES.map((face) => ({
+        id: `${side}.${face}.fork`,
+        above: `${side}.${face}.belowSeat`,
+        below: `${side}.${face}.forkReach`,
+      })),
+      // `shape.mjs` bounds the waist's iteration by no length; the corner only
+      // stays within the quarter's own waist of where the straight one ends.
+      ...FACES.map((face) => ({
+        id: `${side}.${face}.waist`,
+        above: `${side}.${face}.belowReach`,
+        below: `${side}.${face}.reach`,
+      })),
+      // The knee, or the hem above it, stays below the fork.
+      {
+        id: `${side}.raise`,
+        above: `${side}.belowKnee`,
+        below: `${side}.knee`,
+      },
+      { id: `${side}.out`, above: -90, below: 90 },
+      { id: `${side}.in`, above: -90, below: 90 },
+    ]),
     solve: SIDES.flatMap((side): IAutoMovieGarmentDeclaration.IFitting[] => {
       const names = (runs: typeof outseam, face: Face) =>
-        runs(params, side, face).map((run) => ({
+        runs(params, side, face).map((one) => ({
           piece: `${side}${FACE[face]}`,
-          run,
+          ...one,
         }));
       const lengths = [inseam, outseam].map((runs) => ({
         runs: names(runs, "front"),
         equals: { runs: names(runs, "back") },
       }));
       return [
-        // `back.mjs` 173-211 and `front.mjs` 237-275.
+        // `back.mjs` 173-211 and `front.mjs` 237-275. `designs/penelope/src/shape.mjs`
+        // `BuildMainShape` iterates `waistFactor` until the curve, less its darts,
+        // is as long as the eased quarter waist, so the waist is solved with the
+        // fork.
         ...FACES.map((face) => ({
-          unknowns: [`${side}.${face}.fork`],
+          // The front's centre seam does not depend on its outer waist corner, and
+          // its waist is fitted last.
+          unknowns:
+            face === "front"
+              ? [`${side}.${face}.fork`]
+              : [`${side}.${face}.fork`, `${side}.${face}.waist`],
           lengths: [
             {
               runs: centre.map((run) => ({ piece: `${side}${FACE[face]}`, run })),
-              equals: params.crotch[face] + params.crotchEase[face],
+              equals: `crotch.${face}`,
             },
+            ...(face === "front"
+              ? []
+              : [
+                  {
+                    runs: waistRuns(params, side, face).map((run) => ({
+                      piece: `${side}${FACE[face]}`,
+                      run,
+                    })),
+                    // A run counts without the mouths of its darts.
+                    equals: `${side}.${face}.waistArc`,
+                  },
+                ]),
           ],
         })),
         // `front.mjs` 285-295.
         { unknowns: [`${side}.raise`], lengths, first: true },
-        { unknowns: [`${side}.out`, `${side}.in`], lengths },
+        // The front's turns bend its waist again, so its waist is fitted last.
+        {
+          unknowns: [`${side}.out`, `${side}.in`, `${side}.front.waist`],
+          lengths: [
+            ...lengths,
+            {
+              runs: waistRuns(params, side, "front").map((run) => ({
+                piece: `${side}${FACE.front}`,
+                run,
+              })),
+              equals: `${side}.front.waistArc`,
+            },
+          ],
+        },
       ];
     }),
     seams: [
@@ -104,15 +149,23 @@ export function declareTrousers(
             ["inseam", inseam],
             ["outseam", outseam],
           ] as readonly (readonly [string, typeof outseam])[]
-        ).map(([id, runs]) =>
-          sewRuns(
+        ).map(([id, runs]) => {
+          const first = runs(params, side, a!);
+          const second = runs(params, side, b!);
+          const sewn = sewRuns(
             `${side}.${id}`,
             `${side}${FACE[a!]}`,
             `${side}${FACE[b!]}`,
-            runs(params, side, a!),
-            runs(params, side, b!),
-          ),
-        );
+            first.map(({ run }) => run),
+            second.map(({ run }) => run),
+          );
+          // Each span is sewn while its run is drawn.
+          return {
+            ...sewn,
+            a: sewn.a.map((span, i) => ({ ...span, ...drawn(first[i]!) })),
+            b: sewn.b.map((span, i) => ({ ...span, ...drawn(second[i]!) })),
+          };
+        });
       }),
       // It walks from the waist to the fork.
       sewRuns("FrontRise", "leftFront", "rightFront", centre),
@@ -132,18 +185,20 @@ export function declareTrousers(
             point: point(face),
           })),
         });
-        const [front, back] = quarters(side);
         return [
           {
             path: `${side}.thigh`,
             value: width((face) => (face === "front" ? "fork.fit" : "fork")),
-            minimum: params[side].thigh + params[side].ease,
+            minimum: `${side}.thigh`,
             reason: "the seat and the fork give the thigh its ease",
           },
-          ...params.levels.map(({ drop, arcs, ease }, i) => ({
+          ...params.levels.map((_, i) => ({
             path: `levels[${i}]`,
-            value: width(() => ({ x: 0, y: rise - drop })),
-            minimum: arcs[front] + ease[front] + arcs[back] + ease[back],
+            value: width(() => ({
+              x: 0,
+              y: { at: 0, plus: { [`levels.${i}.height`]: 1 } },
+            })),
+            minimum: `levels.${i}.${side}`,
             reason: "both quarters admit the eased arcs at each level",
           })),
         ];
@@ -193,12 +248,45 @@ function piece(
     },
     points: trouserPoints(params, side, face),
     runs: [
-      {
-        id: "waistband",
-        from: top("waistOut"),
-        allowance: waist,
-        opening: "waist",
-      },
+      // `shape.mjs` `waistCurve`, handles square to both seams. A dart splits it as
+      // `designs/charlie/src/back.mjs` "Shape waist" draws it: two curves that leave
+      // the dart's mouth square to its legs, with the cut line straight across
+      // the mouth, which the dart takes whole.
+      ...(dart === undefined
+        ? [
+            {
+              id: "waistband",
+              from: top("waistOut"),
+              bend: [top("waistOutHandle"), top("waistInHandle")] as const,
+              segments,
+              allowance: waist,
+              opening: "waist",
+            },
+          ]
+        : [
+            {
+              id: "waistband.out",
+              from: top("waistOut"),
+              bend: [top("waistOutHandle"), top("dartMouthOutCp")] as const,
+              segments,
+              allowance: waist,
+              opening: "waist",
+            },
+            {
+              id: "mouth",
+              from: top("dartMouthOut"),
+              allowance: waist,
+              opening: "waist",
+            },
+            {
+              id: "waistband.in",
+              from: top("dartMouthIn"),
+              bend: [top("dartMouthInCp"), top("waistInHandle")] as const,
+              segments,
+              allowance: waist,
+              opening: "waist",
+            },
+          ]),
       // `back.mjs` 68-70, `front.mjs` 69-70.
       { id: "rise", from: top("waistIn"), allowance: seam },
       {
@@ -229,43 +317,77 @@ function piece(
       ...(covered
         ? [{ id: "outseam.shin", from: "floorOut", allowance: seam }]
         : []),
-      ...(wide(params, side, face)
-        ? [
-            {
-              id: "outseam",
-              from: "kneeOut",
-              bend: ["kneeOutHandle", hip] as const,
-              ...curve,
-            },
-          ]
-        : [
-            {
-              id: "outseam",
-              from: "kneeOut",
-              bend: ["kneeOutHandle", "sideBelow"] as const,
-              ...curve,
-            },
-            {
-              id: "outseam.hip",
-              from: hip,
-              bend: ["sideAbove", top("waistOut")] as const,
-              ...curve,
-            },
-          ]),
+      // One curve that ends in the hip where the waist is wide, else two.
+      {
+        id: "outseam",
+        when: wideWaist(side, face, true),
+        from: "kneeOut",
+        bend: ["kneeOutHandle", hip] as const,
+        ...curve,
+      },
+      {
+        id: "outseam",
+        when: wideWaist(side, face, false),
+        from: "kneeOut",
+        bend: ["kneeOutHandle", "sideBelow"] as const,
+        ...curve,
+      },
+      {
+        id: "outseam.hip",
+        when: wideWaist(side, face, false),
+        from: hip,
+        bend: ["sideAbove", top("waistOut")] as const,
+        ...curve,
+      },
     ],
     darts:
       dart === undefined
         ? []
         : [
+            // The stated intake is measured along the waist curve, and the fold
+            // closes the chord between the two mouth points, `constructDart`'s
+            // `startDartAlpha` and `endDartAlpha`. That chord is a little shorter
+            // than the stated intake, and the fitting keeps the waist at its
+            // length, so the dart takes the whole mouth run by its measure.
             {
-              run: "waistband",
-              at: dart.centre,
-              from: "end",
-              intake: dart.intake,
+              run: "mouth",
+              at: mouthWidth(top, 1 / 2),
+              from: "start",
+              intake: mouthWidth(top, 1),
               depth: dart.depth,
             },
           ],
   };
+}
+
+/** A multiple of the straight run across the dart's mouth. */
+function mouthWidth(
+  top: (id: string) => string,
+  times: number,
+): IAutoMovieGarmentDeclaration.Coordinate {
+  return {
+    at: 0,
+    of: [
+      {
+        measure: "distance",
+        from: top("dartMouthOut"),
+        to: top("dartMouthIn"),
+        times,
+      },
+    ],
+  };
+}
+
+/** The runs that make up the waist of a piece: one, or two beside a dart. */
+function waistRuns(
+  params: Trousers.IParams,
+  side: Side,
+  face: Face,
+): readonly string[] {
+  const quarter = quarters(side)[FACES.indexOf(face)]!;
+  return params.darts.some((one) => one.quarter === quarter)
+    ? ["waistband.out", "mouth", "waistband.in"]
+    : ["waistband"];
 }
 
 /** The front and the back quarter of one side. */
@@ -277,25 +399,31 @@ function quarters(
     : ["frontRight", "backRight"];
 }
 
-/** Whether the waist reaches farther out than the seat does. */
-function wide(params: Trousers.IParams, side: Side, face: Face): boolean {
-  const quarter = quarters(side)[FACES.indexOf(face)]!;
-  const intake: number =
-    params.darts.find((one) => one.quarter === quarter)?.intake ?? 0;
-  return (
-    params.centre[face] +
-      params.waist[quarter] +
-      params.waistEase[quarter] +
-      intake >
-    trouserSeat(params, quarter)
-  );
+/** A run of a seam, drawn while its condition holds. */
+interface ISeamRun {
+  readonly run: string;
+  readonly when?: IAutoMovieGarmentDeclaration.IPresence;
+}
+
+/** While a quarter's waist reaches, or does not, farther out than its seat. */
+function wideWaist(
+  side: Side,
+  face: Face,
+  positive: boolean,
+): IAutoMovieGarmentDeclaration.IPresence {
+  return { figure: `${side}.${face}.wide`, positive };
+}
+
+/** A run's condition, when it has one. */
+function drawn({ when }: ISeamRun): Pick<ISeamRun, "when"> {
+  return when === undefined ? {} : { when };
 }
 
 /** The inseam's runs from the fork down. */
-function inseam(params: Trousers.IParams, side: Side): readonly string[] {
+function inseam(params: Trousers.IParams, side: Side): readonly ISeamRun[] {
   return params[side].knee < params[side].inseam
-    ? ["inseam", "inseam.shin"]
-    : ["inseam"];
+    ? [{ run: "inseam" }, { run: "inseam.shin" }]
+    : [{ run: "inseam" }];
 }
 
 /** The outseam's runs from the hem up. */
@@ -303,11 +431,13 @@ function outseam(
   params: Trousers.IParams,
   side: Side,
   face: Face,
-): readonly string[] {
+): readonly ISeamRun[] {
   return [
-    ...(params[side].knee < params[side].inseam ? ["outseam.shin"] : []),
-    "outseam",
-    ...(wide(params, side, face) ? [] : ["outseam.hip"]),
+    ...(params[side].knee < params[side].inseam
+      ? [{ run: "outseam.shin" }]
+      : []),
+    { run: "outseam" },
+    { run: "outseam.hip", when: wideWaist(side, face, false) },
   ];
 }
 
@@ -324,20 +454,23 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
     ...garmentLimits("waistEase", params.waistEase, GARMENT_QUARTERS, eases),
     ...garmentLimits("seat", params.seat, GARMENT_QUARTERS, positive),
     ...garmentLimits("seatEase", params.seatEase, GARMENT_QUARTERS, eases),
-    ...GARMENT_QUARTERS.flatMap((name) => [
-      {
-        path: `waistEase.${name}`,
-        value: params.waist[name] + params.waistEase[name],
-        above: 0,
-        reason: "the eased arc stays positive",
-      },
-      {
-        path: `seatEase.${name}`,
-        value: params.seat[name] + params.seatEase[name],
-        above: 0,
-        reason: "the eased arc stays positive",
-      },
-    ]),
+    ...GARMENT_QUARTERS.flatMap((name) => {
+      const id: string = QUARTER[name];
+      return [
+        {
+          path: `waistEase.${name}`,
+          value: { at: 0, plus: { [`${id}.waistArc`]: 1 } },
+          above: 0,
+          reason: "the eased arc stays positive",
+        },
+        {
+          path: `seatEase.${name}`,
+          value: { at: 0, plus: { [`${id}.seatArc`]: 1 } },
+          above: 0,
+          reason: "the eased arc stays positive",
+        },
+      ];
+    }),
     ...garmentLimits("crotch", params.crotch, FACES, positive),
     ...garmentLimits("crotchEase", params.crotchEase, FACES, eases),
     ...garmentLimits("centre", params.centre, FACES, {
@@ -371,7 +504,7 @@ function limits(params: Trousers.IParams): IAutoMovieGarmentLimit[] {
       {
         path: `darts[${i}].centre`,
         value: dart.centre,
-        above: dart.intake / 2,
+        above: `darts.${i}.half`,
         reason: "the inner leg of a dart stays outside the centre seam",
       },
       {

@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { varyHumanQuantity } from "../../seeded-variation/varyHumanQuantity";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBalance";
@@ -77,7 +77,7 @@ import { prepareBraceBody } from "./prepareBraceBody";
  * forearm passes through the trunk on the way. Step size, drop and lean have no
  * measured source (Massion describes the adjustments, not these magnitudes);
  * each is a skill range read with the performer's style and the take's
- * scatter (`AutoMovieMotionHumanVariation.quantity`), so no two braces stand
+ * scatter (`varyHumanQuantity`), so no two braces stand
  * alike and a novice's vary more than a practised performer's.
  * The rear foot swings with a 3 cm lift, takes weight on the ball and
  * settles flat at the authored set instant. A hold without an explicit
@@ -99,11 +99,11 @@ export function prepareBrace(
   const { end, set, balanceWindow }: IBrace = props;
   const window: IAutoMovieMotionHumanBalance.Window = balanceWindow ?? null;
   const stagger: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: STAGGER });
+    varyHumanQuantity(context, { range: STAGGER });
   const knee: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: KNEE });
+    varyHumanQuantity(context, { range: KNEE });
   const leaning: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
+    varyHumanQuantity(context, { range: LEAN });
   const yaw: number = context.entry.posture.yaw;
   const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareStandFeet(
     body,

@@ -12,7 +12,7 @@ import { GOAL_ITF_SOURCE } from "./GOAL_ITF_SOURCE";
 import { GOAL_SIXES_SOURCE } from "./GOAL_SIXES_SOURCE";
 
 /**
- * The band of each free dimension of createGoal, by kind.
+ * The band of each free dimension of `AutoMovieArchetypeGoal`, by kind.
  */
 export const GOAL_BANDS: Readonly<
   Record<

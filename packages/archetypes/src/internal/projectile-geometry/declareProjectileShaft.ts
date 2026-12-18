@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { PROJECTILE_STEEL_OVER_ASH } from "../stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
 import { STAGE_SHAFT_TOKEN_PINCH } from "../stage-prop-geometry/STAGE_SHAFT_TOKEN_PINCH";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
@@ -31,6 +33,17 @@ export function declareProjectileShaft(
     Record<AutoMovieArchetypeProjectile.Dimension, number>
   >;
   const headed: boolean = kind === "bolt";
+  // The wooden shaft is what the head leaves of the length.
+  const wood: number = AutoMovieCoreModelCompiler.derive(
+    {
+      terms: [
+        { factor: 1, powers: { length: 1 } },
+        { factor: -1, powers: { head: 1 } },
+      ],
+    },
+    { length, head },
+  );
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   const pinched = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -46,8 +59,8 @@ export function declareProjectileShaft(
         surface: "wood",
         shape: {
           type: "cylinder",
-          radius: diameter / 2,
-          height: length - head,
+          radius,
+          height: wood,
         },
       },
       ...(headed
@@ -57,7 +70,11 @@ export function declareProjectileShaft(
               color: "#55595f",
               density: PROJECTILE_STEEL_OVER_ASH,
               surface: "steel",
-              shape: { type: "cylinder", radius: headWidth / 2, height: head },
+              shape: {
+                type: "cylinder",
+                radius: sumArchetypeTerms([0.5, headWidth]),
+                height: head,
+              },
             },
           ] as const)
         : []),
@@ -81,7 +98,7 @@ export function declareProjectileShaft(
         at: { part: "shaft", facing: pinched },
         grip: "precision",
         aperture: diameter,
-        length: length - head,
+        length: wood,
       },
       {
         // The fingers pinch the shaft just ahead of the nock to set it on a string.
@@ -119,7 +136,7 @@ export function declareProjectileShaft(
       material: "composite",
       acoustic: "metal",
       rests: "wood",
-      ...projectileFlight(kind, diameter / 2),
+      ...projectileFlight(kind, radius),
     },
   };
 }

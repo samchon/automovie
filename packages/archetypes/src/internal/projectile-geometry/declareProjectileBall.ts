@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { PROJECTILE_FUZE } from "../stage-prop-geometry/PROJECTILE_FUZE";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 import { projectileFlight } from "../stage-prop-geometry/projectileFlight";
@@ -26,33 +28,59 @@ export function declareProjectileBall(
   >;
   const stone: boolean = kind === "stone";
   const diameter: number = stone
-    ? Math.cbrt((6 * mass) / (Math.PI * gravity * 1000))
+    ? AutoMovieCoreModelCompiler.derive(
+        {
+          terms: [
+            {
+              factor: Math.cbrt(6 / (Math.PI * 1000)),
+              powers: { mass: 1 / 3, gravity: -1 / 3 },
+            },
+          ],
+        },
+        { mass, gravity },
+      )
     : drawn.diameter;
+  // The fuze stands on the sphere and takes the rest of the grenade's length.
+  const fuze =
+    kind === "grenade"
+      ? {
+          radius: AutoMovieCoreModelCompiler.derive(
+            { terms: [{ factor: PROJECTILE_FUZE, powers: { diameter: 1 } }] },
+            { diameter },
+          ),
+          height: AutoMovieCoreModelCompiler.derive(
+            {
+              terms: [
+                { factor: 1, powers: { length: 1 } },
+                { factor: -1, powers: { diameter: 1 } },
+              ],
+            },
+            { length, diameter },
+          ),
+        }
+      : null;
   const surface = { surface: stone ? "stone" : "steel" } as const;
+  const radius: number = sumArchetypeTerms([0.5, diameter]);
   return {
     id,
     name: STAGE_TOKEN_NAMES[kind],
     dimensions,
     derived: { diameter },
     parts: [
-      ...(kind === "grenade"
-        ? ([
+      ...(fuze === null
+        ? []
+        : ([
             {
               id: "fuze",
               color: "#3f4a3a",
-              shape: {
-                type: "cylinder",
-                radius: diameter * PROJECTILE_FUZE,
-                height: length - diameter,
-              },
+              shape: { type: "cylinder", ...fuze },
             },
-          ] as const)
-        : []),
+          ] as const)),
       {
         id: kind,
         color: stone ? "#8a8580" : "#6f6f72",
         ...(kind === "ball" ? {} : surface),
-        shape: { type: "sphere", radius: diameter / 2 },
+        shape: { type: "sphere", radius },
       },
     ],
     connections: [
@@ -101,7 +129,7 @@ export function declareProjectileBall(
       )[kind],
       acoustic: "metal",
       ...(kind === "ball" ? {} : { rests: surface.surface }),
-      ...projectileFlight(kind, diameter / 2),
+      ...projectileFlight(kind, radius),
     },
   };
 }

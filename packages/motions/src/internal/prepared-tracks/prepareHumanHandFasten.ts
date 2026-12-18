@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHandFrame } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanDefaults } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDefaults";
+import { defaultsValue } from "../defaults/defaultsValue";
 import { AutoMovieMotionHumanPosture } from "../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -112,11 +112,11 @@ export function prepareHumanHandFasten<Instant extends string>(
   const wrist: IAutoMovieRigidTransform = AutoMovieCoreRigidTransform.bone(
     startBones[AutoMovieCoreBoneIndex[hand]]!,
   );
-  const touch: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(
+  const touch: IAutoMovieMotionHumanDefault.IValued = defaultsValue(
     context,
     { key: "contact.touch" },
   );
-  const margin: IAutoMovieMotionHumanDefault.IValued = AutoMovieMotionHumanDefaults.value(
+  const margin: IAutoMovieMotionHumanDefault.IValued = defaultsValue(
     context,
     { key: "reach.margin" },
   );

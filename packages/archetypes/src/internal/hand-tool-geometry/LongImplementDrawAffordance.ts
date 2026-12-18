@@ -3,7 +3,7 @@
  *
  * - `shaft`: the shaft, a bar both hands hold at sites along it.
  * - `grip`: a shovel's D grip at its top, held from above; a fishing rod's grip
- *   at its butt, taken from `-Z`.
+ *   at its butt, taken from `-Z`; one hand at the middle of an axe's handle.
  * - `upperGrip`, `lowerGrip`: a mop's two hand places on its shaft, at 0.73
  *   and 0.53 of the shaft above the pad.
  * - `face`: the working side of the head, facing down onto the floor or the
@@ -12,12 +12,12 @@
  *   along the tool.
  * - `tip`: a fishing rod's end, or a sponge's, `+Y` along it.
  * - `release`: a sling's release knot, held between the thumb and the first
- *   finger and let go to throw (`Throwers.sling`); its `grip` is the finger
- *   loop.
+ *   finger and let go to throw; its `grip` is the finger loop.
  * - `pouch`: a sling's pouch a stone sits in, facing up.
  * - `spur`: an atlatl's hook, whose groove takes the dart's butt, facing back
- *   along the shaft (`Throwers.atlatl`); its `grip` is the handle at the
- *   butt.
+ *   along the shaft; its `grip` is the handle at the butt.
+ * - `edge`, `strike`: an axe's edge again, where it cuts and where it strikes.
+ * - `point`: the floor point under an axe's head, facing down.
  * - `rammer`, `sponge`: a sponge and rammer's two heads by name, each facing
  *   out of its end: the rammer head at the lower end (as its `face`) and the
  *   sponge at the upper (as its `tip`), which a gun crew's drill reads.
