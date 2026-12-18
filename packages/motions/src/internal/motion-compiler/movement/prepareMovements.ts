@@ -7,6 +7,7 @@ import type { MovementResult } from "./MovementResult";
 import type { PrepareMovement } from "./PrepareMovement";
 import { locateMovementFindings } from "./locateMovementFindings";
 import { prepareEntityMovement } from "./prepareEntityMovement";
+import { prepareLeggedMovement } from "./prepareLeggedMovement";
 import { refuseMovement } from "./refuseMovement";
 
 /**
@@ -44,6 +45,8 @@ export function prepareMovements(): PrepareMovement {
     switch (movement.type) {
       case "entity":
         return prepareEntityMovement(movement, prepare);
+      case "legged":
+        return prepareLeggedMovement(movement);
       case "clothFollow":
         // The performance solves followed cloth from its wearer's displayed
         // bones; a film binds it to its prop's soft body before this service.
