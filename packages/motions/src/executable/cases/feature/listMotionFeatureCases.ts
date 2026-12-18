@@ -65,6 +65,7 @@ import { utensilFeatures } from "./utensilFeatures";
 import { sceneFeatures } from "./sceneFeatures";
 import { helmetFeatures } from "./helmetFeatures";
 import { medalFeatures } from "./medalFeatures";
+import { floorStationFeatures } from "./floorStationFeatures";
 import { percussionFeatures } from "./percussionFeatures";
 import { conditioningMachineFeatures } from "./conditioningMachineFeatures";
 
@@ -166,6 +167,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["scene", sceneFeatures],
     ["helmet", helmetFeatures],
     ["medal", medalFeatures],
+    ["floor", floorStationFeatures],
     ["percussion", percussionFeatures],
     ["machine", conditioningMachineFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
