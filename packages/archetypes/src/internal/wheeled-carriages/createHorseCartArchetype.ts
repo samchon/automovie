@@ -36,7 +36,7 @@ export function createHorseCartArchetype(
     girth: HORSE_GIRTH * withers,
     ...(values.shaftLength === undefined
       ? { shaftLength: HORSE_BODY.buttock * withers + values.clearance! }
-      : { clearance: values.shaftLength - HORSE_BODY.buttock * withers }),
+      : {}),
   };
   return AutoMovieArchetype.compile(
     declareCart(
