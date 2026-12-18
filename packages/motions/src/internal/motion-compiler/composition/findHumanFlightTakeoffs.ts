@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanComposition,
-  IAutoMovieMotionHumanStage,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanComposition } from "@automovie/interface";
+
+import { findHumanSlotTakeoff } from "./findHumanSlotTakeoff";
 
 /**
  * Pair each flight of a composition with the takeoff it is layered over.
@@ -17,13 +16,12 @@ import type {
 export function findHumanFlightTakeoffs(
   program: Pick<IAutoMovieMotionHumanComposition<string, string>, "base" | "stages" | "parts">,
 ): ReadonlyMap<number, number> {
-  const stages: number = program.stages?.length ?? 0;
   const paired: Map<number, number> = new Map();
   for (const part of program.parts) {
     if (part.type !== "input" || part.operation !== "flight" || part.over === undefined)
       continue;
     for (const slot of part.over) {
-      const under: number | undefined = takeoff(slot);
+      const under: number | undefined = findHumanSlotTakeoff(program, slot);
       if (under !== undefined) {
         paired.set(part.index, under);
         break;
@@ -31,17 +29,4 @@ export function findHumanFlightTakeoffs(
     }
   }
   return paired;
-
-  /** The operand index of the takeoff a slot holds, if it holds one. */
-  function takeoff(slot: number): number | undefined {
-    if (slot > 0 && slot <= stages) {
-      const stage: IAutoMovieMotionHumanStage = program.stages![slot - 1]!;
-      return stage.operation === "flightTakeoff" ? stage.index : undefined;
-    }
-    const held: (typeof program.parts)[number] | IAutoMovieMotionHumanComposition<string, string>["base"] | undefined =
-      slot === 0 ? program.base : program.parts[slot - 1 - stages];
-    return held?.type === "input" && held.operation === "flightTakeoff"
-      ? held.index
-      : undefined;
-  }
 }

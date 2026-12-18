@@ -4,7 +4,9 @@ import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartInputs,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStage,
@@ -20,7 +22,9 @@ import { admitsHumanSlots } from "./admitsHumanSlots";
 import { appendHumanGroup } from "./appendHumanGroup";
 import { appendHumanTail } from "./appendHumanTail";
 import { compileHumanPart } from "./compileHumanPart";
+import { findHumanChainedTakeoff } from "./findHumanChainedTakeoff";
 import { findHumanFlightTakeoffs } from "./findHumanFlightTakeoffs";
+import { findHumanSlotTakeoff } from "./findHumanSlotTakeoff";
 import { prepareHumanInputs } from "./prepareHumanInputs";
 import { prepareHumanOccurrence } from "./prepareHumanOccurrence";
 import { prepareHumanPolicyPublication } from "./prepareHumanPolicyPublication";
@@ -122,6 +126,11 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
   type Part = (typeof program.parts)[number];
   // Only the places of one part have a reader. Their groups wait for a binding.
   const takeoffs: ReadonlyMap<number, number> = findHumanFlightTakeoffs(program);
+  const slotTakeoff = (slot: number): number | undefined => findHumanSlotTakeoff(program, slot);
+  const chains: readonly IAutoMovieMotionHumanPartInputs[] = program.parts.filter(
+    (part: (typeof program.parts)[number]): part is IAutoMovieMotionHumanPartInputs =>
+      part.type === "inputs" && part.chained === true,
+  );
   const steps: (Reader | undefined)[] = program.parts.map(
     (part: Part): Reader | undefined =>
       part.type === "inputs"
@@ -162,18 +171,28 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       context,
       timing,
       binding,
-      takeoffs.size === 0
+      takeoffs.size === 0 && chains.length === 0
         ? undefined
         : (operation: IAutoMovieMotionHumanOperand) => {
             const operands: readonly IAutoMovieMotionHumanOperand<Instant>[] | undefined =
               bound?.operands;
-            if (operands === undefined) return undefined;
-            for (const [flight, takeoff] of takeoffs)
-              if (operands[flight] === operation) {
-                const under: IAutoMovieMotionHumanOperand<Instant> | undefined =
-                  operands[takeoff];
-                return under?.type === "flightTakeoff" ? under.props : undefined;
-              }
+            const props = (
+              under: IAutoMovieMotionHumanOperand<Instant> | undefined,
+            ): IAutoMovieMotionHumanFlight.ITakeoff<string> | undefined =>
+              under?.type === "flightTakeoff" ? under.props : undefined;
+            if (operands !== undefined)
+              for (const [flight, takeoff] of takeoffs)
+                if (operands[flight] === operation) return props(operands[takeoff]);
+            for (const chain of chains) {
+              const group: readonly IAutoMovieMotionHumanOperand<Instant>[] | undefined =
+                bound?.groups?.[chain.index];
+              const at: number = group?.indexOf(operation as IAutoMovieMotionHumanOperand<Instant>) ?? -1;
+              if (at === -1) continue;
+              const found: findHumanChainedTakeoff.Found | undefined =
+                findHumanChainedTakeoff(group!, at, chain.over, slotTakeoff);
+              if (found === undefined) return undefined;
+              return props(found.type === "group" ? group![found.index] : operands?.[found.index]);
+            }
             return undefined;
           },
     );
@@ -377,6 +396,8 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
           binding?.groups?.[part.index],
           under,
           slots,
+          () => binding?.operands,
+          slotTakeoff,
         );
         if (group !== undefined) parts.push(...group);
         slots.push(group);
