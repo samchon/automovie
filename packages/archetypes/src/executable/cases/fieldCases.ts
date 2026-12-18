@@ -141,10 +141,10 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the net is 10 m across the court",
+        name: "the net is as long as the FIVB allows, 9.50 to 10 m",
         read: { type: "extent", parts: ["net"], along: "x" },
-        equals: 10,
-        within: 1e-9,
+        least: 9.5,
+        most: 10,
       },
     ],
   },

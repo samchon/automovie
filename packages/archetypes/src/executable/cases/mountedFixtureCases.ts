@@ -415,13 +415,19 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the glass's bottom edge hangs at the ADA's 40 in",
+        // The glass is the `face` surface, centred half its height above its
+        // bottom edge.
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["face"], align: { y: "min" } },
+          to: { site: "face" },
           along: "y",
         },
-        equals: 40 * INCH,
+        equals: {
+          read: { type: "dimension", id: "height" },
+          times: 0.5,
+          plus: 40 * INCH,
+        },
         within: MM,
       },
       {

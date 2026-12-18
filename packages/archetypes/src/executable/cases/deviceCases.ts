@@ -52,6 +52,32 @@ function screenPromises(
   ];
 }
 
+/**
+ * The open laptop's screen is on its tilted lid: in the middle of the lid across
+ * the face, and just off the lid's middle toward the typist. The lid's box
+ * centre holds under the tilt, where the sides of a box square to the model do
+ * not lie on the lid's faces.
+ */
+const LAPTOP_SCREEN: readonly IArchetypePromise[] = (
+  ["x", "y", "z"] as const
+).map(
+  (axis): IArchetypePromise => ({
+    name:
+      axis === "y"
+        ? "the screen is on the lid's face toward the typist"
+        : `the screen is centred on the lid along its own ${axis}`,
+    read: {
+      type: "distance",
+      from: { parts: ["lid"] },
+      to: { site: "screen" },
+      along: { site: "screen", axis },
+    },
+    ...(axis === "y"
+      ? { least: 0.001, most: 0.005 }
+      : { equals: 0, within: 1e-9 }),
+  }),
+);
+
 /** The devices' cases. */
 export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   "device-phone-screen": {
@@ -76,35 +102,11 @@ export const deviceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "device-laptop-air13-screen": {
     create: () => AutoMovieArchetypeLaptop.create({ model: "air13" }, 1),
-    promises: [
-      {
-        name: "the screen lies on the lid's face toward the typist",
-        read: {
-          type: "distance",
-          from: { site: "screen" },
-          to: { parts: ["lid"], align: { z: "max" } },
-          along: { site: "screen", axis: "y" },
-        },
-        equals: 0,
-        within: 1e-9,
-      },
-    ],
+    promises: LAPTOP_SCREEN,
   },
   "device-laptop-air15-screen": {
     create: () => AutoMovieArchetypeLaptop.create({ model: "air15" }, 1),
-    promises: [
-      {
-        name: "the screen lies on the lid's face toward the typist",
-        read: {
-          type: "distance",
-          from: { site: "screen" },
-          to: { parts: ["lid"], align: { z: "max" } },
-          along: { site: "screen", axis: "y" },
-        },
-        equals: 0,
-        within: 1e-9,
-      },
-    ],
+    promises: LAPTOP_SCREEN,
   },
   "device-laptop-air13-closed": {
     create: () => AutoMovieArchetypeLaptop.create({ model: "air13" }),
