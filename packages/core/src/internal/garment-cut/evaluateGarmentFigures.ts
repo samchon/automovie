@@ -47,6 +47,19 @@ export function evaluateGarmentFigures(
         return formula.product.reduce((product: number, one) => product * evaluate(one), 1);
       if ("least" in formula) return Math.min(...formula.least.map(evaluate));
       if ("most" in formula) return Math.max(...formula.most.map(evaluate));
+      if ("leastBy" in formula) {
+        let least: number = Infinity;
+        let chosen: number = NaN;
+        for (const { by, value } of formula.leastBy) {
+          const key: number = evaluate(by);
+          const one: number = evaluate(value);
+          if (key < least) {
+            least = key;
+            chosen = one;
+          }
+        }
+        return chosen;
+      }
       return Math.tan(evaluate(formula.tan) * Math.PI / 180);
     }
   }

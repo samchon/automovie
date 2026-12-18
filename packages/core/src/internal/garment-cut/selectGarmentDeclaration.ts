@@ -6,8 +6,8 @@ import type {
 import { createGarmentError } from "./createGarmentError";
 
 /**
- * Keep only the points, runs, darts and fitting runs whose conditions hold at
- * the computed figures.
+ * Keep only the points, runs, darts, fitting runs and limits whose conditions
+ * hold at the computed figures.
  *
  * FreeSewing 8a8de5a271 (MIT), `designs/penelope/src/shape.mjs`, draws a dart
  * and the waist parts around it only while its computed values allow one
@@ -51,12 +51,13 @@ export function selectGarmentDeclaration(
             ...step,
             lengths: step.lengths.map(({ runs, equals }) => ({
               runs: names(`solve[${i}]`, runs),
-              equals: typeof equals === "number"
-                ? equals
-                : { ...equals, runs: names(`solve[${i}]`, equals.runs) },
+              equals: typeof equals === "object"
+                ? { ...equals, runs: names(`solve[${i}]`, equals.runs) }
+                : equals,
             })),
           })),
         }
       : {}),
+    ...(declaration.limits ? { limits: declaration.limits.filter(holds("limits")) } : {}),
   };
 }

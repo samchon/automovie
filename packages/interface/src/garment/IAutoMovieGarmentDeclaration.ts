@@ -87,8 +87,9 @@ export namespace IAutoMovieGarmentDeclaration {
 
   /**
    * A number, a figure named in `figures` before this one, or one operation on
-   * formulas: their sum, their product, the least or the most of them, or the
-   * tangent of an angle in degrees.
+   * formulas: their sum, their product, the least or the most of them, the
+   * tangent of an angle in degrees, or the `value` of the choice whose `by` is
+   * least, the earlier one of equal ones.
    */
   export type Formula =
     | number
@@ -97,7 +98,11 @@ export namespace IAutoMovieGarmentDeclaration {
     | { readonly product: readonly Formula[] }
     | { readonly least: readonly Formula[] }
     | { readonly most: readonly Formula[] }
-    | { readonly tan: Formula };
+    | { readonly tan: Formula }
+    | { readonly leastBy: readonly { readonly by: Formula; readonly value: Formula }[] };
+
+  /** A number, or the name of a figure. */
+  export type Amount = number | string;
 
   /**
    * A figure, or a figure plus shares of the named unknowns and figures and of
@@ -266,10 +271,10 @@ export namespace IAutoMovieGarmentDeclaration {
     readonly from?: number;
 
     /** The solution must be greater than this. Defaults to zero. */
-    readonly above?: number;
+    readonly above?: Amount;
 
     /** The solution must be smaller than this. */
-    readonly below: number;
+    readonly below: Amount;
   }
 
   /** Unknowns solved together, so that the stated lengths hold. */
@@ -441,13 +446,13 @@ export namespace IAutoMovieGarmentDeclaration {
 
     /** Their length, or runs to match. */
     readonly equals:
-      | number
+      | Amount
       | {
           /** @minItems 1 */
           readonly runs: readonly IRunName[];
 
           /** Ease added to them. Defaults to zero. */
-          readonly plus?: number;
+          readonly plus?: Amount;
         };
   }
 

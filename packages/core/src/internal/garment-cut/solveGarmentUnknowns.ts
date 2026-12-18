@@ -32,6 +32,9 @@ export function solveGarmentUnknowns(
   figures: Readonly<Record<string, number>> = {},
 ): Record<string, number> {
   type Length = IAutoMovieGarmentDeclaration.ILength;
+  // A name reads the figure it names.
+  const amount = (value: IAutoMovieGarmentDeclaration.Amount): number =>
+    typeof value === "number" ? value : figures[value]!;
   const unknowns = declaration.unknowns ?? [];
   // The figures stay as computed; only the unknowns move.
   const solution: Record<string, number> = {
@@ -90,11 +93,15 @@ export function solveGarmentUnknowns(
             `"${name}" misses its length by ${miss} m`));
   // Where a length is out of reach, the unknowns stopped anywhere.
   if (!errors.length)
-    for (const { id, above = 0, below } of unknowns)
+    for (const unknown of unknowns) {
+      const { id } = unknown;
+      const above: number = amount(unknown.above ?? 0);
+      const below: number = amount(unknown.below);
       if (!(solution[id]! > above && solution[id]! < below))
         errors.push(createGarmentError(declaration, id, solution[id],
           `the solution ${solution[id]} of "${id}" leaves its range`, undefined,
           { kind: "range", minimum: above, maximum: below, unit: "", open: "both" }));
+    }
   return solution;
 
   /** How far each length misses at some values, and what rounding allows. */
@@ -124,9 +131,9 @@ export function solveGarmentUnknowns(
       size = 0;
       count = 0;
       const length: number = add(runs);
-      const goal: number = typeof equals === "number"
-        ? equals
-        : add(equals.runs) + (equals.plus ?? 0);
+      const goal: number = typeof equals === "object"
+        ? add(equals.runs) + amount(equals.plus ?? 0)
+        : amount(equals);
       return {
         name: runs.map(({ piece, run }) => `${piece}.${run}`).join(" + "),
         miss: length - goal,

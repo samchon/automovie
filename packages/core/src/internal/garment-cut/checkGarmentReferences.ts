@@ -27,8 +27,17 @@ export function checkGarmentReferences(
   }
   const unknowns: string[] = (declaration.unknowns ?? []).map(({ id }) => id);
   const computed: string[] = (declaration.figures ?? []).map(({ id }) => id);
+  /** Refuse an amount that names no figure. */
+  function amount(axis: string, value: IAutoMovieGarmentDeclaration.Amount | undefined): void {
+    if (typeof value === "string" && !computed.includes(value))
+      refuse(axis, value, `"${value}" is no figure`);
+  }
   name("unknowns", unknowns);
   name("figures", computed);
+  for (const { id, above, below } of declaration.unknowns ?? []) {
+    amount(`unknowns[${id}]`, above);
+    amount(`unknowns[${id}]`, below);
+  }
   // A coordinate reads both by name, so no name is both.
   for (const id of computed)
     if (unknowns.includes(id)) refuse("figures", id, `"${id}" also names an unknown`);
@@ -150,7 +159,8 @@ export function checkGarmentReferences(
         : "each unknown needs an equation of its own");
     for (const { runs, equals } of lengths) {
       if (!runs.length) refuse(axis, lengths, "a length belongs to some runs");
-      for (const { piece, run } of [...runs, ...(typeof equals === "number" ? [] : equals.runs)])
+      amount(axis, typeof equals === "object" ? equals.plus : equals);
+      for (const { piece, run } of [...runs, ...(typeof equals === "object" ? equals.runs : [])])
         if (!declaration.pieces.find(({ id }) => id === piece)?.runs.some(({ id }) => id === run))
           refuse(axis, run, `"${run}" is absent from "${piece}"`);
     }

@@ -137,6 +137,23 @@ describe("cutGarment", () => {
     }
     // The rise and the drop alone are longer.
     refuse(declaration(0.25), "lengths[quarter.rise + quarter.curve]");
+    // A figure's name states the same length, ease and bound.
+    const stated: Declaration = declaration(0.35);
+    const runs = stated.solve![0]!.lengths[0]!.runs;
+    const named = (equals: Declaration.ILength["equals"], below: Declaration.Amount): Declaration => ({
+      ...stated,
+      figures: [{ id: "goal", value: 0.35 }, { id: "ease", value: 0.05 }],
+      unknowns: [{ id: "reach", from: 0.1, below }],
+      solve: [{ unknowns: ["reach"], lengths: [{ runs, equals }] }],
+    });
+    const fitted: number = cut(stated).solution.reach!;
+    assert.equal(cut(named("goal", "goal")).solution.reach, fitted);
+    const side = { runs: [{ piece: "quarter", run: "side" }], plus: "ease" };
+    assert.ok(nclose(cut(named(side, 1)).solution.reach!, fitted, 1e-12));
+    // The curve reaches farther than the ease.
+    refuse(named("goal", "ease"), "reach");
+    refuse(named("goal", "none"), "unknowns[reach]");
+    refuse(named("none", 1), "solve[0]");
   });
 
   it("finds each point from the ones before it", () => {
@@ -534,6 +551,8 @@ describe("cutGarment", () => {
       { id: "girth", value: { sum: [1, 0.2] } },
       { id: "width", value: { least: [{ product: ["girth", 0.25] }, 0.5] } },
       { id: "height", value: { most: [{ product: [{ tan: 45 }, 0.4] }, 0.1] } },
+      // The earlier of the two least runs gives its level.
+      { id: "level", value: { leastBy: [[0.3, 1], [0.1, 2], [0.1, 3]].map(([by, value]) => ({ by: by!, value: value! })) } },
     ];
     const at = (x: Declaration.Coordinate, y: Declaration.Coordinate): Declaration.IPoint => ({ x, y });
     const width: Declaration.Coordinate = { at: 0, plus: { width: 1 } };
@@ -556,9 +575,11 @@ describe("cutGarment", () => {
     const { solution, outlines } = cut(drawn);
     assert.ok(nclose(solution.width!, 0.3, 1e-15));
     assert.ok(nclose(solution.height!, 0.4, 1e-15));
+    assert.equal(solution.level, 2);
     for (const { grossArea } of outlines) assert.ok(nclose(grossArea, 0.12, 1e-15));
     refuse({ ...drawn, figures: [{ id: "early", value: "late" }, ...figures] }, "figures[early]");
     refuse({ ...drawn, figures: [...figures, { id: "none", value: { least: [] } }] }, "figures[none]");
+    refuse({ ...drawn, figures: [...figures, { id: "none", value: { leastBy: [] } }] }, "figures[none]");
     refuse({
       ...drawn,
       unknowns: [{ id: "width", below: 1 }],
@@ -595,6 +616,19 @@ describe("cutGarment", () => {
     const whole = cut(declaration(0)).pattern.panels[0]!;
     assert.deepEqual(whole.edges.map(({ id }) => id), ["hem", "right", "waist", "left"]);
     assert.equal(whole.darts?.length ?? 0, 0);
+    // A limit on the dart is checked only while there is one.
+    const limited = (when?: Declaration.IPresence): Declaration => ({
+      ...declaration(0),
+      limits: [{
+        path: "intake",
+        ...(when ? { when } : {}),
+        value: { at: 0, plus: { intake: 1 } },
+        above: 0,
+        reason: "a dart takes some cloth",
+      }],
+    });
+    cut(limited(darted));
+    refuse(limited(), "intake");
     const absent = declaration(0.04);
     refuse({
       ...absent,

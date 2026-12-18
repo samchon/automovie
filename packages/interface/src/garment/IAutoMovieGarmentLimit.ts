@@ -5,6 +5,9 @@ export interface IAutoMovieGarmentLimit {
   /** The parameter a refusal names. */
   readonly path: string;
 
+  /** Check the figure only under this condition. */
+  readonly when?: IAutoMovieGarmentDeclaration.IPresence;
+
   /**
    * The figure, one read after the unknowns are solved, or the finished width
    * of a piece. It measures no points.
