@@ -2,6 +2,8 @@
 
 ## @evidence ../../../../../packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideMechanicalBull
 
-<!-- @evidenceReview ../../../../../packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideMechanicalBull #a8990ab Opened the method and CARRIED_RIDE.ts. -->
+<!-- @evidenceReview ../../../../../packages/motions/src/templates/carrier/AutoMovieMotionHumanVehicleRiding.ts#AutoMovieMotionHumanVehicleRiding.rideMechanicalBull #f2e8014 Read the template, CARRIED_RIDE, lazy compiler binding, human composition and ride and grip dispatch. -->
 
-Motion template for a one-handed mechanical bull ride. Paths are under `packages/motions/src/`. It declares approach and held phases, an astride `ride` on the caller's seat with its share and attitude, and one grip on the handle for the chosen hand, and runs `internal/vehicle-riding/CARRIED_RIDE.ts#CARRIED_RIDE`. The counter-tilt and the live grip are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.
+The motion template combines an astride ride with a grip on the handle at `handleHeld`. The caller sets both phase lengths and the hand. The grip leaves custody with the carrier. The template returns an `IAutoMovieResult` of `IAutoMovieMotionHumanPrepared` from `internal/vehicle-riding/CARRIED_RIDE.ts#CARRIED_RIDE`, whose composition places the grip group over the ride with `over: [0]`.
+
+Under `packages/motions/src/`, `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` binds the occurrence to the plan from `primitives/compiler/AutoMovieMotionCompiler.ts#AutoMovieMotionCompiler.human` and `internal/motion-compiler/composition/compileHumanComposition.ts#compileHumanComposition`. The compiler’s `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends rider placement to `internal/base/baseRide.ts#baseRide` and hand fitting to `internal/grip/gripOn.ts#gripOn`.
