@@ -568,7 +568,7 @@ describe("draftEnvironmentTerrain", (): void => {
                     id: "oak",
                     model: MODEL,
                     trunk: 0.4,
-                    stature: { height: 10, trunk: 0.4 },
+                    stature: 10,
                     heights: { least: 6, most: 18 },
                     trunks: { least: 0.2, most: 0.8 },
                     ...species,
@@ -616,7 +616,13 @@ describe("draftEnvironmentTerrain", (): void => {
                     trunk: 0.4,
                     height: { least: 0.9, most: 1.1 },
                     heights: { least: 6, most: 18 },
-                    trunks: { least: 0.2, most: 0.8 },
+                  },
+                  // Metres of height with no stature to read them against.
+                  {
+                    id: "fir",
+                    model: MODEL,
+                    trunk: 0.4,
+                    heights: { least: 6, most: 18 },
                   },
                 ],
               },
@@ -627,7 +633,7 @@ describe("draftEnvironmentTerrain", (): void => {
       [
         "entries.land.content.plantings.woods.variation",
         "entries.land.content.plantings.woods.species.oak.heights",
-        "entries.land.content.plantings.woods.species.oak.trunks",
+        "entries.land.content.plantings.woods.species.fir.heights",
       ],
     );
   });

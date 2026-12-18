@@ -79,8 +79,9 @@ export function declareTerrainPlantings(
  * A tree of the archetypes, its trunk as wide as at breast height.
  *
  * A varied tree turns, and states its kind's {@link TREE_BANDS} as the heights
- * and trunks its plants are drawn from, with the model's own as its stature;
- * the compiler narrows them by the planting's variation. A tree that is not
+ * and trunks its plants are drawn from, with the model's own height as its
+ * stature and its breast-height diameter as its trunk; the compiler narrows
+ * them by the planting's variation. A tree that is not
  * varied stands as its model stands.
  */
 function declareSpecies(
@@ -103,7 +104,7 @@ function declareSpecies(
   const bands = TREE_BANDS[kind];
   return {
     ...species,
-    stature: { height: height!, trunk: dbh! },
+    stature: height!,
     heights: { least: bands.height.minimum, most: bands.height.maximum },
     trunks: { least: bands.dbh.minimum, most: bands.dbh.maximum },
   };

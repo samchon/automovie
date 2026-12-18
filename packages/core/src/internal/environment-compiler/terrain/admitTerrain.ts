@@ -297,15 +297,13 @@ export function admitTerrain(
         ranged("height", "");
         ranged("width", "");
         const { stature } = one;
-        if (stature !== undefined) {
-          number(`${at}.stature.height`, stature.height, SIZE);
-          number(`${at}.stature.trunk`, stature.trunk, SIZE);
-        }
+        if (stature !== undefined) number(`${at}.stature`, stature, SIZE);
         // A metre range is read over the model's own size, as a share.
         const share = (
           key: "heights" | "trunks",
           stated: "height" | "width",
           own: number | undefined,
+          base: "stature" | "trunk",
         ): IAutoMovieEnvironmentSpecies.IRange | undefined => {
           const range: IAutoMovieEnvironmentSpecies.IRange | undefined =
             one[key];
@@ -319,11 +317,11 @@ export function admitTerrain(
               reason:
                 one[stated] !== undefined
                   ? `it states both "${stated}" and "${key}"`
-                  : `"${key}" is read against the model's own size, and it states no stature`,
+                  : `"${key}" is read against "${base}", which is not above zero`,
               fix:
                 one[stated] !== undefined
                   ? `keep one of "${stated}" and "${key}"`
-                  : "state the model's own height and trunk as `stature`",
+                  : `state the model's own size as "${base}"`,
             });
             return undefined;
           }
@@ -332,8 +330,8 @@ export function admitTerrain(
             most: 1 + variation * (range.most / own - 1),
           };
         };
-        const height = share("heights", "height", stature?.height);
-        const width = share("trunks", "width", stature?.trunk);
+        const height = share("heights", "height", stature, "stature");
+        const width = share("trunks", "width", one.trunk, "trunk");
         if (one.tints !== undefined && one.tints.length === 0)
           report({
             kind: "parameter",
