@@ -37,7 +37,7 @@ function swarmOf(seed: string) {
 }
 
 const place = (body: ReturnType<typeof swarmOf>["bodies"][number], t: number): IAutoMovieVector3 =>
-  body.at(t).transform.position;
+  body.pose(t).root.position;
 
 /**
  * The swarm's promise, read off the compiled film: every bee starts where the
@@ -97,7 +97,7 @@ test("the swarm carries stock honey bee archetypes on its member frames", (): vo
   );
   for (const body of bodies)
     for (const t of [2, 3, 4]) {
-      const root = body.at(t).transform;
+      const root = body.pose(t).root;
       const links = prepared.pose({ root, links: {}, travels: {} }).links;
       for (const [id, distance] of Object.entries(reach))
         assert.ok(
