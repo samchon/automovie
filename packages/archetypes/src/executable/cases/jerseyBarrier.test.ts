@@ -12,17 +12,18 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
  */
 const LOWER_FACE: number = 55;
 
-/** The lower block's vertices as they stand in the model. */
-function lowerVertices(seed: number | undefined): {
-  points: IAutoMovieVector3[];
-  curb: number;
-  rise: number;
-  width: number;
-} {
-  const barrier = requireArchetypeFixture(
+function build(seed: number | undefined) {
+  return requireArchetypeFixture(
     AutoMovieArchetypeJerseyBarrier.create({}, seed),
   );
-  const part = barrier.parts.find(({ id }) => id === "lower")!;
+}
+
+/** A block's vertices as they stand in the model. */
+function vertices(
+  barrier: ReturnType<typeof build>,
+  id: "lower" | "upper",
+): IAutoMovieVector3[] {
+  const part = barrier.parts.find((each) => each.id === id)!;
   assert.equal(part.geometry.type, "mesh");
   if (part.geometry.type !== "mesh") throw new Error("unreachable");
   const { positions } = part.geometry.mesh;
@@ -43,9 +44,76 @@ function lowerVertices(seed: number | undefined): {
           ),
     );
   }
-  const { curb, lowerFace, width } = barrier.dimensions;
-  return { points, curb: curb!, rise: lowerFace!, width: width! };
+  return points;
 }
+
+/** The lower block's vertices and the figures it is built from. */
+function lowerVertices(seed: number | undefined) {
+  const barrier = build(seed);
+  const { curb, lowerFace, width } = barrier.dimensions;
+  return {
+    points: vertices(barrier, "lower"),
+    curb: curb!,
+    rise: lowerFace!,
+    width: width!,
+  };
+}
+
+/** The points of a block at its lowest or its highest height. */
+function ring(
+  points: readonly IAutoMovieVector3[],
+  end: "min" | "max",
+): IAutoMovieVector3[] {
+  const height: number = Math[end](...points.map(({ y }) => y));
+  return points.filter(({ y }) => Math.abs(y - height) < 1e-9);
+}
+
+/** A ring's height and how far it runs front to back. */
+function span(points: readonly IAutoMovieVector3[]): {
+  height: number;
+  front: number;
+  back: number;
+} {
+  return {
+    height: points[0]!.y,
+    front: Math.max(...points.map(({ z }) => z)),
+    back: Math.min(...points.map(({ z }) => z)),
+  };
+}
+
+function near(actual: number, expected: number, label: string): void {
+  assert.ok(
+    Math.abs(actual - expected) < 1e-9,
+    `${label}: ${actual}, ${expected} expected`,
+  );
+}
+
+describe("the Jersey barrier's upper faces", (): void => {
+  for (const seed of [undefined, 1, 2, 3, 4, 5])
+    test(`run from the lower faces to the top and its front edge, seed ${seed}`, (): void => {
+      const barrier = build(seed);
+      const upper: IAutoMovieVector3[] = vertices(barrier, "upper");
+      const joint = span(ring(vertices(barrier, "lower"), "max"));
+      const foot = span(ring(upper, "min"));
+      const head = span(ring(upper, "max"));
+      // No ledge: the upper block starts exactly where the lower one ends.
+      near(foot.height, joint.height, "joint height");
+      near(foot.front, joint.front, "front joint");
+      near(foot.back, joint.back, "back joint");
+      const { height, top } = barrier.dimensions;
+      near(head.height, height!, "top height");
+      near(head.front - head.back, top!, "top depth");
+      // Both faces lean in by the same amount about the barrier's middle.
+      near(head.front + head.back, foot.front + foot.back, "symmetry");
+      assert.ok(head.front < foot.front, "the front face leans in");
+      const middle = barrier.site("top").translation;
+      near(middle.y, head.height, "top site height");
+      near(middle.z, (head.front + head.back) / 2, "top site in the middle");
+      const edge = barrier.site("edge").translation;
+      near(edge.y, head.height, "edge height");
+      near(edge.z, head.front, "edge on the front");
+    });
+});
 
 describe("the Jersey barrier's lower faces", (): void => {
   for (const seed of [undefined, 1, 2, 3, 4, 5])
