@@ -1,14 +1,19 @@
 import { AutoMovieCoreFilmTolerance, AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
+  IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { evaluatorPrepareRead } from "../../../../internal/evaluator/evaluatorPrepareRead";
+import { toHumanMotionError } from "../../../../internal/human-refusal-diagnostics/toHumanMotionError";
 import { preparedMotion } from "../../../../internal/test/motions/preparedMotion";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../../../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../../../internal/test/motions/humanFixtureBody";
@@ -341,6 +346,69 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     if (offAxis.success || below.success) assert.fail("an anchor off the axis or a path through the floor was not refused");
     assert.equal(offAxis.errors[0]!.axis, "anchor");
     assert.equal(below.errors[0]!.axis, "anchor");
+  });
+
+  test("a leap from a moving seat inherits its velocity and lands on the measured cue", () => {
+    // aae68a6b2c checkLeap: the seat read in film seconds, the measured touchdown, the support checks.
+    const offset: number = 9;
+    const drift: number = 0.9;
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    const at = (x: number): IAutoMovieRigidTransform => ({ position: { x, y: 0.5, z: 0 }, rotation: identity });
+    const fixture: IAutoMovieMotionHumanProp = {
+      subject: "seat",
+      frame: at(0),
+      points: { seat: { point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } } },
+      motion: (t: number): IAutoMovieRigidTransform => at(drift * (t - offset)),
+    };
+    const context = motionActionContext(body, {}, {
+      at: { x: 0, y: 0.5, z: 0 },
+      offset,
+      props: [fixture],
+      base: { kind: "seated" },
+      supports: [{ part: "seat", kind: "seat", support: { kind: "prop", subject: "seat", point: "seat" } }],
+    });
+    const seat = { type: "site", entity: "seat", site: "seat" } as const;
+    const push = { x: 0.1, y: 0, z: 0 };
+    const start: number = 0.2;
+    const detached: IAutoMovieMotionError = toHumanMotionError({
+      kind: "affordance", axis: "seat", value: seat,
+      reason: "the carrier lost its seat", fix: "release before detachment",
+    }, offset + start);
+    type SiteReader = ReturnType<NonNullable<IAutoMovieMotionHumanPropReader["prepareSite"]>>;
+    const carrier: IAutoMovieMotionHumanPropReader = {
+      ...context.prop("seat")!,
+      prepareSite: (): SiteReader => (): ReturnType<SiteReader> =>
+        ({ success: false, value: null, errors: [detached] }),
+    };
+    const unavailable = AutoMovieMotionHumanFlight.measureLeap(
+      { ...context, prop: (): IAutoMovieMotionHumanPropReader => carrier },
+      { seat, push, time: start },
+    );
+    if (unavailable.success) assert.fail("a detached seat was not refused");
+    assert.equal(unavailable.value, null);
+    assert.equal(unavailable.errors[0], detached);
+    const measured = requireMotionValue(AutoMovieMotionHumanFlight.measureLeap(context, { seat, push, time: start }));
+    assert.ok(Math.abs(measured.velocity.x - 1) < 1e-7 && Math.abs(measured.velocity.y) < 1e-7);
+    const phases = clock(context, [
+      { name: "hold", length: start, event: false },
+      { name: "leave", length: measured.duration, event: false },
+      { name: "touch", length: 1, event: false },
+    ]);
+    const props = { phases, start: "leave", time: "touch", end: "end", seat, push } as const;
+    const part = requireMotionValue(AutoMovieMotionHumanFlight.leap(context, props));
+    const read = evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: phases.end });
+    const root = (t: number) => read(t, [], undefined, context.entry.posture).root;
+    const origin = context.entry.pose.root!.translation;
+    const mid = root(start + measured.duration / 2);
+    assert.ok(Math.abs(root(start / 2).x - (origin.x + (drift * start) / 2)) < 1e-7);
+    assert.ok(Math.abs(mid.x - (origin.x + drift * start + measured.duration / 2)) < 1e-7);
+    assert.ok(Math.abs(mid.y - (origin.y - (AutoMovieCoreGravity.STANDARD * measured.duration ** 2) / 8)) < 1e-7);
+    assert.deepEqual(names(part), ["left", "touchdown", "stood"]);
+    const other = AutoMovieMotionHumanFlight.measureLeap(context, { seat: { ...seat, site: "wrong" }, time: start });
+    const timing = AutoMovieMotionHumanFlight.leap(context, { ...props, start: "hold" });
+    if (other.success || timing.success) assert.fail("a wrong seat or a mistimed touchdown was not refused");
+    assert.equal(other.errors[0]!.axis, "seat");
+    assert.equal(timing.errors[0]!.axis, "time");
   });
 
   test("a push off one foot is refused on the launch's own path", () => {

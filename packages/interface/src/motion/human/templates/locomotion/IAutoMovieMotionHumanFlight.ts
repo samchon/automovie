@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "../../../../geometry/primitive/IAutoMovi
 import type { AutoMovieHumanSide } from "../../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanSideRule } from "../../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionFrameTarget } from "../../../frame/IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSite } from "../../../frame/IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionHumanBase } from "../../authoring/IAutoMovieMotionHumanBase";
 import type { IAutoMovieMotionHumanContactWindowGround } from "../../contact/IAutoMovieMotionHumanContactWindowGround";
 import type { IAutoMovieMotionHumanContactWindowPropSupport } from "../../contact/IAutoMovieMotionHumanContactWindowPropSupport";
@@ -16,6 +17,7 @@ import type { IAutoMovieMotionHumanFlightCarried } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanFlightCourse } from "./IAutoMovieMotionHumanFlightCourse";
 import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanFlightFallen";
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
+import type { IAutoMovieMotionHumanFlightLeapt } from "./IAutoMovieMotionHumanFlightLeapt";
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
 import type { IAutoMovieMotionHumanFlightRebound } from "./IAutoMovieMotionHumanFlightRebound";
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
@@ -252,6 +254,42 @@ export namespace IAutoMovieMotionHumanFlight {
      * The instant the body stands still on the bed after the last landing;
      * at least `bounced`'s `seconds` after `from`.
      */
+    end: Instant;
+  }
+
+  /** A leap from a seat, as `AutoMovieMotionHumanFlight.measureLeap` takes it. */
+  export interface IMeasureLeap {
+    /** The moving support left: a swing's seat, a horse or a vehicle. */
+    seat: IAutoMovieMotionFrameTargetSite;
+
+    /** Seconds from the action's start at which it is left. */
+    time: number;
+
+    /** Velocity the push adds in the seat's frame, m/s; none when absent. */
+    push?: IAutoMovieVector3;
+  }
+
+  /** `measureLeap`'s result. */
+  export type ILeapMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightLeapt, IAutoMovieMotionError, null>;
+
+  /**
+   * A leap from a moving support (`AutoMovieMotionHumanFlight.leap`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILeap<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends Omit<IMeasureLeap, "time"> {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The seat is left. */
+    start: Instant;
+
+    /** The feet touch, as `measureLeap` times it. */
+    time: Instant;
+
+    /** The body stands. */
     end: Instant;
   }
 

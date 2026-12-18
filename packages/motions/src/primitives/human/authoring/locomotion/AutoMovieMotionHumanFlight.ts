@@ -16,6 +16,8 @@ import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
 import { measureFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/measureFlightBounce";
 import { prepareFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/prepareFlightBounce";
 import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
+import { measureFlightLeap } from "../../../../internal/motion-compiler/flight/leap/measureFlightLeap";
+import { prepareFlightLeap } from "../../../../internal/motion-compiler/flight/leap/prepareFlightLeap";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
 import { prepareFlightArc } from "../../../../internal/motion-compiler/flight/prepareFlightArc";
 import { prepareFlightFall } from "../../../../internal/motion-compiler/flight/prepareFlightFall";
@@ -195,6 +197,50 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionHumanPreparedPart | null
   > {
     return prepareFlightTether(context, props);
+  }
+
+  /**
+   * Leave a moving support at its own velocity, fly and land standing.
+   *
+   * Add `measureLeap`'s duration to `start` for the touchdown cue. The root
+   * inherits the carrying site's point velocity and adds the push in the
+   * seat frame. The legs unfold into simultaneous footprints on the world
+   * floor, then absorb the landing and rise. Emits `left`, `touchdown` and
+   * `stood`. It ends `standing`.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, seat, push and instants.
+   * @returns The leap or findings for an unmatched seated support,
+   *   infeasible floor crossing, mismatched touchdown cue or short rise.
+   */
+  export function leap<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ILeap<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightLeap(context, props);
+  }
+
+  /**
+   * Read a leap's flight seconds, its release velocity and its landing point.
+   *
+   * Reads the seated support at the named action second and includes the
+   * site's linear velocity and the root's orbital velocity about the site.
+   * The landing point is between the footprints on the world floor.
+   *
+   * @param context The occurrence's context.
+   * @param props The seat, the second it is left and the push.
+   * @returns The measure or a typed refusal for an unmatched seat, a time before
+   *   entry, or a release without a descending floor crossing.
+   */
+  export function measureLeap(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureLeap,
+  ): IAutoMovieMotionHumanFlight.ILeapMeasure {
+    return measureFlightLeap(context, props);
   }
 
   /**
