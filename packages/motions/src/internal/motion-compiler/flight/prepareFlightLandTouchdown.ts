@@ -71,7 +71,9 @@ export function prepareFlightLandTouchdown(
       const track: IAutoMovieMotionHumanPreparedTrack = part.tracks[k]!;
       if (track.start >= time || track.end < time) continue;
       if (track.type === "posture" && track.channels.includes("root")) {
-        if (approach === "any") return displayed();
+        // A flight's own posture flies its root on the projectile it read
+        // (`prepareFlight`), so its displayed approach is the arc.
+        if (approach === "any" || part.ends?.kind === "airborne") return displayed();
         return refuseFlightLanding(
           "time",
           time,
