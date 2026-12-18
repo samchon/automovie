@@ -15,7 +15,7 @@ import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { readMotionFinding } from "../test/motions/readMotionFinding";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { poseAdd } from "./poseAdd";
+import { preparePoseAdd as poseAdd } from "../motion-compiler/composition/preparePoseAdd";
 
 test("adds a share of the joint's own range and refuses a share of an axis it lacks", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

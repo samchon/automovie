@@ -15,37 +15,45 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
-import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
-import { writeLyingOrientation } from "../floor-support/recovery/writeLyingOrientation";
-import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanPoseSupportCurve } from "../posture-curves/prepareHumanPoseSupportCurve";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
-import { encodeHumanPolynomial } from "../prepared-tracks/encodeHumanPolynomial";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanCurveResult } from "../prepared-tracks/prepareHumanCurveResult";
-import { prepareHumanGoalTracks } from "../prepared-tracks/prepareHumanGoalTracks";
-import { refuseHumanPolynomial } from "../prepared-tracks/refuseHumanPolynomial";
-import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import type { IViaPoints } from "./IViaPoints";
-import { QUARTER_TURN } from "./QUARTER_TURN";
-import { admitRanges } from "./admitRanges";
-import { placeHumanPoseKeys } from "./placeHumanPoseKeys";
-import { preparePoseKeyTimes } from "./preparePoseKeyTimes";
-import { prepareViaPoints } from "./prepareViaPoints";
-import { unwrapped } from "./unwrapped";
+import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
+import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRest";
+import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
+import type { IPrepareHumanFloorRestRest } from "../../floor-support/IPrepareHumanFloorRestRest";
+import { writeLyingOrientation } from "../../floor-support/recovery/writeLyingOrientation";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import type { IViaPoints } from "../../pose/IViaPoints";
+import { QUARTER_TURN } from "../../pose/QUARTER_TURN";
+import { admitRanges } from "../../pose/admitRanges";
+import { placeHumanPoseKeys } from "../../pose/placeHumanPoseKeys";
+import { preparePoseKeyTimes } from "../../pose/preparePoseKeyTimes";
+import { prepareViaPoints } from "../../pose/prepareViaPoints";
+import { unwrapped } from "../../pose/unwrapped";
+import { prepareHumanPoseSupportCurve } from "../../posture-curves/prepareHumanPoseSupportCurve";
+import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
+import type { IHumanGoalKey } from "../../prepared-tracks/IHumanGoalKey";
+import { encodeHumanPolynomial } from "../../prepared-tracks/encodeHumanPolynomial";
+import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
+import { prepareHumanCurveResult } from "../../prepared-tracks/prepareHumanCurveResult";
+import { prepareHumanGoalTracks } from "../../prepared-tracks/prepareHumanGoalTracks";
+import { refuseHumanPolynomial } from "../../prepared-tracks/refuseHumanPolynomial";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 
-/** Fit whole-body key postures and return the first inadmissible key or interval. */
-export function poseKeysResult<Instant extends string>(
+/**
+ * Fit whole-body key postures and return the first inadmissible key or interval.
+ *
+ * Keyframe track sampling and layer replacement follow
+ * `guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`
+ * (`src/animation/runtime/sampling_job.cc`, `SamplingJob`;
+ * `src/animation/runtime/blending_job.cc`, `BlendingJob`).
+ */
+export function preparePoseKeys<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IKeys<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
@@ -88,11 +96,6 @@ export function poseKeysResult<Instant extends string>(
             fix: "hold the same limb goals in every key, and move a limb with Reach or Foot",
           }], times[i]);
   }
-  // Every key as one coordinate vector: the root's position, the heading
-  // and tips (or a lying heading, turn and a spare zero), then each joint
-  // any key names (zero where a key leaves it out), in the keys' own order,
-  // so the spline is a closed form of them. A lying turn is not wrapped,
-  // since a roll keeps adding turns.
   const bones: AutoMovieHumanoidBone[] = [];
   for (const key of keys)
     for (
@@ -116,7 +119,6 @@ export function poseKeysResult<Instant extends string>(
     ),
     lain ? [3] : [3, 4, 5],
   );
-  // The attitude a coordinate vector holds.
   function attitude(
     x: readonly number[],
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
@@ -124,7 +126,6 @@ export function poseKeysResult<Instant extends string>(
       ? writeLyingOrientation({ yaw: x[3]!, turn: x[4]! })
       : { yaw: x[3]!, pitch: x[4]!, roll: x[5]! };
   }
-  // The joints a coordinate vector holds.
   function joints(
     x: readonly number[],
   ): IAutoMovieMotionHumanPosture["joints"] {
@@ -135,7 +136,6 @@ export function poseKeysResult<Instant extends string>(
     return held;
   }
   const last: number = times.length - 1;
-  // The range bound and each prepared track use the same stops.
   const types: readonly ("stop" | "pass")[] = keys.map(
     (
       key: IAutoMovieMotionHumanPose.IKey<Instant>,
@@ -177,8 +177,6 @@ export function poseKeysResult<Instant extends string>(
       posture: keyed(x),
     }),
   );
-  // The range check has already admitted each lane. Retain its original
-  // coordinate even when a preceding joint has no requested track.
   function vector(offset: number): IAutoMovieMotionHumanPreparedCurve | null {
     const lanes: readonly AutoMovieCoreMotionKeyCurve.IPrepared[] =
       spline.curves.slice(offset, offset + 3);
@@ -204,9 +202,6 @@ export function poseKeysResult<Instant extends string>(
   ];
   if (channels.includes("root")) {
     const turned: AutoMovieCoreMotionKeyCurve.IVectorKey[] = [];
-    // The rotation at each key, and at even seconds between two keys whose
-    // heading, tips or turn move more than a quarter turn, so no rotation
-    // segment turns half a turn, where the short way is undefined.
     const rotations: readonly AutoMovieCoreMotionKeyCurve.IRotationKey[] =
       coordinates.flatMap(
         (
@@ -251,8 +246,6 @@ export function poseKeysResult<Instant extends string>(
       );
     let position: IAutoMovieMotionHumanPreparedCurve | null;
     if (keys.some(({ velocity }): boolean => velocity !== undefined)) {
-      // A declared velocity is the root path's tangent at its key: a push
-      // that leaves a body coasting, or a brake to rest.
       const path: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
         {
           type: "vector",

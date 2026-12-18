@@ -6,22 +6,29 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IFixedHumanHandover } from "../action-preparation/IFixedHumanHandover";
-import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { placeHumanActionResult } from "../action-preparation/placeHumanActionResult";
-import { prepareFixedHumanPlan } from "../action-preparation/prepareFixedHumanPlan";
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import { prepareHumanKeyedSupport } from "../locomotion/prepareHumanKeyedSupport";
-import { supportBalance } from "../locomotion/supportBalance";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { planSupport } from "../support-contacts/planSupport";
+import type { IFixedHumanHandover } from "../../action-preparation/IFixedHumanHandover";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
+import { placeHumanActionResult } from "../../action-preparation/placeHumanActionResult";
+import { prepareFixedHumanPlan } from "../../action-preparation/prepareFixedHumanPlan";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import { prepareHumanKeyedSupport } from "../../locomotion/prepareHumanKeyedSupport";
+import { supportBalance } from "../../locomotion/supportBalance";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { planSupport } from "../../support-contacts/planSupport";
 
 /**
  * Prepare a support part: authored stances planned, rebased and balanced, or a
  * keyed support.
+ *
+ * Foot-contact locking and pelvis placement follow Kovar, Schreiner, Gleicher
+ * (2002), "Footskate Cleanup for Motion Capture Editing" (SCA), solved by
+ * two-bone leg IK (`guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`,
+ * `src/animation/runtime/ik_two_bone_job.cc`, `IKTwoBoneJob`) and Unreal
+ * `FindPelvisOffsetRangeForLimb`.
  */
-export function baseSupport<Instant extends string>(
+export function prepareBaseSupport<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ISupport<Instant> | IAutoMovieMotionHumanBase.ISupportStances,
 ): IAutoMovieResult<
@@ -32,8 +39,6 @@ export function baseSupport<Instant extends string>(
   if ("stances" in props) {
     const { ends, balance, eventsOf, ...params } = props;
     const handover: IFixedHumanHandover | undefined = context.handover;
-    // A floor sequence depends only on the entered pose and its stances.
-    // Surface readers and paired assistance stay live until settlement.
     const floor: boolean =
       params.assist === undefined && params.on === undefined && eventsOf === undefined &&
       params.stances.every(({ contacts }): boolean =>

@@ -6,14 +6,14 @@ import type {
 
 import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { poseAdd } from "../pose/poseAdd";
+import { preparePoseAdd } from "../motion-compiler/composition/preparePoseAdd";
 import { settleHumanNumber } from "../seeded-variation/settleHumanNumber";
 
 /** Choose the seeded roll and turn before preparing the joint track. */
 export function prepareHumanLookTilt<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanLook.ITilt<Instant>,
-): ReturnType<typeof poseAdd> {
+): ReturnType<typeof preparePoseAdd> {
   const roll: ReturnType<typeof settleHumanNumber> = settleHumanNumber(
     context,
     "roll",
@@ -39,7 +39,7 @@ export function prepareHumanLookTilt<Instant extends string>(
   function both(bone: "neck" | "head"): readonly [number, number, number] {
     return [0, tilted[bone]![1], turned[bone]![2]];
   }
-  const part: ReturnType<typeof poseAdd> = poseAdd(
+  const part: ReturnType<typeof preparePoseAdd> = preparePoseAdd(
     context,
     { ...props, angles: { neck: both("neck"), head: both("head") } },
   );

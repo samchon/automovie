@@ -7,22 +7,26 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import { poseKeysResult } from "./poseKeysResult";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { preparePoseKeys } from "./preparePoseKeys";
 
 /**
  * Places the root rigidly along keys, keeping no plant: a body falling,
  * tipping or carried off its feet.
  *
+ * Root motion composition follows `guillaumeblanc/ozz-animation` commit
+ * `744eb9d99f606eda849acb0b1204f7a3dc20bca1`
+ * (`src/animation/runtime/motion_blending_job.cc`, `MotionBlendingJob`).
+ *
  * Each rigid key is a whole-body key holding the entry posture's joints, so
  * the keyed pose compiler places, times and fits it on the root channel only.
  */
-export function poseRoot<Instant extends string>(
+export function preparePoseRoot<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanPose.IRoot<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  return poseKeysResult(context, {
+  return preparePoseKeys(context, {
     phases: props.phases,
     frame: props.frame ?? "entry",
     channels: ["root"],

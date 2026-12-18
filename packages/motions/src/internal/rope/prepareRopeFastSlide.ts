@@ -37,7 +37,7 @@ import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotio
 import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { poseKeysResult } from "../pose/poseKeysResult";
+import { preparePoseKeys } from "../motion-compiler/composition/preparePoseKeys";
 import type { ILine as IRopeLineLine } from "./rope-line/ILine";
 import { read as ropeLineRead } from "./rope-line/read";
 import { refusal as ropeLineRefusal } from "./rope-line/refusal";
@@ -207,7 +207,7 @@ export function prepareRopeFastSlide(
     context,
     { phases },
   );
-  const moving: ReturnType<typeof poseKeysResult> = poseKeysResult(
+  const moving: ReturnType<typeof preparePoseKeys> = preparePoseKeys(
     context,
     {
       channels: ["root"],

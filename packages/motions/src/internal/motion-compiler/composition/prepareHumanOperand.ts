@@ -27,7 +27,7 @@ import { baseRoll } from "../../base/baseRoll";
 import { baseScoot } from "../../base/baseScoot";
 import { baseStand } from "../../base/baseStand";
 import { baseStandUp } from "../../base/baseStandUp";
-import { baseSupport } from "../../base/baseSupport";
+import { prepareBaseSupport } from "../support/prepareBaseSupport";
 import { baseTravel } from "../../base/baseTravel";
 import { bearingBear } from "../../bearing/bearingBear";
 import { bearingCompress } from "../../bearing/bearingCompress";
@@ -60,9 +60,9 @@ import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
-import { poseAdd } from "../../pose/poseAdd";
+import { preparePoseAdd } from "./preparePoseAdd";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { poseKeysResult } from "../../pose/poseKeysResult";
+import { preparePoseKeys } from "./preparePoseKeys";
 import { prepare as prepareStepOver } from "../../prepared-tracks/prepare-step-over/prepare";
 import { prepareCustodyJuggle } from "../../prepared-tracks/prepareCustodyJuggle";
 import { prepareCustodyPush } from "../../prepared-tracks/prepareCustodyPush";
@@ -331,7 +331,7 @@ export function prepareHumanOperand<Instant extends string>(
           phases,
         });
       case "stanceSupport": {
-        const outcome: ReturnType<typeof baseSupport> = baseSupport(
+        const outcome: ReturnType<typeof prepareBaseSupport> = prepareBaseSupport(
           context,
           operand.props,
         );
@@ -460,13 +460,13 @@ export function prepareHumanOperand<Instant extends string>(
       case "lieDown":
         return baseLieDown(context, { ...operand.props, phases });
       case "support":
-        return baseSupport(context, { ...operand.props, phases });
+        return prepareBaseSupport(context, { ...operand.props, phases });
       case "poseKeys":
-        return poseKeysResult(context, { ...operand.props, phases });
+        return preparePoseKeys(context, { ...operand.props, phases });
       case "drive":
         return prepareHumanDriveKeys(context, phases, operand.props, path);
       case "add": {
-        const result: ReturnType<typeof poseAdd> = poseAdd(context, {
+        const result: ReturnType<typeof preparePoseAdd> = preparePoseAdd(context, {
           ...operand.props,
           phases,
         });

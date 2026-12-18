@@ -14,7 +14,7 @@ import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareRea
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { requireMotionValue } from "../test/motions/requireMotionValue";
-import { poseRoot } from "./poseRoot";
+import { preparePoseRoot as poseRoot } from "../motion-compiler/composition/preparePoseRoot";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
 

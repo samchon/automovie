@@ -6,4 +6,4 @@ Motion primitive for exercise shapes. It returns one of two declarations: `IAuto
 
 With a context and a clock the method builds that declaration and passes it, with the phases, to the matching compiler kernel, returning its result.
 
-Pose, support height and contacts are computed by the compiler's `packages/motions/src/internal/base/baseSupport.ts#baseSupport` or `packages/motions/src/internal/pose/poseKeysResult.ts#poseKeysResult`.
+Pose, support height and contacts are computed by the compiler's `packages/motions/src/internal/motion-compiler/support/prepareBaseSupport.ts#prepareBaseSupport` or `packages/motions/src/internal/motion-compiler/composition/preparePoseKeys.ts#preparePoseKeys`.

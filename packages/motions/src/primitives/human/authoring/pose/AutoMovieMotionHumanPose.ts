@@ -19,16 +19,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { baseSupport } from "../../../../internal/base/baseSupport";
 import { humanPostureHeading } from "../../../../internal/body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
+import { preparePoseAdd } from "../../../../internal/motion-compiler/composition/preparePoseAdd";
+import { preparePoseKeys } from "../../../../internal/motion-compiler/composition/preparePoseKeys";
+import { preparePoseRoot } from "../../../../internal/motion-compiler/composition/preparePoseRoot";
+import { prepareBaseSupport } from "../../../../internal/motion-compiler/support/prepareBaseSupport";
 import { AutoMovieMotionPoseCompiler } from "../../../compiler/AutoMovieMotionPoseCompiler";
-import { poseAdd } from "../../../../internal/pose/poseAdd";
-import { poseKeysResult } from "../../../../internal/pose/poseKeysResult";
-import { poseRoot } from "../../../../internal/pose/poseRoot";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -91,7 +91,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "poseKeys", props: args[0] }
-      : poseKeysResult<Instant>(args[0], args[1]);
+      : preparePoseKeys<Instant>(args[0], args[1]);
   }
 
   /**
@@ -151,8 +151,8 @@ export namespace AutoMovieMotionHumanPose {
       | IAutoMovieMotionHumanPartSupport<Instant>
       | IAutoMovieMotionHumanPartPoseKeys<Instant> = declareExercise(declared);
     return part.type === "support"
-      ? baseSupport(context, { ...part.props, phases })
-      : poseKeysResult(context, { ...part.props, phases });
+      ? prepareBaseSupport(context, { ...part.props, phases })
+      : preparePoseKeys(context, { ...part.props, phases });
   }
 
   /** `exercise`'s inputs on a prepared clock. */
@@ -233,7 +233,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "add", props: args[0] }
-      : poseAdd<Instant>(args[0], args[1]);
+      : preparePoseAdd<Instant>(args[0], args[1]);
   }
 
   /**
@@ -287,7 +287,7 @@ export namespace AutoMovieMotionHumanPose {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     return args.length === 1
       ? { type: "poseKeys", props: { ...args[0], channels: ["root"] } }
-      : poseRoot<Instant>(args[0], args[1]);
+      : preparePoseRoot<Instant>(args[0], args[1]);
   }
 
   /**

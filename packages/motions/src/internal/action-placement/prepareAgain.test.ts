@@ -16,7 +16,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { baseSupport } from "../base/baseSupport";
+import { prepareBaseSupport } from "../motion-compiler/support/prepareBaseSupport";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { AutoMovieMotionHumanStep } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import {
@@ -109,7 +109,7 @@ test("the admitted floor stances survive settlement only with the same timing", 
         contacts: [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }],
       }],
     };
-    return requireMotionValue(baseSupport(action, props));
+    return requireMotionValue(prepareBaseSupport(action, props));
   }
   const placed: IAutoMovieMotionHumanPreparedPart = rest(context, 1);
   const settled: () => IAutoMovieMotionHumanActionContext = (): IAutoMovieMotionHumanActionContext => ({
