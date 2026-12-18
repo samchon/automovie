@@ -220,6 +220,7 @@ function createPole(): IAutoMovieMotionHumanProp {
   return {
     ...AutoMovieMotionHumanObject.prop("pole", model, {
       at: { x: 0, y: 0, z: 0 },
+      yaw: 0,
     }),
     articulate: (state) => ({
       affordances: requireArchetypeFixture(model.articulate(state)).affordances,

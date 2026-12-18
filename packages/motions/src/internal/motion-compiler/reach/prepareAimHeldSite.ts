@@ -50,7 +50,11 @@ export function prepareAimHeldSite(
     return { ...held, value: inHand(held.value) };
   const film: number = context.offset + time;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
-  const site: ISite | undefined = reader.prepareSite?.(effector.site)(film);
+  const site: IAutoMovieResult<
+    IAutoMovieRigidTransform,
+    IAutoMovieMotionError,
+    IAutoMovieRigidTransform | null
+  > | undefined = reader.prepareSite?.(effector.site)(film);
   if (site === undefined)
     return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
@@ -60,7 +64,7 @@ export function prepareAimHeldSite(
       reason: `${effector.prop} has no site ${effector.site}`,
       fix: "name a site the prop has, or aim its origin",
     }, film), held);
-  if (!site.success) return withContactWarnings(site, held);
+  if (!site.success) return withContactWarnings({ ...site, value: null }, held);
   return withContactWarnings({
     ...site,
     value: inHand(
