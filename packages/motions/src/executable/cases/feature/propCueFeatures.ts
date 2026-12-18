@@ -89,7 +89,16 @@ function mountedDisplay(): IMotionFeatureCase {
   return {
     name: "scene-mounted-prop-display",
     performers: [
-      { subject: "a", body: "m-average", at: { x: 0.25, y: 0, z: 0.2 } },
+      // Beside the seat, so the sit does not reach along the bike for it.
+      {
+        subject: "a",
+        body: "m-average",
+        at: {
+          x: 0.25,
+          y: 0,
+          z: model.affordances.find((site) => site.id === "seat")!.frame.translation.z,
+        },
+      },
     ],
     props: [
       AutoMovieMotionHumanObject.prop("bike", model, {
