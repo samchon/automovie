@@ -103,15 +103,14 @@ export namespace IAutoMovieModelShapeSkin {
   /** The length over which the skin leaves one part for the next. */
   export interface IBlend {
     /**
-     * Metres from the joint to where the skin follows one part alone, or that
-     * distance as a share of a bar's length.
+     * Metres from the joint to where the skin follows one part alone.
      *
      * The distance from the bar's axis to its skin gives the weight the same
      * slope at the joint as the heat weights of Pinocchio's `attachment.cpp`.
      *
      * @exclusiveMinimum 0
      */
-    reach: number | IReach;
+    reach: number;
 
     /**
      * Equal steps from the joint to either end of the reach, each with its own
@@ -124,16 +123,20 @@ export namespace IAutoMovieModelShapeSkin {
   }
 
   /**
-   * A reach as a share of the length of a named bar, as a quadruped's flank
-   * blends over 0.4 of its hindquarters. The share is above 0.
+   * The joint of two bars, with the skin's section at its centre. Without a
+   * section it takes, on each axis, the larger of its two bars', as a limb's
+   * joint holds both; without a reach it blends over the least half-width of
+   * either bar.
    */
-  export interface IReach extends IAutoMovieModelLengthShare {
-    /** Id of a part that runs `from` one anchor `to` another, such as a strut. */
-    part: string;
+  export interface IJoint extends Omit<IBlend, "reach">, IOval {
+    /**
+     * Metres from the joint to where the skin follows one bar alone; the least
+     * half-width of either bar when absent.
+     *
+     * @exclusiveMinimum 0
+     */
+    reach?: number;
   }
-
-  /** The joint of two bars, with the skin's section at its centre. */
-  export interface IJoint extends IBlend, IOval {}
 
   /**
    * The joint of an end bar with a part outside the chain. The skin follows both

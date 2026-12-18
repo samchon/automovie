@@ -35,16 +35,12 @@ describe("sectionModelChain", () => {
   const thin = { part: "thin", across: 0.1, along: 0.2 } as const;
   const thick = { part: "thick", across: 0.3, along: 0.4 } as const;
   const joint = { across: 0.3, along: 0.4, reach: 0.5, steps: 2 } as const;
-  /** The bars' lengths: the trunk outside the chain is 1.25 m long. */
-  const measure = (part: string): number =>
-    ({ thin: 2, thick: 4, trunk: 1.25 })[part] ?? assert.fail(part);
 
   test("passes section and hold from one bar to the next over the reach", () => {
     const sections: IModelSkinSection[] = sectionModelChain(
       { bars: [thin, thick], joints: [joint] },
       [O, UP, OVER],
       null,
-      measure,
     );
     assert.equal(sections.length, 7);
     const expected: readonly (readonly [number, number, number, number])[] = [
@@ -66,6 +62,46 @@ describe("sectionModelChain", () => {
     }
   });
 
+  test("holds both bars at a joint that states no section, over the thinner's half-width", () => {
+    const lean = { part: "lean", across: 0.3, along: 0.1 } as const;
+    const deep = { part: "deep", across: 0.2, along: 0.25 } as const;
+    const omitted: IModelSkinSection[] = sectionModelChain(
+      { bars: [lean, deep], joints: [{ steps: 2 }] },
+      [O, UP, OVER],
+      null,
+    );
+    // Each axis the larger of the two, the reach the least half-width, 0.1.
+    const stated: IModelSkinSection[] = sectionModelChain(
+      { bars: [lean, deep], joints: [{ across: 0.3, along: 0.25, reach: 0.1, steps: 2 }] },
+      [O, UP, OVER],
+      null,
+    );
+    assert.deepEqual(omitted, stated);
+    // A stated reach keeps the larger section.
+    assert.deepEqual(
+      sectionModelChain(
+        { bars: [lean, deep], joints: [{ reach: 0.5, steps: 2 }] },
+        [O, UP, OVER],
+        null,
+      ),
+      sectionModelChain(
+        { bars: [lean, deep], joints: [{ across: 0.3, along: 0.25, reach: 0.5, steps: 2 }] },
+        [O, UP, OVER],
+        null,
+      ),
+    );
+    // Half a section is no section.
+    assert.throws(
+      () =>
+        sectionModelChain(
+          { bars: [lean, deep], joints: [{ across: 0.3, steps: 2 }] },
+          [O, UP, OVER],
+          null,
+        ),
+      /either its across and along or its perimeter and ratio/,
+    );
+  });
+
   test("passes half into the parts before and after it", () => {
     const sections: IModelSkinSection[] = sectionModelChain(
       {
@@ -75,7 +111,6 @@ describe("sectionModelChain", () => {
       },
       [O, UP],
       null,
-      measure,
     );
     assert.deepEqual(
       sections.map(({ centre }) => centre.y),
@@ -84,43 +119,6 @@ describe("sectionModelChain", () => {
     assert.ok(nclose(hold(sections[0]!, "trunk"), 0.5));
     assert.ok(nclose(hold(sections[3]!, "head"), 0.5));
     assert.ok(nclose(hold(sections[1]!, "thin"), 1));
-  });
-
-  test("reaches a share of a named bar's length", () => {
-    const shared: IModelSkinSection[] = sectionModelChain(
-      {
-        bars: [thin, thick],
-        joints: [{ ...joint, reach: { share: 0.2, part: "trunk" } }],
-        before: { part: "trunk", reach: { share: 0.4, part: "trunk" }, steps: 1 },
-      },
-      [O, UP, OVER],
-      null,
-      measure,
-    );
-    const stated: IModelSkinSection[] = sectionModelChain(
-      {
-        bars: [thin, thick],
-        joints: [{ ...joint, reach: 0.25 }],
-        before: { part: "trunk", reach: 0.5, steps: 1 },
-      },
-      [O, UP, OVER],
-      null,
-      measure,
-    );
-    assert.equal(shared.length, stated.length);
-    for (const [i, section] of shared.entries())
-      assert.ok(vclose(section.centre, stated[i]!.centre));
-    // A share of no length is no reach.
-    assert.throws(
-      () =>
-        sectionModelChain(
-          { bars: [thin, thick], joints: [{ ...joint, reach: { share: 0, part: "trunk" } }] },
-          [O, UP, OVER],
-          null,
-          measure,
-        ),
-      /a blend needs a reach and whole steps, not 0 m in 2/,
-    );
   });
 
   test("buries the first end toward the body's axis, square to the limb", () => {
@@ -140,7 +138,6 @@ describe("sectionModelChain", () => {
           { x: 1, y: 0, z: -3 },
           { x: 1, y: 0, z: 3 },
         ],
-        measure,
       );
     const [buried, collar] = bury(0.25);
     assert.ok(vclose(buried!.centre, { x: 0.25, y: 0, z: 0 }));
@@ -161,18 +158,16 @@ describe("sectionModelChain", () => {
         },
         [O, UP, OVER],
         null,
-        measure,
       ),
     );
     assert.throws(() =>
-      sectionModelChain({ bars: [thin, thick] }, [O, UP, OVER], null, measure),
+      sectionModelChain({ bars: [thin, thick] }, [O, UP, OVER], null),
     );
     assert.throws(() =>
       sectionModelChain(
         { bars: [thin, thick], joints: [{ ...joint, reach: 0 }] },
         [O, UP, OVER],
         null,
-        measure,
       ),
     );
   });
