@@ -16,6 +16,8 @@ import { measureFlightBounce } from "../flight/bounce/measureFlightBounce";
 import { measureFlight } from "../flight/measureFlight";
 import { measureFlightFall } from "../flight/measureFlightFall";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
+import { timeFlightLeap } from "../flight/leap/timeFlightLeap";
+import { timeFlightTether } from "../flight/tether/timeFlightTether";
 import type { IHumanOperationScope } from "./IHumanOperationScope";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import { timeAnswerForce } from "./timeAnswerForce";
@@ -172,6 +174,10 @@ export function timeHumanOperation(
       return timeHumanSwim(context, operation.props);
     case "flightFall":
       return measureFlightFall(context, operation.props, props);
+    case "flightLeap":
+      return timeFlightLeap(context, operation.props);
+    case "flightTether":
+      return timeFlightTether(context, operation.props);
     case "answerForce":
       return timeAnswerForce(context, operation.props, axis);
     case "flight": {

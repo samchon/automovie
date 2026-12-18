@@ -96,7 +96,9 @@ import { bindWalkRoute } from "../../step/bindWalkRoute";
 import { prepareFlightBounce } from "../flight/bounce/prepareFlightBounce";
 import { prepareFlightImpact } from "../flight/impact/prepareFlightImpact";
 import { prepareFlightLand } from "../flight/prepareFlightLand";
+import { prepareFlightLeap } from "../flight/leap/prepareFlightLeap";
 import { prepareFlightTakeoff } from "../flight/prepareFlightTakeoff";
+import { prepareFlightTether } from "../flight/tether/prepareFlightTether";
 import { prepareCustodyBend } from "../grip/prepareCustodyBend";
 import { prepareCustodyTool } from "../grip/prepareCustodyTool";
 import { prepareCustodyTransfer } from "../grip/prepareCustodyTransfer";
@@ -375,6 +377,10 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareFlightBounce(context, { ...operand.props, phases });
       case "flightImpact":
         return prepareFlightImpact(context, { ...operand.props, phases });
+      case "flightLeap":
+        return prepareFlightLeap(context, { ...operand.props, phases });
+      case "flightTether":
+        return prepareFlightTether(context, { ...operand.props, phases });
       case "flightLand":
         return prepareFlightLand(context, phases, operand.props, path);
       case "flightFall":

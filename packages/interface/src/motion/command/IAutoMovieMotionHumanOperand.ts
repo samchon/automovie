@@ -40,7 +40,9 @@ import type { IAutoMovieMotionHumanPartFlightImpact } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
 import type { IAutoMovieMotionHumanPartWalkSchedule } from "./IAutoMovieMotionHumanPartWalkSchedule";
 import type { IAutoMovieMotionHumanPartFlightLand } from "./IAutoMovieMotionHumanPartFlightLand";
+import type { IAutoMovieMotionHumanPartFlightLeap } from "./IAutoMovieMotionHumanPartFlightLeap";
 import type { IAutoMovieMotionHumanPartFlightTakeoff } from "./IAutoMovieMotionHumanPartFlightTakeoff";
+import type { IAutoMovieMotionHumanPartFlightTether } from "./IAutoMovieMotionHumanPartFlightTether";
 import type { IAutoMovieMotionHumanPartFly } from "./IAutoMovieMotionHumanPartFly";
 import type { IAutoMovieMotionHumanPartFollow } from "./IAutoMovieMotionHumanPartFollow";
 import type { IAutoMovieMotionHumanPartFootBounce } from "./IAutoMovieMotionHumanPartFootBounce";
@@ -225,7 +227,9 @@ export type IAutoMovieMotionHumanOperand<Instant extends string = string> =
   | IAutoMovieMotionHumanPartExertForce<Instant>
   | IAutoMovieMotionHumanPartFlight<Instant>
   | IAutoMovieMotionHumanPartFlightFall<Instant>
+  | IAutoMovieMotionHumanPartFlightLeap<Instant>
   | IAutoMovieMotionHumanPartFlightTakeoff<Instant>
+  | IAutoMovieMotionHumanPartFlightTether<Instant>
   | IAutoMovieMotionHumanPartFollow<Instant>
   | IAutoMovieMotionHumanPartFreeHand<Instant>
   | IAutoMovieMotionHumanPartHoldsProp<Instant>
