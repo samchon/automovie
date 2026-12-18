@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
 
 /**
  * A standing instep kick leaves a lying football still until the foot reaches
@@ -17,7 +18,74 @@ import type { IMotionFeatureCase } from "./IMotionFeatureCase";
  * lands and ends low and to that side.
  */
 export function sportFeatures(): readonly IMotionFeatureCase[] {
-  return [kick(), dive("left"), dive("right")];
+  return [kick(), dive("left"), dive("right"), sprintStart()];
+}
+
+/** A block start: on the marks, set, away at the gun. */
+function sprintStart(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "athletics",
+  });
+  const hips: IMotionFeaturePoint = {
+    type: "joint",
+    subject: "a",
+    bone: "hips",
+  };
+  const hand = (
+    part: "leftHand" | "rightHand",
+    instant: IMotionFeatureCase.IEvent | IMotionFeatureCase.IFilm,
+    open: boolean,
+  ): IMotionFeatureCase["promises"][number] => ({
+    type: "contact",
+    part,
+    open,
+    during: { type: "at", instants: [instant] },
+  });
+  return {
+    name: "sport-sprint-start",
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "athletics",
+      template: AutoMovieMotionHumanSport.athletics,
+      params: { front: "left", hold: 1, drive: 0.35 },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("onYourMarks"),
+          at("set"),
+          at("gun"),
+          at("release"),
+          at("rearBlockOff"),
+          at("blockExit"),
+        ],
+      },
+      hand("leftHand", at("set"), true),
+      hand("rightHand", at("set"), true),
+      hand("leftHand", at("blockExit"), false),
+      hand("rightHand", at("blockExit"), false),
+      {
+        type: "travel",
+        point: hips,
+        from: at("onYourMarks"),
+        to: at("set"),
+        measure: "height",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+      {
+        type: "travel",
+        point: hips,
+        from: at("gun"),
+        to: at("blockExit"),
+        measure: "floor",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
 }
 
 function kick(): IMotionFeatureCase {
