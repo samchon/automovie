@@ -85,8 +85,9 @@ export function declareBird(
         },
         to: {
           part: "head",
+          align: { z: "max" },
           axes: "model",
-          offset: { z: (head + BILL * length) },
+          offset: { z: BILL * length },
         },
       },
     },
@@ -110,10 +111,11 @@ export function declareBird(
     { parent: rump, child: { part: "rump" } },
     {
       parent: {
-        ...breast,
+        part: "breast",
+        align: { y: "max" },
         axes: "model",
         offset: {
-          y: (radius + NECK_RISE * length),
+          y: NECK_RISE * length,
           z: NECK_REACH * length,
         },
       },

@@ -4,7 +4,6 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
-import { boxBetween } from "../vehicle-structures/boxBetween";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
 import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
@@ -17,8 +16,7 @@ export function createPlatformRailCarriageArchetype(
   const depth: number = 11 * FOOT;
   const length: number = 75 * FOOT;
   const edge: number = RAIL_CARRIAGE_REFERENCE.width / 2 + 0.075;
-  const y = [0, RAIL_CARRIAGE_REFERENCE.floor] as const;
-  const z = [-length / 2, length / 2] as const;
+  const height: number = RAIL_CARRIAGE_REFERENCE.floor;
   return readArchetypeOperation(
     AutoMovieArchetype.compile<"platform" | "platformEdge", never>({
       id: params.id ?? "railPlatform",
@@ -30,12 +28,20 @@ export function createPlatformRailCarriageArchetype(
         }),
       ),
       ...declareBoxes([
-        boxBetween("platform-edge-strip", [edge, edge + FOOT], y, z, {
+        {
+          id: "platform-edge-strip",
+          size: [FOOT, height, length],
+          on: { part: null, offset: { x: edge } },
+          by: { x: "min", y: "min" },
           color: "#e4b63a",
-        }),
-        boxBetween("platform-deck", [edge + FOOT, edge + depth], y, z, {
+        },
+        {
+          id: "platform-deck",
+          size: [depth - FOOT, height, length],
+          on: { part: "platform-edge-strip", align: { x: "max", y: "min" } },
+          by: { x: "min", y: "min" },
           color: "#a6a29b",
-        }),
+        },
       ]),
       sites: [
         {
