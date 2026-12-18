@@ -36,22 +36,27 @@ export function draftEnvironmentPassage(
   { report }: IEnvironmentDraftContext,
 ): IEnvironmentDraft | null {
   const { form, width, headroom, finish } = content;
-  const sizes: (readonly [string, number | undefined, string])[] = [
-    ["width", width, "m"],
-    ["headroom", headroom, "m"],
+  const sizes: (readonly [
+    path: string,
+    value: number | undefined,
+    unit: string,
+    optional: boolean,
+  ])[] = [
+    ["width", width, "m", false],
+    ["headroom", headroom, "m", true],
     ...(form.type === "stairs"
       ? []
-      : [["form.thickness", form.thickness, "m"] as const]),
+      : [["form.thickness", form.thickness, "m", false] as const]),
     ...(form.type === "ramp"
-      ? [["form.maximumSlope", form.maximumSlope, ""] as const]
+      ? [["form.maximumSlope", form.maximumSlope, "", true] as const]
       : []),
   ];
   const admitted: boolean[] = sizes.map(
-    ([path, value, unit]): boolean =>
-      value === undefined ||
+    ([path, value, unit, optional]): boolean =>
+      (optional && value === undefined) ||
       admitEnvironmentNumber(
         path,
-        value,
+        value as number,
         { minimum: 0, maximum: null, unit, open: "minimum" },
         report,
       ),
