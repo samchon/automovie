@@ -75,7 +75,16 @@ export function playCourtStroke(
   const profile: ICourtStrokeProfile = COURT_STROKE_PROFILES[kind];
   const [prepare, attack, recover]: ICourtStrokeProfile["beats"] = profile.beats;
   const half: number = profile.air / 2;
-  const flies: boolean = half > 0;
+  // The flight times its own phases: up to its apex, where the stroke falls,
+  // and down to the second its feet land.
+  const arc: IAutoMovieMotionHumanOperand<Instant> | undefined =
+    half > 0
+      ? AutoMovieMotionHumanFlight.arc<Instant>({
+          start: "takeoff",
+          end: "landing",
+          launch: declareLaunch(profile),
+        })
+      : undefined;
   const hand: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule =
     stroke.hand ?? { type: "dominant", limb: "hand" };
   function byHand(
@@ -99,10 +108,16 @@ export function playCourtStroke(
         { name: "plant", length: scaled(0.14 * prepare) },
         { name: "ready", length: 0, still: true },
         { name: "strokeStart", length: scaled(attack - half) },
-        ...(flies
+        ...(arc !== undefined
           ? [
-              { name: "takeoff", length: scaled(half), fixed: true } as const,
-              { name: "stroke", length: scaled(half), fixed: true } as const,
+              {
+                name: "takeoff",
+                length: { type: "operation", operation: arc, end: "apex" },
+              } as const,
+              {
+                name: "stroke",
+                length: { type: "operation", operation: arc, start: "apex" },
+              } as const,
               {
                 name: "landing",
                 length: scaled(0.56 * recover - half),
@@ -115,7 +130,7 @@ export function playCourtStroke(
       ...(manner === undefined ? {} : { manner }),
     },
     body: [
-      ...declareFeet(profile).map(byHand),
+      ...declareFeet(profile, arc).map(byHand),
       ...(
         [
           [profile.chamber, "start", "ready", "stroke"],
@@ -169,8 +184,11 @@ function leftward(side: AutoMovieHumanSide): 1 | -1 {
 type Act = (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>;
 
 /** Step onto the lead foot, sink and rise, or jump, and step back. */
-function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] {
-  const flies: boolean = air > 0;
+function declareFeet(
+  profile: ICourtStrokeProfile,
+  arc: IAutoMovieMotionHumanOperand<Instant> | undefined,
+): Act[] {
+  const { step, sameFoot, sink }: ICourtStrokeProfile = profile;
   const depth = { shares: { stature: sink } };
   function foot(side: AutoMovieHumanSide): {
     lead: AutoMovieHumanSide;
@@ -216,7 +234,7 @@ function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] 
         ]
       : [];
   }
-  if (!flies)
+  if (arc === undefined)
     return [
       (side) =>
         AutoMovieMotionHumanBase.footwork({
@@ -230,10 +248,7 @@ function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] 
           ],
         }),
     ];
-  const launch: IAutoMovieMotionHumanFlight.ILaunch = {
-    type: "course",
-    duration: scaled(air),
-  };
+  const launch: IAutoMovieMotionHumanFlight.ILaunch = declareLaunch(profile);
   return [
     (side) =>
       AutoMovieMotionHumanBase.footwork({
@@ -252,12 +267,7 @@ function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] 
         launch,
         arms: false,
       }),
-    () =>
-      AutoMovieMotionHumanFlight.arc<Instant>({
-        start: "takeoff",
-        end: "landing",
-        launch,
-      }),
+    () => arc,
     () =>
       AutoMovieMotionHumanFlight.land<Instant>({
         time: "landing",
@@ -279,6 +289,13 @@ function declareFeet({ step, sameFoot, sink, air }: ICourtStrokeProfile): Act[] 
 }
 
 const STEP_LIFT = { stature: 0.035 } as const;
+
+/** The jump's course: up and back to its level over the profile's air time. */
+function declareLaunch(
+  profile: ICourtStrokeProfile,
+): IAutoMovieMotionHumanFlight.ILaunch {
+  return { type: "course", duration: scaled(profile.air) };
+}
 
 /** Turn the body over the feet, turn the chest on it and pitch it. */
 function declareTrunk(
