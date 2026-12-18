@@ -106,6 +106,8 @@ export function wearGarment(
       reject("at", at, "a piece starts inside the body");
       return { success: false, value: null, errors };
     }
+  /** How long the last rest took, as a refusal names it. */
+  let rested: string = "";
   const drawn = rest(
     open.topology,
     pieces.value.potential(),
@@ -124,7 +126,7 @@ export function wearGarment(
   if (!worn.success) return worn;
   const { extension, place, yarns } = measureGarmentExtension(topology, pattern, worn.value);
   if (!(extension <= stretch)) {
-    reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit`);
+    reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
     return { success: false, value: null, errors };
   }
   return { success: true, value: { positions: worn.value, extension } };
@@ -191,6 +193,7 @@ export function wearGarment(
           joined[3 * topology!.particles[Math.floor(i / 3)]! + i % 3]!);
       },
     });
+    rested = ` after ${result.steps} steps and ${result.iterations} Newton steps`;
     if (!result.settled) {
       reject("at", at, `the cloth does not come to rest there within ${result.steps} steps ` +
         `and ${result.iterations} Newton steps, the last taking ${result.share} of ${result.speed} m/s`);
@@ -202,7 +205,7 @@ export function wearGarment(
       const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
       const open: string = (opening
         ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
-        : "") + ` after ${result.steps} steps and ${result.iterations} Newton steps`;
+        : "") + rested;
       if (extension > stretch)
         reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} before its seams meet${open}`);
       else reject("at", at, `the body keeps the seams from meeting${open}`);
