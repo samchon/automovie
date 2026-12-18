@@ -1,0 +1,131 @@
+import { AutoMovieArchetypeSphericalBall } from "@automovie/archetypes";
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
+
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanSport } from "../../../templates/activity/sport/AutoMovieMotionHumanSport";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A standing instep kick leaves a lying football still until the foot reaches
+ * it and sends it away afterwards; a keeper's dive to either side takes off,
+ * lands and ends low and to that side.
+ */
+export function sportFeatures(): readonly IMotionFeatureCase[] {
+  return [kick(), dive("left"), dive("right")];
+}
+
+function kick(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "kickBall",
+  });
+  const ball = football();
+  return {
+    name: "sport-kick-ball",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [ball],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "kickBall",
+      template: AutoMovieMotionHumanSport.kickBall,
+      params: {
+        ball: ball.subject,
+        foot: "right",
+        backswing: 0.2,
+        followThrough: 0.2,
+        recovery: 0.4,
+        speed: 5,
+      },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [
+          at("ready"),
+          at("strokeStart"),
+          at("stroke"),
+          at("strokeEnd"),
+          at("relax"),
+        ],
+      },
+      {
+        type: "travel",
+        point: { type: "site", prop: ball.subject, site: "grip" },
+        from: { type: "film", bound: "start" },
+        to: at("stroke"),
+        measure: "distance",
+        maximum: AutoMovieCoreFilmTolerance.SITE,
+      },
+      {
+        type: "travel",
+        point: { type: "site", prop: ball.subject, site: "grip" },
+        from: at("stroke"),
+        to: { type: "film", bound: "end" },
+        measure: "floor",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
+}
+
+function dive(side: AutoMovieHumanSide): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "goalkeeperDive",
+  });
+  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+  return {
+    name: `sport-keeper-dive-${side}`,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "goalkeeperDive",
+      template: AutoMovieMotionHumanSport.goalkeeperDive,
+      params: {
+        side,
+        feet: "both",
+        push: 0.3,
+        // The performer's left is world +X.
+        velocity: { x: side === "left" ? 2 : -2, y: 1.5, z: 0 },
+        friction: 0.6,
+        settle: 1,
+      },
+    }).node,
+    promises: [
+      { type: "order", instants: [at("flight"), at("touchdown")] },
+      {
+        type: "travel",
+        point: { type: "joint", subject: "a", joint: "hips" },
+        from: start,
+        to: at("touchdown"),
+        measure: "height",
+        maximum: -0.3,
+      },
+      {
+        type: "travel",
+        point: { type: "joint", subject: "a", joint: "hips" },
+        from: start,
+        to: at("touchdown"),
+        measure: "floor",
+        minimum: 0.3,
+      },
+    ],
+  };
+}
+
+/** A football lying just ahead of the right foot. */
+function football(): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop(
+    "football",
+    requireArchetypeFixture(AutoMovieArchetypeSphericalBall.create()),
+    { at: { x: -0.1, y: 0, z: 0.3 }, yaw: 0 },
+  );
+}
