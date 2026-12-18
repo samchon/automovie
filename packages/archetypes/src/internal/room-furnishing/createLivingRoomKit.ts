@@ -54,14 +54,10 @@ export function createLivingRoomKit(
     createBookcaseArchetype({}, draw("bookcase")),
   );
   /**
-   * An armchair past the coffee table from the sofa, whose own end lies half a
-   * gap from the sofa's middle.
+   * An armchair past the coffee table from the sofa, `gap` apart from the other
+   * about the sofa's middle.
    */
-  const seat = (
-    id: string,
-    own: "start" | "end",
-    offset: number,
-  ): IAutoMovieEnvironmentPiece => ({
+  const seat = (id: string, own: "start" | "end"): IAutoMovieEnvironmentPiece => ({
     id,
     model: furnishingSource(armchair),
     relation: {
@@ -70,7 +66,7 @@ export function createLivingRoomKit(
       side: "front",
       gap,
       across: "coffee",
-      along: { align: "center", own, offset },
+      along: { align: "center", own, apart: gap },
       faces: "toward",
     },
   });
@@ -94,8 +90,8 @@ export function createLivingRoomKit(
           faces: "toward",
         },
       },
-      seat("armchair-left", "end", -gap / 2),
-      seat("armchair-right", "start", gap / 2),
+      seat("armchair-left", "end"),
+      seat("armchair-right", "start"),
       {
         id: "bookcase",
         model: furnishingSource(bookcase),

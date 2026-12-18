@@ -6,6 +6,7 @@ import { identity } from "../../rotation/quaternion/identity";
 import { ENVIRONMENT_TOUCH } from "../ENVIRONMENT_TOUCH";
 import type { IEnvironmentDraftContext } from "../IEnvironmentDraftContext";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
+import { admitEnvironmentSpan } from "../admitEnvironmentSpan";
 import { alignEnvironmentSpan } from "../alignEnvironmentSpan";
 import { describeEnvironmentId } from "../describeEnvironmentId";
 import type { IBuildingFill } from "./IBuildingFill";
@@ -63,12 +64,7 @@ export function placeBuildingOpenings(
         { minimum: 0, maximum: null, unit: "m" },
         report,
       ),
-      admitEnvironmentNumber(
-        `${axis}.along.offset`,
-        along?.offset ?? 0,
-        { minimum: null, maximum: null, unit: "m" },
-        report,
-      ),
+      admitEnvironmentSpan(`${axis}.along`, along, report),
     ];
     const found: number[] = findBuildingWalls(
       plan,

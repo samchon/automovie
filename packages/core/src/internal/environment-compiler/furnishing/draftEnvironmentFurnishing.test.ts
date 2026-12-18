@@ -10,6 +10,7 @@ import type {
   IAutoMovieEnvironmentFurnishing,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentRelation,
+  IAutoMovieEnvironmentSpan,
   IAutoMovieError,
   IAutoMovieModel,
   IAutoMovieQuaternion,
@@ -96,6 +97,50 @@ describe("draftEnvironmentFurnishing", (): void => {
     const out = { x: 0, y: 0, z: -1 };
     stands(place, "room/left", { x: -0.35, y: 0, z: 0.75 }, out);
     stands(place, "room/right", { x: 0.35, y: 0, z: 0.75 }, out);
+  });
+
+  it("stands two chairs the stated length apart about the middle of a table", (): void => {
+    const chair = (id: string, along: IAutoMovieEnvironmentSpan) =>
+      piece(id, CHAIR, {
+        type: "beside",
+        piece: "table",
+        side: "back",
+        gap: 0.2,
+        along,
+      });
+    const table = piece("table", TABLE, {
+      type: "at",
+      at: { x: 0, z: 0 },
+      heading: 180,
+    });
+    const place = compile(
+      room([
+        table,
+        chair("left", { align: "center", own: "end", apart: 0.3 }),
+        chair("right", { align: "center", own: "start", apart: 0.3 }),
+      ]),
+    );
+    // Behind the table, who faces it has -X on the left: 0.3 m between the chairs.
+    const out = { x: 0, y: 0, z: -1 };
+    stands(place, "room/left", { x: -0.4, y: 0, z: 0.75 }, out);
+    stands(place, "room/right", { x: 0.4, y: 0, z: 0.75 }, out);
+    const errors = refuse(
+      room([
+        table,
+        chair("left", { align: "center", apart: 0.3 }),
+        chair("right", { align: "center", own: "start", apart: -0.1 }),
+      ]),
+    );
+    assert.deepEqual(
+      errors.map(({ path, value }) => [
+        path.slice("entries.room.content.pieces.".length),
+        value,
+      ]),
+      [
+        ["left.relation.along.own", "center"],
+        ["right.relation.along.apart", -0.1],
+      ],
+    );
   });
 
   it("stands a piece past the depth of one across, wherever that one stands", (): void => {

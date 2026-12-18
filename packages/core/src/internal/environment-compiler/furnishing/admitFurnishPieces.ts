@@ -12,6 +12,7 @@ import type { IEnvironmentDraftContext } from "../IEnvironmentDraftContext";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { IEnvironmentModel } from "../IEnvironmentModel";
 import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
+import { admitEnvironmentSpan } from "../admitEnvironmentSpan";
 import { describeEnvironmentId } from "../describeEnvironmentId";
 import type { IFurnishPiece } from "./IFurnishPiece";
 import type { IFurnishSet } from "./IFurnishSet";
@@ -209,7 +210,7 @@ function admitNumbers(
     numbers.gap = [relation.gap, relation.type === "wall" ? 0 : null];
   if ("heading" in relation) numbers.heading = [relation.heading, null];
   if ("along" in relation)
-    numbers["along.offset"] = [relation.along?.offset, null];
+    admitEnvironmentSpan(`${path}.along`, relation.along, report);
   if ("at" in relation) {
     numbers["at.x"] = [relation.at?.x, null];
     numbers["at.z"] = [relation.at?.z, null];
@@ -264,12 +265,6 @@ function admitFree(
           { minimum: 0, maximum: null, unit: "m", open: "minimum" },
           report,
         );
-    if (along?.offset !== undefined)
-      admitEnvironmentNumber(
-        `${axis}.along.offset`,
-        along.offset,
-        { minimum: null, maximum: null, unit: "m" },
-        report,
-      );
+    admitEnvironmentSpan(`${axis}.along`, along, report);
   }
 }
