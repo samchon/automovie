@@ -1,7 +1,6 @@
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
@@ -21,14 +20,13 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
   const { horn, strap, hippodrome } = EQUINE_SADDLE_TRICK;
   // Heights from the top of the back, lengths ahead of the saddle's middle.
   const top: number = deck;
-  const pommel: number = sumArchetypeTerms([0.5, d.seatSize]);
+  const pommel: number = d.seatSize / 2;
   const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
-  const crest: number = sumArchetypeTerms([1, top], [1, gripRise]);
-  const hornTop: number = sumArchetypeTerms([1, crest], [1, horn]);
-  const strapTop: number = sumArchetypeTerms([1, top], [-0.5, deck]);
-  const strapEnd: number = sumArchetypeTerms([1, top], [-1, strap]);
-  const hippodromeTop: number = sumArchetypeTerms([1, top], [1, hippodrome]);
-  const negHalf: number = sumArchetypeTerms([-1, half]);
+  const crest: number = top + gripRise;
+  const hornTop: number = crest + horn;
+  const strapTop: number = top - deck / 2;
+  const strapEnd: number = top - strap;
+  const hippodromeTop: number = top + hippodrome;
   const leather = { color: "#4a3324", share: 0 } as const;
   const place = (x: number, y: number, z: number) =>
     placeEquineBack({ x, y, z });
@@ -56,7 +54,7 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
         id: "hippodrome",
         ...leather,
         radius: 0.008,
-        from: place(negHalf, hippodromeTop, 0),
+        from: place(-half, hippodromeTop, 0),
         to: place(half, hippodromeTop, 0),
       },
     ]),
@@ -77,7 +75,7 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
               id: `${side}Handhold`,
               kind: "handle",
               symmetry: "none",
-              at: place(sumArchetypeTerms([sign, half]), top, pommel),
+              at: place(sign * half, top, pommel),
               grip: "power",
               aperture: 0.03,
               length: 0.1,

@@ -7,7 +7,6 @@ import type {
 import type { AutoMovieArchetypeHalter } from "../../animals/equine/AutoMovieArchetypeHalter";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HALTER_MASS } from "./EQUINE_HALTER_MASS";
 import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
 import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
@@ -48,7 +47,7 @@ export function declareHalter(
     y: number,
   ): Pick<IBoxRow, "on" | "by"> => {
     const side = sign > 0 ? "min" : "max";
-    const reach: number = sumArchetypeTerms([sign, radius]);
+    const reach: number = sign * radius;
     return axis === "x"
       ? { on: { part: null, offset: { x: reach, y } }, by: { x: side } }
       : { on: { part: null, offset: { y, z: reach } }, by: { z: side } };
@@ -82,7 +81,7 @@ export function declareHalter(
         id: `cheek-${sign > 0 ? "left" : "right"}`,
         color,
         size: [thickness, nose, width],
-        on: { part: null, offset: { x: sumArchetypeTerms([sign, radius]) } },
+        on: { part: null, offset: { x: sign * radius } },
         by: { x: sign > 0 ? "min" : "max", y: "min" },
       }),
     ),

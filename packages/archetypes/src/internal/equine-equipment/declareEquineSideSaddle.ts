@@ -1,6 +1,5 @@
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { declareBars } from "../vehicle-structures/declareBars";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
 import { EQUINE_SIDE_SADDLE_HEAD } from "./EQUINE_SIDE_SADDLE_HEAD";
 import { EQUINE_SIDE_SADDLE_SHORTER } from "./EQUINE_SIDE_SADDLE_SHORTER";
@@ -78,7 +77,7 @@ export function declareEquineSideSaddle(
             facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } },
           },
           depth: half + 0.02,
-          width: sumArchetypeTerms([0.5, d.seatSize]),
+          width: d.seatSize / 2,
           footrests: { left: "leftStirrup" },
         },
         {
@@ -120,11 +119,7 @@ export function declareEquineSideSaddle(
       tread: (ahead) =>
         placeEquineBeside(
           placeEquineBack({
-            y: sumArchetypeTerms(
-              [0.04],
-              [-1, d.stirrupDrop],
-              [EQUINE_SIDE_SADDLE_SHORTER],
-            ),
+            y: 0.04 - d.stirrupDrop + EQUINE_SIDE_SADDLE_SHORTER,
             z: ahead,
           }),
           1,
@@ -132,10 +127,7 @@ export function declareEquineSideSaddle(
         ),
       ahead: -0.12,
       width: d.stirrupWidth,
-      drop: sumArchetypeTerms(
-        [1, d.stirrupDrop],
-        [-EQUINE_SIDE_SADDLE_SHORTER],
-      ),
+      drop: d.stirrupDrop - EQUINE_SIDE_SADDLE_SHORTER,
       leathers: [
         HORSE_BANDS.stirrupDrop.minimum - EQUINE_SIDE_SADDLE_SHORTER,
         HORSE_BANDS.stirrupDrop.maximum - EQUINE_SIDE_SADDLE_SHORTER,

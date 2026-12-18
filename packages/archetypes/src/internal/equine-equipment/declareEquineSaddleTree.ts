@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import { declareBars } from "../vehicle-structures/declareBars";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
 import { EQUINE_SADDLE_TREE_CHANNEL } from "./EQUINE_SADDLE_TREE_CHANNEL";
@@ -39,33 +38,21 @@ export function declareEquineSaddleTree(
 ): IEquineTackForm {
   const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const top: number = deck;
-  const bottom: number = sumArchetypeTerms([1, top], [-0.5, deck]);
-  const crest: number = sumArchetypeTerms([1, top], [1, gripRise]);
-  const thickness: number = sumArchetypeTerms([1, top], [-1, bottom]);
-  const rear: number = sumArchetypeTerms([-0.5, d.seatSize]);
-  const front: number = sumArchetypeTerms([0.5, d.seatSize]);
-  const ramp: number = sumArchetypeTerms([1, gripRise], [1, gripRadius]);
+  const bottom: number = top - deck / 2;
+  const crest: number = top + gripRise;
+  const thickness: number = top - bottom;
+  const rear: number = -d.seatSize / 2;
+  const front: number = d.seatSize / 2;
+  const ramp: number = gripRise + gripRadius;
   const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
   const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
-  const panBack: ISection = {
-    z: sumArchetypeTerms([1, rear], [ramp]),
-    half: broad,
-    top,
-  };
-  const panFront: ISection = {
-    z: sumArchetypeTerms([1, bar], [-1, ramp]),
-    half: broad,
-    top,
-  };
+  const panBack: ISection = { z: rear + ramp, half: broad, top };
+  const panFront: ISection = { z: bar - ramp, half: broad, top };
   const twist: ISection = { z: bar, half: waist, top };
-  const pommel: ISection = {
-    z: sumArchetypeTerms([1, front], [-ramp]),
-    half: waist,
-    top,
-  };
+  const pommel: ISection = { z: front - ramp, half: waist, top };
   const leather = { color: "#4a3324" } as const;
   // The pan's length, which the shell's box and its seat both take.
-  const pan: number = sumArchetypeTerms([1, panFront.z], [-1, panBack.z]);
+  const pan: number = panFront.z - panBack.z;
 
   const cornersOf = ({ z, half, top: y }: ISection): IAutoMovieModelPoint[] =>
     [-half, half].flatMap((x) => [
@@ -86,7 +73,7 @@ export function declareEquineSaddleTree(
   // A panel's underside is the plane that touches the barrel straight under the
   // middle of the twist's panel.
   const inner: number = EQUINE_SADDLE_TREE_CHANNEL / 2;
-  const middle: number = sumArchetypeTerms([0.5, inner], [0.5, waist]);
+  const middle: number = (inner + waist) / 2;
   const panel = (
     id: string,
     a: ISection,

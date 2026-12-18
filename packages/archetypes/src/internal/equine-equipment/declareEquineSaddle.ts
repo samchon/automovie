@@ -1,5 +1,4 @@
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SADDLE_TREE_STOCK } from "./EQUINE_SADDLE_TREE_STOCK";
 import { EQUINE_SADDLE_TREE_WIDTHS } from "./EQUINE_SADDLE_TREE_WIDTHS";
@@ -24,7 +23,7 @@ export function declareEquineSaddle(
   const { deck } = EQUINE_SADDLE_TREE_STOCK;
   // The stirrup bars, ahead of the saddle's middle.
   const bar: number = 0.05;
-  const cheek: number = sumArchetypeTerms([0.75, deck]);
+  const cheek: number = deck - deck / 4;
   return [
     declareEquineSaddleTree(props, bar, trick),
     ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
@@ -32,14 +31,14 @@ export function declareEquineSaddle(
         side,
         bar: (ahead) =>
           placeEquineBack({
-            x: sumArchetypeTerms([sign * 0.5, EQUINE_SADDLE_TREE_WIDTHS.twist]),
+            x: (sign * EQUINE_SADDLE_TREE_WIDTHS.twist) / 2,
             y: cheek,
             z: ahead,
           }),
         tread: (ahead) =>
           placeEquineBeside(
             placeEquineBack({
-              y: sumArchetypeTerms([deck], [-1, d.stirrupDrop]),
+              y: deck - d.stirrupDrop,
               z: ahead,
             }),
             sign,
