@@ -114,6 +114,40 @@ describe("prepareHumanCarry", () => {
     assert.deepEqual(props(at(7)), ["cup"]);
   });
 
+  test("carries a hold the carrier took over only to keep its prop in the hand", () => {
+    const entry = { id: "work" };
+    function keeper(
+      motion: { tracks: readonly object[]; contacts: readonly object[] },
+    ): Parameters<typeof prepareHumanCarry>[1] {
+      return { entry, motion, end: 3, entryTime: 1.5 } as unknown as Parameters<
+        typeof prepareHumanCarry
+      >[1];
+    }
+    const grip = (prop: string): object => ({
+      part: "rightHand",
+      kind: "grip",
+      support: { kind: "prop", subject: prop },
+    });
+    const taken = (): IHeld =>
+      ({ ...hold("tool", "right", 0.5, 1.5, 1.5), takenBy: entry }) as unknown as IHeld;
+    const kept = prepareHumanCarry(
+      [taken()],
+      keeper({ tracks: [{ type: "limb", limb: "rightHand" }], contacts: [grip("tool")] }),
+    );
+    assert.deepEqual(props(kept(1.4)), [], "before its capture");
+    assert.deepEqual(props(kept(2.9)), ["tool"], "through the keeping action");
+    const moved = prepareHumanCarry(
+      [taken()],
+      keeper({ tracks: [{ type: "limb", limb: "rightArm" }], contacts: [grip("tool")] }),
+    );
+    assert.deepEqual(props(moved(2.9)), [], "an action that writes the arm carries it");
+    const other = prepareHumanCarry(
+      [taken()],
+      keeper({ tracks: [], contacts: [grip("tool"), grip("rail")] }),
+    );
+    assert.deepEqual(props(other(2.9)), [], "a hand put on anything else is driven");
+  });
+
   test("reads no hold while sampling, in any order", () => {
     const holds = [
       counted(hold("lantern", "left", 0, 4, 0.5, true)),
