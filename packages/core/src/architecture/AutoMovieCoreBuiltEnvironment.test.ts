@@ -5060,6 +5060,23 @@ describe("AutoMovieCoreBuiltEnvironment openings", (): void => {
             }).success,
         ],
         [
+          "touching",
+          (): boolean =>
+            AutoMovieCoreArchitecture.validateBuiltEnvironment({
+              environment: ((): IAutoMovieBuiltEnvironment => {
+                const value: IAutoMovieBuiltEnvironment = builtOpeningTestPartition();
+                value.elements[5]!.transform.translation.x = 3;
+                value.openings[1]!.profile!.outline = [
+                  { x: 3, y: 1 },
+                  { x: 3.8, y: 1 },
+                  { x: 3.8, y: 2.2 },
+                  { x: 3, y: 2.2 },
+                ];
+                return value;
+              })(),
+            }).success,
+        ],
+        [
           "gap",
           (): boolean =>
             AutoMovieCoreArchitecture.validateBuiltEnvironment({
@@ -5070,7 +5087,7 @@ describe("AutoMovieCoreBuiltEnvironment openings", (): void => {
               })(),
             }).success,
         ],
-      ]), { arch: true, gap: true }, "a fixed void and a purely relational opening both stay valid");
+      ]), { arch: true, touching: true, gap: true }, "a fixed void, an edge-touching void and a purely relational opening all stay valid");
   });
 });
 
