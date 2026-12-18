@@ -53,8 +53,11 @@ export namespace IAutoMovieArticulatedRigReader {
      * Spherical joints read `joints`, one-degree-of-freedom joints read
      * `travels`. A coupled joint takes the value its coupling gives from its
      * leader; it may be named in `travels` only when its coupling is
-     * reversible, and then its leader is derived from it. Every value, given
-     * or derived, must lie within its joint's limit.
+     * reversible, and then its leader is derived from it, on up a chain of
+     * reversible couplings to the first leader. A leader given beside a
+     * follower that derives it differently, or two followers that derive one
+     * leader differently, in either order, is refused. Every value, given or
+     * derived, must lie within its joint's limit.
      *
      * @param joints Spherical links' clinical degree coordinates, each at its
      *   link's place in `bones`; null axes mean neutral.

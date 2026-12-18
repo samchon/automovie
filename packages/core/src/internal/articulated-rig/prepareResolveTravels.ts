@@ -17,8 +17,15 @@ import { prepareInvertCoupling } from "./prepareInvertCoupling";
  * turned into their leaders' values, on up their chain to its first leader, in
  * the order the caller gave them, then
  * couplings in dependency order, and every value checked against its limit. A
- * follower named without a reversible coupling, or a leader given and derived
- * differently, is refused.
+ * follower named without a reversible coupling, a leader given and derived
+ * differently, or two followers needing one leader at different values, in
+ * either order, is refused.
+ *
+ * A chain resolves to its first leader as MoveIt's `RobotModel::buildMimic`
+ * folds a joint that mimics a mimic onto the one it finally follows
+ * (moveit2 1794b8efa4, `moveit_core/robot_model/src/robot_model.cpp`, BSD-3).
+ * MoveIt only computes forward (`RobotState::updateMimicJoint`); a stated
+ * follower here walks back by each link's own inverse, one link at a time.
  */
 export function prepareResolveTravels<Bone extends string>(
   resolution: readonly number[],
@@ -66,6 +73,8 @@ export function prepareResolveTravels<Bone extends string>(
     order: readonly number[],
   ): ReturnType<ITravels> => {
     const given: (number | undefined)[] = [...travels];
+    // The stated follower whose chain first set each unstated leader.
+    const setters: (number | undefined)[] = [];
     for (const at of order) {
       // A follower's value turns into its leader's, and on up a chain of
       // reversible couplings to the one that leads them all, since only that
@@ -101,17 +110,20 @@ export function prepareResolveTravels<Bone extends string>(
           coupling.invert(value);
         if (!inverted.success) return inverted;
         const derived: number = inverted.value;
+        // One leader drives every follower, so a value it already has, stated
+        // or derived from another follower, must be the one this chain needs.
         const known: number | undefined = given[coupling.leader];
-        if (
-          known !== undefined &&
-          known !== derived &&
-          travels[coupling.leader] !== undefined
-        )
+        if (known !== undefined && known !== derived) {
+          const setter: number | undefined = setters[coupling.leader];
           return refuse(at, travels[at], "type",
-            `Articulated ${names[at]} and its leader ${names[coupling.leader]} conflict`,
+            setter === undefined
+              ? `Articulated ${names[at]} and its leader ${names[coupling.leader]} conflict`
+              : `Articulated ${names[at]} and ${names[setter]} need ${names[coupling.leader]} at different values`,
             "Give the joint and leader consistent values.",
           );
+        }
         given[coupling.leader] = derived;
+        setters[coupling.leader] ??= at;
         follower = coupling.leader;
         value = derived;
       }

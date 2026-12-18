@@ -272,6 +272,11 @@ describe("prepareCompiledModel", () => {
           id: "beyond",
           follows: { type: "ratio", id: "stiff", ratio: 1, reversible: true },
         },
+        {
+          ...shared,
+          id: "gauge",
+          follows: { type: "ratio", id: "handle", ratio: -0.5, reversible: true },
+        },
       ],
     });
     assert.deepEqual([...pose(model, { tube: 5 }).travels], [
@@ -280,7 +285,30 @@ describe("prepareCompiledModel", () => {
       ["tube", 5],
       ["stiff", -20],
       ["beyond", -20],
+      ["gauge", 20],
     ]);
+    // Two followers of one unstated handle agree on it, or the later one is
+    // refused whichever comes first, near or through the chain.
+    assert.equal(
+      [...pose(model, { rise: 10, gauge: -10 }).travels].at(0)![1],
+      20,
+    );
+    assert.deepEqual(
+      refuse(model, { rise: 10, gauge: -5 }).map(([axis]) => axis),
+      ["gauge"],
+    );
+    assert.deepEqual(
+      refuse(model, { gauge: -5, rise: 10 }).map(([axis]) => axis),
+      ["rise"],
+    );
+    assert.deepEqual(
+      refuse(model, { tube: 5, gauge: 0 }).map(([axis]) => axis),
+      ["gauge"],
+    );
+    assert.deepEqual(
+      refuse(model, { gauge: 0, tube: 5 }).map(([axis]) => axis),
+      ["tube"],
+    );
     assert.deepEqual([...pose(model, { handle: -40, tube: 5 }).travels].at(2), [
       "tube",
       5,
