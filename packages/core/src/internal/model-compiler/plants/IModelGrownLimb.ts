@@ -17,6 +17,12 @@ export interface IModelGrownLimb {
   /** Flat sides around it. */
   readonly sides: number;
 
+  /**
+   * The identity of the limb a `fork` carries it on as, from its last ring with
+   * the same sides, or `null` where it ends.
+   */
+  readonly next: number | null;
+
   /** Its rings from base to tip, evenly spaced as it grew. */
   readonly rings: readonly IModelGrownLimb.IRing[];
 }

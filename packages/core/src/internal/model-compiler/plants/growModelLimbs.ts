@@ -88,14 +88,15 @@ export function growModelLimbs(
       );
       if (target !== null) rotation = lean(rotation, target, pull!.strength / size);
     }
-    limbs.push({ key, parent, level, sides, rings });
+    const carried: number | null = habit === "fork" && !last ? mixSeed(1, key) : null;
+    limbs.push({ key, parent, level, sides, rings, next: carried });
     if (last) continue;
     const next: IAutoMovieModelShapeGrowth.ILevel = levels[level + 1]!;
     const end: IModelGrownLimb.IRing = rings[sections]!;
-    if (habit === "fork")
+    if (carried !== null)
       queue.push({
         ...end,
-        key: mixSeed(1, key),
+        key: carried,
         parent: key,
         level: level + 1,
         length: next.length,

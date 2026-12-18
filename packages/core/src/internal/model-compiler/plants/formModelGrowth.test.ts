@@ -3,6 +3,8 @@ import type { IAutoMovieModelShapeGrowth } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { appendMeshTopology } from "../../shape-validation/appendMeshTopology";
+import { AutoMovieCoreViolationCollector } from "../../validation-diagnostics/AutoMovieCoreViolationCollector";
 import type { IModelGrownLimb } from "./IModelGrownLimb";
 import { MODEL_PLANT_TRIANGLES } from "./MODEL_PLANT_TRIANGLES";
 import { formModelGrowth } from "./formModelGrowth";
@@ -151,5 +153,31 @@ describe("formModelGrowth", () => {
         assert.ok(indices!.length / 3 <= MODEL_PLANT_TRIANGLES);
         for (const index of indices!) assert.ok(index >= 0 && index < positions.length / 3);
       }
+  });
+
+  it("sweeps a fork's limb and the one carrying it on as one sound tube, over 20 seeds", () => {
+    for (const shape of [OAK, PINE])
+      for (let seed: number = 0; seed < 20; ++seed) {
+        const { drawn } = formModelGrowth({ ...shape, seed });
+        assert.ok(drawn?.type === "mesh");
+        const collector = new AutoMovieCoreViolationCollector();
+        appendMeshTopology(drawn.mesh, "$mesh", collector, false);
+        assert.deepEqual(collector.items.map(({ expected }) => expected), [], `seed ${seed}`);
+      }
+    // A chain of a limb and those carrying it on caps once, at its tip, and at
+    // its base too only on the ground.
+    const { drawn } = formModelGrowth(OAK);
+    assert.ok(drawn?.type === "mesh");
+    const limbs = growModelLimbs(OAK);
+    const started = limbs.filter((limb) => !limbs.some((other) => other.next === limb.key));
+    const caps: number = started.reduce(
+      (sum, limb) => sum + (limb.parent === null ? 2 : 1) * (limb.sides - 2),
+      0,
+    );
+    const walls: number = limbs.reduce(
+      (sum, limb) => sum + 2 * limb.sides * (limb.rings.length - 1),
+      0,
+    );
+    assert.equal(drawn.mesh.indices!.length / 3, walls + caps);
   });
 });
