@@ -438,3 +438,71 @@ test("places the active film camera on the output clock and transition handles o
     ["old", true], ["old", true], ["old", true], ["next", true], ["next", true],
   ]);
 });
+
+test("reports an occlusion the film means as intended, by target, interval and blocker", async (): Promise<void> => {
+  const scene: Scene = new Scene();
+  const camera: PerspectiveCamera = new PerspectiveCamera(90, 1, 0.1, 100);
+  const box: BoxGeometry = new BoxGeometry();
+  const material: MeshBasicMaterial = new MeshBasicMaterial();
+  const face: Mesh = new Mesh(box, material);
+  const lamp: Mesh = new Mesh(box, material);
+  face.name = "face";
+  lamp.name = "lamp";
+  face.position.z = -5;
+  lamp.scale.y = 3;
+  lamp.position.z = -3;
+  scene.add(face, lamp);
+  function check(
+    occlusions: AutoMovieRenderInspectionCamera.IPrecheckOcclusion[],
+  ): Promise<IAutoMovieResult<AutoMovieRenderInspectionCamera.IPrecheckReport, IAutoMovieCameraError>> {
+    return AutoMovieRenderInspectionCamera.precheck({
+      occlusions,
+      shots: [{ id: "two-shot", from: 0, to: 1,
+        sample: () => ({ scene, camera, targets: [{ path: "face", target: face }] }),
+      }],
+    });
+  }
+  try {
+    // Unmeant, the lamp fails the face over both samples.
+    const unmeant = await check([]);
+    assert.equal(unmeant.success, false);
+    assert.deepEqual(unmeant.errors.map(({ path, blocker, span }) => [path, blocker, span]), [
+      ["face", "lamp", { start: 0, end: 0.5 }],
+    ]);
+    assert.deepEqual(unmeant.value.intended, []);
+
+    // Meant at the first sample only: the second still fails.
+    const meant = await check([{ subject: "face", from: 0, to: 0.25, blocker: "lamp", reason: "the reveal" }]);
+    assert.equal(meant.success, false);
+    assert.deepEqual(meant.errors.map(({ span }) => span), [{ start: 0.5, end: 0.5 }]);
+    assert.deepEqual(meant.value.intended, [
+      { shot: "two-shot", subject: "face", filmTime: 0, occludedShare: 1, blocker: "lamp", reason: "the reveal" },
+    ]);
+
+    // Another blocker or another target covers nothing.
+    for (const occlusion of [
+      { subject: "face", from: 0, to: 1, blocker: "door", reason: "the door" },
+      { subject: "hands", from: 0, to: 1, reason: "the table" },
+    ]) {
+      const other = await check([occlusion]);
+      assert.equal(other.success, false);
+      assert.equal(other.errors.length, 1);
+      assert.deepEqual(other.value.intended, []);
+    }
+
+    // Any blocker, over the whole shot, passes.
+    const whole = await check([{ subject: "face", from: 0, to: 1, reason: "the reveal" }]);
+    assert.equal(whole.success, true);
+    assert.equal(whole.value.intended.length, 2);
+
+    for (const occlusion of [
+      { subject: "face", from: 0.5, to: 0.25, reason: "backwards" },
+      { subject: "face", from: 0, to: 1, reason: " " },
+      { subject: "", from: 0, to: 1, reason: "nobody" },
+    ])
+      await assert.rejects(check([occlusion]), /Intended occlusion/u);
+  } finally {
+    box.dispose();
+    material.dispose();
+  }
+});
