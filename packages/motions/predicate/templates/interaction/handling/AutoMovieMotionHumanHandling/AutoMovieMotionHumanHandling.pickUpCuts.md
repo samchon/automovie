@@ -1,0 +1,9 @@
+# src/templates/interaction/handling/AutoMovieMotionHumanHandling.ts#AutoMovieMotionHumanHandling.pickUpCuts
+
+## @evidence .agents/skills/contracts/templates.md#primitive-composition
+
+Motion template. It exposes the pickup action's prepared cut table for an author or chain, cloned from the declared `PICKUP_CUTS` policy.
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+It calls no helper beyond `structuredClone` on `src/internal/pickup/PICKUP_CUTS.ts#PICKUP_CUTS`; it computes no timing or placement, and the Motion compiler applies the declared cuts.
