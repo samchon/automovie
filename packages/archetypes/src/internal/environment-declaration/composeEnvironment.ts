@@ -55,14 +55,12 @@ export function composeEnvironment(
       entries.push({ id: key, content: content.value, place: placeItem(item) });
   }
 
-  const compile: typeof AutoMovieCoreEnvironmentCompiler.compile =
-    AutoMovieCoreEnvironmentCompiler.prepare();
   while (entries.length !== 0 || refused.size === 0) {
     const result: IAutoMovieResult<
       IAutoMovieCompiledEnvironment,
       IAutoMovieError,
       null
-    > = compile({
+    > = AutoMovieCoreEnvironmentCompiler.compile({
       id,
       ...(seed === undefined ? {} : { seed }),
       ...(root === null ? {} : { frame: root.value }),
