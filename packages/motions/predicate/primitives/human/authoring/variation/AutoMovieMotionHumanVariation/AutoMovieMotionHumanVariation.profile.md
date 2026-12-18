@@ -2,4 +2,6 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.profile
 
-Motion primitive for a measured body type's gait and proportions. It returns `IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null>` by handing the context's body and the cohort to `packages/motions/src/internal/seeded-variation/prepareHumanVariationProfile.ts#prepareHumanVariationProfile`, the compiler's variation kernel, which picks the cited cohort row and binds its step, cadence and width to the performer's rig. The primitive computes nothing.
+The one-argument call returns an IProfileQuery with the requested cohort. The context overload compiles that declaration through `src/primitives/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile` and binds it to the supplied occurrence. Step locomotion uses the same compiler branch in `src/internal/step-authoring/prepare-step-locomotion/prepare.ts`.
+
+Only binding supplies the rig to `src/internal/seeded-variation/prepareHumanVariationProfile.ts#prepareHumanVariationProfile`. The service selects the cohort row, derives gait and proportions from the body and reports the measurements used. An unsupported cohort keeps the selection refusal.

@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionVariationCompiler } from "../../../primitives/compiler/AutoMovieMotionVariationCompiler";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";
@@ -160,10 +160,13 @@ export function prepare(
   )
     return { success: true, value: { end: 0, stages: [], arrives: true } };
 
-  const profiled: ReturnType<typeof AutoMovieMotionHumanVariation.profile> | undefined =
+  const profiled =
     props.profile === undefined
       ? undefined
-      : AutoMovieMotionHumanVariation.profile(context, props.profile);
+      : AutoMovieMotionVariationCompiler.compile({
+          type: "profile",
+          props: props.profile,
+        })(context);
   if (profiled?.success === false) return profiled;
   const profile: IAutoMovieMotionHumanVariationProfiled | undefined = profiled?.value;
   const selected: ReturnType<typeof prepareStepLocomotionTravelGait> = prepareStepLocomotionTravelGait(

@@ -3,6 +3,7 @@ import type { IAutoMovieProficiency } from "../../profile/IAutoMovieProficiency"
 import type { IAutoMovieMotionHumanActionContext } from "../action/IAutoMovieMotionHumanActionContext";
 import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefault";
+import type { IAutoMovieMotionHumanVariationProfile } from "./IAutoMovieMotionHumanVariationProfile";
 
 /**
  * How skill, style and chance shape a performer's movements: a law's declared
@@ -46,6 +47,21 @@ import type { IAutoMovieMotionHumanDefault } from "./IAutoMovieMotionHumanDefaul
  * and reads no draw.
  */
 export namespace IAutoMovieMotionHumanVariation {
+  /** A variation request bound to the performer only at preparation. */
+  export type IQuery = IProfileQuery | ICoordinationQuery;
+
+  /** Bind the cohort's gait and proportions to the current rig. */
+  export interface IProfileQuery {
+    type: "profile";
+    props: IAutoMovieMotionHumanVariationProfile;
+  }
+
+  /** Bind the segment gains and delays to the occurrence's skill. */
+  export interface ICoordinationQuery {
+    type: "coordination";
+    props: ICoordination;
+  }
+
   /**
    * A measured quantity's cited range across skill: what a law declares, and all it
    * declares, of how skill changes a quantity. The common layer reads it.

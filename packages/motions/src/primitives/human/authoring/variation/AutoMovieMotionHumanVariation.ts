@@ -26,15 +26,14 @@ import { chooseHumanVariation } from "../../../../internal/seeded-variation/choo
 import { drawHumanVariationBetween } from "../../../../internal/seeded-variation/drawHumanVariationBetween";
 import { humanVariationStrike } from "../../../../internal/seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../../../../internal/seeded-variation/motionHumanVariation";
-import { prepareHumanVariationProfile } from "../../../../internal/seeded-variation/prepareHumanVariationProfile";
 import { varyHumanAccuracy } from "../../../../internal/seeded-variation/varyHumanAccuracy";
 import { varyHumanAnticipation } from "../../../../internal/seeded-variation/varyHumanAnticipation";
-import { varyHumanCoordination } from "../../../../internal/seeded-variation/varyHumanCoordination";
 import { varyHumanOffset } from "../../../../internal/seeded-variation/varyHumanOffset";
 import { varyHumanQuantity } from "../../../../internal/seeded-variation/varyHumanQuantity";
 import { varyHumanReaction } from "../../../../internal/seeded-variation/varyHumanReaction";
 import { varyHumanSubmovements } from "../../../../internal/seeded-variation/varyHumanSubmovements";
 import { varyHumanTransport } from "../../../../internal/seeded-variation/varyHumanTransport";
+import { AutoMovieMotionVariationCompiler } from "../../../compiler/AutoMovieMotionVariationCompiler";
 
 /**
  * Declares the numbers and places that skill, style and chance vary from one
@@ -449,6 +448,10 @@ export namespace AutoMovieMotionHumanVariation {
     return varyHumanSubmovements(context, props);
   }
 
+  /** Declare a chain without reading the occurrence's skill. */
+  export function coordination(
+    props: IAutoMovieMotionHumanVariation.ICoordination,
+  ): IAutoMovieMotionHumanVariation.ICoordinationQuery;
   /**
    * How a performer recruits a chain of segments, proximal to distal: each
    * segment's gain and delay, and the coupling, at this occurrence's skill.
@@ -461,10 +464,19 @@ export namespace AutoMovieMotionHumanVariation {
   export function coordination(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariation.ICoordination,
-  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
-    return varyHumanCoordination(context, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null>;
+  export function coordination(
+    ...args: [IAutoMovieMotionHumanVariation.ICoordination] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation.ICoordination]
+  ): IAutoMovieMotionHumanVariation.ICoordinationQuery | IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
+    return args.length === 1
+      ? { type: "coordination", props: args[0] }
+      : AutoMovieMotionVariationCompiler.compile(coordination(args[1]))(args[0]);
   }
 
+  /** Declare a measured cohort without reading the performer's body. */
+  export function profile(
+    props: IAutoMovieMotionHumanVariationProfile,
+  ): IAutoMovieMotionHumanVariation.IProfileQuery;
   /**
    * A body type's measured comfortable gait, stoop, width, speed and
    * proportions, bound to the performer's body.
@@ -476,7 +488,12 @@ export namespace AutoMovieMotionHumanVariation {
   export function profile(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanVariationProfile,
-  ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
-    return prepareHumanVariationProfile(context.body, props);
+  ): IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null>;
+  export function profile(
+    ...args: [IAutoMovieMotionHumanVariationProfile] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariationProfile]
+  ): IAutoMovieMotionHumanVariation.IProfileQuery | IAutoMovieResult<IAutoMovieMotionHumanVariationProfiled, IAutoMovieMotionError, null> {
+    return args.length === 1
+      ? { type: "profile", props: args[0] }
+      : AutoMovieMotionVariationCompiler.compile(profile(args[1]))(args[0]);
   }
 }

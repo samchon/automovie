@@ -2,4 +2,6 @@
 
 ## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.coordination
 
-Motion primitive for how a chain of segments is recruited. It returns `IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null>` by forwarding to the compiler's own kernel `packages/motions/src/internal/seeded-variation/varyHumanCoordination.ts#varyHumanCoordination`, which admits the chain and derives each segment's gain and delay and the coupling at the performer's skill. The primitive computes nothing.
+The one-argument call returns an ICoordinationQuery containing the segment count, duration and optional discipline or skill. It needs no performer. The context overload submits that same declaration to `src/primitives/compiler/AutoMovieMotionVariationCompiler.ts#AutoMovieMotionVariationCompiler.compile` and binds the returned reader immediately.
+
+The coordination branch calls `src/internal/seeded-variation/varyHumanCoordination.ts#varyHumanCoordination` at binding. It checks the chain and duration, resolves the explicit or occurrence skill, and returns the segment gains, delays, coupling and cited ranges or the original refusal.
