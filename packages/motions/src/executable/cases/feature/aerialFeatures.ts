@@ -102,12 +102,21 @@ export function aerialFeatures(): readonly IMotionFeatureCase[] {
         ).node,
         promises: [
           { type: "order", instants: ["takeoff", "touchdown"] },
+          // The bearing foot arrives on its ball, as the push left it, and
+          // lies flat once the heel comes down.
+          {
+            type: "contact",
+            part: foot === "left" ? "leftFoot" : "rightFoot",
+            kind: "pivot",
+            open: true,
+            during: { type: "at", instants: ["touchdown"] },
+          },
           {
             type: "contact",
             part: foot === "left" ? "leftFoot" : "rightFoot",
             kind: "plant",
             open: true,
-            during: { type: "at", instants: ["touchdown"] },
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
           },
           { type: "end", base: "standing" },
         ],

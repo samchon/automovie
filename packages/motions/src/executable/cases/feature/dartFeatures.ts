@@ -41,9 +41,9 @@ export function dartFeatures(): readonly IMotionFeatureCase[] {
             deliver: 0.15,
             follow: 0.2,
             recover: 0.6,
-            ready: { rightUpperArm: [90, 10, 0], rightLowerArm: [110, 0, 0] },
-            released: { rightUpperArm: [90, 10, 0], rightLowerArm: [30, 0, 0] },
-            followed: { rightUpperArm: [80, 10, 0], rightLowerArm: [5, 0, 0] },
+            ready: { rightUpperArm: [60, 0, 0], rightLowerArm: [100, 0, 0] },
+            released: { rightUpperArm: [60, 0, 0], rightLowerArm: [30, 0, 0] },
+            followed: { rightUpperArm: [50, 0, 0], rightLowerArm: [10, 0, 0] },
           },
         }).node,
       promises: [

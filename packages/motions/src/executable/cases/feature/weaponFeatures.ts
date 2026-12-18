@@ -155,12 +155,12 @@ export function weaponFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         {
           type: "meet",
-          a: { type: "root" },
+          a: { type: "joint", bone: "hips" },
           b: { type: "world", point: AHEAD },
-          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          during: { type: "at", instants: ["arrive"] },
           on: "floor",
         },
-        held("sword", { type: "film", bound: "end" }),
+        held("sword", at("travel", "arrive")),
         { type: "end", base: "standing" },
       ],
     },
