@@ -130,11 +130,15 @@ function figures(
   const { scale, leg, rise, inset, tusk } = BRUCE_BLOCK;
   return [
     {
+      id: "hipLevel",
+      value: { product: [-1, measures.waistToHips] },
+    },
+    {
       id: "height",
       value: {
         sum: [
           measures.waistToUpperLeg,
-          { product: [-1, measures.waistToHips] },
+          "hipLevel",
         ],
       },
     },
@@ -159,7 +163,7 @@ function figures(
 
 /** The four pieces of one side, drawn as the right leg wears them. */
 function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
-  const { segments, allowance, measures } = params;
+  const { segments, allowance } = params;
   const { scale, rise, lift, curve, hips, leg, inset } = BRUCE_BLOCK;
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const isLeft: boolean = side === "left";
@@ -182,7 +186,7 @@ function pieces(params: Underwear.IParams, side: "left" | "right"): Piece[] {
   const bent = { segments, allowance };
   const hem = { id: "hem", opening: `${side}.leg`, ...bent };
   const waist = { id: "waist", opening: "waist", ...bent };
-  const level: number = -measures.waistToHips;
+  const level: Coordinate = of({ hipLevel: 1 });
   return [
     {
       ...shared,

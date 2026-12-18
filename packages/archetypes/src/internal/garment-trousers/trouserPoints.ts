@@ -22,7 +22,6 @@ export function trouserPoints(
   face: "front" | "back",
 ): readonly Construction[] {
   const { rise } = params;
-  const leg: Trousers.ILeg = params[side];
   const quarter = (
     side === "left" ? `${face}Left` : `${face}Right`
   ) as keyof Trousers.IQuarters;
@@ -32,7 +31,7 @@ export function trouserPoints(
   const balance: number = TITAN_BLOCK.leg[face] / 2;
   // The leg's axis, a share of the seat.
   const axis: number = 1 - TITAN_BLOCK.grainline * (1 + TITAN_BLOCK.fork);
-  const covered: boolean = leg.knee < leg.inseam;
+  const shin = { figure: `${side}.shin`, positive: true };
   const point = (id: string, x: Coordinate, y: Coordinate): Construction => ({
     type: "point",
     id,
@@ -68,12 +67,14 @@ export function trouserPoints(
     point("kneeOut", across("kneeRound", 1), knee(1)),
     point("kneeInHandle", across("kneeRound", -1), knee(2 / 3)),
     point("kneeOutHandle", across("kneeRound", 1), knee(2 / 3)),
-    ...(covered
-      ? [
-          point("floorIn", across("hem", -1), height({}, -leg.inseam)),
-          point("floorOut", across("hem", 1), height({}, -leg.inseam)),
-        ]
-      : []),
+    {
+      ...point("floorIn", across("hem", -1), height({ [`${side}.inseam`]: -1 })),
+      when: shin,
+    },
+    {
+      ...point("floorOut", across("hem", 1), height({ [`${side}.inseam`]: -1 })),
+      when: shin,
+    },
     point(
       "sideBelow",
       seat,

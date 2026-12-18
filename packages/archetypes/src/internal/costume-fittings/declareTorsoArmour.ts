@@ -110,16 +110,16 @@ export function declareTorsoArmour(
     : ARMOUR_PLATE;
   const reach = {
     x: halveArmourSize(width),
-    y: halveArmourSize(height),
+    y: halveArmourSize(height, -1),
     z: halveArmourSize(depth),
   };
   const faces = [
     { id: "front", z: reach.z, face: "max" },
-    { id: "back", z: -reach.z, face: "min" },
+    { id: "back", z: halveArmourSize(depth, -1), face: "min" },
   ] as const;
   const sides = [
     { id: "left", x: reach.x, face: "max" },
-    { id: "right", x: -reach.x, face: "min" },
+    { id: "right", x: halveArmourSize(width, -1), face: "min" },
   ] as const;
   return {
     parts: [
@@ -158,7 +158,7 @@ export function declareTorsoArmour(
     connections: [
       ...faces.flatMap((face): IAutoMovieModelConnection[] => [
         {
-          parent: { part: null, offset: { y: -reach.y, z: face.z } },
+          parent: { part: null, offset: { y: reach.y, z: face.z } },
           child: { part: face.id, align: { y: "min", z: face.face } },
         },
         ...sides.map(
@@ -173,7 +173,7 @@ export function declareTorsoArmour(
       ]),
       ...sides.map(
         (side): IAutoMovieModelConnection => ({
-          parent: { part: null, offset: { x: side.x, y: -reach.y } },
+          parent: { part: null, offset: { x: side.x, y: reach.y } },
           child: { part: side.id, align: { x: side.face, y: "min" } },
         }),
       ),

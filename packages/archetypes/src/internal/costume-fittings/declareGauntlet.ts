@@ -1,7 +1,7 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieModelElement,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
@@ -112,7 +112,7 @@ export function declareGauntlet(
         parent: {
           part: "cuff",
           align: { y: "min" },
-          offset: { z: -halveArmourSize(thumb) },
+          offset: { z: halveArmourSize(thumb, -1) },
         },
         child: { part: "hand", align: { y: "max" } },
       },
@@ -145,31 +145,9 @@ function box(
   depth: number,
   wall: number,
 ): IAutoMovieModelElement {
-  const ring = (y: number, x: number, z: number): IAutoMovieVector3[] => [
-    { x, y, z },
-    { x: -x, y, z },
-    { x: -x, y, z: -z },
-    { x, y, z: -z },
-  ];
-  const inner = (outer: number): number =>
-    deriveArmourSize(
-      [
-        { factor: 0.5, powers: { outer: 1 } },
-        { factor: -1, powers: { wall: 1 } },
-      ],
-      { outer, wall },
-    );
-  const across: number = inner(width);
-  const along: number = inner(depth);
-  const half = { x: halveArmourSize(width), z: halveArmourSize(depth) };
   return {
     id,
     ...ARMOUR_PLATE,
-    shape: {
-      type: "loft",
-      closed: true,
-      outer: [0, height].map((y) => ring(y, half.x, half.z)),
-      inner: [0, height].map((y) => ring(y, across, along)),
-    },
+    shape: AutoMovieCoreModelCompiler.rectangularTube(width, height, depth, wall),
   };
 }

@@ -55,7 +55,7 @@ export function declareLimbGuard(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -halveArmourSize(size.height) } },
+        parent: { part: null, offset: { y: halveArmourSize(size.height, -1) } },
         child: { part: "guard" },
       },
     ],

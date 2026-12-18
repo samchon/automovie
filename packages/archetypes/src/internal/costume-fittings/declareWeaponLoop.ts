@@ -37,13 +37,17 @@ export function declareWeaponLoop(
     { terms: [{ factor: 0.5, powers: { aperture: 1 } }] },
     { aperture },
   );
+  const opposite: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: -0.5, powers: { aperture: 1 } }] },
+    { aperture },
+  );
   const across = { width: span, depth: WEAPON_LOOP_WALL } as const;
   const along = { width: WEAPON_LOOP_WALL, depth: aperture } as const;
   const walls = [
     { id: "wallFront", size: across, at: { z: half }, inner: { z: "min" } },
-    { id: "wallBack", size: across, at: { z: -half }, inner: { z: "max" } },
+    { id: "wallBack", size: across, at: { z: opposite }, inner: { z: "max" } },
     { id: "wallLeft", size: along, at: { x: half }, inner: { x: "min" } },
-    { id: "wallRight", size: along, at: { x: -half }, inner: { x: "max" } },
+    { id: "wallRight", size: along, at: { x: opposite }, inner: { x: "max" } },
   ] as const;
   return {
     id: params.id,

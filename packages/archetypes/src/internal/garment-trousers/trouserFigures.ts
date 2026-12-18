@@ -107,14 +107,21 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
     ...(["left", "right"] as const).flatMap((side): Figure[] => {
       const leg: Trousers.ILeg = params[side];
       return [
+        { id: `${side}.inseam`, value: leg.inseam },
+        {
+          id: `${side}.shin`,
+          value: { sum: [leg.inseam, { product: [-1, leg.knee] }] },
+        },
         { id: `${side}.knee`, value: { least: [leg.knee, leg.inseam] } },
         { id: `${side}.belowKnee`, value: { product: [-1, `${side}.knee`] } },
         {
           id: `${side}.kneeRound`,
-          value:
-            leg.knee < leg.inseam
-              ? { sum: [leg.kneeGirth, leg.ease] }
-              : leg.hem,
+          value: {
+            leastBy: [
+              { by: leg.inseam, value: leg.hem },
+              { by: leg.knee, value: { sum: [leg.kneeGirth, leg.ease] } },
+            ],
+          },
         },
         { id: `${side}.hem`, value: leg.hem },
         { id: `${side}.thigh`, value: { sum: [leg.thigh, leg.ease] } },
