@@ -61,7 +61,7 @@ export function createSledgehammerArchetype(
       {
         id: "head",
         shape: pick
-          ? { type: "box", width: 0.04, height: 0.05, depth: 0.56 }
+          ? { type: "box", width: 0.04, height: eye, depth: 0.56 }
           : { type: "box", width: 0.08, height: eye, depth: head },
         color: "#5c6066",
         mass: headMass,

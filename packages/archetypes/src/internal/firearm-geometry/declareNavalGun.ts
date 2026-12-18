@@ -30,9 +30,7 @@ export function declareNavalGun(
   const hind: number = 0.5 * wheelDiameter;
   // The carriage clears its taller trucks.
   const bed: number = Math.max(fore, hind);
-  const hub: number = carriage.width / 2 + 0.5 * outer;
   const muzzle: number = 0.5 * length;
-  const oppositeHub: number = -hub;
   const trucks = [
     { id: "truck-fore-left", side: 1, end: 1, radius: fore },
     { id: "truck-hind-left", side: 1, end: -1, radius: hind },
@@ -55,17 +53,30 @@ export function declareNavalGun(
         },
       },
       ...trucks.map((truck): IAutoMovieModelElement => {
-        const y: number = truck.radius;
-        const z: number = (truck.end * carriage.length * carriage.trucks) / 2;
-        const x: number = carriage.width / 2;
+        // Each truck stands on the carriage's bottom face, on its side and along
+        // the carriage's fore-and-aft truck spacing.
+        const share: number = 0.5 + (truck.end * carriage.trucks) / 2;
+        const from = {
+          part: "carriage" as const,
+          align: {
+            x: truck.side === 1 ? ("max" as const) : ("min" as const),
+            y: "min" as const,
+            z: { share },
+          },
+          axes: "model" as const,
+          offset: { y: truck.radius - bed },
+        };
         return {
           id: truck.id,
           color: wood,
           shape: {
             type: "strut",
             radius: truck.radius,
-            from: { part: null, offset: { x: truck.side * x, y, z } },
-            to: { part: null, offset: { x: truck.side === 1 ? hub : oppositeHub, y, z } },
+            from,
+            to: {
+              ...from,
+              offset: { x: (truck.side * outer) / 2, y: truck.radius - bed },
+            },
           },
         };
       }),
