@@ -19,6 +19,7 @@ import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 import { humanTraceKeyed } from "./humanTraceKeyed";
 import { humanTracePathLayout } from "./humanTracePathLayout";
+import { humanTracePassRatios } from "./humanTracePassRatios";
 import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import { sized } from "./prepare-human-trace-timed/sized";
@@ -26,7 +27,9 @@ import { sized } from "./prepare-human-trace-timed/sized";
 /**
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
  * limits and stretched uniformly over the window from `start` to `end`, its
- * pass's size drawn, with the uses of the defaults read. Refuses as the layout
+ * pass's size drawn, with the uses of the defaults read. A path given the
+ * instants it passes its stated points is keyed to them
+ * (`humanTracePassRatios`) instead. Refuses as the layout
  * does, and with `parameter` (axis `axis`) when the
  * window does not move forward or is shorter than the path's time-optimal
  * timing, with `feasible` the shortest window.
@@ -41,9 +44,30 @@ export function prepareHumanTraceTimed(
     axis: string;
     label: string;
     ratios?: readonly number[];
+    /** The action seconds it passes each point the path states. */
+    times?: readonly number[];
   },
 ): IAutoMovieResult<IHumanTraceTimed, IAutoMovieMotionError, null> {
   const { start, end } = props;
+  if (props.times !== undefined && props.ratios === undefined && end > start) {
+    const ratios: ReturnType<typeof humanTracePassRatios> = humanTracePassRatios(
+      context,
+      props.path,
+      props.times,
+      start,
+      end,
+    );
+    if (!ratios.success) return ratios;
+    return prepareHumanTraceTimed(context, {
+      path: props.path,
+      frame: props.frame,
+      start,
+      end,
+      axis: props.axis,
+      label: props.label,
+      ratios: ratios.value,
+    });
+  }
   if (end <= start)
     return refuseHumanMotion({
       performer: context.subject,
@@ -53,13 +77,13 @@ export function prepareHumanTraceTimed(
       reason: `the path's window ends at ${end.toFixed(3)} s, not after its start at ${start.toFixed(3)} s`,
       fix: "name a closing instant after the opening one",
     }, context.offset + start);
-  if (props.ratios !== undefined && props.path.type !== "polyline")
+  if (props.ratios !== undefined && props.path.type === "circle")
     return refuseHumanMotion({
       performer: context.subject,
       kind: "parameter",
       axis: "ratios",
       value: props.ratios,
-      reason: "authored beats time the points of a polyline",
+      reason: "authored beats time the points of a polyline or a rebound",
       fix: "give a polyline or omit ratios to time the circle by the hand's limits",
     }, context.offset + start);
   const layout: ReturnType<typeof humanTracePathLayout> = humanTracePathLayout(
@@ -70,7 +94,7 @@ export function prepareHumanTraceTimed(
   if (!layout.success) return layout;
   const points: IAutoMovieVector3[] = layout.value;
   const pivot: IAutoMovieVector3 =
-    props.path.type === "polyline" ? points[0]! : { x: 0, y: 0, z: 0 };
+    props.path.type === "circle" ? { x: 0, y: 0, z: 0 } : points[0]!;
   const { limit, uses }: IHumanTraceLimits = humanTraceLimits(context);
   const touch: IAutoMovieMotionHumanDefault.INumbered =
     readHumanNumericDefault(context, "contact.touch");
