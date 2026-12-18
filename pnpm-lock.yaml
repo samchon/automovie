@@ -208,6 +208,9 @@ catalogs:
     playwright-core:
       specifier: ^1.60.0
       version: 1.60.0
+    saxes:
+      specifier: ^6.0.0
+      version: 6.0.0
   react:
     '@types/react':
       specifier: ^19.2.0
@@ -560,6 +563,9 @@ importers:
       '@gltf-transform/core':
         specifier: catalog:gltf
         version: 4.5.0
+      saxes:
+        specifier: catalog:media
+        version: 6.0.0
     devDependencies:
       '@automovie/config':
         specifier: workspace:^
@@ -8870,7 +8876,6 @@ snapshots:
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
-    optional: true
 
   scheduler@0.28.0: {}
 
@@ -9490,8 +9495,7 @@ snapshots:
   xml-name-validator@5.0.0:
     optional: true
 
-  xmlchars@2.2.0:
-    optional: true
+  xmlchars@2.2.0: {}
 
   yaml@2.9.0: {}
 

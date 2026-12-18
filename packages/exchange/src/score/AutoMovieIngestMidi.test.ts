@@ -42,7 +42,7 @@ describe("AutoMovieIngestMidi.read", (): void => {
     assert.equal(track.length, 0x16);
     const score: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(file(0, 1024, track));
     assert.deepEqual(score.notes, [
-      { track: 0, channel: 0, pitch: 0x43, velocity: 0x5a, onset: 0, duration: 1024, seconds: null },
+      { track: 0, channel: 0, pitch: 0x43, velocity: 0x5a, onset: 0, duration: 1024, voice: null, staff: null, fingering: null, seconds: null },
     ]);
     assert.deepEqual(score.unsupported.map(({ kind }) => kind), ["missingTempo"]);
   });

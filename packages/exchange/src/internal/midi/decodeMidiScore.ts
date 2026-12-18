@@ -1,5 +1,8 @@
 import type { IAutoMovieDecodedScore } from "@automovie/interface";
 
+import type { IScoreTempoMap } from "../score/IScoreTempoMap";
+import { prepareScoreTempoMap } from "../score/prepareScoreTempoMap";
+
 /**
  * Read a Standard MIDI File of format 0 or 1 into a score on its tick grid.
  *
@@ -14,9 +17,7 @@ import type { IAutoMovieDecodedScore } from "@automovie/interface";
  * absolute ticks, and `getNotesFromEvents` pairs each note-on with the next
  * note-off of its pitch and channel by walking the events backwards, a
  * note-on of velocity 0 counting as a note-off (`MidiEvent.isNoteOff`).
- * Seconds follow `MetronomeMark.durationToSeconds` of `music21/tempo.py`:
- * seconds per quarter times quarter notes, the quarters being `tick /
- * division`.
+ * Seconds follow the tempo map of `prepareScoreTempoMap`.
  *
  * Where music21 is lenient this reader refuses instead: running status
  * without an earlier status (music21 assumes `0x90`), an event it cannot read
@@ -152,6 +153,9 @@ export function decodeMidiScore(bytes: Uint8Array): IAutoMovieDecodedScore {
             velocity: event.velocity,
             onset: event.tick,
             duration: off - event.tick,
+            voice: null,
+            staff: null,
+            fingering: null,
           });
       }
     }
@@ -161,52 +165,22 @@ export function decodeMidiScore(bytes: Uint8Array): IAutoMovieDecodedScore {
   tempos.sort((a, b): number => a.tick - b.tick || a.order - b.order);
   meters.sort((a, b): number => a.tick - b.tick || a.order - b.order);
   // A later tempo at the same tick replaces an earlier one.
-  const map: IAutoMovieDecodedScore.ITempo[] = [];
-  for (const { tick, micros } of tempos) {
-    const secondsPerQuarter: number = micros / 1_000_000;
-    const last: IAutoMovieDecodedScore.ITempo | undefined = map[map.length - 1];
-    if (last !== undefined && last.tick === tick) map.pop();
-    const before: IAutoMovieDecodedScore.ITempo | undefined = map[map.length - 1];
-    map.push({
-      tick,
-      secondsPerQuarter,
-      second:
-        before === undefined
-          ? 0
-          : before.second + ((tick - before.tick) / division) * before.secondsPerQuarter,
-    });
-  }
-  if (map.length === 0 || map[0]!.tick !== 0)
-    unsupported.push({
-      kind: "missingTempo",
-      track: null,
-      tick: 0,
-      reason: map.length === 0
-        ? "the file sets no tempo, so no note has seconds"
-        : `the first tempo is set at tick ${map[0]!.tick}, so notes before it have no seconds`,
-    });
-  const seconds = (tick: number): number | null => {
-    let low: number = 0;
-    let high: number = map.length - 1;
-    if (high < 0 || map[0]!.tick > tick) return null;
-    while (low < high) {
-      const mid: number = (low + high + 1) >> 1;
-      if (map[mid]!.tick <= tick) low = mid;
-      else high = mid - 1;
-    }
-    const tempo: IAutoMovieDecodedScore.ITempo = map[low]!;
-    return tempo.second + ((tick - tempo.tick) / division) * tempo.secondsPerQuarter;
-  };
+  const map: IScoreTempoMap = prepareScoreTempoMap(
+    division,
+    tempos.map(({ tick, micros }) => ({ tick, secondsPerQuarter: micros / 1_000_000 })),
+  );
+  if (map.missing !== null) unsupported.push(map.missing);
+  const seconds: IScoreTempoMap["seconds"] = map.seconds;
 
   return {
     format: "midi",
     division,
-    tempos: map,
+    tempos: map.tempos,
     meters: meters.map(({ tick, numerator, denominator }): IAutoMovieDecodedScore.IMeter => ({ tick, numerator, denominator })),
     notes: notes
       .sort(
         (a, b): number =>
-          a.onset - b.onset || a.track - b.track || a.channel - b.channel || a.pitch - b.pitch,
+          a.onset - b.onset || a.track - b.track || a.channel! - b.channel! || a.pitch - b.pitch,
       )
       .map((note): IAutoMovieDecodedScore.INote => {
         const start: number | null = seconds(note.onset);
