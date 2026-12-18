@@ -512,4 +512,107 @@ export namespace IAutoMovieMotionHumanFlight {
      */
     depth?: number;
   }
+
+  /**
+   * A flight without turns stated by its take-off velocity
+   * (`AutoMovieMotionHumanFlight.arc` in an action's context).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IArc<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The take-off instant, where the body leaves its support. */
+    start: Instant;
+
+    /**
+     * The instant the arc ends: a touchdown, or a hold the body catches (a
+     * rim, a bar) that a hang base takes from. After `from`.
+     */
+    end: Instant;
+
+    /**
+     * The point that flies, read at `from`: the body's centre of mass place,
+     * a hand. The root keeps its offset from it at take-off and moves with it.
+     * The root itself when absent.
+     */
+    takeoff?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The take-off velocity, world metres per second, +Y up. When absent, it
+     * is solved so the root flies from where the posture beneath holds it at
+     * `from` to where it holds it at `to`. So the arc meets a hang on a rim or
+     * a landing stance without a jump.
+     */
+    velocity?: IAutoMovieVector3;
+
+    /**
+     * Gravity's acceleration, metres per second squared, not negative:
+     * standard gravity when absent, 0 for a coast in water or on a wire.
+     *
+     * @minimum 0
+     */
+    gravity?: number;
+
+    /**
+     * The surface the arc lands on at `to`. The flying point must then be
+     * within a centimetre of its height, or the arc is refused with `reach`
+     * (axis `land`): adjust `velocity` or `to`. The part emits `land` at
+     * `to`. None when absent, as for an arc caught by the hands.
+     */
+    land?: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
+   * A turning flight stated by its take-off velocity, as
+   * `AutoMovieMotionHumanFlight.rotate` takes it in an action's context.
+   */
+  export interface IMeasureRotate {
+    /**
+     * Turns, positive to tip the head forward. For a transverse body
+     * landing, `hipFirst` fits a backward turn of up to a quarter turn
+     * so the pelvis reaches the ground before any other part.
+     */
+    somersaults: number | "hipFirst";
+
+    /** Twists, turns; positive turns to the left. 0 when absent. */
+    twists?: number;
+
+    /** The axis somersaulted about: side to side, or front to back. */
+    axis?: "transverse" | "sagittal";
+
+    /** The shape held between opening and closing. */
+    shape: Shape;
+
+    /** The centre of mass's velocity at take-off, world metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Where the body lands; the take-off's own level when absent. */
+    land?: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The landing height datum. `feet` uses the soles. `body` uses the
+     * lowest posed exterior for an arrival on a mat, where `landOnMat`
+     * identifies the part that actually hits the face. `feet` when absent.
+     */
+    landing?: "feet" | "body";
+
+    /**
+     * Use the landing frame's height with the ballistic horizontal travel.
+     * A following support law can then admit the extent of a named surface.
+     * The default `frame` also checks horizontal arrival at the frame origin.
+     */
+    landingPlacement?: "frame" | "height";
+
+    /**
+     * When the feet leave, seconds from the action's start: the flight leaves
+     * from the displayed posture of the parts beneath at that second, as
+     * `rotate` reads it at its `start`, such as a take-off's release. Action
+     * second zero when absent.
+     */
+    release?: number;
+  }
 }
