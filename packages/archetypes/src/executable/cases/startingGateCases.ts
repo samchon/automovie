@@ -1,0 +1,87 @@
+import { AutoMovieArchetypeStartingGate } from "../../sport/field/AutoMovieArchetypeStartingGate";
+import type { IArchetypeCase } from "./IArchetypeCase";
+
+const PITCH: number = AutoMovieArchetypeStartingGate.PITCH;
+
+/** The horse-racing starting gate: stalls, front leaves and rear doors. */
+export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
+  "starting-gate-3-stalls": {
+    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 3 }, 8),
+    promises: [
+      {
+        name: "the first and last stalls are two pitches apart",
+        read: {
+          type: "distance",
+          from: { site: "stall0" },
+          to: { site: "stall2" },
+          along: "x",
+        },
+        equals: 2 * PITCH,
+        within: 1e-9,
+      },
+      {
+        name: "the middle stall is on the origin's line",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "stall1" },
+          along: "x",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "each stall lies behind the gate's front, half its depth",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "stall1" },
+          along: "z",
+        },
+        equals: { read: { type: "dimension", id: "depth" }, times: -0.5 },
+        within: 1e-9,
+      },
+      {
+        name: "each stall is as deep as the gate",
+        read: { type: "size", site: "stall1", of: "depth" },
+        equals: { read: { type: "dimension", id: "depth" } },
+        within: 1e-9,
+      },
+      {
+        name: "the gate weighs one stall's mass for each stall",
+        read: { type: "mass" },
+        equals: { read: { type: "dimension", id: "mass" }, times: 3 },
+        within: 1e-6,
+      },
+    ],
+  },
+  "starting-gate-doors-open-together": {
+    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 2 }, 8),
+    state: { door0: 60 },
+    promises: [
+      {
+        name: "every front leaf opens with the first",
+        read: { type: "travel", joint: "door3" },
+        equals: 60,
+        within: 1e-9,
+      },
+      {
+        name: "a rear door stays shut when the front leaves open",
+        read: { type: "travel", joint: "rear0" },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "starting-gate-stalls-not-a-count": {
+    create: () => AutoMovieArchetypeStartingGate.create({ stalls: 2.5 }),
+    refused: true,
+  },
+  "starting-gate-too-many-stalls": {
+    create: () =>
+      AutoMovieArchetypeStartingGate.create({
+        stalls: AutoMovieArchetypeStartingGate.MOST_STALLS + 1,
+      }),
+    refused: true,
+  },
+};
