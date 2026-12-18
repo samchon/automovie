@@ -14,6 +14,7 @@ import type {
 
 import type { IModelCompilation } from "../internal/model-compiler/IModelCompilation";
 import { compileModelDeclaration } from "../internal/model-compiler/compileModelDeclaration";
+import { declareRectangularTube } from "../internal/model-compiler/declareRectangularTube";
 import { deriveModelDimension } from "../internal/model-compiler/deriveModelDimension";
 import { drawModel } from "../internal/model-compiler/drawModel";
 import { fitsModelValue } from "../internal/model-compiler/fitsModelValue";
@@ -21,6 +22,21 @@ import { spreadModelFigures } from "../internal/model-compiler/spreadModelFigure
 
 /** Computes models from what their families declare. */
 export namespace AutoMovieCoreModelCompiler {
+  /**
+   * Declare an open rectangular tube from Y = 0 to its height, in metres.
+   *
+   * Width and depth measure the outside along X and Z. The four walls have
+   * equal thickness. Compilation checks the resulting loft.
+   */
+  export function rectangularTube(
+    width: number,
+    height: number,
+    depth: number,
+    wall: number,
+  ): IAutoMovieModelShapeLoft {
+    return declareRectangularTube(width, height, depth, wall);
+  }
+
   /**
    * Check a dimension against the limits imposed by other parts.
    *
