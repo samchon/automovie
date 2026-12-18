@@ -74,6 +74,13 @@ export function buildWall(
   const openings: IWallOpeningCells[] = [];
   for (const [index, opening] of props.openings.entries()) {
     const path: string = `openings[${index}]`;
+    if (opening.id.trim().length === 0)
+      return refuse(
+        `${path}.id`,
+        opening.id,
+        "wall opening id must not be blank",
+        "Give the wall opening a non-blank id.",
+      );
     if (ids.has(opening.id))
       return refuse(
         `${path}.id`,

@@ -37,7 +37,8 @@ describe("buildWall", (): void => {
     assert.equal(mesh.indices!.length, 36);
     assert.ok(Math.abs(signedVolume(mesh) - 2.4) < 1e-12, `volume ${signedVolume(mesh)}`);
     const xs: number[] = mesh.positions.filter((_: number, at: number): boolean => at % 3 === 0);
-    assert.deepEqual([Math.min(...xs), Math.max(...xs)], [-2, 2]);
+    assert.ok(Math.abs(Math.min(...xs) + 2) <= 1e-12);
+    assert.ok(Math.abs(Math.max(...xs) - 2) <= 1e-12);
     assert.equal(mesh.uvs, null);
   });
 
@@ -48,16 +49,56 @@ describe("buildWall", (): void => {
     assert.ok(Math.abs(signedVolume(mesh) - 2) < 1e-12, `volume ${signedVolume(mesh)}`);
   });
 
-  test("refuses bad dimensions, repeated ids, escaping, overlapping, total and pinching openings", (): void => {
+  test("refuses bad dimensions, blank or repeated ids, escaping, overlapping, total and pinching openings", (): void => {
     const wall = (openings: IAutoMovieWallOpening[]): ReturnType<typeof buildWall> =>
       buildWall({ width: 3, height: 3, depth: 0.2, openings });
     assertRefused(buildWall({ width: 0, height: 3, depth: 0.2, openings: [] }), /^wall width must be > 0$/);
+    assertRefused(wall([opening("", 0, 0, 1, 1)]), /^wall opening id must not be blank$/);
+    assertRefused(wall([opening("   ", 0, 0, 1, 1)]), /^wall opening id must not be blank$/);
     assertRefused(wall([opening("a", 0, 0, 0, 1)]), /^wall opening\[0\] width must be > 0$/);
     assertRefused(wall([opening("a", 0, 0, 1, 1), opening("a", 2, 2, 1, 1)]), /^wall opening id "a" must be unique$/);
     assertRefused(wall([opening("a", 2.5, 0, 1, 1)]), /^wall opening "a" must stay inside the wall$/);
     assertRefused(wall([opening("a", 0, 0, 2, 2), opening("b", 1, 1, 2, 2)]), /^wall openings "a" and "b" overlap$/);
     assertRefused(wall([opening("a", 0, 0, 3, 3)]), /^wall openings remove the entire wall$/);
     assertRefused(wall([opening("a", 0, 0, 1, 1), opening("b", 1, 1, 1, 1)]), /^wall openings meet at \(1, 1\) and pinch the wall to a line$/);
+  });
+
+  test("refuses non-finite, overflow, sub-cell and unrepresentable wall or opening values", (): void => {
+    const cases: Array<[ReturnType<typeof buildWall>, RegExp]> = [
+      [buildWall({ width: NaN, height: 3, depth: 1, openings: [] }), /wall width must be finite/],
+      [buildWall({ width: 3, height: Number.POSITIVE_INFINITY, depth: 1, openings: [] }), /wall height must be finite/],
+      [buildWall({ width: 3, height: 3, depth: Number.NEGATIVE_INFINITY, openings: [] }), /wall depth must be finite/],
+      [buildWall({ width: 3, height: 3, depth: -1, openings: [] }), /wall depth must be > 0/],
+      [buildWall({ width: 1e-12, height: 3, depth: 1, openings: [] }), /wall width must span at least one mesh weld cell/],
+      [buildWall({ width: Number.MAX_VALUE, height: 3, depth: 1, openings: [] }), /wall width must span a safe number of mesh weld cells/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, Number.POSITIVE_INFINITY, 1)] }), /wall opening\[0\] width must be finite/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, NaN)] }), /wall opening\[0\] height must be finite/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", 0, 0, 1, 1e-12)] }), /wall opening\[0\] height must span at least one mesh weld cell/],
+      [buildWall({ width: 3, height: 3, depth: 1, openings: [opening("a", Number.MAX_VALUE, 0, Number.MAX_VALUE, 1)] }), /wall opening "a" must lie on safe mesh weld cells/],
+    ];
+    for (const [result, reason] of cases) assertRefused(result, reason);
+  });
+
+  test("returns the documented geometry finding shape for a refused opening", (): void => {
+    const result = buildWall({
+      width: 3,
+      height: 3,
+      depth: 1,
+      openings: [opening("   ", 0, 0, 1, 1)],
+    });
+    assert.ok(!result.success);
+    assert.deepEqual(result.errors, [
+      {
+        domain: "geometry",
+        kind: "construction",
+        severity: "error",
+        path: "wall.openings[0].id",
+        value: "   ",
+        expected: "An admissible rectangular wall and opening layout.",
+        reason: "wall opening id must not be blank",
+        fix: "Give the wall opening a non-blank id.",
+      },
+    ]);
   });
 
   test("lets openings share an edge", (): void => {
@@ -111,6 +152,7 @@ describe("buildWall", (): void => {
       [0, -2.498001805406602e-16, 1, 1],
       [0, 0, 1, 1 + 2.220446049250313e-16],
       [0.9, 2.0000000000000004, 1, 0.9999999999999998],
+      [2.0000000000000004, 0.9, 0.9999999999999998, 1],
       [0.1 + 0.2, 0, 0.6, 1],
     ] as const) {
       const mesh: IAutoMovieMesh = wall(x, y, width, height);

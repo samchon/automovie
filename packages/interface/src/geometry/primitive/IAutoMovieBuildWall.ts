@@ -32,13 +32,14 @@ export namespace IAutoMovieBuildWall {
    *
    * All openings are admitted and canonicalized before the lattice is built, so
    * a refusal never leaves a partial mesh. Refused: a non-finite or nonpositive
-   * wall size or one below one weld cell; an opening with a blank or repeated
-   * id, a non-finite origin, a nonpositive size below one weld cell, or a
-   * rectangle outside the wall after canonicalization; two overlapping openings
-   * after canonicalization; openings meeting only at a corner, which would
-   * pinch the wall to a line that needs a general boolean this kernel does not
-   * have; and openings that remove the whole wall. Opening records are only
-   * read.
+   * wall size, one below one weld cell, or one outside the safe lattice cell
+   * range; an opening with a blank or repeated id, a non-finite origin or
+   * size, a size below one weld cell, coordinates outside the safe lattice cell
+   * range, or a rectangle outside the wall after canonicalization; two
+   * overlapping openings after canonicalization; openings meeting only at a
+   * corner, which would pinch the wall to a line that needs a general boolean
+   * this kernel does not have; and openings that remove the whole wall. Opening
+   * records are only read.
    */
   export interface IProps {
     /** Wall width along X, in metres. */
