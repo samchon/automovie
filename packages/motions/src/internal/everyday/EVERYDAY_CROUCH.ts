@@ -16,7 +16,8 @@ export const EVERYDAY_CROUCH: ReturnType<
     type: "human",
     timing: { type: "input" },
     base: { type: "input", operation: "stand", index: 0 },
-    parts: [{ type: "inputs", index: 0 }],
+    // The palms bear on the knees where the crouch beneath them put the knees.
+    parts: [{ type: "inputs", index: 0, chained: true }],
     policy: {
       decisive: "lowest",
       interrupts: defineHumanCuts({
