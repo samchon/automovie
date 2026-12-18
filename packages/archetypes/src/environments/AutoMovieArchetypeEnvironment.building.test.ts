@@ -226,4 +226,167 @@ describe("AutoMovieArchetypeEnvironment.building refusals", (): void => {
       );
     });
   }
+
+  const HALL = {
+    type: "rectangle",
+    value: { x: 0, z: 0, width: 6, depth: 4 },
+  } as const;
+  const STUDY = {
+    type: "rectangle",
+    value: { x: 6, z: 0, width: 3, depth: 4 },
+  } as const;
+  const APART = {
+    type: "rectangle",
+    value: { x: 20, z: 0, width: 3, depth: 4 },
+  } as const;
+  const passage = (
+    id: string,
+    from: string,
+    to: string | null,
+    rooms: Record<string, typeof HALL | typeof STUDY | typeof APART>,
+  ) =>
+    ({
+      type: "levels",
+      levels: [
+        {
+          id: "a",
+          rooms,
+          openings: [
+            {
+              id,
+              kind: "passage",
+              between: { from, to },
+              width: 0.9,
+              height: 2,
+            },
+          ],
+        },
+      ],
+    }) as const;
+  const two = { hall: HALL, study: STUDY };
+  for (const [name, props, reason] of [
+    [
+      "a repeated level",
+      {
+        type: "levels",
+        levels: [
+          { id: "a", rooms: { hall: HALL } },
+          { id: "a", rooms: { hall: HALL } },
+        ],
+      },
+      "levels.a",
+    ],
+    [
+      "a level with no room",
+      { type: "levels", levels: [{ id: "a", rooms: {} }] },
+      "levels.a.rooms",
+    ],
+    [
+      "a storey that does not clear the one below",
+      {
+        type: "levels",
+        levels: [
+          { id: "a", rooms: { hall: HALL } },
+          { id: "b", elevation: 3, rooms: { hall: HALL } },
+        ],
+      },
+      "levels.b.elevation",
+    ],
+    [
+      "overlapping rooms",
+      {
+        type: "levels",
+        levels: [
+          {
+            id: "a",
+            rooms: {
+              hall: HALL,
+              nook: {
+                type: "rectangle",
+                value: { x: 5, z: 1, width: 2, depth: 2 },
+              },
+            },
+          },
+        ],
+      },
+      "levels.a.rooms.nook.outline",
+    ],
+    [
+      "an opening from a room to itself",
+      passage("gap", "hall", "hall", two),
+      "levels.a.openings.gap.wall",
+    ],
+    [
+      "an opening from a room that is not there",
+      passage("gap", "attic", null, two),
+      "levels.a.openings.gap.wall.from",
+    ],
+    [
+      "an opening named as a room",
+      passage("hall", "hall", "study", two),
+      "levels.a.openings.hall",
+    ],
+    [
+      "an opening between rooms that share no wall",
+      passage("gap", "hall", "far", { hall: HALL, far: APART }),
+      "levels.a.openings.gap.wall",
+    ],
+    [
+      "a nonpositive wall thickness",
+      {
+        type: "levels",
+        wallThickness: 0,
+        levels: [{ id: "a", rooms: { hall: HALL } }],
+      },
+      "wallThickness",
+    ],
+    [
+      "a nonpositive slab thickness",
+      {
+        type: "levels",
+        slabThickness: -0.1,
+        levels: [{ id: "a", rooms: { hall: HALL } }],
+      },
+      "slabThickness",
+    ],
+    [
+      "a facade of no height",
+      { type: "exterior", footprint: HALL, height: 0 },
+      "height",
+    ],
+  ] satisfies [
+    string,
+    Parameters<typeof AutoMovieArchetypeEnvironment.building>[0],
+    string,
+  ][]) {
+    test(`refuses ${name} by name`, (): void => {
+      const result = compose({
+        house: { use: AutoMovieArchetypeEnvironment.building(props) },
+      });
+      assert.ok(!result.success, "admitted");
+      assert.ok(
+        result.errors.some(
+          ({ path }) => path === `entries.house.content.${reason}`,
+        ),
+        result.errors.map(({ path }) => path).join("\n"),
+      );
+    });
+  }
+
+  test("admits an exterior block turned about the vertical", (): void => {
+    const turned = compose({
+      house: {
+        use: AutoMovieArchetypeEnvironment.building({
+          type: "exterior",
+          footprint: HALL,
+          height: 7,
+        }),
+        rotation: AutoMovieCoreQuaternion.prepareAxisAngle(
+          AutoMovieCoreVector3.create(0, 1, 0),
+        )(135),
+      },
+    });
+    assert.ok(turned.success);
+    assert.equal(turned.value.builtEnvironments[0]!.id, "town/house");
+  });
 });
