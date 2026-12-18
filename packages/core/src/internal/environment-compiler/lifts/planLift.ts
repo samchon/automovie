@@ -52,13 +52,16 @@ export function planLift(
   };
   const { landing, shaft, wall } = content;
   if (landing !== undefined) {
-    for (const name of ["width", "depth"] as const)
-      admitEnvironmentNumber(
-        `landing.${name}`,
-        landing[name],
-        { ...LENGTH, open: "minimum" },
-        report,
-      );
+    for (const name of ["width", "depth"] as const) {
+      const value: number | undefined = landing[name];
+      if (value !== undefined)
+        admitEnvironmentNumber(
+          `landing.${name}`,
+          value,
+          { ...LENGTH, open: "minimum" },
+          report,
+        );
+    }
     admitEnvironmentFinish(landing.finish, "landing.finish", report);
   }
   if (shaft !== undefined) {
@@ -88,7 +91,6 @@ export function planLift(
   const reach: number = deep > ENVIRONMENT_TOUCH ? deep : 0;
   const inner: number = content.gap + reach;
   const outer: number = inner + wall;
-  admitLanding(clear);
   const way: IBuildingFill.IClear | null = admitWay(car, clear);
   const housed: ILiftPlan.IShaft | null = planShaft(
     car,
@@ -96,6 +98,7 @@ export function planLift(
     boxes.filter(({ min }): boolean => min.z < -wall / 2 - ENVIRONMENT_TOUCH),
     reach,
   );
+  const across: number | null = planLanding(clear, housed);
   const call: ILiftPlan.ICall | null = planCall(doors, outer, housed);
   return refused || way === null
     ? null
@@ -108,7 +111,8 @@ export function planLift(
         inner,
         middle: inner + wall / 2,
         outer,
-        end: outer + (landing?.depth ?? 0),
+        end: landing === undefined ? outer : content.gap + landing.depth,
+        across,
         spacing,
         shaft: housed,
         call,
@@ -153,17 +157,47 @@ export function planLift(
     });
   }
 
-  function admitLanding({ center, width }: IBuildingFill.IClear): void {
-    if (landing === undefined) return;
+  /**
+   * The landing's width: the stated one, or one that covers the shaft and its
+   * walls as the landing of `buildLiftEnvironment` of automovie `aae68a6b2c` was
+   * as wide as its shaft. Its depth reaches past the front wall.
+   */
+  function planLanding(
+    { center, width }: IBuildingFill.IClear,
+    housing: ILiftPlan.IShaft | null,
+  ): number | null {
+    if (landing === undefined) return null;
+    admitEnvironmentNumber(
+      "landing.depth",
+      landing.depth,
+      { ...LENGTH, minimum: outer - content.gap, open: "minimum" },
+      report,
+    );
+    const across: number | undefined =
+      landing.width ??
+      (housing === null
+        ? undefined
+        : 2 * Math.max(wall - housing.left, housing.right + wall));
+    if (across === undefined) {
+      report({
+        kind: "parameter",
+        axis: "landing.width",
+        value: null,
+        reason: "a lift with no shaft has nothing to size its landing by",
+        fix: "state the landing's width",
+      });
+      return null;
+    }
     admitEnvironmentNumber(
       "landing.width",
-      landing.width,
+      across,
       {
         ...LENGTH,
         minimum: 2 * Math.abs(center) + width - ENVIRONMENT_TOUCH,
       },
       report,
     );
+    return across;
   }
 
   /** What the doorways of the car and the landing leave free together. */
@@ -272,8 +306,10 @@ export function planLift(
     housing: ILiftPlan.IShaft | null,
   ): ILiftPlan.ICall | null {
     if (content.call === undefined) return null;
-    const { x, y, press } = content.call;
-    const placed: boolean[] = Object.entries({ x, y }).map(
+    const { y, press } = content.call;
+    const stated: Record<string, number> =
+      content.call.x === undefined ? { y } : { x: content.call.x, y };
+    const placed: boolean[] = Object.entries(stated).map(
       ([name, value]): boolean =>
         admitEnvironmentNumber(
           `call.${name}`,
@@ -282,6 +318,14 @@ export function planLift(
           report,
         ),
     );
+    if (content.call.x === undefined && housing === null)
+      report({
+        kind: "parameter",
+        axis: "call.x",
+        value: null,
+        reason: "a lift with no shaft has no front wall to place the plate on",
+        fix: "state where the plate stands along +X",
+      });
     const read: IEnvironmentModel | null = context.model(
       content.call.model,
       "call.model",
@@ -325,6 +369,14 @@ export function planLift(
         fix: "put the model's origin at the middle of the plate's back",
       });
     if (site === undefined || placed.includes(false)) return null;
+    // Midway between the doors and the wall's end: no source places it.
+    const x: number | undefined =
+      content.call.x ??
+      (housing === null
+        ? undefined
+        : (width / 2 + housing.right + wall) / 2 -
+          (bounds.min.x + bounds.max.x) / 2);
+    if (x === undefined) return null;
     const plate: IAutoMoviePlanarPoint[] = rectangle(
       x + bounds.min.x,
       x + bounds.max.x,

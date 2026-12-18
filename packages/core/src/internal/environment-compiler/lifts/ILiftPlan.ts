@@ -37,6 +37,9 @@ export interface ILiftPlan extends ILiftLevel {
   /** `Z` of the landing's far edge. */
   readonly end: number;
 
+  /** The landing's size along `+X` about the doors' middle, or `null` for none. */
+  readonly across: number | null;
+
   /** The shaft's inner faces, or `null` inside a building. */
   readonly shaft: ILiftPlan.IShaft | null;
 

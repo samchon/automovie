@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import { ELEVATOR_LEAF } from "../passenger-conveyance/ELEVATOR_LEAF";
 import { ELEVATOR_WALL } from "../passenger-conveyance/ELEVATOR_WALL";
 import { createElevatorCallPlate } from "../passenger-conveyance/createElevatorCallPlate";
 import { createElevatorLandingDoors } from "../passenger-conveyance/createElevatorLandingDoors";
@@ -45,11 +44,9 @@ export function declareEnvironmentLift(
         model.success ? [] : [...model.errors],
       ),
     };
-  const { width, door, callHeight } = drawn.value.values as Readonly<
+  const { callHeight } = drawn.value.values as Readonly<
     Record<AutoMovieArchetypeElevator.Dimension, number>
   >;
-  // The car's walls or its open leaves, whichever reach farther to a side.
-  const side: number = Math.max(width / 2 + ELEVATOR_WALL, door);
   return {
     success: true,
     value: {
@@ -74,18 +71,13 @@ export function declareEnvironmentLift(
         finish: { color: "#9aa1a8" },
       },
       landing: {
-        width: 2 * (side + gap + ELEVATOR_WALL),
-        // The author counts the depth from the edge at the car, and the
-        // declaration from the outer face of the wall.
-        depth: landingDepth - ELEVATOR_LEAF - ELEVATOR_WALL,
+        depth: landingDepth,
         thickness: ELEVATOR_WALL,
         finish: { color: "#5d6166" },
       },
       call: {
         model: { type: "compiled", model: call.value },
         press: "call",
-        // Midway across the car's +X return: no source places it.
-        x: (width + door) / 4,
         y: callHeight,
       },
       stops: Object.entries(stops).map(

@@ -56,9 +56,10 @@ export function recordLift(
   report: (finding: IEnvironmentFinding) => void,
 ): IEnvironmentForm | null {
   if (!standEnvironmentUpright("stops", frame, report)) return null;
-  const { content, car, doors, clear, way, inner, middle, outer, end } = plan;
+  const { content, car, doors, clear, way, inner, middle, outer, end, across } =
+    plan;
   const { landing, rest, wall, gap } = content;
-  const width: number = landing?.width ?? clear.width;
+  const width: number = across ?? clear.width;
   const center: number = landing === undefined ? clear.center : 0;
   const region: IAutoMovieRegionTriangulation | null = regionOfBuildingRings(
     [rectangle(center, width, 0, end)],
@@ -225,7 +226,7 @@ export function recordLift(
           "floor",
           height,
           0,
-          landing.width,
+          width,
           outer,
           end,
           material === undefined ? null : MODEL_ACOUSTIC[material],

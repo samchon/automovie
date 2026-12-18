@@ -19,9 +19,10 @@ import type { ILiftPlan } from "./ILiftPlan";
  * `buildLiftEnvironment` of automovie `aae68a6b2c` had them.
  */
 export function buildLiftLanding(
-  { content: { gap }, doors, clear, inner, outer, end }: ILiftPlan,
-  { width, depth, thickness, finish }: IAutoMovieEnvironmentLiftLanding,
+  { content: { gap }, doors, clear, inner, outer, end, across }: ILiftPlan,
+  { thickness, finish }: IAutoMovieEnvironmentLiftLanding,
 ): IAutoMovieModel {
+  const width: number = across!;
   const parts: Pick<IAutoMovieModelPart, "id" | "geometry" | "transform">[] = [
     plate("slab", width, outer, end),
     ...(inner > gap ? [plate("nosing", doors.width, gap, inner)] : []),
@@ -29,7 +30,7 @@ export function buildLiftLanding(
   return {
     ...buildEnvironmentSolid("landing", "lift landing", finish, parts),
     affordances: [
-      surface("floor", width, depth, 0, (outer + end) / 2),
+      surface("floor", width, end - outer, 0, (outer + end) / 2),
       surface("sill", clear.width, end - gap, clear.center, (gap + end) / 2),
     ],
   };

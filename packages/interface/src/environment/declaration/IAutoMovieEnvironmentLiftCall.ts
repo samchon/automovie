@@ -8,8 +8,13 @@ export interface IAutoMovieEnvironmentLiftCall {
   /** Id of the joint or site a finger presses. */
   press: string;
 
-  /** Along `+X` from the doors' middle, metres. */
-  x: number;
+  /**
+   * Along `+X` from the doors' middle, metres.
+   *
+   * When absent, the plate's middle stands midway between the doors' frame and
+   * the front wall's `+X` end. A lift with no shaft must state it.
+   */
+  x?: number;
 
   /** Height above the landing's floor, metres. */
   y: number;

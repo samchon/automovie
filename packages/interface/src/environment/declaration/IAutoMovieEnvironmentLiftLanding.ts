@@ -8,12 +8,16 @@ export interface IAutoMovieEnvironmentLiftLanding {
   /**
    * Size along `+X` about the doors' middle, metres. It covers their clear width.
    *
+   * When absent, the landing is as wide as the shaft and its walls. A lift with
+   * no shaft must state it.
+   *
    * @exclusiveMinimum 0
    */
-  width: number;
+  width?: number;
 
   /**
-   * Size from the wall's outer face away from the car, metres.
+   * Size from the edge at the car away from the car, metres. It reaches past the
+   * front wall's outer face, and the slab begins at that face.
    *
    * @exclusiveMinimum 0
    */

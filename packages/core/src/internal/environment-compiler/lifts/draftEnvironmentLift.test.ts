@@ -142,6 +142,19 @@ describe("draftEnvironmentLift", (): void => {
     );
   });
 
+  it("sizes an unsized landing by the shaft and places an unplaced plate on its wall", (): void => {
+    const place = compile([
+      { id: "lift", content: lift({ landing: UNSIZED, call: UNPLACED }) },
+    ]);
+    const walls = extent(place, "walls");
+    const slab = extent(place, "stops/deck/landing");
+    same(slab.min.x, walls.min.x);
+    same(slab.max.x, walls.max.x);
+    // The plate stands on the wall between the doors' jamb and the wall's end.
+    const press: IAutoMovieVector3 = place.anchors["lift/deck/call"]!.translation;
+    assert.ok(press.x - 0.05 > 0.55 && press.x + 0.05 < walls.max.x, `${press.x}`);
+  });
+
   it("stops in the doorways of a building whose walls are its shaft", (): void => {
     const { shaft, landing, ...bare } = lift({
       stops: [
@@ -224,6 +237,10 @@ describe("draftEnvironmentLift", (): void => {
       [{ gap: 0.029 }, "gap"],
       [{ shaft: { ...SHAFT, pit: 0.24 } }, "shaft.pit"],
       [{ landing: { ...LANDING, width: 0.9 } }, "landing.width"],
+      // The landing ends inside the front wall, which ends 0.23 m from its edge.
+      [{ landing: { ...LANDING, depth: 0.23 } }, "landing.depth"],
+      [{ shaft: undefined, landing: UNSIZED }, "landing.width"],
+      [{ shaft: undefined, call: UNPLACED }, "call.x"],
       [{ call: { ...CALL, x: 0.59 } }, "call.x"],
       [{ call: { ...CALL, x: 1.26 } }, "call.x"],
       [{ call: { ...CALL, press: "knob" } }, "call.press"],
@@ -447,17 +464,28 @@ const SHAFT: NonNullable<IAutoMovieEnvironmentLift["shaft"]> = {
   overhead: 0.5,
   finish: STEEL,
 };
+/** A landing 1.73 m deep from its edge at the car, 1.5 m of it past the wall. */
 const LANDING: NonNullable<IAutoMovieEnvironmentLift["landing"]> = {
   width: 2,
-  depth: 1.5,
+  depth: 1.73,
   thickness: 0.25,
   finish: STEEL,
+};
+const UNSIZED: NonNullable<IAutoMovieEnvironmentLift["landing"]> = {
+  depth: LANDING.depth,
+  thickness: LANDING.thickness,
+  finish: LANDING.finish,
 };
 const CALL: NonNullable<IAutoMovieEnvironmentLift["call"]> = {
   model: { type: "compiled", model: PLATE },
   press: "button",
   x: 0.9,
   y: 1.1,
+};
+const UNPLACED: NonNullable<IAutoMovieEnvironmentLift["call"]> = {
+  model: CALL.model,
+  press: CALL.press,
+  y: CALL.y,
 };
 
 /** Two storeys of 3 m whose front wall at z = 3 has a doorway at x = 2. */
