@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
+import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 
 /**
  * Bind a hand surface to a displayed performer.

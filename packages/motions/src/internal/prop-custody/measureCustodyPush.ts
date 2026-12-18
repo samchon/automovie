@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMeasureHumanFloor } from "../body-measure/prepareMeasureHumanFloor";
+import { prepareMeasureHumanFloor } from "../motion-compiler/body-measure/prepareMeasureHumanFloor";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import type { IHumanMotionAbortProps } from "../human-refusal-diagnostics/IHumanMotionAbortProps";

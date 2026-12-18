@@ -8,7 +8,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { narrowHumanBody } from "../../body-kinematics/narrowHumanBody";
+import { narrowHumanBody } from "../../motion-compiler/body/narrowHumanBody";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { preparePlaced } from "./preparePlaced";
 

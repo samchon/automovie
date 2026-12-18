@@ -9,9 +9,9 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IMotionHumanPerson } from "../test/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../test/people/MOTION_HUMAN_PEOPLE";
-import { requireMotionValue } from "../test/motions/requireMotionValue";
+import type { IMotionHumanPerson } from "../../test/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../test/people/MOTION_HUMAN_PEOPLE";
+import { requireMotionValue } from "../../test/motions/requireMotionValue";
 import { createHumanBody } from "./createHumanBody";
 
 type Hand = NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]>["left"];

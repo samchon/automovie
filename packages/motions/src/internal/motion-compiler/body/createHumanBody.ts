@@ -20,13 +20,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBendHanging } from "../bend-search/readHumanBendHanging";
+import { readHumanBendHanging } from "../../bend-search/readHumanBendHanging";
+import { build as autoMovieMotionHumanAuditTangleModelBuild } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/build";
+import { humanSettledJoints } from "../../body-kinematics/humanSettledJoints";
+import { prepareBendFloorThumb } from "../../body-kinematics/prepareBendFloorThumb";
+import { prepareHumanBodyChains } from "../../body-kinematics/prepareHumanBodyChains";
+import { standRelaxedSolve } from "../../body-kinematics/standRelaxedSolve";
+import { standUprightAlign } from "../../body-kinematics/standUprightAlign";
 import {
   humanColliderPlacementSided,
-} from "../collider-placement/humanColliderPlacementSided";
-import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
-import { STAND_RELAXED } from "../locomotion/STAND_RELAXED";
-import { build as autoMovieMotionHumanAuditTangleModelBuild } from "./auto-movie-motion-human-audit-tangle-model/build";
+} from "../../collider-placement/humanColliderPlacementSided";
+import { humanLimbReads } from "../../limb-chain-placement/humanLimbReads";
+import { STAND_RELAXED } from "../../locomotion/STAND_RELAXED";
 import type { CreateHumanBody } from "./create-human-body/CreateHumanBody";
 import type {
   CreateHumanBodySolved,
@@ -36,11 +41,6 @@ import { REST_COLUMN } from "./create-human-body/REST_COLUMN";
 import { UNHUNG } from "./create-human-body/UNHUNG";
 import { UNTANGLED } from "./create-human-body/UNTANGLED";
 import { UNTURNED } from "./create-human-body/UNTURNED";
-import { humanSettledJoints } from "./humanSettledJoints";
-import { prepareBendFloorThumb } from "./prepareBendFloorThumb";
-import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
-import { standRelaxedSolve } from "./standRelaxedSolve";
-import { standUprightAlign } from "./standUprightAlign";
 
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(

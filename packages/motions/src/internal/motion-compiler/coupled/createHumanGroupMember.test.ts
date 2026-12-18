@@ -14,7 +14,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { narrowHumanBody } from "../../body-kinematics/narrowHumanBody";
+import { narrowHumanBody } from "../body/narrowHumanBody";
 import { prepareHumanJointRom } from "../../body-kinematics/prepareHumanJointRom";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import type { IMotionGroupMember } from "./IMotionGroupMember";

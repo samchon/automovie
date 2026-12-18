@@ -10,8 +10,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { createHumanBody } from "../../../internal/body-kinematics/createHumanBody";
-import { narrowHumanBody } from "../../../internal/body-kinematics/narrowHumanBody";
+import { createHumanBody } from "../../../internal/motion-compiler/body/createHumanBody";
+import { narrowHumanBody } from "../../../internal/motion-compiler/body/narrowHumanBody";
 
 /**
  * Prepares the body a performer's actions act on.
@@ -72,9 +72,8 @@ export namespace AutoMovieMotionHumanBody {
    * or an injury narrows them (`AutoMovieMotionHumanLimits.narrow`).
    *
    * Each narrowed axis is intersected with the rig's own range; an axis the
-   * joint lacks stays locked. Only what reads the ranges is prepared again.
-   * The result is memoized per body and set of ranges, and narrowing a
-   * narrowed body narrows its source.
+   * joint lacks stays locked. Only what reads the ranges is prepared again,
+   * on each call, and narrowing a narrowed body narrows its source.
    *
    * @param body The body.
    * @param joints The narrowed ranges by bone, clinical degrees; each within

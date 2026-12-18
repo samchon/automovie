@@ -11,10 +11,10 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
-import { humanSettledJoints } from "./humanSettledJoints";
+import { humanSettledJoints } from "../../body-kinematics/humanSettledJoints";
+import { prepareHumanBodyChains } from "../../body-kinematics/prepareHumanBodyChains";
+import { humanLimbReads } from "../../limb-chain-placement/humanLimbReads";
 import { narrowed } from "./narrow-human-body/narrowed";
-import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 
 /** Clamp selected joints on the original rig and rebuild its bound readers. */
 export function narrowHumanBody(

@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { narrowHumanBody } from "../../body-kinematics/narrowHumanBody";
+import { narrowHumanBody } from "../../motion-compiler/body/narrowHumanBody";
 import type { ILimited } from "./ILimited";
 import { both } from "./both";
 

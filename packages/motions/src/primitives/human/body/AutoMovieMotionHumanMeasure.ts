@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { measureHumanArm } from "../../../internal/body-measure/measureHumanArm";
-import { measureHumanLeg } from "../../../internal/body-measure/measureHumanLeg";
-import { prepareMeasureHumanFloor } from "../../../internal/body-measure/prepareMeasureHumanFloor";
-import { prepareMeasureHumanJoint } from "../../../internal/body-measure/prepareMeasureHumanJoint";
+import { measureHumanArm } from "../../../internal/motion-compiler/body-measure/measureHumanArm";
+import { measureHumanLeg } from "../../../internal/motion-compiler/body-measure/measureHumanLeg";
+import { prepareMeasureHumanFloor } from "../../../internal/motion-compiler/body-measure/prepareMeasureHumanFloor";
+import { prepareMeasureHumanJoint } from "../../../internal/motion-compiler/body-measure/prepareMeasureHumanJoint";
 
 /**
  * Read what a performer's own segments measure: how long its arm and leg are,

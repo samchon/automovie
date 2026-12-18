@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { measureHumanArm } from "../body-measure/measureHumanArm";
+import { measureHumanArm } from "../motion-compiler/body-measure/measureHumanArm";
 
 /** Scale an entered body measure into a signed distance in metres. */
 export function measureHumanReferenceDistance(

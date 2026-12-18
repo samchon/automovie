@@ -7,9 +7,9 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { prepareHumanHandFrameAt } from "../../../../internal/hand-frame/prepareHumanHandFrameAt";
-import { prepareHumanHandFrameOf } from "../../../../internal/hand-frame/prepareHumanHandFrameOf";
-import { prepareHumanHandFrameOfPose } from "../../../../internal/hand-frame/prepareHumanHandFrameOfPose";
+import { prepareHumanHandFrameAt } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameAt";
+import { prepareHumanHandFrameOf } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameOf";
+import { prepareHumanHandFrameOfPose } from "../../../../internal/motion-compiler/hand-frame/prepareHumanHandFrameOfPose";
 
 /**
  * Read a posed hand surface's point and directions in world space.
