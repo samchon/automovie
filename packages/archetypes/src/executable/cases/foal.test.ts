@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeFoal } from "../../animals/equine/AutoMovieArchetypeFoal";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
+import type { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
 
 /**
  * Each valve's figures, metres, the default first: NIBCO F-617-ON class 125

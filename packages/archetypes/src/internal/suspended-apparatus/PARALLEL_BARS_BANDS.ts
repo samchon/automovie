@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { PARALLEL_BARS_FIG_SOURCE } from "./PARALLEL_BARS_FIG_SOURCE";
 import { PARALLEL_BARS_RAIL } from "./PARALLEL_BARS_RAIL";
 

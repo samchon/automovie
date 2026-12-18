@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 
 /** Units used for window sizes, sash motion and assembled mass. */
 export const WINDOW_UNITS: Readonly<

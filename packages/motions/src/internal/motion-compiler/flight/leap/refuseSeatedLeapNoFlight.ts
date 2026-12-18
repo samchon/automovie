@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 
 /** Refuse a seat release that has no descending flight to the world floor. */
 export function refuseSeatedLeapNoFlight(
   height: number, filmTime: number, point: IAutoMovieVector3,
-): ReturnType<typeof refuseHumanMotion> {
-  return refuseHumanMotion({
+): ReturnType<typeof refuseMotion> {
+  return refuseMotion({
     kind: "reach",
     axis: "seat",
     value: height,

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { PLAYGROUND_ESTIMATE_SOURCE } from "../playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
 
 /** The dimensions' bands. */

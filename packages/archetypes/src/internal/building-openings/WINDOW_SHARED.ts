@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { WINDOW_SILL } from "./WINDOW_SILL";
 import { WINDOW_SIZE } from "./WINDOW_SIZE";
 

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { SIEGE_ARM_ESTIMATES } from "./SIEGE_ARM_ESTIMATES";
 import { SIEGE_CORD_RADIUS } from "./SIEGE_CORD_RADIUS";
 

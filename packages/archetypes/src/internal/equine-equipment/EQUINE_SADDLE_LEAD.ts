@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * A lead rope's diameter, metres: 5/8 in, a Weaver Leather cotton lead seen

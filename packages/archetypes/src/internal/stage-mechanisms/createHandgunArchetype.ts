@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 import { declareFlintlockPistol } from "../firearm-geometry/declareFlintlockPistol";

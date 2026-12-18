@@ -9,10 +9,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { withStageWarnings } from "../../diagnostics/withStageWarnings";
 import type { IFlightTether } from "./IFlightTether";
 import type { IFlightTetherElastic } from "./IFlightTetherElastic";
 import type { IFlightTetherSpan } from "./IFlightTetherSpan";
@@ -33,14 +33,14 @@ export function prepareFlightTether<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null> {
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
-  const begins = admitHumanNumericRange("start", start, {
+  const begins = admitMotionRange("start", start, {
     kind: "range",
     minimum: 0,
     maximum: props.phases.end,
     unit: "s",
   });
   if (!begins.success) return begins;
-  const ends = admitHumanNumericRange("end", end, {
+  const ends = admitMotionRange("end", end, {
     kind: "range",
     minimum: start,
     maximum: props.phases.end,
@@ -78,7 +78,7 @@ export function prepareFlightTether<Instant extends string>(
     const next: number = prepared.recapture(leaving);
     const caught: number = detached + next;
     if (detached <= cursor || caught <= detached) {
-      refused ??= withContactWarnings(refuseHumanMotion({
+      refused ??= withStageWarnings(refuseMotion({
         kind: "parameter", axis: "stiffness", value: props.stiffness,
         reason: "slack and taut cannot be ordered on the action clock",
         fix: "use a slower virtual cord response",
@@ -115,7 +115,7 @@ export function prepareFlightTether<Instant extends string>(
   const through = start + duration;
   if (refused !== undefined && through <= start)
     return { ...refused, value: null };
-  const value = prepareHumanPart({
+  const value = prepareMotionPart({
     tracks: [{
       type: "posture", name: `flightTether:${start}:${end}`, slot: 0,
       start, end: through, over: true, channels: ["root"], driven: ["root"], read,
@@ -129,6 +129,6 @@ export function prepareFlightTether<Instant extends string>(
     flights: 1,
   });
   return refused === undefined
-    ? withContactWarnings({ success: true, value }, tether)
+    ? withStageWarnings({ success: true, value }, tether)
     : { ...refused, value };
 }

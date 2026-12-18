@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
@@ -106,7 +106,7 @@ describe("prepareWarpRoot", () => {
     const open = holding(gliding(await BODY));
     const context: IAutoMovieMotionHumanActionContext = {
       ...open,
-      beneath: [...open.beneath!, prepareHumanPart({
+      beneath: [...open.beneath!, prepareMotionPart({
         tracks: [],
         contacts: [{
           part: "rightHand", kind: "bear", start: 0, end: 1,
@@ -160,7 +160,7 @@ function gliding(
   const { position, rotation } = readHumanPostureRootFrame(context.entry.posture);
   return {
     ...context,
-    beneath: [prepareHumanPart({ tracks: [prepareHumanRootTrack({
+    beneath: [prepareMotionPart({ tracks: [prepareHumanRootTrack({
       start: 0,
       end: 1,
       position: [...new Set([0, wait, 1])].map((time: number) => ({
@@ -196,7 +196,7 @@ function holding(
   );
   return {
     ...context,
-    beneath: [...context.beneath!, prepareHumanPart({ tracks: [track] })],
+    beneath: [...context.beneath!, prepareMotionPart({ tracks: [track] })],
   };
 }
 

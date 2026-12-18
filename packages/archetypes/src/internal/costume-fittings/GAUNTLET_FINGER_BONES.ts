@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
 /** The finger bone each moving part of a gauntlet rides when worn. */
 export const GAUNTLET_FINGER_BONES: Readonly<

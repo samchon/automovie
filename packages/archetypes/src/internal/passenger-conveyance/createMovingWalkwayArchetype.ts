@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/building/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";

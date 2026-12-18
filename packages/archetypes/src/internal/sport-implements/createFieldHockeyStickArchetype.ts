@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFieldHockeyStick } from "../../sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import { declareFieldHockeyStick } from "./declareFieldHockeyStick";
 import { drawStick } from "./drawStick";
 

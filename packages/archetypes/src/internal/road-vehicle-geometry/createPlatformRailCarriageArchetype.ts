@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";

@@ -4,7 +4,7 @@ import type {
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt as Shirt } from "../../garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";

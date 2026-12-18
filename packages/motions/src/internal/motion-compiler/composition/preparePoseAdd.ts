@@ -8,9 +8,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import type { IHumanTrackKeys } from "../../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
 import { settleSupportJoints } from "../support/settleSupportJoints";
@@ -39,9 +39,9 @@ export function preparePoseAdd<Instant extends string>(
     "angles",
     props.angles,
   );
-  if (!settled.success) return withContactWarnings(settled, timing);
+  if (!settled.success) return withStageWarnings(settled, timing);
   const window: IHumanTrackKeys = humanInfluenceKeys(timing.value);
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: (
       Object.entries(settled.value.joints) as [
         AutoMovieHumanoidBone,
@@ -64,5 +64,5 @@ export function preparePoseAdd<Instant extends string>(
     ),
     variations: [...(timing.value.uses ?? []), ...settled.value.uses],
   });
-  return withContactWarnings({ success: true, value }, timing, settled);
+  return withStageWarnings({ success: true, value }, timing, settled);
 }

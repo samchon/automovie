@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 
 /**

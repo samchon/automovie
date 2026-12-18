@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 
 /** Each cannon dimension's unit. */
 export const CANNON_UNITS: Readonly<

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
 import { drawSmoking } from "./drawSmoking";
 

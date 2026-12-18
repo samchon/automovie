@@ -1,5 +1,0 @@
-# src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.carryWorkLoad
-
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.carryWorkLoad
-
-Motion template for a shared carry of a rigid load. Paths are under `packages/motions/src/`. The method forwards to `internal/worksite-actions/carryLoad.ts#carryLoad`, which declares the optional floor route with `primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.travel`, the shared load with `primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.share` over the departure and arrival poses, and hands both to `internal/worksite-actions/WORK_LOAD_CARRY.ts#WORK_LOAD_CARRY`, a constant composition of `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` with a cut from `internal/action-cuts/defineHumanCuts.ts#defineHumanCuts`. The route, the load's path and the arms are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

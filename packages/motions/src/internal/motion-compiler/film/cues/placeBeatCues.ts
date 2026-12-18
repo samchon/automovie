@@ -5,8 +5,8 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 
 /**
  * Place beats and bar beginnings at the authored tempo, count and meter. Beat
@@ -24,21 +24,21 @@ export function placeBeatCues(
     ["count", count, "beats"],
     ["meter", meter, "beats per bar"],
   ] as const) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> =
-      admitHumanNumericRange(axis, value, {
+    const admitted: ReturnType<typeof admitMotionRange> =
+      admitMotionRange(axis, value, {
         kind: "range", minimum: 0, maximum: null, unit, open: "minimum",
       });
     if (!admitted.success) return admitted;
   }
   if (!Number.isFinite(start))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter", axis: "start", value: start,
       reason: "the first beat has no film second",
       fix: "give a finite film second",
     });
   // An endless count also lands here.
   if (!(count + Math.ceil(count / meter) <= 2 ** 32 - 1))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter", axis: "count", value: count,
       reason: "the beat track holds more cues than an array can",
       fix: "reduce the beat count or split the track",

@@ -1,5 +1,0 @@
-# src/templates/cannon/AutoMovieMotionHumanCannon.ts#AutoMovieMotionHumanCannon.sponge
-
-## @evidence ../../../../src/templates/cannon/AutoMovieMotionHumanCannon.ts#AutoMovieMotionHumanCannon.sponge
-
-Motion template that sponges the bore. Paths are under `packages/motions/src/`. It states an `insert` of the sponge end into the muzzle with withdrawal and forwards to `primitives/affordance/AutoMovieMotionHumanAffordance.ts#AutoMovieMotionHumanAffordance.operate`, which declares it through `internal/affordance/prepareHumanOperation.ts#prepareHumanOperation` and `internal/affordance/prepareHumanInsertion.ts#prepareHumanInsertion`, with the clock of `internal/affordance/declareHumanOperateClock.ts#declareHumanOperateClock`, `internal/affordance/bindHumanOperateBalance.ts#bindHumanOperateBalance` and `internal/prop-custody/actWithHolder.ts#actWithHolder`, run as `internal/affordance/OPERATE.ts#OPERATE`. The reach and stroke are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

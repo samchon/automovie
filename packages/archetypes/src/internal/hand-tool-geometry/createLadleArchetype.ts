@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLadle } from "../../props/household/AutoMovieArchetypeLadle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";

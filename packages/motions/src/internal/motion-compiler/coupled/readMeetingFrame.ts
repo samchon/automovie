@@ -18,10 +18,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { HUMAN_MEETING_KINDS } from "../../meeting-contacts/HUMAN_MEETING_KINDS";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { readHumanSide } from "../composition/readHumanSide";
@@ -50,7 +50,7 @@ export function readMeetingFrame(
   const axis: string = `${path}.meeting.roles`;
   const kind: IAutoMovieMotionHumanMeeting.IKind =
     HUMAN_MEETING_KINDS[meeting.kind];
-  const refusal: ReturnType<typeof refuseHumanMotion> | undefined = refuseCast(
+  const refusal: ReturnType<typeof refuseMotion> | undefined = refuseCast(
     context,
     target,
     kind,
@@ -63,7 +63,7 @@ export function readMeetingFrame(
   let shared: IAutoMovieMotionHumanArmWrestle.IParamsPad | undefined;
   if (target.contact === "elbow") {
     if (meeting.kind !== "armWrestle")
-      return refuseHumanMotion(
+      return refuseMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -136,11 +136,11 @@ export function readMeetingFrame(
     normals![role]!,
   );
   if (shared !== undefined && meeting.kind === "armWrestle")
-    return withContactWarnings(
+    return withStageWarnings(
       placeSharedElbow(context, meeting, role, shared, toward),
       met,
     );
-  return withContactWarnings(
+  return withStageWarnings(
     {
       success: true,
       value: {
@@ -214,14 +214,14 @@ function refuseCast(
   { meeting, role }: IAutoMovieMotionFrameTargetMeeting,
   kind: IAutoMovieMotionHumanMeeting.IKind,
   path: string,
-): ReturnType<typeof refuseHumanMotion> | undefined {
+): ReturnType<typeof refuseMotion> | undefined {
   const names: readonly string[] = kind.roles.map(({ name }): string => name);
   const { roles }: IAutoMovieMotionHumanMeeting.IShareRoles = meeting;
   const axis: string = `${path}.meeting.roles`;
   for (const [i, { name, subject }] of roles.entries()) {
     const known: boolean = names.includes(name);
     if (!known || roles.findIndex((each): boolean => each.name === name) !== i)
-      return refuseHumanMotion(
+      return refuseMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -236,7 +236,7 @@ function refuseCast(
         context.offset,
       );
     if (roles.findIndex((each): boolean => each.subject === subject) !== i)
-      return refuseHumanMotion(
+      return refuseMotion(
         {
           performer: context.subject,
           kind: "participant",
@@ -252,7 +252,7 @@ function refuseCast(
     roles.length !== names.length ||
     roles.every(({ subject }): boolean => subject !== context.subject)
   )
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         performer: context.subject,
         kind: "participant",
@@ -265,7 +265,7 @@ function refuseCast(
       context.offset,
     );
   if (!names.includes(role))
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         performer: context.subject,
         kind: "parameter",
@@ -282,7 +282,7 @@ function refuseCast(
     meeting.at !== undefined &&
     kind.roles.some(({ contact }): boolean => contact.type !== "hand")
   )
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         performer: context.subject,
         kind: "parameter",
@@ -341,7 +341,7 @@ function locateMissing(
       : -1;
   return index === -1
     ? finding
-    : toHumanMotionError(
+    : toMotionError(
         {
           ...finding,
           axis: `${axis}[${index}].subject`,

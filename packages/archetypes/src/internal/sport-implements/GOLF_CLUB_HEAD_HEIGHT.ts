@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGolfClub } from "../../sport/equipment/AutoMovieArchetypeGolfClub";
+import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 
 /**
  * The head's height from the sole to the crown, metres, by kind: estimates

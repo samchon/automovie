@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 
 /**

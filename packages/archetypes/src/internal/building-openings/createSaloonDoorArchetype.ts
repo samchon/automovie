@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { ISaloonDoorChoices } from "./ISaloonDoorChoices";
 import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
 import { SALOON_DOOR_OPENINGS } from "./SALOON_DOOR_OPENINGS";

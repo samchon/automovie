@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageTrailHandspike } from "../../props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import type { IStageImplementRod } from "./IStageImplementRod";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";

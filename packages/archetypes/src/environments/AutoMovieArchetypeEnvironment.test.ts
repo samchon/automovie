@@ -15,7 +15,7 @@ import { AutoMovieRenderInspectionCamera, AutoMovieRenderInspectionRequest, type
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeStorage } from "../furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";

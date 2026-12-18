@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePattern } from "../../garment/AutoMovieArchetypePattern";
+import type { AutoMovieArchetypePattern } from "../../models/garment/AutoMovieArchetypePattern";
 import { garmentLimits } from "./garmentLimits";
 
 /** A share of a declared figure, as a coordinate. */

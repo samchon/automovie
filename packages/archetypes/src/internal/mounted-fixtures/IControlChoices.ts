@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeControl } from "../../architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 
 /** The discrete choices a panel control is made by. */
 export interface IControlChoices {

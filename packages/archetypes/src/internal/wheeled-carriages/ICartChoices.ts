@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** A carrier's kind and the catalogue choices that kind offers. */
 export interface ICartChoices {

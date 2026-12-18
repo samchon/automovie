@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 
 /** One equid factory's profiles and how one of them is chosen. */
 export interface IEquidRecipe {

@@ -46,44 +46,44 @@
         "default": "./lib/index.mjs"
       },
       "./props": {
-        "types": "./lib/props/index.d.ts",
-        "default": "./lib/props/index.mjs"
+        "types": "./lib/models/props/index.d.ts",
+        "default": "./lib/models/props/index.mjs"
       },
       "./furniture": {
-        "types": "./lib/furniture/index.d.ts",
-        "default": "./lib/furniture/index.mjs"
+        "types": "./lib/models/furniture/index.d.ts",
+        "default": "./lib/models/furniture/index.mjs"
       },
       "./architecture": {
-        "types": "./lib/architecture/index.d.ts",
-        "default": "./lib/architecture/index.mjs"
+        "types": "./lib/models/architecture/index.d.ts",
+        "default": "./lib/models/architecture/index.mjs"
       },
       "./vehicles": {
-        "types": "./lib/vehicles/index.d.ts",
-        "default": "./lib/vehicles/index.mjs"
+        "types": "./lib/models/vehicles/index.d.ts",
+        "default": "./lib/models/vehicles/index.mjs"
       },
       "./animals": {
-        "types": "./lib/animals/index.d.ts",
-        "default": "./lib/animals/index.mjs"
+        "types": "./lib/models/animals/index.d.ts",
+        "default": "./lib/models/animals/index.mjs"
       },
       "./weapons": {
-        "types": "./lib/weapons/index.d.ts",
-        "default": "./lib/weapons/index.mjs"
+        "types": "./lib/models/weapons/index.d.ts",
+        "default": "./lib/models/weapons/index.mjs"
       },
       "./gym": {
-        "types": "./lib/gym/index.d.ts",
-        "default": "./lib/gym/index.mjs"
+        "types": "./lib/models/gym/index.d.ts",
+        "default": "./lib/models/gym/index.mjs"
       },
       "./sport": {
-        "types": "./lib/sport/index.d.ts",
-        "default": "./lib/sport/index.mjs"
+        "types": "./lib/models/sport/index.d.ts",
+        "default": "./lib/models/sport/index.mjs"
       },
       "./music": {
-        "types": "./lib/music/index.d.ts",
-        "default": "./lib/music/index.mjs"
+        "types": "./lib/models/music/index.d.ts",
+        "default": "./lib/models/music/index.mjs"
       },
       "./nature": {
-        "types": "./lib/nature/index.d.ts",
-        "default": "./lib/nature/index.mjs"
+        "types": "./lib/models/nature/index.d.ts",
+        "default": "./lib/models/nature/index.mjs"
       },
       "./environments": {
         "types": "./lib/environments/index.d.ts",

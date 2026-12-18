@@ -20,7 +20,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
@@ -56,7 +56,7 @@ describe("prepareAim", () => {
     const standing = motionActionContext(await BODY, {});
     const context: IAutoMovieMotionHumanActionContext = {
       ...standing,
-      beneath: [prepareHumanPart({
+      beneath: [prepareMotionPart({
         tracks: [prepareHumanJointTrack({
           start: 0,
           end: 1,

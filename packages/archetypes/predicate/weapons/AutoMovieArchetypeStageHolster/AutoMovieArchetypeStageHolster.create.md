@@ -1,7 +1,0 @@
-# src/weapons/AutoMovieArchetypeStageHolster.ts#AutoMovieArchetypeStageHolster.create
-
-## @evidence ../../../src/weapons/AutoMovieArchetypeStageHolster.ts#AutoMovieArchetypeStageHolster.create
-
-A two-box belt carrier silhouette with a top socket and a belt hook.
-
-The call goes to `packages/archetypes/src/internal/stage-prop-geometry/createStageHolsterArchetype.ts#createStageHolsterArchetype`, where `@automovie/core#AutoMovieCoreModelCompiler.draw` (model compiler) picks one stored ride entry and admits depth and mass. `internal/costume-fittings/declareHolster.ts#declareHolster` places the second box at the drawn ride height with the drawn depth and leaves all else as constants. `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` then calls `AutoMovieCoreModelCompiler.compile` (model compiler) and returns `AutoMovieArchetype.IConstruction`.

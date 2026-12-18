@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { motionValidationFailure } from "../diagnostics/motionValidationFailure";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { climbStairsStepTiming } from "../../stair-contact/climbStairsStepTiming";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
@@ -22,7 +22,7 @@ export function timeHumanStairs(
     context.body,
     { count, pattern },
   );
-  if (!timed.success) return humanValidationFailure(context, timed.errors);
+  if (!timed.success) return motionValidationFailure(context, timed.errors);
   const { steps, period } = timed.value;
   const arrived: number = steps * period;
   return {

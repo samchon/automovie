@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFingerRing } from "../../props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { FINGER_RING_BANDS } from "./FINGER_RING_BANDS";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { FINGER_RING_UNITS } from "./FINGER_RING_UNITS";

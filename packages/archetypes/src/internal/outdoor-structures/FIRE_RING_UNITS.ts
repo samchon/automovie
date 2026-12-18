@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const FIRE_RING_UNITS: Readonly<

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { FOREST_AXE_FOREST_AXE_SHOP_SOURCE } from "./FOREST_AXE_FOREST_AXE_SHOP_SOURCE";
 import { FOREST_AXE_FOREST_AXE_SOURCE } from "./FOREST_AXE_FOREST_AXE_SOURCE";
 import type { LongImplementDrawBands } from "./LongImplementDrawBands";

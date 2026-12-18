@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 

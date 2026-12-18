@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeScenicParadeBanner } from "../../props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { SCENIC_PARADE_BANNER_BANDS } from "./SCENIC_PARADE_BANNER_BANDS";
 import { SCENIC_PARADE_BANNER_UNITS } from "./SCENIC_PARADE_BANNER_UNITS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";

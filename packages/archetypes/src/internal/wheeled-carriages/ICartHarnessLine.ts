@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** One strap between a horse in harness and the cart it draws. */
 export interface ICartHarnessLine {

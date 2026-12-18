@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeFootballFlag } from "../../sport/equipment/AutoMovieArchetypeFootballFlag";
-import { AutoMovieArchetypeLacrosseCrosse } from "../../sport/equipment/AutoMovieArchetypeLacrosseCrosse";
-import { AutoMovieArchetypeLariat } from "../../sport/equipment/AutoMovieArchetypeLariat";
-import { AutoMovieArchetypePoloMallet } from "../../sport/equipment/AutoMovieArchetypePoloMallet";
-import { AutoMovieArchetypeRelayBaton } from "../../sport/equipment/AutoMovieArchetypeRelayBaton";
+import { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
+import { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
+import { AutoMovieArchetypePoloMallet } from "../../models/sport/equipment/AutoMovieArchetypePoloMallet";
+import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The rims of the crosse's head, scoop to throat. */

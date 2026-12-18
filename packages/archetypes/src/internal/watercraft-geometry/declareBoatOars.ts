@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_OARLOCK_SWEEP } from "./BOAT_OARLOCK_SWEEP";
 import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
 import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";

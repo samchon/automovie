@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 import { SWORD_UNITS } from "./SWORD_UNITS";

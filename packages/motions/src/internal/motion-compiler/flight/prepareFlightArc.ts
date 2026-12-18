@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { readPostureHeading } from "../body/readPostureHeading";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
@@ -56,7 +56,7 @@ export function prepareFlightArc<Instant extends string>(
   if (!clock.success) return clock;
   const { start, end }: IAutoMovieMotionInterval = clock.value;
   if (end <= start)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "to",
       value: end,
@@ -65,7 +65,7 @@ export function prepareFlightArc<Instant extends string>(
     }, context.offset + end);
   const g: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
   if (g < 0)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "gravity",
       value: g,
@@ -87,7 +87,7 @@ export function prepareFlightArc<Instant extends string>(
   const destination: ReturnType<typeof beneath> | undefined =
     props.velocity === undefined ? beneath(end) : undefined;
   if (destination?.success === false)
-    return withContactWarnings(destination, lifted);
+    return withStageWarnings(destination, lifted);
   const v: IAutoMovieVector3 = props.velocity ??
     projected(destination!.value.root);
   function projected(last: IAutoMovieVector3): IAutoMovieVector3 {
@@ -118,7 +118,7 @@ export function prepareFlightArc<Instant extends string>(
     const height: number = arrived.value.position.y;
     const reached: number = flying.y + (v.y - halfGravity * span) * span;
     if (Math.abs(reached - height) > LAND_TOLERANCE)
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: "land",
         value: reached,
@@ -133,7 +133,7 @@ export function prepareFlightArc<Instant extends string>(
       }, context.offset + end, { x: flying.x + v.x * span, y: reached, z: flying.z + v.z * span });
     return undefined;
   }
-  const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
+  const heading: IAutoMovieQuaternion = readPostureHeading(takeoff);
   const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
   const airborne: boolean =
@@ -162,7 +162,7 @@ export function prepareFlightArc<Instant extends string>(
     return { success: false, value: null, errors, ...metadata };
   const complete: boolean = errors.length === 0;
   const through: number = rotation.success ? end : rotation.value.times.at(-1)!;
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: [
       {
         type: "root",

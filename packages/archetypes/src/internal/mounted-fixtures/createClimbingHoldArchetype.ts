@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeClimbingHold } from "../../architecture/structure/AutoMovieArchetypeClimbingHold";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { CLIMBING_HOLD_BANDS } from "./CLIMBING_HOLD_BANDS";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 import { declareClimbingHold } from "./declareClimbingHold";

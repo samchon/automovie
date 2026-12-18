@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPostureHeading } from "../body/readPostureHeading";
+import { readPoseBones } from "../body/readPoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanLowestSole } from "../../foot-support/prepareHumanLowestSole";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { JUMP_PUSH_DESCENT } from "../../jump/JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_HEEL } from "../../jump/JUMP_PUSH_HEEL";
 import { JUMP_PUSH_SPEED_LIMIT } from "../../jump/JUMP_PUSH_SPEED_LIMIT";
@@ -25,11 +25,12 @@ import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
 import { humanBeneathPosed } from "../../reference-frames/humanBeneathPosed";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkCrouchRetreat } from "../../trunk-crouch/prepareHumanTrunkCrouchRetreat";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightTakeoffPlan } from "./IFlightTakeoffPlan";
 import type { IFlightTakeoffWindow } from "./IFlightTakeoffWindow";
 import { admitFlightTakeoffEntry } from "./admitFlightTakeoffEntry";
+import { prepareFlightCoursePush } from "./prepareFlightCourse";
 import { prepareFlightLaunch } from "./prepareFlightLaunch";
 
 /**
@@ -66,7 +67,7 @@ export function planFlightTakeoff(
     ["depth", depth, 0, 130, undefined],
     ["heel", heel, 0, 45, "minimum"],
   ] as const) {
-    const admitted = admitHumanNumericRange(`${path}.${axis}`, value, {
+    const admitted = admitMotionRange(`${path}.${axis}`, value, {
       kind: "range",
       minimum,
       maximum,
@@ -76,7 +77,7 @@ export function planFlightTakeoff(
     if (!admitted.success) return admitted;
   }
   if (props.feet !== "both")
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.feet`,
       value: props.feet,
@@ -85,7 +86,7 @@ export function planFlightTakeoff(
       fix: "push off both feet",
     }, context.offset + start);
   if (props.give !== undefined || props.support !== undefined)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.${props.give !== undefined ? "give" : "support"}`,
       value: undefined,
@@ -98,32 +99,17 @@ export function planFlightTakeoff(
   const share: number = window.lowest === undefined
     ? props.descent ?? JUMP_PUSH_DESCENT
     : (window.lowest - start) / seconds;
-  const lowered = admitHumanNumericRange(`${path}.descent`, share, {
+  const lowered = admitMotionRange(`${path}.descent`, share, {
     kind: "range", minimum: 0, maximum: 1, unit: "", open: "both",
   });
   if (!lowered.success) return lowered;
   const propulsion: number = seconds * (1 - share);
   const lead: number = propulsion / JUMP_PUSH_SPEED_LIMIT;
-  const launched: ReturnType<typeof prepareFlightLaunch> = prepareFlightLaunch(
-    context,
-    props.launch,
-    lead,
-    context.entry.velocity.linear,
-    time,
-    `${path}.launch`,
-  );
-  if (!launched.success) return launched;
-  const velocity: IAutoMovieVector3 = launched.value;
-  const upward = admitHumanNumericRange(`${path}.launch.y`, velocity.y, {
-    kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
-  });
-  if (!upward.success) return upward;
-
   const entry: IAutoMovieMotionHumanPosture = humanBeneathPosed(
     context.entry.pose,
     context.entry.posture,
   );
-  const heading: IAutoMovieQuaternion = humanPostureHeading(entry);
+  const heading: IAutoMovieQuaternion = readPostureHeading(entry);
   const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareHipJoints(body)(
     entry.root,
     heading,
@@ -150,16 +136,55 @@ export function planFlightTakeoff(
     hips.left.y - feet.left.ankle.y,
     hips.right.y - feet.right.ankle.y,
   );
+  let velocity: IAutoMovieVector3;
+  let ahead: number;
+  let raised: number;
+  let launchStage: Pick<IAutoMovieResult<unknown, IAutoMovieMotionError>, "warnings"> | undefined;
+  if ("type" in props.launch && props.launch.type === "course") {
+    const course: ReturnType<typeof prepareFlightCoursePush> = prepareFlightCoursePush(
+      context,
+      props.launch,
+      `${path}.launch`,
+      lead,
+      span,
+      lift,
+    );
+    if (!course.success) return course;
+    launchStage = course;
+    velocity = course.value.velocity;
+    ahead = course.value.ahead;
+    raised = course.value.raised;
+  } else {
+    const launched: ReturnType<typeof prepareFlightLaunch> = prepareFlightLaunch(
+      context,
+      props.launch,
+      lead,
+      context.entry.velocity.linear,
+      time,
+      `${path}.launch`,
+    );
+    if (!launched.success) return launched;
+    launchStage = launched;
+    velocity = launched.value;
+    ahead = 0;
+    raised = 0;
+  }
+  const upward = admitMotionRange(`${path}.launch.y`, velocity.y, {
+    kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
+  });
+  if (!upward.success) return upward;
   const level: number = Math.hypot(velocity.x, velocity.z);
-  const leaning = admitHumanNumericRange(`${path}.launch`, level, {
+  const leaning = admitMotionRange(`${path}.launch`, level, {
     kind: "range",
     minimum: 0,
     maximum: (JUMP_PUSH_SPEED_LIMIT * span) / propulsion,
     unit: "m/s",
   });
   if (!leaning.success) return leaning;
-  const ahead: number = level * lead;
-  const raised: number = lift - (span - Math.sqrt(span * span - ahead * ahead));
+  if (!("type" in props.launch && props.launch.type === "course")) {
+    ahead = level * lead;
+    raised = lift - (span - Math.sqrt(span * span - ahead * ahead));
+  }
   // The propulsion's rise at the quintic's speed limit, from the crouch.
   const required: number = velocity.y * lead - raised;
   const shorten: ReturnType<typeof prepareHumanPostureShort> = prepareHumanPostureShort(body);
@@ -169,7 +194,7 @@ export function planFlightTakeoff(
   };
   const preferred: number = capacity(depth);
   if (preferred <= 0)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.depth`,
       value: depth,
@@ -178,7 +203,7 @@ export function planFlightTakeoff(
     }, context.offset + start, entry.root);
   const deepest: number = props.depth === undefined ? capacity(130) : preferred;
   if (required > deepest)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "reach",
       axis: `${path}.launch.y`,
       value: velocity.y,
@@ -202,7 +227,7 @@ export function planFlightTakeoff(
   // The balls stay on the support as the feet leave, so the release's lowest
   // sole point lies on the entered support.
   const lowest: IAutoMovieVector3 = prepareHumanLowestSole(body)(
-    preparePoseBones(body)(context.entry.pose),
+    readPoseBones(body)(context.entry.pose),
   );
   // A crouch the flat feet cannot hold with the shanks within the ankles'
   // dorsiflexion sends the hips back over the heels (`bendLowerRetreat`).
@@ -215,7 +240,7 @@ export function planFlightTakeoff(
     feet,
   );
   if (!Number.isFinite(retreat))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "reach",
       axis: `${path}.depth`,
       value: depth,
@@ -226,7 +251,7 @@ export function planFlightTakeoff(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   })({ x: 0, y: 0, z: -retreat });
-  return withContactWarnings({
+  return withStageWarnings({
     success: true,
     value: {
       release: { position, velocity, lowest },
@@ -240,5 +265,5 @@ export function planFlightTakeoff(
       feet,
       supports: entered.value,
     },
-  }, entered);
+  }, entered, launchStage);
 }

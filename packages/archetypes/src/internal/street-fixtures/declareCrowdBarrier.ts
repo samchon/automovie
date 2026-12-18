@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
 
 /**

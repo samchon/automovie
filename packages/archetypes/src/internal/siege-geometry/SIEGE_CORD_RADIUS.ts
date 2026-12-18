@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * The sling cord's radius, metres: Tarver's 5/8-inch manila sling rope (1995,

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageSpongeRammer } from "../../props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
 import { declareStageSpongeRammer } from "./declareStageSpongeRammer";
 import { drawLongImplement } from "./drawLongImplement";
 

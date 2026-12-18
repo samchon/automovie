@@ -1,7 +1,7 @@
 import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { readHullOar } from "./readHullOar";
 
 /** The boat's waterline, and a rowboat's one rower with their two oars. */

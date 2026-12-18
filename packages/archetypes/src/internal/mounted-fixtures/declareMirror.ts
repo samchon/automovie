@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
+import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 import type { IMirrorChoices } from "./IMirrorChoices";
 import { MIRROR_ESTIMATES } from "./MIRROR_ESTIMATES";
 

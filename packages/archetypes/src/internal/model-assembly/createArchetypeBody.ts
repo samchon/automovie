@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompiledModel,
 } from "@automovie/interface";
 
-import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
+import type { IAutoMovieArchetypeProps } from "../../models/core/IAutoMovieArchetypeProps";
 
 /**
  * Construct the model body from one archetype's declared physical metadata. A

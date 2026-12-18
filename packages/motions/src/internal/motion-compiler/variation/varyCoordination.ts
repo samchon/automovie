@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import type { IMotionAbortProps } from "../diagnostics/IMotionAbortProps";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { positiveHumanVariationFinding } from "../../seeded-variation/positiveHumanVariationFinding";
 import { readHumanVariationMechanisms as mechanisms } from "../../seeded-variation/readHumanVariationMechanisms";
@@ -19,7 +19,7 @@ export function varyCoordination(
   props: IAutoMovieMotionHumanVariation.ICoordination,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.ICoordinated, IAutoMovieMotionError, null> {
   if (props.segments < 1 || !Number.isInteger(props.segments))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       performer: context.subject,
       axis: "segments",
@@ -34,10 +34,10 @@ export function varyCoordination(
       reason: `a chain of ${props.segments} segments`,
       fix: "give the chain one or more whole segments",
     }, context.offset);
-  const duration: IHumanMotionAbortProps | null =
+  const duration: IMotionAbortProps | null =
     positiveHumanVariationFinding("duration", props.duration);
   if (duration !== null)
-    return refuseHumanMotion({ ...duration, performer: context.subject }, context.offset);
+    return refuseMotion({ ...duration, performer: context.subject }, context.offset);
   const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
   const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
     mechanisms(context, props.discipline);

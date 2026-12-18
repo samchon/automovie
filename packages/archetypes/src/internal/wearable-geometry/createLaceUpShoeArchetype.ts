@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLaceUpShoe } from "../../props/equipment/AutoMovieArchetypeLaceUpShoe";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 
 /**
  * A practice shoe with three open steel eyelets on each side of its tongue, the

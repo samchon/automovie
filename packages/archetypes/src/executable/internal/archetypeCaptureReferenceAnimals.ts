@@ -1,11 +1,11 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { IQuadrupedProportionsRay } from "../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";

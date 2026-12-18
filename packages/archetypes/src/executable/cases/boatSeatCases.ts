@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

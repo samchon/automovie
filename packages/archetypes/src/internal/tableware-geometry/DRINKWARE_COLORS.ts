@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 
 /**
  * The flat colour each kind is drawn in, picture only: a glazed mug, clear

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeInfusionStand } from "../../props/equipment/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { INFUSION_STAND } from "./INFUSION_STAND";
 import { drawMobilityAid } from "./drawMobilityAid";
 import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";

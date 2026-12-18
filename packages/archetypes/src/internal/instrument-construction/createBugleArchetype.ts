@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBugle } from "../../music/AutoMovieArchetypeBugle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import { BUGLE_MARCHING_BRASS } from "../percussion-geometry/BUGLE_MARCHING_BRASS";
 import { MARCHING_CONSTRUCTION_ESTIMATES } from "../percussion-geometry/MARCHING_CONSTRUCTION_ESTIMATES";
 import { drawInstrument } from "./drawInstrument";

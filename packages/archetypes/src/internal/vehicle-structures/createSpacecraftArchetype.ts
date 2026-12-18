@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
 import { SPACECRAFT_ALUMINIUM_DENSITY } from "./SPACECRAFT_ALUMINIUM_DENSITY";

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSwing } from "../../architecture/structure/AutoMovieArchetypeSwing";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SWING_BANDS } from "./SWING_BANDS";
 import { SWING_UNITS } from "./SWING_UNITS";
 import { declareSwing } from "./declareSwing";

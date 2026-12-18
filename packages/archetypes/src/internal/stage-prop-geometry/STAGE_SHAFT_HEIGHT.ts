@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 /**
  * A shared set scale for staging families of different apparent heights.

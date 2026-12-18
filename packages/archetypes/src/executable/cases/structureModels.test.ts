@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
-import { AutoMovieArchetypeSpacecraft } from "../../vehicles/air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
-import { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";
 

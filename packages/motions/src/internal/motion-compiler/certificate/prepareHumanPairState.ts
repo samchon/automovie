@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanPairState } from "./IHumanPairState";
 
@@ -28,7 +28,7 @@ export function prepareHumanPairState(
   const order: readonly number[] = [...parts].sort((a, b) => a - b);
   const selected: readonly IAutoMovieMotionHumanColliders.ISegment[] =
     order.map((part: number) => segments[part]!);
-  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+  const bones: ReturnType<typeof readPoseBones> = readPoseBones(
     body,
     selected.map(({ bone }) => bone as AutoMovieHumanoidBone),
   );

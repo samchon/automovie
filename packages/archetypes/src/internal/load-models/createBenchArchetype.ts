@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { BENCH_BANDS } from "./BENCH_BANDS";
 import { BENCH_UNITS } from "./BENCH_UNITS";
 import { declareBench } from "./declareBench";

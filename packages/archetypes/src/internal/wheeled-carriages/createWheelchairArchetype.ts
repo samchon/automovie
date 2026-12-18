@@ -7,8 +7,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -161,7 +161,7 @@ function declareWheelchair(
       by: { y: "min" },
       color: CLOTH,
     },
-    ...sides.flatMap(({ side, sign, inner }): IBoxRow[] => [
+    ...sides.flatMap(({ side, inner }): IBoxRow[] => [
       {
         id: `footplate-${side}`,
         size: [halfSeat, 0.01, WHEELCHAIR_RECIPE_PLATE],

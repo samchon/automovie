@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageFootwear } from "../../props/equipment/AutoMovieArchetypeStageFootwear";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
 import { STAGE_FOOTWEAR_BANDS } from "./STAGE_FOOTWEAR_BANDS";
 import { declareStageFootwear } from "./declareStageFootwear";
 

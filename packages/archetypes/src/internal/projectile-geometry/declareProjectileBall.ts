@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_FUZE } from "../stage-prop-geometry/PROJECTILE_FUZE";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 import { projectileFlight } from "../stage-prop-geometry/projectileFlight";

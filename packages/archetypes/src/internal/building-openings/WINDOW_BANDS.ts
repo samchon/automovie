@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { WINDOW_HANDLE } from "./WINDOW_HANDLE";
 import { WINDOW_SHARED } from "./WINDOW_SHARED";
 

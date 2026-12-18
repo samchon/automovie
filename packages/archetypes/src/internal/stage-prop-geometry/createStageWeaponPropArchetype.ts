@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageWeaponProp } from "../../props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
 import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";

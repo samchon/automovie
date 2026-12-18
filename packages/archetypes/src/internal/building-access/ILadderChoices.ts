@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
 
 /** The discrete choices a ladder is made by. */
 export interface ILadderChoices {

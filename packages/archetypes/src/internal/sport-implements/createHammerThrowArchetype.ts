@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
 import { HAMMER_THROW_UNITS } from "./HAMMER_THROW_UNITS";
 import { declareHammerThrow } from "./declareHammerThrow";

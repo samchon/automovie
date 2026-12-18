@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHalter } from "../../animals/equine/AutoMovieArchetypeHalter";
+import { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The head the halter is fitted to: 0.6 m from poll to nose, 0.1 m round. */

@@ -13,7 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "../body/readPostureHeading";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import type { HumanFittedKeyProbe } from "../../prepared-tracks/HumanFittedKeyProbe";
 import { placeHumanFittedKeys } from "../../prepared-tracks/placeHumanFittedKeys";
@@ -43,7 +43,7 @@ export function prepareArcRotation(
     if (t === start) return { success: true, value: heading };
     const pose: ReturnType<typeof beneath> = beneath(t === end ? insideEnd : t);
     return pose.success
-      ? { ...pose, value: humanPostureHeading(pose.value) }
+      ? { ...pose, value: readPostureHeading(pose.value) }
       : pose;
   }
   const bound: number =

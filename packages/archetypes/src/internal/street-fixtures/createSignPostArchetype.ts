@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeSignPost } from "../../architecture/structure/AutoMovieArchetypeSignPost";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareSignPost } from "./declareSignPost";
 import { drawStreetFixture } from "./drawStreetFixture";
 

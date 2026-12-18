@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 
 /**
  * The readable name of each kind.

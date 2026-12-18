@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeCrosstie } from "../../architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import type { ICrosstieChoices } from "./ICrosstieChoices";
 import { TIE_SIZES } from "./TIE_SIZES";

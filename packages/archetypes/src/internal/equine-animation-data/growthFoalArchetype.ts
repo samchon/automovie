@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import { AutoMovieArchetypeFoal } from "../../animals/equine/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
 import { FOAL_GROWTH_DISTAL } from "./FOAL_GROWTH_DISTAL";
 import { FOAL_GROWTH_HEIGHT } from "./FOAL_GROWTH_HEIGHT";
 import { FOAL_GROWTH_TRUNK } from "./FOAL_GROWTH_TRUNK";

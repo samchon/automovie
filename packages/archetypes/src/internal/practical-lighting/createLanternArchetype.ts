@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
 import { LIGHT_GLOBE_TOP } from "./LIGHT_GLOBE_TOP";
 import { LIGHT_LANTERN_ESTIMATES } from "./LIGHT_LANTERN_ESTIMATES";
 import { drawLight } from "./drawLight";

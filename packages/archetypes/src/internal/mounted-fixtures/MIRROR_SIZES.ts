@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * Each kind's standard sizes with the reflecting surface's width and height

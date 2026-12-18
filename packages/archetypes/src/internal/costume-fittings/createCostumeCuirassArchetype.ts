@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCostumeCuirass } from "../../models/weapons/AutoMovieArchetypeCostumeCuirass";
 import { createWornArmour } from "./createWornArmour";
 
 /** Draw and compile a worn cuirass. */

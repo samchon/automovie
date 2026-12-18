@@ -19,7 +19,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "./body/readPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 
 /** Compile fixed inputs before any performer, support or sample is read. */
@@ -43,7 +43,7 @@ export function compileHumanPoseQuery(query: IAutoMovieMotionHumanPose.IQuery) {
       return (context: IAutoMovieMotionHumanActionContext) => {
         const hips = prepareHipJoints(context.body);
         return (posture: IAutoMovieMotionHumanPosture) =>
-          hips(posture.root, humanPostureHeading(posture), posture.joints.hips);
+          hips(posture.root, readPostureHeading(posture), posture.joints.hips);
       };
     case "lower": {
       const { knee } = query;

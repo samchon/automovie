@@ -9,8 +9,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { readHumanLimits } from "../../reach-range/readHumanLimits";
 import type { IMotionJointTerm } from "../terms/IMotionJointTerm";
 
@@ -44,7 +44,7 @@ export function prepareJointLimits<Instant extends string>(
     const start: number = phases.time(interval.start);
     const end: number = phases.time(interval.end);
     if (end < start)
-      errors.push(toHumanMotionError({
+      errors.push(toMotionError({
         performer: context.subject,
         kind: "parameter",
         axis: `${path}.props.end`,
@@ -68,7 +68,7 @@ export function prepareJointLimits<Instant extends string>(
             (asked.minimum >= own.minimum && asked.maximum <= own.maximum))
         )
           continue;
-        errors.push(toHumanMotionError({
+        errors.push(toMotionError({
           performer: context.subject,
           kind: "parameter",
           axis: `${path}.props.joints.${bone}.${axis}`,
@@ -88,6 +88,6 @@ export function prepareJointLimits<Instant extends string>(
     limits.push({ joints, start, end });
   }
   return errors.length === 0
-    ? { success: true, value: prepareHumanPart({ limits }) }
+    ? { success: true, value: prepareMotionPart({ limits }) }
     : { success: false, value: null, errors };
 }

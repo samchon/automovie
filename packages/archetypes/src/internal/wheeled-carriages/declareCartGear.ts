@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";

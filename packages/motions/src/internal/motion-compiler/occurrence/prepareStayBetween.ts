@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { readPhaseInstant } from "../../phase-clock/readPhaseInstant";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { readPhaseInstant } from "../timing/readPhaseInstant";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**
@@ -49,9 +49,9 @@ export function prepareStayBetween<Instant extends string>(
   const from: ReturnType<typeof read> = read(props.from);
   if (!from.success) return from;
   const to: ReturnType<typeof read> = read(props.to);
-  if (!to.success) return withContactWarnings(to, from);
+  if (!to.success) return withStageWarnings(to, from);
   const target: ReturnType<typeof read> = read(props.target);
-  if (!target.success) return withContactWarnings(target, from, to);
+  if (!target.success) return withStageWarnings(target, from, to);
   const start: IAutoMovieVector3 = floor(from.value);
   const way: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(
     floor(to.value),
@@ -59,8 +59,8 @@ export function prepareStayBetween<Instant extends string>(
   );
   const squared: number = AutoMovieCoreVector3.dot(way, way);
   if (!(squared > 0))
-    return withContactWarnings(
-      refuseHumanMotion({
+    return withStageWarnings(
+      refuseMotion({
         kind: "parameter",
         performer: context.subject,
         axis: `${path}.props.to`,
@@ -77,12 +77,12 @@ export function prepareStayBetween<Instant extends string>(
       AutoMovieCoreVector3.subtract(floor(target.value), start),
       way,
     ) / squared;
-  return withContactWarnings<
+  return withStageWarnings<
     IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>
   >(
     along >= 0 && along <= 1
-      ? { success: true, value: prepareHumanPart({}) }
-      : refuseHumanMotion({
+      ? { success: true, value: prepareMotionPart({}) }
+      : refuseMotion({
           kind: "parameter",
           performer: context.subject,
           axis: `${path}.props.target`,

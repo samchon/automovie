@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { measureHumanReachMargin } from "../../reach-placement/measureHumanReachMargin";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
@@ -26,9 +26,9 @@ export function timeHumanPoint(
   const aimed: IPlaced = prepareReferenceFrameAt(context, { target })(0);
   if (!aimed.success) return aimed;
   const shoulder: IPlaced = link("UpperArm");
-  if (!shoulder.success) return withContactWarnings(shoulder, aimed);
+  if (!shoulder.success) return withStageWarnings(shoulder, aimed);
   const hand: IPlaced = link("Hand");
-  if (!hand.success) return withContactWarnings(hand, aimed, shoulder);
+  if (!hand.success) return withStageWarnings(hand, aimed, shoulder);
   const { upperArm, forearm } = context.body.measure;
   const wrist: IAutoMovieVector3 = AutoMovieCoreVector3.add(
     shoulder.value.position,
@@ -57,7 +57,7 @@ export function timeHumanPoint(
     },
   );
   if (!timed.success)
-    return withContactWarnings(timed, aimed, shoulder, hand);
+    return withStageWarnings(timed, aimed, shoulder, hand);
   const { duration: seconds, uses } = timed.value;
   const spans: readonly IMotionSpan[] = [
     { from: "start", to: times.point, seconds },
@@ -65,7 +65,7 @@ export function timeHumanPoint(
       ? []
       : [{ from: times.point, to: times.relax, seconds }]),
   ];
-  return withContactWarnings(
+  return withStageWarnings(
     timeHumanInstants(context, `${axis}.times`, "start", [{ spans, uses }]),
     aimed,
     shoulder,

@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
 
 /**
@@ -22,17 +21,7 @@ export function declareMagazine(
     Record<AutoMovieArchetypeMagazine.Dimension, number>
   >;
   const carried: number =
-    params.loaded === true
-      ? AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { mass: 1 } },
-              { factor: MAGAZINE_ROUNDS[params.kind] },
-            ],
-          },
-          { mass },
-        )
-      : mass;
+    params.loaded === true ? mass + MAGAZINE_ROUNDS[params.kind] : mass;
   return {
     id: params.id,
     name: `${params.kind} magazine`,

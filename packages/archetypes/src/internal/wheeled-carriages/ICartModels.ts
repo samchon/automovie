@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartFigures } from "./ICartFigures";
 
 /** One kind's read models by name. */

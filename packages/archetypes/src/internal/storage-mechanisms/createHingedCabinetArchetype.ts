@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
-import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { declareLocker } from "./declareLocker";
 import { declareWardrobe } from "./declareWardrobe";
 import { drawStorage } from "./drawStorage";

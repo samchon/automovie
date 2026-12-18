@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBasketballHoop } from "../../sport/court/AutoMovieArchetypeBasketballHoop";
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { BASKETBALL_HOOP_ARC_RODS } from "./BASKETBALL_HOOP_ARC_RODS";
 import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
 import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";

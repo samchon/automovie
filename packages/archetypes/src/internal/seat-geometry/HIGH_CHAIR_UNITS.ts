@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 
 /** Metres for the chair and seat geometry and kilograms for body mass. */
 export const HIGH_CHAIR_UNITS: Readonly<

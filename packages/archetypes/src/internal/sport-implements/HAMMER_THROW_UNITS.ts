@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 
 /** Each hammer dimension's unit. */
 export const HAMMER_THROW_UNITS: Readonly<

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const RACK_UNITS: Readonly<

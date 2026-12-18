@@ -1,6 +1,6 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeLimber } from "../../vehicles/land/AutoMovieArchetypeLimber";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeLimber } from "../../models/vehicles/land/AutoMovieArchetypeLimber";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";

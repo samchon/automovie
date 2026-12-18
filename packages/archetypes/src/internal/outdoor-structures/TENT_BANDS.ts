@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import { TENT_UNHCR } from "./TENT_UNHCR";
 
 /** The band of each free dimension, by kind. */

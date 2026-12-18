@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponLoop } from "../../weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { WEAPON_LOOP_STRAP } from "./WEAPON_LOOP_STRAP";
 import { WEAPON_LOOP_WALL } from "./WEAPON_LOOP_WALL";
 

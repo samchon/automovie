@@ -29,7 +29,7 @@ import { prepareHumanSiteBring } from "../../../internal/prop-handling/prepareHu
 import { PUT_DOWN_CUTS } from "../../../internal/put-down/PUT_DOWN_CUTS";
 import { prepareHumanPutDown } from "../../../internal/put-down/prepareHumanPutDown";
 import { prepareHumanPutDownAperture } from "../../../internal/put-down/prepareHumanPutDownAperture";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /** Taking, placing, pouring and playing things with the hands. */
 export namespace AutoMovieMotionHumanHandling {

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 import type { ArchetypePoint } from "../ArchetypePoint";
 import { spanArchetypeParts } from "./spanArchetypeParts";
 

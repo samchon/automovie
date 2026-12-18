@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLight } from "../../props/household/AutoMovieArchetypeLight";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
 import { createCandleArchetype } from "./createCandleArchetype";
 import { createFireTorchArchetype } from "./createFireTorchArchetype";
 import { createLanternArchetype } from "./createLanternArchetype";

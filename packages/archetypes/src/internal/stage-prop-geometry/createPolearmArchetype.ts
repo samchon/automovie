@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 import { POLEARM_BANDS } from "./POLEARM_BANDS";
 import { POLEARM_MODELS } from "./POLEARM_MODELS";
 import { POLEARM_UNITS } from "./POLEARM_UNITS";

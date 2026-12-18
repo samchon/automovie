@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { STAGE_JACKET_BANDS } from "./STAGE_JACKET_BANDS";
 import { declareStageJacket } from "./declareStageJacket";
 

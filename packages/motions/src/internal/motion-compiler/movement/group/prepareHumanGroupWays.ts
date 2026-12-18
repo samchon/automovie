@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { findHumanPersonSlot } from "../../../action-placement/findHumanPersonSlot";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 import type { IHumanPerformanceState } from "../../../performance-state/IHumanPerformanceState";
 import { planAdvancingGroup } from "./planAdvancingGroup";
 import { planAvoidingGroup } from "./planAvoidingGroup";
@@ -78,7 +78,7 @@ function plan(
     case "reforming":
     case "steered":
     default:
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "parameter",
         axis: "group.spacing.type",
         value: group.spacing.type,
@@ -95,7 +95,7 @@ function readRelease(
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const track: readonly IAutoMovieScheduleCue[] | undefined = self.cues[on.of];
   if (track === undefined)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "participant",
       axis: "group.spacing.start.of",
       value: on.of,
@@ -109,7 +109,7 @@ function readRelease(
   );
   const instant: IAutoMovieScheduleCue | undefined = instants[index];
   return instant === undefined
-    ? refuseHumanMotion({
+    ? refuseMotion({
         kind: "parameter",
         axis: "group.spacing.start.index",
         value: index,

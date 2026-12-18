@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandcuffs } from "../../props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
 
 /** Each dimension's unit, which its band and any model's figure share. */
 export const HANDCUFFS_UNITS: Readonly<

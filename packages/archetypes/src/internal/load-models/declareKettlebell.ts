@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 
 /** A round body with a level handle on two horns over its top. */

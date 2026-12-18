@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeKendoArmour } from "../../sport/equipment/AutoMovieArchetypeKendoArmour";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { KENDO_ARMOUR_BANDS } from "./KENDO_ARMOUR_BANDS";
 import { KENDO_ARMOUR_UNITS } from "./KENDO_ARMOUR_UNITS";
 import { declareKendoArmour } from "./declareKendoArmour";

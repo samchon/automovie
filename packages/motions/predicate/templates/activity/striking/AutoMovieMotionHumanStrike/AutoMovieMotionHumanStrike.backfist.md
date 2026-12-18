@@ -1,7 +1,0 @@
-# src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.backfist
-
-## @evidence ../../../../../src/templates/activity/striking/AutoMovieMotionHumanStrike.ts#AutoMovieMotionHumanStrike.backfist
-
-A whip with the back of the lead hand. Paths are under `packages/motions/src/`. Its row in `internal/striking-actions/STRIKE_ROWS.ts#STRIKE_ROWS` names `backfist`, for which `internal/striking-actions/playPunch.ts#playPunch` strikes with the hand's back surface.
-
-Surface and hand are constants.

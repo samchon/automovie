@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHat } from "../../props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";

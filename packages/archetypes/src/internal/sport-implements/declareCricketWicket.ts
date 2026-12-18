@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketWicket } from "../../sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
 
 /**
  * Three stumps across X about the origin, 9 in over their outer edges, with two

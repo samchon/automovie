@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import type { IWindowChoices } from "./IWindowChoices";
 import { WINDOW_SASH } from "./WINDOW_SASH";
 

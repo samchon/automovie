@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareOffset as prepareHandOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { prepareHumanTargetGridHeight } from "../../target-grid/prepareHumanTargetGridHeight";
 import { readMeetingRest } from "./readMeetingRest";
 import type { IMeetingContactRole } from "./IMeetingContactRole";
@@ -133,7 +133,7 @@ export function placeMeetingContact(
   function refuse(
     { role }: IMeetingContactRole,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "reach",
       performer: role.subject,
       axis: path,

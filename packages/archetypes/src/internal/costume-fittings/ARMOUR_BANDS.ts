@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PAD_THICKNESS } from "./ARMOUR_PAD_THICKNESS";
 import { ARMOUR_PLATE_THICKNESS } from "./ARMOUR_PLATE_THICKNESS";
 

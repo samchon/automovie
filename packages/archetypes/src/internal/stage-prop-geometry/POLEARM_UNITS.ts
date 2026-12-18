@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 
 /** Each polearm dimension's unit. */
 export const POLEARM_UNITS: Readonly<

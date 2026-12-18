@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { TAP_BANDS } from "./TAP_BANDS";
 import { TAP_SPOUT } from "./TAP_SPOUT";
 import { TAP_TURN } from "./TAP_TURN";

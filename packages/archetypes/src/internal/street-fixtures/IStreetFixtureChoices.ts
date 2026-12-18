@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 
 /** The discrete choices a street fixture is made by. */
 export interface IStreetFixtureChoices {

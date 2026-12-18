@@ -12,15 +12,15 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionCompiler } from "../../../index";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 
 const grip: IAutoMovieMotionHumanPreparedContact["support"] = {
   kind: "person", subject: "partner", type: "region", region: "palmRight",
 };
-const error: IAutoMovieMotionError = toHumanMotionError({
+const error: IAutoMovieMotionError = toMotionError({
   kind: "parameter", axis: "arm", value: -1, reason: "Arm refused.", fix: "Admit the arm first.",
 });
 
@@ -36,7 +36,7 @@ test("a success guard preserves the original context and delays a contact until 
       parts: [{ type: "prepared", index: 1 }, { type: "input", operation: "contact", index: 0, requires: [1] }],
       policy: {},
     });
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
   const yields: readonly ["head"] = ["head"];
   const partial: ReturnType<typeof prepare> = prepare(context, {
     parts: [base, { success: false, value: null, errors: [error] }],
@@ -122,7 +122,7 @@ test("a shortened refusal never reads complete clocks or outgoing policy", async
   const result: ReturnType<typeof prepare> = prepare(context, {
     family: "roll", balance, balanceWindow: null,
     summaries: [{ end: 0.375, events: (): IAutoMovieMotionEvent[] => planned }],
-    parts: [{ success: false, value: prepareHumanPart({ events: [prefix] }), errors: [error] }],
+    parts: [{ success: false, value: prepareMotionPart({ events: [prefix] }), errors: [error] }],
     get clocks(): never { throw new Error("A full clock would invent unused instants."); },
     get interrupts(): never { throw new Error("A refusal cannot offer interrupts."); },
     get decisive(): never { throw new Error("No decisive event is published."); },
@@ -140,7 +140,7 @@ test("a shortened refusal never reads complete clocks or outgoing policy", async
 test("stages gate publication, share a layer and preserve independent suffix findings", async (): Promise<void> => {
   type Instant = "start" | "pulse" | "end";
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
   const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"pulse">> = AutoMovieMotionCompiler.human<"pulse">({
     type: "human", timing: { type: "sequence", props: { phases: [{ name: "pulse", length: 1, fixed: true }] } },
     base: { type: "prepared", index: 0 },

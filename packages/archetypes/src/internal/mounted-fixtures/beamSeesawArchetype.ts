@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeSeesaw } from "../../architecture/structure/AutoMovieArchetypeSeesaw";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { declareSeesawBeam } from "./declareSeesawBeam";
 

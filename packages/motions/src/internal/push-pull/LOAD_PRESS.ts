@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { releasedCuts } from "../carrier/releasedCuts";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import type { LoadPressPhase } from "./LoadPressPhase";

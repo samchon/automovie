@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSwimFin } from "../../props/equipment/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
 import { SWIM_FIN_BANDS } from "./SWIM_FIN_BANDS";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 

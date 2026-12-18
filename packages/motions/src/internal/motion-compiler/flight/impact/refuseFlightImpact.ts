@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 
 /** Refuse an impact the prepared method cannot animate, naming its axis. */
 export function refuseFlightImpact(
@@ -9,8 +9,8 @@ export function refuseFlightImpact(
   reason: string,
   filmTime?: number,
   point?: IAutoMovieVector3,
-): ReturnType<typeof refuseHumanMotion> {
-  return refuseHumanMotion({
+): ReturnType<typeof refuseMotion> {
+  return refuseMotion({
     kind: axis === "target" ? "reach" : "parameter",
     axis,
     value,

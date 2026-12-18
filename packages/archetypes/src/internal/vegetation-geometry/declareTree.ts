@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import type { ITreeChoices } from "./ITreeChoices";
 import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
 import { TREE_DIVERGENCE } from "./TREE_DIVERGENCE";

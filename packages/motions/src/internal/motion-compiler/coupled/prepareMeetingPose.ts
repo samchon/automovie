@@ -25,13 +25,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { assemblePosture } from "../body/assemblePosture";
 import { prepareDisplayHumanPosture } from "../../body-kinematics/prepareDisplayHumanPosture";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import type { IHumanChangeKey } from "../../prepared-tracks/IHumanChangeKey";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
@@ -83,7 +83,7 @@ export function prepareMeetingPose<Instant extends string>(
   const from: number = phases.time(props.start);
   const to: number = props.end === undefined ? phases.end : phases.time(props.end);
   if (to < from)
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         performer: context.subject,
         kind: "parameter",
@@ -134,8 +134,8 @@ export function prepareMeetingPose<Instant extends string>(
     prepareHumanBeneathObservation(context, phases.end);
   const display: ReturnType<typeof prepareDisplayHumanPosture> =
     prepareDisplayHumanPosture(body);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof assemblePosture> =
+    assemblePosture(body);
   const frame: ReturnType<typeof prepareReferenceFrameAt> =
     prepareReferenceFrameAt(context, { target: props.frame });
   const trunk: ReadonlySet<string> = new Set(
@@ -154,7 +154,7 @@ export function prepareMeetingPose<Instant extends string>(
   for (const { type, time } of influenceKeyTimes(influence, true)) {
     const observed: ReturnType<typeof observe> = observe(time);
     warnings.push(...(observed.warnings ?? []));
-    if (!observed.success) return withContactWarnings(observed, { warnings });
+    if (!observed.success) return withStageWarnings(observed, { warnings });
     const pose: IAutoMoviePose = display(observed.value);
     const beneath: IAutoMovieMotionHumanPosture = humanBeneathPosed(
       pose,
@@ -173,7 +173,7 @@ export function prepareMeetingPose<Instant extends string>(
     }
     const read: ReturnType<typeof frame> = frame(time);
     warnings.push(...(read.warnings ?? []));
-    if (!read.success) return withContactWarnings(read, { warnings });
+    if (!read.success) return withStageWarnings(read, { warnings });
     const root: IAutoMovieRigidTransform =
       AutoMovieCoreRigidTransform.prepareCompose(read.value)(stood);
     const changed: IAutoMovieMotionHumanPosture = {
@@ -242,14 +242,14 @@ export function prepareMeetingPose<Instant extends string>(
           },
         ),
       });
-    if (!track.success) return withContactWarnings(track, { warnings });
+    if (!track.success) return withStageWarnings(track, { warnings });
     warnings.push(...(track.warnings ?? []));
     limbs.push(track.value);
   }
-  return withContactWarnings(
+  return withStageWarnings(
     {
       success: true,
-      value: prepareHumanPart({
+      value: prepareMotionPart({
         tracks: [
           ...prepareHumanTrunkChange(
             keys.map(({ change }: IPlaced): IHumanChangeKey => change),

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
 import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
 import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";

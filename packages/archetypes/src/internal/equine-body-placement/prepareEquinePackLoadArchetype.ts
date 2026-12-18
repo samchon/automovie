@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeEquinePackLoad } from "../../animals/equine/AutoMovieArchetypeEquinePackLoad";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeEquinePackLoad } from "../../models/animals/equine/AutoMovieArchetypeEquinePackLoad";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 type Dimension = AutoMovieArchetypeEquinePackLoad.Dimension;
 

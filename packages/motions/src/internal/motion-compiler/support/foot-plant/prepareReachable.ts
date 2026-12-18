@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
-import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
+import { readPoseBones } from "../../body/readPoseBones";
+import { motionValidationFailure } from "../../diagnostics/motionValidationFailure";
 
 /**
  * Refuses a planted ankle farther from the hip than the straight leg: the
@@ -35,7 +35,7 @@ export function prepareReachable(
     side === "left"
       ? AutoMovieCoreBoneIndex.leftFoot
       : AutoMovieCoreBoneIndex.rightFoot;
-  const hip: IAutoMovieVector3 = preparePoseBones(context.body)(
+  const hip: IAutoMovieVector3 = readPoseBones(context.body)(
     context.entry.pose,
   )[upper]!.worldPosition;
   const length: number = AutoMovieCoreVector3.distance(
@@ -48,7 +48,7 @@ export function prepareReachable(
   ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> => {
     const distance: number = AutoMovieCoreVector3.distance(hip, ankle);
     if (distance > length)
-      return humanValidationFailure(context, [{
+      return motionValidationFailure(context, [{
         kind: "reach",
         axis: "target",
         value: distance,

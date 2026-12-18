@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
 import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";

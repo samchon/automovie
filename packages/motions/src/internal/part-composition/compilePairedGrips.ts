@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Both hands read the same layer or the original overlay. */

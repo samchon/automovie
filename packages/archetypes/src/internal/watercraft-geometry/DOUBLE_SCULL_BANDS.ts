@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { DOUBLE_SCULL_HULL_SOURCE } from "./DOUBLE_SCULL_HULL_SOURCE";
 import { DOUBLE_SCULL_OARS_SOURCE } from "./DOUBLE_SCULL_OARS_SOURCE";
 import { DOUBLE_SCULL_RIG_SOURCE } from "./DOUBLE_SCULL_RIG_SOURCE";

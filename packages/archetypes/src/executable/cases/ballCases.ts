@@ -1,8 +1,8 @@
-import { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
-import { AutoMovieArchetypeBowlingPin } from "../../sport/equipment/AutoMovieArchetypeBowlingPin";
-import { AutoMovieArchetypeOvalBall } from "../../sport/equipment/AutoMovieArchetypeOvalBall";
-import { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
-import { AutoMovieArchetypeWaterPoloBall } from "../../sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
+import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetypeOvalBall } from "../../models/sport/equipment/AutoMovieArchetypeOvalBall";
+import { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
+import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */

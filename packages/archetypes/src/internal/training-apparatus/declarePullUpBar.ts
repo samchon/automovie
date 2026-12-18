@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
+import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { PULL_UP_BAR_UPRIGHT } from "./PULL_UP_BAR_UPRIGHT";
 
 /** A round bar along X, level between two uprights just outside its ends. */

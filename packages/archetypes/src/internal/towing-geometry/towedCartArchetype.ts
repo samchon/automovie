@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import type { ICartAxleWheels } from "../wheeled-carriages/ICartAxleWheels";
 

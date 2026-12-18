@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.pivot
-
-## @evidence ../../../../../../src/primitives/human/authoring/balance/AutoMovieMotionHumanForce.ts#AutoMovieMotionHumanForce.pivot
-
-Motion primitive. It splits the window from the thrower and the two meeting regions and returns an `answerForce` part with the outcome fixed to `drawn` over that fulcrum. It performs no calculation. The rotation over the fulcrum belongs to the compiler: `packages/motions/src/internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand` sends `answerForce` to `packages/motions/src/internal/motion-compiler/physics/prepareAnswerForce.ts#prepareAnswerForce`. The part states no impulse or push speed, so `packages/motions/src/internal/motion-compiler/physics/measureAnswerForce.ts#measureAnswerForce` refuses it: the compiler answers a stated push only. `packages/motions/src/internal/motion-compiler/physics/judgeAnswerForce.ts#judgeAnswerForce` would refuse a `drawn` outcome and a fulcrum as well, so this part is refused today.

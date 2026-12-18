@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDoubleScull } from "../../vehicles/water/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_DECK } from "./DOUBLE_SCULL_DECK";
 import { DOUBLE_SCULL_FLOOR } from "./DOUBLE_SCULL_FLOOR";

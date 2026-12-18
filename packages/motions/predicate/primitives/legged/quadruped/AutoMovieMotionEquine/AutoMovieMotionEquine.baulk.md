@@ -1,7 +1,0 @@
-# src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.baulk
-
-## @evidence ../../../../../src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.baulk
-
-Motion primitive for refusing to go forward. It shifts 0.02 m down and 0.12 m back, the authored brace of the act.
-
-It calls `packages/motions/src/primitives/legged/quadruped/AutoMovieMotionEquine.ts#AutoMovieMotionEquine.shift`, a declaration builder over `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. The compiler refuses `leggedPose` before fitting the bracing legs.

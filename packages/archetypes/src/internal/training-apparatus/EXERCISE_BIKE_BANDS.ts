@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { EXERCISE_BIKE_PELOTON_SOURCE } from "./EXERCISE_BIKE_PELOTON_SOURCE";
 import { EXERCISE_BIKE_UNREAD_SOURCE } from "./EXERCISE_BIKE_UNREAD_SOURCE";
 

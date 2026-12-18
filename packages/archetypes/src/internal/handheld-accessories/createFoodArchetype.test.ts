@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { AutoMovieCoreTransform } from "@automovie/core";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { createFoodArchetype } from "./createFoodArchetype";

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
 import { ROWING_MACHINE_LEGS } from "./ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "./ROWING_MACHINE_UNITS";

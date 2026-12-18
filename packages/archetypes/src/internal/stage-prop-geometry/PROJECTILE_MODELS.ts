@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_ASH } from "./PROJECTILE_ASH";
 
 /**

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";

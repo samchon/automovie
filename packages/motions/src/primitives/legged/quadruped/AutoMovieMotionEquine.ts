@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionMovementRecurring,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { EQUINE_CARRIAGES } from "../../../internal/equine-posture/EQUINE_CARRIAGES";
 import { EQUINE_FOLDS } from "../../../internal/equine-posture/EQUINE_FOLDS";
 import { EQUINE_HABITS } from "../../../internal/equine-posture/EQUINE_HABITS";

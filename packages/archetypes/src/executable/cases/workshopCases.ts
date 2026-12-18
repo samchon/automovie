@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeHat } from "../../props/equipment/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeInfant } from "../../props/equipment/AutoMovieArchetypeInfant";
-import { AutoMovieArchetypePotteryWheel } from "../../props/household/AutoMovieArchetypePotteryWheel";
-import { AutoMovieArchetypeHandSaw } from "../../props/tool/AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeMop } from "../../props/tool/AutoMovieArchetypeMop";
-import { AutoMovieArchetypeRake } from "../../props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScrewdriver } from "../../props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
+import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFeedingBottle } from "../../props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { FEEDING_BOTTLE_BANDS } from "./FEEDING_BOTTLE_BANDS";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 

@@ -13,7 +13,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareMotionClock } from "./prepareMotionClock";
 
 const stroke: IAutoMovieMotionClockCommand = {

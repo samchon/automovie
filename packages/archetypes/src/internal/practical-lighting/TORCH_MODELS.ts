@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 
 /**
  * Whole flashlight dimensions and masses with batteries. The models

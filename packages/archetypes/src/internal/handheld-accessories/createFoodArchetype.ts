@@ -7,8 +7,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";

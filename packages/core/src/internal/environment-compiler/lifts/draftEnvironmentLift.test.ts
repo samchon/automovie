@@ -45,6 +45,25 @@ describe("draftEnvironmentLift", (): void => {
     assert.ok(vclose(leaf, { x: shut.x, y: shut.y + 7, z: shut.z + 0.5 }));
   });
 
+  it("drafts equal lifts once and places both", (): void => {
+    const content = lift({});
+    const memory = createEnvironmentMemory();
+    const result = compileEnvironment(
+      {
+        id: "yard",
+        entries: [
+          { id: "one", content },
+          { id: "two", content, place: { offset: { x: 9, y: 0, z: 0 } } },
+        ],
+      },
+      memory,
+    );
+    assert.ok(result.success, JSON.stringify(result));
+    assert.equal(memory.drafts.size, 1);
+    near(result.value, "one/roof", { x: 0, y: 7, z: 0 });
+    near(result.value, "two/roof", { x: 9, y: 7, z: 0 });
+  });
+
   it("travels between its stops by the states of one connector", (): void => {
     const place = compile([{ id: "lift", content: lift({}) }]);
     const [connector] = place.builtEnvironments[0]!.connectors;
@@ -216,6 +235,37 @@ describe("draftEnvironmentLift", (): void => {
     assert.match(errors[0]!.reason, /turned by (90|89\.99)/);
   });
 
+  it("refuses an anchor off the shaft's axis with its distance", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "roof", at: { type: "anchor", anchor: "post" } },
+          ],
+        }),
+      },
+      {
+        id: "post",
+        content: {
+          type: "mass",
+          outline: { type: "rectangle", x: 0, z: 0, width: 1, depth: 1 },
+          height: 1,
+          finish: STEEL,
+        },
+        place: { offset: { x: 1, y: 4, z: 0 } },
+      },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.equal(
+      errors[0]!.path,
+      "entries.lift.content.stops.roof.at.anchor",
+    );
+    assert.match(errors[0]!.reason, /lies 1 m from the lift's/);
+    assert.equal((errors[0]!.value as IAutoMovieVector3).x, 1);
+  });
+
   it("admits stops exactly apart and refuses closer ones with the least", (): void => {
     const stops = (height: number) =>
       lift({
@@ -286,6 +336,44 @@ describe("draftEnvironmentLift", (): void => {
         "landing.depth",
         "shaft.clearance",
         "gap",
+      ],
+    );
+  });
+
+  it("refuses a lift with fewer than two stops", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          stops: [{ id: "only", at: { type: "local", height: 0 } }],
+          rest: { stop: "only", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0]!.path, "entries.lift.content.stops");
+    assert.equal(errors[0]!.value, 1);
+  });
+
+  it("finds stops too close together even when the car cannot be read", (): void => {
+    const errors = refuse([
+      {
+        id: "lift",
+        content: lift({
+          car: { ...CAR, entrance: "seat" },
+          stops: [
+            { id: "lobby", at: { type: "local", height: 0 } },
+            { id: "roof", at: { type: "local", height: 1 } },
+          ],
+          rest: { stop: "lobby", doors: "closed" },
+        }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      [
+        "entries.lift.content.stops.roof.at",
+        "entries.lift.content.car.entrance",
       ],
     );
   });

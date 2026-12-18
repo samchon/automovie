@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 
 /**
  * A record's height, width, depth and mass, centimetres and grams.

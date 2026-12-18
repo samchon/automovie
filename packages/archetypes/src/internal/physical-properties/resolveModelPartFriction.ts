@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelFriction,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
 import { undeclaredFrictionArchetype } from "./undeclaredFrictionArchetype";

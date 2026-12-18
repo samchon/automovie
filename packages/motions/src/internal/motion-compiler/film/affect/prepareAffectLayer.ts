@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
 import type { IFilmLayer } from "../layers/IFilmLayer";
 import { prepareAffectDisplay } from "./prepareAffectDisplay";
 
@@ -46,7 +46,7 @@ export function prepareAffectLayer(
     name: "affect",
     channels: ["head", "trunk"],
     prepare: (): IAutoMovieMotionHumanPreparedPart =>
-      prepareHumanPart({ tracks }),
+      prepareMotionPart({ tracks }),
   };
   return errors.length === 0
     ? { success: true, value }

@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeMattress } from "../../furniture/AutoMovieArchetypeMattress";
-import { AutoMovieArchetypeFireTorch } from "../../props/equipment/AutoMovieArchetypeFireTorch";
-import { AutoMovieArchetypeLantern } from "../../props/equipment/AutoMovieArchetypeLantern";
-import { AutoMovieArchetypePendantLamp } from "../../props/household/AutoMovieArchetypePendantLamp";
+import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import { AutoMovieArchetypeFireTorch } from "../../models/props/equipment/AutoMovieArchetypeFireTorch";
+import { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import { AutoMovieArchetypePendantLamp } from "../../models/props/household/AutoMovieArchetypePendantLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

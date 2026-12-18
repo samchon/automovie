@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeMoldedCrate } from "../../props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { SCENIC_CONTAINER_NAMES } from "./SCENIC_CONTAINER_NAMES";
 import { declareScenicSupport } from "./declareScenicSupport";
 import { drawScenicContainer } from "./drawScenicContainer";

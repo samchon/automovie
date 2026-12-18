@@ -1,0 +1,143 @@
+import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { ESCALATOR_BANDS } from "../../../internal/passenger-conveyance/ESCALATOR_BANDS";
+import { ESCALATOR_UNITS } from "../../../internal/passenger-conveyance/ESCALATOR_UNITS";
+import { createEscalatorArchetype } from "../../../internal/passenger-conveyance/createEscalatorArchetype";
+import { treadEscalatorArchetype } from "../../../internal/passenger-conveyance/treadEscalatorArchetype";
+
+/**
+ * Creates a deterministic escalator fixture and exposes its construction
+ * parameters.
+ */
+export namespace AutoMovieArchetypeEscalator {
+  /**
+   * An escalator between two floors: a lower landing at `y = 0` before the
+   * lower comb, horizontal steps, a lower transition curve, the inclined run,
+   * an upper transition curve, horizontal steps and the upper comb with its
+   * landing at `y = rise`.
+   *
+   * The lower comb line lies across `x` at `z = 0` and the step band rises
+   * toward `+Z`. The model draws the fixed structure: landing plates, the step
+   * band's coarse top surface and the two handrails. The steps that move are a
+   * separate rigid model, `AutoMovieArchetypeEscalator.tread`, which
+   * `AutoMovieMotionFixture.conveyor` carries along the step band.
+   *
+   * The inclination and the speed rating are KONE's offered values. EN 115-1
+   * allows 35 degrees only up to a 6 m rise at 0.5 m/s, and a rating above 0.5
+   * m/s only up to 30 degrees. The rating and the rise set the number of
+   * horizontal steps and the transition radii by EN 115-1 as KONE states it.
+   *
+   * @param params Fixed dimensions, the inclination and the speed rating.
+   * @param seed The seed for any unfixed dimension.
+   * @returns The admitted model or findings about the authored inputs.
+   */
+  export function create(
+    params: AutoMovieArchetypeEscalator.IParams | undefined = undefined,
+    seed?: number,
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeEscalator.Affordance,
+    AutoMovieArchetypeEscalator.Dimension
+  > {
+    return createEscalatorArchetype(params, seed);
+  }
+
+  /**
+   * The affordance ids. The steps rise toward `+Z` from the lower comb at `Z =
+   * 0`:
+   *
+   * - `lowerLanding`: the fixed floor plate before the lower comb, an unrotated
+   *   surface frame at `y = 0` with `+Y` up, the step band's `width` across and
+   *   1 m deep along `-Z`, where a rider waits and steps on.
+   * - `upperLanding`: the fixed floor plate past the upper comb at `y = rise`,
+   *   the same `width` across and 1 m deep along `+Z`, where a rider steps
+   *   off.
+   * - `leftHandrail`, `rightHandrail`: the handrails on `+X` and `-X`, 0.1 m
+   *   outside the steps' edges at the `handrail` height, along the lower
+   *   horizontal run of steps. Each is a handle a hand grips in a power grip
+   *   round its 80 mm, framed at the run's middle with `+Y` up and `+X` along
+   *   `+Z`, the run's length long; any turn about it is the same grasp.
+   */
+  export type Affordance =
+    | "lowerLanding"
+    | "upperLanding"
+    | "leftHandrail"
+    | "rightHandrail";
+
+  /** The dimensions drawn from bands. */
+  export type Drawn = "rise" | "width" | "handrail" | "mass";
+
+  /**
+   * All recorded dimensions: the drawn ones, the `incline` in degrees, and those
+   * the speed rating and the rise decide: the horizontal steps at each landing
+   * (`level`) and the two transition radii in metres.
+   */
+  export type Dimension =
+    | Drawn
+    | "incline"
+    | "level"
+    | "upperRadius"
+    | "lowerRadius";
+
+  /**
+   * A moving tread's affordance ids, in the tread's own frame, which the ride
+   * carries along the step band:
+   *
+   * - `tread`: the step's top at the origin, an unrotated surface frame with `+Y`
+   *   up, the step band's width across and one 0.4 m step pitch deep, where a
+   *   rider stands.
+   * - `leftRail`, `rightRail`: the stretch of handrail beside the step on `+X`
+   *   and `-X`, 0.1 m outside its edges at the handrail's height, that moves
+   *   with it. Each is a handle a hand grips in a power grip round its 80 mm,
+   *   one step pitch long, with `+Y` up and `+X` along `+Z`.
+   */
+  export type TreadAffordance = "tread" | "leftRail" | "rightRail";
+
+  /** A moving tread's width and depth in metres and mass in kilograms. */
+  export type TreadDimension = "width" | "depth" | "mass";
+
+  /** KONE's offered inclinations, degrees (KONE 5.5). */
+  export type Incline = 27.3 | 30 | 35;
+
+  /** KONE's offered rated speeds, m/s (KONE 5.4). */
+  export type Speed = 0.5 | 0.65 | 0.75;
+
+  /** The dimensions an author fixes, the inclination and the rated speed. */
+  export interface IParams extends Partial<Record<Drawn, number>> {
+    /** The scene's model identifier, `escalator` when omitted. */
+    id?: string;
+
+    /** Inclination in degrees; 30 when absent. */
+    incline?: Incline;
+
+    /**
+     * The step band speed in m/s the escalator is built for, which decides its
+     * transitions; 0.5 when absent.
+     */
+    speed?: Speed;
+  }
+
+  /** Units recorded in the model's draw provenance. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    ESCALATOR_UNITS;
+
+  /** The drawn dimensions' bands. */
+  export const BANDS: Readonly<Record<Drawn, IAutoMovieModelBand>> =
+    ESCALATOR_BANDS;
+
+  /**
+   * One moving step as its own rigid model: a tread one pitch deep whose
+   * `tread` surface lies at its local origin, which the step band carries, with
+   * the handrail grip point above it on each side. The handrail moves with the
+   * steps, so the grip keeps this offset; along the transition curves the real
+   * handrail runs at its own radius, which this coarse offset does not follow.
+   *
+   * @param escalator The escalator whose width and pitch the tread takes.
+   * @returns The tread model.
+   */
+  export function tread(
+    escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
+  ): AutoMovieArchetype<TreadAffordance, TreadDimension> {
+    return treadEscalatorArchetype(escalator);
+  }
+}

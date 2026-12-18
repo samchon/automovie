@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { GRASS_BANDS } from "./GRASS_BANDS";
 import { GRASS_UNITS } from "./GRASS_UNITS";
 import { declareGrass } from "./declareGrass";

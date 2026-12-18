@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStagePrimingWire } from "../../props/equipment/AutoMovieArchetypeStagePrimingWire";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { declareStagePrimingWire } from "./declareStagePrimingWire";
 import { drawHandTool } from "./drawHandTool";
 

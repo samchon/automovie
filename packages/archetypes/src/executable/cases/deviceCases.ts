@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeCamera } from "../../props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypeLaptop } from "../../props/instrument/AutoMovieArchetypeLaptop";
-import { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypeTablet } from "../../props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

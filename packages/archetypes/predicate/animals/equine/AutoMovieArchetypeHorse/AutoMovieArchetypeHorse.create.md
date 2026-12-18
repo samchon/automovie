@@ -1,7 +1,0 @@
-# src/animals/equine/AutoMovieArchetypeHorse.ts#AutoMovieArchetypeHorse.create
-
-## @evidence ../../../../src/animals/equine/AutoMovieArchetypeHorse.ts#AutoMovieArchetypeHorse.create
-
-The horse family passes parameters and seed to `src/internal/equine-animation-data/createHorseArchetype.ts#createHorseArchetype` for an equine `IConstruction`. The default warmblood uses `src/internal/quadruped-anatomy/HORSE_PROFILE.ts#HORSE_PROFILE`. Five gaited options share the names and height band declared by `src/internal/equine-animation-data/shapeEquineGaitedProfileArchetype.ts#shapeEquineGaitedProfileArchetype`. The Icelandic profile in `src/internal/equine-animation-data/shapeEquineIcelandicProfile.ts#shapeEquineIcelandicProfile` supplies a measured mass and asks Core's `derive` for the girth ratio.
-
-Each profile keeps the horse tempo band. `src/internal/equine-equipment/createEquidArchetype.ts#createEquidArchetype` gives the breed options and fixed values to `AutoMovieCoreModelCompiler.draw`. Its `declareEquid` retains the drawn tempo as a dimension, selects the tack and sites through `declareEquineTack` and `declareEquineSites` and calls `src/internal/quadruped-anatomy/declareQuadrupedBody.ts#declareQuadrupedBody` with hoof and joint data. The shared equid path uses compiler laws for girth and mass and `src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` for the assembled animal. Breed names do not start a movement.

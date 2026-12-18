@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHandcuffs } from "../../props/equipment/AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
 import { HANDCUFFS_BANDS } from "./HANDCUFFS_BANDS";
 import { HANDCUFFS_CUFF_LENGTH } from "./HANDCUFFS_CUFF_LENGTH";
 import { HANDCUFFS_MODELS } from "./HANDCUFFS_MODELS";

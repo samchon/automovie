@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRoundabout } from "../../architecture/structure/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { ROUNDABOUT_DECK } from "./ROUNDABOUT_DECK";
 
 /** The spindle a roundabout's disc turns on, with the ground round it. */

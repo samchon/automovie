@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeDiscus } from "../../sport/equipment/AutoMovieArchetypeDiscus";
-import { AutoMovieArchetypeHammerThrow } from "../../sport/equipment/AutoMovieArchetypeHammerThrow";
-import { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
-import { AutoMovieArchetypeShot } from "../../sport/equipment/AutoMovieArchetypeShot";
+import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
+import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The implements an athlete throws: the discus, hammer, javelin and shot. */

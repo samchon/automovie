@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeFingerRing } from "../../props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { FINGER_RING_MASS_SOURCE } from "./FINGER_RING_MASS_SOURCE";
 import { FINGER_RING_SIZE_SOURCE } from "./FINGER_RING_SIZE_SOURCE";
 import { FINGER_RING_WIRE_SOURCE } from "./FINGER_RING_WIRE_SOURCE";

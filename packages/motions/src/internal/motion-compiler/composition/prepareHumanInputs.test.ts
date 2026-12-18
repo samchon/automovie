@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanAerial } from "../../../templates/locomotion/airborne/AutoMovieMotionHumanAerial";
 import { standingPerformanceState } from "../../test/motions/standingPerformanceState";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
+import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
 import { SNAKE_SEGMENTS } from "./SNAKE_SEGMENTS";
 
 /**

@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetypeFoal } from "../../animals/equine/AutoMovieArchetypeFoal";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeFoal } from "../../models/animals/equine/AutoMovieArchetypeFoal";
 import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
 import { HORSE_LENGTHS } from "../quadruped-anatomy/HORSE_LENGTHS";
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";

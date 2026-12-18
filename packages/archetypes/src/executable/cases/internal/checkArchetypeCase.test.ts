@@ -2,9 +2,9 @@ import type { IAutoMovieGeometry } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCrib } from "../../../furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypeTable } from "../../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";

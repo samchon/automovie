@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
 import { GLOVE_BANDS } from "./GLOVE_BANDS";
 import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";
 import { GLOVE_UNITS } from "./GLOVE_UNITS";

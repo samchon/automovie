@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeGolfClub } from "../../sport/equipment/AutoMovieArchetypeGolfClub";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";

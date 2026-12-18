@@ -20,8 +20,8 @@ import type {
 
 import { prepareEffect as humanAttributePrepareEffect } from "../../../ensemble/human-attribute/prepareEffect";
 import { half as humanCrowdHalf } from "../../../gait-admission/human-crowd/half";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { toMotionError } from "../../diagnostics/toMotionError";
 import { latency as humanResponseLatency } from "../../../seeded-variation/human-response/latency";
 import { resolve as humanSkillResolve } from "../../../striking-timing/human-skill/resolve";
 import { prepareGroupDesiredSpeed } from "./prepareGroupDesiredSpeed";
@@ -58,7 +58,7 @@ export function planAvoidingGroup(
   performer: (subject: string) => IAutoMovieMotionHumanPerformer | undefined,
 ): Ways {
   if (!(spacing.end > spacing.start))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "group.spacing.end",
       value: spacing.end,
@@ -69,7 +69,7 @@ export function planAvoidingGroup(
   for (const { subject } of spacing.members) {
     const found: IAutoMovieMotionHumanPerformer | undefined = performer(subject);
     if (found === undefined || members.includes(found))
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "participant",
         performer: subject,
         axis: "group.spacing.members",
@@ -92,7 +92,7 @@ export function planAvoidingGroup(
         (m: IAutoMovieMotionHumanPerformer): boolean => m.subject === subject,
       );
       if (member === undefined || sets.has(subject) || set.includes(member))
-        return refuseHumanMotion({
+        return refuseMotion({
           kind: "parameter",
           axis: `group.spacing.together[${index}]`,
           value: subject,
@@ -102,7 +102,7 @@ export function planAvoidingGroup(
       set.push(member);
     }
     if (set.length < 2)
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "parameter",
         axis: `group.spacing.together[${index}]`,
         value: set.length,
@@ -153,7 +153,7 @@ export function planAvoidingGroup(
           humanCrowdHalf(other) -
           Math.hypot(member.at.x - other.at.x, member.at.z - other.at.z);
         if (depth > AutoMovieCoreFilmTolerance.REFINEMENT)
-          return refuseHumanMotion(
+          return refuseMotion(
             {
               kind: "participant",
               performer: member.subject,
@@ -226,7 +226,7 @@ export function planAvoidingGroup(
           contact.other.kind === "agent"
             ? leaders[contact.other.index]!.subject
             : obstacles[contact.other.index]!.subject;
-        return toHumanMotionError(
+        return toMotionError(
           {
             kind: "participant",
             performer: subject,

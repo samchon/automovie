@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { JAVELIN_RULE_SOURCE } from "./JAVELIN_RULE_SOURCE";
 
 /** The band of each free javelin dimension, by category. */

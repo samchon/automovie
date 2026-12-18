@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 
 /**
  * A handheld vocal microphone lying along `+X`, its handle from the tail at the

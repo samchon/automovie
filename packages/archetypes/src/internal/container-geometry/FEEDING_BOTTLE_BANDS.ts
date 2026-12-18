@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeFeedingBottle } from "../../props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { FEEDING_BOTTLE_STAGED_SOURCE } from "./FEEDING_BOTTLE_STAGED_SOURCE";
 
 /** The feeding bottle's staged bands. */

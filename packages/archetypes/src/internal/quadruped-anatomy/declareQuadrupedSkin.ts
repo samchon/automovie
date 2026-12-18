@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelShapeSkin,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";

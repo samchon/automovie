@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHobble } from "../../animals/equine/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../../models/animals/equine/AutoMovieArchetypeHobble";
 import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
 import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
 import { EQUINE_HOBBLE_STRAP } from "./EQUINE_HOBBLE_STRAP";

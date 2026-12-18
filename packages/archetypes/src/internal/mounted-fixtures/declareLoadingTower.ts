@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadingTower } from "../../architecture/structure/AutoMovieArchetypeLoadingTower";
+import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 
 /**
  * A timber box on fixed wheels with an open rear at boarding height, an upper

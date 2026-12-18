@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
 import type { IStationeryDrawParams } from "./IStationeryDrawParams";
 import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import { drawStationery } from "./drawStationery";

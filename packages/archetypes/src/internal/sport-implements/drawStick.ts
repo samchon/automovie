@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStick } from "../../sport/equipment/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "./STICK_BUILD_UNITS";
 

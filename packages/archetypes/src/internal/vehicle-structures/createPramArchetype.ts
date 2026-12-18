@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePram } from "../../vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";
 import { PRAM_DEPTH } from "./PRAM_DEPTH";

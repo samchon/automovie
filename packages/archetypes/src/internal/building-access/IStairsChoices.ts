@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 
 /** The discrete choices a flight is made by. */
 export interface IStairsChoices {

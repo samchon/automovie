@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 
 /** The band of each free dimension. */
 export const STILT_BANDS: Readonly<

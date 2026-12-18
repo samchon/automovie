@@ -18,9 +18,9 @@ import type {
 
 import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanNaturalBend } from "../../body-kinematics/prepareHumanNaturalBend";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { readPoseBones } from "../body/readPoseBones";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { TOLERANCE } from "../../limb-chain-placement/refine-human-limb-socket-contact/TOLERANCE";
 import { prepareReadPosedLimb } from "../../prepared-track-sampling/prepareReadPosedLimb";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
@@ -67,7 +67,7 @@ export function prepareWarpLimbKey(
     body,
     limb.name,
   );
-  const placed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+  const placed: ReturnType<typeof readPoseBones> = readPoseBones(body, [
     chain.effector,
   ]);
   const read: ReturnType<typeof prepareReadPosedLimb> = prepareReadPosedLimb(
@@ -166,7 +166,7 @@ export function prepareWarpLimbKey(
       ),
     );
     if (seed !== null && missed <= tolerance)
-      return withContactWarnings({
+      return withStageWarnings({
         success: true,
         value: key(
           bend,
@@ -175,7 +175,7 @@ export function prepareWarpLimbKey(
           seed.twist,
         ),
       }, fitted);
-    return withContactWarnings(refuseHumanMotion({
+    return withStageWarnings(refuseMotion({
       kind: "reach",
       performer: context.subject,
       axis: `${path}.props.target`,

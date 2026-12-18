@@ -9,9 +9,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { prepareHumanCurveResult } from "../../prepared-tracks/prepareHumanCurveResult";
 import { prepareHumanDriveCurve } from "../../prepared-tracks/prepareHumanDriveCurve";
 /**
@@ -31,7 +31,7 @@ export function prepareHumanDriveKeys<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   const first: IAutoMovieMotionHumanDriveKey<Instant> | undefined = props.keys[0];
   if (first === undefined || first.travel !== 0)
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         kind: "parameter",
         axis: `${path}.props.keys`,
@@ -68,7 +68,7 @@ export function prepareHumanDriveKeys<Instant extends string>(
   if (!curve.success) return curve;
   return {
     ...curve,
-    value: prepareHumanPart({
+    value: prepareMotionPart({
       drives: [
         {
           prop: props.prop,

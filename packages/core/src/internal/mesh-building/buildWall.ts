@@ -6,22 +6,72 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
+import { AutoMovieCoreMeshWeldGrid } from "../../constants/AutoMovieCoreMeshWeldGrid";
 import type { IWallOpeningBounds } from "./IWallOpeningBounds";
 import { WALL_CELL_SIDES } from "./WALL_CELL_SIDES";
 import { buildWallOverlaps } from "./buildWallOverlaps";
 import { pushCellFace } from "./pushCellFace";
 import { sortedCuts } from "./sortedCuts";
 
+/** Canonical opening bounds on the shared mesh weld lattice, in cells. */
+interface IWallOpeningCells {
+  readonly opening: IWallOpeningBounds;
+  readonly x: number;
+  readonly y: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/**
+ * Build a rectangular wall whose boundaries and opening edges are canonical
+ * cells of the shared mesh weld lattice.
+ *
+ * A cut coordinate is `Math.round(local * AutoMovieCoreMeshWeldGrid)`, the
+ * same identity operation `weldMeshCorners` applies to output positions. Two
+ * authored edges that round to one cell are one edge, so floating noise from
+ * touching openings or an opening at a wall end neither creates a zero-width
+ * column nor a sub-cell overlap. Coordinates outside the wall or a genuinely
+ * positive gap remain distinct, and overlapping openings are still refused.
+ */
 export function buildWall(
   props: IAutoMovieBuildWall.IProps,
 ): IAutoMovieResult<IAutoMovieMesh, IAutoMovieGeometryError, null> {
   for (const dimension of ["width", "height", "depth"] as const) {
     const value: number = props[dimension];
+    if (!Number.isFinite(value))
+      return refuse(
+        dimension,
+        value,
+        `wall ${dimension} must be finite`,
+        "Use a finite positive wall dimension.",
+      );
     if (value <= 0)
       return refuse(dimension, value, `wall ${dimension} must be > 0`, "Use a positive wall dimension.");
   }
+  const widthCells: number | null = latticeCells(props.width);
+  const heightCells: number | null = latticeCells(props.height);
+  const depthCells: number | null = latticeCells(props.depth);
+  for (const [dimension, cells, value] of [
+    ["width", widthCells, props.width],
+    ["height", heightCells, props.height],
+    ["depth", depthCells, props.depth],
+  ] as const)
+    if (cells === null)
+      return refuse(
+        dimension,
+        value,
+        `wall ${dimension} must span a safe number of mesh weld cells`,
+        "Use a positive wall dimension representable on the mesh weld grid.",
+      );
+    else if (cells < 1)
+      return refuse(
+        dimension,
+        value,
+        `wall ${dimension} must span at least one mesh weld cell`,
+        "Use a positive wall dimension representable on the mesh weld grid.",
+      );
   const ids: Set<string> = new Set();
-  const openings: IWallOpeningBounds[] = [];
+  const openings: IWallOpeningCells[] = [];
   for (const [index, opening] of props.openings.entries()) {
     const path: string = `openings[${index}]`;
     if (ids.has(opening.id))
@@ -34,6 +84,13 @@ export function buildWall(
     ids.add(opening.id);
     for (const dimension of ["width", "height"] as const) {
       const value: number = opening[dimension];
+      if (!Number.isFinite(value))
+        return refuse(
+          `${path}.${dimension}`,
+          value,
+          `wall opening[${index}] ${dimension} must be finite`,
+          "Use a finite positive opening dimension.",
+        );
       if (value <= 0)
         return refuse(
           `${path}.${dimension}`,
@@ -42,13 +99,35 @@ export function buildWall(
           "Use a positive opening dimension.",
         );
     }
+    if (!Number.isFinite(opening.x) || !Number.isFinite(opening.y))
+      return refuse(
+        path,
+        opening,
+        `wall opening "${opening.id}" must have finite coordinates`,
+        "Move the opening to finite wall-local coordinates.",
+      );
     const maxX: number = opening.x + opening.width;
     const maxY: number = opening.y + opening.height;
+    const x: number | null = latticeCells(opening.x);
+    const y: number | null = latticeCells(opening.y);
+    const maxXCells: number | null = latticeCells(maxX);
+    const maxYCells: number | null = latticeCells(maxY);
+    if (x === null || y === null || maxXCells === null || maxYCells === null)
+      return refuse(
+        path,
+        opening,
+        `wall opening "${opening.id}" must lie on safe mesh weld cells`,
+        "Use opening coordinates and dimensions representable on the mesh weld grid.",
+      );
+    const canonicalX: number = x;
+    const canonicalY: number = y;
+    const canonicalMaxX: number = maxXCells;
+    const canonicalMaxY: number = maxYCells;
     if (
-      opening.x < 0 ||
-      opening.y < 0 ||
-      maxX > props.width ||
-      maxY > props.height
+      canonicalX < 0 ||
+      canonicalY < 0 ||
+      canonicalMaxX > widthCells! ||
+      canonicalMaxY > heightCells!
     )
       return refuse(
         path,
@@ -56,44 +135,66 @@ export function buildWall(
         `wall opening "${opening.id}" must stay inside the wall`,
         "Move or resize the opening so the rectangle stays inside the wall.",
       );
-    openings.push({ id: opening.id, x: opening.x, y: opening.y, maxX, maxY });
+    if (canonicalMaxX <= canonicalX)
+      return refuse(
+        `${path}.width`,
+        opening.width,
+        `wall opening[${index}] width must span at least one mesh weld cell`,
+        "Use an opening width representable on the mesh weld grid.",
+      );
+    if (canonicalMaxY <= canonicalY)
+      return refuse(
+        `${path}.height`,
+        opening.height,
+        `wall opening[${index}] height must span at least one mesh weld cell`,
+        "Use an opening height representable on the mesh weld grid.",
+      );
+    openings.push({
+      opening: {
+        id: opening.id,
+        x: canonicalX,
+        y: canonicalY,
+        maxX: canonicalMaxX,
+        maxY: canonicalMaxY,
+      },
+      x: canonicalX,
+      y: canonicalY,
+      maxX: canonicalMaxX,
+      maxY: canonicalMaxY,
+    });
   }
   for (let left: number = 0; left < openings.length; ++left)
     for (let right: number = left + 1; right < openings.length; ++right)
-      if (buildWallOverlaps(openings[left]!, openings[right]!))
+      if (buildWallOverlaps(openings[left]!.opening, openings[right]!.opening))
         return refuse(
           `openings[${right}]`,
           props.openings[right],
-          `wall openings "${openings[left]!.id}" and "${openings[right]!.id}" overlap`,
+          `wall openings "${props.openings[left]!.id}" and "${props.openings[right]!.id}" overlap`,
           "Separate the openings or combine them into one rectangle.",
         );
 
   const xs: number[] = sortedCuts(
-    props.width,
+    widthCells!,
     openings.flatMap(({ x, maxX }): number[] => [x, maxX]),
   );
   const ys: number[] = sortedCuts(
-    props.height,
+    heightCells!,
     openings.flatMap(({ y, maxY }): number[] => [y, maxY]),
   );
   const columns: number = xs.length - 1;
   const rows: number = ys.length - 1;
-  const centerYs: number[] = Array.from(
-    { length: rows },
-    (_, y): number => (ys[y]! + ys[y + 1]!) / 2,
-  );
   const standing: boolean[] = [];
   for (let x: number = 0; x < columns; ++x) {
-    const centerX: number = (xs[x]! + xs[x + 1]!) / 2;
+    const centerX: number = xs[x]! + xs[x + 1]!;
     for (let y: number = 0; y < rows; ++y) {
-      const centerY: number = centerYs[y]!;
+      const centerY: number = ys[y]! + ys[y + 1]!;
       standing.push(
         openings.every(
-          (opening: IWallOpeningBounds): boolean =>
-            centerX <= opening.x ||
-            centerX >= opening.maxX ||
-            centerY <= opening.y ||
-            centerY >= opening.maxY,
+          ({ x: minX, maxX: limitX, y: minY, maxY: limitY }: IWallOpeningCells): boolean =>
+            centerX <= 2 * minX ||
+            centerX >= 2 * limitX ||
+            centerY <= 2 * minY ||
+            centerY >= 2 * limitY,
         ),
       );
     }
@@ -118,14 +219,20 @@ export function buildWall(
         return refuse(
           "openings",
           props.openings,
-          `wall openings meet at (${xs[x]!}, ${ys[y]!}) and pinch the wall to a line`,
+          `wall openings meet at (${xs[x]! / AutoMovieCoreMeshWeldGrid}, ${ys[y]! / AutoMovieCoreMeshWeldGrid}) and pinch the wall to a line`,
           "Separate the corners or let the openings share a full edge.",
         );
     }
 
-  const halfWidth: number = props.width / 2;
-  const halfHeight: number = props.height / 2;
-  const halfDepth: number = props.depth / 2;
+  const xPositions: number[] = xs.map(
+    (cell: number): number =>
+      (cell - widthCells! / 2) / AutoMovieCoreMeshWeldGrid,
+  );
+  const yPositions: number[] = ys.map(
+    (cell: number): number =>
+      (cell - heightCells! / 2) / AutoMovieCoreMeshWeldGrid,
+  );
+  const halfDepth: number = depthCells! / (2 * AutoMovieCoreMeshWeldGrid);
   const target: IAutoMovieTessellation = {
     positions: [],
     normals: [],
@@ -135,13 +242,13 @@ export function buildWall(
     for (let y: number = 0; y < rows; ++y) {
       if (stands(x, y) === false) continue;
       const min: readonly [number, number, number] = [
-        xs[x]! - halfWidth,
-        ys[y]! - halfHeight,
+        xPositions[x]!,
+        yPositions[y]!,
         -halfDepth,
       ];
       const max: readonly [number, number, number] = [
-        xs[x + 1]! - halfWidth,
-        ys[y + 1]! - halfHeight,
+        xPositions[x + 1]!,
+        yPositions[y + 1]!,
         halfDepth,
       ];
       for (const [axis, outward, alongX, alongY] of WALL_CELL_SIDES)
@@ -184,4 +291,13 @@ export function buildWall(
       ],
     };
   }
+}
+
+/**
+ * The shared weld lattice cell of a local coordinate, or null when the cell
+ * index leaves the exact integer range.
+ */
+function latticeCells(value: number): number | null {
+  const cells: number = Math.round(value * AutoMovieCoreMeshWeldGrid);
+  return Number.isSafeInteger(cells) ? cells : null;
 }

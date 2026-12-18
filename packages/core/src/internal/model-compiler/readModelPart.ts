@@ -1,7 +1,11 @@
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieSweepSurface,
+} from "@automovie/interface";
 
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import type { IModelContext } from "./IModelContext";
+import type { IModelForm } from "./IModelForm";
 import type { IModelMember } from "./IModelMember";
 import type { IModelSolid } from "./IModelSolid";
 import { MODEL_ORIGIN } from "./MODEL_ORIGIN";
@@ -73,11 +77,26 @@ export function readModelPart(
     ids: publishModelIds(member),
     solids: form.solids.map((solid: IModelSolid) => [solid, solid.local]),
     drawn: form.drawn === null ? [] : [[form.drawn, MODEL_ORIGIN]],
-    surface: form.surface,
+    surface: surfaceOf(context, form),
     run: form.run,
     station: form.station,
     limb: form.limb,
     growth: form.growth,
+  };
+}
+
+/** Read a surface through the compilation-lived store of its context. */
+function surfaceOf(
+  context: IModelContext,
+  form: IModelForm,
+): (() => IAutoMovieSweepSurface) | null {
+  if (form.surface === null) return null;
+  return (): IAutoMovieSweepSurface => {
+    const known: IAutoMovieSweepSurface | undefined = context.surfaces.get(form);
+    if (known !== undefined) return known;
+    const compiled: IAutoMovieSweepSurface = form.surface!();
+    context.surfaces.set(form, compiled);
+    return compiled;
   };
 }
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDiveMask } from "../../props/equipment/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { DIVE_MASK_BANDS } from "./DIVE_MASK_BANDS";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 

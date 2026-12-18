@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
 
 /** Each microphone dimension's unit. */
 export const MICROPHONE_UNITS: Readonly<

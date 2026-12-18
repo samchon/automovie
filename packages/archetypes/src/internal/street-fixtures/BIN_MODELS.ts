@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /**
  * Each kind's models read, each whole, by name, the default first. The wheeled

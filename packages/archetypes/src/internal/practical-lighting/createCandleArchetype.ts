@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
 import { drawLight } from "./drawLight";
 
 /** A taper candle standing on its base, its wick at the top. */

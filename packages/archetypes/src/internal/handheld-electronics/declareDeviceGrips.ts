@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
 /**
  * How one hand holds a phone or a remote: a power grip on the back over 60% of

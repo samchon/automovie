@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";

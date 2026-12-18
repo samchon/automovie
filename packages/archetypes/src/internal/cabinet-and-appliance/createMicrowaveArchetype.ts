@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
-import type { AutoMovieArchetypeMicrowave } from "../../architecture/interior/AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { APPLIANCE_LOOK } from "./APPLIANCE_LOOK";
 import { drawAppliance } from "./drawAppliance";
 

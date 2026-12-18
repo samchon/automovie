@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import type { IRockChoices } from "./IRockChoices";
 
 /**

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFoldingKnife } from "../../props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
 import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 
 /**

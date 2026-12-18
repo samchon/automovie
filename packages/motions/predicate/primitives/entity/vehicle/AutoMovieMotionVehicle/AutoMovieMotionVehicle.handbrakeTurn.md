@@ -1,7 +1,0 @@
-# src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.handbrakeTurn
-
-## @evidence ../../../../../src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.handbrakeTurn
-
-Motion primitive for a handbrake turn. It declares the authored slip with the handbrake on, keeping the authored chassis angle.
-
-It calls `packages/motions/src/primitives/entity/vehicle/AutoMovieMotionVehicle.ts#AutoMovieMotionVehicle.drive`, a declaration builder. The turn has no computed yaw. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` has no service for `vehicle` yet.

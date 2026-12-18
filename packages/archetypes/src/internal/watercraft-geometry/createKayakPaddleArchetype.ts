@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeKayakPaddle } from "../../vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeAircraft } from "../../vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**

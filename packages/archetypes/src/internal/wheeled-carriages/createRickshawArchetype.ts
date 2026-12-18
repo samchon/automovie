@@ -1,7 +1,7 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeRickshaw } from "../../vehicles/land/AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";

@@ -17,7 +17,7 @@ Give each garment its own identity, including when two items share a cut. Keep t
 
 | Declaration | State | Service | Leave to the service |
 | --- | --- | --- | --- |
-| Piece | The control points of the stitch line as formulas of the arcs and ease, the grain, outer face, darts and allowances | [AutoMovieArchetypePattern](../../../src/garment/AutoMovieArchetypePattern.ts) | The sampled curves, the cut line, the areas and the check of the outline |
+| Piece | The control points of the stitch line as formulas of the arcs and ease, the grain, outer face, darts and allowances | [AutoMovieArchetypePattern](../../../src/models/garment/AutoMovieArchetypePattern.ts) | The sampled curves, the cut line, the areas and the check of the outline |
 | Seam | The two runs, their direction and their notches | `AutoMovieCoreGarmentSeams` | The matched stitches and the sewn mesh |
 | Fabric | The measured stiffness, density, thickness and limits, with their source | `AutoMovieCoreGarmentFabric` | The strain and the forces it causes |
 | Support | The regions that bear the item and the required clearance | `AutoMovieCoreGarmentEquilibrium` | The settled shape and the support loads |

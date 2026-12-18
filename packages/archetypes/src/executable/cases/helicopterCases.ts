@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHelicopter } from "../../vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The Robinson R44 II of its certificate data sheet. */

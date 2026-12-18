@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
 
 /**
  * Named normalized hump estimates: radius/withers and distance behind trunk

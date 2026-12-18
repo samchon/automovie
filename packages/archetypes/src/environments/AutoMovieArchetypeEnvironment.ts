@@ -14,8 +14,8 @@ import type {
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetypeElevator } from "../architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { composeEnvironment } from "../internal/environment-declaration/composeEnvironment";
 import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";

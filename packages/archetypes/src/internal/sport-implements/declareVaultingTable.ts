@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingTable } from "../../sport/court/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { VAULTING_TABLE_BASE } from "./VAULTING_TABLE_BASE";
 import { VAULTING_TABLE_COLUMN } from "./VAULTING_TABLE_COLUMN";
 import { VAULTING_TABLE_TOP } from "./VAULTING_TABLE_TOP";

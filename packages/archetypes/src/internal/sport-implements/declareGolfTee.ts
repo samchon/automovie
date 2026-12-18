@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGolfTee } from "../../sport/equipment/AutoMovieArchetypeGolfTee";
+import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
 
 /**
  * A drawn stem that flares into a shallow cup. Two undrawn cylinders bear on the

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { STRINGED_CONSTRUCTION_JOINT } from "../stringed-instruments/STRINGED_CONSTRUCTION_JOINT";
 
 /**

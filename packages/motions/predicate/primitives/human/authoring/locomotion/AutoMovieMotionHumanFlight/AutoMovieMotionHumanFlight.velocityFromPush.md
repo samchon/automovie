@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.velocityFromPush
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.velocityFromPush
-
-Motion primitive. `velocityFromPush` takes a solved flight and a push's seconds and returns an `IAutoMovieResult` of a velocity. It forwards both to the motion compiler's `packages/motions/src/internal/motion-compiler/flight/flightVelocityFromPush.ts#flightVelocityFromPush`, which refuses a push that is not positive and shares the level advance between the push and the flight. The primitive computes nothing.

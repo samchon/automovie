@@ -1,5 +1,6 @@
 import type { IAutoMovieResolvedBone } from "../../pose/IAutoMovieResolvedBone";
 import type { AutoMovieHumanoidBone } from "../../skeleton/AutoMovieHumanoidBone";
+import type { IAutoMovieSubdivisionStencilTable } from "../mesh/IAutoMovieSubdivisionStencilTable";
 import type { IAutoMovieSurfaceCage } from "./IAutoMovieSurfaceCage";
 import type { IAutoMovieSurfaceConstruction } from "./IAutoMovieSurfaceConstruction";
 
@@ -37,6 +38,13 @@ export interface IAutoMovieSurfaceRig {
    * bones.
    */
   bones: readonly AutoMovieHumanoidBone[];
+
+  /**
+   * Optional fixed-topology Catmull-Clark stencil table built once from the
+   * network cage when `subdivisionLevel` is positive; evaluate it with the
+   * posed cage positions through `evaluateSubdivisionStencilTable`.
+   */
+  subdivision?: IAutoMovieSubdivisionStencilTable;
 
   /**
    * Write the posed cage's control positions.

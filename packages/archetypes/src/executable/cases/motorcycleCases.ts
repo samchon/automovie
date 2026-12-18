@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The Honda PCX125 scooter: the rider sits with both feet forward on the floorboard. */

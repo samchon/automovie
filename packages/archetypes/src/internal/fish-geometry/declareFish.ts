@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
 import { FISH_SEGMENTS } from "./FISH_SEGMENTS";
 
 /**

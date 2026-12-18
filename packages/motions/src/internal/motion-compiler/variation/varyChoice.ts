@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 
 /**
  * Select a legal authored choice using the occurrence's deterministic RNG
@@ -21,7 +21,7 @@ export function varyChoice(
       (o: IAutoMovieMotionHumanVariation.IOption): boolean => o.weight <= 0,
     )
   )
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       performer: context.subject,
       axis: "options",

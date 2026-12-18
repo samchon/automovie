@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePuttingGreen } from "../../sport/field/AutoMovieArchetypePuttingGreen";
+import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
 import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
 import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";

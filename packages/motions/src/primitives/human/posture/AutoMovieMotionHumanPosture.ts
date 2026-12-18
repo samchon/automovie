@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionPoseCompiler } from "../../compiler/AutoMovieMotionPoseCompiler";
+import { AutoMovieMotionPoseCompiler } from "../../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
  * Read the pose a posture shows on a body, outside a performance.

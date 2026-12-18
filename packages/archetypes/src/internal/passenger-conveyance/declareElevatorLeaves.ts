@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelJoint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { ELEVATOR_LEAF } from "./ELEVATOR_LEAF";
 

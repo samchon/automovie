@@ -1,5 +1,0 @@
-# src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armWrestleRole
-
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.armWrestleRole
-
-Motion template. `armWrestleRole` returns a prepared-action result from `packages/motions/src/internal/coupled-choreography/playArmWrestle.ts#playArmWrestle`, which shares an `armWrestle` meeting, declares eight phases from the author's clock and states hand tilts about the elbow line, elbow braces and a clasp, then performs them through `packages/motions/src/internal/layered-action/performMutual.ts#performMutual`. The only arithmetic splits the struggle length into quarters and a half; the compiler places hands and elbows.

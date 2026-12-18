@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeScenicContainer } from "../../props/container/AutoMovieArchetypeScenicContainer";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { SCENIC_CONTAINER_COFFER_SOURCE } from "./SCENIC_CONTAINER_COFFER_SOURCE";
 import { SCENIC_CONTAINER_COIL_SOURCE } from "./SCENIC_CONTAINER_COIL_SOURCE";
 import { SCENIC_CONTAINER_CRATE_SOURCE } from "./SCENIC_CONTAINER_CRATE_SOURCE";

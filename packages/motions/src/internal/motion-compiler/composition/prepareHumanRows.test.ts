@@ -14,10 +14,10 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
@@ -63,7 +63,7 @@ test("a failed paired approach never binds the partner hold on the later gait", 
   const clock: IAutoMovieMotionHumanPhases<Instant> = approach.value;
   let activated: number = 0;
   const rejected: ReturnType<typeof run> = run(context, {
-    parts: [prepareHumanPart({})],
+    parts: [prepareMotionPart({})],
     operands: [
       {
         type: "reachBoth",
@@ -97,7 +97,7 @@ test("early prerequisites withhold policy and timing while an ordinary final ref
     policy: { family: "stroke", overlay: true },
   });
   function warning(axis: string): IAutoMovieMotionError {
-    return toHumanMotionError({
+    return toMotionError({
       kind: "parameter", axis, value: 0, reason: "Limited excursion.", fix: "Allow a longer approach.",
     }, 0, undefined, "warning");
   }
@@ -107,7 +107,7 @@ test("early prerequisites withhold policy and timing while an ordinary final ref
     const reads: string[] = [];
     const final: boolean = failure >= 2;
     const result: ReturnType<typeof run> = run(context, {
-      parts: [{ success: true, value: prepareHumanPart({}), warnings: [base] }],
+      parts: [{ success: true, value: prepareMotionPart({}), warnings: [base] }],
       operands: [0, 1, 2].map((i: number): Operand => contact(String(i), reads, failure === i)),
       get assemblyWarnings(): IAutoMovieMotionError[] {
         reads.push("timing");
@@ -136,10 +136,10 @@ test("early prerequisites withhold policy and timing while an ordinary final ref
 
 test("a failed base projects the realized end without activating an unreachable continuation", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const failure: IAutoMovieMotionError = toHumanMotionError({
+  const failure: IAutoMovieMotionError = toMotionError({
     kind: "base", axis: "surface", value: "edge", reason: "Cannot reach the edge.", fix: "Move closer.",
   });
-  const part: IAutoMovieMotionHumanPreparedPart & { end: number } = { ...prepareHumanPart({}), end: 1 };
+  const part: IAutoMovieMotionHumanPreparedPart & { end: number } = { ...prepareMotionPart({}), end: 1 };
   for (const events of ["none", "throughEnd", "all"] as const) {
     const run: ReturnType<typeof AutoMovieMotionCompiler.human<string>> = AutoMovieMotionCompiler.human<string>({
       type: "human", timing: { type: "sequence", props: { phases: [
@@ -191,7 +191,7 @@ test("pre-base reads keep their declared guard slots and publish in composition 
     ["sequence", "contact", "each", "prepared", "contact", "compose"]);
   assert.deepEqual(signatures[4]!.requires, [1]);
   assert.deepEqual(signatures[5]!.operands, [0, 3, 1, 4, 2]);
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
   let prior: ReturnType<typeof plan.prepare> | undefined;
   for (const count of [2, 0, 1]) {
     const reads: string[] = [];
@@ -240,7 +240,7 @@ test("only complete nonempty rows share one layer after group admission", async 
       { length: count }, (_: unknown, i: number): Operand => contact(String(i), order),
     );
     const result: ReturnType<typeof run> = run(context, {
-      parts: [prepareHumanPart({})],
+      parts: [prepareMotionPart({})],
       get groups(): Operand[][] {
         order.push("group");
         return [inputs];
@@ -270,7 +270,7 @@ test("a repeated row admits its width before native operations and keeps suffix 
     const inputs: Operand[] = Array.from({ length: count },
       (_: unknown, i: number): Operand => contact(String(i), reads));
     const result: ReturnType<typeof run> = run(context, {
-      parts: [prepareHumanPart({})],
+      parts: [prepareMotionPart({})],
       groups: [new Proxy(inputs, {
         get(target: Operand[], key: string | symbol): unknown {
           reads.push(String(key));
@@ -292,7 +292,7 @@ test("a reduced tail follows its iterator once while keeping the live physical i
     parts: [], tail: { type: "prepared", index: 0 }, policy: { physical: true },
   });
   const reads: string[] = [];
-  const part: Outcome = prepareHumanPart({ events: [{ name: "tail", time: 0.5 }] });
+  const part: Outcome = prepareMotionPart({ events: [{ name: "tail", time: 0.5 }] });
   const tail: Outcome[] = new Proxy([part], {
     get(target: Outcome[], key: string | symbol): unknown {
       reads.push(String(key));
@@ -301,7 +301,7 @@ test("a reduced tail follows its iterator once while keeping the live physical i
     },
   });
   const binding: IAutoMovieMotionHumanBinding<string> = {
-    parts: [prepareHumanPart({})], tails: [tail], physicalWindow: null,
+    parts: [prepareMotionPart({})], tails: [tail], physicalWindow: null,
     summaries: [{ end: 1, events: (): [] => [] }],
   };
   const result: ReturnType<typeof run> = run(context, binding);
@@ -326,7 +326,7 @@ test("a refused hang still collects each independent closure in order after defa
   const order: string[] = [];
   const result: ReturnType<typeof run> = run(context, {
     operands: [{ type: "hang", get props(): { stances: [] } { order.push("hang"); return { stances: [] }; } }],
-    get parts(): Outcome[] { order.push("defaults"); return [prepareHumanPart({})]; },
+    get parts(): Outcome[] { order.push("defaults"); return [prepareMotionPart({})]; },
     groups: [(["left", "right"] as const).map((side: "left" | "right"): Operand => ({
       type: "handClose",
       get props(): Extract<Operand, { type: "handClose" }>["props"] {
@@ -360,7 +360,7 @@ test("a guarded row waits for its support and reach, then preserves independent 
     const order: string[] = [];
     const result: ReturnType<typeof run> = run(context, {
       operands: [contact("reach", order, refused)],
-      get parts(): Outcome[] { order.push("base"); return [prepareHumanPart({})]; },
+      get parts(): Outcome[] { order.push("base"); return [prepareMotionPart({})]; },
       get groups(): Operand[][] {
         order.push("group");
         return [[{
@@ -394,8 +394,8 @@ test("supported publication may omit beat events without hiding the support's ow
       phases: [{ name: "hold", length: 1, fixed: true }],
     });
   assert.ok(timed.success);
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ events: [{ name: "touch", time: 0.5 }] });
-  const failure: IAutoMovieMotionError = toHumanMotionError({
+  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({ events: [{ name: "touch", time: 0.5 }] });
+  const failure: IAutoMovieMotionError = toMotionError({
     kind: "parameter", axis: "support", value: -1, reason: "Missing support.", fix: "Place the stance.",
   }, 0);
   for (const mode of ["omit", "bound"] as const) {
@@ -515,7 +515,7 @@ test("both overhead courses validate before entry but publish after it", async (
   for (const kind of ["shell", "loop"] as const) {
     const order: string[] = [];
     const result: ReturnType<typeof run> = run(context, {
-      get parts(): Outcome[] { order.push("entry"); return [prepareHumanPart({})]; },
+      get parts(): Outcome[] { order.push("entry"); return [prepareMotionPart({})]; },
       operands: [{
         type: "reachOverHead",
         get props(): Extract<Operand, { type: "reachOverHead" }>["props"] {
@@ -646,7 +646,7 @@ test("native row refusals retain their own cause and the order of every independ
   });
   const frame: { type: "site"; entity: string; site: string } = { type: "site", entity: "bench", site: "top" };
   const result: ReturnType<typeof run> = run(context, {
-    parts: [prepareHumanPart({})],
+    parts: [prepareMotionPart({})],
     groups: [[
       { type: "traceAlong", props: {
         effector: { type: "hand", side: "left" }, frame, path: { type: "polyline", points: [] },
@@ -693,7 +693,7 @@ test("handover and drop run after entry and a refused release still reaches the 
       ], policy: {},
     });
   const result: ReturnType<typeof run> = run(context, {
-    get parts(): Outcome[] { log.push("entry"); return [prepareHumanPart({})]; },
+    get parts(): Outcome[] { log.push("entry"); return [prepareMotionPart({})]; },
     operands: [
       { type: "custodyGive", props: {
         get side(): "left" { log.push("give"); return "left"; }, meeting,

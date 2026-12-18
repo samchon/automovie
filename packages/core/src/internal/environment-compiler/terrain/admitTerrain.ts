@@ -250,7 +250,15 @@ export function admitTerrain(
         0,
         ...source.species.map(({ trunk, scale = 1 }): number => trunk * scale),
       );
-    number(`${path}.spacing`, spacing, SIZE);
+    const comparable: boolean = source.species.every(
+      ({ trunk, scale = 1 }): boolean =>
+        Number.isFinite(trunk) &&
+        trunk >= 0 &&
+        Number.isFinite(scale) &&
+        scale > 0,
+    );
+    if (source.spacing !== undefined || (source.species.length !== 0 && comparable))
+      number(`${path}.spacing`, spacing, SIZE);
     const variation: number = source.variation ?? 1;
     number(`${path}.variation`, variation, { minimum: 0, maximum: 1, unit: "" });
     if (source.count !== undefined)

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const BENCH_UNITS: Readonly<

@@ -1,4 +1,4 @@
-import type { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import type { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Bind an existing clock and base: the declared composition itself, whose

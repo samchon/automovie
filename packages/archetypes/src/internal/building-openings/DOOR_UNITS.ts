@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const DOOR_UNITS: Readonly<

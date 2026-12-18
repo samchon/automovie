@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeDesktopKeyboard } from "../../props/instrument/AutoMovieArchetypeDesktopKeyboard";
-import { AutoMovieArchetypeLaptop } from "../../props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

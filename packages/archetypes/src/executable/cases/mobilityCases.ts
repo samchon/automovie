@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeAxillaryCrutch } from "../../props/equipment/AutoMovieArchetypeAxillaryCrutch";
-import { AutoMovieArchetypeCane } from "../../props/equipment/AutoMovieArchetypeCane";
-import { AutoMovieArchetypeCrutch } from "../../props/equipment/AutoMovieArchetypeCrutch";
-import { AutoMovieArchetypeInfusionStand } from "../../props/equipment/AutoMovieArchetypeInfusionStand";
-import { AutoMovieArchetypeLongCane } from "../../props/equipment/AutoMovieArchetypeLongCane";
-import { AutoMovieArchetypeWalker } from "../../props/equipment/AutoMovieArchetypeWalker";
+import { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
+import { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import { AutoMovieArchetypeInfusionStand } from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

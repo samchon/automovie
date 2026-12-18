@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 

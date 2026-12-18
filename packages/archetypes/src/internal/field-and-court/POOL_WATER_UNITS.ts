@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolWater } from "../../sport/field/AutoMovieArchetypePoolWater";
+import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
 
 /** Both horizontal spans are measured in metres. */
 export const POOL_WATER_UNITS: Readonly<

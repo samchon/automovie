@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import { LIGHT_BASE } from "./LIGHT_BASE";
 import { LIGHT_SHADE_MASS } from "./LIGHT_SHADE_MASS";
 import { LIGHT_STEM } from "./LIGHT_STEM";

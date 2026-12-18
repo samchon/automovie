@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { TRANSIT_BUS_FLOOR } from "./TRANSIT_BUS_FLOOR";
 
 const { INCH }: typeof AutoMovieArchetypeUnits = AutoMovieArchetypeUnits;

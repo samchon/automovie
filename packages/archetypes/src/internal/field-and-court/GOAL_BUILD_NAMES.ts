@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 
 /**
  * Each goal, hoop and net kind's readable name.

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { createBugleArchetype } from "./createBugleArchetype";
 import { createGuitarArchetype } from "./createGuitarArchetype";
 import { createSideDrumArchetype } from "./createSideDrumArchetype";

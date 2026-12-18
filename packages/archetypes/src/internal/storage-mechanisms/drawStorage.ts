@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { STORAGE_BANDS } from "./STORAGE_BANDS";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
 import { STORAGE_UNITS } from "./STORAGE_UNITS";

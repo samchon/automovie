@@ -1,6 +1,6 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";

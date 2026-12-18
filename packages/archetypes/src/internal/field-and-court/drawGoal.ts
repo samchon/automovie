@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGoal } from "../../sport/field/AutoMovieArchetypeGoal";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { GOAL_BANDS } from "../sport-implements/GOAL_BANDS";
 import { GOAL_BUILD_NETS } from "./GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
+import type { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
 import { FACING_WEARER } from "./FACING_WEARER";
 
 /**

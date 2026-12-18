@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJavelin } from "../../sport/equipment/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { JAVELIN_CORD } from "./JAVELIN_CORD";
 import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
 

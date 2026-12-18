@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeBowlingLane } from "../../sport/court/AutoMovieArchetypeBowlingLane";
-import { AutoMovieArchetypeCueTable } from "../../sport/court/AutoMovieArchetypeCueTable";
-import { AutoMovieArchetypePadelCourt } from "../../sport/court/AutoMovieArchetypePadelCourt";
-import { AutoMovieArchetypeSquashCourt } from "../../sport/court/AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
+import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */

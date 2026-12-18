@@ -28,11 +28,11 @@ Select a variant by its declarations, never by a function of its own.
 
 | Work | Base |
 | --- | --- |
-| Draw or fix dimensions and record their source | [AutoMovieArchetypeDrawSession](../../../src/core/AutoMovieArchetypeDrawSession.ts) |
-| Record parts, spans and contact sites and publish the model | [AutoMovieArchetypeBuilder](../../../src/core/AutoMovieArchetypeBuilder.ts) |
-| Join finished models into one | [AutoMovieArchetypeAssembly](../../../src/core/AutoMovieArchetypeAssembly.ts) |
-| Compute the model at given joint values | [AutoMovieArchetypeArticulation](../../../src/core/AutoMovieArchetypeArticulation.ts) |
-| Compute mass, centre and inertia | [AutoMovieArchetypeMass](../../../src/core/AutoMovieArchetypeMass.ts) |
+| Draw or fix dimensions and record their source | [AutoMovieArchetypeDrawSession](../../../src/models/core/AutoMovieArchetypeDrawSession.ts) |
+| Record parts, spans and contact sites and publish the model | [AutoMovieArchetypeBuilder](../../../src/models/core/AutoMovieArchetypeBuilder.ts) |
+| Join finished models into one | [AutoMovieArchetypeAssembly](../../../src/models/core/AutoMovieArchetypeAssembly.ts) |
+| Compute the model at given joint values | [AutoMovieArchetypeArticulation](../../../src/models/core/AutoMovieArchetypeArticulation.ts) |
+| Compute mass, centre and inertia | [AutoMovieArchetypeMass](../../../src/models/core/AutoMovieArchetypeMass.ts) |
 | Order results and share them | [compileArchetypePlan](../../../src/internal/model-assembly/compileArchetypePlan.ts) |
 | Keep results across edits | [prepareArchetypeReader](../../../src/internal/model-assembly/prepareArchetypeReader.ts) |
 | Loft, sweep, cut, join or mesh a shape | `@automovie/core` |

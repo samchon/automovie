@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponLoop } from "../../weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /** The strap's length, metres, by kind: estimates. */
 export const WEAPON_LOOP_STRAP: Readonly<

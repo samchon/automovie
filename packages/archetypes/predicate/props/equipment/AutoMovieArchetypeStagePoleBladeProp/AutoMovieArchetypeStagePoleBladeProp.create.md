@@ -1,7 +1,0 @@
-# src/props/equipment/AutoMovieArchetypeStagePoleBladeProp.ts#AutoMovieArchetypeStagePoleBladeProp.create
-
-## @evidence ../../../../src/props/equipment/AutoMovieArchetypeStagePoleBladeProp.ts#AutoMovieArchetypeStagePoleBladeProp.create
-
-The pole blade producer passes its selected silhouette, display parameters and seed to `src/internal/stage-prop-geometry/createStageWeaponPropArchetype.ts#createStageWeaponPropArchetype`. The model compiler's `AutoMovieCoreModelCompiler.draw` admits the height and kind. The sibling `declareStageWeaponProp.ts#declareStageWeaponProp` declares a foam shaft and selects `declareStagePoleBladeHead.ts#declareStagePoleBladeHead`.
-
-The head's local blade declaration gives the normalized outline from STAGE_POLE_BLADE_PROP_BLADES or STAGE_POLE_BLADE_PROP_SIDE_BLADE to `@automovie/core#AutoMovieCoreModelCompiler.rectangularLoft`. Core scales the limits and produces each ring. The authored edge index selects the midpoint of a section pair and the last index identifies the tip. The shaft's share helper and `deriveStagePropShare.ts#deriveStagePropShare` declare laws for `@automovie/core#AutoMovieCoreModelCompiler.derive`, including the upper grip length limit. The producer returns the IConstruction from `src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which delegates solid construction, site placement and mass to the model compiler.

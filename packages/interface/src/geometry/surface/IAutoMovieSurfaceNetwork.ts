@@ -121,6 +121,13 @@ export namespace IAutoMovieSurfaceNetwork {
      * vector is nonzero.
      */
     normal?: IAutoMovieVector3;
+
+    /**
+     * Optional sharpness of edges lying along this curve, from 0 to 10 or
+     * `Infinity`; omitted means smooth. It propagates to the subdivision
+     * creases of the compiled cage.
+     */
+    sharpness?: number;
   }
 
   /** A patch side or loop piece: a line of a sweep's domain or a network curve. */
@@ -143,6 +150,15 @@ export namespace IAutoMovieSurfaceNetwork {
     | IAutoMovieSurfaceNetworkCoonsPatch
     | IAutoMovieSurfaceNetworkBridgePatch
     | IAutoMovieSurfaceNetworkTransitionPatch;
+
+  /** Semantic name shared by the patch variants for region masks. */
+  export interface IPatchTag {
+    /**
+     * Optional semantic region name, such as `palm` or `sole`, reported with
+     * the patch's cage face indices.
+     */
+    semanticTag?: string;
+  }
 
   /** Increasing start and end of a patch's parameter range. */
   export interface IParameterRange {
@@ -209,6 +225,20 @@ export namespace IAutoMovieSurfaceNetwork {
      * tier and retained, without re-solving the perimeter in every pose.
      */
     perimeter?: number;
+
+    /**
+     * Optional sharpness of the cage edges round this loop, from 0 to 10 or
+     * `Infinity`; omitted means smooth. It propagates to subdivision creases.
+     */
+    sharpness?: number;
+
+    /**
+     * Optional semantic name published with this loop, such as
+     * `eyelid.upper.anterior` or `lip.vermilion`. The compiled cage reports the
+     * loop's vertex indices under this name and the subdivision table
+     * propagates them to the refined topology.
+     */
+    semanticTag?: string;
   }
 
   /**

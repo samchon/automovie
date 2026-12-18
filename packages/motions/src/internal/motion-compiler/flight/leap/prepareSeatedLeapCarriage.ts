@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "../../body/readPostureHeading";
 import { humanPostureHeadingAngles } from "../../../body-kinematics/humanPostureHeadingAngles";
 
 /** Hold the displayed root and attitude in the seat site's frame. */
@@ -23,7 +23,7 @@ export function prepareSeatedLeapCarriage(
   );
   const heading: IAutoMovieQuaternion = AutoMovieCoreQuaternion.multiply(
     AutoMovieCoreQuaternion.inverse(initial.rotation),
-    humanPostureHeading(entry),
+    readPostureHeading(entry),
   );
   return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => ({
     ...entry,

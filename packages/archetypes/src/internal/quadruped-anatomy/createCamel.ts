@@ -1,9 +1,9 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { admitQuadrupedEquipmentFit } from "../quadruped-equipment/admitQuadrupedEquipmentFit";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";

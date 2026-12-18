@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 import { APPLIANCE_COOKERS } from "./APPLIANCE_COOKERS";
 import { APPLIANCE_FRIDGE } from "./APPLIANCE_FRIDGE";

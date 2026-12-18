@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeVaultingTable } from "../../sport/court/AutoMovieArchetypeVaultingTable";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
 import { VAULTING_TABLE_UNITS } from "./VAULTING_TABLE_UNITS";
 import { declareVaultingTable } from "./declareVaultingTable";

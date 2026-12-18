@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.brace
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.brace
-
-Motion primitive. It declares a braced stance against a force, with the set instant, what it meets, any pads, and the force's origin and balance correction, returned as a `brace` part. There is no call. Widening and lowering the stance to hold that force is the motion compiler's work, in `packages/motions/src/internal/base/baseBrace.ts#baseBrace`, from the `IAutoMovieMotionHumanPartBrace`.

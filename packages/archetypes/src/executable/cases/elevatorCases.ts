@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** A millimetre, the tolerance of a placed contact. */

@@ -2,7 +2,7 @@ import { AutoMovieCoreEntity } from "@automovie/core";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 
 const SIDES = ["left", "right"] as const;

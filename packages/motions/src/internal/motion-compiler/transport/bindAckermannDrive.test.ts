@@ -19,8 +19,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
-import { AutoMovieMotionFactory } from "../../../primitives/compiler/AutoMovieMotionFactory";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionFactory } from "../../../compiler/AutoMovieMotionFactory";
 import { drive } from "../../nonhuman-transport/vehicle-motion/drive";
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import type { IPropDemand } from "../../human-performance-reading/display/IPropDemand";

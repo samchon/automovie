@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
-import { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
-import { AutoMovieArchetypeGlove } from "../../sport/equipment/AutoMovieArchetypeGlove";
+import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */

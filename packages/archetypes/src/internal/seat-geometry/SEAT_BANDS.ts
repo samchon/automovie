@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 import { SEAT_BANDS_DATA_ARMS } from "./SEAT_BANDS_DATA_ARMS";
 import { SEAT_BANDS_DATA_BACK } from "./SEAT_BANDS_DATA_BACK";

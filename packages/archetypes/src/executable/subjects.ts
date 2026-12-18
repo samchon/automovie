@@ -17,8 +17,8 @@ import {
 } from "@automovie/render";
 import * as THREE from "three";
 
-import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeMarks } from "../core/AutoMovieArchetypeMarks";
+import type { AutoMovieArchetype } from "../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeMarks } from "../models/core/AutoMovieArchetypeMarks";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { archetypeCaptureCatalog } from "./internal/archetypeCaptureCatalog";
 import type { ArchetypeCaptureSubjectFactory } from "./internal/capture-subjects/ArchetypeCaptureSubjectFactory";

@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
 import type { IStreetFixtureChoices } from "./IStreetFixtureChoices";
 

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { forward } from "../../../foot/forward";
-import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
+import { motionValidationFailure } from "../../diagnostics/motionValidationFailure";
 import { readHumanLimits } from "../../../reach-range/readHumanLimits";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
@@ -27,7 +27,7 @@ export function preparePlantPivot<Instant extends string>(
   const minimum: number = hip?.minimum ?? -Infinity;
   const maximum: number = hip?.maximum ?? Infinity;
   if (!Number.isFinite(props.yaw) || props.yaw < minimum || maximum < props.yaw)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: "yaw",
       value: props.yaw,
@@ -72,7 +72,7 @@ export function preparePlantPivot<Instant extends string>(
         ? Infinity
         : -ankle.minimum;
   if (!Number.isFinite(heel) || heel < 0 || room < heel)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: "heel",
       value: heel,

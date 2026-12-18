@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeJumpPit } from "../../sport/field/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 
 /**
  * The take-off board, its far edge on the origin, and the sand beyond it, both

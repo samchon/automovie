@@ -9,6 +9,7 @@ import { subtract } from "../../vectors/vector3/subtract";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
+import { reuseModelForm } from "../reuseModelForm";
 import { stateModelStation } from "../stateModelStation";
 import { formModelOval } from "./formModelOval";
 import type { IModelRun } from "./IModelRun";
@@ -42,16 +43,21 @@ export const MODEL_OVAL_SERVICE: IModelLaidService<IAutoMovieModelShapeOval> = {
       lateral,
     );
     return {
-      form: {
-        solids: [formModelOval(shape, size, run.length)],
-        drawn: null,
-        surface: null,
-        run: run.length,
-        station: stateModelStation("at", (at) =>
-          stationModelOval(size, run.length, at),
-        ),
-        nested: null,
-      },
+      form: reuseModelForm(
+        context,
+        "oval",
+        { shape, size, length: run.length },
+        () => ({
+          solids: [formModelOval(shape, size, run.length)],
+          drawn: null,
+          surface: null,
+          run: run.length,
+          station: stateModelStation("at", (at) =>
+            stationModelOval(size, run.length, at),
+          ),
+          nested: null,
+        }),
+      ),
       frame: { position: frame.translation, rotation: frame.rotation },
     };
   },

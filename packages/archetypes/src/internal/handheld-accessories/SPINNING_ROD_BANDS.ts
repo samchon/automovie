@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSpinningRod } from "../../props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { SPINNING_ROD_CRANK_SOURCE } from "../hand-tool-geometry/SPINNING_ROD_CRANK_SOURCE";
 import { SPINNING_ROD_RETRIEVE_SOURCE } from "../hand-tool-geometry/SPINNING_ROD_RETRIEVE_SOURCE";
 import { SPINNING_ROD_ROD_SOURCE } from "../hand-tool-geometry/SPINNING_ROD_ROD_SOURCE";

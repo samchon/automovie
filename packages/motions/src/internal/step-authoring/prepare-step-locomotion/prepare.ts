@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionVariationCompiler } from "../../../primitives/compiler/AutoMovieMotionVariationCompiler";
+import { AutoMovieMotionVariationCompiler } from "../../../compiler/AutoMovieMotionVariationCompiler";
 import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { WALK_FROUDE } from "../../gait-admission/WALK_FROUDE";

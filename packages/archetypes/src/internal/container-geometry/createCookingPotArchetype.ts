@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
 import { VESSEL_COLORS } from "./VESSEL_COLORS";
 import { VESSEL_GRIP } from "./VESSEL_GRIP";
 import { VESSEL_HANDLE } from "./VESSEL_HANDLE";

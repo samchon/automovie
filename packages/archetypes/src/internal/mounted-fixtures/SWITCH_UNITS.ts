@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const SWITCH_UNITS: Readonly<

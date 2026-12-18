@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingPole } from "../../sport/equipment/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
 import { VAULTING_POLE_HAND } from "./VAULTING_POLE_HAND";
 import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";

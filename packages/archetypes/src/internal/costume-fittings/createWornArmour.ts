@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
 import { ARMOUR_GLANCE } from "./ARMOUR_GLANCE";
 import { ARMOUR_MODELS } from "./ARMOUR_MODELS";

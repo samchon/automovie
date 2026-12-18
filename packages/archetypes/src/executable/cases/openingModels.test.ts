@@ -2,16 +2,16 @@ import { vclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
-import { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/seeded-parameters/requireArchetypeFixture";
 import { readArchetypeDirection } from "./internal/readArchetypeDirection";
 import { spanArchetypeParts } from "./internal/spanArchetypeParts";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = 1e-3;

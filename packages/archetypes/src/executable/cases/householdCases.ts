@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeBag } from "../../props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeBook } from "../../props/household/AutoMovieArchetypeBook";
-import { AutoMovieArchetypeCandle } from "../../props/household/AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeStandingLamp } from "../../props/household/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

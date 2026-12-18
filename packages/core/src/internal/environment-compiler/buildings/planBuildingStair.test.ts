@@ -1,0 +1,100 @@
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+
+import type {
+  IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentStair,
+} from "@automovie/interface";
+
+import type { IEnvironmentFinding } from "../IEnvironmentFinding";
+import { planBuildingStair } from "./planBuildingStair";
+
+describe("planBuildingStair", (): void => {
+  it("refuses non-finite run coordinates and heading", (): void => {
+    const going: IAutoMovieEnvironmentStair = {
+      id: "stair",
+      from: { level: "ground", room: "a" },
+      to: { level: "upper", room: "a" },
+      run: {
+        type: "going",
+        from: { x: Number.NaN, z: Number.POSITIVE_INFINITY },
+        heading: Number.NEGATIVE_INFINITY,
+        going: 0.17,
+      },
+      width: 0.8,
+      steps: { count: 14 },
+    };
+    const findings: IEnvironmentFinding[] = [];
+    assert.equal(
+      planBuildingStair(
+        BUILDING,
+        [0, 2.7],
+        going,
+        "stairs.stair",
+        (finding) => findings.push(finding),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      findings.map(({ axis }) => axis),
+      [
+        "stairs.stair.run.from.x",
+        "stairs.stair.run.from.z",
+        "stairs.stair.run.heading",
+      ],
+    );
+  });
+
+  it("refuses non-finite endpoints of a run between points", (): void => {
+    const between: IAutoMovieEnvironmentStair = {
+      id: "stair",
+      from: { level: "ground", room: "a" },
+      to: { level: "upper", room: "a" },
+      run: {
+        type: "between",
+        from: { x: 1, z: Number.NaN },
+        to: { x: Number.POSITIVE_INFINITY, z: 0.5 },
+      },
+      width: 0.8,
+      steps: { count: 14 },
+    };
+    const findings: IEnvironmentFinding[] = [];
+    assert.equal(
+      planBuildingStair(
+        BUILDING,
+        [0, 2.7],
+        between,
+        "stairs.stair",
+        (finding) => findings.push(finding),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      findings.map(({ axis }) => axis),
+      ["stairs.stair.run.from.z", "stairs.stair.run.to.x"],
+    );
+  });
+});
+
+const BUILDING: IAutoMovieEnvironmentBuilding = {
+  type: "building",
+  wallThickness: 0.2,
+  slabThickness: 0.1,
+  finish: { color: "#c0c0c0" },
+  levels: [
+    {
+      id: "ground",
+      height: 2.5,
+      rooms: [
+        { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 3 } },
+      ],
+    },
+    {
+      id: "upper",
+      height: 2.4,
+      rooms: [
+        { id: "a", outline: { type: "rectangle", x: 0, z: 0, width: 4, depth: 3 } },
+      ],
+    },
+  ],
+};

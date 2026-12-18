@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BOARD_BANDS } from "./BOARD_BANDS";
 import { BOARD_SIZES } from "./BOARD_SIZES";
 import { BOARD_UNITS } from "./BOARD_UNITS";

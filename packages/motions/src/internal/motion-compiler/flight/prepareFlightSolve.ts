@@ -11,9 +11,9 @@ import type {
 
 import { readHumanEntrySupport } from "../../action-entry/readHumanEntrySupport";
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
-import { positive } from "../../flight/positive";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { positive } from "./positive";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /**
@@ -34,7 +34,7 @@ export function prepareFlightSolve(
     ? props.apex.share * (context.body.measure.thigh + context.body.measure.shank)
     : props.apex;
   if ((apex === undefined) === (props.duration === undefined))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "apex",
       value: apex ?? null,
@@ -47,7 +47,7 @@ export function prepareFlightSolve(
   if (!origin.success) return origin;
   const destination: IAutoMovieResult<IAutoMovieRigidTransform, IAutoMovieMotionError, null> =
     prepareReferenceFrameAt(context, { target: props.end })(0);
-  if (!destination.success) return withContactWarnings(destination, origin);
+  if (!destination.success) return withStageWarnings(destination, origin);
   const from: IAutoMovieVector3 = origin.value;
   const to: IAutoMovieVector3 = destination.value.position;
   const g: number = AutoMovieCoreGravity.STANDARD;
@@ -57,9 +57,9 @@ export function prepareFlightSolve(
   if (apex !== undefined) {
     const height: ReturnType<typeof positive> = positive("apex", apex, "m");
     if (!height.success)
-      return withContactWarnings(height, origin, destination);
+      return withStageWarnings(height, origin, destination);
     if (apex < rise)
-      return withContactWarnings(refuseHumanMotion({
+      return withStageWarnings(refuseMotion({
         kind: "reach",
         axis: "apex",
         value: apex,
@@ -81,7 +81,7 @@ export function prepareFlightSolve(
       duration,
       "s",
     );
-    if (!clock.success) return withContactWarnings(clock, origin, destination);
+    if (!clock.success) return withStageWarnings(clock, origin, destination);
     vy = (rise + (g * duration * duration) / 2) / duration;
   }
   const value: IAutoMovieMotionHumanFlight.ISolved = {
@@ -92,7 +92,7 @@ export function prepareFlightSolve(
     },
     duration,
   };
-  return withContactWarnings({ success: true, value }, origin, destination);
+  return withStageWarnings({ success: true, value }, origin, destination);
 
   function departure(): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     if (props.start !== "support") {
@@ -107,7 +107,7 @@ export function prepareFlightSolve(
       (left.support.kind !== "ground" &&
       left.support.kind !== "prop")
     )
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "base", axis: "support", value: left?.support.kind,
         reason: "the flight has no fixed departure surface",
         fix: "stand on the ground or a stationary fixture before taking off",

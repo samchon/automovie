@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 
 /**
  * The read swords of each kind that has them, whole, the default first, with

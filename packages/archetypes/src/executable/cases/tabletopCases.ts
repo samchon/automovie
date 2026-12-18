@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeBanknote } from "../../props/equipment/AutoMovieArchetypeBanknote";
-import { AutoMovieArchetypeChessPiece } from "../../props/equipment/AutoMovieArchetypeChessPiece";
-import { AutoMovieArchetypeGamingChip } from "../../props/equipment/AutoMovieArchetypeGamingChip";
-import { AutoMovieArchetypePen } from "../../props/equipment/AutoMovieArchetypePen";
-import { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
-import { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
+import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

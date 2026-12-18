@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeRamp } from "../../architecture/structure/AutoMovieArchetypeRamp";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { RAMP_BANDS } from "./RAMP_BANDS";
 import { RAMP_UNITS } from "./RAMP_UNITS";
 import { declareRamp } from "./declareRamp";

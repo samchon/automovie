@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 
 /**
  * Each dimension's unit.

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 
 /** The band of each line's free dimensions, by model. */
 export const CORD_BANDS: Readonly<

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
 import { ROCK_GRAVITY } from "./ROCK_GRAVITY";
 import { ROCK_WENTWORTH } from "./ROCK_WENTWORTH";
 

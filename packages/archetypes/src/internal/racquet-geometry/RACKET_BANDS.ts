@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import { MAKER_UNREAD_SOURCE } from "../sport-implements/MAKER_UNREAD_SOURCE";
 import { RACKET_BABOLAT_SOURCE } from "./RACKET_BABOLAT_SOURCE";
 import { RACKET_BUTTERFLY_SOURCE } from "./RACKET_BUTTERFLY_SOURCE";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 
 /** The discrete choices a door is made by. */
 export interface IDoorChoices {

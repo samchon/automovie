@@ -1,10 +1,10 @@
-import { AutoMovieArchetypeCricketBat } from "../../sport/equipment/AutoMovieArchetypeCricketBat";
-import { AutoMovieArchetypeCricketWicket } from "../../sport/field/AutoMovieArchetypeCricketWicket";
-import { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
-import { AutoMovieArchetypeFieldHockeyStick } from "../../sport/equipment/AutoMovieArchetypeFieldHockeyStick";
-import { AutoMovieArchetypeGolfClub } from "../../sport/equipment/AutoMovieArchetypeGolfClub";
-import { AutoMovieArchetypeGolfTee } from "../../sport/equipment/AutoMovieArchetypeGolfTee";
-import { AutoMovieArchetypeIceHockeyStick } from "../../sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
+import { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
+import { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** One inch, metres. */

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
+import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
 import { TIGHTROPE_POST } from "./TIGHTROPE_POST";
 
 /** A level wire along X between two posts that stand just outside its span. */

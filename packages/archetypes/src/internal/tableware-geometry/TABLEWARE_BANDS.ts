@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import { TABLEWARE_SAUCER_SOURCE } from "./TABLEWARE_SAUCER_SOURCE";
 
 /**

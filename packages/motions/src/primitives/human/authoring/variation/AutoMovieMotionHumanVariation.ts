@@ -32,7 +32,7 @@ import { HUMAN_VARIATION_MECHANISMS } from "../../../../internal/seeded-variatio
 import { HUMAN_VARIATION_POINT } from "../../../../internal/seeded-variation/HUMAN_VARIATION_POINT";
 import { HUMAN_VARIATION_STROKES } from "../../../../internal/seeded-variation/HUMAN_VARIATION_STROKES";
 import { HUMAN_VARIATION_STYLE } from "../../../../internal/seeded-variation/HUMAN_VARIATION_STYLE";
-import { AutoMovieMotionVariationCompiler } from "../../../compiler/AutoMovieMotionVariationCompiler";
+import { AutoMovieMotionVariationCompiler } from "../../../../compiler/AutoMovieMotionVariationCompiler";
 
 /**
  * Declares the numbers and places that skill, style and chance vary from one

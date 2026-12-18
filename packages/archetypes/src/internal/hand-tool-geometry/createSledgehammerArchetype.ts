@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { SLEDGEHAMMER_BANDS } from "./SLEDGEHAMMER_BANDS";
 import { SLEDGEHAMMER_HANDLE_RADIUS } from "./SLEDGEHAMMER_HANDLE_RADIUS";
 import { SLEDGEHAMMER_HANDLE_WEIGHT } from "./SLEDGEHAMMER_HANDLE_WEIGHT";

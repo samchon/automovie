@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLongCane } from "../../props/equipment/AutoMovieArchetypeLongCane";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
 import { LONG_CANE_BANDS } from "./LONG_CANE_BANDS";
 import { LONG_CANE_GRIP } from "./LONG_CANE_GRIP";
 import { LONG_CANE_UNITS } from "./LONG_CANE_UNITS";

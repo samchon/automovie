@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeStairs } from "../architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 /** Two small blocks, `near` and `far`, with a passage between their origins. */

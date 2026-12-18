@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
+import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 
 /**
  * An adult's pair of chopsticks: 0.24 m long, the length Hsu and Wu found best

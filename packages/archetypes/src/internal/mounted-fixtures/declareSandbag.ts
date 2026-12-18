@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSandbag } from "../../architecture/structure/AutoMovieArchetypeSandbag";
+import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
 
 /** A laid bag, stepped on or over and lifted by the top edges of its ends. */
 export function declareSandbag(

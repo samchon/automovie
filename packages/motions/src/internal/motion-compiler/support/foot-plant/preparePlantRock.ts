@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
 
-import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
+import { motionValidationFailure } from "../../diagnostics/motionValidationFailure";
 import { readHumanLimits } from "../../../reach-range/readHumanLimits";
 import { prepareRocked } from "./prepareRocked";
 import { turned } from "./turned";
@@ -32,7 +32,7 @@ export function preparePlantRock<Instant extends string>(
         ? -ankle.minimum
         : ankle.maximum;
   if (!Number.isFinite(props.angle) || props.angle < 0 || room < props.angle)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: "angle",
       value: props.angle,
@@ -57,7 +57,7 @@ export function preparePlantRock<Instant extends string>(
   const fall: number =
     props.holdEnd === undefined ? peak : props.phases.time(props.holdEnd);
   if (peak < start || fall < peak || end < fall || end <= start)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: props.holdEnd === undefined ? "peak" : "until",
       value: props.holdEnd ?? props.peak ?? null,

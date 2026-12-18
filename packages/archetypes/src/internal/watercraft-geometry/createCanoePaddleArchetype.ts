@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeCanoePaddle } from "../../vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";

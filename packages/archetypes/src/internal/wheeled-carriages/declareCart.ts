@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartChoices } from "./ICartChoices";
 import type { ICartForm } from "./ICartForm";
 

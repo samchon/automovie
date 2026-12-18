@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 
 /** Each cloth dimension's unit. */
 export const CLOTH_UNITS: Readonly<

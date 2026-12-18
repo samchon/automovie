@@ -17,13 +17,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
+import { turnPosture } from "../body/turnPosture";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { prepareHeight } from "../../floor-support/travel/prepareHeight";
 import { prepareRollProfile } from "../../floor-support/travel/prepareRollProfile";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
+import { motionValidationFailure } from "../diagnostics/motionValidationFailure";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { UP } from "../../reference-frames/UP";
 import { prepareSupportPostures } from "../support/prepareSupportPostures";
@@ -59,7 +59,7 @@ export function prepareTumble<Instant extends string>(
   const leave: number =
     props.leave === undefined ? from : props.phases.time(props.leave);
   if (props.axis !== "long")
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: "axis",
       value: props.axis,
@@ -67,7 +67,7 @@ export function prepareTumble<Instant extends string>(
       fix: "roll about the length, or use AutoMovieMotionHumanBase.roll for a forward or backward roll",
     }], leave);
   if (props.risen !== undefined || props.slope !== undefined)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: props.risen !== undefined ? "risen" : "slope",
       value: props.risen ?? props.slope,
@@ -75,7 +75,7 @@ export function prepareTumble<Instant extends string>(
       fix: "rise with a separate action, and roll on level ground",
     }], leave);
   if (!(0 <= leave && leave <= from && from < to && to <= end))
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "parameter",
       axis: "end",
       value: [leave, from, to],
@@ -83,7 +83,7 @@ export function prepareTumble<Instant extends string>(
       fix: "give increasing instants inside the action",
     }], from);
   if (entry.base.kind !== "lying")
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "base",
       axis: "axis",
       value: entry.base.kind,
@@ -93,9 +93,9 @@ export function prepareTumble<Instant extends string>(
 
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const frames: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const frames: ReturnType<typeof readPoseBones> = readPoseBones(body);
   const height: ReturnType<typeof prepareHeight> = prepareHeight(body);
-  const entered: ReturnType<typeof turnHumanPosture> = turnHumanPosture(
+  const entered: ReturnType<typeof turnPosture> = turnPosture(
     entry.posture,
   );
   const lying: IAutoMovieQuaternion = entered.rotation;
@@ -145,7 +145,7 @@ export function prepareTumble<Instant extends string>(
     AutoMovieCoreQuaternion.rotateVector(lying, { x: 1, y: 0, z: 0 }),
   );
   if (AutoMovieCoreVector3.length(left) < 1e-6)
-    return humanValidationFailure(context, [{
+    return motionValidationFailure(context, [{
       kind: "base",
       axis: "axis",
       value: entry.base.kind,
@@ -184,7 +184,7 @@ export function prepareTumble<Instant extends string>(
   let rolled: NonNullable<ReturnType<typeof profileOf>> | undefined;
   if (typeof props.turns === "number") {
     if (!(props.turns !== 0 && Number.isFinite(props.turns)))
-      return humanValidationFailure(context, [{
+      return motionValidationFailure(context, [{
         kind: "parameter",
         axis: "turns",
         value: props.turns,
@@ -222,7 +222,7 @@ export function prepareTumble<Instant extends string>(
           : 1;
     const missed: number = Math.abs(travelled(rolled.profile, halves / 2) - distance);
     if (missed > half / 2)
-      return humanValidationFailure(context, [{
+      return motionValidationFailure(context, [{
         kind: "parameter",
         axis: "turns.to",
         value: props.turns.to,
@@ -304,8 +304,8 @@ export function prepareTumble<Instant extends string>(
     }),
   };
 
-  function unprofiled(): ReturnType<typeof humanValidationFailure> {
-    return humanValidationFailure(context, [{
+  function unprofiled(): ReturnType<typeof motionValidationFailure> {
+    return motionValidationFailure(context, [{
       kind: "affordance",
       axis: "posture",
       value: body.colliders.bones,

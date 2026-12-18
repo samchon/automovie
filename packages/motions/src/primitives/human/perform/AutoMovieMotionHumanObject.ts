@@ -17,7 +17,7 @@ import { prepareObstacleBlocking } from "../../../internal/motion-compiler/certi
 import { readObjectArticulateSite } from "../../../internal/motion-compiler/film/readObjectArticulateSite";
 import { prepareGripFrame } from "../../../internal/motion-compiler/grip/prepareGripFrame";
 import { prepareObjectHeldFit } from "../../../internal/motion-compiler/grip/prepareObjectHeldFit";
-import { AutoMovieMotionObjectCompiler } from "../../compiler/AutoMovieMotionObjectCompiler";
+import { AutoMovieMotionObjectCompiler } from "../../../compiler/AutoMovieMotionObjectCompiler";
 
 /**
  * Stage a model in a performance so that actions can name its affordances.

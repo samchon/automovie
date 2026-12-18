@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeWeaponLoop } from "../../weapons/AutoMovieArchetypeWeaponLoop";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { WEAPON_LOOP_BANDS } from "./WEAPON_LOOP_BANDS";
 import { WEAPON_LOOP_MODELS } from "./WEAPON_LOOP_MODELS";
 import { WEAPON_LOOP_UNITS } from "./WEAPON_LOOP_UNITS";

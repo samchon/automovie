@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { AXLE } from "./AXLE";
 import { BICYCLE_BANDS } from "./BICYCLE_BANDS";
 import { BICYCLE_CHAINSTAY } from "./BICYCLE_CHAINSTAY";

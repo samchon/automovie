@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 
 /**
  * An altar's two pedestals as shares of its top's length and depth:

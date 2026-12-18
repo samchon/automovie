@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionMovementLeggedPose,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { EQUINE_LIMB_LINKS } from "./EQUINE_LIMB_LINKS";
 
 /** Request an authored 0.08 m hoof lift above each landing. */

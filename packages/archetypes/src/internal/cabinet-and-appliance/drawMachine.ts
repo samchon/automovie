@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 import { MACHINE_UNITS } from "./MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "./SERVICE_CABINET_MODELS";

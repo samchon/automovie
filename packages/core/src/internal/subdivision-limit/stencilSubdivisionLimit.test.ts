@@ -66,6 +66,22 @@ describe("stencilSubdivisionLimit", () => {
     });
   });
 
+  test("pins a vertex with three infinitely sharp creases as a corner", () => {
+    const seen = new Set<string>();
+    const creases: Array<{ from: number; to: number; sharpness: number }> = [];
+    for (const face of CUBE)
+      for (let k: number = 0; k < 4; ++k) {
+        const a = face[k]!;
+        const b = face[(k + 1) % 4]!;
+        const key = `${Math.min(a, b)},${Math.max(a, b)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        creases.push({ from: a, to: b, sharpness: Infinity });
+      }
+    const stencil = stencilSubdivisionLimit(CUBE, 8, creases);
+    assert.deepEqual(row(stencil, 0), [[0, 1]]);
+  });
+
   test("refuses a non-quad, an out-of-range index, an isolated vertex and a pinched corner", () => {
     assert.throws(() => stencilSubdivisionLimit([[0, 1, 2]], 3), /fit face 0 is not a quad/);
     // An out-of-range index refuses by name wherever it sits in the quad,

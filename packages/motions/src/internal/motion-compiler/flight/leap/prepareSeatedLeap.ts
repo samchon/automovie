@@ -16,10 +16,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
 import { prepareJumpLanding } from "../../../jump/prepareJumpLanding";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { withStageWarnings } from "../../diagnostics/withStageWarnings";
 import { ZERO } from "../../../reference-frames/ZERO";
 import { prepareExternalHumanFrame } from "../../../reference-frames/prepareExternalHumanFrame";
 import { prepareHumanBeneathObservation } from "../../../reference-frames/prepareHumanBeneathObservation";
@@ -43,7 +43,7 @@ export function prepareSeatedLeap(
 ): IAutoMovieResult<ISeatedLeap, IAutoMovieMotionError, null> {
   const { seat, time, push }: IAutoMovieMotionHumanFlight.IMeasureLeap = props;
   const first: number = Math.max(0, context.entry.time - context.offset);
-  const released = admitHumanNumericRange("time", time, {
+  const released = admitMotionRange("time", time, {
     kind: "range",
     minimum: first,
     maximum: null,
@@ -57,7 +57,7 @@ export function prepareSeatedLeap(
     );
   if (context.entry.base.kind !== "seated" || seat.entity === undefined ||
       support?.support.kind !== "prop" || support.support.subject !== seat.entity || support.support.point !== seat.site)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "base", axis: "seat", value: seat,
       reason: "the displayed entry does not bear on this carrying seat",
       fix: "enter from a seated action that names this exact prop site",
@@ -72,7 +72,7 @@ export function prepareSeatedLeap(
   const basis: IAutoMovieRigidTransform = sample.transform;
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(time);
-  if (!entered.success) return withContactWarnings(entered, releasedAt);
+  if (!entered.success) return withStageWarnings(entered, releasedAt);
   let entry: IAutoMovieMotionHumanPosture = entered.value;
   let carry: ISeatedLeapCarry | undefined;
   const opening: ReturnType<typeof carrier.at> | undefined =
@@ -81,7 +81,7 @@ export function prepareSeatedLeap(
       : undefined;
   if (opening !== undefined) {
     if (!opening.success)
-      return withContactWarnings(opening, releasedAt, entered);
+      return withStageWarnings(opening, releasedAt, entered);
     const place: (
       frame: IAutoMovieRigidTransform,
     ) => IAutoMovieMotionHumanPosture = prepareSeatedLeapCarriage(
@@ -116,13 +116,13 @@ export function prepareSeatedLeap(
   const g: number = AutoMovieCoreGravity.STANDARD;
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
   if (drop < 0 || discriminant <= 0)
-    return withContactWarnings(refuseSeatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
+    return withStageWarnings(refuseSeatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
   const descending: number = Math.sqrt(discriminant);
   const duration: number = velocity.y < 0
     ? (2 * drop) / (descending - velocity.y)
     : (velocity.y + descending) / g;
   if (duration <= 0)
-    return withContactWarnings(refuseSeatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
+    return withStageWarnings(refuseSeatedLeapNoFlight(drop, context.offset + time, entry.root), releasedAt, entered, opening);
   const flight: ISeatedLeap["flight"] = AutoMovieCoreAir.prepareProjectile({
     origin: entry.root,
     velocity,
@@ -147,7 +147,7 @@ export function prepareSeatedLeap(
       joints: { ...entry.joints, hips: [0, 0, 0] },
     },
   };
-  return withContactWarnings(
+  return withStageWarnings(
     { success: true, value },
     releasedAt,
     entered,

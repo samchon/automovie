@@ -1,9 +1,9 @@
-import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
-import { AutoMovieArchetypeBroom } from "../../props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeHammer } from "../../props/tool/AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeShuttlecock } from "../../sport/ball/AutoMovieArchetypeShuttlecock";
-import { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
-import { AutoMovieArchetypeRacket } from "../../sport/equipment/AutoMovieArchetypeRacket";
+import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
+import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

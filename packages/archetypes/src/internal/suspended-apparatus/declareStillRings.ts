@@ -9,7 +9,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 
 /** Two wooden rings on straps and cables, each swinging from a frame's beam. */
 export function declareStillRings(

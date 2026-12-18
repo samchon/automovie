@@ -1,7 +1,0 @@
-# src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.ts#AutoMovieMotionHumanBend.solve
-
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanBend.ts#AutoMovieMotionHumanBend.solve
-
-Motion primitive. Despite its name it solves nothing: it returns the constant declaration `IAutoMovieMotionHumanReachStrain` (`{ type: "strain" }`) and calls nothing.
-
-Choosing the elbow that strains the arm least is computed by the compiler's `packages/motions/src/internal/reach/reachArm.ts#reachArm` when it prepares the reach carrying this request.

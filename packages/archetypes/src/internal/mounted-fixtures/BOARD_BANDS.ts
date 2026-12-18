@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoard } from "../../architecture/structure/AutoMovieArchetypeBoard";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { BOARD_DIMENSIONS_CLARIDGE } from "./BOARD_DIMENSIONS_CLARIDGE";
 import { BOARD_DIMENSIONS_GHENT_059 } from "./BOARD_DIMENSIONS_GHENT_059";
 import { BOARD_DIMENSIONS_GHENT_M1 } from "./BOARD_DIMENSIONS_GHENT_M1";

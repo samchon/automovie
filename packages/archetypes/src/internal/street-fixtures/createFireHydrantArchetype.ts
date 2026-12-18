@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeFireHydrant } from "../../architecture/structure/AutoMovieArchetypeFireHydrant";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareFireHydrant } from "./declareFireHydrant";
 import { drawStreetFixture } from "./drawStreetFixture";
 

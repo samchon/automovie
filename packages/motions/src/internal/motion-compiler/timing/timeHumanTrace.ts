@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { settleHumanNumber } from "../../seeded-variation/settleHumanNumber";
 import { humanTraceLimits } from "../../trace-placement/humanTraceLimits";
@@ -37,7 +37,7 @@ export function timeHumanTrace(
       : settleHumanNumber(context, at, speed);
   if (pace?.success === false) return pace;
   if (pace !== undefined && !(pace.value.value > 0))
-    return refuseHumanMotion({
+    return refuseMotion({
       performer: context.subject,
       kind: "parameter",
       axis: at,

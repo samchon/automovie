@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTorch } from "../../props/equipment/AutoMovieArchetypeTorch";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
 import { TORCH_HEAD } from "./TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";

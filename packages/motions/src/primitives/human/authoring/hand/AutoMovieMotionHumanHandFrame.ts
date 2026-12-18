@@ -7,7 +7,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieMotionBodyCompiler } from "../../../compiler/AutoMovieMotionBodyCompiler";
+import { AutoMovieMotionBodyCompiler } from "../../../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Read a posed hand surface's point and directions in world space.

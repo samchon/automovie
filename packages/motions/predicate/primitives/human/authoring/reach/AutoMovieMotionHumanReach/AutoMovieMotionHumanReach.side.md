@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.side
-
-## @evidence ../../../../../../src/primitives/human/authoring/reach/AutoMovieMotionHumanReach.ts#AutoMovieMotionHumanReach.side
-
-Motion primitive. It returns a `sided` part holding a strain rule and the two operations for the left and the right hand. It picks nothing. The compiler reads the rule once, at entry, in `packages/motions/src/internal/motion-compiler/composition/readHumanSide.ts#readHumanSide`, and serves the chosen operation.

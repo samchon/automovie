@@ -1,9 +1,9 @@
-﻿import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeBunkBed } from "../../furniture/AutoMovieArchetypeBunkBed";
-import { AutoMovieArchetypeCrib } from "../../furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypeGurney } from "../../furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeHospitalBed } from "../../furniture/AutoMovieArchetypeHospitalBed";
-import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
+﻿import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { liesOn } from "./internal/liesOn";

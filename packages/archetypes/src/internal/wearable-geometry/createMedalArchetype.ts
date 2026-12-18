@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
 import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 

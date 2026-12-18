@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 /**
  * The Civic's body, every grade's: 4560 x 1802 x 1408 mm on a 2734 mm

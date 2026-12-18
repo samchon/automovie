@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeBellFrame } from "../../architecture/structure/AutoMovieArchetypeBellFrame";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
 import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 import { declareBellFrame } from "./declareBellFrame";

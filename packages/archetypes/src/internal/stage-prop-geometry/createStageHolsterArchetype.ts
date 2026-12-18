@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageHolster } from "../../models/weapons/AutoMovieArchetypeStageHolster";
 import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
 import { declareHolster } from "../costume-fittings/declareHolster";
 import { HOLSTER_OPTIONS } from "../wearable-geometry/HOLSTER_OPTIONS";

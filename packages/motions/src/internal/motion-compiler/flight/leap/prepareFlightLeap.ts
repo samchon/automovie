@@ -16,15 +16,15 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
-import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { readPostureHeading } from "../../body/readPostureHeading";
 import { humanPostureHeadingAngles } from "../../../body-kinematics/humanPostureHeadingAngles";
 import { prepareResolveHumanPosture } from "../../../body-kinematics/prepareResolveHumanPosture";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
 import { readHumanValidation } from "../../../human-refusal-diagnostics/readHumanValidation";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 import { prepareHumanLegGoal } from "../../../limb-chain-placement/prepareHumanLegGoal";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../../diagnostics/withStageWarnings";
 import { prepareHumanShapeBlend } from "../../../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareFlightLandingPart } from "../landing/prepareFlightLandingPart";
 import type { ISeatedLeap } from "./ISeatedLeap";
@@ -50,7 +50,7 @@ export function prepareFlightLeap<Instant extends string>(
     ["time", time, start, "minimum"],
     ["end", end, time, "minimum"],
   ] as const) {
-    const admitted = admitHumanNumericRange(axis, value, {
+    const admitted = admitMotionRange(axis, value, {
       kind: "range",
       minimum,
       maximum: phases.end,
@@ -71,7 +71,7 @@ export function prepareFlightLeap<Instant extends string>(
     Math.abs(time - expected) >
     16 * Number.EPSILON * Math.max(1, time, expected)
   )
-    return withContactWarnings(refuseHumanMotion({
+    return withStageWarnings(refuseMotion({
       kind: "parameter", axis: "time", value: time,
       feasible: { kind: "range", minimum: expected, maximum: expected, unit: "s" },
       reason: "the touchdown cue does not match the measured floor crossing",
@@ -126,7 +126,7 @@ export function prepareFlightLeap<Instant extends string>(
       }).pose,
       time,
     );
-  if (!fitted.success) return withContactWarnings(fitted, measured);
+  if (!fitted.success) return withStageWarnings(fitted, measured);
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
     ...posture.joints,
   };
@@ -143,8 +143,8 @@ export function prepareFlightLeap<Instant extends string>(
   });
   const into = landing.value;
   const rotation: (weight: number) => IAutoMovieQuaternion = AutoMovieCoreQuaternion.prepareSlerp(
-    humanPostureHeading(entry),
-    humanPostureHeading(posture),
+    readPostureHeading(entry),
+    readPostureHeading(posture),
   );
   const blend: ReturnType<typeof prepareHumanShapeBlend> = prepareHumanShapeBlend(
     entry.joints,
@@ -180,7 +180,7 @@ export function prepareFlightLeap<Instant extends string>(
       support: leap.carry.support,
     });
   }
-  const value = prepareHumanPart({
+  const value = prepareMotionPart({
     tracks: [
       ...held,
       {
@@ -210,5 +210,5 @@ export function prepareFlightLeap<Instant extends string>(
     ends: { kind: landing.success ? "standing" : "airborne" },
     flights: 1,
   });
-  return withContactWarnings({ ...landing, value }, measured, fitted);
+  return withStageWarnings({ ...landing, value }, measured, fitted);
 }

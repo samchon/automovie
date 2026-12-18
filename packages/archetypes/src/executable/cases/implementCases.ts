@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeHoseLine } from "../../props/equipment/AutoMovieArchetypeHoseLine";
-import { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
-import { AutoMovieArchetypeSledgehammer } from "../../props/equipment/AutoMovieArchetypeSledgehammer";
-import { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
-import { AutoMovieArchetypeFishingRod } from "../../props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

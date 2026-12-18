@@ -1,13 +1,14 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { prepareHumanLowestSole } from "../../foot-support/prepareHumanLowestSole";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import type { IHumanOperationTiming } from "../timing/IHumanOperationTiming";
 import type { IFlightRelease } from "./IFlightRelease";
 import { planFlight } from "./planFlight";
@@ -35,18 +36,26 @@ export function measureFlight(
   if (!from.success) return from;
   const plan: ReturnType<typeof planFlight> = planFlight(context, props, from.value, path);
   if (!plan.success) return plan;
+  const seconds: number = plan.value.seconds;
+  const shaped: boolean = props.shape !== undefined;
+  const events: IAutoMovieMotionEvent[] = [
+    ...(shaped ? [{ name: "closed", time: seconds / 5 }] : []),
+    ...(plan.value.apex === undefined ? [] : [{ name: "apex", time: plan.value.apex }]),
+    ...(shaped ? [{ name: "opened", time: seconds - seconds / 5 }] : []),
+    ...(props.land === undefined ? [] : [{ name: "land", time: seconds }]),
+  ].sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time);
   return {
     ...plan,
     value: {
-      seconds: plan.value.seconds,
-      events: plan.value.apex === undefined ? [] : [{ name: "apex", time: plan.value.apex }],
+      seconds,
+      events,
       uses: [],
     },
   };
 
   function entered(): IAutoMovieResult<IFlightRelease, IAutoMovieMotionError, null> {
     if (props.launch === undefined)
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "parameter",
         axis: `${path}.launch`,
         value: undefined,
@@ -68,7 +77,7 @@ export function measureFlight(
         position: context.entry.posture.root,
         velocity: launched.value,
         lowest: prepareHumanLowestSole(context.body)(
-          preparePoseBones(context.body)(context.entry.pose),
+          readPoseBones(context.body)(context.entry.pose),
         ),
       },
     };

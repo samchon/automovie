@@ -18,12 +18,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
-import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../../../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { readPostureHeading } from "../../body/readPostureHeading";
+import { assemblePosture } from "../../body/assemblePosture";
+import { readPoseBones } from "../../body/readPoseBones";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { withStageWarnings } from "../../diagnostics/withStageWarnings";
 import { prepareHumanCurve } from "../../../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneathObservation } from "../../../reference-frames/prepareHumanBeneathObservation";
 import { prepareReferenceFrameAt } from "../../../reference-frames/prepareReferenceFrameAt";
@@ -81,21 +81,21 @@ export function prepareFlightBounce<Instant extends string>(
     up.y <
     Math.cos((AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
   )
-    return withContactWarnings(refuseFlightBounceBed("the bed must face upward and be level at rest", context.offset + start, surface.position), site);
+    return withStageWarnings(refuseFlightBounceBed("the bed must face upward and be level at rest", context.offset + start, surface.position), site);
   const entered: ReturnType<ReturnType<typeof prepareHumanBeneathObservation>> =
     prepareHumanBeneathObservation(context)(start);
-  if (!entered.success) return withContactWarnings(entered, site);
+  if (!entered.success) return withStageWarnings(entered, site);
   const entry: IAutoMovieMotionHumanPosture = entered.value;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const feet: readonly ["leftFoot", "rightFoot"] = ["leftFoot", "rightFoot"];
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, feet)(
-    prepareAssembleHumanPosture(body)(entry).pose,
+  const bones: IAutoMovieResolvedBones = readPoseBones(body, feet)(
+    assemblePosture(body)(entry).pose,
   );
   for (const side of feet) {
     const index: number = AutoMovieCoreBoneIndex[side];
     const height: number = bones[index]!.worldPosition.y - body.rest[index]!.y;
     if (Math.abs(height - surface.position.y) > AutoMovieCoreFilmTolerance.SITE)
-      return withContactWarnings(refuseHumanMotion({
+      return withStageWarnings(refuseMotion({
         kind: "base",
         axis: "bed",
         value: height,
@@ -112,11 +112,11 @@ export function prepareFlightBounce<Instant extends string>(
       spans.push(span);
     },
   );
-  if (!prepared.success) return withContactWarnings(prepared, site, entered);
+  if (!prepared.success) return withStageWarnings(prepared, site, entered);
   const timing = prepared.value;
   const shortest: number = start + timing.duration;
   const window = end + 16 * Number.EPSILON * Math.max(1, end) < shortest
-    ? refuseHumanMotion(
+    ? refuseMotion(
         {
           kind: "parameter",
           axis: "end",
@@ -135,7 +135,7 @@ export function prepareFlightBounce<Instant extends string>(
       )
     : undefined;
   if (end <= start && window !== undefined)
-    return withContactWarnings(window, site, entered, prepared);
+    return withStageWarnings(window, site, entered, prepared);
 
   const times: number[] = [start];
   const root: number[] = [];
@@ -155,7 +155,7 @@ export function prepareFlightBounce<Instant extends string>(
       const time: number = Math.min(end, start + span.start + relative);
       const width: number = time - times[times.length - 1]!;
       if (!(width > 0)) {
-        refusal ??= refuseHumanMotion({
+        refusal ??= refuseMotion({
           kind: "parameter", axis: "bed contact span", value: width,
           feasible: { kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "s" },
           reason: "the bed contact span has no representable positive duration",
@@ -184,7 +184,7 @@ export function prepareFlightBounce<Instant extends string>(
     writeFlightBounceJoint(prop, frame.position);
   }
   if (times.length < 2 && refusal !== undefined)
-    return withContactWarnings(refusal, site, entered, prepared);
+    return withStageWarnings(refusal, site, entered, prepared);
   const until = times.at(-1)!;
   function position(
     coefficients: readonly number[],
@@ -208,7 +208,7 @@ export function prepareFlightBounce<Instant extends string>(
       end: Math.min(until, i === timing.takeoffs.length ? end : start + timing.takeoffs[i]!) / phases.end,
     });
   }
-  const value = prepareHumanPart({
+  const value = prepareMotionPart({
     tracks: [
       {
         type: "root",
@@ -218,7 +218,7 @@ export function prepareFlightBounce<Instant extends string>(
         rotation: prepareHumanCurve({
           type: "rotation",
           keys: [
-            { time: start, type: "stop", value: humanPostureHeading(entry) },
+            { time: start, type: "stop", value: readPostureHeading(entry) },
           ],
         }),
       },
@@ -244,6 +244,6 @@ export function prepareFlightBounce<Instant extends string>(
     flights: timing.takeoffs.filter((time) => start + time < until).length,
   });
   return refusal === undefined
-    ? withContactWarnings({ ...prepared, value }, site, entered)
-    : withContactWarnings({ ...refusal, value }, site, entered, prepared);
+    ? withStageWarnings({ ...prepared, value }, site, entered)
+    : withStageWarnings({ ...refusal, value }, site, entered, prepared);
 }

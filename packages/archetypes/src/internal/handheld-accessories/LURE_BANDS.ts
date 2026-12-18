@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLure } from "../../props/equipment/AutoMovieArchetypeLure";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
 import { LURE_LURE_SOURCE } from "../hand-tool-geometry/LURE_LURE_SOURCE";
 
 /** The sourced bands. */

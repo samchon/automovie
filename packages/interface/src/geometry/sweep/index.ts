@@ -27,6 +27,7 @@ export type * from "./IAutoMovieSweepSectionBSpline";
 export type * from "./IAutoMovieSweepSectionBezier";
 export type * from "./IAutoMovieSweepSectionPolygon";
 export type * from "./IAutoMovieSweepSectionRadial";
+export type * from "./IAutoMovieSweepSectionSketch";
 export type * from "./IAutoMovieSweepSectionSuperellipse";
 export type * from "./IAutoMovieSweepSpine";
 export type * from "./IAutoMovieSweepSurface";

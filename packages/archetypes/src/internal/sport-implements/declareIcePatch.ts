@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIcePatch } from "../../sport/field/AutoMovieArchetypeIcePatch";
+import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
 
 /** A level slab of freshwater ice with its upper face at Y = 0. */
 export function declareIcePatch(

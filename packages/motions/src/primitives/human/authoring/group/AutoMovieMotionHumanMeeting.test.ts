@@ -11,7 +11,7 @@ import { test } from "vitest";
 import { FamilyCaseKit } from "../../../../executable/cases/FamilyCaseKit";
 import { readMotionFeatureInstant } from "../../../../executable/cases/feature/readMotionFeatureInstant";
 import { requireArchetypeFixture } from "../../../../internal/test/requireArchetypeFixture";
-import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanMeeting } from "./AutoMovieMotionHumanMeeting";

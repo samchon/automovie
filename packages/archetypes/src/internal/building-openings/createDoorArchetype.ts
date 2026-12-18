@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { DOOR_BANDS } from "./DOOR_BANDS";
 import { DOOR_SIZES } from "./DOOR_SIZES";
 import { DOOR_UNITS } from "./DOOR_UNITS";

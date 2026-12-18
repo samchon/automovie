@@ -1,8 +1,8 @@
 import { AutoMovieCoreCompiledModel } from "@automovie/core";
 import type { IAutoMovieCompiledModel } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFracture } from "../../models/core/AutoMovieArchetypeFracture";
 
 /** The remainder and the fragments of a hit, each as an archetype. */
 export function breakArchetypeModel<

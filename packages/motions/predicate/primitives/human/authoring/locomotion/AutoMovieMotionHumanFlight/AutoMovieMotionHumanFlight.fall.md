@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.fall
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight.ts#AutoMovieMotionHumanFlight.fall
-
-Motion primitive. `fall` records the exit, drag, canopy or line and landing as a `flightFall` operation. Called with a context it splits off the clock and delegates to `packages/motions/src/internal/motion-compiler/flight/prepareFlightFall.ts#prepareFlightFall`, the motion compiler's service for that operation, which reads the fall path, refuses a line it cannot yet serve and builds the part. The adapter forwards the result unchanged.

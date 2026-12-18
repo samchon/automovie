@@ -20,13 +20,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { assemblePosture } from "../body/assemblePosture";
+import { readPoseBones } from "../body/readPoseBones";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
-import { isLevelFlightSupport } from "../../jump/isLevelFlightSupport";
+import { isLevelFlightSupport } from "./isLevelFlightSupport";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import type { IFlightLandFoot } from "./IFlightLandFoot";
 
 /**
@@ -60,13 +60,13 @@ export function prepareFlightLandFoot(
   const { plane, target }: typeof touchdown = touchdown;
   const time: number = context.offset + touchdown.time;
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+  const bones: IAutoMovieResolvedBones = readPoseBones(body, [
     "leftFoot",
     "rightFoot",
     ...(["ballLeft", "ballRight", "heelLeft", "heelRight"] as const).map(
       (socket) => body.surfaces.sockets[socket].bone,
     ),
-  ])(prepareAssembleHumanPosture(body)(touchdown.posture).pose);
+  ])(assemblePosture(body)(touchdown.posture).pose);
 
   return (
     side: AutoMovieHumanSide,

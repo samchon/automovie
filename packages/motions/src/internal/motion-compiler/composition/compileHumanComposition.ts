@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { toMotionError } from "../diagnostics/toMotionError";
 import type { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import type { IMotionSourceScope } from "../IMotionSourceScope";
 import { lowerMotionProgram } from "../lowerMotionProgram";
@@ -53,7 +53,7 @@ export function compileHumanComposition<Phase extends string, Alias extends stri
       value: null,
       errors: lowered.errors.map(
         (issue: IAutoMovieMotionProgramError): IAutoMovieMotionError =>
-          toHumanMotionError(
+          toMotionError(
             {
               kind: "parameter",
               axis: issue.path,

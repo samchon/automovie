@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeMoldedCrate } from "../props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 
 const LAYOUT: IAutoMovieFurnishingLayout = { room: { width: 8, depth: 6 } };

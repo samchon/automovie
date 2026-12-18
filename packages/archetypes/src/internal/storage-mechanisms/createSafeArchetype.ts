@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 import { SAFE_BANDS } from "./SAFE_BANDS";
 import { SAFE_UNITS } from "./SAFE_UNITS";
 

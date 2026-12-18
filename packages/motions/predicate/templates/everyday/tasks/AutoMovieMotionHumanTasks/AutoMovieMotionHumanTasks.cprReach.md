@@ -1,5 +1,0 @@
-# src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.cprReach
-
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.cprReach
-
-Motion template for placing both palms for compressions. Paths are under `packages/motions/src/`. The method forwards to `internal/physical-care/placeCprHands.ts#placeCprHands`, which declares a two-arm reach to the caller's palm frames with `AutoMovieMotionHumanReach.both` allowing the trunk to lean, states phases of the caller's seconds and runs `internal/physical-care/CPR_PALMS.ts#CPR_PALMS`, a composition of `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion` that requires a kneeling entry. The reach and lean are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

@@ -15,8 +15,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { assemblePosture } from "../body/assemblePosture";
+import { readPoseBones } from "../body/readPoseBones";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -134,8 +134,8 @@ describe("prepareFlightTakeoff", () => {
       end: PUSH + seconds,
     });
     const balls = (time: number): number[] => {
-      const bones = preparePoseBones(body)(
-        prepareAssembleHumanPosture(body)(read(time, [], undefined, context.entry.posture)).pose,
+      const bones = readPoseBones(body)(
+        assemblePosture(body)(read(time, [], undefined, context.entry.posture)).pose,
       );
       return (["ballLeft", "ballRight"] as const).map((socket) => {
         const frame = body.surfaces.sockets[socket];

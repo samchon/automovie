@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 
 /** Each exercise bike pedal's plate, metres: as the bicycle's. */
 export const EXERCISE_BIKE_PEDAL: Readonly<AutoMovieArchetypeExerciseBike.IPedal> = {

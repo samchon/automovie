@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePadelCourt } from "../../sport/court/AutoMovieArchetypePadelCourt";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
 import { declarePadelCourt } from "./declarePadelCourt";
 
 /** Compile a padel court at the International Padel Federation's dimensions. */

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
 import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 import { declareRhythmicBall } from "./declareRhythmicBall";

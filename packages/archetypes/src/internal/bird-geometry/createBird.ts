@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { BIRD_BANDS } from "./BIRD_BANDS";
 import { BIRD_UNITS } from "./BIRD_UNITS";
 import { declareBird } from "./declareBird";

@@ -18,13 +18,13 @@ import type {
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRest";
-import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
+import { turnPosture } from "../body/turnPosture";
 import type { IPrepareHumanFloorRestRest } from "../../floor-support/IPrepareHumanFloorRestRest";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { motionValidationFailure } from "../diagnostics/motionValidationFailure";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import type { IViaPoints } from "../../pose/IViaPoints";
 import { QUARTER_TURN } from "../../pose/QUARTER_TURN";
 import { admitRanges } from "../../pose/admitRanges";
@@ -61,7 +61,7 @@ export function preparePoseKeys<Instant extends string>(
     props.phases,
     props.keys,
   );
-  if (!clock.success) return humanValidationFailure(context, clock.errors);
+  if (!clock.success) return motionValidationFailure(context, clock.errors);
   const times: readonly number[] = clock.value;
   const placed: ReturnType<typeof placeHumanPoseKeys<Instant>> = placeHumanPoseKeys(
     context,
@@ -74,7 +74,7 @@ export function preparePoseKeys<Instant extends string>(
   const lain: boolean = keys[0]!.lying !== undefined;
   for (const [i, key] of keys.entries()) {
     if ((key.lying !== undefined) !== lain)
-        return humanValidationFailure(context, [{
+        return motionValidationFailure(context, [{
           kind: "parameter",
           axis: `keys[${i}].lying`,
           value: key.lying,
@@ -88,7 +88,7 @@ export function preparePoseKeys<Instant extends string>(
           JSON.stringify(key.posture[field] ?? null) !==
           JSON.stringify(first[field] ?? null)
         )
-          return humanValidationFailure(context, [{
+          return motionValidationFailure(context, [{
             kind: "parameter",
             axis: `keys[${i}].posture.${field}`,
             value: key.posture[field],
@@ -159,7 +159,7 @@ export function preparePoseKeys<Instant extends string>(
     keys,
     context.offset,
   );
-  if (!ranged.success) return withContactWarnings(ranged, fitted);
+  if (!ranged.success) return withStageWarnings(ranged, fitted);
   const channels: readonly AutoMovieMotionHumanChannel[] =
     props.channels ?? HUMAN_CHANNEL_ORDER;
   function keyed(x: readonly number[]): IAutoMovieMotionHumanPosture {
@@ -228,7 +228,7 @@ export function preparePoseKeys<Instant extends string>(
               j: number,
             ): AutoMovieCoreMotionKeyCurve.IRotationKey => {
               const time: number = start + (duration * j) / pieces;
-              const pose: ReturnType<typeof turnHumanPosture> = turnHumanPosture({
+              const pose: ReturnType<typeof turnPosture> = turnPosture({
                 ...postures[k]!.posture,
                 ...attitude(j === 0 ? x : spline.at(time)),
                 limbs: {},
@@ -271,20 +271,20 @@ export function preparePoseKeys<Instant extends string>(
         context,
         true,
       );
-      if (!path.success) return withContactWarnings(path, { warnings });
+      if (!path.success) return withStageWarnings(path, { warnings });
       warnings.push(...(path.warnings ?? []));
       position = path.value;
     } else if (first.rotation === undefined) {
       position = vector(0);
       if (position === null)
-        return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
+        return withStageWarnings(refuseHumanPolynomial(times.length, context), { warnings });
     } else {
       const path: ReturnType<typeof prepareHumanCurveResult> = prepareHumanCurveResult(
         { type: "vector", keys: turned },
         context,
         true,
       );
-      if (!path.success) return withContactWarnings(path, { warnings });
+      if (!path.success) return withStageWarnings(path, { warnings });
       warnings.push(...(path.warnings ?? []));
       position = path.value;
     }
@@ -321,7 +321,7 @@ export function preparePoseKeys<Instant extends string>(
           ...humanPostureHeadingAngles(rotation(t)),
           root: position(t),
           rotation: undefined,
-          limbs: turnHumanPosture(posture).limbs,
+          limbs: turnPosture(posture).limbs,
           joints,
         };
       }
@@ -350,7 +350,7 @@ export function preparePoseKeys<Instant extends string>(
           };
         },
       );
-      if (!curve.success) return withContactWarnings(curve, { warnings });
+      if (!curve.success) return withStageWarnings(curve, { warnings });
       warnings.push(...(curve.warnings ?? []));
       root.position = curve.value;
       const restedPosition: (t: number) => IAutoMovieVector3 =
@@ -371,7 +371,7 @@ export function preparePoseKeys<Instant extends string>(
         6 + 3 * i,
       );
       if (angles === null)
-        return withContactWarnings(refuseHumanPolynomial(times.length, context), { warnings });
+        return withStageWarnings(refuseHumanPolynomial(times.length, context), { warnings });
       tracks.push({
         type: "joint",
         start,
@@ -382,7 +382,7 @@ export function preparePoseKeys<Instant extends string>(
       });
     }
   tracks.push(...goals);
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ tracks });
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({ tracks });
   return {
     success: true,
     value,

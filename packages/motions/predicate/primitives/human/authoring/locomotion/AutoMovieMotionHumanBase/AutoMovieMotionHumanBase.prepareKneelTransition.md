@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareKneelTransition
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.prepareKneelTransition
-
-Motion primitive. It pairs a kneel with its clock. `packages/motions/src/internal/base/prepareKneelingClock.ts#prepareKneelingClock` lists the phases; each length is a `scaled` declaration of `packages/motions/src/internal/floor-support/kneeling/KNEEL_PHASE_SECONDS.ts#KNEEL_PHASE_SECONDS` by hip height against `packages/motions/src/internal/locomotion/WALK_ROOT_REFERENCE_HIP.ts#WALK_ROOT_REFERENCE_HIP`, a constant product of two published numbers. The operation is built by `packages/motions/src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.kneelDown` from the instant names. The scaling to the performer and the solve are the motion compiler's: `baseSupport` solves the `IAutoMovieMotionHumanPartSupport` and the clock engine evaluates the `scaled` lengths of the returned `IAutoMovieMotionHumanTimedOperation`.

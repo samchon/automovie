@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { declareHumanBeatSequence } from "../../../../internal/beat-clock/declareHumanBeatSequence";
-import { AutoMovieMotionTimingCompiler } from "../../../compiler/AutoMovieMotionTimingCompiler";
+import { AutoMovieMotionTimingCompiler } from "../../../../compiler/AutoMovieMotionTimingCompiler";
 import { prepareHumanBeatSequence } from "../../../../internal/beat-clock/prepareHumanBeatSequence";
 import { declareHumanReachPhases } from "../../../../internal/phase-clock/declareHumanReachPhases";
 import { declareRepeatedHumanPhases } from "../../../../internal/phase-clock/declareRepeatedHumanPhases";

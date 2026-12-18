@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBar } from "../../architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 
 /**
  * Each kind's walls with the least length each takes, metres, the default

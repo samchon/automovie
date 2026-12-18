@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { DRINKWARE_BAR_SOURCE } from "./DRINKWARE_BAR_SOURCE";
 import { DRINKWARE_FINGER_SOURCE } from "./DRINKWARE_FINGER_SOURCE";
 

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
 
 /** The unit of each bird dimension. */
 export const BIRD_UNITS: Readonly<

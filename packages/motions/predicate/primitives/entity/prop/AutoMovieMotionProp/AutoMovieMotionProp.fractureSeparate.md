@@ -1,7 +1,0 @@
-# src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.fractureSeparate
-
-## @evidence ../../../../../src/primitives/entity/prop/AutoMovieMotionProp.ts#AutoMovieMotionProp.fractureSeparate
-
-Motion primitive for a break whose pieces fly off at authored horizontal rates. It adds those rates to the break, with the floor plane and end.
-
-It calls `broken` and `level`, the file's private declaration helpers. The pieces' flight is computed by the compiler; `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` currently has no `rigid` service.

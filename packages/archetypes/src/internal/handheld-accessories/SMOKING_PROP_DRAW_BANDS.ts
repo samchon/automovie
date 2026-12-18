@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { SMOKING_CIGARETTE_SOURCE } from "./SMOKING_CIGARETTE_SOURCE";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";

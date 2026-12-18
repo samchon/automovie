@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "../body/readPostureHeading";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { seatAffordance } from "../../material-contact/geometry/prepare-seated-material/seatAffordance";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { humanFrameHeading } from "../../reference-frames/humanFrameHeading";
@@ -147,7 +147,7 @@ export function prepareSeatTarget(
   ): IAutoMovieRigidTransform {
     return {
       position,
-      rotation: humanPostureHeading({
+      rotation: readPostureHeading({
         yaw,
         pitch: seat.pitch ?? 0,
         roll: seat.roll ?? 0,
@@ -161,7 +161,7 @@ export function prepareSeatTarget(
     reason: string,
     fix: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion(
+    return refuseMotion(
       {
         kind: "parameter",
         axis: path,

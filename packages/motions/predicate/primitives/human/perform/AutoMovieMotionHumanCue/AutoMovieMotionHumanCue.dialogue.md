@@ -1,7 +1,0 @@
-# src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.dialogue
-
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanCue.ts#AutoMovieMotionHumanCue.dialogue
-
-Motion primitive for a dialogue track. It hands the screenplay's lines to `packages/motions/src/internal/motion-compiler/film/cues/placeDialogueCues.ts#placeDialogueCues`.
-
-That compiler service checks each line's interval, id and marks, names the line, accent, phrase-end and mark instants, and orders them. A declared `dialogue` track takes the same service through `placeCueTrack`. The primitive computes nothing.

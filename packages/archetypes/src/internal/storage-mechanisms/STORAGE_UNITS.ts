@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 
 /** Metres for extents and drawer travel, degrees for a door's swing. */
 export const STORAGE_UNITS: Readonly<

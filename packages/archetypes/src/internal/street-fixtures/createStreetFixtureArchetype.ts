@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../architecture/structure/AutoMovieArchetypeStreetFixture";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBollard } from "./declareBollard";
 import { declareFireHydrant } from "./declareFireHydrant";
 import { declareLampPost } from "./declareLampPost";

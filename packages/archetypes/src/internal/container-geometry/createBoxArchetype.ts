@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 import { BOX_BANDS } from "./BOX_BANDS";
 import { BOX_UNITS } from "./BOX_UNITS";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_UNITS } from "./INSECT_UNITS";
 import { declareInsect } from "./declareInsect";

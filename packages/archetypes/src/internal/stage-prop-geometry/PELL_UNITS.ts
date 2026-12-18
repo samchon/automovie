@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
+import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const PELL_UNITS: Readonly<

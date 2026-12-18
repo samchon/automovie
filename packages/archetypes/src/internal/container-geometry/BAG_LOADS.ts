@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 
 /** What a bag, case or toolbox carried by hand or on the back holds. */
 const CARRIED: IAutoMovieModelBand = AutoMovieArchetypeBand.of(

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeWall } from "../../architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { refuseArchetypeOperation } from "../seeded-parameters/refuseArchetypeOperation";
 import { WALL_BANDS } from "./WALL_BANDS";
 import { WALL_UNITS } from "./WALL_UNITS";

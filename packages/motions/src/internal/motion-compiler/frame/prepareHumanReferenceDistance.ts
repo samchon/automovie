@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 
 /** Read the distance between two prepared frame origins at the same second. */
@@ -27,11 +27,11 @@ export function prepareHumanReferenceDistance(
     const first: ReturnType<typeof from> = from(t);
     const last: ReturnType<typeof to> = to(t);
     if (!first.success || !last.success)
-      return withContactWarnings<IDistance>({
+      return withStageWarnings<IDistance>({
         success: false, value: null,
         errors: [...(first.success ? [] : first.errors), ...(last.success ? [] : last.errors)],
       }, first, last);
-    return withContactWarnings(
+    return withStageWarnings(
       {
         ...last,
         value: AutoMovieCoreVector3.distance(

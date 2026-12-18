@@ -1,5 +1,0 @@
-# src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.drill
-
-## @evidence ../../../../../src/templates/everyday/utensil/AutoMovieMotionHumanUtensilTasks.ts#AutoMovieMotionHumanUtensilTasks.drill
-
-Motion template. `drill` returns a prepared-action result from `packages/motions/src/internal/workshop-actions/prepareHumanDrill.ts#prepareHumanDrill`: the index trigger is a `handDriveHeld` and the bit traces the authored ready-to-depth segment and back with `reachArm`, on the four lengths of `packages/motions/src/internal/workshop-actions/DRILL.ts#DRILL`.

@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { PARALLEL_BARS_SET } from "./PARALLEL_BARS_SET";
 import { PARALLEL_BARS_UPRIGHT } from "./PARALLEL_BARS_UPRIGHT";
 

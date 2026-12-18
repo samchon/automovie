@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartAnswerForce,
@@ -16,8 +15,6 @@ import type {
   IAutoMovieMotionHumanTimedOperation,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-
-import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWalkCompiler";
 
 import { declareTimedTravel } from "../../../../internal/locomotion/declareTimedTravel";
 import { declareWalk } from "../../../../internal/locomotion/declareWalk";
@@ -149,22 +146,7 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartTravel<"start" | "end">
-  >;
-  export function prepareWalk(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanWalkParams,
-  ): AutoMovieMotionWalkCompiler.IWalkResult;
-  export function prepareWalk(
-    ...args:
-      | [IAutoMovieMotionHumanWalkParams]
-      | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanWalkParams]
-  ): IAutoMovieMotionHumanTimedOperation<
-    "travel",
-    IAutoMovieMotionHumanPartTravel<"start" | "end">
-  > | AutoMovieMotionWalkCompiler.IWalkResult {
-    if (args.length === 2)
-      return AutoMovieMotionWalkCompiler.compile({ type: "walk", props: args[1] })(args[0]);
-    const props = args[0];
+  > {
     return declareWalk(props);
   }
 
@@ -209,18 +191,7 @@ export namespace AutoMovieMotionHumanStep {
    */
   export function toward<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanStep.IToward<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTravel<Instant>;
-  export function toward<Instant extends string>(
-    context: IAutoMovieMotionHumanActionContext,
-    props: IAutoMovieMotionHumanStep.IToward<Instant>,
-  ): ReturnType<typeof AutoMovieMotionHumanBase.travel<Instant>>;
-  export function toward<Instant extends string>(
-    ...args:
-      | [Omit<IAutoMovieMotionHumanStep.IToward<Instant>, "phases">]
-      | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep.IToward<Instant>]
-  ): IAutoMovieMotionHumanPartTravel<Instant> | ReturnType<typeof AutoMovieMotionHumanBase.travel<Instant>> {
-    if (args.length === 2) return AutoMovieMotionHumanBase.travel(args[0], args[1]);
-    const props = args[0];
+  ): IAutoMovieMotionHumanPartTravel<Instant> {
     return AutoMovieMotionHumanBase.travel(props);
   }
 

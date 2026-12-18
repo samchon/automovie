@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
+import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 
 /**
  * The retained dimension units.

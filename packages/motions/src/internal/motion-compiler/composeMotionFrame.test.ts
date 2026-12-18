@@ -16,7 +16,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { vehicleEntities } from "../test/motions/vehicleEntities";
 import { compileMotionProgram } from "./compileMotionProgram";
 import type { IMotionTraceEvent } from "./trace/IMotionTraceEvent";

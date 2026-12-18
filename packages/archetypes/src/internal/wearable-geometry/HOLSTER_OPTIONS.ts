@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_BANDS } from "./HOLSTER_BANDS";
 
 /**

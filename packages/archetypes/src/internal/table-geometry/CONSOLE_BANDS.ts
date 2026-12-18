@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 
 /** Admitted height and mass intervals. Width comes from the selected size. */
 export const CONSOLE_BANDS: Readonly<

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
 import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
 import { BARBELL_DISC } from "./BARBELL_DISC";
 import { BARBELL_HAND } from "./BARBELL_HAND";

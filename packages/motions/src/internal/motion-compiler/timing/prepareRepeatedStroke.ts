@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { prepareHumanRepeatedArm } from "../../repeat-placement/prepareHumanRepeatedArm";
 import { prepareHumanRepeatedJoints } from "../../repeat-placement/prepareHumanRepeatedJoints";
 
@@ -22,7 +22,7 @@ export function prepareRepeatedStroke<Instant extends string>(
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
   if (ends <= begins)
-    return refuseHumanMotion({
+    return refuseMotion({
       performer: context.subject,
       kind: "parameter",
       axis: "end",

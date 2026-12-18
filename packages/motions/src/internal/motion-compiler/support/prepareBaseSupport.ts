@@ -14,7 +14,7 @@ import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { prepareHumanKeyedSupport } from "../../locomotion/prepareHumanKeyedSupport";
 import { supportBalance } from "../../locomotion/supportBalance";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { planSupport } from "../../support-contacts/planSupport";
 
 /**
@@ -58,7 +58,7 @@ export function prepareBaseSupport<Instant extends string>(
     if (!plan.success && plan.value === null) return { ...plan, value: null };
     const placed: ReturnType<typeof planSupport> = balance === undefined || !plan.success
       ? plan
-      : withContactWarnings(
+      : withStageWarnings(
           supportBalance({ ...context, params: { balance } }, plan.value),
           plan,
         );
@@ -66,7 +66,7 @@ export function prepareBaseSupport<Instant extends string>(
       ? placed
       : { ...placed, value: { ...placed.value, base: ends } };
     const result: ReturnType<typeof placeHumanActionResult> = placeHumanActionResult(
-      withContactWarnings(based, planned),
+      withStageWarnings(based, planned),
       context,
     );
     if (!result.success && result.value === null)

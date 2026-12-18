@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGroomingBrush } from "../../animals/equine/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equine/AutoMovieArchetypeGroomingBrush";
 import { GROOMING_BRUSH_BACK } from "./GROOMING_BRUSH_BACK";
 import { GROOMING_BRUSH_MASS } from "./GROOMING_BRUSH_MASS";
 

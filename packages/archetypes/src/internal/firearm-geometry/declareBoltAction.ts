@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { LONG_GUN_LOCK_ESTIMATES } from "../stage-mechanisms/LONG_GUN_LOCK_ESTIMATES";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 

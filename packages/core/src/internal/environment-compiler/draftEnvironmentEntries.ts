@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-compiler/IModelForm";
+import { sharedModelForms } from "../model-compiler/sharedModelForms";
 import type { IEnvironmentDraft } from "./IEnvironmentDraft";
 import type { IEnvironmentDrafted } from "./IEnvironmentDrafted";
 import type { IEnvironmentFinding } from "./IEnvironmentFinding";
@@ -40,7 +41,7 @@ export function draftEnvironmentEntries(
       ],
     ),
   );
-  const forms: Map<string, IModelForm> = new Map();
+  const forms: Map<string, IModelForm> = sharedModelForms;
   const byEntry: Map<string, IEnvironmentDrafted> = new Map();
   for (const entry of entries) {
     const key: string = keyEnvironmentContent(memory, entry.content);

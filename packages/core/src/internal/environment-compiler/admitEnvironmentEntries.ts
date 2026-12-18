@@ -73,7 +73,7 @@ export function admitEnvironmentEntries(
         place.turn ?? { x: 0, y: 0, z: 0, w: 1 },
       ),
     );
-    if (wrong !== null)
+    if (wrong !== null) {
       errors.push(
         createEnvironmentError(declaration.id, entry.id, "place", {
           kind: "parameter",
@@ -83,6 +83,8 @@ export function admitEnvironmentEntries(
           fix: FRAME,
         }),
       );
+      continue;
+    }
     admitted.set(entry.id, entry);
   }
   return [...admitted.values()];

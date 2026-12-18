@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 
 /**
  * Time the shortest swing of a loaded hinge the hand's force allows.
@@ -36,7 +36,7 @@ export function timeHingeForce(
     maxForce,
   };
   if (!(inertia > 0 && frictionTorque >= 0 && maxForce > 0))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "mechanism.load",
       value: load,
@@ -45,7 +45,7 @@ export function timeHingeForce(
     }, filmTime);
   if (angle === 0) return { success: true, value: 0 };
   if (!(radius > 0))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "affordance",
       axis: "target",
       value: radius,
@@ -54,7 +54,7 @@ export function timeHingeForce(
     }, filmTime);
   const breakaway: number = frictionTorque / radius;
   if (maxForce <= breakaway)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "mechanism.load.maxForce",
       value: maxForce,

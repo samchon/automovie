@@ -10,13 +10,16 @@ import type {
   IAutoMovieEnvironmentObject,
   IAutoMovieError,
   IAutoMovieModel,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { AutoMovieCoreEnvironmentCompiler } from "../../environment/AutoMovieCoreEnvironmentCompiler";
 import { buildEnvironmentSolid } from "./buildEnvironmentSolid";
 import { compileEnvironment } from "./compileEnvironment";
 import { createEnvironmentMemory } from "./createEnvironmentMemory";
 import { layEnvironmentPlate } from "./layEnvironmentPlate";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
+import { sharedModelForms } from "../model-compiler/sharedModelForms";
 
 describe("compileEnvironment", (): void => {
   it("places an entry as on * offset * turn * inverse(by)", (): void => {
@@ -68,6 +71,71 @@ describe("compileEnvironment", (): void => {
       ["yard/one", "yard/house/facade", "yard/one"],
     );
     assert.equal(place.runtime.models.length, 2);
+  });
+
+  it("compiles equal declared models once and shares their model record", (): void => {
+    const declared = (id: string): IAutoMovieEnvironmentObject => ({
+      type: "object",
+      model: {
+        type: "declared",
+        declaration: {
+          ...BOX,
+          id,
+        },
+      },
+    });
+    const place = compile([
+      { id: "one", content: declared("first") },
+      {
+        id: "two",
+        content: declared("second"),
+        place: { offset: { x: 3, y: 0, z: 0 } },
+      },
+    ]);
+    assert.equal(place.runtime.models.length, 1);
+    assert.deepEqual(
+      place.stage.set.map(({ node, model }): string[] => [node, model]),
+      [
+        ["yard/one", "yard/one"],
+        ["yard/two", "yard/one"],
+      ],
+    );
+    assert.ok(
+      vclose(place.stage.set[1]!.position, { x: 3, y: 0, z: 0 }),
+    );
+  });
+
+  it("reuses unchanged model forms across environment edits", (): void => {
+    const before: number = sharedModelForms.size;
+    const object = (width: number): IAutoMovieEnvironmentObject => ({
+      type: "object",
+      model: {
+        type: "declared",
+        declaration: {
+          ...BOX,
+          name: "pair",
+          dimensions: {
+            ...BOX.dimensions,
+            family: "pair",
+            values: { width },
+          },
+          parts: [
+            {
+              id: "fixed",
+              shape: { type: "box", width: 0.23, height: 0.31, depth: 0.43 },
+            },
+            {
+              id: "edited",
+              shape: { type: "box", width, height: 0.31, depth: 0.43 },
+            },
+          ],
+        },
+      },
+    });
+    compile([{ id: "one", content: object(0.37) }]);
+    assert.equal(sharedModelForms.size - before, 2);
+    compile([{ id: "one", content: object(0.41) }]);
+    assert.equal(sharedModelForms.size - before, 3);
   });
 
   it("puts a stated frame in the place of the model's own", (): void => {
@@ -215,6 +283,26 @@ describe("compileEnvironment", (): void => {
     );
   });
 
+  it("computes and prepares the public compiler with the same result", (): void => {
+    const prepared = AutoMovieCoreEnvironmentCompiler.prepare();
+    const declaration = (x: number): IAutoMovieEnvironmentDeclaration => ({
+      id: "yard",
+      entries: [
+        { id: "block", content: mass(2), place: { offset: { x, y: 0, z: 0 } } },
+        { id: "cup", content: object(TOP), place: { on: "block" } },
+      ],
+    });
+    const first = prepared(declaration(1));
+    const direct = AutoMovieCoreEnvironmentCompiler.compile(declaration(1));
+    assert.ok(first.success && direct.success);
+    assert.deepEqual(first.value, direct.value);
+    const moved = prepared(declaration(4));
+    assert.ok(moved.success);
+    assert.ok(
+      vclose(moved.value.anchors["cup/top"]!.translation, { x: 4, y: 1, z: 0 }),
+    );
+  });
+
   it("computes after an edit only what the edit reaches", (): void => {
     const memory = createEnvironmentMemory();
     const entries = (x: number, height: number): IAutoMovieEnvironmentEntry[] => [
@@ -247,6 +335,21 @@ const TOP = { top: { x: 0, y: 1, z: 0 } };
 
 /** One model object, so that contents that hold it are equal. */
 const MODEL: IAutoMovieModel = block();
+
+/** A model declaration whose only declared difference can be its id. */
+const BOX: IAutoMovieModelDeclaration = {
+  name: "box",
+  dimensions: {
+    family: "box",
+    values: {},
+    choices: {},
+    bands: {},
+    figures: {},
+    units: {},
+  },
+  parts: [{ id: "body", shape: { type: "box", width: 1, height: 1, depth: 1 } }],
+  physics: { material: "wood", mass: 1 },
+};
 
 function block(): IAutoMovieModel {
   const region = triangulateRegion(

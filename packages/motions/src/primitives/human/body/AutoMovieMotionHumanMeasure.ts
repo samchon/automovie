@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionBodyCompiler } from "../../compiler/AutoMovieMotionBodyCompiler";
+import { AutoMovieMotionBodyCompiler } from "../../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Read what a performer's own segments measure: how long its arm and leg are,

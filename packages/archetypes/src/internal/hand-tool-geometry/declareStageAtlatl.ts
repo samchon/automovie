@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageAtlatl } from "../../props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { THROWERS_ESTIMATES } from "../handheld-accessories/THROWERS_ESTIMATES";
 
 /** A flat shaft along `+Y` with its handle at the butt and its spur near the end. */

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 /** The regulation mass of a ten-pin bowling pin. */
 export const BOWLING_PIN_MASS = AutoMovieArchetypeBand.of(

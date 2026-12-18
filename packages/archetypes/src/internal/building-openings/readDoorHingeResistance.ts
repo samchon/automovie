@@ -3,8 +3,8 @@ import type {
   IAutoMovieHingeResistance,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 
 /** Read the load of a door's leaf and its carried hardware about the pin. */
 export function readDoorHingeResistance(

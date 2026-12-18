@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 
 /** The board's thickness, metres, by kind; estimates. */
 export const SHIELD_BOARD: Readonly<Record<AutoMovieArchetypeShield.Kind, number>> = {

@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeLampPost } from "../../architecture/structure/AutoMovieArchetypeLampPost";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareLampPost } from "./declareLampPost";
 import { drawStreetFixture } from "./drawStreetFixture";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSkateboard } from "../../sport/equipment/AutoMovieArchetypeSkateboard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { SKATEBOARD_BANDS } from "./SKATEBOARD_BANDS";
 import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
 import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";

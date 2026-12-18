@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquashCourt } from "../../sport/court/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
 import { SQUASH_COURT_BACK } from "./SQUASH_COURT_BACK";
 import { SQUASH_COURT_FRONT } from "./SQUASH_COURT_FRONT";
 import { SQUASH_COURT_LENGTH } from "./SQUASH_COURT_LENGTH";

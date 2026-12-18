@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { RACK_HOOK } from "./RACK_HOOK";
 import { RACK_LIP } from "./RACK_LIP";
 import { RACK_POST } from "./RACK_POST";

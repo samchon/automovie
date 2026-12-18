@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicContainer } from "../../props/container/AutoMovieArchetypeScenicContainer";
+import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 
 /** Each scenic container dimension's unit. */
 export const SCENIC_CONTAINER_UNITS: Readonly<

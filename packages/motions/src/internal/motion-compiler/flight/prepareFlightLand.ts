@@ -11,10 +11,10 @@ import type {
 } from "@automovie/interface";
 
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseFlightLanding } from "./refuseFlightLanding";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import type { IFlightLandFeet } from "./IFlightLandFeet";
 import { prepareFlightLandFeet } from "./prepareFlightLandFeet";
 import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
@@ -48,20 +48,20 @@ export function prepareFlightLand<Instant extends string>(
     props;
   const start: number = phases.time(props.time);
   const end: number = phases.time(props.end);
-  const touch: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+  const touch: ReturnType<typeof admitMotionRange> = admitMotionRange(
     `${path}.props.time`,
     start,
     { kind: "range", minimum: 0, maximum: phases.end, unit: "s" },
   );
   if (!touch.success) return touch;
-  const rest: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+  const rest: ReturnType<typeof admitMotionRange> = admitMotionRange(
     `${path}.props.end`,
     end,
     { kind: "range", minimum: start, maximum: phases.end, unit: "s", open: "minimum" },
   );
   if (!rest.success) return rest;
   if (give !== undefined)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.props.give`,
       value: give,
@@ -69,7 +69,7 @@ export function prepareFlightLand<Instant extends string>(
       fix: "land on a rigid support",
     }, context.offset + start);
   if (feet !== "both" && feet !== "left" && feet !== "right")
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.props.feet`,
       value: feet,
@@ -90,7 +90,7 @@ export function prepareFlightLand<Instant extends string>(
         site?.type === "world" &&
         Math.abs(site.transform.position.y - plane) > AutoMovieCoreFilmTolerance.SITE
       )
-        return withContactWarnings(
+        return withStageWarnings(
           refuseFlightLanding(
             `${path}.props.target.${side}`,
             site,
@@ -111,8 +111,8 @@ export function prepareFlightLand<Instant extends string>(
       context.offset + start,
     );
   if (depth !== undefined) {
-    const bent: ReturnType<typeof admitHumanNumericRange> =
-      admitHumanNumericRange(`${path}.props.depth`, depth, {
+    const bent: ReturnType<typeof admitMotionRange> =
+      admitMotionRange(`${path}.props.depth`, depth, {
         kind: "range",
         minimum: 0,
         maximum: 130,
@@ -121,13 +121,13 @@ export function prepareFlightLand<Instant extends string>(
     if (!bent.success) return bent;
   }
 
-  const incoming: ReturnType<typeof prepareFlightLandTouchdown> = withContactWarnings(
+  const incoming: ReturnType<typeof prepareFlightLandTouchdown> = withStageWarnings(
     prepareFlightLandTouchdown(context, start, feet === "both" ? "flight" : "any"),
     support,
   );
   if (!incoming.success) return incoming;
   const { posture, velocity }: typeof incoming.value = incoming.value;
-  const fall: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
+  const fall: ReturnType<typeof admitMotionRange> = admitMotionRange(
     "incoming descent",
     -velocity.y,
     {
@@ -138,7 +138,7 @@ export function prepareFlightLand<Instant extends string>(
       ...(feet === "both" ? {} : { open: "minimum" }),
     },
   );
-  if (!fall.success) return withContactWarnings(fall, incoming);
+  if (!fall.success) return withStageWarnings(fall, incoming);
 
   const foot: ReturnType<typeof prepareFlightLandFoot> = prepareFlightLandFoot(
     context,
@@ -157,13 +157,13 @@ export function prepareFlightLand<Instant extends string>(
   const heights: number[] = [];
   for (const side of feet === "both" ? (["left", "right"] as const) : [feet]) {
     const result: ReturnType<typeof foot> = foot(side);
-    if (!result.success) return withContactWarnings(result, incoming);
+    if (!result.success) return withStageWarnings(result, incoming);
     placed[side] = result.value;
     heights.push(result.value.height);
   }
   const [ground, second = ground]: number[] = heights;
   if (Math.abs(ground! - second!) > AutoMovieCoreFilmTolerance.SITE)
-    return withContactWarnings(
+    return withStageWarnings(
       refuseFlightLanding(
         `${path}.props.target`,
         ground! - second!,
@@ -172,7 +172,7 @@ export function prepareFlightLand<Instant extends string>(
       ),
       incoming,
     );
-  return withContactWarnings(
+  return withStageWarnings(
     prepareFlightLandFeet(
       context,
       {

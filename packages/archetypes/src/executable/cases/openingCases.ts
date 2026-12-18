@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeGate } from "../../architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
-import { AutoMovieArchetypeSaloonDoor } from "../../architecture/building/AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetypeWindow } from "../../architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** Doors, gates, hatches and windows: what lies clear to pass through. */

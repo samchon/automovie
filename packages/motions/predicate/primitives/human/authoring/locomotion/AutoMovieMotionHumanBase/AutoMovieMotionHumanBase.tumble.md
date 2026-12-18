@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.tumble
-
-## @evidence ../../../../../../src/primitives/human/authoring/locomotion/AutoMovieMotionHumanBase.ts#AutoMovieMotionHumanBase.tumble
-
-Motion primitive. It declares turning over the ground about the body's length, side axis or a support, as a `tumble` part with the signed turns or destination, window, shape, pivot and slope. It computes nothing; the rolling solution is the motion compiler's. The value is `IAutoMovieMotionHumanPartTumble`, which `prepareHumanOperand` does not serve yet and refuses.

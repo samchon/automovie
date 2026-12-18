@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { declareUprightPiano } from "../keyboard-mechanisms/declareUprightPiano";
 import { drawInstrument } from "./drawInstrument";
 

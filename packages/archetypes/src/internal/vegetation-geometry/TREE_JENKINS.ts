@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 
 /**
  * Jenkins, Chojnacky, Heath and Birdsey 2003, Forest Science 49(1):12-35

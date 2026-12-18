@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
-import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

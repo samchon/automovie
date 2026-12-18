@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { AutoMovieCoreVector3 } from "@automovie/core";
 import { createSwordArchetype } from "./createSwordArchetype";
-import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { archetypeBandSweep } from "../test/archetypes/archetypeBandSweep";
 import { archetypeDrawOnce } from "../test/archetypes/archetypeDrawOnce";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";

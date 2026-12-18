@@ -1,7 +1,0 @@
-# src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prop
-
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prop
-
-Reader of a prop's world frame. `internal/human-performance-reading/prepareHumanPerformanceProp.ts#prepareHumanPerformanceProp` binds it to the compiled state per subject; grips, flights and root tracks were resolved when the film was compiled. Path under `packages/motions/src/`.
-
-The method forwards only.

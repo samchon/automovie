@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
 import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
 import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
 import { HOLSTER_QUIVER_SOURCE } from "./HOLSTER_QUIVER_SOURCE";

@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
-import { AutoMovieArchetypeScenicStandard } from "../../props/equipment/AutoMovieArchetypeScenicStandard";
-import { AutoMovieArchetypeCloth } from "../../props/household/AutoMovieArchetypeCloth";
-import { AutoMovieArchetypeTableKnife } from "../../props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

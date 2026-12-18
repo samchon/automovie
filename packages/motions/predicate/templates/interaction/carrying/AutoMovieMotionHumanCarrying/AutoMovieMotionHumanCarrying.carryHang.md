@@ -1,5 +1,0 @@
-# src/templates/interaction/carrying/AutoMovieMotionHumanCarrying.ts#AutoMovieMotionHumanCarrying.carryHang
-
-## @evidence ../../../../../src/templates/interaction/carrying/AutoMovieMotionHumanCarrying.ts#AutoMovieMotionHumanCarrying.carryHang
-
-Motion template. `carryHang` returns a prepared-action result from `packages/motions/src/internal/carrying/prepareHumanHangingCarry.ts#prepareHumanHangingCarry`: for each loaded side a `reachArm` to the hang place with a half-breadth tolerance and a custody carry, on a settle phase timed by the farther arm and ending at the given duration. Arm travel and swing tolerance are resolved by the compiler.

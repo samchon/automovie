@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
 
 /**
  * The readable name of each kind.

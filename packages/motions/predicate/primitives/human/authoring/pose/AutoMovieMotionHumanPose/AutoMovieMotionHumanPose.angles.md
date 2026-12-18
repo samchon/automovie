@@ -1,7 +1,0 @@
-# src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.angles
-
-## @evidence ../../../../../../src/primitives/human/authoring/pose/AutoMovieMotionHumanPose.ts#AutoMovieMotionHumanPose.angles
-
-Motion primitive giving the yaw, pitch and roll form of a rotation, returned as `Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">`. It calls `packages/motions/src/internal/body-kinematics/humanPostureHeadingAngles.ts#humanPostureHeadingAngles`, which rotates the world axes by the caller's quaternion and reads Y-X-Z angles with a gimbal branch at a vertical pitch.
-
-The value depends on the passed rotation alone, the inverse restatement of `heading`; no body, scene or other action enters, so it is not a motion calculation.

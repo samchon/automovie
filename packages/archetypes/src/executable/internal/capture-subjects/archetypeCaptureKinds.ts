@@ -1,4 +1,4 @@
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
 
 /** Create every listed producer kind with a common prefix in its capture name. */
 export function archetypeCaptureKinds<Kind extends string>(

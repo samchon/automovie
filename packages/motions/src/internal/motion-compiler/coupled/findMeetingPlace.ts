@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 
 /**
  * The acting performer's place in a contact that performers share: the contact
@@ -42,7 +42,7 @@ export function findMeetingPlace(
       played(place).includes(context.subject),
   );
   return own === undefined
-    ? refuseHumanMotion(
+    ? refuseMotion(
         {
           performer: context.subject,
           kind: "participant",

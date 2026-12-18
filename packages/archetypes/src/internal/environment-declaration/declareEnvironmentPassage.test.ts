@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { declareEnvironmentPassage } from "./declareEnvironmentPassage";
 

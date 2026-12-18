@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { HandToolDrawBands } from "./HandToolDrawBands";
 import { PRIMING_WIRE_BANDS } from "./PRIMING_WIRE_BANDS";
 import { TOOL_FORK_SOURCE } from "./TOOL_FORK_SOURCE";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { prepareCarrierBinding } from "../motion-compiler/prepareCarrierBinding";
 import type { ILayeredAction } from "./ILayeredAction";

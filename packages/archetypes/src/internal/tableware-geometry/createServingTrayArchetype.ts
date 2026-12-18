@@ -1,9 +1,9 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeServingTray } from "../../props/household/AutoMovieArchetypeServingTray";
-import type { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import type { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
 import { TRAY_WALL } from "./TRAY_WALL";
 import { declareTrayWell } from "./declareTrayWell";
 import { drawTray } from "./drawTray";

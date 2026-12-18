@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
+import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 
 /** The unit of each shrub dimension. */
 export const SHRUB_UNITS: Readonly<

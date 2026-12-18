@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { toMotionError } from "../diagnostics/toMotionError";
 
 /**
  * Prepare the share of a path's length travelled by each second.
@@ -33,7 +33,7 @@ export function prepareWarpSkew(
   ): IAutoMovieMotionError {
     return error.domain === "motion"
       ? error
-      : toHumanMotionError({
+      : toMotionError({
           kind: "parameter",
           axis: error.axis,
           value: error.value,

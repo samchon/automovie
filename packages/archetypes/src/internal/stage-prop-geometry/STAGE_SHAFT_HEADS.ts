@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageShaftProp } from "../../props/equipment/AutoMovieArchetypeStageShaftProp";
+import type { AutoMovieArchetypeStageShaftProp } from "../../models/props/equipment/AutoMovieArchetypeStageShaftProp";
 
 /**
  * The radius of each padded head and the heights its core runs between, as

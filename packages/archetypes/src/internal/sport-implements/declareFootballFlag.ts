@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFootballFlag } from "../../sport/equipment/AutoMovieArchetypeFootballFlag";
+import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
 import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";

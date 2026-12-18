@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeBird } from "../../animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeInsect } from "../../animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

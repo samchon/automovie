@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeClipboard } from "../../props/equipment/AutoMovieArchetypeClipboard";
-import { AutoMovieArchetypeFingerRing } from "../../props/equipment/AutoMovieArchetypeFingerRing";
-import { AutoMovieArchetypeLipstick } from "../../props/equipment/AutoMovieArchetypeLipstick";
-import { AutoMovieArchetypeMedal } from "../../props/equipment/AutoMovieArchetypeMedal";
-import { AutoMovieArchetypeNecklace } from "../../props/equipment/AutoMovieArchetypeNecklace";
-import { AutoMovieArchetypePalette } from "../../props/equipment/AutoMovieArchetypePalette";
-import { AutoMovieArchetypeSpectacles } from "../../props/equipment/AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeWatch } from "../../props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

@@ -19,7 +19,7 @@ import type {
 import { prepareReadHumanJacobian } from "../../arm-trajectory/kinematics/prepareReadHumanJacobian";
 import { prepareHumanFitVariablesVector } from "../../body-fit/variables/prepareHumanFitVariablesVector";
 import { prepareHumanFitVariablesWritten } from "../../body-fit/variables/prepareHumanFitVariablesWritten";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { assemblePosture } from "../body/assemblePosture";
 import { prepareHumanJointRom } from "../../body-kinematics/prepareHumanJointRom";
 import type { IMotionGroupMember } from "./IMotionGroupMember";
 
@@ -50,8 +50,8 @@ export function createHumanGroupMember(
   );
   const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
     prepareReadHumanJacobian(body, variables);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof assemblePosture> =
+    assemblePosture(body);
   const rom: ReturnType<typeof prepareHumanJointRom> =
     prepareHumanJointRom(body);
   const written: ReturnType<typeof prepareHumanFitVariablesWritten> =

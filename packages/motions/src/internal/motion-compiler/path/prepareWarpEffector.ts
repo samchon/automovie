@@ -26,13 +26,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { assemblePosture } from "../body/assemblePosture";
+import { readPoseBones } from "../body/readPoseBones";
 import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { noMotionValue } from "../diagnostics/noMotionValue";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { TOLERANCE } from "../../limb-chain-placement/refine-human-limb-socket-contact/TOLERANCE";
 import { prepareLayPreparedLimb } from "../../prepared-track-sampling/prepareLayPreparedLimb";
 import type { HumanFittedKeyProbe } from "../../prepared-tracks/HumanFittedKeyProbe";
@@ -89,7 +89,7 @@ export function prepareWarpEffector<Instant extends string>(
   const end: number = phases.end;
   const { effector }: typeof props = props;
   if (effector.type !== "hand" && effector.type !== "foot")
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       performer: context.subject,
       axis: `${path}.props.effector`,
@@ -109,9 +109,9 @@ export function prepareWarpEffector<Instant extends string>(
     : prepareOffset(body, side, effector.surface ?? "palm")().point;
   const { chain, parent } = body.chains[limb]!;
   const tip: number = AutoMovieCoreBoneIndex[chain.effector];
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
-  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
+  const assemble: ReturnType<typeof assemblePosture> =
+    assemblePosture(body);
+  const posed: ReturnType<typeof readPoseBones> = readPoseBones(body, [
     chain.effector,
     chain.lower,
     parent!,
@@ -160,7 +160,7 @@ export function prepareWarpEffector<Instant extends string>(
   const landed: ReturnType<typeof beneath> = observe(land);
   if (!landed.success) return landed;
   const opened: ReturnType<typeof beneath> = observe(start);
-  if (!opened.success) return withContactWarnings(opened, { warnings });
+  if (!opened.success) return withStageWarnings(opened, { warnings });
   const landing: IWarpSample = landed.value;
   const opening: IWarpSample = opened.value;
   function sample(t: number): ReturnType<typeof beneath> {
@@ -180,14 +180,14 @@ export function prepareWarpEffector<Instant extends string>(
         }, start, land, context.offset)
       : undefined;
   if (travelled?.success === false)
-    return withContactWarnings(travelled, { warnings });
+    return withStageWarnings(travelled, { warnings });
   warnings.push(...(travelled?.warnings ?? []));
   const target: IHumanFrameReader["at"] = prepareHumanFrame(
     context,
     props.target,
   )().at;
   const goal: ReturnType<typeof target> = target(land);
-  if (!goal.success) return withContactWarnings(goal, { warnings });
+  if (!goal.success) return withStageWarnings(goal, { warnings });
   warnings.push(...(goal.warnings ?? []));
 
   const displacement: ReturnType<
@@ -343,19 +343,19 @@ export function prepareWarpEffector<Instant extends string>(
           },
         };
   if (placed.value === null) {
-    const failure: ReturnType<typeof noHumanMotionValue> =
-      noHumanMotionValue(placed);
-    return withContactWarnings(
+    const failure: ReturnType<typeof noMotionValue> =
+      noMotionValue(placed);
+    return withStageWarnings(
       { ...failure, errors: failure.errors.map(located) },
       { warnings },
     );
   }
-  const part: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const part: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: [certified!],
     inputs: input === undefined ? [] : [input],
   });
   warnings.push(...(placed.warnings ?? []));
-  return withContactWarnings(placed.success
+  return withStageWarnings(placed.success
     ? { success: true, value: part }
     : {
         success: false,

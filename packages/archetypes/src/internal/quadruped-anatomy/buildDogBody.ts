@@ -3,7 +3,7 @@ import {
   AutoMovieCoreModelCompiler,
 } from "@automovie/core";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";

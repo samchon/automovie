@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
 import { KEYBOARD_CONSTRUCTION_BLACK } from "./KEYBOARD_CONSTRUCTION_BLACK";
 import { KEYBOARD_CONSTRUCTION_ESTIMATES } from "./KEYBOARD_CONSTRUCTION_ESTIMATES";
 import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";

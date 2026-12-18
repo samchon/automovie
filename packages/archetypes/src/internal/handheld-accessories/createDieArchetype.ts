@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDie } from "../../props/equipment/AutoMovieArchetypeDie";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { DIE } from "./DIE";
 import { declareTabletopSites } from "./declareTabletopSites";

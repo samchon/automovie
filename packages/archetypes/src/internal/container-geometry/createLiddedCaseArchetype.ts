@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLiddedCase } from "../../props/container/AutoMovieArchetypeLiddedCase";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
 import { LIDDED_CASE_BANDS } from "./LIDDED_CASE_BANDS";
 import { LIDDED_CASE_UNITS } from "./LIDDED_CASE_UNITS";
 

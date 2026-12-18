@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
-import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
-import { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The load-bearing gym equipment's cases. */

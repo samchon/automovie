@@ -8,9 +8,9 @@ import type {
 
 import type { IPreparedFallAt } from "../../flight/IPreparedFallAt";
 import { prepareFallAt } from "../../flight/prepareFallAt";
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { noMotionValue } from "../diagnostics/noMotionValue";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanFallPart } from "../../prepared-tracks/prepareHumanFallPart";
 
 /**
@@ -34,7 +34,7 @@ export function prepareFlightFallPlacement(
   IAutoMovieMotionHumanPreparedPart | null
 > {
   const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, start);
-  if (fall.value === null) return noHumanMotionValue(fall);
+  if (fall.value === null) return noMotionValue(fall);
   if (!fall.success) return { ...fall, value: null };
   const { entry, path }: IPreparedFallAt = fall.value;
   const value: IAutoMovieMotionHumanFlight.IPreparedFall = {
@@ -53,7 +53,7 @@ export function prepareFlightFallPlacement(
       const end: ReturnType<typeof readHumanValidation<number>> =
         readHumanValidation(context, (): number => window.phases.time(window.end));
       if (!end.success) return end;
-      return withContactWarnings(
+      return withStageWarnings(
         prepareHumanFallPart(
           context,
           {

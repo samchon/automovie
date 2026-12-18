@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceSkate } from "../../sport/equipment/AutoMovieArchetypeIceSkate";
+import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
 import { ICE_SKATE_FIT } from "./ICE_SKATE_FIT";
 import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
 

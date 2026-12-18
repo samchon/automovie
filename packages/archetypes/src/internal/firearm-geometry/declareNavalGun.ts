@@ -1,11 +1,10 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 
 /**
@@ -30,16 +29,8 @@ export function declareNavalGun(
   const fore: number = 0.5 * frontWheelDiameter;
   const hind: number = 0.5 * wheelDiameter;
   // The carriage clears its taller trucks.
-  const bed: number = AutoMovieCoreModelCompiler.fits(fore, { minimum: hind }) ? fore : hind;
-  const hub: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [
-        { factor: carriage.width / 2 },
-        { factor: 0.5, powers: { outer: 1 } },
-      ],
-    },
-    { outer },
-  );
+  const bed: number = Math.max(fore, hind);
+  const hub: number = carriage.width / 2 + 0.5 * outer;
   const muzzle: number = 0.5 * length;
   const oppositeHub: number = -hub;
   const trucks = [

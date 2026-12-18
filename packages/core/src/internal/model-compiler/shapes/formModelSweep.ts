@@ -12,12 +12,10 @@ import type { IModelForm } from "../IModelForm";
 export function formModelSweep(shape: IAutoMovieModelShapeSweep): IModelForm {
   const mesh = meshSweep(shape);
   if (!mesh.success) throw new Error(readGeometryFailureReason(mesh));
-  let surface: IAutoMovieSweepSurface | undefined;
   return {
     solids: [],
     drawn: { type: "mesh", mesh: mesh.value },
-    surface: (): IAutoMovieSweepSurface =>
-      (surface ??= compileSweep(shape.sweep)),
+    surface: (): IAutoMovieSweepSurface => compileSweep(shape.sweep),
     nested: null,
   };
 }

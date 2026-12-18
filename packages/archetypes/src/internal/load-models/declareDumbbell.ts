@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 
 /**

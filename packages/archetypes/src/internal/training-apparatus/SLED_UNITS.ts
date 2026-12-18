@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
+import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 
 /** Each push sled dimension's unit. */
 export const SLED_UNITS: Readonly<

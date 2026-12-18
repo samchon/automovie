@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
+import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 
 /**
  * Authored tines per beam and their length/main-beam and radius/main-beam

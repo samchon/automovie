@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeFracture } from "../../../core/AutoMovieArchetypeFracture";
+import type { AutoMovieArchetype } from "../../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeFracture } from "../../../models/core/AutoMovieArchetypeFracture";
 import { requireArchetypeFixture } from "../../../internal/seeded-parameters/requireArchetypeFixture";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import { meshArchetypePart } from "./meshArchetypePart";

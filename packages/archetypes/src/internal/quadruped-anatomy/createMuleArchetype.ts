@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeMule } from "../../animals/domestic/AutoMovieArchetypeMule";
-import type { AutoMovieArchetypeEquine } from "../../animals/equine/AutoMovieArchetypeEquine";
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { createEquidArchetype } from "../equine-equipment/createEquidArchetype";
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "./MULE_RECIPE_MEASURES";

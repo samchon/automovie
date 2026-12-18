@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { TOOL_PRIMING_SOURCE } from "./TOOL_PRIMING_SOURCE";
 

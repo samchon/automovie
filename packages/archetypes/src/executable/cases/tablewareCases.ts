@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeCookingPot } from "../../props/household/AutoMovieArchetypeCookingPot";
-import { AutoMovieArchetypeFork } from "../../props/household/AutoMovieArchetypeFork";
-import { AutoMovieArchetypeLadle } from "../../props/household/AutoMovieArchetypeLadle";
-import { AutoMovieArchetypeSpoon } from "../../props/household/AutoMovieArchetypeSpoon";
+import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.preparePaced
-
-## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.preparePaced
-
-The primitive binds the external preparation through `src/primitives/compiler/AutoMovieMotionTimingCompiler.ts#AutoMovieMotionTimingCompiler.paced` and immediately supplies the action context. In `src/internal/motion-compiler/timing/compilePacedHumanPhases.ts#compilePacedHumanPhases` the compiler prepares one retry driver with `src/internal/action-placement/preparePaceHumanMotion.ts#preparePaceHumanMotion`. This placement service retains the parameter type across attempts and carries settlement through `src/internal/part-composition/preserveHumanSettlement.ts#preserveHumanSettlement`. An existing handover needs only one attempt. The compiler supplies the conversion from nominal to paced seconds to the live preparation at each attempt. The primitive returns the motion or refusal and performs no retiming.

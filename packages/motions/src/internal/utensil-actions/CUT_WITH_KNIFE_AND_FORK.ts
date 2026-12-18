@@ -1,4 +1,4 @@
-import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 import { prepareRepeatGripCut } from "../prop-custody/prepareRepeatGripCut";
 import type { HumanCutWithKnifeAndForkPhase } from "./HumanCutWithKnifeAndForkPhase";

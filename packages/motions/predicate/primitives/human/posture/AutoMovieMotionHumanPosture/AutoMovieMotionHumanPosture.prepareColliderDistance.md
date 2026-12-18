@@ -1,5 +1,0 @@
-# src/primitives/human/posture/AutoMovieMotionHumanPosture.ts#AutoMovieMotionHumanPosture.prepareColliderDistance
-
-## @evidence ../../../../../src/primitives/human/posture/AutoMovieMotionHumanPosture.ts#AutoMovieMotionHumanPosture.prepareColliderDistance
-
-The primitive asks `src/primitives/compiler/AutoMovieMotionPoseCompiler.ts#AutoMovieMotionPoseCompiler.compile` for the distance plan and binds a body. `src/internal/motion-compiler/compileHumanPoseQuery.ts#compileHumanPoseQuery` selects `src/internal/collider-distance/prepareHumanColliderDistanceBody.ts#prepareHumanColliderDistanceBody`. Its compiler services `src/internal/collider-placement/prepareHumanColliderPlacementPlace.ts#prepareHumanColliderPlacementPlace` and `src/internal/collider-distance/prepareHumanColliderDistanceShape.ts#prepareHumanColliderDistanceShape` bind the segment shapes. Each bone reading then supplies the placed shapes to `src/internal/collider-distance/prepareHumanColliderPartDistance.ts#prepareHumanColliderPartDistance`. The primitive returns the resulting signed distance reader.

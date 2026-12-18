@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { BIN_ESTIMATES } from "./BIN_ESTIMATES";
 import type { IBinChoices } from "./IBinChoices";
 

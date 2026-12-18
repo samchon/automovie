@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
 import { prepareFlightArc } from "../prepareFlightArc";
 import { prepareFlightLand } from "../prepareFlightLand";
 import { refuseFlightImpact } from "./refuseFlightImpact";
@@ -52,7 +52,7 @@ export function prepareFlightImpact<Instant extends string>(
     ["time", time, start, "minimum"],
     ["end", end, time, "minimum"],
   ] as const) {
-    const admitted: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(axis, value, {
+    const admitted: ReturnType<typeof admitMotionRange> = admitMotionRange(axis, value, {
       kind: "range",
       minimum,
       maximum: phases.end,
@@ -101,7 +101,7 @@ export function prepareFlightImpact<Instant extends string>(
     warnings.length === 0 ? {} : { warnings };
   if (!landing.success) return { ...landing, value: air, ...metadata };
   const grounded: IAutoMovieMotionHumanPreparedPart = landing.value;
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: [...air.tracks, ...grounded.tracks],
     contacts: grounded.contacts,
     events: [

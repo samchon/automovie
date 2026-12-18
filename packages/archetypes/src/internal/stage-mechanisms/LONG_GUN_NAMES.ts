@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 
 /** Each kind's model name. */
 export const LONG_GUN_NAMES: Readonly<Record<AutoMovieArchetypeLongGun.Kind, string>> =

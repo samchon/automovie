@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCueTable } from "../../sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
 import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
 import { CUE_TABLE_MOUTH } from "./CUE_TABLE_MOUTH";
 

@@ -51,6 +51,7 @@ import {
   type IAutoMovieProjectionIntervals,
   type IAutoMovieRealizeBicubicAtlas64,
   type IAutoMovieRealizeGeometry,
+  type IAutoMovieRefineSubdivisionCage,
   type IAutoMovieRefineSubdivisionPoints,
   type IAutoMovieRefineSubdivisionUvs,
   type IAutoMovieResult,
@@ -64,6 +65,7 @@ import {
   type IAutoMovieSubdivisionLevel,
   type IAutoMovieSubdivisionRing,
   type IAutoMovieSubdivisionRingEigenbasis,
+  type IAutoMovieSubdivisionStencilTable,
   type IAutoMovieSubdivisionSurface,
   type IAutoMovieSubdivisionTopology,
   type IAutoMovieSubdivisionVertexMask,
@@ -143,6 +145,8 @@ import { fitSubdivisionDomain as fitSubdivisionDomainImplementation } from "../.
 import { fitSubdivisionRegions as fitSubdivisionRegionsImplementation } from "../../internal/subdivision-fitting/fitSubdivisionRegions";
 import { refineSubdivisionStencils as refineSubdivisionStencilsImplementation } from "../../internal/subdivision-fitting/refineSubdivisionStencils";
 import { subdivisionBendingRows as subdivisionBendingRowsImplementation } from "../../internal/subdivision-fitting/subdivisionBendingRows";
+import { evaluateSubdivisionStencilTable as evaluateSubdivisionStencilTableImplementation } from "../../internal/subdivision-limit/evaluateSubdivisionStencilTable";
+import { refineSubdivisionCage as refineSubdivisionCageImplementation } from "../../internal/subdivision-limit/refineSubdivisionCage";
 import { admitSubdivisionCage as admitSubdivisionCageImplementation } from "../../internal/subdivision-refinement/admitSubdivisionCage";
 import { buildSubdivisionTopology as buildSubdivisionTopologyImplementation } from "../../internal/subdivision-refinement/buildSubdivisionTopology";
 import { decaySubdivisionSharpness as decaySubdivisionSharpnessImplementation } from "../../internal/subdivision-refinement/decaySubdivisionSharpness";
@@ -1278,6 +1282,53 @@ export namespace AutoMovieCoreGeometry {
   }
 
   /**
+   * Compile a fixed-topology multi-level Catmull-Clark stencil table once.
+   *
+   * Refinement uses the same Catmull and Clark (1978) and DeRose, Kass and
+   * Truong (1998) semi-sharp rules as {@link subdivideSurface}. With
+   * `projectToLimit` true (the default) the table maps cage positions directly
+   * to Catmull-Clark limit positions of the final refined vertices, including
+   * boundary and crease limit masks. Named cage loops propagate to ordered
+   * refined vertex chains by edge midpoint insertion. Face-varying UVs keep
+   * pinned chart boundaries.
+   *
+   * @param props Cage, refinement depth 1 or 2, limit projection and loops.
+   * @returns The fixed-topology stencil table.
+   */
+  export function refineSubdivisionCage(
+    props: IAutoMovieRefineSubdivisionCage.IProps,
+  ): IAutoMovieSubdivisionStencilTable {
+    return refineSubdivisionCageImplementation(props);
+  }
+
+  /**
+   * Evaluate a stencil table's refined positions and optional normals.
+   *
+   * Writes packed local-metre positions into `outPositions`; when `outNormals`
+   * is supplied, writes area-weighted unit normals of the evaluated refined
+   * mesh. The multiply is deterministic, allocation-free after the table is
+   * compiled and has fixed topology for every cage edit.
+   *
+   * @param table Table compiled by {@link refineSubdivisionCage}.
+   * @param cagePositions Packed cage XYZ in metres.
+   * @param outPositions Caller buffer for refined positions.
+   * @param outNormals Optional caller buffer for refined normals.
+   */
+  export function evaluateSubdivisionStencilTable(
+    table: IAutoMovieSubdivisionStencilTable,
+    cagePositions: ArrayLike<number>,
+    outPositions: Float64Array | number[],
+    outNormals?: Float64Array | number[],
+  ): void {
+    evaluateSubdivisionStencilTableImplementation(
+      table,
+      cagePositions,
+      outPositions,
+      outNormals,
+    );
+  }
+
+  /**
    * Original ordinals of the triangles whose corners repeat a vertex on the
    * topology weld grid.
    *
@@ -1745,23 +1796,29 @@ export namespace AutoMovieCoreGeometry {
    * that `validateMeshTopology`, and so `validateModel`, refuses, plus
    * triangles no camera reaches that a budget still counts.
    *
-   * Every cell corner is a lattice coordinate minus one half-extent, so the
-   * face two adjacent cells share reads the same pair of doubles from both
-   * sides and welds exactly. The result is centred on the wall and spans
-   * `-depth / 2` to `+depth / 2`; it carries flat per-face normals and no
-   * texture coordinates, because which cell a point belongs to depends on the
-   * opening list, and an atlas laid on that lattice would shift whenever an
+   * Wall extents, opening origins and opening far edges are canonicalized to
+   * cells of the shared mesh weld lattice, `AutoMovieCoreMeshWeldGrid`, by the
+   * same rounding `weldMeshCorners` applies to output coordinates. Two authored
+   * edges in one cell are one edge: touching openings and an opening at a wall
+   * end therefore share an exact cut instead of leaving a sub-cell column or
+   * overlap. Every cell corner is computed once from its canonical lattice
+   * coordinate, so the face two adjacent cells share reads the same pair of
+   * doubles from both sides and welds exactly. The result is centred on the
+   * wall and spans the canonical extents; it carries flat per-face normals and
+   * no texture coordinates, because which cell a point belongs to depends on
+   * the opening list, and an atlas laid on that lattice would shift whenever an
    * opening moves. `AutoMovieCorePlanarRegion.extrude`, with the panel as its
    * outer ring and the openings as holes, is the atlas-bearing form that also
    * cuts arbitrary outlines.
    *
-   * All openings are admitted before the lattice is built, so a refusal never
-   * leaves a partial mesh. Refused: a nonpositive wall size; an opening with a
-   * repeated id, a non-finite origin, a nonpositive size, or a rectangle
-   * outside the wall; two overlapping openings; openings meeting only at a
-   * corner, which would pinch the wall to a line that needs a general boolean
-   * this kernel does not have; and openings that remove the whole wall. Opening
-   * records are only read.
+   * All openings are admitted and canonicalized before the lattice is built, so
+   * a refusal never leaves a partial mesh. Refused: a non-finite or nonpositive
+   * wall size or one below one weld cell; an opening with a repeated id, a
+   * non-finite origin, a nonpositive size below one weld cell, or a rectangle
+   * outside the wall after canonicalization; two overlapping openings after
+   * canonicalization; openings meeting only at a corner, which would pinch the
+   * wall to a line that needs a general boolean this kernel does not have; and
+   * openings that remove the whole wall. Opening records are only read.
    *
    * @param props.width Wall width along X in metres.
    * @param props.height Wall height along Y in metres.

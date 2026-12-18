@@ -13,7 +13,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import type { IHumanQuantitySettled } from "../../seeded-variation/IHumanQuantitySettled";
 import { settleHumanNumber } from "../../seeded-variation/settleHumanNumber";
 import type { SupportJointAngles } from "./SupportJointAngles";
@@ -76,7 +76,7 @@ export function settleSupportJoints(
       AutoMovieCoreDefaultHumanoidRom[bone];
     const range: IAutoMovieAngleRange | null | undefined = constraint?.[member];
     if (range === null || range === undefined)
-      return refuseHumanMotion(
+      return refuseMotion(
         {
           kind: "parameter",
           axis: path,

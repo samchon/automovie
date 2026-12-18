@@ -8,8 +8,8 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { TABLE_ALTAR_PEDESTAL } from "./TABLE_ALTAR_PEDESTAL";
 import { TABLE_BANDS } from "./TABLE_BANDS";
 import { TABLE_COUNTER_OVERHANG } from "./TABLE_COUNTER_OVERHANG";

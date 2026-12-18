@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_HONDA_SOURCE } from "./CAR_HONDA_SOURCE";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";

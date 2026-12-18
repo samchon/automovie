@@ -10,7 +10,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { AutoMovieMotionBodyCompiler } from "../../compiler/AutoMovieMotionBodyCompiler";
+import { AutoMovieMotionBodyCompiler } from "../../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Prepares the body a performer's actions act on.

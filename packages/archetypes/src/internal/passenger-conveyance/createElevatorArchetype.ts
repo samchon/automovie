@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareElevatorCab } from "./declareElevatorCab";
 import { declareElevatorCall } from "./declareElevatorCall";

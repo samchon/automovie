@@ -1,7 +1,7 @@
-import { AutoMovieArchetypeFlower } from "../../nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

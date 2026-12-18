@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-import type { AutoMovieArchetypeMattress } from "../../furniture/AutoMovieArchetypeMattress";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { declareBedSites } from "./declareBedSites";
 import { drawBed } from "./drawBed";
 

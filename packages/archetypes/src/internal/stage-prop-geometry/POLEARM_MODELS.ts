@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
 
 /** Each polearm kind's read models whole: the heads whose records state their weight. */
 export const POLEARM_MODELS: Readonly<{

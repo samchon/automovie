@@ -1,7 +1,0 @@
-# src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prepareAim
-
-## @evidence ../../../../../src/primitives/human/perform/AutoMovieMotionHumanPerformance.ts#AutoMovieMotionHumanPerformance.prototype.prepareAim
-
-Binding of a target's world point and normal for an aiming person. `internal/human-performance-aim/prepareHumanAimTarget.ts#prepareHumanAimTarget` takes the state, the target and the caller's body and bones, and returns a reader over seconds and posture. Path under `packages/motions/src/`.
-
-The aim is computed in that service at each read.

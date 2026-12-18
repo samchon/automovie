@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeGamingChip } from "../../props/equipment/AutoMovieArchetypeGamingChip";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { GAMING_CHIP } from "./GAMING_CHIP";
 import { declareTabletopSites } from "./declareTabletopSites";

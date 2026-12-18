@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import type { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { VALVE_BANDS } from "./VALVE_BANDS";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";

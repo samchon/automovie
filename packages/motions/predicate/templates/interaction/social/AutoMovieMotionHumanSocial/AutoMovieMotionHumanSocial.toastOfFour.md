@@ -1,5 +1,0 @@
-# src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toastOfFour
-
-## @evidence ../../../../../src/templates/interaction/social/AutoMovieMotionHumanSocial.ts#AutoMovieMotionHumanSocial.toastOfFour
-
-Motion template. `toastOfFour` returns a mutual record from `packages/motions/src/internal/coupled-choreography/humanSocialToastOfFour.ts#humanSocialToastOfFour`: four roles perform `fistBump` in two fixed pairs, with the optional common world point and per-role glass passed through. All four rims are asked to the same point, so they can overlap; no offset is calculated to separate them.

@@ -17,7 +17,7 @@ import { mechanismAmount } from "../../grip/mechanismAmount";
 import { mechanismOf } from "../../grip/mechanismOf";
 import { readSwingLine } from "../../grip/readSwingLine";
 import type { IDriven } from "../../grip/IDriven";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { settleHumanNumber } from "../../seeded-variation/settleHumanNumber";
@@ -69,7 +69,7 @@ export function timeHumanDrive(
     );
     if (!pace.success) return pace;
     if (!(pace.value.value > 0))
-      return refuseHumanMotion({
+      return refuseMotion({
         performer: context.subject,
         kind: "parameter",
         axis: `${axis}.speed`,

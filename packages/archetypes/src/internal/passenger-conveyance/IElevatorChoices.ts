@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 
 /** A lift car's height and, under it, its door's. */
 export interface IElevatorChoices {

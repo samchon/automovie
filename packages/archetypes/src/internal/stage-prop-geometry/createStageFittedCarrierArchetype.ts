@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStageFittedCarrier } from "../../props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
 import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
 import { STAGE_BLADE_LENGTHS } from "./STAGE_BLADE_LENGTHS";
 import { declareStageFittedCarrier } from "./declareStageFittedCarrier";

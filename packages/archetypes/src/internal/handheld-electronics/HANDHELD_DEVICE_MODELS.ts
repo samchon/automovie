@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 
 /**
  * Dimension and mass rows for Ricoh GR III, Fujifilm X100VI, Apple iPad and

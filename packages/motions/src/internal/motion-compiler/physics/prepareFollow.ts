@@ -32,14 +32,14 @@ import type {
 
 import { HUMAN_KEY_FINEST } from "../../action-preparation/HUMAN_KEY_FINEST";
 import { prepareFrameHumanBone } from "../../action-preparation/prepareFrameHumanBone";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { assemblePosture } from "../body/assemblePosture";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
-import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
-import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import type { IMotionFinding } from "../diagnostics/IMotionFinding";
+import { motionValidationFailure } from "../diagnostics/motionValidationFailure";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanAdaptiveKnotsResult } from "../../posture-curves/prepareHumanAdaptiveKnotsResult";
 import { prepareClampPreparedJoint } from "../../prepared-track-sampling/prepareClampPreparedJoint";
 import type { IHumanTrackKeys } from "../../prepared-tracks/IHumanTrackKeys";
@@ -93,7 +93,7 @@ export function prepareFollow<Instant extends string>(
       : undefined;
   const hertz: number = props.frequency ?? frequency!.value;
   const ratio: number = props.damping ?? damping!.value;
-  const findings: readonly IHumanMotionFinding[] = [
+  const findings: readonly IMotionFinding[] = [
     ...admitChain(body, driver, chain, path),
     ...admitResponse(hertz, ratio, path),
   ];
@@ -105,7 +105,7 @@ export function prepareFollow<Instant extends string>(
       success: false,
       value: null,
       errors: [
-        ...humanValidationFailure(context, findings).errors,
+        ...motionValidationFailure(context, findings).errors,
         ...(influence.success ? [] : influence.errors),
       ],
     };
@@ -114,8 +114,8 @@ export function prepareFollow<Instant extends string>(
 
   const beneath: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context, phases.end);
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
-    prepareAssembleHumanPosture(body);
+  const assemble: ReturnType<typeof assemblePosture> =
+    assemblePosture(body);
   const driverOf: ReturnType<typeof prepareFrameHumanBone> =
     prepareFrameHumanBone(body, driver);
   function place(
@@ -173,7 +173,7 @@ export function prepareFollow<Instant extends string>(
   ): IAutoMovieMotionError {
     return source.domain === "motion"
       ? source
-      : toHumanMotionError(
+      : toMotionError(
           {
             performer: context.subject,
             kind: "parameter",
@@ -231,7 +231,7 @@ export function prepareFollow<Instant extends string>(
           : read;
       },
     });
-  if (!fitted.success) return withContactWarnings(fitted, told);
+  if (!fitted.success) return withStageWarnings(fitted, told);
   const { times, trajectory } = fitted.value;
   // Each bone's three angles, then its segments, each a quintic of the knots'
   // trajectory, so the display reads the curve the knots were placed for.
@@ -255,7 +255,7 @@ export function prepareFollow<Instant extends string>(
         );
     });
   }
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: chain.map((
       bone: AutoMovieHumanoidBone,
       i: number,
@@ -282,7 +282,7 @@ function admitChain(
   driver: AutoMovieHumanoidBone,
   chain: readonly AutoMovieHumanoidBone[],
   path: string,
-): readonly IHumanMotionFinding[] {
+): readonly IMotionFinding[] {
   if (chain.length === 0)
     return [{
       kind: "parameter",
@@ -294,7 +294,7 @@ function admitChain(
   return chain.flatMap((
     id: AutoMovieHumanoidBone,
     i: number,
-  ): readonly IHumanMotionFinding[] => {
+  ): readonly IMotionFinding[] => {
     const parent: AutoMovieHumanoidBone = chain[i - 1] ?? driver;
     const found: IAutoMovieBone | undefined = body.skeleton.bones.find(
       (bone: IAutoMovieBone): boolean => bone.bone === id,
@@ -316,7 +316,7 @@ function admitResponse(
   hertz: number,
   ratio: number,
   path: string,
-): readonly IHumanMotionFinding[] {
+): readonly IMotionFinding[] {
   return [
     ...(hertz > 0 ? [] : [{
       kind: "parameter",

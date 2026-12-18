@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCord } from "../../props/equipment/AutoMovieArchetypeCord";
+import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 
 /** Each line dimension's unit. */
 export const CORD_UNITS: Readonly<

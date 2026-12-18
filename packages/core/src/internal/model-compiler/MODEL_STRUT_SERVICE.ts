@@ -10,10 +10,12 @@ import { subtract } from "../vectors/vector3/subtract";
 import type { IModelContext } from "./IModelContext";
 import type { IModelLaidService } from "./IModelLaidService";
 import type { IModelMember } from "./IModelMember";
-import { bendModelBar } from "./bends/bendModelBar";
+import { formModelBend } from "./bends/formModelBend";
+import { formModelBar } from "./formModelBar";
 import { layModelBar } from "./layModelBar";
 import { endModelBar } from "./endModelBar";
 import { solveModelRadius } from "./properties/solveModelRadius";
+import { reuseModelForm } from "./reuseModelForm";
 import type { IModelRod } from "./shapes/IModelRod";
 import { MODEL_SHORTEST_BAR } from "./shapes/MODEL_SHORTEST_BAR";
 import { rimModelBar } from "./shapes/rimModelBar";
@@ -56,21 +58,27 @@ export const MODEL_STRUT_SERVICE: IModelLaidService<IAutoMovieModelShapeStrut> =
       const { radius, length: radii, section, round } = shape;
       if (typeof radius === "object" && round === true)
         throw new Error("a bar with round ends states its radius in metres");
+      const lay = (
+        endFrom: IAutoMovieVector3,
+        endTo: IAutoMovieVector3,
+        rod: IModelRod,
+      ): IModelLaidService.ILaid =>
+        layModelBar(endFrom, endTo, rod, (run: number) =>
+          reuseModelForm(
+            context,
+            "strut",
+            { shape, rod, run, bend: context.bends.get(member.id) ?? null },
+            () => formModelBend(context, member.id, rod, formModelBar(rod, run)),
+          ),
+        );
       if (radii !== undefined) {
         if (radius === undefined || shape.rim !== undefined || !(radii.radii > 0))
           throw new Error(
             "only a round bar without a rim takes its length in radii above 0",
           );
         const solved: number = solveModelRadius(context, member, radius, radii);
-        return bendModelBar(
-          context,
-          member.id,
-          { radius: solved, round },
-          layModelBar(from, extend(from, to, solved * radii.radii), {
-            radius: solved,
-            round,
-          }),
-        );
+        const rod: IModelRod = { radius: solved, round };
+        return lay(from, extend(from, to, solved * radii.radii), rod);
       }
       const rod: IModelRod = {
         radius:
@@ -85,15 +93,10 @@ export const MODEL_STRUT_SERVICE: IModelLaidService<IAutoMovieModelShapeStrut> =
         section,
         round,
       };
-      return bendModelBar(
-        context,
-        member.id,
+      return lay(
+        shape.rim === "from" ? rimModelBar(to, from, shape) : from,
+        shape.rim === "to" ? rimModelBar(from, to, shape) : to,
         rod,
-        layModelBar(
-          shape.rim === "from" ? rimModelBar(to, from, shape) : from,
-          shape.rim === "to" ? rimModelBar(from, to, shape) : to,
-          rod,
-        ),
       );
     },
   };

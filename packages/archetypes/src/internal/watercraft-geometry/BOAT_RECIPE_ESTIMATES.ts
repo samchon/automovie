@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /**
  * The hull's other construction estimates, which no plan read gives (searched

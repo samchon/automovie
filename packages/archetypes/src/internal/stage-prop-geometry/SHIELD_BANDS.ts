@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
 import { SHIELD_ROUND_SOURCE } from "./SHIELD_ROUND_SOURCE";
 
 /** The band of each shield's free dimension, by kind. */

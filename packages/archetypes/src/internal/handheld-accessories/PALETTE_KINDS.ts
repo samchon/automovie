@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePalette } from "../../props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 
 /** Both kinds. */
 export const PALETTE_KINDS: readonly AutoMovieArchetypePalette.Kind[] = [

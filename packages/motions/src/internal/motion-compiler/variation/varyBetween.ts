@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 
 /**
  * Draw a bounded quantity evenly between its bounds using the occurrence's
@@ -16,7 +16,7 @@ export function varyBetween(
   props: IAutoMovieMotionHumanVariation.IBetween,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IQuantified, IAutoMovieMotionError, null> {
   if (!(props.maximum >= props.minimum))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       performer: context.subject,
       axis: "maximum",

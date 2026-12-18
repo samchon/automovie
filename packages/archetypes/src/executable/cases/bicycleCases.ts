@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBicycle } from "../../vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** A bicycle whose bars reach 0.5 m ahead of the saddle's front, level with it. */

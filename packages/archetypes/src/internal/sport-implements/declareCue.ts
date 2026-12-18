@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCue } from "../../sport/equipment/AutoMovieArchetypeCue";
+import type { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 
 /** A butt and a shaft in two narrowing steps, lying on the floor along X. */
 export function declareCue(

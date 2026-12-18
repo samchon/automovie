@@ -8,6 +8,7 @@ import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
 import type { IModelSolid } from "../IModelSolid";
+import { reuseModelForm } from "../reuseModelForm";
 import type { IModelBar } from "./IModelBar";
 import { createModelBar } from "./createModelBar";
 import { createModelPrimitive } from "./createModelPrimitive";
@@ -47,51 +48,59 @@ export const MODEL_DRAPE_SERVICE: IModelLaidService<IAutoMovieModelShapeDrape> =
         shape.round,
         shape.plane,
       );
-      const { points, counterclockwise }: IModelDrapeRoute = routeModelDrape(
-        cut.outline,
-        thickness / 2,
-        cut.direction(shape.out),
-        cut.direction(shape.toward),
-      );
-      const round: number = points.at(-1)!.run;
-      if (!(length > 0 && length <= round))
-        throw new Error(
-          `its length of ${length} does not lie within the ${round} m round "${shape.round}"`,
-        );
-      const ends: IAutoMovieVector3[] = divideModelRoute(
-        points.map(liftModelSectionPoint),
-        points.map((point): number => point.run),
-        length,
-        segments,
-      );
+      const input = {
+        shape,
+        outline: cut.outline,
+        out: cut.direction(shape.out),
+        toward: cut.direction(shape.toward),
+      };
       return {
-        form: {
-          solids: ends.slice(1).map((to: IAutoMovieVector3, i: number): IModelSolid => {
-            const from: IAutoMovieVector3 = ends[i]!;
-            const bar: IModelBar = createModelBar(from, to);
-            const x: IAutoMovieVector3 = {
-              x: (to.x - from.x) / bar.length,
-              y: 0,
-              z: (to.z - from.z) / bar.length,
-            };
-            // Counterclockwise about +Y the part lies on the left.
-            const side: 1 | -1 = counterclockwise ? 1 : -1;
-            return createModelPrimitive(
-              { type: "box", width: bar.length, height: thickness, depth: width },
-              {
-                position: bar.frame.position,
-                rotation: quaternionFromBasis(
-                  x,
-                  { x: -side * x.z, y: 0, z: side * x.x },
-                  { x: 0, y: -side, z: 0 },
-                ),
-              },
+        form: reuseModelForm(context, "drape", input, () => {
+          const { points, counterclockwise }: IModelDrapeRoute = routeModelDrape(
+            input.outline,
+            thickness / 2,
+            input.out,
+            input.toward,
+          );
+          const round: number = points.at(-1)!.run;
+          if (!(length > 0 && length <= round))
+            throw new Error(
+              `its length of ${length} does not lie within the ${round} m round "${shape.round}"`,
             );
-          }),
-          drawn: null,
-          surface: null,
-          nested: null,
-        },
+          const ends: IAutoMovieVector3[] = divideModelRoute(
+            points.map(liftModelSectionPoint),
+            points.map((point): number => point.run),
+            length,
+            segments,
+          );
+          return {
+            solids: ends.slice(1).map((to: IAutoMovieVector3, i: number): IModelSolid => {
+              const from: IAutoMovieVector3 = ends[i]!;
+              const bar: IModelBar = createModelBar(from, to);
+              const x: IAutoMovieVector3 = {
+                x: (to.x - from.x) / bar.length,
+                y: 0,
+                z: (to.z - from.z) / bar.length,
+              };
+              // Counterclockwise about +Y the part lies on the left.
+              const side: 1 | -1 = counterclockwise ? 1 : -1;
+              return createModelPrimitive(
+                { type: "box", width: bar.length, height: thickness, depth: width },
+                {
+                  position: bar.frame.position,
+                  rotation: quaternionFromBasis(
+                    x,
+                    { x: -side * x.z, y: 0, z: side * x.x },
+                    { x: 0, y: -side, z: 0 },
+                  ),
+                },
+              );
+            }),
+            drawn: null,
+            surface: null,
+            nested: null,
+          };
+        }),
         frame: cut.frame,
       };
     },

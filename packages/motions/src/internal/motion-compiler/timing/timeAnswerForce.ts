@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePlantedHumanStance } from "../../foot-support/preparePlantedHumanStance";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { judgeAnswerForce } from "../physics/judgeAnswerForce";
 import { measureAnswerForce } from "../physics/measureAnswerForce";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
@@ -35,8 +35,8 @@ export function timeAnswerForce(
     measured.value,
     axis,
   );
-  if (!judged.success) return withContactWarnings(judged, measured);
-  return withContactWarnings(
+  if (!judged.success) return withStageWarnings(judged, measured);
+  return withStageWarnings(
     {
       success: true,
       value: {

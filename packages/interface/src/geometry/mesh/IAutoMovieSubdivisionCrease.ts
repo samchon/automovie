@@ -3,8 +3,10 @@
  *
  * Interior edges below sharpness 10 lose one unit per refinement. A remaining
  * fraction blends the edge's sharp and smooth rules. A value of 10 is
- * permanently sharp. Every boundary edge uses permanent sharpness regardless of
- * an explicit value.
+ * permanently sharp, as OpenSubdiv `Sdc::Crease` (`SHARPNESS_INFINITE = 10.0f`,
+ * `opensubdiv/sdc/crease.h`) defines; `Infinity` names the same permanently
+ * sharp state. Every boundary edge uses permanent sharpness regardless of an
+ * explicit value.
  */
 export interface IAutoMovieSubdivisionCrease {
   /** Index of one end vertex of the cage edge. */
@@ -14,11 +16,11 @@ export interface IAutoMovieSubdivisionCrease {
   to: number;
 
   /**
-   * Finite sharpness from `0` (smooth) to `10` (infinitely sharp); fractional
-   * values blend the sharp and smooth rules for one step.
+   * Sharpness from `0` (smooth) to `10` (infinitely sharp), or `Infinity` for
+   * permanently sharp; fractional values below 10 blend the sharp and smooth
+   * rules for one step.
    *
    * @minimum 0
-   * @maximum 10
    */
   sharpness: number;
 }

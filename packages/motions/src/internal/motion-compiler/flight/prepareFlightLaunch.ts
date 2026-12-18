@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import { prepareFlightCourse } from "./prepareFlightCourse";
 
@@ -69,7 +69,7 @@ export function prepareFlightLaunch(
         ["push", launch.push, 0, null, "minimum"],
         ["apex", launch.apex, 0, launch.keep === 1 ? null : launch.push / (1 - launch.keep), "minimum"],
       ] as const) {
-        const admitted = admitHumanNumericRange(`${path}.${axis}`, value, {
+        const admitted = admitMotionRange(`${path}.${axis}`, value, {
           kind: "range", minimum, maximum, unit: axis === "keep" ? "" : "m", open,
         });
         if (!admitted.success) return admitted;
@@ -83,7 +83,7 @@ export function prepareFlightLaunch(
     }
     case "impulse":
       if (launch.at !== undefined)
-        return refuseHumanMotion({
+        return refuseMotion({
           kind: "parameter",
           axis: `${path}.at`,
           value: undefined,

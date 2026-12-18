@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import type { IMotionRefusal } from "./IMotionRefusal";
 import type { IMotionViolation } from "./IMotionViolation";
 
@@ -14,7 +14,7 @@ export function refuseMotionTerm(
   const { path, second }: IMotionRefusal = refusal;
   switch (refusal.type) {
     case "reach":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.missing,
@@ -22,7 +22,7 @@ export function refuseMotionTerm(
         fix: "move the target nearer, or let the body lean or step",
       }, second);
     case "range":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.bone,
@@ -30,7 +30,7 @@ export function refuseMotionTerm(
         fix: "turn or move the target, or declare a freedom of the contact",
       }, second);
     case "support":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.limbs,
@@ -38,7 +38,7 @@ export function refuseMotionTerm(
         fix: "bring the supports nearer to each other or release one",
       }, second);
     case "clearance":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.distance,
@@ -52,7 +52,7 @@ export function refuseMotionTerm(
         fix: "move the obstacle, the target or the route",
       }, second);
     case "uncertain":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.span,
@@ -60,7 +60,7 @@ export function refuseMotionTerm(
         fix: "leave more room or declare the contact",
       }, second ?? refusal.span[0]);
     case "duration":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "parameter",
         axis: path,
         value: refusal.seconds,
@@ -76,7 +76,7 @@ export function refuseMotionTerm(
         fix: "give a length the path admits",
       }, second);
     case "path":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.fraction,
@@ -84,7 +84,7 @@ export function refuseMotionTerm(
         fix: "shorten the path or move its frame nearer",
       }, second);
     case "coupled":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "reach",
         axis: path,
         value: refusal.violations,
@@ -94,7 +94,7 @@ export function refuseMotionTerm(
         fix: "relax or separate one of the named requirements",
       }, second);
     case "fixed":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "channel",
         axis: path,
         value: refusal.bones,
@@ -102,7 +102,7 @@ export function refuseMotionTerm(
         fix: "state both operations in one together, or separate their times",
       }, second);
     case "loop":
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "participant",
         axis: path,
         value: refusal.loop,

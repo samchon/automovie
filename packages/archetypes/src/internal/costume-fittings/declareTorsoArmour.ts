@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import type { IArmourShell } from "./IArmourShell";

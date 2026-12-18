@@ -30,7 +30,7 @@ import { repeatStance } from "../../../internal/workout-planning/repeatStance";
 import { STANDING_WORKOUT_ROWS } from "../../../internal/workout-planning/standing-workout/STANDING_WORKOUT_ROWS";
 import { standingExercise } from "../../../internal/workout-planning/standingExercise";
 import { wallSit } from "../../../internal/workout-planning/wallSit";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/tasks/AutoMovieMotionHumanEveryday";

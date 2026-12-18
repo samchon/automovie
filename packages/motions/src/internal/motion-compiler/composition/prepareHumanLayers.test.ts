@@ -12,8 +12,8 @@ import { test } from "vitest";
 import { AutoMovieMotionCompiler } from "../../../index";
 import { defineHumanCuts } from "../../action-cuts/defineHumanCuts";
 import { readAuthoredHumanMotion } from "../../action-placement/readAuthoredHumanMotion";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { prepareMotionPart } from "../part/prepareMotionPart";
+import { toMotionError } from "../diagnostics/toMotionError";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 
 test("live incoming cuts survive a retained prefix and never run without a base", async (): Promise<void> => {
@@ -34,7 +34,7 @@ test("live incoming cuts survive a retained prefix and never run without a base"
   for (const count of [0, 1, 2]) {
     const log: string[] = [];
     const result: ReturnType<typeof prepare> = prepare(context, {
-      parts: Array.from({ length: count }, (): IAutoMovieMotionHumanPreparedPart => prepareHumanPart({})),
+      parts: Array.from({ length: count }, (): IAutoMovieMotionHumanPreparedPart => prepareMotionPart({})),
       get interrupts(): IAutoMovieMotionHumanPreparedCuts {
         log.push("out");
         return outgoing;
@@ -79,8 +79,8 @@ test("a refused layer suppresses dependent contacts and aliases, retaining order
   const prefix: IAutoMovieMotionEvent = { name: "stopped", time: 0.25 };
   const result: ReturnType<typeof prepare> = prepare(context, {
     parts: [
-      { success: true, value: prepareHumanPart({}), warnings: [early] },
-      { success: false, errors: [guard], value: prepareHumanPart({ events: [prefix] }) },
+      { success: true, value: prepareMotionPart({}), warnings: [early] },
+      { success: false, errors: [guard], value: prepareMotionPart({ events: [prefix] }) },
       {
         success: false,
         errors: [later],
@@ -113,7 +113,7 @@ test("a refused layer suppresses dependent contacts and aliases, retaining order
 test("a layered grip's reader sees the original support, receiver and settlement observer", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
   delete context.settled;
-  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
   const stop: Error = new Error("Stop after observing the reached reader.");
   let reads: number = 0;
   const prepare: ReturnType<typeof AutoMovieMotionCompiler.human<"approach" | "hold">> = AutoMovieMotionCompiler.human<"approach" | "hold">({
@@ -190,7 +190,7 @@ test("a reached layer extends its context before reading the operand without obs
       },
     });
     return prepare(active, {
-      parts: [prepareHumanPart({})],
+      parts: [prepareMotionPart({})],
       get operands(): readonly IAutoMovieMotionHumanOperand<"hold" | "start" | "end">[] {
         reads.push("angles");
         return [{ type: "add", props: { start: "hold", end: "end", angles: { head: [3, 0, 0] } } }] as const;
@@ -204,7 +204,7 @@ test("a reached layer extends its context before reading the operand without obs
 });
 
 function finding(axis: string, severity: IAutoMovieMotionError["severity"]): IAutoMovieMotionError {
-  return toHumanMotionError({
+  return toMotionError({
     kind: "parameter",
     axis,
     value: -1,

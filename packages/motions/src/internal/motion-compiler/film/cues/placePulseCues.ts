@@ -5,7 +5,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { admitMotionRange } from "../../diagnostics/admitMotionRange";
 import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 import { placeBeatCues } from "./placeBeatCues";
 
@@ -22,19 +22,19 @@ export function placePulseCues(
   const { start, end, own, shared }: IAutoMovieMotionHumanCueTrack.IPulse =
     track;
   for (const admitted of [
-    admitHumanNumericRange("shared.chance", shared.chance, {
+    admitMotionRange("shared.chance", shared.chance, {
       kind: "range", minimum: 0, maximum: 1, unit: "",
     }),
-    admitHumanNumericRange("end", end, {
+    admitMotionRange("end", end, {
       kind: "range", minimum: start, maximum: null, open: "minimum", unit: "s",
     }),
-    admitHumanNumericRange("shared.rate", shared.rate, {
+    admitMotionRange("shared.rate", shared.rate, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "strokes per second",
     }),
-    admitHumanNumericRange("own.minimum", own.minimum, {
+    admitMotionRange("own.minimum", own.minimum, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "strokes per second",
     }),
-    admitHumanNumericRange("own.maximum", own.maximum, {
+    admitMotionRange("own.maximum", own.maximum, {
       kind: "range", minimum: own.minimum, maximum: null, unit: "strokes per second",
     }),
   ])

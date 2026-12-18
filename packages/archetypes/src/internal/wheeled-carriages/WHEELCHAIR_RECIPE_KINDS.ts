@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 
 /*
  * The recipe values AutoMovieArchetypeWheelchair publishes. Its builders read them here, so

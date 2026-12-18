@@ -17,7 +17,7 @@ import {
   AutoMovieMotionCompiler,
   AutoMovieMotionHumanAuthoring,
 } from "../../../index";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { prepareEnteredBase } from "./prepareEnteredBase";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
@@ -58,8 +58,8 @@ test("snapshots the declared program and rebinds overrides, prepared outcomes an
   const event: IAutoMovieMotionEvent = { name: "contact", time: 0.25 };
   let reads: number = 0;
   const parts: IAutoMovieMotionHumanPreparedPart[] = [
-    prepareHumanPart({}),
-    prepareHumanPart({ events: [event] }),
+    prepareMotionPart({}),
+    prepareMotionPart({ events: [event] }),
   ];
   const first: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(context, {
     get parts(): readonly IAutoMovieMotionHumanPreparedPart[] {
@@ -79,7 +79,7 @@ test("snapshots the declared program and rebinds overrides, prepared outcomes an
   assert.equal(Object.getOwnPropertyDescriptor(first.interrupts, "__proto__")!.value, first.interrupts.any);
   assert.equal(first.interrupts.any![0]!.entry, 0);
   Reflect.set(first.interrupts.any![0]!, "entry", 9);
-  parts[1] = prepareHumanPart({});
+  parts[1] = prepareMotionPart({});
   const second: IAutoMovieMotionHumanPrepared = requireMotionValue(prepare(context, { parts }));
   assert.equal(second.end, 1);
   assert.ok(!second.events.includes(event));
@@ -160,7 +160,7 @@ test("a missing bound clock stops the attempt and missing parts keep the prefix 
     }));
   const result: ReturnType<typeof prepare> = prepare(context, {
     clocks: [{ ...phases, events: (): IAutoMovieMotionEvent[] => planned }],
-    parts: [prepareHumanPart({ events: [played] })],
+    parts: [prepareMotionPart({ events: [played] })],
     get interrupts(): never {
       throw new Error("A partial result never consumes the authored cuts.");
     },

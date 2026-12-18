@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareProjectHumanLimb } from "../../arm-pose-planning/prepareProjectHumanLimb";
-import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { assemblePosture } from "../body/assemblePosture";
 import type { HumanLimbFitPolicy } from "../../limb-chain-placement/HumanLimbFitPolicy";
 import type { IHumanLimbTrials } from "../../limb-chain-placement/IHumanLimbTrials";
 import type { IHumanLimbTrackKeys } from "../../prepared-tracks/IHumanLimbTrackKeys";
@@ -37,7 +37,7 @@ export function compileLimbTracks(
     unchanged: () => boolean;
     data: Pick<Source, "view" | "image" | "others" | "authored" | "trunk">;
   }
-  const assemble: ReturnType<typeof prepareAssembleHumanPosture> = prepareAssembleHumanPosture(
+  const assemble: ReturnType<typeof assemblePosture> = assemblePosture(
     body,
   );
   const issued: WeakSet<IAutoMoviePose> = new WeakSet();

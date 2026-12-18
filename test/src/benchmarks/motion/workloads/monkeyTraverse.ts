@@ -12,13 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMovieMotionCompiler,
   AutoMovieMotionHumanApparatus,
-  AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanObject,
   AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanVerdicts,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
@@ -26,6 +25,22 @@ import { strict as assert } from "node:assert";
 import { humanFixtureBody } from "../../../internal/motions/humanFixtureBody";
 import { motionActionContext } from "../../../internal/motions/motionActionContext";
 import { testAffordance } from "../../../internal/motions/testAffordance";
+
+const ENTERED_HOLD = AutoMovieMotionCompiler.human<"hold">({
+  type: "human",
+  timing: { type: "input" },
+  base: { type: "entered", props: {} },
+  parts: [],
+  policy: {},
+});
+
+const ROPE_TRAVERSE = AutoMovieMotionCompiler.human<"traversing">({
+  type: "human",
+  timing: { type: "input" },
+  base: { type: "input", operation: "climb", index: 0 },
+  parts: [],
+  policy: {},
+});
 
 /**
  * Benchmark workload: a placed crawl along a level rope, its hanging
@@ -75,11 +90,15 @@ export async function monkeyTraverse(): Promise<void> {
     ],
   };
   const context = motionActionContext(body, params, { props: [rope] });
-  const course = AutoMovieMotionHumanBase.prepareRopeTraverse(context, {
+  const route = AutoMovieMotionHumanBase.prepareRopeTraverse({
     ...params,
     kind: "traverse",
     style: "hang",
     along: 0.25,
+  });
+  const course = ROPE_TRAVERSE(context, {
+    timing: route.clock,
+    operands: [route.operation],
   });
   assert.ok(
     course.success,
@@ -88,8 +107,8 @@ export async function monkeyTraverse(): Promise<void> {
       : course.errors.map(({ reason }) => reason).join("\n"),
   );
   const handsOnly = course.value;
-  assert.ok(handsOnly.phases.time("grip") > 0);
-  assert.deepEqual(handsOnly.base.contacts.filter(({ end }) => end === 1).map((
+  assert.ok(handsOnly.events.some(({ name, time }) => name === "grip" && time > 0));
+  assert.deepEqual(handsOnly.contacts.filter(({ end }) => end === 1).map((
     { part, kind },
   ) =>
     ({ part, kind })).sort((a, b) => a.part.localeCompare(b.part)), [
@@ -509,22 +528,12 @@ export async function monkeyTraverse(): Promise<void> {
 
   function entered(
     context: IAutoMovieMotionHumanActionContext,
-  ): ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
-    const clock: ReturnType<typeof AutoMovieMotionHumanPhases.sequenceResult<"hold">> =
-      AutoMovieMotionHumanPhases.sequenceResult(context, {
+  ): ReturnType<typeof ENTERED_HOLD> {
+    return ENTERED_HOLD(context, {
+      timing: {
         phases: [{ name: "hold", length: 0.35, fixed: true, event: false }],
-      });
-    if (!clock.success) return clock;
-    const phases: typeof clock.value = clock.value;
-    const plan: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> =
-      AutoMovieMotionHumanAuthoring.prepareResult(context, {
-        phases,
-        base: AutoMovieMotionHumanBase.entered(context, { phases }),
-        parts: [],
-      });
-    return clock.warnings === undefined
-      ? plan
-      : { ...plan, warnings: [...clock.warnings, ...(plan.warnings ?? [])] };
+      },
+    });
   }
 
   function read(

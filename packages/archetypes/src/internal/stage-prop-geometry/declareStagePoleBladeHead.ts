@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePoleBladeProp } from "../../props/equipment/AutoMovieArchetypeStagePoleBladeProp";
+import type { AutoMovieArchetypeStagePoleBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStagePoleBladeProp";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
@@ -22,10 +22,7 @@ export function declareStagePoleBladeHead(
   const ratio: number = sections[0]![0];
   const length: number = ratio * height;
   const aperture: number = 2 * shaft;
-  const gripLength: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 0.18 * ratio, powers: { height: 1 } }], most: 0.14 },
-    { height },
-  );
+  const gripLength: number = Math.min(0.14, 0.18 * ratio * height);
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },

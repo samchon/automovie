@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
 import { ROWING_MACHINE_GRIP } from "./ROWING_MACHINE_GRIP";
 import { ROWING_MACHINE_PLATE } from "./ROWING_MACHINE_PLATE";
 import { ROWING_MACHINE_RAIL } from "./ROWING_MACHINE_RAIL";

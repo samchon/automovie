@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeLadder } from "../../architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { ILadderChoices } from "./ILadderChoices";
 import { LADDER_BANDS } from "./LADDER_BANDS";
 import { LADDER_UNITS } from "./LADDER_UNITS";

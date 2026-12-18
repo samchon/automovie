@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 
 /** A skipping rope's dimensions with those of its staged loop. */
 export type JumpRopeDrawDimension =

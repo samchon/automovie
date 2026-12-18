@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The transit bus with its stated aisle, its two doorways and their leaves. */

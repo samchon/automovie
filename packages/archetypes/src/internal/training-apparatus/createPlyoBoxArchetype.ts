@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 import { PLYO_BOX_BANDS } from "./PLYO_BOX_BANDS";
 import { PLYO_BOX_UNITS } from "./PLYO_BOX_UNITS";
 import { declarePlyoBox } from "./declarePlyoBox";

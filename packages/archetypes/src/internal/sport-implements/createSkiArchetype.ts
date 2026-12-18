@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { SKI_BANDS } from "./SKI_BANDS";
 import { SKI_LENGTHS } from "./SKI_LENGTHS";
 import { SKI_UNITS } from "./SKI_UNITS";

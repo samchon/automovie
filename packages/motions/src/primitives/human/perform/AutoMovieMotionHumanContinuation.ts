@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPerformance,
 } from "@automovie/interface";
 
-import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /** Compile replacement motion while preserving the prepared source prefix. */
 export namespace AutoMovieMotionHumanContinuation {

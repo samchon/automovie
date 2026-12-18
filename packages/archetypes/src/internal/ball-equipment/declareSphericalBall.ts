@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
+import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { SPHERICAL_BALL_CONTACTS } from "./SPHERICAL_BALL_CONTACTS";
 import { SPHERICAL_BALL_HARD } from "./SPHERICAL_BALL_HARD";

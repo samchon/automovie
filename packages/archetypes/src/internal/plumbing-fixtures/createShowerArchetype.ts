@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSanitary } from "../../architecture/interior/AutoMovieArchetypeSanitary";
-import type { AutoMovieArchetypeShower } from "../../architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { SANITARY_CONSTRUCTION_ESTIMATES as ESTIMATES } from "./SANITARY_CONSTRUCTION_ESTIMATES";

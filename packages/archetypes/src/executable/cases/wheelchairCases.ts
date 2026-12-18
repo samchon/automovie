@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /**

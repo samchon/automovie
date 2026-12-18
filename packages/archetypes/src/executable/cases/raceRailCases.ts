@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeRaceRail } from "../../sport/field/AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The racecourse's inner rail, one oval of posts and rail. */

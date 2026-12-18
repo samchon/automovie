@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeHandhold } from "../../architecture/structure/AutoMovieArchetypeHandhold";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
 import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
 import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";

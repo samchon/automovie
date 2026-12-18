@@ -4,7 +4,7 @@ import type {
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt as Skirt } from "../../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import type { ISkirtQuarter } from "./ISkirtQuarter";

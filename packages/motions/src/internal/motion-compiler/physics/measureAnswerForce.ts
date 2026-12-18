@@ -20,14 +20,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanFrameReader } from "../../reference-frames/prepareHumanFrameReader";
 import type { IAnswerForceSpan } from "./IAnswerForceSpan";
 
@@ -70,8 +70,8 @@ export function measureAnswerForce(
     value: unknown,
     reason: string,
     fix: string,
-  ): ReturnType<typeof refuseHumanMotion> =>
-    refuseHumanMotion(
+  ): ReturnType<typeof refuseMotion> =>
+    refuseMotion(
       {
         kind: "parameter",
         performer: context.subject,
@@ -108,7 +108,7 @@ export function measureAnswerForce(
     );
   for (const side of SIDES)
     if (posture.limbs[`${side}Leg`]?.planted !== true)
-      return refuseHumanMotion(
+      return refuseMotion(
         {
           kind: "base",
           performer: context.subject,
@@ -123,7 +123,7 @@ export function measureAnswerForce(
   const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     prepareResolveHumanPosture(body)(posture);
   if (solved.admission?.success === false) return solved.admission;
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(solved.pose);
+  const bones: IAutoMovieResolvedBones = readPoseBones(body)(solved.pose);
   const feet: ReturnType<ReturnType<typeof prepareReadHumanFoot>> =
     prepareReadHumanFoot(body)(bones);
   const center: IAutoMovieVector3 =
@@ -173,7 +173,7 @@ export function measureAnswerForce(
       );
       const length: number = AutoMovieCoreVector3.length(gap);
       if (length < 1e-9)
-        return withContactWarnings(
+        return withStageWarnings(
           refuse(
             "push.from",
             from.value.position,

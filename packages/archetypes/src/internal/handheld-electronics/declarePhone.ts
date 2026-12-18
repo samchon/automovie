@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDevice } from "../../props/instrument/AutoMovieArchetypeDevice";
-import type { AutoMovieArchetypePhone } from "../../props/instrument/AutoMovieArchetypePhone";
+import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { declareDeviceSlab } from "./declareDeviceSlab";
 

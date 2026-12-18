@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeSki } from "../../sport/equipment/AutoMovieArchetypeSki";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
 
 /** Each length LINE Blend lists, metres, the default first. */
 export const SKI_LENGTHS: Readonly<

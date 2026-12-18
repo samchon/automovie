@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVessel } from "../../props/container/AutoMovieArchetypeVessel";
+import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";
 import { VESSEL_UNITS } from "./VESSEL_UNITS";

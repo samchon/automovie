@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.strike
-
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.strike
-
-Motion primitive for where within a body region a strike lands. Given a region target it returns `IAutoMovieMotionFrameTargetScattered`: type `scattered` over that target with a `region` scatter holding the props; no point is drawn. The compiler resolves it through the `scattered` case of `packages/motions/src/internal/reference-frames/prepareHumanFrameEntity.ts#prepareHumanFrameEntity`, where `packages/motions/src/internal/reference-frames/readScatteredFrameTarget.ts#readScatteredFrameTarget` draws the strike point. Given an occurrence context instead, it forwards to the compiler's `packages/motions/src/internal/motion-compiler/variation/varyStrike.ts#varyStrike` service, which admits the manner, builds the variation source, and draws the tangent offset.

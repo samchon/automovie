@@ -1,5 +1,0 @@
-# src/templates/activity/exercise/AutoMovieMotionHumanMat.ts#AutoMovieMotionHumanMat.lyingLegRaise
-
-## @evidence ../../../../../src/templates/activity/exercise/AutoMovieMotionHumanMat.ts#AutoMovieMotionHumanMat.lyingLegRaise
-
-Motion template for lying leg raises. Back and seat bear while `raise` lifts the straight legs and `lower` lays them out, 1.2 s each, and a final rest bends the knees back to the soles. The row is stored data; `set` and `AutoMovieMotionHumanTerrain.support` declare it for the compiler.

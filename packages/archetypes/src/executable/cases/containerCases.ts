@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
-import { AutoMovieArchetypeBowl } from "../../props/container/AutoMovieArchetypeBowl";
-import { AutoMovieArchetypeVase } from "../../props/container/AutoMovieArchetypeVase";
-import { AutoMovieArchetypeMoldedCrate } from "../../props/container/AutoMovieArchetypeMoldedCrate";
-import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
-import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeTray } from "../../models/props/household/AutoMovieArchetypeTray";
+import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

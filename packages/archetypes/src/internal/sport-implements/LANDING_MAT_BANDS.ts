@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLandingMat } from "../../sport/equipment/AutoMovieArchetypeLandingMat";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { LANDING_MAT_HIGH_SOURCE } from "../track-apparatus/LANDING_MAT_HIGH_SOURCE";
 import { LANDING_MAT_POLE_SOURCE } from "../track-apparatus/LANDING_MAT_POLE_SOURCE";
 

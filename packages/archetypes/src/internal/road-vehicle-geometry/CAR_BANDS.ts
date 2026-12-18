@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { CAR_BANDS_DATA_CAR } from "./CAR_BANDS_DATA_CAR";
 import { CAR_BANDS_DATA_COMMERCIAL_SEAT } from "./CAR_BANDS_DATA_COMMERCIAL_SEAT";
 import { CAR_BANDS_DATA_HATCH } from "./CAR_BANDS_DATA_HATCH";

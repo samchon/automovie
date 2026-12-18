@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { BALANCE_BEAM_BANDS } from "./BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "./BALANCE_BEAM_UNITS";
 import { declareBalanceBeam } from "./declareBalanceBeam";

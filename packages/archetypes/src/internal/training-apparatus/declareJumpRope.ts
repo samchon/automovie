@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
 import type { JumpRopeDrawDimension } from "./JumpRopeDrawDimension";
 

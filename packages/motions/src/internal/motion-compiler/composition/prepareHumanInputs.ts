@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import type { HumanSlot } from "./HumanSlot";
 import { admitsHumanSlots } from "./admitsHumanSlots";
@@ -41,7 +41,7 @@ export function prepareHumanInputs<Instant extends string>(
     return undefined;
   if (inputs === undefined)
     return [
-      refuseHumanMotion(
+      refuseMotion(
         {
           kind: "parameter",
           axis: `groups[${part.index}]`,

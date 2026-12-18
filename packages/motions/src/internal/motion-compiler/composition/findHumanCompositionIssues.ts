@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
+import type { IMotionFinding } from "../diagnostics/IMotionFinding";
 
 /** Check references in declaration order without evaluating an action or binding any handles. */
 export function findHumanCompositionIssues<Phase extends string, Alias extends string>(
   program: IAutoMovieMotionHumanComposition<Phase, Alias>,
-): IHumanMotionFinding[] {
-  const issues: IHumanMotionFinding[] = [];
+): IMotionFinding[] {
+  const issues: IMotionFinding[] = [];
   const names: Set<string> = new Set(["start", "end"]);
   if (program.timing.type === "sequence")
     checkSequence(program.timing.props, "timing.props", names);

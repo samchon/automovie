@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeBathtub } from "../../architecture/interior/AutoMovieArchetypeBathtub";
-import { AutoMovieArchetypeBeerTap } from "../../architecture/interior/AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeShower } from "../../architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetypeTap } from "../../architecture/interior/AutoMovieArchetypeTap";
-import { AutoMovieArchetypeToilet } from "../../architecture/interior/AutoMovieArchetypeToilet";
-import { AutoMovieArchetypeWashbasin } from "../../architecture/interior/AutoMovieArchetypeWashbasin";
-import { AutoMovieArchetypeValve } from "../../architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;

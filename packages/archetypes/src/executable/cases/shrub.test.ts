@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeShrub } from "../../nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 
 /**
  * A shrub of any height and width its bands allow stands: the crown's cover

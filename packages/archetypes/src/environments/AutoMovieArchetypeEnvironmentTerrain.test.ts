@@ -13,7 +13,7 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
 import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
-import type { AutoMovieArchetypeTree } from "../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 function box(

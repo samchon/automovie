@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { half as humanCrowdHalf } from "../../../gait-admission/human-crowd/half";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 import { GROUP_LINE_TOLERANCE } from "./GROUP_LINE_TOLERANCE";
 import { prepareGroupDesiredSpeed } from "./prepareGroupDesiredSpeed";
 
@@ -44,7 +44,7 @@ export function planAdvancingGroup(
     const found: IAutoMovieMotionHumanPerformer | undefined =
       performer(subject);
     if (found === undefined || members.includes(found))
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "participant",
         performer: subject,
         axis: "group.spacing.members",
@@ -59,7 +59,7 @@ export function planAdvancingGroup(
   }
   const head: IAutoMovieMotionHumanPerformer | undefined = members[0];
   if (head === undefined)
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "participant",
       axis: "group.spacing.members",
       value: 0,
@@ -68,7 +68,7 @@ export function planAdvancingGroup(
     });
   const delay: number = spacing.delay ?? 0;
   if (!(delay >= 0))
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: "group.spacing.delay",
       value: delay,
@@ -85,7 +85,7 @@ export function planAdvancingGroup(
     !(distance > GROUP_LINE_TOLERANCE) ||
     !(Math.abs(exit.y - origin.y) <= GROUP_LINE_TOLERANCE)
   )
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       performer: head.subject,
       axis: "group.spacing.exit",
@@ -104,7 +104,7 @@ export function planAdvancingGroup(
       !(Math.abs(member.at.y - origin.y) <= GROUP_LINE_TOLERANCE) ||
       !(Math.abs(ox * z - oz * x) <= GROUP_LINE_TOLERANCE)
     )
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "participant",
         performer: member.subject,
         axis: "group.spacing.members",
@@ -123,7 +123,7 @@ export function planAdvancingGroup(
       (rank === 1 ? distance : marks[rank - 2]!) - marks[rank - 1]!;
     const minimum: number = humanCrowdHalf(ahead) + humanCrowdHalf(member);
     if (!(Math.min(before, after) >= minimum))
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "participant",
         performer: member.subject,
         axis: "group.spacing.members",

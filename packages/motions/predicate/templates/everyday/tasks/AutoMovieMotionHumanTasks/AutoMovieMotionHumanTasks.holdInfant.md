@@ -1,5 +1,0 @@
-# src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.holdInfant
-
-## @evidence ../../../../../src/templates/everyday/tasks/AutoMovieMotionHumanTasks.ts#AutoMovieMotionHumanTasks.holdInfant
-
-Motion template for cradling a held infant in an elbow. Paths are under `packages/motions/src/`. The method forwards to `internal/physical-care/cradleInfant.ts#cradleInfant`. It states a `custodyCradle` declaration with `primitives/human/authoring/custody/AutoMovieMotionHumanCustody.ts#AutoMovieMotionHumanCustody.cradle`, one side per holder with `internal/guard-pose/actBySide.ts#actBySide` when no hand is named, a cut row with `internal/action-cuts/defineHumanCuts.ts#defineHumanCuts` and `internal/action-cuts/defineHumanCutRow.ts#defineHumanCutRow`, and the caller's seconds, then runs `internal/layered-action/performLayered.ts#performLayered` on the composition of `internal/motion-compiler/prepareBuiltinMotion.ts#prepareBuiltinMotion`. The crook hold and sway are computed by `internal/motion-compiler/composition/prepareHumanOperand.ts#prepareHumanOperand`.

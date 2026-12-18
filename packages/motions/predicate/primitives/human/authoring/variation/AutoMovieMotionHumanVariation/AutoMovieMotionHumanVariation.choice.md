@@ -1,5 +1,0 @@
-# src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.choice
-
-## @evidence ../../../../../../src/primitives/human/authoring/variation/AutoMovieMotionHumanVariation.ts#AutoMovieMotionHumanVariation.choice
-
-Motion primitive for weighted options. Given props alone it returns `IAutoMovieMotionHumanQuantityChoice`, the key, options and source tagged `choice`, and calls nothing; the compiler picks one per occurrence through the `choice` case of `packages/motions/src/internal/seeded-variation/settleHumanQuantity.ts#settleHumanQuantity`. Given an occurrence context too, it returns the pick of the compiler's own kernel `packages/motions/src/internal/motion-compiler/variation/varyChoice.ts#varyChoice` and computes nothing itself.

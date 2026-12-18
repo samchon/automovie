@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
 import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
 import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 

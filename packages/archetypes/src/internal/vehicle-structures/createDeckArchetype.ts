@@ -7,9 +7,9 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDeck } from "../../vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { DECK_BANDS } from "./DECK_BANDS";
 import { DECK_PAINT } from "./DECK_PAINT";

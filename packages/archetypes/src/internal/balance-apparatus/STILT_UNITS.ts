@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
+import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 
 /** Each dimension's unit. */
 export const STILT_UNITS: Readonly<

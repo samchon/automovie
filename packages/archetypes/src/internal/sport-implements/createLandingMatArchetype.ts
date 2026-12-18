@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLandingMat } from "../../sport/equipment/AutoMovieArchetypeLandingMat";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { LANDING_MAT_BANDS } from "./LANDING_MAT_BANDS";
 import { LANDING_MAT_LAYOUTS } from "./LANDING_MAT_LAYOUTS";
 import { LANDING_MAT_UNITS } from "./LANDING_MAT_UNITS";

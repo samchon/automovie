@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeMirror } from "../architecture/interior/AutoMovieArchetypeMirror";
-import { AutoMovieArchetypeSeat } from "../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../internal/seeded-parameters/requireArchetypeFixture";
-import { AutoMovieArchetypeRock } from "../nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeRock } from "../models/nature/AutoMovieArchetypeRock";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
 

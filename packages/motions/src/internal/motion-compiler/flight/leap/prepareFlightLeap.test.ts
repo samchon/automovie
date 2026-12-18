@@ -12,7 +12,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, test } from "vitest";
 
-import { AutoMovieMotionCompiler } from "../../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanFlight } from "../../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { evaluatorPrepareRead } from "../../../evaluator/evaluatorPrepareRead";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";

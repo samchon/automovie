@@ -4,7 +4,7 @@ import type {
   IAutoMovieTerrainRecipe,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { TREE_BANDS } from "../vegetation-geometry/TREE_BANDS";

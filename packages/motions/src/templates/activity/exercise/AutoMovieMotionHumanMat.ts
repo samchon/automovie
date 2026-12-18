@@ -23,7 +23,7 @@ import type { MatFamily } from "../../../internal/exercise-floor/MatFamily";
 import { burpee as jumpFromPlank } from "../../../internal/exercise-floor/burpee";
 import { hipThrust as thrustHips } from "../../../internal/exercise-floor/hipThrust";
 import { matStances } from "../../../internal/exercise-floor/matStances";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";

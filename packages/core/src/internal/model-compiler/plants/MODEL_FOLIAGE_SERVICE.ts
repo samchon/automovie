@@ -14,6 +14,7 @@ import { rotateVector } from "../../rotation/quaternion/rotateVector";
 import type { IModelContext } from "../IModelContext";
 import type { IModelLaidService } from "../IModelLaidService";
 import type { IModelMember } from "../IModelMember";
+import { reuseModelForm } from "../reuseModelForm";
 import type { IModelBlade } from "./IModelBlade";
 import type { IModelBladeStance } from "./IModelBladeStance";
 import { prepareModelBlade } from "./prepareModelBlade";
@@ -58,47 +59,60 @@ export const MODEL_FOLIAGE_SERVICE: IModelLaidService<IAutoMovieModelShapeFoliag
       part,
       PLACES,
     ]);
-    const tones: number[] = [];
-    const stances: IModelBladeStance[] = places.map(
-      (place: IModelBladePlace, i: number): IModelBladeStance => {
-        const draw: () => number = prepareModelDraw(shape.seed, part, BLADES, i);
-        const off = (most: number = 0): number => most * (2 * draw() - 1);
-        const size: number = place.size * (1 + off(vary.size));
-        const bend: number = shape.blade.bend + off(vary.bend);
-        const pitch: number = place.pitch + off(vary.pitch);
-        const turn: number = place.turn + off(vary.turn);
-        tones.push(1 - (vary.tone ?? 0) * draw());
-        return { position: place.frame.position, rotation: stand(place.frame, turn, pitch), size, bend };
-      },
-    );
-    const light: number[] | null =
-      shade === undefined
-        ? null
-        : shadeModelBlades(middles(stances, frame, shape.blade.length, blade.area), shade.cell);
-    const mesh = {
-      positions: [] as number[],
-      normals: [] as number[],
-      uvs: [] as number[],
-      indices: [] as number[],
-      skin: null,
-    };
-    const colors: number[] = [];
-    stances.forEach((stance: IModelBladeStance, i: number): void => {
-      blade.write(mesh, stance);
-      const tone: number = tones[i]! * (light === null ? 1 : light[i]!);
-      for (let k: number = 0; k < 3 * blade.vertices; ++k) colors.push(tone);
-    });
     return {
-      form: {
-        solids: [],
-        drawn: {
-          type: "mesh",
-          mesh: light === null && vary.tone === undefined ? mesh : { ...mesh, colors },
+      form: reuseModelForm(
+        context,
+        "foliage",
+        {
+          shape,
+          part: member.id,
+          places,
+          scale,
+          frame: shade === undefined ? null : frame,
         },
-        surface: null,
-        nested: null,
-        ...(shape.stem === undefined ? {} : { stem: beam(shape.stem, blade.area * scale * scale) }),
-      },
+        () => {
+          const tones: number[] = [];
+          const stances: IModelBladeStance[] = places.map(
+            (place: IModelBladePlace, i: number): IModelBladeStance => {
+              const draw: () => number = prepareModelDraw(shape.seed, part, BLADES, i);
+              const off = (most: number = 0): number => most * (2 * draw() - 1);
+              const size: number = place.size * (1 + off(vary.size));
+              const bend: number = shape.blade.bend + off(vary.bend);
+              const pitch: number = place.pitch + off(vary.pitch);
+              const turn: number = place.turn + off(vary.turn);
+              tones.push(1 - (vary.tone ?? 0) * draw());
+              return { position: place.frame.position, rotation: stand(place.frame, turn, pitch), size, bend };
+            },
+          );
+          const light: number[] | null =
+            shade === undefined
+              ? null
+              : shadeModelBlades(middles(stances, frame, shape.blade.length, blade.area), shade.cell);
+          const mesh = {
+            positions: [] as number[],
+            normals: [] as number[],
+            uvs: [] as number[],
+            indices: [] as number[],
+            skin: null,
+          };
+          const colors: number[] = [];
+          stances.forEach((stance: IModelBladeStance, i: number): void => {
+            blade.write(mesh, stance);
+            const tone: number = tones[i]! * (light === null ? 1 : light[i]!);
+            for (let k: number = 0; k < 3 * blade.vertices; ++k) colors.push(tone);
+          });
+          return {
+            solids: [],
+            drawn: {
+              type: "mesh",
+              mesh: light === null && vary.tone === undefined ? mesh : { ...mesh, colors },
+            },
+            surface: null,
+            nested: null,
+            ...(shape.stem === undefined ? {} : { stem: beam(shape.stem, blade.area * scale * scale) }),
+          };
+        },
+      ),
       frame,
     };
   },

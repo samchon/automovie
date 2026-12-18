@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBin } from "../../architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
 
 /** The discrete choices a waste container is made by. */
 export interface IBinChoices {

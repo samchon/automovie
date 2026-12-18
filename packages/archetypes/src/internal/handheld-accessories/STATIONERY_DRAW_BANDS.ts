@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { STATIONERY_BOOK_SOURCE } from "./STATIONERY_BOOK_SOURCE";
 import { STATIONERY_MAP_SOURCE } from "./STATIONERY_MAP_SOURCE";
 import { STATIONERY_PAPER_SOURCE } from "./STATIONERY_PAPER_SOURCE";

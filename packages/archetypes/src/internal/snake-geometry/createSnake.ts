@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeSnake } from "../../animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_UNITS } from "./SNAKE_UNITS";
 import { declareSnake } from "./declareSnake";

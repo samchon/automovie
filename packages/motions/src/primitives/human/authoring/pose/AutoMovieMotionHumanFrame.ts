@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionFrameCompiler } from "../../../compiler/AutoMovieMotionFrameCompiler";
+import { AutoMovieMotionFrameCompiler } from "../../../../compiler/AutoMovieMotionFrameCompiler";
 import { declareHumanTargetFrame } from "../../../../internal/reference-frames/declareHumanTargetFrame";
 import { humanFrameHeading } from "../../../../internal/reference-frames/humanFrameHeading";
 import { prepareHumanReferenceFloor } from "../../../../internal/reference-frames/prepareHumanReferenceFloor";

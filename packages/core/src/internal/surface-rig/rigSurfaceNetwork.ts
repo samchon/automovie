@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieRigSurfaceNetwork,
   IAutoMovieSubdivisionStencil,
+  IAutoMovieSubdivisionStencilTable,
   IAutoMovieSurfaceCage,
   IAutoMovieSurfaceConstruction,
   IAutoMovieSurfaceCurveRig,
@@ -23,10 +24,12 @@ import { bufferBones } from "../mesh-sweep/bufferBones";
 import { checkBindingNames } from "../mesh-sweep/checkBindingNames";
 import { rigSweep } from "../mesh-sweep/rigSweep";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import { refineSubdivisionCage } from "../subdivision-limit/refineSubdivisionCage";
 import { solveSubdivisionLimit } from "../subdivision-limit/solveSubdivisionLimit";
 import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
 import { SURFACE_NETWORK_FIT_LIMIT } from "./SURFACE_NETWORK_FIT_LIMIT";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
+import { collectSurfaceRigMetadata } from "./collectSurfaceRigMetadata";
 import { holdSurfaceGirths } from "./holdSurfaceGirths";
 import { planSurfaceRigPatches } from "./planSurfaceRigPatches";
 import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
@@ -336,6 +339,13 @@ export function rigSurfaceNetwork(
     }
     rings[ring.name] = members;
   }
+  const metadata = collectSurfaceRigMetadata({
+    network,
+    layout,
+    faces,
+    rings,
+    tier,
+  });
   const inspect: () => IAutoMovieSurfaceConstruction[] =
     prepareSurfaceConstruction({
       network,
@@ -427,12 +437,35 @@ export function rigSurfaceNetwork(
     corners: layout.corners,
     patches: layout.grids,
     rings,
+    semanticLoops: metadata.semanticLoops,
+    patchTags: metadata.patchTags,
+    creases: metadata.creases,
     residual,
   };
+  const level = props.subdivisionLevel ?? 0;
+  if (level !== 0 && level !== 1 && level !== 2)
+    throw new Error("surface network subdivisionLevel must be 0, 1 or 2");
+  const subdivision: IAutoMovieSubdivisionStencilTable | undefined =
+    level === 0
+      ? undefined
+      : refineSubdivisionCage({
+          cage: {
+            positions: Array.from(restPositions),
+            faces,
+            uvs: layout.uvs,
+            uvFaces: layout.uvFaces,
+            creases: metadata.creases,
+          },
+          levels: level === 1 ? 1 : 2,
+          projectToLimit: true,
+          semanticCageLoops: metadata.semanticLoops,
+          semanticCageFaces: metadata.patchTags,
+        });
   return {
     cage,
     construction: inspect(),
     bones: bones?.bones ?? [],
+    ...(subdivision === undefined ? {} : { subdivision }),
     pose: (
       posed: readonly IAutoMovieResolvedBone[],
       positions: Float64Array,

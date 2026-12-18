@@ -177,6 +177,9 @@ describe("draftEnvironmentTerrain", (): void => {
     // Nobody stands in the pit, and the pond bears nobody.
     assert.equal(heightAt(-7 + 30, 3 + 22), null);
     assert.ok(!space!.walkable.includes("yard/land/water/pond"));
+    assert.ok(
+      space!.walkable.some((id) => id.startsWith("yard/land/paths/way/")),
+    );
     const [way] = place.runtime.world.routes;
     assert.equal(way!.id, "yard/land/paths/way");
     assert.equal(way!.allowedFormationWidth, 2);
@@ -692,6 +695,246 @@ describe("draftEnvironmentTerrain", (): void => {
     // turn, size, tint and lean included.
     for (const count of [1, 100, n - 1])
       assert.deepEqual(woods(count), all.slice(0, count));
+  });
+
+  it("levels a pad at an anchor's height and under an anchor's frame", (): void => {
+    const place = compile([
+      {
+        id: "block",
+        content: MASS,
+        place: { offset: { x: 20, y: 5, z: 15 } },
+      },
+      {
+        id: "land",
+        content: terrain({
+          pads: [
+            {
+              id: "high",
+              area: { type: "outline", outline: box(10, 10, 4, 4) },
+              height: { type: "anchor", anchor: "block" },
+              grade: GRADE,
+            },
+            {
+              id: "raised",
+              area: {
+                type: "outline",
+                outline: box(-2, -2, 4, 4),
+                on: "block",
+              },
+              grade: GRADE,
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(
+      vclose(at(place, "land/pads/high"), { x: 12, y: 5, z: 12 }),
+    );
+    assert.ok(
+      vclose(at(place, "land/pads/raised"), { x: 20, y: 5, z: 15 }),
+    );
+  });
+
+  it("keeps a graded path within its grade and continuous across its shoulder", (): void => {
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          relief: { type: "plane", risePerX: 0.1 },
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 8, z: 15, height: 1 },
+                { type: "local", x: 32, z: 15, height: 5 },
+              ],
+              width: 2,
+              maximumSlope: 0.2,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+        }),
+        place: { offset: { x: 0, y: 2, z: 0 } },
+      },
+    ]);
+    const heightAt = AutoMovieCoreSpace.prepareHeightAt(place.stage.space!);
+    const step: number = 0.5;
+    let last: number | null = null;
+    for (let x: number = 8; x <= 32; x += step) {
+      const height: number | null = heightAt(x, 15);
+      assert.ok(height !== null);
+      if (last !== null)
+        assert.ok(
+          Math.abs(height - last) / step <= 0.2 + 1e-9,
+          `${height} after ${last}`,
+        );
+      last = height;
+    }
+    for (const x of [10, 20, 30]) {
+      const edge: number = heightAt(x, 15 + 1.5)!;
+      const middle: number = heightAt(x, 15)!;
+      assert.ok(nclose(edge, middle, 1e-9));
+      assert.ok(nclose(heightAt(x, 15 - 1.5)!, middle, 1e-9));
+      // No step at the edge: the height changes continuously into the verge.
+      assert.ok(nclose(heightAt(x, 15 + 1.5 + 1e-4)!, edge, 1e-3));
+      assert.ok(nclose(heightAt(x, 15 - 1.5 - 1e-4)!, edge, 1e-3));
+    }
+  });
+
+  it("lets crossing paths share one height and refuses two that disagree", (): void => {
+    const land = (second: number): IAutoMovieEnvironmentEntry[] => [
+      {
+        id: "land",
+        content: terrain({
+          paths: [
+            {
+              id: "a",
+              points: [
+                { type: "local", x: 5, z: 15, height: 0 },
+                { type: "local", x: 35, z: 15, height: 0 },
+              ],
+              width: 2,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+            {
+              id: "b",
+              points: [
+                { type: "local", x: 20, z: 5, height: second },
+                { type: "local", x: 20, z: 25, height: second },
+              ],
+              width: 2,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+        }),
+      },
+    ];
+    compile(land(0));
+    const errors = refuse(land(2));
+    assert.equal(errors.length, 1);
+    assert.match(errors[0]!.reason, /paths\.a and paths\.b/);
+    assert.ok((errors[0]!.value as number) > 0);
+  });
+
+  it("runs a path through another entry's anchor and its own point", (): void => {
+    const place = compile([
+      {
+        id: "base",
+        content: MASS,
+        place: { offset: { x: 30, y: 2, z: 15 } },
+      },
+      {
+        id: "land",
+        content: terrain({
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "anchor", anchor: "base" },
+                { type: "local", x: 25, z: 15, height: 2 },
+              ],
+              width: 2,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(
+      vclose(at(place, "land/paths/way/start"), { x: 30, y: 2, z: 15 }),
+    );
+    assert.ok(
+      vclose(at(place, "land/paths/way/end"), { x: 25, y: 2, z: 15 }),
+    );
+  });
+
+  it("publishes the ground inside a hole of a water as an island", (): void => {
+    const outline = {
+      type: "polygon" as const,
+      vertices: [
+        { x: 5, z: 5 },
+        { x: 15, z: 5 },
+        { x: 15, z: 15 },
+        { x: 5, z: 15 },
+      ],
+      holes: [
+        [
+          { x: 8, z: 8 },
+          { x: 12, z: 8 },
+          { x: 12, z: 12 },
+          { x: 8, z: 12 },
+        ],
+      ],
+    };
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          water: [
+            {
+              id: "pond",
+              outline,
+              height: 0,
+              grade: GRADE,
+              finish: PAINT,
+            },
+          ],
+        }),
+      },
+    ]);
+    const space = place.stage.space!;
+    assert.ok(space.walkable.includes("yard/land/ground/islands/0"));
+    const water = space.surfaces.find(
+      ({ id }) => id === "yard/land/water/pond",
+    )!;
+    assert.equal(water.holes?.length, 1);
+    assert.ok(place.stage.set.some(({ node }) => node === "yard/land/ground"));
+  });
+
+  it("refuses a planting with no species or a bad stem once, by cause", (): void => {
+    const errors = (species: readonly IAutoMovieEnvironmentSpecies[]): string[] =>
+      refuse([
+        {
+          id: "land",
+          content: terrain({
+            plantings: [
+              {
+                id: "woods",
+                area: box(1, 1, 38, 28),
+                species,
+              },
+            ],
+          }),
+        },
+      ]).map(({ path }): string => path.slice("entries.land.content.".length));
+    assert.deepEqual(errors([]), ["plantings.woods.species"]);
+    assert.deepEqual(
+      errors([{ id: "oak", model: MODEL, trunk: Number.NaN }]),
+      ["plantings.woods.species.oak.trunk"],
+    );
+  });
+
+  it("refuses a drawing tolerance that takes too many triangles", (): void => {
+    const errors = refuse([
+      {
+        id: "land",
+        content: terrain({
+          width: 20,
+          depth: 20,
+          relief: {
+            type: "noise",
+            amplitude: 2,
+            wavelength: 15,
+            octaves: 2,
+            roughness: 0.5,
+          },
+          tolerance: 1e-9,
+        }),
+      },
+    ]);
+    assert.equal(errors.length, 1);
+    assert.equal(errors[0]!.path, "entries.land.content.tolerance");
+    assert.equal(errors[0]!.value, 1e-9);
   });
 
   it("refuses areas that leave no ground around them", (): void => {

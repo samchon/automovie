@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypePuck } from "../../sport/ball/AutoMovieArchetypePuck";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypePuck } from "../../models/sport/ball/AutoMovieArchetypePuck";
 import { declarePuck } from "./declarePuck";
 import { drawBall } from "./drawBall";
 

@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeHalter } from "../../animals/equine/AutoMovieArchetypeHalter";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareHalter } from "./declareHalter";
 import { fitEquineTack } from "./fitEquineTack";
 

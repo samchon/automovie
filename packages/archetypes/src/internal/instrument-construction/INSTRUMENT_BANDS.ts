@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import { INSTRUMENT_ACTION_SOURCE } from "./INSTRUMENT_ACTION_SOURCE";
 import { INSTRUMENT_BUGLE_SOURCE } from "./INSTRUMENT_BUGLE_SOURCE";
 import { INSTRUMENT_D28_BODY_SOURCE } from "./INSTRUMENT_D28_BODY_SOURCE";

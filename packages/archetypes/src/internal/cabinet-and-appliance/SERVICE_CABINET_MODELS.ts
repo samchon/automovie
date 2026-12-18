@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMachine } from "../../architecture/interior/AutoMovieArchetypeMachine";
+import type { AutoMovieArchetypeMachine } from "../../models/architecture/interior/AutoMovieArchetypeMachine";
 
 /*
  * The shared measured rectangular cabinet and its two exterior contact frames.

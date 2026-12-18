@@ -10,8 +10,8 @@ import type { IHumanBendChain } from "../../../bend-search/IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "../../../bend-search/IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "../../../bend-search/IHumanBendSearchScore";
 import { prepareSearchHumanBendSearch } from "../../../bend-search/prepareSearchHumanBendSearch";
-import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { readPostureHeading } from "../../body/readPostureHeading";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
 import { prepareElbowPreset } from "./prepareElbowPreset";
 
 /**
@@ -79,7 +79,7 @@ export function prepareElbowLevel(
       segment === "upperArm"
         ? undefined
         : AutoMovieCoreQuaternion.rotateVector(
-            humanPostureHeading({
+            readPostureHeading({
               yaw: posture.yaw,
               pitch: posture.pitch ?? 0,
               roll: posture.roll ?? 0,
@@ -120,7 +120,7 @@ export function prepareElbowLevel(
     if (typeof found !== "string" && found.overshoot === 0)
       return { success: true, value: found.elbow };
     if (preset !== undefined) return { success: true, value: preset(posture) };
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "reach",
       axis: "elbow",
       value: segment === "upperArm" ? "level" : "forearm",

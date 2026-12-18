@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeClimbingRope } from "../../gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { CLIMBING_ROPE_BANDS } from "./CLIMBING_ROPE_BANDS";
 import { CLIMBING_ROPE_UNITS } from "./CLIMBING_ROPE_UNITS";
 import { declareClimbingRope } from "./declareClimbingRope";

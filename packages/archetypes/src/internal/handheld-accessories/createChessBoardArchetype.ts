@@ -1,7 +1,7 @@
 import type { IAutoMovieModelSite } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeChessBoard } from "../../props/equipment/AutoMovieArchetypeChessBoard";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHESS_BOARD } from "./CHESS_BOARD";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";

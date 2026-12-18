@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDragged } from "../../vehicles/land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** The dragged tools' cases. */

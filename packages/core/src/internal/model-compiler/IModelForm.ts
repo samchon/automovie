@@ -11,7 +11,18 @@ import type { IModelSolid } from "./IModelSolid";
 import type { IModelGrowth } from "./plants/IModelGrowth";
 import type { IModelLimb } from "./shapes/IModelLimb";
 
-/** A part's shape in its own frame, shared by every part of equal shape. */
+/**
+ * A part's shape in its own frame, shared by every part of equal shape.
+ *
+ * Function-valued capabilities are generating laws, not hidden storage. Every
+ * input one captures must be represented in either the form's measured
+ * geometric payload or the content key under which the form is cached, and
+ * none may retain a computed result after returning it. A caller that needs
+ * reuse keeps that result in its own bounded or compilation-lived store.
+ * Cache cost counts only deterministic geometric scalars; booleans, strings,
+ * object keys and control records such as `loose` and `stem` stay outside that
+ * accounting even when they are part of the content key.
+ */
 export interface IModelForm {
   /** The convex solids, in the order the part publishes them. */
   readonly solids: readonly IModelSolid[];

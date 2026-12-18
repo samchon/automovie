@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeRake } from "../../props/tool/AutoMovieArchetypeRake";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
 import { RAKE_STAGED_SOURCE } from "./RAKE_STAGED_SOURCE";
 
 /** The rake's staged bands. */

@@ -16,7 +16,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "../body/readPostureHeading";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -106,8 +106,8 @@ describe("prepareFlightLand", () => {
     const [first, next, last] = [track.read(0), track.read(step), track.read(1)];
     const turned: number =
       AutoMovieCoreQuaternion.angle(
-        humanPostureHeading(first),
-        humanPostureHeading(next),
+        readPostureHeading(first),
+        readPostureHeading(next),
       ) / step;
     assert.ok(Math.abs(turned - 0.5) < 0.005);
     const spine = (posed: IAutoMovieMotionHumanPosture): number =>

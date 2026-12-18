@@ -8,8 +8,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { toMotionError } from "../diagnostics/toMotionError";
 import type { MovementError } from "../movement/MovementError";
 import type { MovementResult } from "../movement/MovementResult";
 import type { PrepareMovement } from "../movement/PrepareMovement";
@@ -100,7 +100,7 @@ export function bindFilmProp(
     ) ?? (bodies.length === 1 ? bodies[0] : undefined);
   if (body === undefined && moved.success)
     errors.push(
-      ...refuseHumanMotion({
+      ...refuseMotion({
         kind: "participant",
         axis: `${path}.movement`,
         value: prop.subject,
@@ -152,7 +152,7 @@ export function bindFilmProp(
   function locate(finding: MovementError): IAutoMovieMotionError {
     return finding.domain === "motion"
       ? finding
-      : toHumanMotionError(
+      : toMotionError(
           {
             kind: "parameter",
             axis: finding.path,

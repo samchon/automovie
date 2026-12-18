@@ -18,7 +18,7 @@ import { test } from "vitest";
 
 import { prepareBaseSupport } from "../motion-compiler/support/prepareBaseSupport";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
-import { AutoMovieMotionWalkCompiler } from "../../primitives/compiler/AutoMovieMotionWalkCompiler";
+import { AutoMovieMotionWalkCompiler } from "../../compiler/AutoMovieMotionWalkCompiler";
 import {
   AutoMovieMotionHumanChain,
   AutoMovieMotionHumanEveryday,

@@ -10,8 +10,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
 import { DRINKWARE_CAPACITY } from "./DRINKWARE_CAPACITY";

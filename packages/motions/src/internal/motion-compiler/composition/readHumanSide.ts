@@ -12,7 +12,7 @@ import type {
 
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
 import { resolveHumanDominance } from "../../human-performance-reading/resolveHumanDominance";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 import { reachSide } from "../../reach/reachSide";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
@@ -66,7 +66,7 @@ export function readHumanSide(
             ? "right"
             : undefined;
       if (side === undefined)
-        return refuseHumanMotion({
+        return refuseMotion({
           kind: "participant",
           axis: `${path}.prop`,
           value: rule.prop,
@@ -83,7 +83,7 @@ export function readHumanSide(
       const { params, motion }: typeof placed.value = placed.value;
       const { at }: { at?: IAutoMovieMotionTarget } = params;
       if (at?.kind !== "person" || at.subject !== context.subject)
-        return refuseHumanMotion({
+        return refuseMotion({
           kind: "parameter",
           axis: `${path}.against`,
           value: rule.against,

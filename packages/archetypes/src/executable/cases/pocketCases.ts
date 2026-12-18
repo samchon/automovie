@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeBugle } from "../../music/AutoMovieArchetypeBugle";
-import { AutoMovieArchetypeChoppingBlock } from "../../props/equipment/AutoMovieArchetypeChoppingBlock";
-import { AutoMovieArchetypeCigarette } from "../../props/equipment/AutoMovieArchetypeCigarette";
-import { AutoMovieArchetypeFireExtinguisher } from "../../props/equipment/AutoMovieArchetypeFireExtinguisher";
-import { AutoMovieArchetypeToothbrush } from "../../props/equipment/AutoMovieArchetypeToothbrush";
-import { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
-import { AutoMovieArchetypeLighter } from "../../props/household/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeScissors } from "../../props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import { AutoMovieArchetypeChoppingBlock } from "../../models/props/equipment/AutoMovieArchetypeChoppingBlock";
+import { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
+import { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

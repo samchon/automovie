@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { IDENTITY } from "../../reference-frames/IDENTITY";
 import { UP } from "../../reference-frames/UP";
 import { prepareExternalHumanFrame } from "../../reference-frames/prepareExternalHumanFrame";
@@ -40,7 +40,7 @@ export function prepareEnteredSupportTarget(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
   support: IAutoMovieMotionHumanPreparedContact["support"],
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-  const bone: IAutoMovieResolvedBone = preparePoseBones(context.body)(
+  const bone: IAutoMovieResolvedBone = readPoseBones(context.body)(
     context.entry.pose,
   )[AutoMovieCoreBoneIndex[frame.bone]]!;
   const outward: IAutoMovieVector3 = AutoMovieCoreVector3.scale(

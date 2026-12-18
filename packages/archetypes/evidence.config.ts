@@ -1,22 +1,35 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const files: string[] = ["src/**/*.ts", "!src/internal/**", "!src/executable/**", "!src/**/*.test.ts"];
-
 const config = {
   claims: [
     {
-      name: "archetypes public functions",
+      name: "archetype models",
       type: "typescript",
-      files,
+      root: "src",
+      files: ["models/**/*.ts", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/**/*.md"],
+      evidenceFiles: ["predicate/models/**/*.md"],
       reference: {
-        type: "typescript",
-        files,
-        symbol: "function",
+        type: "markdown",
+        files: [".agents/skills/contracts/models.md"],
+        symbol: "h2",
+        checklist: true,
         noEvidenceExclude: true,
-        uniqueEvidence: true,
-        singleEvidencePerSymbol: true,
+      },
+    },
+    {
+      name: "environment layouts",
+      type: "typescript",
+      root: "src",
+      files: ["environments/**/*.ts", "!**/*.test.ts"],
+      symbol: "function",
+      evidenceFiles: ["predicate/environments/**/*.md"],
+      reference: {
+        type: "markdown",
+        files: [".agents/skills/contracts/environments.md"],
+        symbol: "h2",
+        checklist: true,
+        noEvidenceExclude: true,
       },
     },
   ],

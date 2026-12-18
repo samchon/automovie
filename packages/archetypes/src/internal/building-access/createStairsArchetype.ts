@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import type { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IStairsChoices } from "./IStairsChoices";
 import { STAIRS_BANDS } from "./STAIRS_BANDS";
 import { STAIRS_OCCUPANCIES } from "./STAIRS_OCCUPANCIES";

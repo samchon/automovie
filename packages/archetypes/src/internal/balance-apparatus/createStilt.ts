@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { STILT_BANDS } from "./STILT_BANDS";
 import { STILT_UNITS } from "./STILT_UNITS";
 import { declareStilt } from "./declareStilt";

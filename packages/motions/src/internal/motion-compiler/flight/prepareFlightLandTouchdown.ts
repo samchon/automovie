@@ -21,13 +21,13 @@ import type {
 
 import type { FlightIncomingPoint } from "../../airborne-motion/FlightIncomingPoint";
 import { prepareHumanFlightIncoming } from "../../airborne-motion/prepareHumanFlightIncoming";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { readPostureHeading } from "../body/readPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
+import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareFindPreparedSegment } from "../../prepared-track-sampling/prepareFindPreparedSegment";
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import type { IFlightLandTouchdown } from "./IFlightLandTouchdown";
 
 /** Seconds to each side of an entry whose rates its state already gives. */
@@ -112,7 +112,7 @@ export function prepareFlightLandTouchdown(
           value = value * elapsed + power * coefficients[first + power]!;
         return value;
       };
-      return withContactWarnings(
+      return withStageWarnings(
         {
           success: true,
           value: {
@@ -139,7 +139,7 @@ export function prepareFlightLandTouchdown(
       prepareHumanFlightIncoming(context, time);
     if (!incoming.success) return incoming;
     const { posture }: typeof incoming.value = incoming.value;
-    return withContactWarnings(
+    return withStageWarnings(
       {
         success: true,
         value: {
@@ -165,7 +165,7 @@ export function prepareFlightLandTouchdown(
     if (!incoming.success) return incoming;
     const { posture, motion }: typeof incoming.value = incoming.value;
     if (motion === undefined)
-      return withContactWarnings(
+      return withStageWarnings(
         refuseFlightLanding(
           "time",
           time,
@@ -175,7 +175,7 @@ export function prepareFlightLandTouchdown(
         ),
         incoming,
       );
-    return withContactWarnings(
+    return withStageWarnings(
       {
         success: true,
         value: {
@@ -242,7 +242,7 @@ export function prepareFlightLandTouchdown(
       return {
         ...posture,
         ...humanPostureHeadingAngles(
-          AutoMovieCoreQuaternion.multiply(turn, humanPostureHeading(posture)),
+          AutoMovieCoreQuaternion.multiply(turn, readPostureHeading(posture)),
         ),
         root,
         joints: turned,

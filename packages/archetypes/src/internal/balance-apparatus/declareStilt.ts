@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
+import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { STILT_PLATFORM } from "./STILT_PLATFORM";
 import { STILT_POLE } from "./STILT_POLE";
 

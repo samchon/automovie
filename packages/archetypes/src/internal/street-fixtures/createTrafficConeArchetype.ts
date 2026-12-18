@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeTrafficCone } from "../../architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import { declareTrafficCone } from "./declareTrafficCone";
 import { drawStreetFixture } from "./drawStreetFixture";
 

@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../part/prepareMotionPart";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../prepared-tracks/prepareHumanJointTrack";
@@ -391,7 +391,7 @@ describe("prepareHumanPairMargins", () => {
   ): (time: number) => IHumanPairState {
     const { entry } = motionActionContext(body, {});
     const sample = evaluatorPrepareRead(body, {
-      ...prepareHumanPart({ tracks }),
+      ...prepareMotionPart({ tracks }),
       end: 1,
       interrupts: {},
     });

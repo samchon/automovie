@@ -118,6 +118,7 @@ export function createModelContext(
     contacts,
     bends,
     forms,
+    surfaces: new WeakMap(),
     rises: new Map(),
     scales: new Map(),
     errors,

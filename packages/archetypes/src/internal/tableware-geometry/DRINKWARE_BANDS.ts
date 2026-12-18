@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_BORDEAUX_SOURCE } from "./DRINKWARE_BORDEAUX_SOURCE";
 import { DRINKWARE_CUP_SOURCE } from "./DRINKWARE_CUP_SOURCE";
 import { DRINKWARE_GLASS_SOURCE } from "./DRINKWARE_GLASS_SOURCE";

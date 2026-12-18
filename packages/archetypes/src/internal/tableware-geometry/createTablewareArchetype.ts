@@ -5,8 +5,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTableware } from "../../props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
 import { TABLEWARE_BANDS } from "./TABLEWARE_BANDS";
 import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_UNITS } from "./TABLEWARE_UNITS";

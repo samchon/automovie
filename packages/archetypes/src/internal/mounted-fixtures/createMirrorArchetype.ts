@@ -1,8 +1,8 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMirror } from "../../architecture/interior/AutoMovieArchetypeMirror";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
 import type { IMirrorChoices } from "./IMirrorChoices";
 import { MIRROR_BANDS } from "./MIRROR_BANDS";
 import { MIRROR_SIZES } from "./MIRROR_SIZES";

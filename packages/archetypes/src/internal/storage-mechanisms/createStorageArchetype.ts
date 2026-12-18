@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { createBookcaseArchetype } from "./createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "./createDrawerUnitArchetype";
 import { createHingedCabinetArchetype } from "./createHingedCabinetArchetype";

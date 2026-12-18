@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSpinningRod } from "../../props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
 import { SPINNING_ROD_BANDS } from "./SPINNING_ROD_BANDS";
 import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
 import { SPINNING_ROD_UNITS } from "./SPINNING_ROD_UNITS";

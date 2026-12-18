@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSphericalBall } from "../../sport/equipment/AutoMovieArchetypeSphericalBall";
+import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipment/AutoMovieArchetypeSphericalBall";
 
 /**
  * The resin, celluloid and solid-core balls, which ring when struck; leather,

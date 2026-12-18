@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 
 /**
  * Converts the 48, 60 and 72 inch options to widths in metres. The 48 inch

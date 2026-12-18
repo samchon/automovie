@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 
 /**
@@ -56,7 +56,7 @@ export function prepareAimHeldSite(
     IAutoMovieRigidTransform | null
   > | undefined = reader.prepareSite?.(effector.site)(film);
   if (site === undefined)
-    return withContactWarnings(refuseHumanMotion({
+    return withStageWarnings(refuseMotion({
       kind: "affordance",
       performer: context.subject,
       axis: `${path}.site`,
@@ -64,8 +64,8 @@ export function prepareAimHeldSite(
       reason: `${effector.prop} has no site ${effector.site}`,
       fix: "name a site the prop has, or aim its origin",
     }, film), held);
-  if (!site.success) return withContactWarnings({ ...site, value: null }, held);
-  return withContactWarnings({
+  if (!site.success) return withStageWarnings({ ...site, value: null }, held);
+  return withStageWarnings({
     ...site,
     value: inHand(
       AutoMovieCoreRigidTransform.prepareCompose(held.value)(

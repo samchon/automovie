@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
 
 /**
  * What each kind holds when full, litres: the capacity its sources state.

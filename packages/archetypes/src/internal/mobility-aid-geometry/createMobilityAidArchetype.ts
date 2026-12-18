@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeMobilityAid } from "../../props/equipment/AutoMovieArchetypeMobilityAid";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { refuseArchetypeVariant } from "../seeded-parameters/refuseArchetypeVariant";
 import { MOBILITY_AID_BANDS } from "./MOBILITY_AID_BANDS";
 import { createCaneArchetype } from "./createCaneArchetype";

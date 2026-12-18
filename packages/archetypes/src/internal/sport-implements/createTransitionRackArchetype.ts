@@ -1,7 +1,7 @@
 import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeTransitionRack } from "../../sport/equipment/AutoMovieArchetypeTransitionRack";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { TRANSITION_RACK_BANDS } from "./TRANSITION_RACK_BANDS";
 import { TRANSITION_RACK_UNITS } from "./TRANSITION_RACK_UNITS";
 import { declareTransitionRack } from "./declareTransitionRack";

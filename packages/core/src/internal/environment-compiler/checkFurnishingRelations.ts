@@ -1,6 +1,7 @@
 import type { IAutoMovieFurnishingRelation } from "@automovie/interface";
 
 import type { AutoMovieCoreEnvironmentCompiler } from "../../environment/AutoMovieCoreEnvironmentCompiler";
+import { fitsModelValue } from "../model-compiler/fitsModelValue";
 
 /** Admit active room relations in declaration order before lowering them. */
 export function checkFurnishingRelations(
@@ -62,7 +63,7 @@ export function checkFurnishingRelations(
   ): void {
     if (place.kind === "at") return;
     if (place.kind === "facing") {
-      if (!(place.distance >= 0))
+      if (!fitsModelValue(place.distance, { minimum: 0 }))
         refuse(
           role,
           "distance",
@@ -74,7 +75,7 @@ export function checkFurnishingRelations(
       return;
     }
     const { wall, after, offset, gap, elevation } = place;
-    if (elevation !== undefined && !(elevation >= 0))
+    if (elevation !== undefined && !fitsModelValue(elevation, { minimum: 0 }))
       refuse(
         role,
         "elevation",

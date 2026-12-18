@@ -138,6 +138,32 @@ describe("joinBuildingWalls", (): void => {
     );
   });
 
+  it("refuses a corner sharper than the mitre limit with its distance", (): void => {
+    const findings: IEnvironmentFinding[] = [];
+    const plan = storey(
+      {
+        a: {
+          type: "polygon",
+          vertices: [
+            { x: 0, z: 0 },
+            { x: 20, z: 0 },
+            { x: 20, z: 0.5 },
+          ],
+        },
+      },
+      findings,
+    );
+    assert.equal(
+      joinBuildingWalls(plan, "ground", (finding) => findings.push(finding)),
+      null,
+    );
+    assert.ok(findings.length > 0);
+    for (const finding of findings) {
+      assert.match(finding.reason, /meet at so sharp an angle/);
+      assert.ok((finding.value as number) > 1);
+    }
+  });
+
   it("refuses rooms that cross or enclose each other", (): void => {
     for (const b of [rectangle(2, 1, 4, 1), rectangle(1, 1, 1, 1), rectangle(2, 0, 4, 3)]) {
       const findings: IEnvironmentFinding[] = [];

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAppliance } from "../../architecture/interior/AutoMovieArchetypeAppliance";
+import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 import { APPLIANCE_UNITS } from "./APPLIANCE_UNITS";
 

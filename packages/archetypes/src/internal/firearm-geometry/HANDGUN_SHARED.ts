@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { HANDGUN_TRIGGER_SOURCE } from "./HANDGUN_TRIGGER_SOURCE";
 import { HANDGUN_UNPUBLISHED_SOURCE } from "./HANDGUN_UNPUBLISHED_SOURCE";
 

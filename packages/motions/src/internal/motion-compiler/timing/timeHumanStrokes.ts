@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { readHumanNumericDefault } from "../../reach-placement/readHumanNumericDefault";
 import { admitHumanRepeatCount } from "../../repeat-placement/admitHumanRepeatCount";
 import { humanStrokeClock } from "../../repeat-placement/humanStrokeClock";
@@ -51,8 +51,8 @@ export function timeHumanStrokes(
     end: seconds,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
-  if (!clock.success) return withContactWarnings(clock, cycle);
-  return withContactWarnings(
+  if (!clock.success) return withStageWarnings(clock, cycle);
+  return withStageWarnings(
     {
       ...clock,
       value: {
@@ -73,7 +73,7 @@ export function timeHumanStrokes(
     const speed: number =
       props.speed ?? readHumanNumericDefault(context, "repeat.speed").value;
     if (!(speed > 0))
-      return refuseHumanMotion({
+      return refuseMotion({
         performer: context.subject,
         kind: "parameter",
         axis: "speed",

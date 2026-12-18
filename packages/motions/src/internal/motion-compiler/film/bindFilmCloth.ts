@@ -6,7 +6,7 @@ import type {
   IAutoMovieSoftAnchor,
 } from "@automovie/interface";
 
-import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
+import { toMotionError } from "../diagnostics/toMotionError";
 
 /**
  * Bind cloth that follows its wearer as the prop's soft cloth.
@@ -34,7 +34,7 @@ export function bindFilmCloth(
   const errors: IAutoMovieMotionError[] = [];
   if (!cast.includes(wearer))
     errors.push(
-      toHumanMotionError({
+      toMotionError({
         kind: "participant",
         axis: `${path}.wearer`,
         value: wearer,
@@ -45,7 +45,7 @@ export function bindFilmCloth(
     );
   if (prop.soft !== undefined && prop.soft !== cloth)
     errors.push(
-      toHumanMotionError({
+      toMotionError({
         kind: "parameter",
         axis: `${path}.cloth`,
         value: prop.subject,
@@ -62,7 +62,7 @@ export function bindFilmCloth(
       continue;
     }
     errors.push(
-      toHumanMotionError({
+      toMotionError({
         kind: "parameter",
         axis: `${path}.cloth.anchors[${i}].binding`,
         value: binding,
@@ -73,7 +73,7 @@ export function bindFilmCloth(
   }
   if (attached === 0)
     errors.push(
-      toHumanMotionError({
+      toMotionError({
         kind: "parameter",
         axis: `${path}.cloth.anchors`,
         value: cloth.anchors.length,

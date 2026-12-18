@@ -1,0 +1,72 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createScissorsArchetype } from "../../../internal/handheld-accessories/createScissorsArchetype";
+
+/** Public operations for Auto Movie Archetype Scissors. */
+export namespace AutoMovieArchetypeScissors {
+  /**
+   * A pair of scissors lying flat, its two blades on one pivot.
+   *
+   * The pivot is at the origin, the blades running along `+Z` and the rings
+   * along `-Z`, the flat of the blades in `XZ`. The lower blade and the finger
+   * ring are the prop's own frame, held in the hand; the upper blade and the
+   * thumb ring turn about the pivot's `+Y` on the `pivot` hinge, from closed at
+   * 0 to open at `opening` degrees. `fingerRing` is the handle the fingers
+   * hold, `thumbRing` the ring the thumb works; `cut` is the fixed blade's edge
+   * midway along it, where a cut advances, and `tip` its point.
+   *
+   * @param params The optional scene id.
+   * @returns The admitted scissors, or findings about them.
+   */
+  export function create(
+    params: AutoMovieArchetypeScissors.IParams | undefined = undefined,
+  ): AutoMovieArchetype.IConstruction<
+    AutoMovieArchetypeScissors.Affordance,
+    AutoMovieArchetypeScissors.Dimension
+  > {
+    return createScissorsArchetype(params);
+  }
+
+  /**
+   * The affordance ids. The scissors lie flat with the pivot at the origin, the
+   * blades along `+Z` and the rings along `-Z`:
+   *
+   * - `pivot`: the hinge at the origin, its `+Y` axis vertical. It turns the
+   *   upper blade and the thumb ring from closed at 0 to open at 30 degrees.
+   * - `fingerRing`: the fixed lower ring on `+X`, a handle the fingers hold in a
+   *   precision grip, 22 mm across. Its frame sits at the ring's centre with
+   *   `+Y` up and `+X` along `+Z`.
+   * - `thumbRing`: the moving upper ring on `-X`, the handle the thumb works,
+   *   framed like `fingerRing` and riding `pivot`.
+   * - `cut`: the fixed blade's edge midway along its 0.1 m, an unrotated socket
+   *   where a cut advances.
+   * - `tip`: the fixed blade's point, 0.1 m along `+Z`, an unrotated socket.
+   */
+  export type Affordance = "pivot" | "fingerRing" | "thumbRing" | "cut" | "tip";
+
+  /** The overall length, the blade's and the mass. */
+  export type Dimension = "length" | "blade" | "mass";
+
+  /** The scene id. */
+  export interface IParams {
+    /** The model's id, unique in a scene; `scissors` when absent. */
+    id?: string;
+  }
+
+  /** The scissors' size, metres, degrees and kilograms. */
+  export interface ISize {
+    /** The overall length from the rings' end to the tip, metres. */
+    length: number;
+
+    /** The blades' length from the pivot to the tip, metres. */
+    blade: number;
+
+    /** A finger ring's bore, metres. */
+    ring: number;
+
+    /** The widest opening of the blades, degrees. */
+    opening: number;
+
+    /** The scissors' mass, kilograms. */
+    mass: number;
+  }
+}

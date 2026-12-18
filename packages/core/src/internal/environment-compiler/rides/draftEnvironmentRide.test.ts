@@ -240,6 +240,19 @@ describe("draftEnvironmentRide", (): void => {
       ["entries.coaster.content.path.points.1"],
     );
   });
+
+  it("refuses a non-finite rail width without a second finding for its gauge", (): void => {
+    const errors = refuse([
+      {
+        id: "coaster",
+        content: ride({ rail: { ...RAIL, width: Number.NaN } }),
+      },
+    ]);
+    assert.deepEqual(
+      errors.map(({ path }) => path),
+      ["entries.coaster.content.rail.width"],
+    );
+  });
 });
 
 const LINE: IAutoMovieVector3[] = [

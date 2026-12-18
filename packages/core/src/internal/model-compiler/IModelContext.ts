@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
+  IAutoMovieSweepSurface,
 } from "@automovie/interface";
 
 import type { IModelForm } from "./IModelForm";
@@ -34,6 +35,12 @@ export interface IModelContext {
 
   /** Computed forms by the text of their shape, shared with nested models. */
   readonly forms: Map<string, IModelForm>;
+
+  /**
+   * Surfaces compiled during this compilation by the form whose law made them.
+   * This store dies with the context, so a shared form never retains one.
+   */
+  readonly surfaces: WeakMap<IModelForm, IAutoMovieSweepSurface>;
 
   /**
    * How far the model's frame rises for each anchor whose hanging part stands on

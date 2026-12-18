@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicContainer } from "../../props/container/AutoMovieArchetypeScenicContainer";
+import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 
 /** Readable names for the five scene props. */
 export const SCENIC_CONTAINER_NAMES: Readonly<

@@ -1,10 +1,9 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import type { IStageBladeProfile } from "./IStageBladeProfile";
 import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
@@ -29,10 +28,7 @@ export function declareStageBladeProp(
     Record<AutoMovieArchetypeStageBladeProp.Dimension, number>
   >;
   const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
-  const grip: number = AutoMovieCoreModelCompiler.derive(
-    { most: 0.016, terms: [{ factor: 0.021, powers: { length: 1 } }] },
-    { length },
-  );
+  const grip: number = Math.min(0.016, 0.021 * length);
   const handle: number = profile.grip * length;
   const shaft: number = profile.shaft * length;
   const guard: number = profile.guard * length;

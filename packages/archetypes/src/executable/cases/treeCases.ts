@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
 import type { IArchetypeCase } from "./IArchetypeCase";
 
 /** Breast height, where a trunk's diameter is taken: 4.5 ft, in metres. */

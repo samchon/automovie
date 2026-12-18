@@ -12,9 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareBallistic } from "../../human-reaction/fall/prepare-human-fall/prepareBallistic";
-import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { admitFlightTurns } from "./turns/admitFlightTurns";
+import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { refuseMotion } from "../diagnostics/refuseMotion";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { prepareReferenceFrameAt } from "../../reference-frames/prepareReferenceFrameAt";
 import type { IFlightPlan } from "./IFlightPlan";
 import type { IFlightRelease } from "./IFlightRelease";
@@ -38,21 +39,29 @@ export function planFlight(
   path: string,
 ): IAutoMovieResult<IFlightPlan, IAutoMovieMotionError, null> {
   for (const [axis, given] of [
-    ["turns", props.turns],
     ["arrival", props.arrival],
     ["lift", props.lift],
   ] as const)
     if (given !== undefined)
-      return refuseHumanMotion({
+      return refuseMotion({
         kind: "parameter",
         axis: `${path}.${axis}`,
         value: undefined,
         reason: `the compiler has no flight service yet for a declared ${axis}`,
         fix: `fly without ${axis}`,
       }, context.offset);
-  const landing: NonNullable<typeof props.landing> = props.landing ?? "point";
+  if (props.turns !== undefined) {
+    const turns: ReturnType<typeof admitFlightTurns> = admitFlightTurns(
+      props.turns,
+      `${path}.turns`,
+      context.offset,
+    );
+    if (!turns.success) return turns;
+  }
+  const landing: NonNullable<typeof props.landing> =
+    props.landing ?? (props.turns === undefined ? "point" : "feet");
   if (landing === "hands" || landing === "body")
-    return refuseHumanMotion({
+    return refuseMotion({
       kind: "parameter",
       axis: `${path}.landing`,
       value: landing,
@@ -61,7 +70,7 @@ export function planFlight(
       fix: "land on the flying point or the feet",
     }, context.offset);
   const gravity: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
-  const admitted = admitHumanNumericRange(`${path}.gravity`, gravity, {
+  const admitted = admitMotionRange(`${path}.gravity`, gravity, {
     kind: "range", minimum: 0, maximum: null, unit: "m/s²",
   });
   if (!admitted.success) return admitted;
@@ -81,9 +90,11 @@ export function planFlight(
     props.land === undefined
       ? undefined
       : prepareReferenceFrameAt(context, { target: props.land })(0);
-  if (target?.success === false) return withContactWarnings(target, point);
-  const plane: number = target?.value.position.y ?? release.lowest.y;
+  if (target?.success === false) return withStageWarnings(target, point);
   const from: IAutoMovieVector3 = AutoMovieCoreVector3.subtract(release.position, offset);
+  // Without a stated land, the landing part returns to its own take-off level:
+  // the flying point's level, or the soles' level for a foot landing.
+  const plane: number = target?.value.position.y ?? from.y;
   const drop: number = from.y - plane;
   const seconds: number = prepareBallistic(
     { position: from, velocity: release.velocity },
@@ -91,7 +102,7 @@ export function planFlight(
     gravity,
   ).end;
   if (!(seconds > 0 && Number.isFinite(seconds)))
-    return withContactWarnings(refuseHumanMotion({
+    return withStageWarnings(refuseMotion({
       kind: "reach",
       axis: `${path}.land`,
       value: plane,
@@ -109,7 +120,7 @@ export function planFlight(
       arrived.z - target.value.position.z,
     );
     if (miss > AutoMovieCoreFilmTolerance.SITE)
-      return withContactWarnings(refuseHumanMotion({
+      return withStageWarnings(refuseMotion({
         kind: "reach",
         axis: `${path}.land`,
         value: miss,
@@ -121,13 +132,14 @@ export function planFlight(
       }, context.offset, { ...arrived, y: target.value.position.y }), point, target);
   }
   const apex: number = gravity === 0 ? Infinity : release.velocity.y / gravity;
-  return withContactWarnings({
+  return withStageWarnings({
     success: true,
     value: {
       release,
       gravity,
       seconds,
       offset,
+      plane,
       ...(apex > 0 && apex < seconds ? { apex } : {}),
     },
   }, point, target);

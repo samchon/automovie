@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_BANDS } from "./LOAD_BANDS";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 

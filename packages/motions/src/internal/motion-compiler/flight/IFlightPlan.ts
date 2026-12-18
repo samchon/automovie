@@ -18,4 +18,7 @@ export interface IFlightPlan {
 
   /** The root less the landing part, world metres, held through the flight. */
   offset: IAutoMovieVector3;
+
+  /** The height of the landing plane met at `seconds`, world metres. */
+  plane: number;
 }

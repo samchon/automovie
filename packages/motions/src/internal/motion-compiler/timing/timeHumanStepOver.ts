@@ -10,7 +10,7 @@ import type { IClock } from "../../foot-support/step-over-path/IClock";
 import { measure } from "../../foot-support/step-over-path/measure";
 import { measureStart } from "../../foot-support/step-over-path/measureStart";
 import { resolveHumanDominance } from "../../human-performance-reading/resolveHumanDominance";
-import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { withStageWarnings } from "../diagnostics/withStageWarnings";
 import { readObstacle } from "../../prepared-tracks/prepare-step-over/readObstacle";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 
@@ -31,12 +31,12 @@ export function timeHumanStepOver(
     obstacle.value,
     lead,
   );
-  if (!started.success) return withContactWarnings(started, obstacle);
+  if (!started.success) return withStageWarnings(started, obstacle);
   const { duration, leading, trailing }: IClock = measure(
     context.body.measure.hipHeight,
     context.tempo ?? 1,
   );
-  return withContactWarnings(
+  return withStageWarnings(
     {
       ...started,
       value: {

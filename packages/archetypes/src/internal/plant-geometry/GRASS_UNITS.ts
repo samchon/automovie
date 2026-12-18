@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGrass } from "../../nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 
 /** The unit of each grass dimension. */
 export const GRASS_UNITS: Readonly<

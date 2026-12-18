@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStagePercussionRifle } from "../../weapons/AutoMovieArchetypeStagePercussionRifle";
+import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
 /**

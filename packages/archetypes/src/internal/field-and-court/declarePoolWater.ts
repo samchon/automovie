@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolWater } from "../../sport/field/AutoMovieArchetypePoolWater";
+import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
 
 /** A level translucent rectangle at Y = 0, seen from above. */
 export function declarePoolWater(

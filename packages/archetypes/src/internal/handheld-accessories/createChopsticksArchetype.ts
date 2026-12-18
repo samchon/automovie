@@ -1,5 +1,5 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeChopsticks } from "../../props/household/AutoMovieArchetypeChopsticks";
+import { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeChopsticks } from "../../models/props/household/AutoMovieArchetypeChopsticks";
 import { readArchetypeOperation } from "../seeded-parameters/readArchetypeOperation";
 import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 

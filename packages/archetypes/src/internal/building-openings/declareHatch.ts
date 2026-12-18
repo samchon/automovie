@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHatch } from "../../architecture/building/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 
 /**

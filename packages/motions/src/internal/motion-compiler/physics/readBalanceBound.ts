@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { refuseMotion } from "../diagnostics/refuseMotion";
 
 /**
  * Read the second an author's bound of a balance falls at.
@@ -62,7 +62,7 @@ export function readBalanceBound<Instant extends string>(
     reason: string,
     fix: string,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-    return refuseHumanMotion(
+    return refuseMotion(
       { kind: "parameter", axis: `${path}.${field}`, value, reason, fix },
       context.offset,
     );

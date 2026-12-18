@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBall } from "../../sport/equipment/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { BALL_BUILD_BANDS } from "./BALL_BUILD_BANDS";
 import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
 

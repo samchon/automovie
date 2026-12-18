@@ -16,7 +16,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { readPoseBones } from "../body/readPoseBones";
 import { WALK_STEPS_WIDTH } from "../../locomotion/WALK_STEPS_WIDTH";
 import { walkWalking } from "../../locomotion/walkWalking";
 import type { IHumanVariationProfileRow } from "../../seeded-variation/IHumanVariationProfileRow";
@@ -63,7 +63,7 @@ export function prepareVariationProfile(
   if (row.asymmetry !== undefined)
     uses.push({ key: "variation.profile.asymmetry", value: row.asymmetry, source });
   const { crown, chin } = body.surfaces.regions;
-  const head: IAutoMovieResolvedBone = preparePoseBones(body, ["head"])({
+  const head: IAutoMovieResolvedBone = readPoseBones(body, ["head"])({
     skeleton: body.skeleton.id,
     root: null,
     joints: [],

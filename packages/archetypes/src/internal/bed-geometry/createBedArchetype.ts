@@ -1,5 +1,5 @@
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetype } from "../../models/core/AutoMovieArchetype";
+import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import { createBunkBedArchetype } from "./createBunkBedArchetype";
 import { createCribArchetype } from "./createCribArchetype";
 import { createGurneyArchetype } from "./createGurneyArchetype";

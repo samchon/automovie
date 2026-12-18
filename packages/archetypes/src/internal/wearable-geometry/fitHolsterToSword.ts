@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { HOLSTER_BLADE_FIT } from "./HOLSTER_BLADE_FIT";
 import { HOLSTER_WULFLUND_SOURCE } from "./HOLSTER_WULFLUND_SOURCE";
 

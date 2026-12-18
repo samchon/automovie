@@ -36,7 +36,7 @@ import { RISE as GIVE_RISE } from "../../../internal/human-reaction/contact-resp
 import { SHIFT as GIVE_SHIFT } from "../../../internal/human-reaction/contact-response/give/SHIFT";
 import { TILT as GIVE_TILT } from "../../../internal/human-reaction/contact-response/give/TILT";
 import { TURN as GIVE_TURN } from "../../../internal/human-reaction/contact-response/give/TURN";
-import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 import { AutoMovieMotionHumanForce } from "../../../primitives/human/authoring/balance/AutoMovieMotionHumanForce";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanFrame } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanFrame";

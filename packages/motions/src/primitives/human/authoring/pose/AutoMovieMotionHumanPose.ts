@@ -28,7 +28,7 @@ import { preparePoseAdd } from "../../../../internal/motion-compiler/composition
 import { preparePoseKeys } from "../../../../internal/motion-compiler/composition/preparePoseKeys";
 import { preparePoseRoot } from "../../../../internal/motion-compiler/composition/preparePoseRoot";
 import { prepareBaseSupport } from "../../../../internal/motion-compiler/support/prepareBaseSupport";
-import { AutoMovieMotionPoseCompiler } from "../../../compiler/AutoMovieMotionPoseCompiler";
+import { AutoMovieMotionPoseCompiler } from "../../../../compiler/AutoMovieMotionPoseCompiler";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a

@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { noMotionValue } from "../diagnostics/noMotionValue";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
 import { preparePlanHumanRoute } from "../../locomotion/preparePlanHumanRoute";
 import { WALK_LANDING_EVENT } from "../../walk-step-schedule/WALK_LANDING_EVENT";
@@ -33,7 +33,7 @@ export function timeHumanRoute(
     );
   if (!read.success) return read;
   const planned: IPlanned = read.value;
-  if (!planned.success) return noHumanMotionValue(planned);
+  if (!planned.success) return noMotionValue(planned);
   const events: IAutoMovieMotionEvent[] = [];
   const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
   let seconds: number = 0;

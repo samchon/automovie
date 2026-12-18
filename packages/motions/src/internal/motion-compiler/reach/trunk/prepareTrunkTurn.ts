@@ -11,10 +11,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { prepareMotionPart } from "../../part/prepareMotionPart";
 import { defaultsNumber } from "../../../defaults/defaultsNumber";
-import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
+import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { withStageWarnings } from "../../diagnostics/withStageWarnings";
 import type { IHumanChangeKey } from "../../../prepared-tracks/IHumanChangeKey";
 import { prepareHumanJointChange } from "../../../prepared-tracks/prepareHumanJointChange";
 import { prepareHumanBeneathObservation } from "../../../reference-frames/prepareHumanBeneathObservation";
@@ -55,7 +55,7 @@ export function prepareTrunkTurn<Instant extends string>(
   const postureAt: ReturnType<typeof prepareHumanBeneathObservation> =
     prepareHumanBeneathObservation(context);
   const initial: ReturnType<typeof postureAt> = postureAt(influence.start);
-  if (!initial.success) return withContactWarnings(initial, timed);
+  if (!initial.success) return withStageWarnings(initial, timed);
   const opening: IAutoMovieMotionHumanPosture = initial.value;
   const oriented: ReturnType<typeof prepareAuthoredHumanTrunkDirection> =
     prepareAuthoredHumanTrunkDirection(
@@ -64,7 +64,7 @@ export function prepareTrunkTurn<Instant extends string>(
       opening,
       influence.start,
     );
-  if (!oriented.success) return withContactWarnings(oriented, timed, initial);
+  if (!oriented.success) return withStageWarnings(oriented, timed, initial);
   const direction: IAuthoredHumanTrunkDirection = oriented.value;
   // The turn's split between the lumbar and the thoracic spine.
   const lumbar: IAutoMovieMotionHumanDefault.INumbered =
@@ -85,7 +85,7 @@ export function prepareTrunkTurn<Instant extends string>(
       ? settleHumanNumber(context, "by.degrees", props.by.degrees)
       : undefined;
   if (stated?.success === false)
-    return withContactWarnings(stated, timed, initial, oriented);
+    return withStageWarnings(stated, timed, initial, oriented);
   const degrees: number | undefined = stated?.value.value;
   const yaw: IAuthoredHumanTrunkDirection["azimuth"] =
     degrees === undefined
@@ -96,7 +96,7 @@ export function prepareTrunkTurn<Instant extends string>(
         });
   const first: ReturnType<typeof yaw> = yaw(opening, influence.start);
   if (!first.success)
-    return withContactWarnings(first, timed, initial, oriented);
+    return withStageWarnings(first, timed, initial, oriented);
   const initialYaw: number = first.value;
   const warnings: IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),
@@ -111,7 +111,7 @@ export function prepareTrunkTurn<Instant extends string>(
     Math.sign(asked),
   );
   if (Math.abs(asked) > room)
-    return withContactWarnings(refuseHumanMotion({
+    return withStageWarnings(refuseMotion({
       kind: "parameter",
       axis: props.by.type === "yaw" ? "by.degrees" : "by.target",
       value: asked,
@@ -133,13 +133,13 @@ export function prepareTrunkTurn<Instant extends string>(
     const sample: ReturnType<typeof postureAt> = key.time === influence.start
       ? { success: true, value: opening }
       : postureAt(key.time);
-    if (!sample.success) return withContactWarnings(sample, { warnings });
+    if (!sample.success) return withStageWarnings(sample, { warnings });
     warnings.push(...(sample.warnings ?? []));
     const beneath: IAutoMovieMotionHumanPosture = sample.value;
     const angle: ReturnType<typeof yaw> = key.time === influence.start
       ? { success: true, value: initialYaw }
       : yaw(beneath, key.time);
-    if (!angle.success) return withContactWarnings(angle, { warnings });
+    if (!angle.success) return withStageWarnings(angle, { warnings });
     warnings.push(...(angle.warnings ?? []));
     keys.push({
       ...key,
@@ -150,7 +150,7 @@ export function prepareTrunkTurn<Instant extends string>(
   const bones: readonly AutoMovieHumanoidBone[] = righting
     ? ["spine", "chest", "neck", "head"]
     : ["spine", "chest"];
-  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
     tracks: bones.flatMap(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack[] =>
         prepareHumanJointChange(keys, bone, influence.start, influence.end),
@@ -158,5 +158,5 @@ export function prepareTrunkTurn<Instant extends string>(
     defaults: [lumbar.use, thoracic.use],
     variations: [...(influence.uses ?? []), ...(stated?.value.uses ?? [])],
   });
-  return withContactWarnings({ success: true, value }, { warnings });
+  return withStageWarnings({ success: true, value }, { warnings });
 }

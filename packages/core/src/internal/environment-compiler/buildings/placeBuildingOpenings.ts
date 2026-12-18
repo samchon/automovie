@@ -21,7 +21,11 @@ import { findBuildingWalls } from "./findBuildingWalls";
  * Bind every opening of a storey to its wall and check that it fits there.
  *
  * The binding follows `buildingWalls` and `addBuildingOpening` of automovie
- * `aae68a6b2c` (`building-construction`).
+ * `aae68a6b2c` (`building-construction`). Its fit inside the wall and its overlap
+ * test follow `clampDoorToWall` and `findWallChildOverlap` of pascalorg/editor
+ * `d1a23f1` (`packages/core/src/building/wall-openings.ts`, MIT), except that an
+ * opening stated outside its wall is refused rather than moved. Edges that only
+ * meet are not an overlap.
  *
  * @param plan The storey.
  * @param spans Its walls' stretches.
@@ -138,7 +142,7 @@ export function placeBuildingOpenings(
         Math.max(other.sill, sill) -
           Math.min(other.sill + other.fill.height, sill + fill.height),
       );
-      if (gap <= ENVIRONMENT_TOUCH)
+      if (gap < -ENVIRONMENT_TOUCH)
         report({
           kind: "parameter",
           axis,
