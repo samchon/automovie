@@ -1,6 +1,7 @@
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import type { Person } from "../Person";
 import type { PlacedContact } from "./PlacedContact";
+import { placeContactBoundary } from "./placeContactBoundary";
 
 /** Collect the ordinary and group contact windows on the film's clock. */
 export function prepareDisplayContacts(
@@ -16,14 +17,23 @@ export function prepareDisplayContacts(
   actions.sort((a, b): number => a.segment.entry - b.segment.entry);
   const placed: PlacedContact[] = [];
   for (const [occurrence, { subject, segment }] of actions.entries()) {
+    const events: readonly number[] = segment.motion.contacts.length === 0
+      ? []
+      : segment.motion.events.map(({ time }): number => segment.offset + time);
     segment.motion.contacts.forEach((contact, index): void => {
       const start: number = Math.max(
         segment.entryTime,
-        segment.offset + contact.start * segment.motion.end,
+        placeContactBoundary(
+          segment.offset + contact.start * segment.motion.end,
+          events,
+        ),
       );
       const end: number = Math.min(
         segment.end,
-        segment.offset + contact.end * segment.motion.end,
+        placeContactBoundary(
+          segment.offset + contact.end * segment.motion.end,
+          events,
+        ),
       );
       if (start <= end)
         placed.push({
