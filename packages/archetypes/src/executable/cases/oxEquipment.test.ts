@@ -85,9 +85,30 @@ describe("an ox's yoke and pack", (): void => {
       ox({ yoke: { ...YOKE, neckAt: least + 1e-6 } }).success,
       true,
     );
-    assert.equal(
-      ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } }).success,
-      false,
+    const short = ox({ yoke: { ...YOKE, neckAt: least - 1e-6 } });
+    assert.ok(!short.success);
+    assert.deepEqual(
+      short.errors.map(({ axis }) => axis),
+      ["equipment.yoke.neckAt"],
+    );
+  });
+
+  test("carries a pack up to the greatest width its one refusal states", (): void => {
+    const wide = ox({ pack: { ...PACK, width: 10 } });
+    assert.ok(!wide.success);
+    assert.deepEqual(
+      wide.errors.map(({ axis }) => axis),
+      ["equipment.pack.width"],
+    );
+    const range = wide.errors[0]!.feasible;
+    assert.ok(range?.kind === "range" && range.maximum !== null);
+    const most: number = range.maximum;
+    assert.equal(ox({ pack: { ...PACK, width: most - 1e-6 } }).success, true);
+    const over = ox({ pack: { ...PACK, width: most + 1e-6 } });
+    assert.ok(!over.success);
+    assert.deepEqual(
+      over.errors.map(({ axis }) => axis),
+      ["equipment.pack.width"],
     );
   });
 
