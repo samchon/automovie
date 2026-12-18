@@ -45,7 +45,88 @@ export function grapplingFeatures(): readonly IMotionFeatureCase[] {
       composition: clinched("headlock", 2),
       promises: gripped(2),
     },
+    restrained(),
+    seized("grab", AutoMovieMotionHumanGrappling.grab, "palmRight", "shoulderLeft"),
+    seized("hairPull", AutoMovieMotionHumanGrappling.hairPull, "indexTipRight", "crown"),
   ];
+}
+
+/** A restraint is the clinch held three seconds. */
+function restrained(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "restrain",
+  });
+  return {
+    name: "grappling-restrain",
+    performers: FACING_PAIR,
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name: "restrain",
+        template: AutoMovieMotionHumanGrappling.restrain,
+        params: { partner: "b", grip: "collarSleeve" },
+      })
+      .with(standing()).node,
+    promises: [
+      { type: "order", instants: [at("ready"), at("relax")] },
+      {
+        type: "last",
+        from: at("ready"),
+        to: at("relax"),
+        minimum: 3 - ROUNDING,
+        maximum: 3 + ROUNDING,
+      },
+    ],
+  };
+}
+
+/** One hand closes on the partner's region and holds it, then lets go. */
+function seized(
+  name: "grab" | "hairPull",
+  template: typeof AutoMovieMotionHumanGrappling.grab,
+  part: "palmRight" | "indexTipRight",
+  region: "shoulderLeft" | "crown",
+): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: name,
+  });
+  return {
+    name: `grappling-${name}`,
+    performers: FACING_PAIR,
+    composition: AutoMovieMotionHumanChain.subject("a")
+      .play({
+        name,
+        template,
+        params: {
+          target: { kind: "person", subject: "b", region },
+          hand: "right",
+        },
+      })
+      .with(standing()).node,
+    promises: [
+      { type: "order", instants: [at("ready"), at("strokeEnd"), at("relax")] },
+      {
+        type: "meet",
+        a: { type: "region", subject: "a", region: part },
+        b: { type: "region", subject: "b", region },
+        during: { type: "at", instants: [at("ready")] },
+      },
+    ],
+  };
+}
+
+/** The partner stands still throughout. */
+function standing(): ReturnType<typeof AutoMovieMotionHumanChain.subject> {
+  return AutoMovieMotionHumanChain.subject("b").play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 8 },
+  });
 }
 
 /** Both hands have closed at `ready` and let go at `relax`, `hold` seconds on. */
