@@ -28,7 +28,8 @@ export function settleModelLaws(
     for (const [name, reads] of open) {
       if (![...reads].every((read) => Object.hasOwn(values, read))) continue;
       open.delete(name);
-      const value: number = evaluateModelLaw(laws[name]!.terms, values);
+      const { terms, most } = laws[name]!;
+      const value: number = Math.min(evaluateModelLaw(terms, values), most ?? Infinity);
       values[name] = value;
       if (!Number.isFinite(value))
         errors.push(

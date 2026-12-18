@@ -32,6 +32,15 @@ describe("deriveModelDimension", () => {
     }
   });
 
+  it("gives no more than its most", () => {
+    const span: IAutoMovieModelLaw<"length"> = {
+      terms: [{ factor: 0.3, powers: { length: 1 } }, { factor: -0.05 }],
+      most: 0.25,
+    };
+    assert.ok(Math.abs(deriveModelDimension(span, { length: 0.6 }) - 0.13) < 1e-12);
+    assert.equal(deriveModelDimension(span, { length: 1.2 }), 0.25);
+  });
+
   it("refuses a dimension it lacks and a value that is not finite", () => {
     assert.throws(
       () => deriveModelDimension(TYRE, { width: 185, aspect: 60 }),

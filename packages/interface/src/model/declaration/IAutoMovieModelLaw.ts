@@ -15,6 +15,13 @@ export interface IAutoMovieModelLaw<Dimension extends string = string> {
    * @minItems 1
    */
   terms: readonly IAutoMovieModelLaw.ITerm<Dimension>[];
+
+  /**
+   * The most it may be, in its declared unit: a sum above it gives this, as a
+   * bat's grip runs the share of its length the handle takes, but no farther
+   * than two hands reach.
+   */
+  most?: number;
 }
 export namespace IAutoMovieModelLaw {
   /** One product of powers. */

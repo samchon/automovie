@@ -161,6 +161,30 @@ describe("drawModel", () => {
     assert.ok(!drawModel({ ...fish, fixed: { mass: 2 } }).success);
   });
 
+  it("gives a law's sum, or its most where the sum runs past it", () => {
+    // A grip runs 0.3 of a bat's length past its 0.05 m knob, to two hands.
+    const bat: IAutoMovieModelDraw<"length" | "span"> = {
+      family: "bat",
+      units: { length: "m", span: "m" },
+      bands: { length: band(0.5, 1.2) },
+      laws: {
+        span: {
+          terms: [{ factor: 0.3, powers: { length: 1 } }, { factor: -0.05 }],
+          most: 0.25,
+        },
+      },
+    };
+    for (const [length, span] of [
+      [0.6, 0.13],
+      [1, 0.25],
+      [1.2, 0.25],
+    ] as const) {
+      const drawn = drawModel({ ...bat, fixed: { length } });
+      assert.ok(drawn.success);
+      assert.ok(Math.abs(drawn.value.values.span! - span) < 1e-12);
+    }
+  });
+
   it("gives an oak's mass and stem by its species' own laws", () => {
     // Jenkins et al. 2003, hard maple, oak, hickory and beech: a trunk of 30 cm
     // carries 527 kg of dry wood above ground, about 0.61 of it stem wood.
