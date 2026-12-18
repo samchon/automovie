@@ -13,6 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
+import { measureFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/measureFlightBounce";
+import { prepareFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/prepareFlightBounce";
 import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
 import { prepareFlightArc } from "../../../../internal/motion-compiler/flight/prepareFlightArc";
@@ -78,6 +80,74 @@ export namespace AutoMovieMotionHumanFlight {
     seconds: number,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     return flightVelocityFromPush(flight, seconds);
+  }
+
+  /**
+   * Time a trampoline bout before authoring its phases: each flight's
+   * take-off, apex and touchdown second and its apex height.
+   *
+   * Use it to size `bounce`'s window (`end` at least `duration` after `start`)
+   * and to name instants on the flights. It is pure and places nothing.
+   *
+   * The first flight rises `min(apex, push)`. Each later apex is
+   * `min(apex, keep · previous + push)`. On each contact the bed deflects by
+   * the positive root `x` of `m g (h + x) = K1 x² / 2 + K3 x⁴ / 4` for a fall
+   * from height `h`, and the contact lasts while the feet ride the bed down
+   * and back up. Between contacts the body flies a drag-free parabola. Skill
+   * and seed change nothing.
+   *
+   * Source: the trampoline bed as a stiffening spring (Jaques 2008, "The
+   * mechanics of the contact phase in trampolining").
+   *
+   * @param context The occurrence's context; its body sets the mass.
+   * @param props The bed, its spring and the bouncing.
+   * @returns The bout's timing in seconds from its start or a parameter
+   *   finding. The bed requires `keep` in (0, 1], positive `push` and
+   *   `stiffness.linear`, nonnegative `stiffness.cubic` and a positive whole
+   *   `count`. An `apex` above `push / (1 - keep)` reports the feasible range.
+   */
+  export function bounced(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IBed,
+  ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IBounced, IAutoMovieMotionError, null> {
+    return measureFlightBounce(context.body.massModel.mass, props);
+  }
+
+  /**
+   * Bounce on a trampoline: repeated flights from the bed, building to the
+   * apex, then a last landing absorbed into a stand on the bed.
+   *
+   * Use it as the base of a bounce bout. Size its window with `bounced`.
+   * Bed names the root or level site of a separately movable rigid bed prop.
+   * Both feet begin at its rest height.
+   *
+   * The flights and contacts follow `bounced`. On each contact both feet stay
+   * on the bed, which sinks and rises under them on a quarter sine each way,
+   * meeting the landing and take-off speeds. Each flight carries the root on
+   * the parabola `arc` writes. The joints keep the posture before the bout;
+   * compose arm and leg shapes as other parts.
+   *
+   * The root and bed tracks use the same displacement at each contact.
+   * Each foot plants in the moving bed frame. Events are `takeoff{k}`,
+   * `apex{k}` and `touchdown{k}` for each flight k from 0.
+   *
+   * Source: Jaques 2008 for the bed; ballistic flight in closed form (Hay
+   * 1993).
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the window, the bed and the bouncing.
+   * @returns The bounce or any admitted motion and the findings from
+   *   `bounced`, the bed frame, the feet's starting heights or a short `end`.
+   */
+  export function bounce<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IBounce<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightBounce(context, props);
   }
 
   /**

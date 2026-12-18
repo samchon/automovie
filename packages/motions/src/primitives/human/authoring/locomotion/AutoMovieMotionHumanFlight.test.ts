@@ -257,6 +257,39 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
     assert.ok(Math.abs(pushed.z) < Math.abs(byApex.velocity.z));
   });
 
+  test("a trampoline bout reaches each measured apex over a bed that rides under the feet", () => {
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    const context = motionActionContext(body, {}, {
+      props: [{ subject: "bed", frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity } }],
+    });
+    const bed = {
+      bed: { type: "root", entity: "bed" },
+      keep: 0.5,
+      push: 0.6,
+      apex: 1,
+      count: 2,
+      stiffness: { linear: 20000, cubic: 0 },
+    } as const;
+    const timing = requireMotionValue(AutoMovieMotionHumanFlight.bounced(context, bed));
+    const phases = clock(context, [{ name: "bout", length: timing.duration, event: false }]);
+    const bout = requireMotionValue(
+      AutoMovieMotionHumanFlight.bounce(context, { ...bed, phases, start: "start", end: "end" }),
+    );
+    assert.deepEqual(names(bout), ["takeoff0", "apex0", "touchdown0", "takeoff1", "apex1", "touchdown1"]);
+    assert.equal(bout.ends?.kind, "standing");
+    assert.equal(bout.flights, 2);
+    const read = evaluatorPrepareRead(body, { ...preparedMotion.of(bout.tracks), end: timing.duration });
+    const root = (t: number) => read(t, [], undefined, context.entry.posture).root.y;
+    timing.heights.forEach((height: number, k: number): void => {
+      const rise: number = root(timing.apexes[k]!) - root(timing.takeoffs[k]!);
+      assert.ok(Math.abs(rise - height) < 1e-9, `flight ${k} rises ${rise} m, not ${height} m`);
+    });
+    const short = AutoMovieMotionHumanFlight.bounce(context, {
+      ...bed, phases, start: "start", end: "start",
+    });
+    if (short.success) assert.fail("a bout with no window was not refused");
+  });
+
   test("a push off one foot is refused on the launch's own path", () => {
     const context = motionActionContext(body, {});
     const refused = AutoMovieMotionHumanFlight.takeoff(context, {

@@ -149,6 +149,111 @@ export namespace IAutoMovieMotionHumanFlight {
     duration: number;
   }
 
+  /**
+   * A trampoline bed and the bouncing on it, as
+   * `AutoMovieMotionHumanFlight.bounced` sizes it and
+   * `AutoMovieMotionHumanFlight.bounce` performs it.
+   */
+  export interface IBed {
+    /**
+     * The bed's surface at rest: origin on it under the feet, +Y up. Read at
+     * the action's start.
+     */
+    bed: IAutoMovieMotionFrameTarget;
+
+    /** The bed's spring, a stiffening spring of the deflection. */
+    stiffness: IStiffness;
+
+    /**
+     * The share of the landing's energy the bed and legs return, in (0, 1].
+     * @exclusiveMinimum 0
+     * @maximum 1
+     */
+    keep: number;
+
+    /**
+     * The metres of apex height the legs add at each contact; positive. The
+     * first flight, from a standing push, rises this high.
+     * @exclusiveMinimum 0
+     */
+    push: number;
+
+    /**
+     * The highest apex, metres above the bed at rest; positive, at most
+     * `push / (1 - keep)`. The apexes build up to it and then hold.
+     * @exclusiveMinimum 0
+     */
+    apex: number;
+
+    /**
+     * The flights, a whole number of at least 1.
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+  }
+
+  /**
+   * A trampoline bed's spring: the force `K1 x + K3 x³` at deflection `x`
+   * (Jaques 2008).
+   */
+  export interface IStiffness {
+    /**
+     * `K1`, newtons per metre; positive.
+     * @exclusiveMinimum 0
+     */
+    linear: number;
+
+    /**
+     * `K3`, newtons per cubic metre; not negative.
+     *
+     * @minimum 0
+     */
+    cubic: number;
+  }
+
+  /**
+   * A bout's timing from `AutoMovieMotionHumanFlight.bounced`: seconds from
+   * the bout's start, one entry per flight in order.
+   */
+  export interface IBounced {
+    /** The bout's seconds, from the first push to standing on the bed. */
+    duration: number;
+
+    /** Each flight's take-off second. */
+    takeoffs: number[];
+
+    /** Each flight's apex second. */
+    apexes: number[];
+
+    /** Each flight's touchdown second. */
+    touchdowns: number[];
+
+    /** Each flight's apex height, metres above the bed at rest. */
+    heights: number[];
+  }
+
+  /**
+   * A trampoline bout performed by `AutoMovieMotionHumanFlight.bounce`.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface IBounce<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IBed {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The instant the first push starts. */
+    start: Instant;
+
+    /**
+     * The instant the body stands still on the bed after the last landing;
+     * at least `bounced`'s `seconds` after `from`.
+     */
+    end: Instant;
+  }
+
   /** A take-off apex that also grows with how far the course travels level. */
   export interface ITravelApex {
     /** The variant's tag. */
