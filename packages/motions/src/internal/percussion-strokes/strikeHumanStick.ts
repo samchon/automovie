@@ -18,7 +18,7 @@ export function strikeHumanStick(
       height: { type: "range", range: PERCUSSION_STROKE_HEIGHT },
     });
   return STICK_STROKE(context, {
-    timing: { type: "sequence", props: clock },
+    timing: clock,
     operands: [
       operation,
       {

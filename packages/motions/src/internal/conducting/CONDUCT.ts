@@ -3,9 +3,11 @@ import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 
 /** Keep the baton in the hand while its tip beats the figure. */
-export const CONDUCT: ReturnType<typeof AutoMovieMotionCompiler.human<string>> =
-  prepareBuiltinMotion<string>(() =>
-    AutoMovieMotionCompiler.human<string>({
+export const CONDUCT: ReturnType<
+  typeof AutoMovieMotionCompiler.human<string, "strokeStart" | "strokeEnd">
+> =
+  prepareBuiltinMotion<string, "strokeStart" | "strokeEnd">(() =>
+    AutoMovieMotionCompiler.human<string, "strokeStart" | "strokeEnd">({
       type: "human",
       timing: { type: "input" },
       base: { type: "entered", props: {} },

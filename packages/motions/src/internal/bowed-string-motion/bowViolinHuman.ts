@@ -28,29 +28,26 @@ export function bowViolinHuman(
   };
   return BOW_VIOLIN(context, {
     timing: {
-      type: "sequence",
-      props: {
-        phases: [
-          {
-            name: "approach",
-            length: {
-              type: "aimed",
-              reach: {
-                type: "effector",
-                limb: "rightArm",
-                side: "right",
-                target: bar,
-                effector: { type: "held", prop: bow, site: "hairFrog" },
-              },
-              target: 0.03,
+      phases: [
+        {
+          name: "approach",
+          length: {
+            type: "aimed",
+            reach: {
+              type: "effector",
+              limb: "rightArm",
+              side: "right",
+              target: bar,
+              effector: { type: "held", prop: bow, site: "hairFrog" },
             },
-            event: false,
+            target: 0.03,
           },
-          { name: "ready", length: 0.2, fixed: true },
-          { name: "contact", length: duration, fixed: true },
-          { name: "lift", length: { type: "range", range: HUMAN_BOW_LIFT } },
-        ],
-      },
+          event: false,
+        },
+        { name: "ready", length: 0.2, fixed: true },
+        { name: "contact", length: duration, fixed: true },
+        { name: "lift", length: { type: "range", range: HUMAN_BOW_LIFT } },
+      ],
     },
     operands: [
       {

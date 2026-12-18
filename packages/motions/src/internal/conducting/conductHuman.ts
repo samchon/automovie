@@ -35,14 +35,11 @@ export function conductHuman(
       : [carry(hand), operation[hand]];
   return CONDUCT(context, {
     timing: {
-      type: "sequence",
-      props: {
-        ...clock,
-        names: {
-          "beat.1": "strokeStart",
-          [`beat.${(figure.bars ?? 2) * HUMAN_CONDUCTING_FIGURES[meter].length}`]:
-            "strokeEnd",
-        },
+      ...clock,
+      names: {
+        "beat.1": "strokeStart",
+        [`beat.${(figure.bars ?? 2) * HUMAN_CONDUCTING_FIGURES[meter].length}`]:
+          "strokeEnd",
       },
     },
     groups: [operations],
