@@ -80,7 +80,7 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
   const split = requireArchetypeFixture(
     bottle(1).broken({ energy: 30, momentum }),
   )!;
-  const kept = split.remainder!.affordances.map(({ id }) => id);
+  const kept: string[] = split.remainder!.affordances.map(({ id }) => id);
   for (const id of ["neck", "mouth", "lip"]) assert.ok(kept.includes(id), id);
   assert.ok(!kept.includes("body"));
 

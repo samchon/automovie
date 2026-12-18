@@ -91,12 +91,13 @@ describe("a dog", (): void => {
     assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
   });
 
-  test("refuses a nonpositive mass and collar dimension, each on its field", (): void => {
+  test("refuses a nonpositive mass, collar dimension and tempo, each on its field", (): void => {
     assert.deepEqual(
       paths(
         AutoMovieArchetypeDog.create({
           mass: 0,
           collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
+          tempo: 10,
         }),
       ),
       [
@@ -105,8 +106,23 @@ describe("a dog", (): void => {
         "$input.collar.thickness",
         "$input.collar.width",
         "$input.mass",
+        "$input.tempo",
       ],
     );
+  });
+
+  test("keeps a stated tempo, none without a seed and one drawn with it", (): void => {
+    const tempo = (params: { tempo?: number }, seed?: number): number =>
+      requireArchetypeFixture(
+        AutoMovieArchetypeDog.create({ mass: 22, ...params }, seed),
+      ).dimensions.tempo!;
+    for (const stated of [-1, 0.5, 1])
+      assert.equal(tempo({ tempo: stated }), stated);
+    assert.equal(tempo({}), 0);
+    const drawn = [1, 2, 3, 4, 5].map((seed) => tempo({}, seed));
+    assert.ok(drawn.every((value) => value >= -1 && value <= 1));
+    assert.ok(new Set(drawn).size > 1);
+    assert.equal(tempo({}, 1), drawn[0]);
   });
 
   test("keeps an unrepresentable grip beside the other findings", (): void => {
