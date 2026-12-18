@@ -16,7 +16,7 @@ export interface IAutoMovieGarmentCut {
   /** One outline per panel, in the same order. */
   readonly outlines: readonly IAutoMovieGarmentCut.IOutline[];
 
-  /** Value of each unknown. */
+  /** Value of each figure and each unknown. */
   readonly solution: Readonly<Record<string, number>>;
 
   /** The declared seams. The sewn surface also lists a stitch for each dart. */

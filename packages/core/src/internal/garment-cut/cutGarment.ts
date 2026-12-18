@@ -13,6 +13,7 @@ import { checkGarmentLimits } from "./checkGarmentLimits";
 import { checkGarmentReferences } from "./checkGarmentReferences";
 import { createGarmentError } from "./createGarmentError";
 import { drawGarmentPiece } from "./drawGarmentPiece";
+import { evaluateGarmentFigures } from "./evaluateGarmentFigures";
 import { markGarmentSeam } from "./markGarmentSeam";
 import { measureGarmentWidth } from "./measureGarmentWidth";
 import { mirrorGarmentPoint } from "./mirrorGarmentPoint";
@@ -42,7 +43,9 @@ export function cutGarment(
   ];
   if (errors.length) return refused();
 
-  const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors);
+  const figures: Record<string, number> = evaluateGarmentFigures(declaration, errors);
+  if (errors.length) return refused();
+  const solution: Record<string, number> = solveGarmentUnknowns(declaration, errors, figures);
   if (errors.length) return refused();
   const drawings = pieces.map((piece) => drawGarmentPiece(piece, solution));
   let panels: readonly IAutoMovieGarmentPanel[] = pieces.map((piece, i) =>

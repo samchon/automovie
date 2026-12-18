@@ -26,7 +26,12 @@ export function checkGarmentReferences(
     }
   }
   const unknowns: string[] = (declaration.unknowns ?? []).map(({ id }) => id);
+  const computed: string[] = (declaration.figures ?? []).map(({ id }) => id);
   name("unknowns", unknowns);
+  name("figures", computed);
+  // A coordinate reads both by name, so no name is both.
+  for (const id of computed)
+    if (unknowns.includes(id)) refuse("figures", id, `"${id}" also names an unknown`);
   name("pieces", declaration.pieces.map(({ id }) => id));
   name("seams", declaration.seams.map(({ id }) => id));
   name("closures", (declaration.closures ?? []).map(({ id }) => id));
@@ -38,8 +43,8 @@ export function checkGarmentReferences(
       for (const value of values) {
         if (typeof value !== "object") continue;
         for (const id of Object.keys(value.plus ?? {}))
-          if (!unknowns.includes(id))
-            refuse(axis, value, `"${id}" is no declared unknown`);
+          if (!unknowns.includes(id) && !computed.includes(id))
+            refuse(axis, value, `"${id}" is no declared unknown or figure`);
         for (const { from, to } of value.of ?? []) points(from, to);
       }
     };

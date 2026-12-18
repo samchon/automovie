@@ -529,6 +529,43 @@ describe("cutGarment", () => {
     });
   });
 
+  it("computes each figure from the ones before it and reads it by name", () => {
+    const figures: readonly Declaration.IFigure[] = [
+      { id: "girth", value: { sum: [1, 0.2] } },
+      { id: "width", value: { least: [{ product: ["girth", 0.25] }, 0.5] } },
+      { id: "height", value: { most: [{ product: [{ tan: 45 }, 0.4] }, 0.1] } },
+    ];
+    const at = (x: Declaration.Coordinate, y: Declaration.Coordinate): Declaration.IPoint => ({ x, y });
+    const width: Declaration.Coordinate = { at: 0, plus: { width: 1 } };
+    const height: Declaration.Coordinate = { at: 0, plus: { height: 1 } };
+    const drawn: Declaration = {
+      ...tube,
+      density: null,
+      figures,
+      pieces: tube.pieces.map((piece) => ({
+        ...piece,
+        placement: { ...piece.placement!, pivot: at({ at: 0, plus: { width: 1 / 3 } }, height) },
+        runs: [
+          { ...piece.runs[0]!, from: at(0, 0) },
+          { ...piece.runs[1]!, from: at(width, 0) },
+          { ...piece.runs[2]!, from: at(width, height) },
+          { ...piece.runs[3]!, from: at(0, height) },
+        ],
+      })),
+    };
+    const { solution, outlines } = cut(drawn);
+    assert.ok(nclose(solution.width!, 0.3, 1e-15));
+    assert.ok(nclose(solution.height!, 0.4, 1e-15));
+    for (const { grossArea } of outlines) assert.ok(nclose(grossArea, 0.12, 1e-15));
+    refuse({ ...drawn, figures: [{ id: "early", value: "late" }, ...figures] }, "figures[early]");
+    refuse({ ...drawn, figures: [...figures, { id: "none", value: { least: [] } }] }, "figures[none]");
+    refuse({
+      ...drawn,
+      unknowns: [{ id: "width", below: 1 }],
+      solve: [{ unknowns: ["width"], lengths: [{ runs: [{ piece: "front", run: "hem" }], equals: 0.3 }] }],
+    }, "figures");
+  });
+
   it("refuses a crossing loop, a pinched cut line and a misplaced button", () => {
     const shape = (points: readonly (readonly [number, number])[], allowance: number): Declaration => ({
       name: "shape",

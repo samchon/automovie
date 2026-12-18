@@ -29,11 +29,15 @@ import { listGarmentDistances } from "./listGarmentDistances";
 export function solveGarmentUnknowns(
   declaration: IAutoMovieGarmentDeclaration,
   errors: IAutoMovieArchetypeError[],
+  figures: Readonly<Record<string, number>> = {},
 ): Record<string, number> {
   type Length = IAutoMovieGarmentDeclaration.ILength;
   const unknowns = declaration.unknowns ?? [];
-  const solution: Record<string, number> = Object.fromEntries(
-    unknowns.map(({ id, from }) => [id, from ?? 0]));
+  // The figures stay as computed; only the unknowns move.
+  const solution: Record<string, number> = {
+    ...figures,
+    ...Object.fromEntries(unknowns.map(({ id, from }) => [id, from ?? 0])),
+  };
   const steps = declaration.solve ?? [];
   for (const { unknowns: ids, lengths, first } of steps) {
     const at = (values: readonly number[]): Record<string, number> => ({

@@ -18,6 +18,13 @@ export interface IAutoMovieGarmentDeclaration {
   /** Readable name, such as `trousers`. */
   readonly name: string;
 
+  /**
+   * Figures the compiler computes once, before it draws, each from numbers and
+   * the figures before it, such as a run's length from the measurements and the
+   * design's choices. A coordinate reads one by its share in `plus`.
+   */
+  readonly figures?: readonly IAutoMovieGarmentDeclaration.IFigure[];
+
   /** Figures the compiler solves for, each in one step of `solve`. */
   readonly unknowns?: readonly IAutoMovieGarmentDeclaration.IUnknown[];
 
@@ -61,9 +68,31 @@ export interface IAutoMovieGarmentDeclaration {
   readonly spacing?: number;
 }
 export namespace IAutoMovieGarmentDeclaration {
+  /** A figure computed from numbers and earlier figures. */
+  export interface IFigure {
+    /** @minLength 1 */
+    readonly id: string;
+
+    readonly value: Formula;
+  }
+
   /**
-   * A figure, or a figure plus shares of the named unknowns and of distances
-   * between points of the same piece.
+   * A number, a figure named in `figures` before this one, or one operation on
+   * formulas: their sum, their product, the least or the most of them, or the
+   * tangent of an angle in degrees.
+   */
+  export type Formula =
+    | number
+    | string
+    | { readonly sum: readonly Formula[] }
+    | { readonly product: readonly Formula[] }
+    | { readonly least: readonly Formula[] }
+    | { readonly most: readonly Formula[] }
+    | { readonly tan: Formula };
+
+  /**
+   * A figure, or a figure plus shares of the named unknowns and figures and of
+   * distances between points of the same piece.
    */
   export type Coordinate =
     | number
