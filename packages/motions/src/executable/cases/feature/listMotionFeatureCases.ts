@@ -14,6 +14,7 @@ import { floorStretchFeatures } from "./floorStretchFeatures";
 import { conditioningFeatures } from "./conditioningFeatures";
 import { jugglingFeatures } from "./jugglingFeatures";
 import { courtFeatures } from "./courtFeatures";
+import { catchFeatures } from "./catchFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { rifleFeatures } from "./rifleFeatures";
@@ -97,6 +98,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["crossbow", crossbowFeatures],
     ["rifle", rifleFeatures],
     ["court", courtFeatures],
+    ["catch", catchFeatures],
     ["martialArt", martialArtFeatures],
     ["stageFight", stageFightFeatures],
     ["throw", throwFeatures],
