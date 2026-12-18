@@ -1,4 +1,7 @@
-import { AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeLadder,
+  AutoMovieArchetypePullUpBar,
+} from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
@@ -75,6 +78,46 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
           }),
         ),
         { type: "end", base: "standing" },
+      ],
+    },
+    {
+      // A climb carries the body up the rungs and ends holding the ladder.
+      name: "climb-ladder-up",
+      performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "ladder",
+          requireArchetypeFixture(
+            AutoMovieArchetypeLadder.create({ kind: "fixed" }),
+          ),
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "climb",
+        template: AutoMovieMotionHumanLadderTreeClimb.climbLadder,
+        params: { ladder: "ladder", rungs: 3, seconds: 12 },
+      }).node,
+      promises: [
+        { type: "order", instants: ["move1", "move2"] },
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...HANDS.map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            kind: "grip",
+            with: "ladder",
+            open: true,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
       ],
     },
     ...(["left", "right"] as const).map(
