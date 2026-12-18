@@ -22,6 +22,9 @@ export function measureArchetypeBody(
         readArchetypeMeasure(model, { type: "extent", along }),
     ),
     model.properties?.mass ?? 0,
+    // The whole body, so a dimension that moves mass without changing its
+    // total still shows in the centre of mass and inertia.
+    model.body,
     model.affordances,
     model.parts,
     consumers?.(model) ?? null,
