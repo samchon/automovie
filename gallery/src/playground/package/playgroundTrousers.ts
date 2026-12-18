@@ -151,8 +151,12 @@ export namespace playgroundTrousers {
     const tape = measure(body);
     const quarters = (value: number): AutoMovieArchetypeTrousers.IQuarters =>
       ({ frontLeft: value, frontRight: value, backLeft: value, backRight: value });
-    // The fork hangs a centimetre below the crotch.
-    const fork = tape.crotchHeight - 0.01;
+    // FreeSewing's titan puts the fork `crotchDrop` of 2 % deeper than the
+    // upper leg, measured down from the waist: `points.fork.y =
+    // points.upperLegY.y * (1 + options.crotchDrop)` (`back.mjs` and
+    // `front.mjs`, `designs/titan`, `8a8de5a271`). Its `waistToUpperLeg` runs to
+    // where the upper leg's girth is taken, which is the gluteal furrow here.
+    const fork = tape.waistHeight - (tape.waistHeight - tape.glutealFurrow) * 1.02;
     const rise = tape.waistHeight - fork;
     const leg: AutoMovieArchetypeTrousers.ILeg = {
       thigh: tape.thigh, ease: 0.04, knee: fork - tape.kneeHeight, kneeGirth: tape.knee,
@@ -197,7 +201,7 @@ function measure(body: string) {
     waistToSeat: (tape.waistHeight - height(AutoMovieHumanTrunkLandmarks.BUTTOCK)) / 1000,
     crotchFront: (tape.crotchLength - tape.posteriorCrotchLength + above) / 1000,
     crotchBack: (tape.posteriorCrotchLength + above) / 1000,
-    crotchHeight: crotch / 1000,
+    glutealFurrow: tape.glutealFurrowHeight / 1000,
     inseam: tape.inseam / 1000,
     thigh: tape.thighCircumference / 1000,
     knee: tape.kneeCircumference / 1000,
