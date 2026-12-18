@@ -19,7 +19,7 @@ import { partitionHumanPhaseDuration } from "../../../../internal/phase-clock/pa
 import { prepareAuthoredHumanPhase } from "../../../../internal/phase-clock/prepareAuthoredHumanPhase";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../../../internal/phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { prepareHumanPhaseProgress } from "../../../../internal/phase-clock/prepareHumanPhaseProgress";
-import { preparePacedHumanPhases } from "../../../../internal/phase-clock/preparePacedHumanPhases";
+import { preparePacedHumanPhases } from "../../../../internal/motion-compiler/timing/preparePacedHumanPhases";
 import { readHumanPhasePause } from "../../../../internal/phase-clock/readHumanPhasePause";
 import { readHumanPhaseSpan } from "../../../../internal/phase-clock/readHumanPhaseSpan";
 import { repeatHumanPhases } from "../../../../internal/phase-clock/repeatHumanPhases";

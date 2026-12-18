@@ -4,8 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { preparePaceHumanMotion } from "../action-placement/preparePaceHumanMotion";
-import { preserveHumanSettlement } from "../part-composition/preserveHumanSettlement";
+import { preparePaceHumanMotion } from "../../action-placement/preparePaceHumanMotion";
+import { preserveHumanSettlement } from "../../part-composition/preserveHumanSettlement";
 
 /**
  * Pace the moving phases once per placement attempt. The driver already

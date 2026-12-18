@@ -13,7 +13,7 @@ import {
 } from "../../index";
 import { readAuthoredHumanMotion } from "../action-placement/readAuthoredHumanMotion";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
-import { preparePacedHumanPhases } from "../phase-clock/preparePacedHumanPhases";
+import { preparePacedHumanPhases } from "../motion-compiler/timing/preparePacedHumanPhases";
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { motionActionContext } from "../test/motions/motionActionContext";
 import { standingPerformanceState } from "../test/motions/standingPerformanceState";

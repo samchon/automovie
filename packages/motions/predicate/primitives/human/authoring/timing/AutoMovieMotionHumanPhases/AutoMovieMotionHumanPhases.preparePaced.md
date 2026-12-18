@@ -1,0 +1,5 @@
+# src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.preparePaced
+
+## @evidence ../../../../../../src/primitives/human/authoring/timing/AutoMovieMotionHumanPhases.ts#AutoMovieMotionHumanPhases.preparePaced
+
+The timing primitive forwards the context and preparation to `src/internal/motion-compiler/timing/preparePacedHumanPhases.ts#preparePacedHumanPhases`. For a standalone placement the compiler uses `src/internal/action-placement/preparePaceHumanMotion.ts#preparePaceHumanMotion` to drive attempts. A handover already has that driver. Each attempt preserves the settlement through `src/internal/part-composition/preserveHumanSettlement.ts#preserveHumanSettlement` and binds its tempo to the seconds scaler. The primitive returns the motion result with the compiler's fallback and findings.

@@ -1,0 +1,5 @@
+# src/primitives/human/posture/AutoMovieMotionHumanPosture.ts#AutoMovieMotionHumanPosture.prepareColliderDistance
+
+## @evidence ../../../../../src/primitives/human/posture/AutoMovieMotionHumanPosture.ts#AutoMovieMotionHumanPosture.prepareColliderDistance
+
+The primitive asks `src/internal/motion-compiler/compileHumanPoseQuery.ts#compileHumanPoseQuery` for the distance reader of the body. The compiler selects `src/internal/collider-distance/prepareHumanColliderDistanceBody.ts#prepareHumanColliderDistanceBody`, which prepares the distance shapes with the segment placement and binds each displayed set of bones to `src/internal/collider-distance/prepareHumanColliderPartDistance.ts#prepareHumanColliderPartDistance`. The returned reader answers segment queries in metres without fitting a posture in the primitive.
