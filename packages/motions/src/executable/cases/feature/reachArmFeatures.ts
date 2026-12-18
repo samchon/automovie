@@ -297,6 +297,23 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       promises: [{ type: "refuse", axis: "stages" }],
     },
     {
+      // The stroke opens away from where the goal before it holds the hand.
+      name: "reach-arm-stroke-opening-away-from-the-goal",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: withStages(
+        [
+          {
+            type: "goal",
+            goal: palmOn("right", LEFT_OF_NEAR),
+            start: "hold",
+          },
+          strokeFrom(NEAR, "hold", "lower"),
+        ],
+        [],
+      ),
+      promises: [{ type: "refuse", axis: "stages" }],
+    },
+    {
       // The goal meets the stroke's last point in a hand turned 50 degrees.
       name: "reach-arm-stage-turned-otherwise-at-the-same-point",
       performers: [{ subject: "a", body: "m-average" }],
