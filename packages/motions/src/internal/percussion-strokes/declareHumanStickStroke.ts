@@ -31,7 +31,11 @@ export function declareHumanStickStroke({
   const raised: IAutoMovieMotionFrameTargetProportional = {
     type: "proportional",
     of: surface,
-    y: { metres: height },
+    // A varied height is one metre scaled by its settled factor.
+    y:
+      typeof height === "number"
+        ? { metres: height }
+        : { metres: 1, factor: height },
   };
   const travel: IAutoMovieMotionHumanPhasesTransport = {
     type: "transport",
