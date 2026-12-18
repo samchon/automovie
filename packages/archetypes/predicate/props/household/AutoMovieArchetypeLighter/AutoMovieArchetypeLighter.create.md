@@ -12,3 +12,5 @@ It calls `packages/archetypes/src/internal/handheld-accessories/createLighterArc
 - `packages/archetypes/src/core/AutoMovieArchetype.ts#AutoMovieArchetype.compile`, which hands the declaration to `AutoMovieCoreModelCompiler.compile` (model compiler). The constructed archetype prepares a reader with `AutoMovieCoreCompiledModel.prepare`, unwraps the rest pose with `packages/archetypes/src/internal/seeded-parameters/readArchetypeOperation.ts#readArchetypeOperation` and copies the body records with `packages/archetypes/src/internal/model-assembly/createArchetypeBody.ts#createArchetypeBody`.
 
 The control travels are estimate constants. The meshes, joint frames and mass properties are computed by the model compiler.
+
+The compiler derives the opposite axle endpoint's lateral offset through `sumArchetypeTerms`.

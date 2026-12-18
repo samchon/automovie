@@ -9,3 +9,5 @@ The method forwards to `packages/archetypes/src/internal/mobility-aid-geometry/c
 The tube radius, half the drawn diameter, is evaluated by `derive` from the law of `packages/archetypes/src/internal/model-assembly/sumArchetypeTerms.ts#sumArchetypeTerms`, and the remaining legs mirror the two derived spacings by sign. The bar and grips run between leg anchors, which the compiler resolves with the meshes and mass properties.
 
 After compilation the frame is held by an `AutoMovieArchetype`, whose constructor uses `AutoMovieCoreCompiledModel.prepare` and the reader's rest pose (model compiler) for parts and affordances, via `readArchetypeOperation`, and `createArchetypeBody` for a field-by-field copy of the body.
+
+`sumArchetypeTerms` passes the right and rear offsets to the model compiler once each, and the rear right leg shares both results.

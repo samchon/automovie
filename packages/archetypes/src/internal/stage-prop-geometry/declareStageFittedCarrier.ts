@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageFittedCarrier } from "../../props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
 import { STAGE_FITTED_CARRIER_GAP } from "./STAGE_FITTED_CARRIER_GAP";
@@ -29,15 +30,15 @@ export function declareStageFittedCarrier(
   >;
   const { grip, cap } = STAGE_BLADE_PROFILES.longsword;
   const wall: number = STAGE_FITTED_CARRIER_WALL;
-  const channel: number = (1 - grip - STAGE_BLADE_GUARD_DEPTH) * display;
-  const opening: number = 2 * (cap * display + STAGE_FITTED_CARRIER_GAP);
-  const outer: number = opening + 2 * wall;
+  const channel: number = sumArchetypeTerms([sumArchetypeTerms([1], [-1, grip], [-1, STAGE_BLADE_GUARD_DEPTH]), display]);
+  const opening: number = sumArchetypeTerms([2, sumArchetypeTerms([cap, display], [STAGE_FITTED_CARRIER_GAP])]);
+  const outer: number = sumArchetypeTerms([1, opening], [2, wall]);
 
   return {
     id,
     name: "fitted padded display carrier",
     dimensions,
-    derived: { length: wall + channel, opening },
+    derived: { length: sumArchetypeTerms([1, wall], [1, channel]), opening },
     parts: [
       {
         id: "base",
@@ -91,7 +92,7 @@ export function declareStageFittedCarrier(
       },
       ...(
         [
-          ["opening", channel + display],
+          ["opening", sumArchetypeTerms([1, channel], [1, display])],
           ["seated", display],
         ] as const
       ).map(
@@ -102,7 +103,7 @@ export function declareStageFittedCarrier(
             at: {
               part: "base",
               align: { y: "max" },
-              offset: { y: above + STAGE_FITTED_CARRIER_GAP },
+              offset: { y: sumArchetypeTerms([1, above], [STAGE_FITTED_CARRIER_GAP]) },
               facing: { out: { x: 0, y: -1, z: 0 } },
             },
           }) as const,
@@ -113,7 +114,7 @@ export function declareStageFittedCarrier(
         at: {
           part: "right-wall",
           align: { x: "min", y: "max" },
-          offset: { y: -outer / 2 },
+          offset: { y: sumArchetypeTerms([-0.5, outer]) },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
       },

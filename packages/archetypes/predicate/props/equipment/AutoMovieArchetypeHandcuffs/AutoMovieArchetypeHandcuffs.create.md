@@ -9,3 +9,5 @@ Handcuffs are an Archetype family. The method declares two closed cuffs as path 
 `AutoMovieCoreModelCompiler.draw`, the Model compiler, settles the model, perimeter, chain and mass. `AutoMovieCoreModelCompiler.derive` computes the bore radius from the perimeter, the strand centreline radius, the pivot offset, the half chain and the overall length. The remaining values negate or double those results and family constants.
 
 `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` hands the record to `AutoMovieCoreModelCompiler.compile`, which solves placement and joints. Its constructor reads the model through `AutoMovieCoreCompiledModel.prepare`, takes the rest pose through `internal/seeded-parameters/readArchetypeOperation.ts#readArchetypeOperation`, and copies mass and site records in `internal/model-assembly/createArchetypeBody.ts#createArchetypeBody`.
+
+`sumArchetypeTerms` delegates the signed chain and pivot offsets to the model compiler. The strand connections and wrist sockets share the same signed bore offsets.

@@ -1,9 +1,11 @@
+import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageBladeProp } from "../../props/equipment/AutoMovieArchetypeStageBladeProp";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IStageBladeProfile } from "./IStageBladeProfile";
 import { STAGE_BLADE_GUARD_DEPTH } from "./STAGE_BLADE_GUARD_DEPTH";
 import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
@@ -28,10 +30,14 @@ export function declareStageBladeProp(
     Record<AutoMovieArchetypeStageBladeProp.Dimension, number>
   >;
   const profile: IStageBladeProfile = STAGE_BLADE_PROFILES[kind];
-  const grip: number = Math.min(0.016, 0.021 * length);
-  const shaft: number = profile.shaft * length;
-  const guard: number = profile.guard * length;
-  const depth: number = STAGE_BLADE_GUARD_DEPTH * length;
+  const grip: number = AutoMovieCoreModelCompiler.derive(
+    { most: 0.016, terms: [{ factor: 0.021, powers: { length: 1 } }] },
+    { length },
+  );
+  const handle: number = sumArchetypeTerms([profile.grip, length]);
+  const shaft: number = sumArchetypeTerms([profile.shaft, length]);
+  const guard: number = sumArchetypeTerms([profile.guard, length]);
+  const depth: number = sumArchetypeTerms([STAGE_BLADE_GUARD_DEPTH, length]);
   const top = { part: "grip", align: { y: "max" } } as const;
 
   return {
@@ -45,7 +51,7 @@ export function declareStageBladeProp(
         shape: {
           type: "cylinder",
           radius: grip,
-          height: profile.grip * length,
+          height: handle,
         },
       },
       {
@@ -61,7 +67,7 @@ export function declareStageBladeProp(
       {
         id: "endCap",
         color: "#fff0b2",
-        shape: { type: "sphere", radius: profile.cap * length },
+        shape: { type: "sphere", radius: sumArchetypeTerms([profile.cap, length]) },
       },
       kind === "longsword"
         ? {
@@ -71,7 +77,7 @@ export function declareStageBladeProp(
               type: "strut",
               radius: depth,
               round: true,
-              from: { ...top, offset: { x: -guard } },
+              from: { ...top, offset: { x: sumArchetypeTerms([-1, guard]) } },
               to: { ...top, offset: { x: guard } },
             },
           }
@@ -89,8 +95,8 @@ export function declareStageBladeProp(
                 type: "strut",
                 radius: depth,
                 round: true,
-                from: { ...top, offset: { x: 0.82 * guard } },
-                to: { part: null, offset: { x: 0.45 * guard, y: depth } },
+                from: { ...top, offset: { x: sumArchetypeTerms([0.82, guard]) } },
+                to: { part: null, offset: { x: sumArchetypeTerms([0.45, guard]), y: depth } },
               },
             },
           ] as const)
@@ -102,9 +108,9 @@ export function declareStageBladeProp(
               color: "#fff0b2",
               shape: {
                 type: "strut",
-                radius: shaft + 0.003,
-                from: { part: null, offset: { y: 0.74 * length } },
-                to: { part: null, offset: { y: 0.77 * length } },
+                radius: sumArchetypeTerms([1, shaft], [0.003]),
+                from: { part: null, offset: { y: sumArchetypeTerms([0.74, length]) } },
+                to: { part: null, offset: { y: sumArchetypeTerms([0.77, length]) } },
               },
             },
           ] as const)
@@ -132,8 +138,8 @@ export function declareStageBladeProp(
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: profile.hold,
-        aperture: 2 * grip,
-        length: profile.grip * length,
+        aperture: sumArchetypeTerms([2, grip]),
+        length: handle,
       },
       {
         id: "point",
@@ -151,7 +157,7 @@ export function declareStageBladeProp(
               at: {
                 part: null,
                 offset: {
-                  y: ((profile.edge[0] + profile.edge[1]) / 2) * length,
+                  y: sumArchetypeTerms([0.5, sumArchetypeTerms([1, profile.edge[0]], [1, profile.edge[1]]), length]),
                   z: shaft,
                 },
                 facing: {
@@ -159,7 +165,7 @@ export function declareStageBladeProp(
                   along: { x: 0, y: 1, z: 0 },
                 },
               },
-              length: (profile.edge[1] - profile.edge[0]) * length,
+              length: sumArchetypeTerms([1, sumArchetypeTerms([1, profile.edge[1]], [-1, profile.edge[0]]), length]),
             },
           ] as const)),
     ],

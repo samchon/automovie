@@ -9,3 +9,5 @@ An offset walking cane is an Archetype family: two struts for shaft and handle, 
 The Model compiler does the rest of the arithmetic. `AutoMovieCoreModelCompiler.draw` settles height, diameter and mass, and `AutoMovieCoreModelCompiler.derive` gives the shaft's top, a radius under the cane's height, and the handle grip's length.
 
 `core/AutoMovieArchetype.ts#AutoMovieArchetype.compile` submits the struts to `AutoMovieCoreModelCompiler.compile`. For the returned cane, `AutoMovieCoreCompiledModel.prepare` makes the pose reader, `internal/seeded-parameters/readArchetypeOperation.ts#readArchetypeOperation` reads the rest pose and `internal/model-assembly/createArchetypeBody.ts#createArchetypeBody` hands over the mass and the two sites.
+
+The compiler evaluates the rear offset of one tube radius through `sumArchetypeTerms`.

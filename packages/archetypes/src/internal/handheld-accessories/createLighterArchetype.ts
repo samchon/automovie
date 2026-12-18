@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeLighter } from "../../props/household/AutoMovieArchetypeLighter";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { drawSmoking } from "./drawSmoking";
 
 /** A pocket lighter standing on its base, its spark wheel across the top. */
@@ -77,7 +78,7 @@ export function createLighterArchetype(
         shape: {
           type: "strut",
           radius: wheel,
-          from: { ...top, offset: { x: -side, y: wheel, z: axle } },
+          from: { ...top, offset: { x: sumArchetypeTerms([-1, side]), y: wheel, z: axle } },
           to: { ...top, offset: { x: side, y: wheel, z: axle } },
         },
         color: "#8a8d91",

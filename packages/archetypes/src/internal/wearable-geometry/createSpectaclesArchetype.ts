@@ -2,6 +2,7 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeSpectacles } from "../../props/equipment/AutoMovieArchetypeSpectacles";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IWornPropDrawParams } from "./IWornPropDrawParams";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { drawWearable } from "./drawWearable";
@@ -39,9 +40,10 @@ export function createSpectaclesArchetype(
       { terms: [{ factor: share, powers: { height: 1 } }] },
       { height },
     );
+  const rear: number = sumArchetypeTerms([-1, depth]);
   const temples = [
     { id: "leftTemple", x: temple },
-    { id: "rightTemple", x: -temple },
+    { id: "rightTemple", x: sumArchetypeTerms([-1, temple]) },
   ] as const;
   return AutoMovieArchetype.compile({
     id: params.id,
@@ -65,7 +67,7 @@ export function createSpectaclesArchetype(
                 align: { y: "min", z: "min" },
                 offset: { x, y: rise(0.7) },
               },
-              to: { part: null, offset: { x, y: rise(0.7), z: -depth } },
+              to: { part: null, offset: { x, y: rise(0.7), z: rear } },
             },
             color: "#1d1f22",
           }) as const,

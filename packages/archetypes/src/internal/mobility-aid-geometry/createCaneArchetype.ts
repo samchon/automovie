@@ -66,7 +66,7 @@ export function createCaneArchetype(
           from: {
             part: "shaft",
             align: { y: "max" },
-            offset: { z: -radius },
+            offset: { z: sumArchetypeTerms([-1, radius]) },
           },
           to: {
             part: "shaft",

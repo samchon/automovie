@@ -9,3 +9,5 @@ A spectacles family: a flat front box, two temple struts running back from its e
 The right temple's place and the temples' run to the back only change the sign of a value, and the temple radius halves a constant. The meshes, connections, frames and mass properties come from the compiler.
 
 For an admitted pair of spectacles the constructor in `core/AutoMovieArchetype.ts` reads Core's results only: the reader of `AutoMovieCoreCompiledModel.prepare`, its pose with nothing set (model compiler), unwrapped by `readArchetypeOperation`, and a body record copied by `createArchetypeBody`.
+
+The compiler derives the right temple offset and the common rear depth through `sumArchetypeTerms`.

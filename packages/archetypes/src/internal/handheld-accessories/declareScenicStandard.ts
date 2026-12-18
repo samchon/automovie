@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeScenicStandard } from "../../props/equipment/AutoMovieArchetypeScenicStandard";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 
 /**
  * A staff on its foot with a square panel hung from a crossbar, or a round one,
@@ -25,8 +26,11 @@ export function declareScenicStandard(
     >;
   const banner: boolean = dimensions.choices.kind === "banner";
   // The head's top lies one shaft radius below the staff's.
-  const radius: number = shaftDiameter / 2;
-  const clear: number = length - radius - headSpan;
+  const radius: number = sumArchetypeTerms([0.5, shaftDiameter]);
+  const drop: number = sumArchetypeTerms([-1, radius]);
+  const half: number = sumArchetypeTerms([0.5, headSpan]);
+  const center: number = banner ? drop : sumArchetypeTerms([1, drop], [-1, half]);
+  const clear: number = sumArchetypeTerms([1, length], [1, drop], [-1, headSpan]);
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
     id,
@@ -44,12 +48,12 @@ export function declareScenicStandard(
                 from: {
                   part: "shaft",
                   align: { y: "max" },
-                  offset: { x: -headSpan / 2, y: -radius },
+                  offset: { x: sumArchetypeTerms([-1, half]), y: drop },
                 },
                 to: {
                   part: "shaft",
                   align: { y: "max" },
-                  offset: { x: headSpan / 2, y: -radius },
+                  offset: { x: half, y: drop },
                 },
               },
             },
@@ -70,11 +74,11 @@ export function declareScenicStandard(
               color: "#a77649",
               shape: {
                 type: "strut",
-                radius: headSpan / 2,
-                from: { ...front, offset: { y: -radius - headSpan / 2 } },
+                radius: half,
+                from: { ...front, offset: { y: center } },
                 to: {
                   ...front,
-                  offset: { y: -radius - headSpan / 2, z: faceDepth },
+                  offset: { y: center, z: faceDepth },
                 },
               },
             },
@@ -85,7 +89,7 @@ export function declareScenicStandard(
       ...(banner
         ? ([
             {
-              parent: { ...front, offset: { y: -radius } },
+              parent: { ...front, offset: { y: drop } },
               child: { part: "panel", align: { y: "max", z: "min" } },
             },
           ] as const)
@@ -99,7 +103,7 @@ export function declareScenicStandard(
         at: {
           part: "shaft",
           align: { y: "min" },
-          offset: { y: clear / 2 },
+          offset: { y: sumArchetypeTerms([0.5, clear]) },
           facing: { out: { x: 0, y: 0, z: -1 }, along: { x: 0, y: 1, z: 0 } },
         },
         grip: "power",

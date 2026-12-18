@@ -38,6 +38,8 @@ export function createWalkerArchetype(
     );
   const x: number = inside(0.5, width);
   const z: number = inside(0.5, depth);
+  const right: number = sumArchetypeTerms([-1, x]);
+  const backZ: number = sumArchetypeTerms([-1, z]);
   const top: number = inside(1, height);
   const run: number = AutoMovieCoreModelCompiler.derive(
     { terms: [{ factor: 2, powers: { z: 1 } }] },
@@ -55,9 +57,9 @@ export function createWalkerArchetype(
       ...(
         [
           { id: "legFrontLeft", foot: { x, z } },
-          { id: "legFrontRight", foot: { x: -x, z } },
-          { id: "legBackLeft", foot: { x, z: -z } },
-          { id: "legBackRight", foot: { x: -x, z: -z } },
+          { id: "legFrontRight", foot: { x: right, z } },
+          { id: "legBackLeft", foot: { x, z: backZ } },
+          { id: "legBackRight", foot: { x: right, z: backZ } },
         ] as const
       ).map(
         ({ id, foot }) =>
