@@ -23,6 +23,7 @@ import type { ITerrainRoute } from "./ITerrainRoute";
 import { admitTerrainAreas } from "./admitTerrainAreas";
 import { placeTerrainArea } from "./placeTerrainArea";
 import { readTerrainCorners } from "./readTerrainCorners";
+import { readTerrainMargin } from "./readTerrainMargin";
 
 /**
  * Grade the relief around every pad, path and water of a terrain.
@@ -90,7 +91,7 @@ export function gradeTerrain(
           `pads.${source.id}`,
           piece,
           level(frame.translation.y),
-          source.grade.margin ?? 0,
+          readTerrainMargin(source.grade),
           source.grade,
         );
   for (const { source, beds: pieces } of routes)
@@ -102,7 +103,7 @@ export function gradeTerrain(
   waters.forEach(({ path, area }: ITerrainPlaced, i: number): void => {
     const { height, grade } = plan.waters[i]!.source;
     for (const piece of area.pieces)
-      lay(path, piece, level(y + height), grade.margin ?? 0, grade);
+      lay(path, piece, level(y + height), readTerrainMargin(grade), grade);
   });
   const rule: IAutoMovieHeightRule.IGraded = {
     kind: "graded",

@@ -75,6 +75,7 @@ export function admitTerrain(
   };
   const grade = (path: string, value: IAutoMovieEnvironmentGrade): void => {
     number(`${path}.margin`, value.margin ?? 0, LENGTH);
+    number(`${path}.shoulder`, value.shoulder ?? 0, LENGTH);
     number(`${path}.cut`, value.cut, RATE);
     number(`${path}.fill`, value.fill, RATE);
   };

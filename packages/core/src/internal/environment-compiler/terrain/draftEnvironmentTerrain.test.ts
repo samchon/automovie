@@ -64,6 +64,48 @@ describe("draftEnvironmentTerrain", (): void => {
     assert.ok(nclose(at(place, "land/amenities/slope").y, 11.7));
   });
 
+  it("keeps the inner half of a shoulder level, half a path's width on a path that states none", (): void => {
+    const place = compile([
+      {
+        id: "land",
+        content: terrain({
+          relief: { type: "plane", height: 1, risePerX: 0.1 },
+          pads: [
+            {
+              id: "yard",
+              area: { type: "outline", outline: box(10, 10, 10, 10) },
+              height: { type: "local", height: 2.2 },
+              grade: { shoulder: 2, cut: 0.5, fill: 0.5 },
+            },
+          ],
+          paths: [
+            {
+              id: "way",
+              points: [
+                { type: "local", x: 28, z: 25, height: 5 },
+                { type: "local", x: 38, z: 25, height: 5 },
+              ],
+              width: 2,
+              grade: { cut: 0.5, fill: 0.5 },
+            },
+          ],
+          amenities: [
+            { id: "rim", at: { x: 9.1, z: 15 } },
+            { id: "slope", at: { x: 7, z: 15 } },
+            // The path's half width of 1 m and half its 1 m shoulder hold its level.
+            { id: "verge", at: { x: 33, z: 26.45 } },
+            { id: "bank", at: { x: 33, z: 27.5 } },
+          ],
+        }),
+      },
+    ]);
+    assert.ok(nclose(at(place, "land/amenities/rim").y, 2.2));
+    assert.ok(nclose(at(place, "land/amenities/slope").y, 1.7));
+    // A metre past it a fill of 0.5 has fallen by 0.5 m, over the relief's 4.3.
+    assert.ok(nclose(at(place, "land/amenities/verge").y, 5));
+    assert.ok(nclose(at(place, "land/amenities/bank").y, 4.5));
+  });
+
   it("publishes one exact rule and draws it within the tolerance", (): void => {
     const place = compile([
       {

@@ -7,6 +7,7 @@ import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { ITerrainPathRun } from "./ITerrainPathRun";
 import type { ITerrainRoute } from "./ITerrainRoute";
 import { layTerrainPath } from "./layTerrainPath";
+import { readTerrainMargin } from "./readTerrainMargin";
 import { traceTerrainPath } from "./traceTerrainPath";
 
 /**
@@ -27,7 +28,7 @@ export function placeTerrainRoute(
 ): ITerrainRoute | null {
   const { id, width, grade, maximumSlope } = source;
   const run: ITerrainPathRun = traceTerrainPath(points);
-  const half: number = width / 2 + (grade.margin ?? 0);
+  const half: number = width / 2 + readTerrainMargin(grade, width / 2);
   let admitted: boolean = true;
   const refuse = (
     leg: number,

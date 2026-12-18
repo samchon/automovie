@@ -84,7 +84,7 @@ export function declareEnvironmentTerrain(
                 : { type: "anchor", anchor: point.anchor },
           ),
           width: path.width,
-          grade: grade(path, path.width / 2),
+          grade: grade(path),
           ...(path.maxSlope === undefined
             ? {}
             : { maximumSlope: path.maxSlope }),
@@ -148,13 +148,21 @@ function declareHeight(
     : { type: "anchor", anchor: height.anchor };
 }
 
-/** The level inner half of a shoulder, and the slope beyond it. */
+/**
+ * A shoulder and the slope beyond it. A path's absent shoulder is left to the
+ * compiler, which makes it half the path's width.
+ */
 function grade(
   { shoulder, slope }: { shoulder?: number; slope?: number },
-  standard: number,
+  standard?: number,
 ): IAutoMovieEnvironmentGrade {
   const rate: number = slope ?? TERRAIN_SLOPE;
-  return { margin: (shoulder ?? standard) / 2, cut: rate, fill: rate };
+  const width: number | undefined = shoulder ?? standard;
+  return {
+    ...(width === undefined ? {} : { shoulder: width }),
+    cut: rate,
+    fill: rate,
+  };
 }
 
 function finish(

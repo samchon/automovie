@@ -80,8 +80,8 @@ describe("declareEnvironmentTerrain", (): void => {
     assert.deepEqual(
       pads!.map(({ grade }) => grade),
       [
-        { margin: 0.5, cut: TERRAIN_SLOPE, fill: TERRAIN_SLOPE },
-        { margin: 1.5, cut: 1.5, fill: 1.5 },
+        { shoulder: 1, cut: TERRAIN_SLOPE, fill: TERRAIN_SLOPE },
+        { shoulder: 3, cut: 1.5, fill: 1.5 },
       ],
     );
   });
