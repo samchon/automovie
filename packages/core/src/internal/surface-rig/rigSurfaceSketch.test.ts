@@ -172,6 +172,18 @@ describe("rigSurfaceNetwork surface compiler capabilities", () => {
     evaluateSubdivisionStencilTable(table, rig.cage.cage.positions, positions, normals);
     for (let i = 0; i < normals.length; i += 3)
       assert.ok(Number.isFinite(Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!)));
+    // Creased fitted vertices reach their authoring targets through the limit table.
+    let fitError: number = 0;
+    for (const [v, fitted] of rig.cage.limitTargetMask.entries())
+      if (fitted)
+        for (let axis = 0; axis < 3; ++axis)
+          fitError = Math.max(
+            fitError,
+            Math.abs(
+              positions[3 * v + axis]! - rig.cage.targets[3 * v + axis]!,
+            ),
+          );
+    assert.ok(fitError <= 1e-8, `fitted limit error ${fitError} m`);
     // The subdivision table agrees with direct Catmull-Clark on the same cage,
     // including the creases collected from the sharp sketch knot.
     const direct = subdivideSurface({

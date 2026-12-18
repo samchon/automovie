@@ -1,3 +1,5 @@
+import type { IAutoMovieSubdivisionCrease } from "./IAutoMovieSubdivisionCrease";
+
 /**
  * Input topology and independently owned output of a one-shot inverse
  * subdivision fit.
@@ -49,6 +51,14 @@ export namespace IAutoMovieFitSubdivisionLimit {
      * surplus entries are ignored.
      */
     pinned?: readonly boolean[];
+
+    /**
+     * Optional authored sharp or semi-sharp cage edges; omitted means every
+     * interior edge is smooth. Limit masks follow the same
+     * DeRose-Kass-Truong (1998) and OpenSubdiv `Sdc::Crease` rules as
+     * `subdivideSurface`.
+     */
+    creases?: readonly IAutoMovieSubdivisionCrease[];
   }
 
   /**

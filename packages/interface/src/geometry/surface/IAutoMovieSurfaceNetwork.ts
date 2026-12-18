@@ -124,8 +124,9 @@ export namespace IAutoMovieSurfaceNetwork {
 
     /**
      * Optional sharpness of edges lying along this curve, from 0 to 10 or
-     * `Infinity`; omitted means smooth. It propagates to the subdivision
-     * creases of the compiled cage.
+     * `Infinity`, following OpenSubdiv `Sdc::Crease`
+     * (`opensubdiv/sdc/crease.h`); omitted means smooth. It propagates to the
+     * subdivision creases of the compiled cage.
      */
     sharpness?: number;
   }
@@ -228,7 +229,9 @@ export namespace IAutoMovieSurfaceNetwork {
 
     /**
      * Optional sharpness of the cage edges round this loop, from 0 to 10 or
-     * `Infinity`; omitted means smooth. It propagates to subdivision creases.
+     * `Infinity`, following OpenSubdiv `Sdc::Crease`
+     * (`opensubdiv/sdc/crease.h`); omitted means smooth. It propagates to
+     * subdivision creases.
      */
     sharpness?: number;
 

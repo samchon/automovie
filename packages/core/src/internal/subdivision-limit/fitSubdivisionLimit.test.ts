@@ -28,4 +28,39 @@ describe("fitSubdivisionLimit", () => {
     assert.deepEqual(positions, targets);
     assert.equal(residual, 0);
   });
+
+  test("fits sharply creased corners by their authored crease limit", () => {
+    const faces: number[][] = [
+      [0, 3, 2, 1],
+      [4, 5, 6, 7],
+      [0, 1, 5, 4],
+      [1, 2, 6, 5],
+      [2, 3, 7, 6],
+      [3, 0, 4, 7],
+    ];
+    const targets: number[] = Array.from(
+      { length: 24 },
+      (_: unknown, k: number): number => 2 * ((Math.floor(k / 3) >> (k % 3)) & 1) - 1,
+    );
+    const seen = new Set<string>();
+    const creases: Array<{ from: number; to: number; sharpness: number }> = [];
+    for (const face of faces)
+      for (let k: number = 0; k < 4; ++k) {
+        const a: number = face[k]!;
+        const b: number = face[(k + 1) % 4]!;
+        const key: string = `${Math.min(a, b)},${Math.max(a, b)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        creases.push({ from: a, to: b, sharpness: Infinity });
+      }
+    const { positions, residual } = fitSubdivisionLimit({
+      faces,
+      targets,
+      creases,
+    });
+    positions.forEach((value: number, k: number): void =>
+      assert.ok(Math.abs(value - targets[k]!) <= 1e-12, `${k}: ${value}`),
+    );
+    assert.equal(residual, 0);
+  });
 });

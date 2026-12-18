@@ -358,7 +358,7 @@ export function rigSurfaceNetwork(
 
   const fit: boolean = props.fit ?? true;
   const stencil: IAutoMovieSubdivisionStencil | null = fit
-    ? stencilSubdivisionLimit(faces, vertices)
+    ? stencilSubdivisionLimit(faces, vertices, metadata.creases)
     : null;
   // blend vertices are controls of their own construction, not samples of a surface to pass through
   const free: Uint8Array = Uint8Array.from(

@@ -4,8 +4,11 @@ import type { IAutoMovieSubdivisionStencilTable } from "@automovie/interface";
  * Evaluate a stencil table's positions and optional area-weighted normals.
  *
  * Positions are one CSR multiply `weights * cagePositions` in the table's
- * order. When `outNormals` is supplied, normals follow the area-weighted
- * per-vertex rule of `mesh-building/normalsOf` over the table's quads,
+ * order, the one-time sparse stencil policy of Pixar OpenSubdiv
+ * `Far::StencilTableFactory::Create`
+ * (`opensubdiv/far/stencilTableFactory.cpp`, commit `17530d964d`) and
+ * Catmull and Clark (1978). When `outNormals` is supplied, normals follow the
+ * area-weighted per-vertex rule of `mesh-building/normalsOf` over the table's quads,
  * normalized without allocation into the caller's buffer. Exact Catmull-Clark
  * tangent-sector normals remain available through
  * `subdivideSurface`/`evaluateSubdivisionLevel`; this table's fast path stores

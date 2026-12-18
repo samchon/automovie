@@ -14,6 +14,7 @@ export function fitSubdivisionLimit(
   const stencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
     props.faces,
     count,
+    props.creases,
   );
   const free: Uint8Array = Uint8Array.from(
     { length: count },

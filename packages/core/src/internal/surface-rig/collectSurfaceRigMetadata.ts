@@ -26,9 +26,11 @@ interface ISurfaceRigMetadata {
  *
  * Sketch knot sharpness becomes longitudinal sweep edges at the knot's column;
  * curve sharpness becomes edges along a Coons side or bridge loop arc; ring
- * sharpness becomes cage edges round the ring. Duplicate edge assignments keep
- * the greatest positive sharpness. Patch tags collect their cage face indices
- * and ring tags collect their ordered cage vertex loops.
+ * sharpness becomes cage edges round the ring, following Pixar OpenSubdiv
+ * `Sdc::Crease` (`opensubdiv/sdc/crease.h`, commit `3fdf57f527`) values of 0
+ * to 10 or `Infinity`. Duplicate edge assignments keep the greatest positive
+ * sharpness. Patch tags collect their cage face indices and ring tags collect
+ * their ordered cage vertex loops.
  */
 export function collectSurfaceRigMetadata(props: {
   readonly network: IAutoMovieSurfaceNetwork;
