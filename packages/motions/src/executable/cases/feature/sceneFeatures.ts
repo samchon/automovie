@@ -1,10 +1,13 @@
+import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanScene,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../../internal/object-affordances/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanScene } from "../../../templates/scene/AutoMovieMotionHumanScene";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
@@ -46,6 +49,47 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // The mug is set down 0.4 m to the side and the hand lets it go.
+      name: "scene-clear-mug",
+      performers: [LISTENER],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "cup",
+          requireArchetypeFixture(
+            AutoMovieArchetypePourVessel.create({ kind: "cup", id: "cup" }),
+          ),
+          { at: TAKEN, yaw: 0 },
+        ),
+      ],
+      composition: AutoMovieMotionHumanScene.clearMug(
+        AutoMovieMotionHumanChain.subject("a"),
+        {
+          mug: "cup",
+          handle: "handle",
+          deposit: { type: "mark", to: { ...TAKEN, x: TAKEN.x - 0.2 } },
+        },
+      ).node,
+      promises: [
+        {
+          type: "travel",
+          point: { type: "site", prop: "cup", site: "handle" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "distance",
+          minimum: 0.2 - AutoMovieCoreFilmTolerance.SITE,
+          maximum: 0.2 + AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "cup",
+          open: false,
+          during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+        },
+      ],
+    },
+    {
       name: "scene-look-back-planted",
       performers: [LISTENER],
       cues: { noise: [{ name: "call", time: 0.75 }] },
@@ -66,6 +110,9 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
     },
   ];
 }
+
+/** Where the mug stands before the body, world metres. */
+const TAKEN: IAutoMovieVector3 = { x: -0.1, y: 0.9, z: 0.35 };
 
 /** The speaker talks and the listener answers it. */
 function addressed(
