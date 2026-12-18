@@ -5,6 +5,7 @@ import { requireArchetypeFixture } from "../../internal/seeded-parameters/requir
 import { AutoMovieArchetypeDoor } from "../../architecture/building/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeJerseyBarrier } from "../../architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 
 test("parts a broken bottle and door into pieces that keep the mass and the blow's momentum", (): void => {
   const momentum = { x: 0, y: 0, z: 2 };
@@ -84,6 +85,25 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
       null,
       model.id,
     );
+});
+
+test("reads a measured friction for a part's surface and refuses an unmeasured pair", (): void => {
+  const crossbow = requireArchetypeFixture(
+    AutoMovieArchetypeBow.create({ kind: "crossbow" }),
+  );
+  const part = (material: string): string =>
+    crossbow.parts.find(({ id }) => crossbow.surface(id) === material)!.id;
+  // OpenStax University Physics, Table 6.1: dry steel on steel, 0.6 and 0.3.
+  const pair = requireArchetypeFixture(
+    crossbow.friction(part("steel"), "steel"),
+  );
+  assert.equal(pair.static, 0.6);
+  assert.equal(pair.kinetic, 0.3);
+
+  const unmeasured = crossbow.friction(part("steel"), "glass");
+  assert.ok(!unmeasured.success);
+  assert.equal(unmeasured.errors[0]!.value, "glass");
+  assert.ok(unmeasured.errors[0]!.path.endsWith("friction"));
 });
 
 /** A barrier: one top surface of a stated size and a stated mass. */
