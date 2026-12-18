@@ -158,6 +158,35 @@ describe("prepareModelBlade", () => {
     assert.ok(vclose({ x: twice.positions[3]!, y: twice.positions[4]!, z: 0 }, { x: 0, y: 0, z: 0 }, 0));
   });
 
+  it("crosses a card with a copy a quarter turn about its midrib, keeping one area", () => {
+    const card: Partial<IAutoMovieModelBlade> = {
+      widths: [
+        { at: 0, width: 0.2 },
+        { at: 1, width: 0.2 },
+      ],
+      rows: 1,
+    };
+    const single = draw(card);
+    const crossed = draw({ ...card, crossed: true });
+    assert.equal(crossed.prepared.area, single.prepared.area);
+    assert.equal(crossed.prepared.vertices, 2 * single.prepared.vertices);
+    assert.equal(crossed.prepared.triangles, 2 * single.prepared.triangles);
+    assert.equal(crossed.positions.length / 3, crossed.prepared.vertices);
+    assert.equal(crossed.indices.length / 3, crossed.prepared.triangles);
+    // The first copy is the single card; the second has its width along Z and its
+    // face to X, the same midrib and the same texture.
+    const n: number = single.prepared.vertices;
+    assert.deepEqual(crossed.positions.slice(0, 3 * n), single.positions);
+    assert.deepEqual(crossed.uvs.slice(2 * n), single.uvs);
+    for (let i: number = 0; i < n; ++i) {
+      const first = single.at(single.positions, i);
+      const second = crossed.at(crossed.positions, n + i);
+      assert.ok(vclose(second, { x: 0, y: first.y, z: -first.x }, 1e-15));
+      assert.ok(vclose(crossed.at(crossed.normals, n + i), { x: 1, y: 0, z: 0 }, 1e-15));
+    }
+    assert.ok(Math.min(...crossed.indices.slice(3 * single.prepared.triangles)) === n);
+  });
+
   it("refuses a blade without area, rows or ordered widths", () => {
     assert.throws(() => draw({ rows: 1 }), /no area/);
     assert.throws(() => draw({ rows: 1.5 }), /rows/);

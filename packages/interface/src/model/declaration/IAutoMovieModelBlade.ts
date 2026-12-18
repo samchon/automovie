@@ -37,6 +37,13 @@ export interface IAutoMovieModelBlade {
   twist?: number;
 
   /**
+   * Draws it once more, turned a quarter turn about its midrib at its base, so a
+   * card that carries a sprig's image shows from every side. Its area stays that
+   * of one. Once when absent.
+   */
+  crossed?: boolean;
+
+  /**
    * Rows of faces along it.
    *
    * @type uint32
