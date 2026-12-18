@@ -1,7 +1,15 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPartWarpEffector,
   IAutoMovieMotionHumanPartWarpRoot,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanWarp,
+  IAutoMovieResult,
 } from "@automovie/interface";
+
+import { prepareWarpEffector } from "../../../../internal/motion-compiler/path/prepareWarpEffector";
+import { prepareWarpRoot } from "../../../../internal/motion-compiler/path/prepareWarpRoot";
 
 /**
  * Aligns an authored motion to a target that may move, so the whole movement or
@@ -17,6 +25,12 @@ import type {
  *   `MatchTargetWeightMask`.
  */
 export namespace AutoMovieMotionHumanWarp {
+  /** Only the certified effector track through the last admitted action second. */
+  export interface IPreparedPrefix extends IAutoMovieMotionHumanPreparedPart {
+    /** The last admitted action second. */
+    end: number;
+  }
+
   /**
    * Declare that the whole motion lands on a target, carried by its root.
    *
@@ -28,8 +42,42 @@ export namespace AutoMovieMotionHumanWarp {
    */
   export function root<Instant extends string>(
     props: IAutoMovieMotionHumanPartWarpRoot<Instant>["props"],
-  ): IAutoMovieMotionHumanPartWarpRoot<Instant> {
-    return { type: "warpRoot", props };
+  ): IAutoMovieMotionHumanPartWarpRoot<Instant>;
+
+  /**
+   * Prepare the root warp now, over the parts an action's context carries
+   * beneath it. Findings are addressed under `warpRoot`.
+   *
+   * @param context The occurrence's context, over the parts it warps.
+   * @param props The phases, the target, the point, the window, the mode and
+   *   the mask.
+   * @returns The root's track and one for each carried limb, or a refusal.
+   */
+  export function root<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanWarp.IRoot<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function root<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | IAutoMovieMotionHumanPartWarpRoot<Instant>["props"],
+    props?: IAutoMovieMotionHumanWarp.IRoot<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartWarpRoot<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "warpRoot",
+        props: first as IAutoMovieMotionHumanPartWarpRoot<Instant>["props"],
+      };
+    const { phases, ...rest } = props;
+    return prepareWarpRoot(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "warpRoot",
+    );
   }
 
   /**
@@ -45,7 +93,42 @@ export namespace AutoMovieMotionHumanWarp {
    */
   export function effector<Instant extends string>(
     props: IAutoMovieMotionHumanPartWarpEffector<Instant>["props"],
-  ): IAutoMovieMotionHumanPartWarpEffector<Instant> {
-    return { type: "warpEffector", props };
+  ): IAutoMovieMotionHumanPartWarpEffector<Instant>;
+
+  /**
+   * Prepare the effector warp now, over the parts an action's context carries
+   * beneath it. Findings are addressed under `warpEffector`.
+   *
+   * @param context The occurrence's context, over the parts it warps.
+   * @param props The phases, the effector, the target, the window, the frame,
+   *   the mode and the mask.
+   * @returns The effector's limb track, or a refusal with the certified prefix
+   *   when one exists.
+   */
+  export function effector<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanWarp.IEffector<Instant>,
+  ): ReturnType<typeof prepareWarpEffector<Instant>>;
+
+  export function effector<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | IAutoMovieMotionHumanPartWarpEffector<Instant>["props"],
+    props?: IAutoMovieMotionHumanWarp.IEffector<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartWarpEffector<Instant>
+    | ReturnType<typeof prepareWarpEffector<Instant>> {
+    if (props === undefined)
+      return {
+        type: "warpEffector",
+        props: first as IAutoMovieMotionHumanPartWarpEffector<Instant>["props"],
+      };
+    const { phases, ...rest } = props;
+    return prepareWarpEffector(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "warpEffector",
+    );
   }
 }

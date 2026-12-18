@@ -31,6 +31,7 @@ import { timeHumanStepOver } from "./timeHumanStepOver";
 import { timeHumanStrokes } from "./timeHumanStrokes";
 import { timeHumanSwim } from "./timeHumanSwim";
 import { timeHumanSwing } from "./timeHumanSwing";
+import { timeHumanThread } from "./timeHumanThread";
 import { timeHumanTrace } from "./timeHumanTrace";
 
 /**
@@ -129,6 +130,8 @@ export function timeHumanOperation(
       return timeHumanStrokes(context, operation.props);
     case "traceAlong":
       return timeHumanTrace(context, props, operation.props);
+    case "reachThread":
+      return timeHumanThread(context, operation.props);
     case "gripDrive":
       return timeHumanDrive(context, props, operation.props);
     case "lookAt":

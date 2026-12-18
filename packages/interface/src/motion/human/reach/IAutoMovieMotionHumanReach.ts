@@ -647,6 +647,34 @@ export namespace IAutoMovieMotionHumanReach {
   }
 
   /**
+   * The measured opening at one material pose supplied by the caller.
+   */
+  export interface IThreadOpening {
+    /** The projected opening's area centroid, in world metres. */
+    centre: IAutoMovieVector3;
+
+    /** Unit normal of the opening's plane, oriented by material winding. */
+    normal: IAutoMovieVector3;
+
+    /** Radius, in metres, of a centred disk inside the projected rim. */
+    clearance: number;
+  }
+
+  /**
+   * `measureThread`'s recommended instants, in seconds from the action's start.
+   */
+  export interface IThreadMeasure {
+    /** The limb reaches the opening. */
+    opening: number;
+
+    /** The limb has cleared the opening. */
+    clear: number;
+
+    /** The threading ends. */
+    end: number;
+  }
+
+  /**
    * The clock and contact frame for an open-palm reach and return.
    */
   export interface IOpenPalmReturn<Instant extends string> {

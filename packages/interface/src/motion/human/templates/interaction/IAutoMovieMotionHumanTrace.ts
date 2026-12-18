@@ -130,4 +130,31 @@ export namespace IAutoMovieMotionHumanTrace {
      */
     speed?: number | IAutoMovieMotionHumanPhasesDefault;
   }
+
+  /** Where a path starts, as a frame target an approach goal can take. */
+  export interface IStart {
+    /** The path. */
+    path: IPath;
+    /** Its frame. */
+    frame: IAutoMovieMotionFrameTarget;
+  }
+
+  /** How long a path takes at a pace (`AutoMovieMotionHumanTrace.length`). */
+  export interface ILength {
+    /** The path. */
+    path: IPath;
+    /**
+     * Its frame, read at the action's start for a circle's site radius and
+     * its `near` start.
+     */
+    frame: IAutoMovieMotionFrameTarget;
+    /**
+     * The pace along the path, metres per second, positive: the law's own
+     * cited pace, since a pen writing and a cloth wiping trace paths at
+     * speeds an order of magnitude apart.
+     *
+     * @exclusiveMinimum 0
+     */
+    speed: number;
+  }
 }

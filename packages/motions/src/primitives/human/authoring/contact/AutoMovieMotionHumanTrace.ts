@@ -1,13 +1,24 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartTraceAlong,
   IAutoMovieMotionHumanPartTraceSwipe,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
+import { timeHumanTrace } from "../../../../internal/motion-compiler/timing/timeHumanTrace";
 import { HUMAN_TRACE_AMPLITUDE } from "../../../../internal/trace-timing/HUMAN_TRACE_AMPLITUDE";
+import { traceAlong } from "../../../../internal/trace/traceAlong";
+import { traceStart } from "../../../../internal/trace/traceStart";
+import { traceSwipe } from "../../../../internal/trace/traceSwipe";
+import { traceTool } from "../../../../internal/trace/traceTool";
 
 /**
  * Declares a hand surface or a held tool's point moved along a path: writing,
@@ -32,8 +43,29 @@ export namespace AutoMovieMotionHumanTrace {
    */
   export function swipe<Instant extends string>(
     props: Omit<ISwipe<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTraceSwipe<Instant> {
-    return { type: "traceSwipe", props };
+  ): IAutoMovieMotionHumanPartTraceSwipe<Instant>;
+
+  /**
+   * Prepare the swipe now in an action's context.
+   *
+   * @param context The occurrence and its props and entry supports.
+   * @param props The clock, contact instants, hand, screen and width shares.
+   * @returns The prepared arm, finger and contact tracks, or a refusal with no part.
+   */
+  export function swipe<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: ISwipe<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function swipe<Instant extends string>(
+    first: IAutoMovieMotionHumanActionContext | Omit<ISwipe<Instant>, "phases">,
+    props?: ISwipe<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartTraceSwipe<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return { type: "traceSwipe", props: first as Omit<ISwipe<Instant>, "phases"> };
+    return traceSwipe<Instant>(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -58,8 +90,49 @@ export namespace AutoMovieMotionHumanTrace {
     props: Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases" | "effector"> & {
       effector: IAutoMovieMotionHumanEffectorHeld;
     },
-  ): IAutoMovieMotionHumanPartTraceAlong<Instant> {
-    return along(props);
+  ): IAutoMovieMotionHumanPartTraceAlong<Instant>;
+
+  /**
+   * Prepare a held tool's point along a polyline at a pace now, in an action's
+   * context.
+   *
+   * @param context The occurrence and its displayed entry grip.
+   * @param props The phases, start, rigid held effector, polyline, frame, speed
+   *   and optional elbow rule.
+   * @returns The arm track spanning the stroke, or a refusal with no part.
+   */
+  export function tool<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Pick<
+      IAutoMovieMotionHumanTrace.IAlong<Instant>,
+      "phases" | "start" | "frame" | "elbow"
+    > & {
+      effector: IAutoMovieMotionHumanEffectorHeld;
+      path: IAutoMovieMotionHumanTracePolyline;
+      speed: number;
+    },
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function tool<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | (Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases" | "effector"> & {
+          effector: IAutoMovieMotionHumanEffectorHeld;
+        }),
+    props?: Pick<
+      IAutoMovieMotionHumanTrace.IAlong<Instant>,
+      "phases" | "start" | "frame" | "elbow"
+    > & {
+      effector: IAutoMovieMotionHumanEffectorHeld;
+      path: IAutoMovieMotionHumanTracePolyline;
+      speed: number;
+    },
+  ):
+    | IAutoMovieMotionHumanPartTraceAlong<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return along(first as Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">);
+    return traceTool<Instant>(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -75,8 +148,56 @@ export namespace AutoMovieMotionHumanTrace {
    */
   export function along<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartTraceAlong<Instant> {
-    return { type: "traceAlong", props };
+  ): IAutoMovieMotionHumanPartTraceAlong<Instant>;
+
+  /**
+   * Prepare an effector along a path over a window now, in an action's
+   * context.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, the effector, the path, its frame, the contact
+   *   and the window.
+   * @returns The prepared part, or a refusal with no part.
+   */
+  export function along<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function along<Instant extends string>(
+    first:
+      | IAutoMovieMotionHumanActionContext
+      | Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">,
+    props?: IAutoMovieMotionHumanTrace.IAlong<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartTraceAlong<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "traceAlong",
+        props: first as Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">,
+      };
+    return traceAlong<Instant>(first as IAutoMovieMotionHumanActionContext, props);
+  }
+
+  /**
+   * Where a path starts, as a frame target: the target an approach goal takes
+   * before a `trace` stage.
+   *
+   * The target is the first point in the path's frame, turned as the frame
+   * is. A circle starting `near` starts at the point of its rim nearest the
+   * performer as the action is entered.
+   *
+   * @param context The occurrence's context.
+   * @param props The path and its frame.
+   * @returns The first point's frame target, or the path or radius refusal
+   *   {@link along} reports, with no target.
+   */
+  export function start(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrace.IStart,
+  ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
+    return traceStart(context, props);
   }
 
   /**
@@ -87,7 +208,35 @@ export namespace AutoMovieMotionHumanTrace {
    */
   export function length(
     operation: IAutoMovieMotionHumanPartTraceAlong,
-  ): IAutoMovieMotionHumanOperationLength {
-    return { type: "operation", operation };
+  ): IAutoMovieMotionHumanOperationLength;
+
+  /**
+   * How many seconds a path takes at a pace, read now in an action's context:
+   * the compiler's trace timing, never less than the path's time-optimal
+   * timing at the hand's rate limits.
+   *
+   * @param context The occurrence's context.
+   * @param props The path, its frame and the pace.
+   * @returns The duration in seconds, or a refusal with no duration. Reports
+   *   `parameter` (axis `speed`) for a pace that is not positive.
+   */
+  export function length(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanTrace.ILength,
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null>;
+
+  export function length(
+    first: IAutoMovieMotionHumanActionContext | IAutoMovieMotionHumanPartTraceAlong,
+    props?: IAutoMovieMotionHumanTrace.ILength,
+  ): IAutoMovieMotionHumanOperationLength | IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return { type: "operation", operation: first as IAutoMovieMotionHumanPartTraceAlong };
+    const timing: ReturnType<typeof timeHumanTrace> = timeHumanTrace(
+      first as IAutoMovieMotionHumanActionContext,
+      "",
+      props,
+    );
+    if (!timing.success) return timing;
+    return { success: true, value: timing.value.seconds };
   }
 }

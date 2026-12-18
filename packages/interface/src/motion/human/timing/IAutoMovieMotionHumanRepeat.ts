@@ -86,4 +86,27 @@ export namespace IAutoMovieMotionHumanRepeat {
      */
     cycleSeconds?: number;
   }
+
+  /** How long a stroke repeated at a pace lasts. */
+  export interface ILength {
+    /** The stroke. */
+    stroke: IStroke;
+    /**
+     * The point that strokes, for a pivot, whose arc is swept by it; as
+     * `IOf.effector`.
+     */
+    effector?: IAutoMovieMotionHumanEffector;
+    /** How many cycles. */
+    count: number;
+    /** The pace, metres per second; the defaults key `repeat.speed` when absent. */
+    speed?: number;
+    /** An authored cycle duration in seconds, used in place of the pace. */
+    cycleSeconds?: number;
+  }
+
+  /** Where a stroke starts. */
+  export interface IStart {
+    /** The stroke. */
+    stroke: IStroke;
+  }
 }

@@ -18,6 +18,9 @@ import type { IHumanOperationTiming } from "./IHumanOperationTiming";
  * Time a path at its pace, and never faster than the hand can follow it.
  *
  * Without a pace the path takes the hand's least time.
+ *
+ * @param axis The operand's address; empty for a direct call, whose pace is
+ *   reported at `speed`.
  */
 export function timeHumanTrace(
   context: IAutoMovieMotionHumanActionContext,
@@ -27,16 +30,17 @@ export function timeHumanTrace(
     "path" | "frame" | "speed"
   >,
 ): IAutoMovieResult<IHumanOperationTiming, IAutoMovieMotionError, null> {
+  const at: string = axis === "" ? "speed" : `${axis}.speed`;
   const pace: ReturnType<typeof settleHumanNumber> | undefined =
     speed === undefined
       ? undefined
-      : settleHumanNumber(context, `${axis}.speed`, speed);
+      : settleHumanNumber(context, at, speed);
   if (pace?.success === false) return pace;
   if (pace !== undefined && !(pace.value.value > 0))
     return refuseHumanMotion({
       performer: context.subject,
       kind: "parameter",
-      axis: `${axis}.speed`,
+      axis: at,
       value: pace.value.value,
       reason: `a path is traced at a positive pace, and this one is ${pace.value.value} m/s`,
       fix: "give the pace in metres per second",
