@@ -26,7 +26,106 @@ export function sportFeatures(): readonly IMotionFeatureCase[] {
     mimed("dig"),
     mimed("set"),
     mimed("throwIn"),
+    slidingTackle(),
+    fielding("catcherCrouch"),
+    fielding("groundBall"),
   ];
+}
+
+/** A forward hip slide from a push off both feet lands low and travels. */
+function slidingTackle(): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "slidingTackle",
+  });
+  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+  const hips: IMotionFeaturePoint = {
+    type: "joint",
+    subject: "a",
+    bone: "hips",
+  };
+  return {
+    name: "sport-sliding-tackle",
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "slidingTackle",
+      template: AutoMovieMotionHumanSport.slidingTackle,
+      params: {
+        side: "right",
+        lean: 0.2,
+        feet: "both",
+        push: 0.3,
+        velocity: { x: 0, y: 1, z: 2.5 },
+        friction: 0.6,
+        settle: 1,
+      },
+    }).node,
+    promises: [
+      { type: "order", instants: [at("flight"), at("touchdown")] },
+      {
+        type: "travel",
+        point: hips,
+        from: start,
+        to: at("touchdown"),
+        measure: "height",
+        maximum: -0.3,
+      },
+      {
+        type: "travel",
+        point: hips,
+        from: at("touchdown"),
+        to: { type: "film", bound: "end" },
+        measure: "floor",
+        minimum: AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
+}
+
+/** A fielder sinks into the position, holds it and stands again. */
+function fielding(kind: "catcherCrouch" | "groundBall"): IMotionFeatureCase {
+  const at = (event: string): IMotionFeatureCase.IEvent => ({
+    type: "event",
+    subject: "a",
+    event,
+    action: "baseball",
+  });
+  const start: IMotionFeatureCase.IFilm = { type: "film", bound: "start" };
+  const hips: IMotionFeaturePoint = {
+    type: "joint",
+    subject: "a",
+    bone: "hips",
+  };
+  return {
+    name: `sport-baseball-${kind}`,
+    performers: [{ subject: "a", body: "m-average" }],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "baseball",
+      template: AutoMovieMotionHumanSport.baseball,
+      params:
+        kind === "catcherCrouch"
+          ? // The catcher's target in the public contract's own example.
+            { kind, hold: 0.5, glove: { x: 0.1, y: -0.3, z: 0.55 } }
+          : { kind, hold: 0.5 },
+    }).node,
+    promises: [
+      {
+        type: "order",
+        instants: [at("set"), at("ready"), at("relax")],
+      },
+      {
+        type: "travel",
+        point: hips,
+        from: start,
+        to: at("ready"),
+        measure: "height",
+        maximum: -0.2,
+      },
+      { type: "end", base: "standing" },
+    ],
+  };
 }
 
 /** A team skill that needs no ball runs its stroke and ends standing. */
