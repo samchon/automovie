@@ -4,4 +4,4 @@
 
 Motion primitive for shifting the body over planted hooves. It holds the authored `shift` offset in a standing key and returns to square.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`, a declaration builder. Keeping the hooves planted while the body moves is computed by the compiler; `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` does not serve `leggedPose` yet.
+It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`, a declaration builder. The compiler cannot maintain planted contacts during the shift. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` does not serve `leggedPose` yet.

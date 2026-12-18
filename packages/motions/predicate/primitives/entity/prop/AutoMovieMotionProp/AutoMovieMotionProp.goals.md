@@ -4,4 +4,4 @@
 
 Motion primitive asking whether a thrown ball scores through a fixed mouth. It appends one `crossing` watch of the ball and goal to the flight.
 
-It calls nothing. Whether the ball's path passes through the mouth is computed from the flight by the Motion compiler, and `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` refuses `rigid` movements today.
+It calls nothing. The ball's crossing remains undecided. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` refuses `rigid` movements today.

@@ -4,4 +4,4 @@
 
 Motion primitive for a strap or rope drawn taut between moving things. It tags the authored ends and route `line`.
 
-It calls no function. The line's shape at each instant follows the things it joins, which the compiler computes; `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` has no `line` case yet.
+It calls no function. No solver follows the endpoints to shape the line. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` refuses `line` movements.

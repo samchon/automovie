@@ -4,4 +4,4 @@
 
 Motion primitive for a coin or disc spinning down on its rim. It declares a `disc` body released at its authored contact point with an identity attitude, over the surface.
 
-It calls nothing. The wobble, rising rate and flat rest are computed by the Motion compiler; `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` has no case for this `rigid` movement yet.
+It calls nothing. The compiler produces no wobble, rise or flat rest. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` refuses this `rigid` movement.

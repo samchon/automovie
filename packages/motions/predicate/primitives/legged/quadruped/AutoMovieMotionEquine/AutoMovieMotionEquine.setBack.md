@@ -4,4 +4,4 @@
 
 Motion primitive for setting back against a rope. It holds a stopped stand at the authored pitch between entry and exit.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. It reads no rope and pulls nothing; the weight on the hocks is computed by the compiler, and `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` has no `leggedPose` case yet.
+It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. The weight on the hocks remains unresolved. `packages/motions/src/internal/motion-compiler/movement/prepareMovements.ts#prepareMovements` refuses `leggedPose` movements.

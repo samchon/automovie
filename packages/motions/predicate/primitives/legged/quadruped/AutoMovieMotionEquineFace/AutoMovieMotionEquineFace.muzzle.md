@@ -4,4 +4,4 @@
 
 Motion primitive for bringing the muzzle to a point, to graze, drink or greet. It reaches the `muzzle` effector to the authored world point.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. Lowering the neck and head to the point is solved by the compiler; no movement service reads this yet.
+It calls `packages/motions/src/internal/equine-posture/declareEquineAct.ts#declareEquineAct`. No `leggedPose` service lowers the neck and head to the point.

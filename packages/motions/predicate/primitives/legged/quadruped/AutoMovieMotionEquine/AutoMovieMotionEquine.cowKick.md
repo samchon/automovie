@@ -4,4 +4,4 @@
 
 Motion primitive for a hind hoof swung at the belly. It folds the named side's hind limb by the cow-kick turns of `packages/motions/src/internal/equine-posture/EQUINE_FOLDS.ts#EQUINE_FOLDS`.
 
-It calls `packages/motions/src/internal/equine-posture/declareEquineFold.ts#declareEquineFold`, a declaration builder. The swing is computed by the compiler; `leggedPose` has no movement service yet.
+It calls `packages/motions/src/internal/equine-posture/declareEquineFold.ts#declareEquineFold`, a declaration builder. The compiler rejects `leggedPose` before solving the swing.
