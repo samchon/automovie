@@ -672,6 +672,17 @@ describe("cutGarment", () => {
     });
     cut(limited(darted));
     refuse(limited(), "intake");
+    // A seam sews the spans whose runs are drawn, and none without its runs.
+    const mouths = (b: Declaration.IPresence | undefined): Declaration => ({
+      ...declaration(0),
+      seams: [...sewn.seams, {
+        id: "mouth",
+        a: [{ panel: "front", edge: "mouth", from: 0, to: 1, when: darted }],
+        b: [{ panel: "back", edge: b ? "mouth" : "waist", from: 1, to: 0, ...(b ? { when: b } : {}) }],
+      }],
+    });
+    assert.deepEqual(cut(mouths(darted)).seams.map(({ id }) => id), sewn.seams.map(({ id }) => id));
+    refuse(mouths(undefined), "seams[mouth]");
     const absent = declaration(0.04);
     refuse({
       ...absent,

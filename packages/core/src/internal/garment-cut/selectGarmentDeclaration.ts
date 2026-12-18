@@ -6,8 +6,8 @@ import type {
 import { createGarmentError } from "./createGarmentError";
 
 /**
- * Keep only the points, runs, darts, fitting runs and limits whose conditions
- * hold at the computed figures.
+ * Keep only the points, runs, darts, fitting runs, seam spans and limits whose
+ * conditions hold at the computed figures.
  *
  * FreeSewing 8a8de5a271 (MIT), `designs/penelope/src/shape.mjs`, draws a dart
  * and the waist parts around it only while its computed values allow one
@@ -34,8 +34,19 @@ export function selectGarmentDeclaration(
   };
   const names = (axis: string, runs: readonly IAutoMovieGarmentDeclaration.IRunName[]) =>
     runs.filter(holds(axis));
+  // A seam sews the spans that hold; one left with neither side is not sewn.
+  const seams = declaration.seams.flatMap((seam) => {
+    const axis: string = `seams[${seam.id}]`;
+    const [a, b] = [seam.a, seam.b].map((side) =>
+      side.filter(holds(axis)).map(({ panel, edge, from, to }) => ({ panel, edge, from, to })));
+    if (!a!.length && !b!.length) return [];
+    if (!a!.length || !b!.length)
+      errors.push(createGarmentError(declaration, axis, seam, "a sewn seam keeps spans on both sides"));
+    return [{ ...seam, a: a!, b: b! }];
+  });
   return {
     ...declaration,
+    seams,
     pieces: declaration.pieces.map((piece) => {
       const axis: string = `pieces[${piece.id}]`;
       return {
