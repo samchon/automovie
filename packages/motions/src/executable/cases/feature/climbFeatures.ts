@@ -231,6 +231,51 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         };
       },
     ),
+    // Seated on a table's edge with the palms beside the seat, a slide off
+    // takes the seat and hands away from it and stands on both feet.
+    {
+      name: "climb-slide-off",
+      performers: [PERFORMER],
+      props: [{ ...ledge(), frame: TABLE_BEHIND }],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "seat",
+          template: AutoMovieMotionHumanTerrain.support,
+          params: {
+            on: { kind: "prop", subject: "ledge", point: "top" },
+            stances: [
+              { contacts: FEET },
+              { contacts: [...SEATED, ...FEET] },
+              { contacts: SEATED },
+            ],
+            ends: { kind: "seated" },
+          },
+        })
+        .play({
+          name: "slide",
+          template: AutoMovieMotionHumanTerrain.slideOff,
+          params: { on: { kind: "prop", subject: "ledge", point: "top" } },
+        }).node,
+      promises: [
+        ...(["leftFoot", "rightFoot"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: true,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
+        ...(["seat", "leftHand", "rightHand"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            open: false,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
+        { type: "end", base: "standing" },
+      ],
+    },
     // A mantle and a climb-up put both feet on top before either hand lets go,
     // and end crouched and standing.
     ...(
@@ -409,6 +454,25 @@ const ALONG = {
 } as const;
 
 const HANDS = ["leftHand", "rightHand"] as const;
+
+const FEET = [
+  { part: "leftFoot", kind: "bear" },
+  { part: "rightFoot", kind: "bear" },
+] as const;
+
+/** The seat and both palms on the table, back from its edge. */
+const SEATED = (["seat", "leftHand", "rightHand"] as const).map((part) => ({
+  part,
+  kind: "bear" as const,
+  target: "on" as const,
+  inset: -0.5,
+}));
+
+/** The table stands behind the performer, its edge toward them. */
+const TABLE_BEHIND = {
+  position: { x: 0, y: 0.6, z: -0.2 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /** A sole's place on top of the rim, past it from the performer. */
 function onTop(x: number) {
