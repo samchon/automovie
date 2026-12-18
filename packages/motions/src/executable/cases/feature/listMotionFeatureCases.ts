@@ -69,11 +69,14 @@ import { floorStationFeatures } from "./floorStationFeatures";
 import { lineWalkFeatures } from "./lineWalkFeatures";
 import { fastenFeatures } from "./fastenFeatures";
 import { ringFeatures } from "./ringFeatures";
+import { propCueFeatures } from "./propCueFeatures";
+import { violinFeatures } from "./violinFeatures";
 import { percussionFeatures } from "./percussionFeatures";
 import { conditioningMachineFeatures } from "./conditioningMachineFeatures";
 import { dogPartnerFeatures } from "./dogPartnerFeatures";
 import { sportStrikeFeatures } from "./sportStrikeFeatures";
 import { selectiveSetDownFeatures } from "./selectiveSetDownFeatures";
+import { bringFeatures } from "./bringFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -177,11 +180,14 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["lineWalk", lineWalkFeatures],
     ["fasten", fastenFeatures],
     ["ring", ringFeatures],
+    ["propCue", propCueFeatures],
+    ["violin", violinFeatures],
     ["percussion", percussionFeatures],
     ["machine", conditioningMachineFeatures],
     ["dogPartner", dogPartnerFeatures],
     ["sportStrike", sportStrikeFeatures],
     ["selectiveSetDown", selectiveSetDownFeatures],
+    ["bring", bringFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
