@@ -77,16 +77,13 @@ const CONSUMERS: Readonly<
   AutoMovieArchetypeSwing: (family, model) =>
     (family as { seat: (swing: AutoMovieArchetype) => unknown }).seat(model),
   AutoMovieArchetypeDoor: (family, model) => {
-    const hinged = (
-      family as {
-        hingeResistance: (
-          door: AutoMovieArchetype,
-        ) => AutoMovieArchetype.IAdmission<unknown>;
-      }
-    ).hingeResistance(model);
     // A sliding door has no hinge to resist: the model only records its
     // reference opening force.
-    return hinged.success ? hinged : model.dimensions.force;
+    if (model.affordances.some(({ id }) => id === "slide"))
+      return model.dimensions.force;
+    return (
+      family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
+    ).hingeResistance(model);
   },
 };
 
