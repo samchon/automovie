@@ -9,6 +9,7 @@ import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { THEN_OPERAND } from "../layered-action/THEN_OPERAND";
 import { performLayered } from "../layered-action/performLayered";
 import { actWithHolder } from "../prop-custody/actWithHolder";
 import { SIDES } from "../reference-frames/SIDES";
@@ -36,7 +37,7 @@ export function playCourtRelease(
             type: "holdsProp",
             side,
             prop: ball,
-            ["then"]: act(side, true),
+            [THEN_OPERAND]: act(side, true),
             otherwise: act(side, false),
           }),
         )

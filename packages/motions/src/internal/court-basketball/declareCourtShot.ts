@@ -8,6 +8,7 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { THEN_OPERAND } from "../layered-action/THEN_OPERAND";
 import type { ILayeredAction } from "../layered-action/ILayeredAction";
 import { floorPoint } from "../locomotion/floorPoint";
 import { SIDES } from "../reference-frames/SIDES";
@@ -123,7 +124,13 @@ export function declareCourtShot(shot: ICourtShot): ILayeredAction<Instant> {
               ...(landed ? { back: "end" } : {}),
             });
           }
-          return { type: "holdsProp", side, prop: ball, ["then"]: arm(true), otherwise: arm(false) };
+          return {
+            type: "holdsProp",
+            side,
+            prop: ball,
+            [THEN_OPERAND]: arm(true),
+            otherwise: arm(false),
+          };
         })),
     ],
     effects: [
@@ -132,7 +139,7 @@ export function declareCourtShot(shot: ICourtShot): ILayeredAction<Instant> {
           type: "holdsProp",
           side,
           prop: ball,
-          ["then"]: AutoMovieMotionHumanHand.shape<Instant>({
+          [THEN_OPERAND]: AutoMovieMotionHumanHand.shape<Instant>({
             side,
             shape: "flat",
             start: "release",
