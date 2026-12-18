@@ -154,6 +154,7 @@ export function declareCourtShot(shot: ICourtShot): ILayeredAction<Instant> {
       ...(manner === undefined ? {} : { manner }),
     },
     body: operations,
+    chained: true,
     limbs: [
       AutoMovieMotionHumanLook.at<"start" | "end">({
         target,

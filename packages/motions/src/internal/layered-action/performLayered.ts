@@ -18,14 +18,14 @@ import type { ILayeredAction } from "./ILayeredAction";
 export function performLayered<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   action: ILayeredAction<Instant>,
-): ReturnType<typeof whole> {
-  const { overlay = false, ...bound }: typeof action = action;
-  return (overlay ? layer : whole)(context, bind(bound));
+): ReturnType<ReturnType<typeof declare>> {
+  const { overlay = false, chained = false, ...bound }: typeof action = action;
+  return DECLARED[Number(overlay) * 2 + Number(chained)]!(context, bind(bound));
 }
 
 /** Bind an action's clock and layers, with what may happen instead. */
 function bind<Instant extends string>(
-  action: Omit<ILayeredAction<Instant>, "overlay">,
+  action: Omit<ILayeredAction<Instant>, "overlay" | "chained">,
 ): IAutoMovieMotionHumanBinding<string, string> {
   const {
     timing,
@@ -45,12 +45,21 @@ function bind<Instant extends string>(
   };
 }
 
-const whole: ReturnType<typeof declare> = declare(false);
-const layer: ReturnType<typeof declare> = declare(true);
+/** By overlay, then chained body: the four declarations, each made once. */
+const DECLARED: readonly ReturnType<typeof declare>[] = [
+  declare(false, false),
+  declare(false, true),
+  declare(true, false),
+  declare(true, true),
+];
 
-/** Declare the three layers, as a whole action or over another one. */
+/**
+ * Declare the three layers, as a whole action or over another one, with a body
+ * whose operations act each on the entered body or each over the ones before.
+ */
 function declare(
   overlay: boolean,
+  chained: boolean,
 ): ReturnType<typeof prepareBuiltinMotion<string, string>> {
   return prepareBuiltinMotion(() =>
     AutoMovieMotionCompiler.human<string, string>({
@@ -58,7 +67,9 @@ function declare(
       timing: { type: "input" },
       base: { type: "entered", props: {} },
       parts: [
-        { type: "inputs", index: 0, over: [0] },
+        chained
+          ? { type: "inputs", index: 0, chained: true }
+          : { type: "inputs", index: 0, over: [0] },
         { type: "inputs", index: 1, over: [0, 1] },
         { type: "inputs", index: 2, over: [0, 1, 2] },
       ],

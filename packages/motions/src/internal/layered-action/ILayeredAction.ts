@@ -28,6 +28,15 @@ export interface ILayeredAction<Instant extends string>
   /** What moves the feet and the trunk; nothing when absent. */
   body?: readonly IAutoMovieMotionHumanOperand<Instant>[];
 
+  /**
+   * Whether each operation of the body lies over the ones before it, as a
+   * jump's push, flight and landing do. Such a body starts from the entered
+   * body itself rather than over the entered base. The operations act on the
+   * entered body each on its own when absent. What plays instead is declared
+   * the same way.
+   */
+  chained?: boolean;
+
   /** What moves the arms, the hands and the free leg; nothing when absent. */
   limbs?: readonly IAutoMovieMotionHumanOperand<Instant>[];
 
