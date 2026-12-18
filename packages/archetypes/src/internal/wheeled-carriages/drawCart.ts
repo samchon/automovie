@@ -101,7 +101,10 @@ function isMadeFor(
   return Object.entries(AutoMovieArchetypeCart.MODELS.ranges[model] ?? {}).every(
     ([dimension, { minimum, maximum }]) => {
       const given: number | undefined = params[dimension as Dimension];
-      return given === undefined || (minimum <= given && given <= maximum);
+      return (
+        given === undefined ||
+        AutoMovieCoreModelCompiler.fits(given, { minimum, maximum })
+      );
     },
   );
 }

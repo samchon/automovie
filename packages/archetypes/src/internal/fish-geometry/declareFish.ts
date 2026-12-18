@@ -6,7 +6,6 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelLaw,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../animals/aquatic/AutoMovieArchetypeFish";
@@ -36,15 +35,7 @@ export function declareFish(
     sumArchetypeTerms([(share * WIDTH) / 2, length]),
   );
   const thickness: number = sumArchetypeTerms([FIN_THICKNESS, length]);
-  const section = (k: number, z: number): IAutoMovieVector3[] =>
-    OCTAGON.map(
-      ([x, y]: readonly [number, number]): IAutoMovieVector3 => ({
-        x: sumArchetypeTerms([x, widths[k]!]),
-        y: sumArchetypeTerms([y, depths[k]!]),
-        z,
-      }),
-    );
-
+  const aft: number = sumArchetypeTerms([-1, step]);
   const parts: IAutoMovieModelElement[] = [];
   const connections: IAutoMovieModelConnection[] = [];
   const joints: IAutoMovieModelJoint<AutoMovieArchetypeFish.Affordance>[] = [];
@@ -52,13 +43,13 @@ export function declareFish(
     parts.push({
       id: `segment-${i}`,
       color: i === 0 ? HEAD : FLANK,
-      shape: {
-        type: "loft",
-        outer: [
-          section(i, 0),
-          section(i + 1, sumArchetypeTerms([-1, step])),
-        ],
-      },
+      shape: AutoMovieCoreModelCompiler.scaledLoft(OCTAGON, [
+        { scale: { x: widths[i]!, y: depths[i]!, z: 1 } },
+        {
+          scale: { x: widths[i + 1]!, y: depths[i + 1]!, z: 1 },
+          offset: { z: aft },
+        },
+      ]),
     });
     if (i === 0) {
       connections.push({
@@ -147,13 +138,10 @@ export function declareFish(
     parts.push({
       id: `${side}-pectoral-fin`,
       color: FIN,
-      shape: {
-        type: "loft",
-        outer: [
-          pectoralFace(out, down, pectoral, 0),
-          pectoralFace(out, down, pectoral, thickness),
-        ],
-      },
+      shape: AutoMovieCoreModelCompiler.scaledLoft(PECTORAL_FACE, [
+        { scale: { x: out, y: down, z: pectoral } },
+        { scale: { x: out, y: down, z: pectoral }, offset: { y: thickness } },
+      ]),
     });
     connections.push({
       parent: {
@@ -179,19 +167,11 @@ export function declareFish(
 }
 
 /** A pectoral fin's root along the body and its tip, out and down, at a height. */
-function pectoralFace(
-  out: number,
-  down: number,
-  back: number,
-  y: number,
-): IAutoMovieVector3[] {
-  const aft: number = sumArchetypeTerms([-1, back]);
-  return [
-    { x: 0, y, z: 0 },
-    { x: 0, y, z: aft },
-    { x: out, y: sumArchetypeTerms([1, y], [1, down]), z: aft },
-  ];
-}
+const PECTORAL_FACE = [
+  [0, 0, 0],
+  [0, 0, -1],
+  [1, 1, -1],
+] as const;
 
 /** The two sides, left at +X. */
 const SIDES = [
@@ -200,16 +180,16 @@ const SIDES = [
 ] as const;
 
 /** The corners of a link's eight-sided section, of its half-width and half-depth. */
-const OCTAGON: readonly (readonly [number, number])[] = [
-  [1, 0],
-  [Math.SQRT1_2, Math.SQRT1_2],
-  [0, 1],
-  [-Math.SQRT1_2, Math.SQRT1_2],
-  [-1, 0],
-  [-Math.SQRT1_2, -Math.SQRT1_2],
-  [0, -1],
-  [Math.SQRT1_2, -Math.SQRT1_2],
-];
+const OCTAGON = [
+  [1, 0, 0],
+  [Math.SQRT1_2, Math.SQRT1_2, 0],
+  [0, 1, 0],
+  [-Math.SQRT1_2, Math.SQRT1_2, 0],
+  [-1, 0, 0],
+  [-Math.SQRT1_2, -Math.SQRT1_2, 0],
+  [0, -1, 0],
+  [Math.SQRT1_2, -Math.SQRT1_2, 0],
+] as const;
 
 /**
  * The body's depth and width at each joint from the snout to the caudal
