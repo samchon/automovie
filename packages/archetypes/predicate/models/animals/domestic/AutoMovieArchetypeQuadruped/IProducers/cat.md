@@ -6,4 +6,4 @@ Declares the cat producer's call signature so the kind table can dispatch to `Au
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The signature has no body or helper, so it hides no calculation.
+The cat producer signature only types the call to `AutoMovieArchetypeCat.create` from optional `AutoMovieArchetypeCat.IParams` and a seed to the `AutoMovieArchetypeQuadrupedBody.Bone` construction result; it has no body or helper, so no calculation is hidden.

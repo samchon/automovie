@@ -6,4 +6,4 @@ Declares the donkey producer's call signature so the kind table can dispatch to 
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The signature has no body or helper, so it hides no calculation.
+The donkey producer signature only types the call to `AutoMovieArchetypeDonkey.create` from optional `AutoMovieArchetypeEquine.IParams` and a seed to the equine construction result; it has no body or helper, so no calculation is hidden.

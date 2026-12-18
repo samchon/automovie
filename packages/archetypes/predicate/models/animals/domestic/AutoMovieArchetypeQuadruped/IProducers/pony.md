@@ -6,4 +6,4 @@ Declares the pony producer's call signature so the kind table can dispatch to `A
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The signature has no body or helper, so it hides no calculation.
+The pony producer signature only types the call to `AutoMovieArchetypePony.create` from optional `AutoMovieArchetypePony.IParams` and a seed to the equine construction result; it has no body or helper, so no calculation is hidden.
