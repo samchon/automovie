@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypeStairs } from "../architecture/building/AutoMovieArchetypeStairs";
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 
 /** Two small blocks, `near` and `far`, with a passage between their origins. */
@@ -48,6 +49,13 @@ describe("AutoMovieArchetypeEnvironment.passage refusals", (): void => {
     ],
     ["stairs between level landings", AHEAD, { kind: "stairs", steps: 3, ...ENDS }],
     ["stairs of no step", RAISED, { kind: "stairs", steps: 0, ...ENDS }],
+    // A flight takes the 2 to 20 risers that the stairs family takes.
+    ["stairs of one step", RAISED, { kind: "stairs", steps: 1, ...ENDS }],
+    [
+      "stairs of more steps than a flight takes",
+      RAISED,
+      { kind: "stairs", steps: AutoMovieArchetypeStairs.STEPS + 1, ...ENDS },
+    ],
     ["a deck of no width", AHEAD, { kind: "bridge", ...ENDS, width: 0 }],
     ["a deck of no thickness", AHEAD, { kind: "bridge", thickness: 0, ...ENDS }],
     ["a deck of no headroom", AHEAD, { kind: "bridge", clearHeight: 0, ...ENDS }],

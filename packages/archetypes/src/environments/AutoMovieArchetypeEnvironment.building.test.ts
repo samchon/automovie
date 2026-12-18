@@ -154,6 +154,19 @@ describe("AutoMovieArchetypeEnvironment.building openings", (): void => {
     assert.ok(!building.connectors.some(({ id }) => id === view.id));
   });
 
+  test("walks the threshold of the open door and of the outdoor passage only", (): void => {
+    assert.deepEqual(
+      building.surfaces
+        .map(({ surface }) => surface.id)
+        .filter((id) => id.endsWith("/threshold"))
+        .sort(),
+      [
+        `${building.id}/ground/door/threshold`,
+        `${building.id}/ground/way/threshold`,
+      ],
+    );
+  });
+
   test("joins two rooms through the open door, and no room outdoors", (): void => {
     assert.deepEqual(
       building.connectors.map(({ id }) => id),
