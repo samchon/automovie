@@ -10,8 +10,9 @@ import { drawRelativeDepthPass } from "./drawRelativeDepthPass";
 
 /**
  * The shade-draw dispatcher the inspection hosts draw through: `relative`
- * depth through its float-target normalization pipeline, `coco18` pose
- * through its keypoint rasterizer, every other shade a plain render of the
+ * depth through its float-target normalization pipeline, `coco18` and
+ * `coco-wholebody` pose through the keypoint rasterizer, the latter with the
+ * frame's placed landmarks, every other shade a plain render of the
  * shaded scene. A host that cannot drive render targets — no real WebGL
  * renderer — always takes the plain render.
  */
@@ -37,7 +38,7 @@ export function prepareShadeDrawImplementation(): AutoMovieRenderInspection.IPre
         );
       else if (
         props.shade === "pose" &&
-        props.pose === "coco18" &&
+        (props.pose === "coco18" || props.pose === "coco-wholebody") &&
         props.webgl
       )
         drawPoseCoco18Pass(
@@ -47,6 +48,7 @@ export function prepareShadeDrawImplementation(): AutoMovieRenderInspection.IPre
           props.camera,
           props.width,
           props.height,
+          props.pose === "coco-wholebody" ? (props.landmarks ?? []) : [],
         );
       else props.renderer.render(props.scene, props.camera);
     },

@@ -65,3 +65,4 @@ export type * from "./IAutoMovieResolveInspectionColorsProps";
 export type * from "./IAutoMovieSectionPlane";
 export type * from "./IAutoMovieTrackSeed";
 export type * from "./IAutoMovieTrackedPoint";
+export type * from "./IAutoMovieWholeBodyLandmark";

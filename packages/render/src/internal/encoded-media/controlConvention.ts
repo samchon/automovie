@@ -17,7 +17,8 @@ import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
  * defaults unless the run selects a preset: `depth` normalizes over
  * `DEPTH_NORMALIZATION_RANGE` as `linear`, or per frame over the frame's own
  * inverse-depth minimum/maximum as `relative-inverse`; `pose` draws COCO-18
- * keypoints with hands as `coco18`, or bone segments as `bone-segments`.
+ * keypoints with hands as `coco18` or `coco-wholebody`, or bone segments as
+ * `bone-segments`.
  * `outline` extrudes by `EDGE_WIDTH`. The `mask` pass picks its palette in
  * the page, so its convention comes from the palette the page reported:
  * semantic with the palette's digest and entries, or positional when the
@@ -66,7 +67,17 @@ export function controlConvention(
     case "pose":
       return presets?.pose === "bone-segments"
         ? { pass, kind: "bone-segments" }
-        : { pass, kind: "coco18", face: true, hands: true };
+        : presets?.pose === "coco-wholebody"
+          ? // A film render supplies no landmark binding, so it draws none.
+            {
+              pass,
+              kind: "coco-wholebody",
+              face: true,
+              hands: true,
+              landmarks: false,
+              feet: false,
+            }
+          : { pass, kind: "coco18", face: true, hands: true };
     case "albedo":
       return { pass, kind: "base-colour" };
     case "graphics":

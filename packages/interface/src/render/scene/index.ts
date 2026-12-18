@@ -12,6 +12,7 @@ export type * from "./IAutoMovieControlRecordMaskSemantic";
 export type * from "./IAutoMovieControlRecordOutlineHull";
 export type * from "./IAutoMovieControlRecordPoseCoco18";
 export type * from "./IAutoMovieControlRecordPoseSegments";
+export type * from "./IAutoMovieControlRecordPoseWholeBody";
 export type * from "./IAutoMovieControlRecordTrack";
 export type * from "./IAutoMovieDeliveredCutEntry";
 export type * from "./IAutoMovieEvaluateRenderBudget";

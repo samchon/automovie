@@ -214,6 +214,8 @@ describe("collectPoseCoco18Skeletons", (): void => {
           handedness: 1,
         },
       ]);
+      // Named, the figure lists both skins; unnamed at the root, both read "".
+      assert.deepEqual(collectPoseCoco18Skeletons(scene, true)[0]!.skins, new Set([""]));
       // A mirrored skin's head bone carries the mirror.
       body.scale.set(1, 1, -1);
       scene.updateMatrixWorld(true);

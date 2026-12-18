@@ -25,7 +25,7 @@ The default view is `film`. A fixed view uses `x,y,z:tx,ty,tz` for the eye and t
 | `parts`, `hide` | Objects and marks by path pattern |
 | `shade`, `surface` | Shade such as `clay` or `faces`, and whether to draw surfaces |
 | `depth` | The `depth` shade's normalization: `linear` over a fixed metric range (the default) or `relative`, inverse depth stretched to each frame's own minimum and maximum, near bright, as control adapters' depth annotators normalize |
-| `pose` | What the `pose` shade draws: `coco18`, the OpenPose COCO-18 keypoints with 21-keypoint hands drawn as DWPose draws them (the default), or `bone-segments`, a white line per bone connection |
+| `pose` | What the `pose` shade draws: `coco18`, the OpenPose COCO-18 keypoints with 21-keypoint hands drawn as DWPose draws them (the default); `coco-wholebody`, the same plus the toe keypoints Wan2.2-Animate draws and the 68-point face dots DWPose draws, placed on the skin by a draw call's `landmarks` binding; or `bone-segments`, a white line per bone connection |
 | `marks`, `sliver` | Marks by kind and optional `edge` overlay for triangle edges |
 | `section` | A world-space section for inspection |
 | `xray`, `stroke` | Whether marks draw through surfaces, and their width in pixels |

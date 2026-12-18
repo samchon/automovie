@@ -12,6 +12,7 @@ import type { IAutoMovieControlRecordMaskSemantic } from "./IAutoMovieControlRec
 import type { IAutoMovieControlRecordOutlineHull } from "./IAutoMovieControlRecordOutlineHull";
 import type { IAutoMovieControlRecordPoseCoco18 } from "./IAutoMovieControlRecordPoseCoco18";
 import type { IAutoMovieControlRecordPoseSegments } from "./IAutoMovieControlRecordPoseSegments";
+import type { IAutoMovieControlRecordPoseWholeBody } from "./IAutoMovieControlRecordPoseWholeBody";
 import type { IAutoMovieControlRecordTrack } from "./IAutoMovieControlRecordTrack";
 
 /**
@@ -143,6 +144,7 @@ export namespace IAutoMovieControlRecord {
     | IAutoMovieControlRecordOutlineHull
     | IAutoMovieControlRecordPoseCoco18
     | IAutoMovieControlRecordPoseSegments
+    | IAutoMovieControlRecordPoseWholeBody
     | IAutoMovieControlRecordAlbedoBaseColour
     | IAutoMovieControlRecordGraphicsPlate;
 }

@@ -1,9 +1,12 @@
 import * as THREE from "three";
 
+import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/viewer/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import type { IPoseCoco18Pose } from "./IPoseCoco18Pose";
 import type { IPoseCoco18Scratch } from "./IPoseCoco18Scratch";
+import type { IPoseFigure } from "./IPoseFigure";
+import type { IPoseLandmarks } from "./IPoseLandmarks";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 import { POSE_COCO18_COLORS } from "./POSE_COCO18_COLORS";
 import { POSE_COCO18_HAND_EDGES } from "./POSE_COCO18_HAND_EDGES";
@@ -11,8 +14,11 @@ import { POSE_COCO18_HAND_WIDTH } from "./POSE_COCO18_HAND_WIDTH";
 import { POSE_COCO18_KEYPOINT_RADIUS } from "./POSE_COCO18_KEYPOINT_RADIUS";
 import { POSE_COCO18_LIMBS } from "./POSE_COCO18_LIMBS";
 import { POSE_COCO18_STICK_WIDTH } from "./POSE_COCO18_STICK_WIDTH";
+import { POSE_WHOLEBODY_FACE_RADIUS } from "./POSE_WHOLEBODY_FACE_RADIUS";
+import { POSE_WHOLEBODY_TOES } from "./POSE_WHOLEBODY_TOES";
 import { collectPoseCoco18Skeletons } from "./collectPoseCoco18Skeletons";
 import { derivePoseCoco18Pose } from "./derivePoseCoco18Pose";
+import { placePoseLandmarks } from "./placePoseLandmarks";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /** Triangles per ellipse stick. */
@@ -24,8 +30,10 @@ const INITIAL_CAPACITY: number = 1 << 16;
 
 /** The most vertices one posed skeleton's overlay can emit. */
 const VERTICES_PER_POSE: number =
-  POSE_COCO18_LIMBS.length * STICK_SEGMENTS * 3 +
-  18 * CIRCLE_SEGMENTS * 3 +
+  (POSE_COCO18_LIMBS.length + POSE_WHOLEBODY_TOES.length) *
+    STICK_SEGMENTS *
+    3 +
+  (18 + POSE_WHOLEBODY_TOES.length) * CIRCLE_SEGMENTS * 3 +
   2 * (POSE_COCO18_HAND_EDGES.length * 6 + 21 * CIRCLE_SEGMENTS * 3);
 
 /**
@@ -35,6 +43,11 @@ const VERTICES_PER_POSE: number =
  * the joint's palette colour, hand edges stroked 2 px wide in the edge's hue
  * `i / 20` and hand keypoints circled red. Limbs draw before the keypoints
  * that cap them, bodies before hands.
+ *
+ * `landmarks`, placed only for `coco-wholebody`, add each bound figure's toe
+ * keypoints with their ankle limbs, as Wan2.2-Animate draws them, and its
+ * visible face points as white circles of radius 3 px after the hands, as
+ * DWPose draws them. Without landmarks the overlay is exactly `coco18`'s.
  *
  * Joints are projected with the drawing camera; a joint behind it is dropped
  * with the segments touching it, as a detector's missed keypoint drops them.
@@ -50,6 +63,7 @@ export function drawPoseCoco18Pass(
   camera: THREE.Camera,
   width: number,
   height: number,
+  landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] = [],
 ): void {
   if (scratch.disposed)
     throw new Error("The pose overlay scratch was disposed.");
@@ -101,11 +115,21 @@ export function drawPoseCoco18Pass(
     renderer.autoClear = true;
     renderer.render(scene, camera);
 
-    const poses: IPoseCoco18Pose[] = collectPoseCoco18Skeletons(scene).map(
-      derivePoseCoco18Pose,
+    const figures: IPoseFigure[] = collectPoseCoco18Skeletons(
+      scene,
+      landmarks.length !== 0,
+    );
+    const poses: IPoseCoco18Pose[] = figures.map(derivePoseCoco18Pose);
+    const placed: (IPoseLandmarks | null)[] = figures.map(
+      (figure: IPoseFigure): IPoseLandmarks | null =>
+        placePoseLandmarks(figure, landmarks),
     );
     // Capacity before writing: a triangle beyond capacity cannot be appended.
-    grow(scratch, poses.length * VERTICES_PER_POSE);
+    grow(
+      scratch,
+      poses.length * VERTICES_PER_POSE +
+        landmarks.length * CIRCLE_SEGMENTS * 3,
+    );
     const builder: IBuilder = {
       xy: scratch.xy.array as Float32Array,
       rgb: scratch.rgb.array as Float32Array,
@@ -118,14 +142,21 @@ export function drawPoseCoco18Pass(
       ),
       ndc: new THREE.Vector4(),
     };
-    for (const pose of poses)
+    for (const [figure, pose] of poses.entries()) {
       for (const [limb, [a, b]] of POSE_COCO18_LIMBS.entries()) {
         const pa: IPixel | null = project(pose.body[a] ?? null, builder);
         const pb: IPixel | null = project(pose.body[b] ?? null, builder);
         if (pa !== null && pb !== null)
           stick(builder, pa, pb, POSE_COCO18_COLORS[limb]!);
       }
-    for (const pose of poses)
+      // Wan2.2-Animate appends the ankle-to-toe limbs after BODY_18's.
+      for (const [foot, { ankle, limb }] of POSE_WHOLEBODY_TOES.entries()) {
+        const toe: IPixel | null = placed[figure]?.toes[foot] ?? null;
+        const pa: IPixel | null = project(pose.body[ankle] ?? null, builder);
+        if (toe !== null && pa !== null) stick(builder, pa, toe, limb);
+      }
+    }
+    for (const [figure, pose] of poses.entries()) {
       for (const [joint, point] of pose.body.entries()) {
         const p: IPixel | null = project(point, builder);
         if (p !== null)
@@ -136,6 +167,12 @@ export function drawPoseCoco18Pass(
             POSE_COCO18_COLORS[joint]!,
           );
       }
+      for (const [foot, { keypoint }] of POSE_WHOLEBODY_TOES.entries()) {
+        const toe: IPixel | null = placed[figure]?.toes[foot] ?? null;
+        if (toe !== null)
+          circle(builder, toe, POSE_COCO18_KEYPOINT_RADIUS, keypoint);
+      }
+    }
     for (const pose of poses)
       for (const hand of [pose.leftHand, pose.rightHand]) {
         if (hand === null) continue;
@@ -152,6 +189,10 @@ export function drawPoseCoco18Pass(
         for (const p of pixels)
           if (p !== null) circle(builder, p, POSE_COCO18_KEYPOINT_RADIUS, RED);
       }
+    // DWPose draws the face after the body and hands.
+    for (const landmark of placed)
+      for (const p of landmark?.face ?? [])
+        circle(builder, p, POSE_WHOLEBODY_FACE_RADIUS, WHITE);
 
     scratch.xy.needsUpdate = true;
     scratch.rgb.needsUpdate = true;
@@ -341,6 +382,9 @@ function handEdgeColor(edge: number): readonly [number, number, number] {
 
 /** Hand keypoints are red circles in DWPose. */
 const RED: readonly [number, number, number] = [1, 0, 0];
+
+/** Face keypoints are white circles in DWPose. */
+const WHITE: readonly [number, number, number] = [1, 1, 1];
 
 /** Double attribute capacity until the frame's vertices fit. */
 function grow(scratch: IPoseCoco18Scratch, needed: number): void {

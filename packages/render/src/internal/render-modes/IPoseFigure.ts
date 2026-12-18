@@ -16,4 +16,10 @@ export interface IPoseFigure {
    * left-handed.
    */
   readonly handedness: 1 | -1;
+
+  /**
+   * Inspection paths of the skinned meshes this figure's skeleton deforms,
+   * which name it in a landmark binding. Absent for a figure without a skin.
+   */
+  readonly skins?: ReadonlySet<string>;
 }

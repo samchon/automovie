@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import * as THREE from "three";
 
+import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import { readPartSkin } from "../skeletal-pose/readPartSkin";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
@@ -64,9 +65,11 @@ const NEEDED_SET: ReadonlySet<string> = new Set<string>(NEEDED);
  * The posed figures of a scene, in scene order: skinned skeletons,
  * deduplicated across the meshes sharing them, and the figures
  * `HUMANOID_JOINT_SOURCES` registers (polygon drawings, instanced polygon
- * actors). Each holds its needed bones' world positions keyed by humanoid name
- * and the handedness of the placement they were read through; a skeleton's is
- * its head bone's world matrix's, else its first needed bone's. A figure under
+ * actors). Each holds its needed bones' world positions keyed by humanoid name,
+ * when `named`, a skeleton's figure also the inspection paths of every skin it
+ * deforms, and the handedness of the placement they were read through; a
+ * skeleton's is its head bone's world matrix's, else its first needed bone's.
+ * The `named` paths name a figure in a landmark binding. A figure under
  * a hidden group is not drawn; the pass hides every renderable itself, so a
  * renderable's own flag no longer tells whether the production shows it and
  * is not read. A part skin's bones are named by its model's part ids, which
@@ -74,9 +77,12 @@ const NEEDED_SET: ReadonlySet<string> = new Set<string>(NEEDED);
  * `updateMatrixWorld` must already have run, as it has at every point a host
  * draws.
  */
-export function collectPoseCoco18Skeletons(scene: THREE.Scene): IPoseFigure[] {
+export function collectPoseCoco18Skeletons(
+  scene: THREE.Scene,
+  named: boolean = false,
+): IPoseFigure[] {
   const collected: IPoseFigure[] = [];
-  const skeletons: Set<THREE.Skeleton> = new Set<THREE.Skeleton>();
+  const skeletons: Map<THREE.Skeleton, Set<string>> = new Map();
   visit(scene);
   return collected;
 
@@ -88,12 +94,17 @@ export function collectPoseCoco18Skeletons(scene: THREE.Scene): IPoseFigure[] {
     if (source !== undefined)
       for (const figure of source(NEEDED_SET))
         if (figure.bones.size !== 0) collected.push(figure);
-    if (
-      isSkinnedMesh(object) &&
-      !readPartSkin(object) &&
-      !skeletons.has(object.skeleton)
-    ) {
-      skeletons.add(object.skeleton);
+    if (isSkinnedMesh(object) && !readPartSkin(object)) {
+      const skins: Set<string> | undefined = skeletons.get(object.skeleton);
+      if (skins !== undefined) {
+        if (named) skins.add(readRenderInspectionPath({ root: scene, object }));
+        for (const child of object.children) visit(child);
+        return;
+      }
+      const owned: Set<string> = new Set<string>(
+        named ? [readRenderInspectionPath({ root: scene, object })] : [],
+      );
+      skeletons.set(object.skeleton, owned);
       const bones: Map<AutoMovieHumanoidBone, THREE.Vector3> = new Map();
       let placement: THREE.Bone | undefined;
       for (const bone of object.skeleton.bones)
@@ -108,6 +119,7 @@ export function collectPoseCoco18Skeletons(scene: THREE.Scene): IPoseFigure[] {
         collected.push({
           bones,
           handedness: readPoseHandedness(placement.matrixWorld),
+          ...(named ? { skins: owned } : {}),
         });
     }
     for (const child of object.children) visit(child);

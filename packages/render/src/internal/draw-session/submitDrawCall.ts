@@ -2,12 +2,14 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieDrawCall,
   IAutoMovieDrawnFilmCameras,
+  IAutoMovieDrawnSurfacePoint,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieInspectionTrail,
   IAutoMovieInspectionView,
   IAutoMovieTrackedPoint,
+  IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -23,6 +25,7 @@ import { renderWithInspectionDiagnostics } from "../diagnostic-overlays/renderWi
 import { trackSurfacePoints } from "../diagnostic-overlays/trackSurfacePoints";
 import { drawBeautyOverlay } from "../film-compositing/drawBeautyOverlay";
 import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import type { IDrawFilm } from "./IDrawFilm";
 import type { IFramePicks } from "./IFramePicks";
 import type { ILoaded } from "./ILoaded";
@@ -56,6 +59,15 @@ export async function submitDrawCall(
   const { scene, renderer, placement, beauty, port }: ILoaded = loaded;
   const inspection = loaded.inspection.begin();
   const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
+  // Only the whole-body pose draws a landmark binding; refuse one it cannot.
+  const bound: readonly IAutoMovieWholeBodyLandmark[] | undefined =
+    shade === "pose" &&
+    call.request.pose === "coco-wholebody" &&
+    call.landmarks !== undefined &&
+    call.landmarks.length !== 0
+      ? call.landmarks
+      : undefined;
+  if (bound !== undefined) checkPoseLandmarks(bound);
 
   // 1. The background, admitted before anything is placed or drawn.
   if (call.background === "transparent" && shade !== "beauty")
@@ -151,6 +163,7 @@ export async function submitDrawCall(
   let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
   let frame: IFramePicks | undefined;
   let tracked: readonly IAutoMovieTrackedPoint[] | undefined;
+  let landmarks: readonly AutoMovieRenderInspection.IPlacedLandmark[] | undefined;
   let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
   let markFindings: readonly IAutoMovieConstraintError[] = [];
   const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
@@ -190,6 +203,27 @@ export async function submitDrawCall(
           call.width,
           call.height,
           call.track,
+        );
+      // The pose shade hides every mesh, so its skin points are placed now.
+      if (bound !== undefined)
+        landmarks = trackSurfacePoints(
+          scene.scene,
+          resolveAt(call.seconds).camera,
+          width,
+          height,
+          bound.map(
+            ({ site }: IAutoMovieWholeBodyLandmark): IAutoMovieDrawnSurfacePoint =>
+              site,
+          ),
+        ).map(
+          (
+            point: IAutoMovieTrackedPoint,
+            order: number,
+          ): AutoMovieRenderInspection.IPlacedLandmark => ({
+            index: bound[order]!.index,
+            path: bound[order]!.site.path,
+            point,
+          }),
         );
     },
     (trails): void => {
@@ -231,6 +265,7 @@ export async function submitDrawCall(
             pose: call.request.pose,
             width,
             height,
+            ...(landmarks === undefined ? {} : { landmarks }),
           });
         }
       },

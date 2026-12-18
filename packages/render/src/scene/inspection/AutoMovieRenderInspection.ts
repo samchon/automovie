@@ -18,6 +18,7 @@ import type {
   IAutoMovieSceneCollision,
   IAutoMovieSectionPlane,
   IAutoMovieSweptCapsuleCollision,
+  IAutoMovieTrackedPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
@@ -132,6 +133,20 @@ export namespace AutoMovieRenderInspection {
     width: number;
     /** The output raster height in pixels. */
     height: number;
+    /**
+     * The bound whole-body keypoints placed in this frame before the shade
+     * hid the meshes, which `coco-wholebody` draws; none when absent.
+     */
+    landmarks?: readonly IPlacedLandmark[];
+  }
+  /** One whole-body keypoint as the settled frame places its skin point. */
+  export interface IPlacedLandmark {
+    /** COCO-WholeBody index, 17 to 22 or 40 to 90. */
+    index: number;
+    /** Inspection path of the drawn skin the point lies on. */
+    path: string;
+    /** Where the point is in the frame and whether the camera sees it. */
+    point: IAutoMovieTrackedPoint;
   }
   /** A reusable shade-draw pipeline; `dispose` releases its GPU resources. */
   export interface IPreparedShadeDraw {

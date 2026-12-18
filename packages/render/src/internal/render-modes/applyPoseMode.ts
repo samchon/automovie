@@ -15,7 +15,8 @@ import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 
 /**
  * Hide meshes over black; with `bone-segments` draw actual bone-to-child-bone
- * segments, with `coco18` leave the keypoints to the inspection hosts' draw.
+ * segments, with `coco18` or `coco-wholebody` leave the keypoints to the
+ * inspection hosts' draw.
  *
  * Segments are written in world metres from the real scene Bone hierarchy at
  * application, and again by the handle's `update()`, so an override kept across
@@ -45,7 +46,7 @@ export function applyPoseMode(
     },
   );
 
-  if (preset === "coco18")
+  if (preset === "coco18" || preset === "coco-wholebody")
     return {
       mode: "pose",
       semantic: null,

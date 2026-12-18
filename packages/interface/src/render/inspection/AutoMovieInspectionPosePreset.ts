@@ -3,12 +3,16 @@
  *
  * `coco18` draws the OpenPose COCO-18 keypoints derived from the rig's joints,
  * with the 21-point hands, coloured as the DWPose annotators draw them.
- * `bone-segments` draws every bone-to-child segment of the scene's skeletons
- * as a white line.
+ * `coco-wholebody` draws the same and adds the toe and face keypoints a
+ * figure's landmark binding places on its posed skin. `bone-segments` draws
+ * every bone-to-child segment of the scene's skeletons as a white line.
  */
 export type AutoMovieInspectionPosePreset =
   /** OpenPose COCO-18 joints with hands, DWPose colours. */
   | "coco18"
+
+  /** COCO-18 with hands plus the bound toe and face keypoints. */
+  | "coco-wholebody"
 
   /** Bone-to-child segments. */
   | "bone-segments";

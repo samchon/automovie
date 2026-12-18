@@ -44,8 +44,9 @@ export interface IAutoMovieInspectionRequest {
   /**
    * What the `pose` shade draws of a rig. `coco18` draws the OpenPose COCO-18
    * keypoints with the 21-point hands as the DWPose annotators draw them;
-   * `bone-segments` draws every bone-to-child segment as a white line. Read
-   * only when `shade` is `pose`.
+   * `coco-wholebody` adds the toe and face keypoints of the draw call's
+   * landmark binding; `bone-segments` draws every bone-to-child segment as a
+   * white line. Read only when `shade` is `pose`.
    */
   pose: AutoMovieInspectionPosePreset;
 
