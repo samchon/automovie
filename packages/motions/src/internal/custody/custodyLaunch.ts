@@ -54,8 +54,17 @@ export function custodyLaunch<Instant extends string>(
       ? failure
       : { ...failure, warnings: [...warnings, ...(failure.warnings ?? [])] };
   }
+  // Read as the action is entered, only the named hands that hold the prop
+  // release it (`ILaunch.holding`); one of them at least must hold it.
+  const holders: readonly AutoMovieHumanSide[] = props.holding === true
+    ? props.sides.filter(
+        (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
+      )
+    : props.sides;
+  const sides: readonly AutoMovieHumanSide[] =
+    holders.length === 0 ? props.sides.slice(0, 1) : holders;
   if (props.start === undefined) {
-    for (const side of props.sides) {
+    for (const side of sides) {
       const held: ReturnType<typeof readMotionHumanHeld> = readMotionHumanHeld(
         context,
         side,
@@ -170,7 +179,7 @@ export function custodyLaunch<Instant extends string>(
   const aimed: IAutoMovieVector3 = launchAimPoint(frame, sphere, aim.type);
   const receiving: AutoMovieHumanSide | undefined = back === undefined
     ? undefined
-    : props.sides.find(
+    : sides.find(
       (side: AutoMovieHumanSide): boolean => context.entry.holds[side] === props.prop,
     );
   const returned: ReturnType<typeof readMotionHumanHeld> | undefined = receiving === undefined
@@ -201,7 +210,7 @@ export function custodyLaunch<Instant extends string>(
     time: release,
     point,
     ...flight,
-    touching: props.sides,
+    touching: sides,
     ...(sphere === undefined ? {} : { sphere }),
     ...(inherited === undefined ? {} : { rotation: frame.rotation }),
     ...(inherited === undefined || sphere !== undefined || spin === 0 ? {} : {
@@ -219,7 +228,7 @@ export function custodyLaunch<Instant extends string>(
   const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     defaults: scattered.defaults,
     variations: scattered.variations,
-    contacts: props.sides.map(
+    contacts: sides.map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact =>
         humanCustodyGrip(
           side,
@@ -233,7 +242,7 @@ export function custodyLaunch<Instant extends string>(
     holds:
       back === undefined
         ? []
-        : props.sides.map(
+        : sides.map(
             (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedHold => ({
               side,
               prop: props.prop,
