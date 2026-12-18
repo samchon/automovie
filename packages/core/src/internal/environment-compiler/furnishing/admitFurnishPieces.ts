@@ -84,6 +84,23 @@ export function admitFurnishPieces(
       return [];
     }
     admitNumbers(relation, `${axis}.relation`, report);
+    if (relation.type === "beside" && relation.across !== undefined) {
+      const across: number | undefined = slots.get(relation.across);
+      if (across === undefined || across === at)
+        report({
+          kind: "parameter",
+          axis: `${axis}.relation.across`,
+          value: relation.across,
+          reason: `no other piece is named "${relation.across}"`,
+          fix: "name one of the listed pieces",
+          feasible: {
+            kind: "alternatives",
+            values: stated
+              .filter((other): boolean => other.id !== id)
+              .map((other): string => other.id),
+          },
+        });
+    }
     if (!("piece" in relation)) return [];
     const host: number | undefined = slots.get(relation.piece);
     const beside: boolean =
@@ -153,6 +170,10 @@ export function admitFurnishPieces(
           : null;
       if (read === null || read.bounds === null) return null;
       const { model, bounds } = read;
+      const between: IEnvironmentModel | null =
+        relation.type === "beside" && relation.across !== undefined
+          ? (models[slots.get(relation.across) ?? at] ?? null)
+          : null;
       return {
         stated: piece,
         path: axis,
@@ -165,6 +186,10 @@ export function admitFurnishPieces(
           maxZ: bounds.max.z,
         },
         site,
+        across:
+          between === null || between.bounds === null
+            ? 0
+            : between.bounds.max.z - between.bounds.min.z,
       };
     },
   );

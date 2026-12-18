@@ -98,6 +98,44 @@ describe("draftEnvironmentFurnishing", (): void => {
     stands(place, "room/right", { x: 0.35, y: 0, z: 0.75 }, out);
   });
 
+  it("stands a piece past the depth of one across, wherever that one stands", (): void => {
+    const sofa = piece("sofa", SOFA, { type: "at", at: { x: 0, z: -1 } });
+    const chair = (across: string): IAutoMovieEnvironmentPiece =>
+      piece("chair", CHAIR, {
+        type: "beside",
+        piece: "sofa",
+        side: "front",
+        gap: 0.4,
+        across,
+        faces: "toward",
+      });
+    // The sofa's front at -0.5, the gap, the table's 0.6, the gap, half a chair.
+    const at = { x: 0, y: 0, z: 1.15 };
+    const toward = { x: 0, y: 0, z: -1 };
+    for (const table of [
+      piece("table", TABLE, {
+        type: "beside",
+        piece: "sofa",
+        side: "front",
+        gap: 0.4,
+      }),
+      piece("table", TABLE, { type: "at", at: { x: 1.2, z: 0.2 } }),
+    ])
+      stands(
+        compile(room([sofa, table, chair("table")])),
+        "room/chair",
+        at,
+        toward,
+      );
+    const [error] = refuse(room([sofa, chair("desk")]));
+    assert.equal(error!.path, "entries.room.content.pieces.chair.relation.across");
+    assert.equal(error!.value, "desk");
+    assert.deepEqual("feasible" in error! && error.feasible, {
+      kind: "alternatives",
+      values: ["sofa"],
+    });
+  });
+
   it("publishes the wall behind a piece and the props it is told to", (): void => {
     const place = compile(
       room([

@@ -30,7 +30,9 @@ import { turnFurnishQuarters } from "./turnFurnishQuarters";
  * `wall`, `next` and `beside` with `toward` follow `resolveFurnishingPieces` of
  * automovie `aae68a6b2c` (`room-furnishing`), and `beside` takes the sides,
  * alignments of `place_relative` and `place_alignment_center` of Holodeck `362b8ed`
- * (`ai2holodeck/generation/floor_objects.py`, Apache-2.0).
+ * (`ai2holodeck/generation/floor_objects.py`, Apache-2.0). `beside` with `across`
+ * stands an armchair past a coffee table as `createLivingRoomKit` of automovie
+ * `aae68a6b2c` did, the table's rest depth with the gap on each side.
  *
  * @param name Its name in the furnishing.
  * @param piece The piece.
@@ -124,7 +126,12 @@ export function placeFurnishPiece(
           alignEnvironmentSpan(relation.along, length, own.maxX - own.minX) -
           (own.minX + own.maxX) / 2,
         y: 0,
-        z: near.maxZ + gap - own.minZ,
+        // A piece across lies between, with the gap on each side of it.
+        z:
+          near.maxZ +
+          gap +
+          (relation.across === undefined ? 0 : piece.across + gap) -
+          own.minZ,
       });
       const frame: IAutoMovieTransform = compose(
         host!.frame,

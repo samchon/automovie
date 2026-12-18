@@ -26,4 +26,10 @@ export interface IFurnishPiece {
 
   /** The face of the other piece that it lies on, when its relation is `on`. */
   readonly site: IFurnishSite | null;
+
+  /**
+   * The depth, front to back at rest, of the piece that a `beside` relation
+   * names as lying `across`; 0 when it names none.
+   */
+  readonly across: number;
 }

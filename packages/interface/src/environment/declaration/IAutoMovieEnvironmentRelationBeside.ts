@@ -22,6 +22,15 @@ export interface IAutoMovieEnvironmentRelationBeside {
   gap?: number;
 
   /**
+   * Id of another piece of the same set that lies between the two, such as a
+   * coffee table between a sofa and an armchair. The piece then stands past that
+   * piece's box, from its front to its back at rest, with `gap` on each side of
+   * it. Where that piece itself stands does not move this one. Absent, nothing
+   * lies between.
+   */
+  across?: string;
+
+  /**
    * Where it lies along that side, from left to right for a person who stands
    * there and faces the other piece; in the middle when absent.
    */

@@ -1,4 +1,3 @@
-import { AutoMovieCoreFraming } from "@automovie/core";
 import type {
   IAutoMovieEnvironmentPiece,
   IAutoMovieModel,
@@ -54,10 +53,10 @@ export function createLivingRoomKit(
   const bookcase: IAutoMovieModel = requireStockArchetype(
     createBookcaseArchetype({}, draw("bookcase")),
   );
-  const { min, max } = AutoMovieCoreFraming.computeModelRestExtent(coffee)!;
-  const across: number = gap + (max.z - min.z) + gap;
-
-  /** An armchair whose own end lies half a gap from the sofa's middle. */
+  /**
+   * An armchair past the coffee table from the sofa, whose own end lies half a
+   * gap from the sofa's middle.
+   */
   const seat = (
     id: string,
     own: "start" | "end",
@@ -69,7 +68,8 @@ export function createLivingRoomKit(
       type: "beside",
       piece: "sofa",
       side: "front",
-      gap: across,
+      gap,
+      across: "coffee",
       along: { align: "center", own, offset },
       faces: "toward",
     },
