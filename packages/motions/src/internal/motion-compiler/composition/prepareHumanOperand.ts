@@ -101,6 +101,7 @@ import { prepareStayBetween } from "../occurrence/prepareStayBetween";
 import { prepareOfferLimb } from "../offer/prepareOfferLimb";
 import { prepareWarpEffector } from "../path/prepareWarpEffector";
 import { prepareWarpRoot } from "../path/prepareWarpRoot";
+import { prepareAnswerForce } from "../physics/prepareAnswerForce";
 import { prepareBalanceKeep } from "../physics/prepareBalanceKeep";
 import { prepareBalanceLeanInto } from "../physics/prepareBalanceLeanInto";
 import { prepareFollow } from "../physics/prepareFollow";
@@ -170,6 +171,18 @@ export function prepareHumanOperand<Instant extends string>(
       case "defaults":
         // The occurrence replaced them before its clock and publishes them.
         return prepareHumanPart({});
+      case "cue":
+        // The cue moves no part of the body: the cued entity answers it at
+        // its instant on this clock.
+        return prepareHumanPart({
+          cues: [
+            {
+              entity: operand.props.entity,
+              name: operand.props.name,
+              time: phases.time(operand.props.time),
+            },
+          ],
+        });
       case "stayBetween":
         return prepareStayBetween(context, phases, operand.props, path);
       case "offerLimb":
@@ -188,6 +201,8 @@ export function prepareHumanOperand<Instant extends string>(
         return reachLeg(context, { ...operand.props, phases });
       case "balanceLeanInto":
         return prepareBalanceLeanInto(context, phases, operand.props, path);
+      case "answerForce":
+        return prepareAnswerForce(context, phases, operand.props, path);
       case "meetingLink":
         return readHumanMeetingLinkPart(context, { ...operand.props, phases });
       case "reachBoth": {

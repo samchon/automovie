@@ -16,6 +16,7 @@ import { measureFlightFall } from "../flight/measureFlightFall";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
 import type { IHumanOperationScope } from "./IHumanOperationScope";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
+import { timeAnswerForce } from "./timeAnswerForce";
 import { timeHumanClimb } from "./timeHumanClimb";
 import { timeHumanDrive } from "./timeHumanDrive";
 import { timeHumanGaze } from "./timeHumanGaze";
@@ -158,6 +159,8 @@ export function timeHumanOperation(
       return timeHumanSwim(context, operation.props);
     case "flightFall":
       return measureFlightFall(context, operation.props, props);
+    case "answerForce":
+      return timeAnswerForce(context, operation.props, axis);
     case "flight": {
       const takeoff: IAutoMovieMotionHumanFlight.ITakeoff<string> | undefined =
         scope?.takeoff(operation);
