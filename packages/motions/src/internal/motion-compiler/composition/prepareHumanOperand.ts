@@ -269,11 +269,23 @@ export function prepareHumanOperand<Instant extends string>(
         });
       case "footBounce":
         return footBounce(context, { ...operand.props, phases });
-      case "reachOpenPalmReturn":
+      case "reachOpenPalmReturn": {
+        const { target, setback, ...palm } = operand.props;
+        if (target.type !== "world" || typeof setback === "object")
+          return refuseHumanMotion({
+            kind: "parameter",
+            axis: path,
+            value: operand.props,
+            reason: "the open-palm service requires a world frame and a setback in metres",
+            fix: "give a world target and a numeric setback",
+          }, context.offset);
         return prepareHumanOpenPalmReturn(context, {
-          ...operand.props,
+          ...palm,
+          frame: target.transform,
+          ...(setback === undefined ? {} : { setback }),
           phases,
         });
+      }
       case "stand":
         return baseStand(context, { ...operand.props, phases });
       case "lieOn":

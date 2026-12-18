@@ -15,7 +15,7 @@ import type {
 import type { IPrepared as IHumanFormationPrepared } from "../ensemble/human-formation/IPrepared";
 import { local as humanFormationLocal } from "../ensemble/human-formation/local";
 import { place as humanFormationPlace } from "../ensemble/human-formation/place";
-import type { IWalkStationWalkStationPointDress } from "./IWalkStationWalkStationPointDress";
+import { settleFrameTargetNumber } from "../reference-frames/settleFrameTargetNumber";
 import { WALK_STATION_DRESS_FREQUENCY } from "./WALK_STATION_DRESS_FREQUENCY";
 
 /**
@@ -33,8 +33,10 @@ export function prepareWalkStationPoint(
   prepared: IHumanFormationPrepared,
   end: number,
 ): IAutoMovieResult<(t: number) => IAutoMovieVector3, IAutoMovieMotionError, null> {
-  const dress: IWalkStationWalkStationPointDress | undefined = station.dress;
-  if (dress === undefined || dress.bound <= 0) {
+  const dress = station.dress;
+  const bound = settleFrameTargetNumber(context, "station.dress.bound", dress?.bound ?? 0);
+  if (!bound.success) return bound;
+  if (dress === undefined || bound.value <= 0) {
     const slot: ReturnType<typeof prepared.slot> = prepared.slot(station.slot);
     if (!slot.success) return slot;
     return {
@@ -52,7 +54,9 @@ export function prepareWalkStationPoint(
   const local: IAutoMovieMotionHumanFormation.ILocal = admitted.value;
   const { offset: start }: Pick<IAutoMovieMotionHumanActionContext, "offset"> = context;
   const span: number = Math.max(end - start, 1e-6);
-  const random: IAutoMovieRandom = AutoMovieCoreRandom.createRandom(dress.seed);
+  const random: IAutoMovieRandom = dress.seed === undefined
+    ? context.random("station.dress")
+    : AutoMovieCoreRandom.createRandom(dress.seed);
   const lateral: (ratio: number) => number =
     AutoMovieCoreMotionSampling.prepareSeededSmoothNoise(
       random.stream("lateral"),
@@ -70,8 +74,8 @@ export function prepareWalkStationPoint(
   ): IAutoMovieVector3 => {
     const u: number = (t - start) / span;
     return humanFormationPlace(prepared.frame(t), {
-      lateral: local.lateral + dress.bound * lateral(u),
-      depth: local.depth + dress.bound * depth(u),
+      lateral: local.lateral + bound.value * lateral(u),
+      depth: local.depth + bound.value * depth(u),
     });
   };
   return { ...admitted, value: point };

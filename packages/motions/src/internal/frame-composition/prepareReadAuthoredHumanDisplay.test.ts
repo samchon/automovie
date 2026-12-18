@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
@@ -20,6 +19,7 @@ import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareA
 import { humanFixtureBody } from "../test/motions/humanFixtureBody";
 import { preparedCurve } from "../test/motions/preparedCurve";
 import { preparedMotion } from "../test/motions/preparedMotion";
+import type { IMotionFilmInput } from "../motion-compiler/film/IMotionFilmInput";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareReadHumanBones } from "./prepareReadHumanBones";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
@@ -126,7 +126,7 @@ describe("prepareReadAuthoredHumanDisplay", () => {
         };
       },
     };
-    const input: IAutoMovieMotionHumanPerformance.IInput = {
+    const input: IMotionFilmInput = {
       seed: "held-moving-guard",
       performers: [
         {

@@ -65,12 +65,15 @@ export function prepareRoutedHumanTravel(
     props.via?.map(prepareRead);
   const toward: Reader | undefined =
     props.facing === undefined ||
-    props.facing === "path" ||
-    props.facing.type === "yaw"
+    typeof props.facing === "string" ||
+    props.facing.type === "yaw" || props.facing.type === "toward"
       ? undefined
       : prepareRead(props.facing);
   const held: IAutoMovieMotionHumanWalkParams["facing"] =
-    typeof props.facing === "object" && props.facing.type === "yaw"
+    props.facing === "entry"
+      ? { type: "yaw", yaw: (stance ?? context.entry).posture.yaw }
+      : typeof props.facing === "object" &&
+          (props.facing.type === "yaw" || props.facing.type === "toward")
       ? props.facing
       : undefined;
   return (

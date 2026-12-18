@@ -11,6 +11,7 @@ import { admitHumanShuffle } from "../action-admission/admitHumanShuffle";
 import { admitHumanShuffleClock } from "../action-admission/admitHumanShuffleClock";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";
@@ -24,6 +25,14 @@ export function planHumanShuffle<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   clearance: number,
 ): IAutoMovieResult<IHumanShuffle, IAutoMovieMotionError, null> {
+  if ("type" in props.travel)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "travel",
+      value: props.travel,
+      reason: "the shuffle service requires a world displacement",
+      fix: "give the travel vector in metres",
+    }, context.offset);
   const { feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   const yaw: number = context.entry.posture.yaw;
   const lead: AutoMovieHumanSide =

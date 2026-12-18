@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
@@ -23,7 +22,7 @@ export function given(
 ): readonly IGiven[] {
   const placed: string[] = [
     ...input.performers.map(
-      (p: IAutoMovieMotionHumanPerformer): string => p.subject,
+      (p: typeof input.performers[number]): string => p.subject,
     ),
     ...(input.props ?? []).map(
       (p: IAutoMovieMotionHumanProp): string => p.subject,

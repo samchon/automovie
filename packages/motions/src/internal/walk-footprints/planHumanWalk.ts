@@ -15,6 +15,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanValidationFailure } from "../human-refusal-diagnostics/humanValidationFailure";
+import { unsupported } from "../step-authoring/prepare-step-locomotion/unsupported";
 import type { IHumanWalkGround } from "../walking-terrain/IHumanWalkGround";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
@@ -128,9 +129,17 @@ export function planHumanWalk(
   // The pace's speed holds over the rounded steps: a shorter step comes
   // quicker, a longer one slower.
   const period: number = (inPlace ? full : stride) / speed;
-  const entrained: ReturnType<typeof entrainedTiming> | undefined = props.entrain === undefined
-    ? undefined
-    : entrainedTiming(located, props.entrain, count + 1);
+  let entrained: ReturnType<typeof entrainedTiming> | undefined;
+  if (props.entrain !== undefined) {
+    const { partner, anchor } = props.entrain;
+    if (anchor === undefined)
+      return unsupported(located, "entrain", partner, "name the partner's walk anchor");
+    const placed = located.action(anchor);
+    if (!placed.success) return placed;
+    if (placed.value.subject !== partner)
+      return unsupported(located, "entrain.anchor", anchor, "name a walk by the stated partner");
+    entrained = entrainedTiming(located, placed.value.motion, count + 1);
+  }
   if (entrained?.success === false) return entrained;
   const timing: IHumanWalkTiming = entrained?.value ??
     ownTiming(context, period, count + 1);

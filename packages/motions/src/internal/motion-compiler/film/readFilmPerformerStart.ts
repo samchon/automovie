@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { create as humanFormationPrepare } from "../../ensemble/human-formation/create";
+import { placeFilmPerformer } from "./placeFilmPerformer";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
@@ -38,16 +38,7 @@ export function readFilmPerformerStart(
         reason: "the film casts no performer with this subject",
         fix: "name a performer the film casts",
       });
-    if ("at" in performer) return { success: true, value: performer.at };
-    const formation: ReturnType<typeof humanFormationPrepare> = humanFormationPrepare(
-      performer.station.formation,
-    );
-    if (!formation.success)
-      return { success: false, value: null, errors: formation.errors };
-    const slot: ReturnType<typeof formation.value.slot> = formation.value.slot(
-      performer.station.slot,
-    );
-    if (!slot.success) return slot;
-    return { success: true, value: slot.value(0).at };
+    const placed = placeFilmPerformer(performer);
+    return placed.success ? { ...placed, value: placed.value.at } : placed;
   };
 }

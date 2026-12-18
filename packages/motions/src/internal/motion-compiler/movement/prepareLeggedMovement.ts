@@ -31,7 +31,7 @@ export function prepareLeggedMovement(
   const location: IAutoMovieErrorLocation =
     movement.entity === undefined ? {} : { subject: movement.entity.id };
   const unserved: MovementError[] = UNSERVED.flatMap(
-    ([field, what]: readonly [keyof IAutoMovieMotionMovementLegged, string]): MovementError[] =>
+    ([field, what]: readonly [keyof IAutoMovieMotionMovementLegged, string]): readonly MovementError[] =>
       movement[field] === undefined
         ? []
         : refuseMovement(

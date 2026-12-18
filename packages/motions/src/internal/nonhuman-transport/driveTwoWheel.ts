@@ -13,6 +13,7 @@ import type {
   IAutoMovieVehicleTwoWheel,
 } from "@automovie/interface";
 
+import { refuseVehicleDrive } from "./refuseVehicleDrive";
 import type { VehicleDriveRefusal } from "./VehicleDriveRefusal";
 import { CADENCE } from "./driveTwoWheel-operations/CADENCE";
 import { prepareContact } from "./driveTwoWheel-operations/prepareContact";
@@ -67,8 +68,11 @@ export function driveTwoWheel<Link extends string>(
   const lean: (state: IAutoMovieMotionTrajectory.IState) => number =
     wheels.straight ? (): number => 0 : prepareLean(vehicle);
   const steers: boolean = vehicle.fork !== undefined && !wheels.straight;
+  if (steers && vehicle.caster === undefined)
+    return refuseVehicleDrive("vehicle.caster", vehicle.caster,
+      "a steering fork requires its caster angle", "give the caster angle in degrees");
   const forkTurn: ReturnType<typeof AutoMovieCoreMotionVehicle.prepareFork> | null =
-    !steers
+    !steers || vehicle.caster === undefined
       ? null
       : AutoMovieCoreMotionVehicle.prepareFork({
           wheelbase: vehicle.wheelbase,

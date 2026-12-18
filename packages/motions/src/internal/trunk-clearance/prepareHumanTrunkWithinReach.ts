@@ -132,10 +132,12 @@ export function prepareHumanTrunkWithinReach(
   const wrists: IHumanTrunkWithinWristGoal[] = [];
   for (const lean of props.leans) {
     const effector: IAutoMovieMotionHumanEffector = lean.goal.effector;
-    const reach: number =
-      isHumanTrunkHingeEffector(effector.type)
-        ? readHumanHeadTargetTolerance(lean.goal, contact?.value ?? 0)
-        : readHumanTrunkWithinArmReach(
+    const tolerance = isHumanTrunkHingeEffector(effector.type)
+      ? readHumanHeadTargetTolerance(context, lean.goal, contact?.value ?? 0)
+      : undefined;
+    if (tolerance?.success === false) return withContactWarnings(tolerance, { warnings });
+    warnings.push(...(tolerance?.warnings ?? []));
+    const reach: number = tolerance?.value ?? readHumanTrunkWithinArmReach(
             context,
             lean.goal.margin ?? { type: "bend", least: least?.value ?? 0 },
           );

@@ -7,6 +7,7 @@ import {
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -38,6 +39,7 @@ import { supportContactOnFloor } from "./supportContactOnFloor";
 export function prepareSupportPreferredPosture(
   body: IAutoMovieMotionHumanBody,
   base: IAutoMovieMotionHumanPosture,
+  poses: ReadonlyMap<NonNullable<ISupportContactStance["prefer"]>, IAutoMovieMotionHumanLieDown.IPose>,
 ): (
   stance: ISupportContactStance,
 ) => (
@@ -51,7 +53,7 @@ export function prepareSupportPreferredPosture(
   const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
     prepareHumanCollidersLowest(body);
   return (stance: ISupportContactStance) => {
-    const preferred: ISupportContactStance["prefer"] = stance.prefer;
+    const preferred = stance.prefer === undefined ? undefined : poses.get(stance.prefer);
     if (preferred === undefined) {
       // A body suspended by four points on a level line lies underneath
       // them. The vector from the hands to the feet is its local forward
@@ -99,7 +101,7 @@ export function prepareSupportPreferredPosture(
   };
   function register(
     stance: ISupportContactStance,
-    preferred: NonNullable<ISupportContactStance["prefer"]>,
+    preferred: IAutoMovieMotionHumanLieDown.IPose,
     turn: number,
   ): (
     from: IAutoMovieMotionHumanPosture,

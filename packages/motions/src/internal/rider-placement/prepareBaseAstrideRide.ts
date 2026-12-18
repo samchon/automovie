@@ -67,6 +67,8 @@ export function prepareBaseAstrideRide(
       fix: "use zero lean and zero attitude compensation without averaging",
     }, context.offset);
 
+  if (props.site.type === "root")
+    return noRigidSite("site", props.site, context.offset);
   const subject: string | undefined = props.site.entity;
   if (subject === undefined || subject === context.subject)
     return noRigidSite("site", props.site, context.offset);

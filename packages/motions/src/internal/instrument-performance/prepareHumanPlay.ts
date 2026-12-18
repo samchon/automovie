@@ -14,7 +14,7 @@ import type { PlayPhase } from "./PlayPhase";
 
 /** Play a score on an instrument that a stand or the player's body supports. */
 export function prepareHumanPlay(
-  context: IAutoMovieMotionHumanActionContext<unknown>,
+  context: IAutoMovieMotionHumanActionContext<object>,
   { duration, pedal, support, ...passage }: IAutoMovieMotionHumanPlay,
 ): ReturnType<typeof PLAY_ACTION> {
   const score: IAutoMovieMotionHumanPartPressSites<"start"> =

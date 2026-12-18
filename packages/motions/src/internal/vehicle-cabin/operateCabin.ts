@@ -46,7 +46,6 @@ export function operateCabin(
       [
         {
           type: "gripOn",
-          beneath: true,
           props: {
             target: props.control,
             side: primaryHand,

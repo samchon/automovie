@@ -71,7 +71,6 @@ export function seatedRide(
     return [
       {
         type: "gripOn",
-        beneath: true,
         props: { target: site(grip), side, time: "taken", take: false },
       },
     ];

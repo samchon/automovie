@@ -17,14 +17,18 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { readHumanPhaseSpan } from "../phase-clock/readHumanPhaseSpan";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../prepared-tracks/prepareHumanLimbTrackResult";
 import { prepareReferenceFrameAt } from "../reference-frames/prepareReferenceFrameAt";
 import { forward } from "./forward";
+import { preparePlantPivot } from "./preparePlantPivot";
+import { preparePlantRock } from "./preparePlantRock";
 import { prepareReachable } from "./prepareReachable";
 import { support as supportInternal } from "./support";
 
@@ -46,6 +50,49 @@ export function footPlant<Instant extends string>(
     end,
   );
   if (!window.success) return window;
+  if (props.turns !== undefined) {
+    const [first, peak, back, last] = props.turns;
+    const { side, phases, point } = props;
+    if (
+      props.target === undefined && props.press === undefined &&
+      (point === "ball" || point === "heel") &&
+      first?.time === props.start && first.yaw === undefined && first.rise === undefined &&
+      peak !== undefined
+    ) {
+      if (
+        props.turns.length === 4 && peak.yaw === undefined && peak.rise !== undefined &&
+        back?.rise === peak.rise && back.yaw === undefined &&
+        last?.time === props.end && last.yaw === undefined && last.rise === undefined
+      )
+        return preparePlantRock(context, {
+          side, phases, point, start: first.time, peak: peak.time,
+          holdEnd: back.time, end: last.time, angle: peak.rise,
+        });
+      if (
+        (props.turns.length === 2 || props.turns.length === 3) &&
+        props.end === "end" && peak.yaw !== undefined &&
+        back?.yaw === undefined && back?.rise === undefined
+      )
+        return preparePlantPivot(context, {
+          side, phases, point, start: first.time, end: peak.time, yaw: peak.yaw,
+          ...(peak.rise === undefined ? {} : { heel: peak.rise }),
+          ...(back === undefined ? {} : { back: back.time }),
+        });
+    }
+    return refuseHumanMotion({
+      kind: "parameter", axis: "turns", value: props.turns,
+      reason: "the plant service supports only a rock or pivot on the entered foot",
+      fix: "use the rock or pivot turn sequence",
+    }, context.offset + start);
+  }
+  if (props.target === undefined)
+    return refuseHumanMotion({
+      kind: "parameter",
+      axis: "target",
+      value: props.target,
+      reason: "the plant service requires an explicit support frame",
+      fix: "name the support frame under the foot",
+    }, context.offset + start);
   const offset: IAutoMovieVector3 = prepareHumanFootOffset(
     context.body,
     props.side,
@@ -92,7 +139,9 @@ export function footPlant<Instant extends string>(
   // A foot already bearing on a live site must follow it throughout
   // the approach. If its heading differs, rotate about the bearing in
   // the support frame. Blending the whole leg would release the site.
-  const fall: number | undefined = props.fall;
+  const fall: number | undefined = typeof props.fall === "object"
+    ? readHumanPhaseSpan(props.phases, props.fall.start, props.fall.end)
+    : props.fall;
   const foot: IAutoMovieMotionHumanEntryState.IFoot | undefined =
     live && fall === 0 && start === 0
       ? context.entry.feet[props.side]

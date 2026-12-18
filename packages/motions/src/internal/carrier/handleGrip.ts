@@ -16,7 +16,6 @@ export function handleGrip(
 ): IAutoMovieMotionHumanPartGripOn<string> {
   return {
     type: "gripOn",
-    beneath: true,
     props: {
       target: { type: "site", entity, site },
       side,

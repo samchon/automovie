@@ -12,6 +12,7 @@ import type {
 import type { IMovementRoot } from "../IMovementRoot";
 import type { MovementResult } from "../MovementResult";
 import type { PrepareMovement } from "../PrepareMovement";
+import { refuseMovement } from "../refuseMovement";
 import { bindCoursePlan } from "./bindCoursePlan";
 import { prepareHopCourse } from "./prepareHopCourse";
 import { prepareOrbitCourse } from "./prepareOrbitCourse";
@@ -55,6 +56,16 @@ export function prepareMovementCourse(
           legs,
         }),
       );
+    case "translation":
+      return refuseMovement({
+        kind: "type",
+        path: "$input.course",
+        value: course,
+        expected: "a course the compiler has a service for",
+        reason: "The compiler has no service for constant translation yet.",
+        fix: "Give a planned trajectory.",
+        location,
+      }, null);
     case "trajectory":
       return bindCoursePlan(
         AutoMovieCoreMotionFlight.along({

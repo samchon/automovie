@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanForceSustainedInput,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSustainedForce,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -21,7 +20,7 @@ export function exerted(
   state: IHumanPerformanceState,
 ): IAutoMovieResult<IAutoMovieMotionHumanSustainedForce[], IAutoMovieMotionError> {
   const performers: string[] = input.performers.map(
-    (p: IAutoMovieMotionHumanPerformer): string => p.subject,
+    (p: typeof input.performers[number]): string => p.subject,
   );
   const result: IAutoMovieMotionHumanSustainedForce[] = [];
   const errors: IAutoMovieMotionError[] = [];

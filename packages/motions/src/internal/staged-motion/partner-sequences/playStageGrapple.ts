@@ -35,7 +35,7 @@ export function playStageGrapple(
   const other: IAutoMovieMotionHumanGrapple.Role =
     role === "initiator" ? "receiver" : "initiator";
   const blocking: IAutoMovieMotionHumanGrapple.IStageBlocking =
-    p.blocking === undefined ? rehearsed(p) : p.blocking;
+    p.blocking ?? rehearsed(p);
   const shared: IAutoMovieMotionHumanMeeting.IShared | undefined =
     contact && meet(context, contact);
   const agreed: IAutoMovieMotionHumanAgreedRole<Phase, string> = {
@@ -242,9 +242,10 @@ function landing(
 
 /** The stock cues of the two rehearsed screen beats. */
 function rehearsed(
-  scene: IAutoMovieMotionHumanGrapple.IRehearsedScene,
+  scene: IAutoMovieMotionHumanGrapple.IScene,
 ): IAutoMovieMotionHumanGrapple.IStageBlocking {
-  const denied: boolean = scene.outcome === "denied";
+  if (scene.blocking !== undefined) return scene.blocking;
+  const denied: boolean = "outcome" in scene && scene.outcome === "denied";
   return scene.kind === "seoiNage"
     ? { initiator: "turn", receiver: denied ? "crouch" : "back" }
     : { initiator: "crouch", receiver: denied ? "turn" : "side" };

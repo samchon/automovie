@@ -9,9 +9,7 @@ import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
 export function apparatusMonkeyTraverse(
   context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanApparatus.IMonkeyTraverse>,
 ): ReturnType<typeof prepare> {
-  const { clock, operation }: ReturnType<
-    typeof AutoMovieMotionHumanBase.prepareRopeTraverse
-  > = AutoMovieMotionHumanBase.prepareRopeTraverse({
+  const { clock, operation } = AutoMovieMotionHumanBase.prepareRopeTraverse({
     ...context.params,
     kind: "traverse",
     style: "monkey",

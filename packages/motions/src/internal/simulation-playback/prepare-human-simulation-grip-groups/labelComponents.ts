@@ -26,10 +26,12 @@ export function labelComponents(
     directed.length,
     links,
   );
-  const components: Map<number, number[]> = Map.groupBy(
-    least.keys(),
-    (place: number): number => least[place]!,
-  );
+  const components: Map<number, number[]> = new Map();
+  for (const [place, group] of least.entries()) {
+    const component: number[] | undefined = components.get(group);
+    if (component === undefined) components.set(group, [place]);
+    else component.push(place);
+  }
   const labels: (string | undefined)[] = [];
   for (const component of components.values()) {
     if (component.length === 1) continue;

@@ -53,6 +53,12 @@ export function prepareBaseHangingSwingPlan(
       reason: "the pendulum uses a displayed shape already hanging on stationary grips",
       fix: "enter hanging from the specified grips",
     }, context.offset, entry.posture.root);
+  if (amplitude === "entered")
+    return refuseHumanMotion({
+      kind: "affordance", axis: "amplitude", value: amplitude,
+      reason: "the pendulum service cannot infer amplitude from entry motion",
+      fix: "give the swing amplitude in degrees",
+    }, context.offset, entry.posture.root);
   if (amplitude === "giant")
     return refuseHumanMotion({
       kind: "affordance", axis: "amplitude", value: amplitude,

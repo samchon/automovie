@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionError,
+  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -8,7 +9,7 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 
 export function noRigidSite(
   axis: string,
-  target: IAutoMovieMotionFrameTargetSite,
+  target: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetRoot,
   filmTime: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
   return refuseHumanMotion(

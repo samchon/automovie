@@ -30,7 +30,7 @@ export function selfActionRoll(
     },
     groups: [
       [
-        AutoMovieMotionHumanRepeat.of({
+        AutoMovieMotionHumanRepeat.of<"strokeStart" | "strokeEnd">({
           count,
           start: "strokeStart",
           end: "strokeEnd",

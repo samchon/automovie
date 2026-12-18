@@ -32,7 +32,7 @@ export function seatedHeelBounce(
       ],
     },
     operands: [
-      AutoMovieMotionHumanFoot.bounce({
+      AutoMovieMotionHumanFoot.bounce<"start" | "end">({
         side,
         count,
         angle: amplitude,

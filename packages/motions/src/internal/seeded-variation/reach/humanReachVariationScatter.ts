@@ -43,10 +43,12 @@ export function humanReachVariationScatter(
     move,
     1 / distance,
   );
-  const room: number | undefined = prepareHumanReachVariationWidth(props.goal)(
+  const width = prepareHumanReachVariationWidth(context, props.goal,
     props.rotation,
     direction,
   );
+  if (!width.success) return width;
+  const room: number | undefined = width.value;
   if (room === undefined)
     return { success: true, value: HUMAN_REACH_VARIATION_NONE };
   const accurate: ReturnType<typeof varyHumanAccuracy> = varyHumanAccuracy(context, {

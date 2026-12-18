@@ -7,8 +7,10 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMovieMotionHumanVariation,
   IAutoMovieMotionTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -27,6 +29,7 @@ import { SUPPORT_MISS } from "../locomotion/SUPPORT_MISS";
 import { SUPPORT_SECONDS } from "../locomotion/SUPPORT_SECONDS";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { supportPlan } from "../locomotion/supportPlan";
+import { prepareSupportPostures } from "../motion-compiler/support/prepareSupportPostures";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IElevatedHeel } from "./IElevatedHeel";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
@@ -275,8 +278,20 @@ export function planSupport(
 
   // Root translation may differ at the bridge and its following stance.
   // Both place the same authored angular configuration and floor shape.
+  const poses = new Map<NonNullable<ISupportContactStance["prefer"]>, IAutoMovieMotionHumanLieDown.IPose>();
+  const uses: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const settle = prepareSupportPostures(context, preferred);
+  for (let i = 0; i < Math.min(stances.length, available); ++i) {
+    const posture = stances[i]!.prefer;
+    if (posture === undefined || poses.has(posture)) continue;
+    const placed = settle({ posture }, `stances[${i}].prefer`, ends[i]!);
+    if (!placed.success) return withContactWarnings(placed, { warnings: sampledWarnings });
+    sampledWarnings.push(...(placed.warnings ?? []));
+    uses.push(...placed.value.uses);
+    poses.set(posture, placed.value.posture);
+  }
   const preference: ReturnType<typeof prepareSupportPreferredPosture> =
-    prepareSupportPreferredPosture(body, preferred);
+    prepareSupportPreferredPosture(body, preferred, poses);
 
   // A trajectory's level feet keep their heels level on their fixture.
   const heels: ReturnType<typeof prepareSupportTrajectoryLevels> =
@@ -689,7 +704,9 @@ export function planSupport(
     return { success: false, value: null, errors: [...errors, ...aimErrors, ...(prepared.success ? [] : prepared.errors)], ...notices };
   if (!prepared.success)
     return { ...prepared, errors: [...errors, ...prepared.errors], ...notices };
-  const plan: IAutoMovieMotionHumanActionPlan = prepared.value;
+  const plan: IAutoMovieMotionHumanActionPlan = uses.length === 0
+    ? prepared.value
+    : { ...prepared.value, variations: [...uses, ...(prepared.value.variations ?? [])] };
   if (incomplete) return { success: false, value: plan, errors, ...notices };
   return {
     success: true,

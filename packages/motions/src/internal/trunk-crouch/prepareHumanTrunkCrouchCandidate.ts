@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanTrunk,
-  IAutoMovieMotionHumanTrunkKnee,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -20,6 +19,8 @@ import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import { prepareHumanTrunkChange } from "../prepared-tracks/prepareHumanTrunkChange";
+import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
+import { settleHumanQuantity } from "../seeded-variation/settleHumanQuantity";
 import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanTrunkHeldPlants } from "../trunk-authoring/prepareHumanTrunkHeldPlants";
@@ -72,11 +73,25 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
   const timed: ReturnType<typeof prepareHumanTrunkInfluence> =
     prepareHumanTrunkInfluence(context, props);
   if (!timed.success) return timed;
-  const { influence, variations }: typeof timed.value = timed.value;
-  const knee: IAutoMovieMotionHumanTrunkKnee | undefined =
-    typeof props.depth === "number" ? undefined : props.depth;
+  const { influence } = timed.value;
+  const stated = typeof props.depth === "object" && "degrees" in props.depth
+    ? props.depth : undefined;
+  const degrees = stated !== undefined && typeof stated.degrees !== "number"
+    ? settleHumanQuantity(context, "depth.degrees", stated.degrees)
+    : undefined;
+  if (degrees?.success === false) return withContactWarnings(degrees, timed);
+  const variations = [...timed.value.variations, ...(degrees?.value.uses ?? [])];
+  const knee = stated === undefined ? undefined : {
+    ...stated,
+    degrees: typeof stated.degrees === "number" ? stated.degrees : degrees!.value.value,
+  };
+  const measured = typeof props.depth === "object" && !("degrees" in props.depth)
+    ? measureFrameTargetDistance(context, "depth", props.depth)
+    : undefined;
+  if (measured?.success === false) return withContactWarnings(measured, timed);
+  const depth: number = typeof props.depth === "number" ? props.depth : measured?.value ?? 0;
   for (const [axis, value] of [
-    ["depth", typeof props.depth === "number" ? props.depth : 0],
+    ["depth", depth],
     ["pitch", props.pitch],
   ] as const)
     if (value < 0)
@@ -154,7 +169,7 @@ export function prepareHumanTrunkCrouchCandidate<Instant extends string>(
       {
         body: context.body,
         standing,
-        depth: typeof props.depth === "number" ? props.depth : 0,
+        depth,
         pitch,
         back,
         legs,

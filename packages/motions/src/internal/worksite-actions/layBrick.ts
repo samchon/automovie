@@ -26,7 +26,7 @@ export function layBrick(
       ],
     },
     effects: [
-      AutoMovieMotionHumanCustody.place({
+      AutoMovieMotionHumanCustody.place<"start" | "bedded" | "released" | "end">({
         prop: p.brick,
         side: p.side,
         via: p.beddingSite,

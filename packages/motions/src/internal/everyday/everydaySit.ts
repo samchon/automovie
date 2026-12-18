@@ -22,7 +22,7 @@ export function everydaySit(
     timing: clock,
     operands: [operation],
     groups: [
-      declareEverydayBalance(balance, {
+      declareEverydayBalance<"start" | "seatContact">(balance, {
         by: "hips",
         start: "start",
         end: "seatContact",

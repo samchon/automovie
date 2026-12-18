@@ -22,7 +22,7 @@ export function everydayKneel(
     timing: clock,
     operands: [operation],
     groups: [
-      declareEverydayBalance(balance, {
+      declareEverydayBalance<"start" | "end">(balance, {
         by: "hips",
         start: "start",
         end: "end",

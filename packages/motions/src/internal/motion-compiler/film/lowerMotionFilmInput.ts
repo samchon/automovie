@@ -6,11 +6,13 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
+import { createHumanMotionAbort } from "../../human-refusal-diagnostics/createHumanMotionAbort";
 import type { PrepareMovement } from "../movement/PrepareMovement";
 import { prepareMovements } from "../movement/prepareMovements";
 import type { IMotionFilmInput } from "./IMotionFilmInput";
 import { bindFilmProp } from "./bindFilmProp";
 import { placeCueTrack } from "./cues/placeCueTrack";
+import { placeFilmPerformer } from "./placeFilmPerformer";
 import { readFilmPerformerStart } from "./readFilmPerformerStart";
 
 /**
@@ -47,9 +49,19 @@ export function lowerMotionFilmInput(
     },
   );
   const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
-  const start: ReturnType<typeof readFilmPerformerStart> = readFilmPerformerStart(
-    input.performers,
-  );
+  const performers: IMotionFilmInput["performers"] = input.performers.map((performer, index) => {
+    const placed = placeFilmPerformer(performer);
+    if (!placed.success)
+      throw createHumanMotionAbort({
+        ...placed.errors[0]!,
+        structural: true,
+        performer: performer.subject,
+        axis: `performers[${index}].station.${placed.errors[0]!.axis}`,
+      });
+    warnings.push(...(placed.warnings ?? []));
+    return placed.value;
+  });
+  const start = readFilmPerformerStart(performers);
   for (const [name, track] of Object.entries(declared ?? {})) {
     const placed: ReturnType<typeof placeCueTrack> = placeCueTrack(track, start);
     cues[name] = placed.value ?? [];
@@ -59,6 +71,7 @@ export function lowerMotionFilmInput(
   }
   const value: IMotionFilmInput = {
     ...rest,
+    performers,
     ...(props === undefined ? {} : { props }),
     ...(declared === undefined ? {} : { cues }),
   };

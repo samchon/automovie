@@ -108,7 +108,10 @@ describe("prepareWarpRoot", () => {
       ...open,
       beneath: [...open.beneath!, prepareHumanPart({
         tracks: [],
-        contacts: [{ part: "rightHand", kind: "bear", start: 0, end: 1 }],
+        contacts: [{
+          part: "rightHand", kind: "bear", start: 0, end: 1,
+          support: { kind: "ground" },
+        }],
       })],
     };
     const still = bone(context, undefined, LAND, "rightHand").worldPosition;

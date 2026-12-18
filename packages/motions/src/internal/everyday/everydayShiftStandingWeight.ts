@@ -40,7 +40,7 @@ export function everydayShiftStandingWeight(
       ...(returnDuration === undefined ? {} : { names: { end: "returned" } }),
     },
     operands: [
-      AutoMovieMotionHumanBalance.lateralShift({
+      AutoMovieMotionHumanBalance.lateralShift<"start" | "shifted" | "release" | "end">({
         by,
         start: "start",
         end: "end",

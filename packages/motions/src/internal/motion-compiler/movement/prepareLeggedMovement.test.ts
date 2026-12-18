@@ -16,7 +16,7 @@ test("a legged movement refuses every part no service plays, each at its own pat
   const result = prepareLeggedMovement(movement);
   assert.ok(!result.success);
   assert.deepEqual(
-    result.errors.map((error) => ("path" in error ? error.path : error.axis)),
+    result.errors.map((error) => error.path),
     ["$input.breath", "$input.twitches", "$input.trajectory"],
   );
 });

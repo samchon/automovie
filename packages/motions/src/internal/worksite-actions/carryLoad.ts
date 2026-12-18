@@ -21,7 +21,7 @@ export function carryLoad(
       p.route === undefined
         ? []
         : [
-            AutoMovieMotionHumanBase.travel({
+            AutoMovieMotionHumanBase.travel<"carry" | "carried">({
               ...p.route,
               armSwing: 0,
               start: "carry",

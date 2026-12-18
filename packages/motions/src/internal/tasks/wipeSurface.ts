@@ -106,8 +106,10 @@ export function wipeSurface(
                 ? {}
                 : { weight: p.balance.weight }),
               ...(p.balance.ramp === undefined ? {} : { ramp: p.balance.ramp }),
-              start: p.balance.from ?? "strokeStart",
-              end: p.balance.to ?? "strokeEnd",
+              start: "strokeStart",
+              end: "strokeEnd",
+              ...(p.balance.from === undefined ? {} : { from: p.balance.from }),
+              ...(p.balance.to === undefined ? {} : { to: p.balance.to }),
             }),
           ],
     limbs: [

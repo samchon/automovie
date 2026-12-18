@@ -8,12 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { toHumanMotionError } from "../human-refusal-diagnostics/toHumanMotionError";
+import type { IMotionFilmInput } from "../motion-compiler/film/IMotionFilmInput";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /** Place each pair once, before either standing pose or grip is fitted. */
 export function prepareHumanPairAlignments<
   Input extends Pick<
-    IAutoMovieMotionHumanPerformance.IInput,
+    IMotionFilmInput,
     "performers" | "pairAlignments" | "groupContacts"
   >,
 >(input: Input): IAutoMovieResult<Input, IAutoMovieMotionError> {
