@@ -151,7 +151,7 @@ export function contactModel(
             ...(travel === undefined ? {} : { travel }),
             ...(beam === undefined
               ? {}
-              : { beam: measureModelBeam(context, joint, frame) }),
+              : { beam: measureModelBeam(context, joint) }),
             extent: null,
             ...(carried.length === 0 ? {} : { parts: carried }),
           },

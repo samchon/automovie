@@ -61,7 +61,9 @@ export interface IAutoMovieModelJointTravel<
   /**
    * What a `hinge` that carries one round straight bar along its `+X`, a limb,
    * is made of, so that the wind bends it. The compiler measures the length
-   * and radius from the bar.
+   * and radius from the bar, a `strut` declared from `{ part: null, contact:
+   * <this id> }` to `{ part: null, contact: <this id>, reach: { x } }` and
+   * nothing more, so it starts at the hinge along its `+X` by construction.
    */
   beam?: IAutoMovieModelJointTravel.IBeam;
 }

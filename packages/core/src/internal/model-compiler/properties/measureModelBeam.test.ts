@@ -1,5 +1,6 @@
 import type {
   IAutoMovieAffordance,
+  IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
   IAutoMovieModelJointTravel,
@@ -17,30 +18,24 @@ const WOOD: IAutoMovieModelJointTravel.IBeam = {
   damping: 0.1,
 };
 
+const FROM: IAutoMovieModelAnchor = { part: null, contact: "limb" };
+const TO: IAutoMovieModelAnchor = { part: null, contact: "limb", reach: { x: 2 } };
+
 function compile(
   joint: Partial<IAutoMovieModelJoint>,
-  to: { x: number; y: number; z: number } = { x: 2, y: 1, z: 0 },
+  from: IAutoMovieModelAnchor = FROM,
+  to: IAutoMovieModelAnchor = TO,
 ): ReturnType<typeof compileModelDeclaration> {
   const declaration: IAutoMovieModelDeclaration = {
     name: "limb",
     dimensions: { family: "limb", values: {}, choices: {}, bands: {}, figures: {}, units: {} },
-    parts: [
-      {
-        id: "limb",
-        shape: {
-          type: "strut",
-          radius: 0.05,
-          from: { part: null, offset: { y: 1 } },
-          to: { part: null, offset: to },
-        },
-      },
-    ],
+    parts: [{ id: "limb", shape: { type: "strut", radius: 0.05, from, to } }],
     connections: [],
     joints: [
       {
         id: "limb",
         kind: "hinge",
-        at: { part: null, offset: { y: 1 } },
+        at: { part: null, offset: { y: 1 }, turn: { z: 30 } },
         carries: ["limb"],
         rides: null,
         travel: 90,
@@ -69,11 +64,19 @@ describe("measureModelBeam", () => {
     assert.deepEqual(hinge.beam, beam);
     const joint = articulationJoint(hinge);
     assert.equal(joint.type, "revolute");
-    assert.deepEqual(joint.type === "revolute" ? joint.beam : null, beam);
+    assert.deepEqual(joint.type === "revolute" ? joint.beam : null, hinge.beam);
   });
 
-  it("refuses a limb that is not one bar from the hinge along its +X", () => {
-    assert.match(refused(compile({}, { x: 0, y: 3, z: 0 })), /does not start at it along its \+X/);
+  it("refuses a limb not declared from the hinge along its +X", () => {
+    const along = /must run from \{ contact: "limb" \} to \{ contact: "limb", reach: \{ x \} \}/;
+    // The same place reached another way is still refused: only the declaration
+    // makes the two agree exactly.
+    assert.match(refused(compile({}, { part: null, offset: { y: 1 } })), along);
+    assert.match(refused(compile({}, { ...FROM, reach: { x: 0 } })), along);
+    assert.match(refused(compile({}, FROM, { ...TO, reach: { x: 2, y: 1e-12 } })), along);
+    assert.match(refused(compile({}, FROM, { ...TO, reach: { x: -2 } })), along);
+    assert.match(refused(compile({}, FROM, { ...TO, offset: { x: 0 } })), along);
+    assert.match(refused(compile({}, FROM, { ...TO, contact: "other" } as IAutoMovieModelAnchor)), /other|along/);
     assert.match(refused(compile({ kind: "knob" } as never)), /a knob bends no limb/);
     assert.match(refused(compile({ beam: { ...WOOD, damping: 1 } })), /damping is 1, not under 1/);
     assert.match(refused(compile({ beam: { ...WOOD, stiffness: 0 } })), /stiffness is 0, out of its range/);
