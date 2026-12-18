@@ -1,6 +1,7 @@
 import { AutoMovieCorePhysicalProp } from "@automovie/core";
 
 import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
+import type { IRootResult } from "./IRootResult";
 import { bindPropResult } from "./bindPropResult";
 
 /**
@@ -10,7 +11,7 @@ import { bindPropResult } from "./bindPropResult";
  */
 export function flutter<Link extends string>(
   props: AutoMovieMotionProp.IRootMotion<Link, AutoMovieCorePhysicalProp.IFlutter>,
-): AutoMovieMotionProp.IRootResult<Link> {
+): IRootResult<Link> {
   const fall: ReturnType<typeof AutoMovieCorePhysicalProp.flutter> =
     AutoMovieCorePhysicalProp.flutter(props.motion);
   const { entity, motion } = props;

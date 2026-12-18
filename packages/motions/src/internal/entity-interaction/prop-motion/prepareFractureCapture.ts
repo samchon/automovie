@@ -4,13 +4,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionProp } from "../../../primitives/entity/prop/AutoMovieMotionProp";
+import type { IFractureFall } from "./IFractureFall";
+import type { IFracturePlacement } from "./IFracturePlacement";
 import type { IFractureCapture } from "./IFractureCapture";
 import { refusePropMotion } from "./refusePropMotion";
 
 /** Read the staged pieces at their replacement and release cue. */
 export function prepareFractureCapture(
-  { source, end }: Pick<AutoMovieMotionProp.IFractureFall, "source" | "end">,
+  { source, end }: Pick<IFractureFall, "source" | "end">,
 ):
   | IAutoMovieResult.ISuccess<IFractureCapture, IAutoMovieMotionProp.IError<"span" | "source">>
   | IAutoMovieResult.IFailure<null, IAutoMovieMotionProp.IError<"span" | "source">> {
@@ -23,7 +24,7 @@ export function prepareFractureCapture(
       feasible: null,
       fix: "End the fall after the fracture cue.",
     }, { filmTime: time });
-  const placed: AutoMovieMotionProp.IFracturePlacement | null = source.at(time);
+  const placed: IFracturePlacement | null = source.at(time);
   if (placed === null || placed.shards.length === 0)
     return refusePropMotion("", "fractureCapture", null, "source", {
       axis: "source.instant",
