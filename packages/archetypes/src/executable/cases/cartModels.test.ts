@@ -76,6 +76,43 @@ test("refuses a model on a trolley and castors on a wagon, naming the option", (
   }
 });
 
+test("refuses a model another kind of cart makes, listing the kind's own", () => {
+  for (const [kind, model, values] of [
+    ["cart", "brewster", ["multiUse", "dennettGig"]],
+    ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
+    ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
+  ] as const) {
+    const refused = create(kind, model, {});
+    assert.ok(!refused.success, `${kind} admits ${model}`);
+    assert.deepEqual(axes(refused), ["model"]);
+    assert.equal(refused.errors[0]!.value, model);
+    assert.deepEqual(refused.errors[0]!.feasible, {
+      kind: "alternatives",
+      values,
+    });
+  }
+});
+
+test("reports a mass of nothing beside a model its kind does not take", () => {
+  const refused = AutoMovieArchetypeCart.create({
+    kind: "trolley",
+    model: "brewster",
+    mass: 0,
+  } as AutoMovieArchetypeCart.IParams);
+  assert.deepEqual(axes(refused).sort(), ["mass", "model"]);
+});
+
+test("gives a horse taller than the multi-use cart takes the gig's wheels", () => {
+  for (let seed: number = 0; seed < 20; ++seed) {
+    const built = AutoMovieArchetypeCart.create(
+      { kind: "cart", withersHeight: 1.75 },
+      seed,
+    );
+    assert.ok(built.success, `seed ${seed}`);
+    assert.equal(built.value.provenance.models["model"], "dennettGig");
+  }
+});
+
 /**
  * A read cart model fixes the dimensions its source states and bounds the rest
  * it was made for. The SDK refuses a value for a fixed dimension or one outside
