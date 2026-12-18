@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { gripOn } from "../grip/gripOn";
 import { defaultsNumber } from "../defaults/defaultsNumber";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";

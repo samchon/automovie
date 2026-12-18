@@ -42,9 +42,9 @@ import type {
   IAutoMovieMotionMovementEntity,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../../../../internal/entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../../../../internal/motion-compiler/composition/prepareEnteredBase";
+import { prepareBaseTravel } from "../../../../internal/motion-compiler/support/prepareBaseTravel";
 import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWalkCompiler";
-import { baseTravel } from "../../../../internal/base/baseTravel";
 
 import { declareCarEntry } from "../../../../internal/base/declareCarEntry";
 import { declareFloorRise } from "../../../../internal/base/declareFloorRise";
@@ -608,11 +608,11 @@ export namespace AutoMovieMotionHumanBase {
   export function travel<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
-  ): ReturnType<typeof baseTravel<Instant>>;
+  ): ReturnType<typeof prepareBaseTravel<Instant>>;
   export function travel<Instant extends string>(
     ...args: [Omit<IAutoMovieMotionHumanBase.ITravel<Instant>, "phases">] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase.ITravel<Instant>]
-  ): IAutoMovieMotionHumanPartTravel<Instant> | ReturnType<typeof baseTravel<Instant>> {
-    if (args.length === 2) return baseTravel(args[0], args[1]);
+  ): IAutoMovieMotionHumanPartTravel<Instant> | ReturnType<typeof prepareBaseTravel<Instant>> {
+    if (args.length === 2) return prepareBaseTravel(args[0], args[1]);
     const props = args[0];
     return { type: "travel", props };
   }

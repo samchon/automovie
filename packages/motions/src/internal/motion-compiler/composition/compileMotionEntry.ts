@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanEntryRequirement } from "../../action-entry/admitHumanEntryRequirement";
-import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "./prepareEnteredBase";
 
 /**
  * Bind entry policy once. The clock and posture always belong to the reached

@@ -6,18 +6,18 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
-import { admitExpectedHumanBase } from "../entry-support/admitExpectedHumanBase";
-import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
-import type { IHumanTravelOpening } from "../locomotion/IHumanTravelOpening";
-import { planHumanTravel } from "../locomotion/planHumanTravel";
+import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
+import { admitExpectedHumanBase } from "../../entry-support/admitExpectedHumanBase";
+import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
+import type { IHumanTravelOpening } from "../../locomotion/IHumanTravelOpening";
+import { planHumanTravel } from "../../locomotion/planHumanTravel";
 
 /**
  * Walk or run a route between two instants of the act: standing still at the
  * entry until `from`, stepping from `from`, and at rest on the arrival frame
  * from the route's end to the phases' end.
  */
-export function baseTravel<Instant extends string>(
+export function prepareBaseTravel<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.ITravel<Instant>,
   opening?: IHumanTravelOpening,

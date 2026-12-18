@@ -12,7 +12,7 @@ import { AutoMovieCoreBoneIndex, AutoMovieCoreComposition, AutoMovieCoreQuaterni
 
 import { AutoMovieMotionHumanChain } from "../../primitives/human/chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../primitives/human/perform/AutoMovieMotionHumanPerformance";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { extendHumanAuthoringContext } from "../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../part-composition/prepareHumanAuthoringResult";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../phase-clock/prepareAuthoredHumanPhaseSequenceResult";

@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanAuthoring,
 } from "../../../index";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
-import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "./prepareEnteredBase";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { PLANNED_EVENTS_ON_REFUSAL } from "../../part-composition/PLANNED_EVENTS_ON_REFUSAL";

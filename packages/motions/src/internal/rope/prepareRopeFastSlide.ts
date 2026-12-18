@@ -27,7 +27,7 @@ import { readHumanEntrySupport } from "../action-entry/readHumanEntrySupport";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { defaultsNumber } from "../defaults/defaultsNumber";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { readHumanPropBinding } from "../human-performance-reading/readHumanPropBinding";
 import { admitHumanNumericRange } from "../human-refusal-diagnostics/admitHumanNumericRange";

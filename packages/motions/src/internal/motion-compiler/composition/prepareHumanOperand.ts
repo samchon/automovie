@@ -28,7 +28,7 @@ import { baseScoot } from "../../base/baseScoot";
 import { baseStand } from "../../base/baseStand";
 import { baseStandUp } from "../../base/baseStandUp";
 import { prepareBaseSupport } from "../support/prepareBaseSupport";
-import { baseTravel } from "../../base/baseTravel";
+import { prepareBaseTravel } from "../support/prepareBaseTravel";
 import { bearingBear } from "../../bearing/bearingBear";
 import { bearingCompress } from "../../bearing/bearingCompress";
 import { ballistic } from "../../custody/ballistic";
@@ -403,7 +403,7 @@ export function prepareHumanOperand<Instant extends string>(
         );
       }
       case "travel":
-        return baseTravel(context, { ...operand.props, phases });
+        return prepareBaseTravel(context, { ...operand.props, phases });
       case "stepLocomote":
         return stepLocomote(context, { ...operand.props, phases });
       case "reachPoint":

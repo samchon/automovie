@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import type { IStepLocomotionStage as IPlaceStepLocomotionStepLocomotionStage } from "../step-authoring/place-step-locomotion/IStepLocomotionStage";
 import { place as placeStepLocomotionPlace } from "../step-authoring/place-step-locomotion/place";
 import { admitStepMovingOpening } from "../step-authoring/prepare-step-locomotion-turn/admitStepMovingOpening";

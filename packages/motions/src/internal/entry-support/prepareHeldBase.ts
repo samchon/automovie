@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitExpectedHumanBase } from "./admitExpectedHumanBase";
-import { prepareEnteredBase } from "./prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 
 /** Hold the requested base through the authored phase. */
 export function prepareHeldBase(

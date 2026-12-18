@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { prepareEnteredBase } from "../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "../motion-compiler/composition/prepareEnteredBase";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { PHASE_END_HINT } from "../phase-clock/PHASE_END_HINT";

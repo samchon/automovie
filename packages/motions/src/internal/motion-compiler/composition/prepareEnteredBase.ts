@@ -8,10 +8,10 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareEnteredPose } from "./prepareEnteredPose";
+import { motionHumanChannel } from "../../action-channels/motionHumanChannel";
+import { findHumanContactLimb } from "../../action-preparation/findHumanContactLimb";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareEnteredPose } from "../../entry-support/prepareEnteredPose";
 
 /**
  * Hold the entry and remove joint or contact ownership for released limbs. A

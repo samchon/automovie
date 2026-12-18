@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitStandingEntry } from "../../entry-support/admitStandingEntry";
-import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
+import { prepareEnteredBase } from "./prepareEnteredBase";
 
 /** Admit the entry before computing support. A carrier already supplies this proof. */
 export function prepareEnteredStandingBase(
