@@ -2,51 +2,51 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  EvidenceChecker,
-  type IEvidenceCheckAnalysis,
-} from "@wrtnlabs/evidence";
+import { EvidenceChecker, type IEvidenceCheckAnalysis } from "@wrtnlabs/evidence";
 import { afterEach, describe, it } from "vitest";
 
 import { inspectPredicateStatements } from "./inspectPredicateStatements";
 
-/** Public functions of the fixture, by declaring address. */
-const WAVE: string = "packages/motions/src/templates/gesture/AutoMovieMotionWave.ts#AutoMovieMotionWave.wave";
-const BOW: string = "packages/motions/src/templates/gesture/AutoMovieMotionWave.ts#AutoMovieMotionWave.bow";
-const CHAIR: string = "packages/archetypes/src/furniture/AutoMovieArchetypeChair.ts#AutoMovieArchetypeChair.create";
-const WAVE_FILE: string = "packages/motions/src/templates/gesture/AutoMovieMotionWave.ts";
+const PRIMITIVE = "packages/motions/src/primitives/gesture/AutoMovieMotionPrimitiveWave.ts#AutoMovieMotionPrimitiveWave.wave";
+const TEMPLATE = "packages/motions/src/templates/gesture/AutoMovieMotionTemplateWave.ts#AutoMovieMotionTemplateWave.wave";
+const MODEL = "packages/archetypes/src/models/furniture/AutoMovieArchetypeChair.ts#AutoMovieArchetypeChair.create";
+const ENVIRONMENT = "packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts#AutoMovieArchetypeEnvironment.create";
 
 const SOURCES: Record<string, string> = {
-  "packages/motions/src/index.ts": 'export * from "./templates";\n',
-  "packages/motions/src/templates/index.ts": 'export * from "./gesture/AutoMovieMotionWave";\n',
-  [WAVE_FILE]: [
-    'import { declareWave } from "../../internal/gesture/declareWave";',
-    "",
-    "/** Hand gestures. */",
-    "export namespace AutoMovieMotionWave {",
-    "  /** Declares a wave of the right hand. */",
-    '  export function wave(): object { return declareWave("right"); }',
-    "  /** Declares a bow from the hips. */",
-    '  export function bow(): object { return { kind: "bow" }; }',
+  "packages/motions/src/primitives/gesture/AutoMovieMotionPrimitiveWave.ts": [
+    "/** Motion primitives. */",
+    "export namespace AutoMovieMotionPrimitiveWave {",
+    "  /** Declares a wave. */",
+    "  export function wave(): object { return { kind: \"wave\" }; }",
     "}",
     "",
   ].join("\n"),
-  "packages/motions/src/internal/gesture/declareWave.ts":
-    'export function declareWave(side: string): object { return { kind: "wave", side }; }\n',
-  "packages/motions/src/templates/gesture/AutoMovieMotionWave.test.ts": "export function test_wave(): void {}\n",
-  "packages/motions/src/primitives/compiler/compileMotion.ts": "export function compileMotion(): void {}\n",
-  "packages/archetypes/src/index.ts": 'export * from "./furniture/AutoMovieArchetypeChair";\n',
-  "packages/archetypes/src/furniture/AutoMovieArchetypeChair.ts": [
-    "/** A chair. */",
+  "packages/motions/src/templates/gesture/AutoMovieMotionTemplateWave.ts": [
+    "/** Motion templates. */",
+    "export namespace AutoMovieMotionTemplateWave {",
+    "  /** Composes a wave. */",
+    "  export function wave(): object { return { primitives: [] }; }",
+    "}",
+    "",
+  ].join("\n"),
+  "packages/archetypes/src/models/furniture/AutoMovieArchetypeChair.ts": [
+    "/** Chair family. */",
     "export namespace AutoMovieArchetypeChair {",
-    "  /** Declares a chair of the given seat height. */",
-    '  export function create(height: number): object { return { kind: "chair", height }; }',
+    "  /** Declares a chair. */",
+    "  export function create(height: number): object { return { kind: \"chair\", height }; }",
+    "}",
+    "",
+  ].join("\n"),
+  "packages/archetypes/src/environments/AutoMovieArchetypeEnvironment.ts": [
+    "/** Environment declarations. */",
+    "export namespace AutoMovieArchetypeEnvironment {",
+    "  /** Declares a layout. */",
+    "  export function create(): object { return { kind: \"layout\" }; }",
     "}",
     "",
   ].join("\n"),
   "packages/archetypes/src/internal/chair/declareSeat.ts": "export function declareSeat(): void {}\n",
   "packages/archetypes/src/executable/capture.ts": "export function capture(): void {}\n",
-
 };
 
 let root: string | undefined;
@@ -57,151 +57,127 @@ afterEach((): void => {
 });
 
 describe("predicate statements", () => {
-  it("enrolls exactly the public functions of the cleanup targets", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({ [document(WAVE)]: heading(WAVE) });
-    assert.deepEqual(enrolled(analysis), [BOW, WAVE].sort());
-    assert.deepEqual(enrolled(await check(statements(), "archetypes")), [CHAIR]);
+  it("enrolls the functions of every claim", async (): Promise<void> => {
+    const analysis: IEvidenceCheckAnalysis = await check(statements(), "motions");
+    assert.equal(analysis.graphInput.claims.length, 2);
+    assert.deepEqual(enrolled(analysis, 0), ["AutoMovieMotionPrimitiveWave.wave"]);
+    assert.deepEqual(enrolled(analysis, 1), ["AutoMovieMotionTemplateWave.wave"]);
   });
 
   it("refuses an empty predicate folder as incomplete", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({});
+    const analysis: IEvidenceCheckAnalysis = await check({}, "motions");
     assert.equal(analysis.report.exitCode, 2);
     assert.ok(codes(analysis).includes("evidence-files-empty"), codes(analysis).join());
   });
 
-  it("lists every function without a statement as pending", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({ [document(WAVE)]: heading(WAVE) });
-    assert.equal(analysis.report.exitCode, 1);
-    assert.equal(analysis.graph.claims[0]!.obligations[0]!.missingUnitIds.length, 2);
-    assert.ok(codes(analysis).includes("graph-missing-acknowledgement"), codes(analysis).join());
+  it("accepts truthful statements answering every selected clause", async (): Promise<void> => {
+    const motions: IEvidenceCheckAnalysis = await check(statements(), "motions");
+    assert.equal(motions.report.exitCode, 0, codes(motions).join());
+    assert.deepEqual(inspectPredicateStatements(motions, path.join(root!, "packages/motions")), []);
+
+    const archetypes: IEvidenceCheckAnalysis = await check(statements(), "archetypes");
+    assert.equal(archetypes.report.exitCode, 0, codes(archetypes).join());
+    assert.deepEqual(inspectPredicateStatements(archetypes, path.join(root!, "packages/archetypes")), []);
   });
 
-  it("passes one statement per function without a fingerprint", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check(statements());
-    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    assert.deepEqual(inspectPredicateStatements(analysis, path.join(root!, "packages/motions")), []);
-  });
-
-  it("keeps the statement linked by address when the function changes", async (): Promise<void> => {
-    await check(statements());
-    write({ [WAVE_FILE]: SOURCES[WAVE_FILE]!.replace('declareWave("right")', 'declareWave("left")') });
-    const analysis: IEvidenceCheckAnalysis = await analyze();
-    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-  });
-
-  it("keeps a statement current when only a private helper changes", async (): Promise<void> => {
-    await check(statements());
-    write({
-      "packages/motions/src/internal/gesture/declareWave.ts":
-        'export function declareWave(side: string): object { return { kind: "wave", side, height: 1 }; }\n',
-    });
-    const analysis: IEvidenceCheckAnalysis = await analyze();
-    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-  });
-
-  it("refuses a second statement of one function", async (): Promise<void> => {
+  it("refuses a statement missing a selected contract clause", async (): Promise<void> => {
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      "packages/archetypes/predicate/furniture/AutoMovieArchetypeChair/copy.md": statement(
-        CHAIR,
-        CHAIR,
-        "A second account of the chair.",
-        "packages/archetypes/predicate/furniture/AutoMovieArchetypeChair/copy.md",
-      ),
-    }, "archetypes");
-    assert.equal(analysis.report.exitCode, 1, codes(analysis).join());
+      [document(PRIMITIVE)]: statement(PRIMITIVE, [
+        ["primitives", "motion-compiler-boundary", "The primitive declares only the wave outcome."],
+      ]),
+    }, "motions");
+    assert.equal(analysis.report.exitCode, 1);
+    assert.ok(codes(analysis).includes("graph-checklist-missing"), codes(analysis).join());
   });
 
   it("refuses an exclusion in place of a statement", async (): Promise<void> => {
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      [document(BOW)]: `${heading(BOW)}\n## @evidenceExclude ${target(document(BOW), BOW)}\n\nNot applicable.\n`,
-    });
-    assert.equal(analysis.report.exitCode, 1, codes(analysis).join());
+      [document(TEMPLATE)]: `${heading(TEMPLATE)}\n## @evidenceExclude .agents/skills/contracts/templates.md#primitive-composition\n\nNot applicable.\n`,
+    }, "motions");
+    assert.equal(analysis.report.exitCode, 1);
   });
 
-  it("refuses a statement of a function that is no cleanup target", async (): Promise<void> => {
+  it("refuses a statement of a function outside the claims", async (): Promise<void> => {
     const seat: string = "packages/archetypes/src/internal/chair/declareSeat.ts#declareSeat";
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      "packages/archetypes/predicate/internal/declareSeat.md": statement(seat, seat, "A private helper.", "packages/archetypes/predicate/internal/declareSeat.md"),
+      "packages/archetypes/predicate/models/internal/declareSeat.md": statement(seat, [
+        ["models", "model-compiler-boundary", "The helper is not a model family."],
+        ["models", "no-hidden-calculation", "The helper calculates nothing hidden."],
+      ]),
     }, "archetypes");
-    assert.equal(analysis.report.exitCode, 2, codes(analysis).join());
+    assert.equal(analysis.report.exitCode, 2);
   });
 
-  it("finds crossed statements that the checker accepts", async (): Promise<void> => {
-    const analysis: IEvidenceCheckAnalysis = await check({
-      ...statements(),
-      [document(WAVE)]: statement(WAVE, BOW, "Bow declared through the hip hinge."),
-      [document(BOW)]: statement(BOW, WAVE, "Wave declared through its helper."),
-    });
-    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
-    assert.equal(problems.length, 2, problems.join("\n"));
-    assert.ok(problems.every((problem: string): boolean => problem.includes(" cites ")), problems.join("\n"));
-  });
-
-  it("finds two functions stated in one document", async (): Promise<void> => {
-    const { [document(BOW)]: _bow, ...rest } = statements();
-    const analysis: IEvidenceCheckAnalysis = await check({
-      ...rest,
-      [document(WAVE)]: `${statement(WAVE, WAVE, "Wave declared through its helper.")}\n${statement(BOW, BOW, "Bow declared as one pose.", document(WAVE))}`,
-    });
-    assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
-    const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
-    assert.ok(problems.some((problem: string): boolean => problem.includes("states 2 functions")), problems.join("\n"));
-  });
-
-  it("finds a statement written in the source instead of its document", async (): Promise<void> => {
-    const { [document(BOW)]: _bow, ...rest } = statements();
-    await check(rest);
-    const cited: string = "./AutoMovieMotionWave.ts#AutoMovieMotionWave.bow";
+  it("finds statements written in source instead of a predicate document", async (): Promise<void> => {
+    ensureRoot();
+    const file: string = "packages/motions/src/primitives/gesture/AutoMovieMotionPrimitiveWave.ts";
     write({
-      [WAVE_FILE]: SOURCES[WAVE_FILE]!.replace(
-        "  /** Declares a bow from the hips. */",
+      [file]: SOURCES[file]!.replace(
+        "  /** Declares a wave. */",
         [
           "  /**",
-          "   * Declares a bow from the hips.",
+          "   * Declares a wave.",
           "   *",
-          `   * @evidence ${cited} Returns one bow declaration.`,
+          "   * @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary The function declares a wave.",
           "   */",
         ].join("\n"),
       ),
     });
-    const analysis: IEvidenceCheckAnalysis = await check(rest);
+    const analysis: IEvidenceCheckAnalysis = await check({
+      ...statements(),
+      [document(PRIMITIVE)]: statement(PRIMITIVE, [
+        ["primitives", "no-hidden-calculation", "Its call path reaches no moved or renamed calculation and only genuine compiler service."],
+      ]),
+    }, "motions");
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
     const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.ok(problems.some((problem: string): boolean => problem.includes("in the source")), problems.join("\n"));
   });
 
   it("finds one text repeated for two functions", async (): Promise<void> => {
+    const repeated: string = "The call path contains no hidden calculation.";
     const analysis: IEvidenceCheckAnalysis = await check({
       ...statements(),
-      [document(BOW)]: statement(BOW, BOW, "Only declares; the compiler computes."),
-      [document(WAVE)]: statement(WAVE, WAVE, "Only declares; the compiler computes."),
-    });
+      [document(PRIMITIVE)]: statement(PRIMITIVE, [
+        ["primitives", "motion-compiler-boundary", "The primitive declares the wave outcome."],
+        ["primitives", "no-hidden-calculation", repeated],
+      ]),
+      [document(TEMPLATE)]: statement(TEMPLATE, [
+        ["templates", "primitive-composition", "The template combines only primitives."],
+        ["templates", "no-hidden-calculation", repeated],
+      ]),
+    }, "motions");
     assert.equal(analysis.report.exitCode, 0, codes(analysis).join());
     const problems: string[] = inspectPredicateStatements(analysis, path.join(root!, "packages/motions"));
     assert.ok(problems.some((problem: string): boolean => problem.includes("repeats")), problems.join("\n"));
   });
 });
 
-/** Writes a fixture tree with the given statement documents and checks it. */
-async function check(documents: Record<string, string>, owner = "motions"): Promise<IEvidenceCheckAnalysis> {
-  if (root === undefined) {
-    root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-predicate-")));
-    write(SOURCES);
+function ensureRoot(): string {
+  if (root !== undefined) return root;
+  root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-predicate-")));
+  fs.symlinkSync(path.resolve(__dirname, "../../../node_modules"), path.join(root, "node_modules"), "junction");
+  write(SOURCES);
+  for (const name of ["motions", "archetypes"] as const) {
+    const source = path.resolve(__dirname, "../../..", "packages", name);
+    const target = path.join(root, "packages", name);
+    fs.copyFileSync(path.join(source, "evidence.config.ts"), path.join(target, "evidence.config.ts"));
+    fs.cpSync(
+      path.join(source, ".agents/skills/contracts"),
+      path.join(target, ".agents/skills/contracts"),
+      { recursive: true },
+    );
   }
-  write(documents);
-  return analyze(owner);
+  return root;
 }
 
-/** Runs the repository's predicate configuration against the fixture tree. */
-function analyze(owner = "motions"): Promise<IEvidenceCheckAnalysis> {
-  const file: string = path.join("packages", owner, "evidence.config.ts");
-  const config: string = path.join(root!, file);
-  fs.copyFileSync(path.resolve(__dirname, "../../..", file), config);
-  return EvidenceChecker.analyze(config);
+async function check(documents: Record<string, string>, owner: "motions" | "archetypes"): Promise<IEvidenceCheckAnalysis> {
+  ensureRoot();
+  write(documents);
+  return EvidenceChecker.analyze(path.join(root!, "packages", owner, "evidence.config.ts"));
 }
 
 function write(files: Record<string, string>): void {
@@ -212,53 +188,64 @@ function write(files: Record<string, string>): void {
   }
 }
 
-/** One statement per public function, each with its own text. */
 function statements(): Record<string, string> {
   return {
-    [document(WAVE)]: statement(WAVE, WAVE, "Returns the wave declaration that `declareWave` builds from the side."),
-    [document(BOW)]: statement(BOW, BOW, "Returns one bow declaration and computes nothing."),
-    [document(CHAIR)]: statement(CHAIR, CHAIR, "Returns the chair declaration with the seat height it was given."),
+    [document(PRIMITIVE)]: statement(PRIMITIVE, [
+      ["primitives", "motion-compiler-boundary", "The primitive declares only the wave outcome; the compiler computes the pose."],
+      ["primitives", "no-hidden-calculation", "Its call path reaches no moved or renamed calculation and only genuine compiler service."],
+    ]),
+    [document(TEMPLATE)]: statement(TEMPLATE, [
+      ["templates", "primitive-composition", "The template combines only motion primitives."],
+      ["templates", "no-hidden-calculation", "Its call path hides no old calculation behind a compiler or internal folder."],
+    ]),
+    [document(MODEL)]: statement(MODEL, [
+      ["models", "model-compiler-boundary", "The family declares its chair dimensions and lets the Model compiler build geometry."],
+      ["models", "no-hidden-calculation", "Its call path keeps no moved or renamed helper calculation."],
+    ]),
+    [document(ENVIRONMENT)]: statement(ENVIRONMENT, [
+      ["environments", "environment-compiler-boundary", "The function declares layout data and leaves layout calculation to the Environment compiler."],
+      ["environments", "no-hidden-calculation", "Its call path keeps no hidden calculation in a compiler or internal folder."],
+    ]),
   };
 }
 
-/** The statement document of a function: `packages/<package>/predicate/<path under src without .ts>/<accessor>.md`. */
 function document(address: string): string {
   const [file, accessor] = address.split("#") as [string, string];
   const [, owner, rest] = /^packages\/([^/]+)\/src\/(.+)\.ts$/.exec(file)!;
-  return `packages/${owner}/predicate/${rest}/${accessor}.md`;
+  if (owner === "motions") {
+    const folder: string = rest.startsWith("primitives/") ? "primitives" : "templates";
+    const relative: string = rest.replace(/^(?:primitives|templates)\//, "");
+    return `packages/${owner}/predicate/${folder}/${relative}/${accessor}.md`;
+  }
+  const folder: string = rest.startsWith("environments/") ? "environments" : "models";
+  const relative: string = rest.replace(/^(?:models|environments)\//, "");
+  return `packages/${owner}/predicate/${folder}/${relative}/${accessor}.md`;
 }
 
 function heading(address: string): string {
   return `# ${address.replace(/^packages\/[^/]+\//, "")}\n`;
 }
 
-function statement(owner: string, cited: string, reason: string, file: string = document(owner)): string {
-  return `${heading(owner)}\n## @evidence ${target(file, cited)}\n\n${reason}\n`;
-}
-
-/** The cited address, relative to the statement document. */
-function target(file: string, cited: string): string {
-  const [source, accessor] = cited.split("#") as [string, string];
-  return `${path.posix.relative(path.posix.dirname(file), source)}#${accessor}`;
+function statement(address: string, entries: ReadonlyArray<readonly [string, string, string]>): string {
+  const sections = entries.map(
+    ([contract, anchor, reason]: readonly [string, string, string]): string =>
+      `## @evidence .agents/skills/contracts/${contract}.md#${anchor}\n\n${reason}\n`,
+  );
+  return `${heading(address)}\n${sections.join("\n")}`;
 }
 
 function codes(analysis: IEvidenceCheckAnalysis): string[] {
   return analysis.report.diagnostics.map((diagnostic: { code: string }): string => diagnostic.code);
 }
 
-/** Declaring addresses of the functions the claim enrolls, sorted. */
-function enrolled(analysis: IEvidenceCheckAnalysis): string[] {
-  const claim = analysis.graphInput.claims[0]!;
+function enrolled(analysis: IEvidenceCheckAnalysis, claimIndex: number): string[] {
+  const claim = analysis.graphInput.claims[claimIndex]!;
   return claim.unitIds
     .map((unitId: string): string => {
       const address = claim.inventory.addresses.find(
         (candidate): boolean => candidate.unitId === unitId && !candidate.file.endsWith("index.ts"),
       )!;
-      return `${relative(address.file)}#${address.segments.join(".")}`;
+      return address.segments.join(".");
     })
     .sort();
-}
-
-function relative(file: string): string {
-  return path.relative(root!, decodeURIComponent(file.replace(/^file:\/\/\/?/, ""))).replaceAll("\\", "/");
 }
