@@ -1,0 +1,156 @@
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/core";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
+
+import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanDarts } from "../../../templates/activity/sport/AutoMovieMotionHumanDarts";
+import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../../templates/interaction/handling/AutoMovieMotionHumanHandling";
+import { toolCaseContact } from "../internal/toolCaseContact";
+import type { IMotionFeatureCase } from "./IMotionFeatureCase";
+
+/**
+ * A dart stays in the throwing hand up to the release, then leaves it and
+ * travels toward the board.
+ */
+export function dartFeatures(): readonly IMotionFeatureCase[] {
+  return [
+    {
+      name: "darts-throw-right",
+      performers: [{ subject: "a", body: "m-average" }],
+      props: [dart(), board()],
+      composition: AutoMovieMotionHumanChain.subject("a")
+        .play({
+          name: "stand",
+          template: AutoMovieMotionHumanEveryday.stand,
+          params: { hold: 0.3 },
+        })
+        .play({
+          name: "take",
+          template: AutoMovieMotionHumanHandling.pickUp,
+          params: { prop: "dart", handle: "grip", hand: "right", lift: 0 },
+        })
+        .play({
+          name: "throw",
+          template: AutoMovieMotionHumanDarts.throwDart,
+          params: {
+            dart: "dart",
+            side: "right",
+            board: { type: "site", entity: "board", site: "bull" },
+            flight: 0.4,
+            prepare: 0.6,
+            deliver: 0.15,
+            follow: 0.2,
+            recover: 0.6,
+            ready: { rightUpperArm: [90, 10, 0], rightLowerArm: [110, 0, 0] },
+            released: { rightUpperArm: [90, 10, 0], rightLowerArm: [30, 0, 0] },
+            followed: { rightUpperArm: [80, 10, 0], rightLowerArm: [5, 0, 0] },
+          },
+        }).node,
+      promises: [
+        { type: "order", instants: [at("ready"), at("release"), at("relax")] },
+        {
+          type: "contact",
+          part: "rightHand",
+          kind: "grip",
+          with: "dart",
+          open: true,
+          during: { type: "at", instants: [at("ready")] },
+        },
+        {
+          type: "contact",
+          part: "rightHand",
+          with: "dart",
+          open: false,
+          during: { type: "at", instants: [at("relax")] },
+        },
+        {
+          type: "travel",
+          point: { type: "site", prop: "dart", site: "tip" },
+          from: at("release"),
+          to: at("relax"),
+          measure: "floor",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+      ],
+    },
+  ];
+}
+
+/** An event of the throw. */
+function at(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", event, action: "throw" };
+}
+
+/**
+ * A 0.15 m dart at the right hand's reach, its point along +Z, taken by its
+ * barrel from above.
+ */
+function dart(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "dart",
+    frame: {
+      position: { x: -0.22, y: 0.95, z: 0.15 },
+      rotation: AutoMovieCoreQuaternion.identity(),
+    },
+    points: {},
+    shapes: [
+      {
+        id: "barrel",
+        material: "brass",
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieCoreQuaternion.prepareAxisAngle({
+            x: 1,
+            y: 0,
+            z: 0,
+          })(90),
+        },
+        kind: "capsule",
+        radius: 0.004,
+        halfLength: 0.07,
+      },
+    ],
+    affordances: [
+      toolCaseContact(
+        "grip",
+        "handle",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 1 },
+        { grip: "precision", aperture: 0.008, length: 0.05 },
+      ),
+      toolCaseContact(
+        "tip",
+        "surface",
+        { x: 0, y: 0, z: 0.075 },
+        { x: 0, y: 0, z: 1 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    ],
+  };
+}
+
+/**
+ * A board on the wall with its bull 1.73 m up and 2.37 m ahead, the throwing
+ * distance and height of the sport's rules.
+ */
+function board(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "board",
+    frame: {
+      position: { x: 0, y: 1.73, z: 2.37 },
+      rotation: AutoMovieCoreQuaternion.identity(),
+    },
+    points: {},
+    shapes: [],
+    affordances: [
+      toolCaseContact(
+        "bull",
+        "surface",
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: -1 },
+        { x: 1, y: 0, z: 0 },
+      ),
+    ],
+  };
+}
