@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
 
 /** One straight round shaft on its butt, held near the butt by one hand. */
@@ -28,7 +27,7 @@ export function declarePracticeBaton(
         color: "#2c2f33",
         shape: {
           type: "cylinder",
-          radius: sumArchetypeTerms([0.5, diameter]),
+          radius: 0.5 * diameter,
           height: length,
         },
       },

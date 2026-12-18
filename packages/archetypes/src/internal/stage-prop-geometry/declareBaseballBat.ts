@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBaseballBat } from "../../sport/equipment/AutoMovieArchetypeBaseballBat";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
 import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
 import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
@@ -33,8 +32,8 @@ export function declareBaseballBat(
     dimensions.values as Readonly<
       Record<AutoMovieArchetypeBaseballBat.Dimension, number>
     >;
-  const thick: number = sumArchetypeTerms([0.5, diameter]);
-  const slim: number = sumArchetypeTerms([0.5, handleDiameter]);
+  const thick: number = 0.5 * diameter;
+  const slim: number = 0.5 * handleDiameter;
   const sum = (
     ...terms: IAutoMovieModelLaw.ITerm<AutoMovieArchetypeBaseballBat.Dimension>[]
   ): number =>

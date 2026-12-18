@@ -3,7 +3,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCareItem } from "../../props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeShavingRazor } from "../../props/tool/AutoMovieArchetypeShavingRazor";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
@@ -43,7 +42,7 @@ export function createShavingRazorArchetype(
     { terms: [{ factor: 1.6, powers: { width: 1 } }] },
     { width },
   );
-  const radius: number = sumArchetypeTerms([0.5, width]);
+  const radius: number = 0.5 * width;
   return AutoMovieArchetype.compile({
     id: params.id,
     name: GROOMING_PROP_DRAW_NAMES.razor,

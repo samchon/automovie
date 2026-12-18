@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/land/AutoMovieArchetypeMotorcycle";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "./IBarRow";
 import type { IBoxRow } from "./IBoxRow";
 import { MOTORCYCLE_BANDS } from "./MOTORCYCLE_BANDS";
@@ -160,24 +159,21 @@ function declareMotorcycle(
 
   // The front axle's place, the handlebar's height and station and half-width,
   // and the pegs' height and station.
-  const axle: number = sumArchetypeTerms([0.5, d.wheelbase]);
-  const handle: number = sumArchetypeTerms([1, d.seatHeight], [0.22]);
-  const reach: number = sumArchetypeTerms([1, axle], [-0.32]);
-  const halfbar: number = sumArchetypeTerms([0.5, d.width]);
-  const pegHeight: number = sumArchetypeTerms(
-    [1, d.footrestHeight],
-    [-MOTORCYCLE_PEG],
-  );
-  const pegStation: number = sumArchetypeTerms([1, seatStation], [0.05]);
+  const axle: number = 0.5 * d.wheelbase;
+  const handle: number = (d.seatHeight + 0.22);
+  const reach: number = (axle - 0.32);
+  const halfbar: number = 0.5 * d.width;
+  const pegHeight: number = (d.footrestHeight - MOTORCYCLE_PEG);
+  const pegStation: number = (seatStation + 0.05);
 
   const bars: IBarRow[] = [
     ...(
       [
-        ["wheel-front", sumArchetypeTerms([0.5, d.frontWheelDiameter]), axle],
+        ["wheel-front", 0.5 * d.frontWheelDiameter, axle],
         [
           "wheel-rear",
-          sumArchetypeTerms([0.5, d.wheelDiameter]),
-          sumArchetypeTerms([-1, axle]),
+          0.5 * d.wheelDiameter,
+          -axle,
         ],
       ] as const
     ).map(
@@ -197,18 +193,18 @@ function declareMotorcycle(
       to: {
         part: null,
         offset: {
-          y: sumArchetypeTerms([1, d.seatHeight], [MOTORCYCLE_FORK.rise]),
-          z: sumArchetypeTerms([1, axle], [-MOTORCYCLE_FORK.back]),
+          y: (d.seatHeight + MOTORCYCLE_FORK.rise),
+          z: (axle - MOTORCYCLE_FORK.back),
         },
       },
       color: "#8a8d91",
     },
     {
       id: "handlebar",
-      radius: sumArchetypeTerms([0.5, d.gripDiameter]),
+      radius: 0.5 * d.gripDiameter,
       from: {
         part: null,
-        offset: { x: sumArchetypeTerms([-1, halfbar]), y: handle, z: reach },
+        offset: { x: -halfbar, y: handle, z: reach },
       },
       to: { part: null, offset: { x: halfbar, y: handle, z: reach } },
       color: "#55595f",
@@ -352,7 +348,7 @@ function declareMotorcycle(
         symmetry: "round" as const,
         at: {
           part: "handlebar",
-          offset: { x: sumArchetypeTerms([sign, halfbar], [-0.06 * sign]) },
+          offset: { x: (sign * halfbar - 0.06 * sign) },
           ...UPRIGHT,
         },
         grip: "power" as const,

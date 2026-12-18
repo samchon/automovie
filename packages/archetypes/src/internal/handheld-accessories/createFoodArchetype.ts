@@ -9,7 +9,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFood } from "../../props/household/AutoMovieArchetypeFood";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { FOOD_BANDS } from "./FOOD_BANDS";
 import { FOOD_KNUCKLE } from "./FOOD_KNUCKLE";
 import { FOOD_MODELS } from "./FOOD_MODELS";
@@ -105,7 +104,7 @@ function declareBread({ length, width, height }: Values): Form {
     out: { x: 0, y: 1, z: 0 },
     along: { x: 0, y: 0, z: 1 },
   } as const;
-  const half: number = sumArchetypeTerms([0.5, length]);
+  const half: number = 0.5 * length;
   return {
     parts: ["half", "torn"].map(
       (id): IAutoMovieModelElement => ({
@@ -163,12 +162,9 @@ function declareBread({ length, width, height }: Values): Form {
 
 /** The meat toward `-X` on the floor, the bare knuckle on its axis beyond. */
 function declareDrumstick({ length, diameter }: Values): Form {
-  const radius: number = sumArchetypeTerms([0.5, diameter]);
-  const tail: number = sumArchetypeTerms([-0.5, length]);
-  const shoulder: number = sumArchetypeTerms(
-    [0.5, length],
-    [-FOOD_KNUCKLE.length],
-  );
+  const radius: number = 0.5 * diameter;
+  const tail: number = -0.5 * length;
+  const shoulder: number = (0.5 * length - FOOD_KNUCKLE.length);
   const end = { part: "meat", align: { y: "max" } } as const;
   return {
     parts: [
@@ -222,7 +218,7 @@ function declareApple({ diameter }: Values): Form {
     parts: [
       {
         id: "flesh",
-        shape: { type: "sphere", radius: sumArchetypeTerms([0.5, diameter]) },
+        shape: { type: "sphere", radius: 0.5 * diameter },
         color: "#b8322a",
       },
       {

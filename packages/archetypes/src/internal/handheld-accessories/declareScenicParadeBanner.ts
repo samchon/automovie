@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDimensions,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "./ScenicParadeBannerDimension";
 
@@ -17,9 +16,9 @@ export function declareScenicParadeBanner(
 > {
   const { width, panelHeight, depth, poleHeight, poleDiameter, mass } =
     dimensions.values as Readonly<Record<ScenicParadeBannerDimension, number>>;
-  const bare: number = sumArchetypeTerms([1, poleHeight], [-1, panelHeight]);
-  const radius: number = sumArchetypeTerms([0.5, poleDiameter]);
-  const center: number = sumArchetypeTerms([0.5, bare]);
+  const bare: number = (poleHeight - panelHeight);
+  const radius: number = 0.5 * poleDiameter;
+  const center: number = 0.5 * bare;
   const poles = [
     { id: "leftPole", grip: "leftGrip", side: "min" },
     { id: "rightPole", grip: "rightGrip", side: "max" },
