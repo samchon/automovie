@@ -1,4 +1,6 @@
+import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanExerciseKey,
@@ -7,21 +9,34 @@ import type {
   IAutoMovieMotionHumanPartAdd,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPartSupport,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { baseSupport } from "../../../../internal/base/baseSupport";
 import { humanPostureHeading } from "../../../../internal/body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../../internal/body-kinematics/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../../../internal/body-kinematics/prepareCarryHumanPosture";
+import { prepareLowerHumanPosture } from "../../../../internal/body-kinematics/prepareLowerHumanPosture";
+import { prepareResolveHumanPosture } from "../../../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanFloorRestHeight } from "../../../../internal/floor-support/prepareHumanFloorRestHeight";
 import { GET_UP_POSES } from "../../../../internal/floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../../../../internal/floor-support/recovery/LIE_DOWN_POSES";
 import { writeLyingOrientation } from "../../../../internal/floor-support/recovery/writeLyingOrientation";
 import { poseAdd } from "../../../../internal/pose/poseAdd";
 import { poseKeysResult } from "../../../../internal/pose/poseKeysResult";
 import { poseRoot } from "../../../../internal/pose/poseRoot";
+import { TRAJECTORY_STEP } from "../../../../internal/posture-curves/sampling/TRAJECTORY_STEP";
+import { prepareHumanSampledTrajectory } from "../../../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHumanFrame } from "../../../../internal/reference-frames/prepareHumanFrame";
+import { prepareHipJoints } from "../../../../internal/rider-placement/equestrian/prepareHipJoints";
 
 /**
  * Declares whole-body shapes, angles added over the body, and the path of a
@@ -100,6 +115,62 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The supported body, or the shapes alone when nothing bears them.
    */
   export function exercise<Instant extends string>(
+    props: IAutoMovieMotionHumanPose.IExercise<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartSupport<Instant>
+    | IAutoMovieMotionHumanPartPoseKeys<Instant>;
+
+  /**
+   * Prepare exercise shapes on a prepared clock now: the supported body
+   * through `AutoMovieMotionHumanBase.support`'s fit, or the shapes alone
+   * keyed over the entry when nothing bears them.
+   *
+   * @param context The performer, displayed entry and staged prop readers.
+   * @param props The clock, the shapes and the contacts that bear the body.
+   * @returns The prepared part, or the findings of the support fit or of the
+   *   keys.
+   */
+  export function exercise<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IExerciseOn<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function exercise<Instant extends string>(
+    first: IAutoMovieMotionHumanPose.IExercise<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IExerciseOn<Instant>,
+  ):
+    | IAutoMovieMotionHumanPartSupport<Instant>
+    | IAutoMovieMotionHumanPartPoseKeys<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return declareExercise(first as IAutoMovieMotionHumanPose.IExercise<Instant>);
+    const context: IAutoMovieMotionHumanActionContext =
+      first as IAutoMovieMotionHumanActionContext;
+    const { phases, ...declared }: IExerciseOn<Instant> = props;
+    const part:
+      | IAutoMovieMotionHumanPartSupport<Instant>
+      | IAutoMovieMotionHumanPartPoseKeys<Instant> = declareExercise(declared);
+    return part.type === "support"
+      ? baseSupport(context, { ...part.props, phases })
+      : poseKeysResult(context, { ...part.props, phases });
+  }
+
+  /** `exercise`'s inputs on a prepared clock. */
+  export interface IExerciseOn<Instant extends string>
+    extends IAutoMovieMotionHumanPose.IExercise<Instant> {
+    /** The action clock that names each exercise key and contact boundary. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+  }
+
+  function declareExercise<Instant extends string>(
     props: IAutoMovieMotionHumanPose.IExercise<Instant>,
   ):
     | IAutoMovieMotionHumanPartSupport<Instant>
@@ -309,5 +380,145 @@ export namespace AutoMovieMotionHumanPose {
     props: IAutoMovieMotionHumanPose.ILying,
   ): Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll"> {
     return writeLyingOrientation(props);
+  }
+
+  /**
+   * Resolve a posture into the pose it shows: the root placed and turned, every
+   * set joint clamped to the rig's range of motion, then each limb goal fitted
+   * by the closed-form two-bone fit on its bend hint, legs before arms, and
+   * each digit goal from the hand its arm placed.
+   *
+   * Modeled on ozz-animation `LocalToModelJob` after Godot `TwoBoneIK3D` per limb.
+   *
+   * @param context The action's context.
+   * @param base The pose for unset bones; clinical zero when absent.
+   * @returns The reader of a posture: the pose.
+   */
+  export function prepareResolve(
+    context: IAutoMovieMotionHumanActionContext,
+    base?: IAutoMoviePose,
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose =>
+      resolve(posture, { base }).pose;
+  }
+
+  /**
+   * Lower a posture's root straight down until every planted leg reaches its
+   * goal with its knee bent at least a least flexion: a standing body bends
+   * its knees rather than lift a planted foot, the root adjustment of
+   * footskate cleanup (Kovar, Schreiner and Gleicher 2002).
+   *
+   * Modeled on Final IK `GrounderFBBIK`'s pelvis lowering over planted feet.
+   *
+   * @param context The action's context.
+   * @param knee The least knee flexion, degrees; a planted leg's when absent.
+   * @returns The reader of a posture, whose legs with `planted` goals are kept
+   *   reachable.
+   */
+  export function prepareLower(
+    context: IAutoMovieMotionHumanActionContext,
+    knee?: number,
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    return prepareLowerHumanPosture(context.body)(knee);
+  }
+
+  /**
+   * Carry a posture rigidly with a frame that moved: its root and every limb
+   * goal not attached to a bone go where the frame's motion takes them, and
+   * its heading turns with the frame.
+   *
+   * Modeled on three.js `Object3D.attach`, the posture riding its carrier's frame.
+   *
+   * @param posture The posture when the frame was at `origin`.
+   * @param origin The carrying frame then, world metres.
+   * @returns The reader of the carrying frame at the instant read, world
+   *   metres: the carried posture, a fresh posture.
+   */
+  export function prepareCarry(
+    posture: IAutoMovieMotionHumanPosture,
+    origin: IAutoMovieRigidTransform,
+  ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
+    return prepareCarryHumanPosture(origin)(posture);
+  }
+
+  /**
+   * Where a posture puts the two hip joints: they follow from its root, its
+   * heading and its pelvis joint alone, so no other joint is posed.
+   *
+   * Modeled on ozz-animation `LocalToModelJob` limited to the root and the hips.
+   *
+   * @param context The action's context.
+   * @returns The reader of a posture: each hip joint, world metres.
+   */
+  export function prepareHips(
+    context: IAutoMovieMotionHumanActionContext,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
+      context.body,
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): Record<AutoMovieHumanSide, IAutoMovieVector3> =>
+      hips(posture.root, humanPostureHeading(posture), posture.joints.hips);
+  }
+
+  /**
+   * Fit a value a law computes at seconds as a prepared trajectory, so later
+   * reads are a closed form instead of a recomputation.
+   *
+   * Knots are placed adaptively where the trajectory misses the value by more
+   * than `tolerance` (AutoKnots, Vitenti et al. 2024), down to a finest spacing
+   * of `step` seconds. A `mark` is a knot the trajectory passes without
+   * stopping; a `break` splits the trajectory, at rest on both sides. Outside
+   * `[start, end]` the trajectory holds its end values. No refusal.
+   *
+   * @param props The window, the value, its tolerance and its knots.
+   * @returns The value at a second, one number per component.
+   */
+  export function trajectory(
+    props: IAutoMovieMotionHumanPose.ITrajectory,
+  ): (t: number) => number[] {
+    return prepareHumanSampledTrajectory({
+      start: props.start,
+      end: props.end,
+      sample: props.sample,
+      tolerance: {
+        kind: "absolute",
+        absolute: props.tolerance ?? AutoMovieCoreFilmTolerance.REFINEMENT,
+      },
+      step: props.step ?? TRAJECTORY_STEP,
+      ...(props.marks === undefined ? {} : { marks: props.marks }),
+      ...(props.breaks === undefined ? {} : { breaks: props.breaks }),
+    });
+  }
+
+  /**
+   * The root height at which a posture rests on a level support: its lowest
+   * collider touching the support frame's height, its limb goals set aside
+   * so only its joint angles and attitude decide what touches.
+   *
+   * @param context The occurrence's context.
+   * @param props The support, read at the action's start.
+   * @returns The reader of the root's world height, or the support frame's
+   *   finding without a reader for an unknown entity or site.
+   */
+  export function prepareRest(
+    context: IAutoMovieMotionHumanActionContext,
+    props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
+  ): IAutoMovieResult<(posture: IAutoMovieMotionHumanPosture) => number, IAutoMovieMotionError, null> {
+    const support: ReturnType<ReturnType<ReturnType<typeof prepareHumanFrame>>["at"]> =
+      prepareHumanFrame(context, props.support)().at(0);
+    if (!support.success) return support;
+    const height: ReturnType<typeof prepareHumanFloorRestHeight> =
+      prepareHumanFloorRestHeight(context.body);
+    const floor: number = support.value.position.y;
+    return {
+      ...support,
+      value: (posture: IAutoMovieMotionHumanPosture): number => height(posture) + floor,
+    };
   }
 }

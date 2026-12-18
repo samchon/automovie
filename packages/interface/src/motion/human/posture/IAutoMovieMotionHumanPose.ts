@@ -158,6 +158,23 @@ export namespace IAutoMovieMotionHumanPose {
   }
 
   /**
+   * A posture rested on a level support.
+   */
+  export interface IRest {
+    /**
+     * The posture, in the world: its joints and attitude decide what touches; its X
+     * and Z place it, and its root height and limb goals are ignored.
+     */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /**
+     * The level surface it rests on, read at the action's start: the `surface` under
+     * the body for a floor, a prop's site for a bed or a table.
+     */
+    support: IAutoMovieMotionFrameTarget;
+  }
+
+  /**
    * Angles added over the posture before them through a window: a startle's neck
    * flexion, a fist's curl, a stage's clinical angles over a fall.
    *
@@ -326,5 +343,36 @@ export namespace IAutoMovieMotionHumanPose {
      * so a fall reads the same from any start; `world`, the world. `entry` when absent.
      */
     frame?: "entry" | "world";
+  }
+
+  /** `trajectory`'s inputs. */
+  export interface ITrajectory {
+    /** The window's first second. */
+    start: number;
+
+    /** The window's last second. */
+    end: number;
+
+    /**
+     * The value at a second of the window, one number per component; the
+     * trajectory passes through it at every knot and misses it by at most
+     * `tolerance` between them.
+     */
+    sample: (t: number) => readonly number[];
+
+    /**
+     * The largest miss accepted, in the value's unit; the film's refinement (1 mm) when
+     * absent.
+     */
+    tolerance?: number;
+
+    /** The finest knot spacing, seconds; 1/120 s when absent. */
+    step?: number;
+
+    /** Seconds the trajectory passes without stopping; none when absent. */
+    marks?: readonly number[];
+
+    /** Seconds the trajectory splits at, at rest on both sides; none when absent. */
+    breaks?: readonly number[];
   }
 }
