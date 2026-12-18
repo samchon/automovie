@@ -1,4 +1,7 @@
-import { AutoMovieArchetypePullUpBar } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypePullUpBar,
+  AutoMovieArchetypeStillRings,
+} from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
@@ -38,6 +41,41 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
         { type: "order", instants: ["supported", "held"] },
         { type: "last", from: "supported", to: "held", minimum: 2 },
         ...grips("supported", "held"),
+        { type: "end", base: "hanging" },
+      ],
+    },
+    {
+      name: "apparatus-ring-hang",
+      performers: [PERFORMER],
+      props: [rings()],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "hangRings",
+        template: AutoMovieMotionHumanWorkout.hangRings,
+        params: {
+          left: { type: "site", entity: "rings", site: "leftGrip" },
+          right: { type: "site", entity: "rings", site: "rightGrip" },
+          approach: 0.8,
+          hold: 2,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["supported", "held"] },
+        {
+          type: "last",
+          from: "supported",
+          to: "held",
+          minimum: 2 - AutoMovieCoreFilmTolerance.RIGID,
+        },
+        ...(["leftHand", "rightHand"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            kind: "grip",
+            with: "rings",
+            open: true,
+            during: { type: "between", from: "supported", to: "held" },
+          }),
+        ),
         { type: "end", base: "hanging" },
       ],
     },
@@ -99,6 +137,20 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
   ];
+}
+
+/** Still rings staged with their grips 2.1 m up, within overhead reach. */
+function rings(): IAutoMovieMotionHumanProp {
+  const model = requireArchetypeFixture(AutoMovieArchetypeStillRings.create());
+  return AutoMovieMotionHumanObject.prop("rings", model, {
+    at: {
+      x: 0,
+      y: 2.1 - model.affordance("leftGrip").frame.translation.y,
+      z: 0,
+    },
+    yaw: 0,
+    fixed: true,
+  });
 }
 
 /** An instant of the dead hang, apart from the pull-up that led into it. */
