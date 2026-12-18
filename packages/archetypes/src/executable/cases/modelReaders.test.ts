@@ -44,6 +44,48 @@ test("parts a broken bottle and door into pieces that keep the mass and the blow
   }
 });
 
+test("breaks a bottle and a door only from their declared energy up", (): void => {
+  const momentum = { x: 0, y: 0, z: 2 };
+  const bottle = (fill: number) =>
+    requireArchetypeFixture(
+      AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill }),
+    );
+  const door = requireArchetypeFixture(
+    AutoMovieArchetypeDoor.create({ kind: "hinged" }),
+  );
+  for (const [model, threshold] of [
+    [bottle(0), 40],
+    [bottle(1), 30],
+    [door, 80],
+  ] as const) {
+    const at = (energy: number) =>
+      requireArchetypeFixture(model.broken({ energy, momentum }));
+    assert.equal(at(threshold - 1), null, `${model.id} below ${threshold}`);
+    assert.ok(at(threshold)?.remainder, `${model.id} at ${threshold}`);
+  }
+
+  // What stays of the bottle keeps its grasp at the neck and loses the body's.
+  const split = requireArchetypeFixture(
+    bottle(1).broken({ energy: 30, momentum }),
+  )!;
+  const kept = split.remainder!.affordances.map(({ id }) => id);
+  for (const id of ["neck", "mouth", "lip"]) assert.ok(kept.includes(id), id);
+  assert.ok(!kept.includes("body"));
+
+  // A fill with no declared energy, and a mug, never break.
+  for (const model of [
+    bottle(0.5),
+    requireArchetypeFixture(
+      AutoMovieArchetypeDrinkware.create({ kind: "mug" }),
+    ),
+  ])
+    assert.equal(
+      requireArchetypeFixture(model.broken({ energy: 1000, momentum })),
+      null,
+      model.id,
+    );
+});
+
 /** A barrier: one top surface of a stated size and a stated mass. */
 function barrier() {
   return requireArchetypeFixture(
