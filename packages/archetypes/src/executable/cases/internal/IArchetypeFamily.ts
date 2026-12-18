@@ -34,6 +34,12 @@ export interface IArchetypeFamily {
    */
   consumers?: (model: AutoMovieArchetype) => unknown;
 
+  /**
+   * The dimensions the family declares as records that shape no part: the
+   * model publishes each, and none of them may change the body.
+   */
+  records?: readonly string[];
+
   /** The band of each dimension an author may fix. */
   BANDS: Readonly<Record<string, IAutoMovieModelBand>>;
 }

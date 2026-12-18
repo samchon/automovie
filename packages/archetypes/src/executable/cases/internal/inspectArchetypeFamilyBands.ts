@@ -60,7 +60,15 @@ export function inspectArchetypeFamilyBands(
         }
         if (bodies.length === 2 && bodies[0] !== bodies[1]) moves = true;
       }
-      if (!moves && !fixed && forms.length > 0 && findings.every(notRefusal))
+      if (family.records?.includes(dimension)) {
+        if (moves)
+          findings.push(`${dimension} is a record but changes the body`);
+      } else if (
+        !moves &&
+        !fixed &&
+        forms.length > 0 &&
+        findings.every(notRefusal)
+      )
         findings.push(
           `${dimension} from ${band.minimum} to ${band.maximum} changes no extent, mass, joint, site, part or consumer`,
         );

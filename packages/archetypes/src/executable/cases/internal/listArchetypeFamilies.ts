@@ -74,6 +74,18 @@ const ALTERNATIVES: Readonly<
 );
 
 /**
+ * The dimensions each family's declaration states are records that shape no
+ * part, by export name; `recordedFigures.test.ts` holds their values.
+ */
+const RECORDS: Readonly<Record<string, readonly string[]>> = {
+  AutoMovieArchetypeBow: ["draw"],
+  AutoMovieArchetypeCannon: ["ball"],
+  AutoMovieArchetypeSiegeEngine: ["armMass", "counterweight", "projectile"],
+  AutoMovieArchetypeSpinningRod: ["retrieve"],
+  AutoMovieArchetypeTrebuchet: ["armMass", "counterweight", "projectile"],
+};
+
+/**
  * The consumers some families offer for dimensions the frame does not carry,
  * by export name.
  */
@@ -135,6 +147,7 @@ export function listArchetypeFamilies(): Readonly<
         create: (params, seed) => value.create({ ...base, ...params }, seed),
         alternatives: alternativesOf(name, value, base),
         consumers: consumerOf(name, value),
+        records: RECORDS[name],
         BANDS: bands as Record<string, IAutoMovieModelBand>,
       };
       continue;
@@ -167,6 +180,7 @@ export function listArchetypeFamilies(): Readonly<
           );
         },
         consumers: consumerOf(name, value),
+        records: RECORDS[name],
         BANDS: (nested ? bands[key] : bands) as Record<
           string,
           IAutoMovieModelBand
