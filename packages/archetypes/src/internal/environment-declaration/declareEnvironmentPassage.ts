@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
 import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
 
 /**
@@ -11,8 +12,9 @@ import { SPAN_THICKNESS } from "./SPAN_THICKNESS";
  * compiler, with the defaults of `createPassage` of automovie `aae68a6b2c`
  * (`building-construction/createPassage.ts`).
  *
- * The compiler knows the clear passage of an opening by its anchor, so the two
- * ways to name an end state the same.
+ * An end named as `{ opening }` is fitted: it takes the opening's clear section
+ * and is refused when the anchor has none. A plain string or `{ anchor }` lands
+ * on the anchor alone.
  *
  * @param props The two ends and the span's dimensions.
  */
@@ -23,6 +25,10 @@ export function declareEnvironmentPassage(
     type: "passage",
     from: readAnchor(props.from),
     to: readAnchor(props.to),
+    fit: (["from", "to"] as const).filter((end): boolean => {
+      const endpoint: AutoMovieArchetypeEnvironment.IPassageEndpoint = props[end];
+      return typeof endpoint !== "string" && endpoint.type !== "anchor";
+    }),
     form: declareForm(props),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
@@ -53,7 +59,15 @@ function declareForm(
           : { maximumSlope: props.maximumSlope }),
       };
     case "stairs":
-      return { type: "stairs", steps: { count: props.steps } };
+      // One flight of the stair product, as AutoMovieArchetypeStairs.STEPS states.
+      return {
+        type: "stairs",
+        steps: {
+          count: props.steps,
+          minimumCount: 2,
+          maximumCount: STAIRS_STEPS,
+        },
+      };
   }
 }
 

@@ -26,6 +26,10 @@ import { planPassage } from "./planPassage";
 /**
  * Draft a bridge, ramp or flight between two anchors of other entries, which
  * alone place it.
+ *
+ * `fit` keeps the two ends of `createPassage` of automovie `aae68a6b2c`
+ * (`building-construction/passageLanding.ts`): a fitted end needs an opening's
+ * clear section and is refused without one, and a plain one lands on its anchor.
  */
 export function draftEnvironmentPassage(
   content: IAutoMovieEnvironmentPassage,
@@ -64,8 +68,10 @@ export function draftEnvironmentPassage(
   }: IEnvironmentScope): IEnvironmentStep[] {
     const origin: string = keyEnvironmentResult("anchor", entry);
     const own: string = keyEnvironmentResult("own", entry);
+    const isOpening = (end: "from" | "to"): boolean =>
+      drafted(`${content[end]}/clear/left`);
     const openings: ("from" | "to")[] = (["from", "to"] as const).filter(
-      (end): boolean => drafted(`${content[end]}/clear/left`),
+      (end): boolean => (content.fit ?? ["from", "to"]).includes(end) && isOpening(end),
     );
     const landings: IEnvironmentStep[] = (["from", "to"] as const).map(
       (end): IEnvironmentStep => {
@@ -85,6 +91,16 @@ export function draftEnvironmentPassage(
           id: `${origin}/${end}`,
           needs,
           run: (read): IAutoMovieTransform | undefined => {
+            if (content.fit?.includes(end) === true && !isOpening(end)) {
+              refuse({
+                kind: "parameter",
+                axis: end,
+                value: content[end],
+                reason: `"${content[end]}" is no opening with a clear passage`,
+                fix: "name an opening's anchor, or land on the anchor without fitting it",
+              });
+              return undefined;
+            }
             const [left, right, head] = needs.map(
               ({ id }): IAutoMovieTransform => read(id),
             );

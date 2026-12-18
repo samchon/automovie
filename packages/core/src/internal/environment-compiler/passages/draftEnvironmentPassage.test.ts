@@ -85,6 +85,31 @@ describe("draftEnvironmentPassage", (): void => {
         0.25,
       ],
       [
+        span("low", "high", {
+          type: "stairs",
+          steps: { count: 1, minimumCount: 2, maximumCount: 20 },
+        }),
+        "form.steps.count",
+        1,
+      ],
+      [
+        span("low", "high", {
+          type: "stairs",
+          steps: { count: 21, minimumCount: 2, maximumCount: 20 },
+        }),
+        "form.steps.count",
+        21,
+      ],
+      // 1 m over risers of at most 0.04 m takes 25 steps, past the greatest.
+      [
+        span("low", "high", {
+          type: "stairs",
+          steps: { maximumRiser: 0.04, maximumCount: 20 },
+        }),
+        "form.steps",
+        25,
+      ],
+      [
         {
           ...span("east/ground/door", "east", { type: "bridge", thickness: 0.2 }),
           width: 1.5,
@@ -111,6 +136,27 @@ describe("draftEnvironmentPassage", (): void => {
       assert.equal(errors[0]!.path, `entries.span.content.${axis}`);
       assert.ok(nclose(errors[0]!.value as number, value), `${errors[0]!.value}`);
     }
+  });
+
+  it("fits only the ends it is told to, and refuses a fitted end at no opening", (): void => {
+    const wide = {
+      ...span("east/ground/door", "east", { type: "bridge", thickness: 0.2 }),
+      width: 1.5,
+    };
+    // Fitted, the door's clear width refuses the deck; unfitted, it lands on the anchor.
+    assert.equal(refuse({ ...wide, fit: ["from"] })[0]!.path, "entries.span.content.width");
+    const loose = compile({ ...wide, fit: [] });
+    near(
+      loose.anchors["span/from"]!.translation,
+      loose.anchors["east/ground/door"]!.translation,
+    );
+    const [error, ...rest] = refuse({
+      ...span("low", "high", { type: "bridge", thickness: 0.2 }),
+      fit: ["to"],
+    });
+    assert.equal(error!.path, "entries.span.content.to");
+    assert.equal(error!.value, "high");
+    assert.equal(rest.length, 0);
   });
 
   it("names the end that no entry has", (): void => {

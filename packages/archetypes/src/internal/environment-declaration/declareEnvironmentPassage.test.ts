@@ -7,7 +7,8 @@ import type {
 } from "@automovie/interface";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { AutoMovieArchetypeStairs } from "../../architecture/building/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { declareEnvironmentPassage } from "./declareEnvironmentPassage";
 
 /** Two blocks 10 m apart, the second one's roof as high as stated. */
@@ -39,12 +40,13 @@ function compile(
 }
 
 describe("declareEnvironmentPassage", (): void => {
-  test("reads an end by its name, as an anchor or as an opening", (): void => {
+  test("reads an end by its name, as an anchor or as an opening that it fits", (): void => {
     const span = (from: AutoMovieArchetypeEnvironment.IPassageEndpoint) =>
       declareEnvironmentPassage({ kind: "bridge", from, to: "far", width: 2 });
     assert.deepEqual(span({ type: "anchor", anchor: "near" }), span("near"));
-    assert.deepEqual(span({ opening: "near" }), span("near"));
+    assert.deepEqual(span("near").fit, []);
     assert.equal(span("near").from, "near");
+    assert.deepEqual(span({ opening: "near" }), { ...span("near"), fit: ["from"] });
   });
 
   test("spans two landings as a deck, a slope or steps", (): void => {
@@ -69,4 +71,130 @@ describe("declareEnvironmentPassage", (): void => {
     for (const [step, top] of tops.entries())
       assert.ok(nclose(top, (step + 1) / 4, 1e-9), `${tops}`);
   });
+
+  test("takes one flight of 2 to AutoMovieArchetypeStairs.STEPS steps and refuses others with that range", (): void => {
+    const span = (steps: number) =>
+      AutoMovieArchetypeEnvironment.create({
+        id: "town",
+        items: {
+          near: { at: { x: 0, y: 0, z: 0 }, use: POST },
+          far: { at: { x: 0, y: 1, z: 10 }, use: POST },
+          span: {
+            use: AutoMovieArchetypeEnvironment.passage({
+              kind: "stairs",
+              steps,
+              from: "near",
+              to: "far",
+              width: 1,
+            }),
+          },
+        },
+      });
+    for (const steps of [2, AutoMovieArchetypeStairs.STEPS]) {
+      const result = span(steps);
+      assert.ok(result.success, JSON.stringify(result));
+      assert.equal(
+        result.value.stage.set.filter(({ node }) => node.startsWith("town/span/step"))
+          .length,
+        steps,
+      );
+    }
+    for (const steps of [1, AutoMovieArchetypeStairs.STEPS + 1]) {
+      const result = span(steps);
+      assert.ok(!result.success, `${steps} steps admitted`);
+      assert.deepEqual(
+        result.errors.map(({ path, value }) => [path, value]),
+        [["entries.span.content.form.steps.count", steps]],
+      );
+      const [error] = result.errors;
+      assert.deepEqual("feasible" in error! && error.feasible, {
+        kind: "range",
+        minimum: 2,
+        maximum: AutoMovieArchetypeStairs.STEPS,
+        unit: "",
+        whole: true,
+      });
+    }
+  });
+});
+
+describe("AutoMovieArchetypeEnvironment.passage ends", (): void => {
+  /** A hall with a 1 m doorway at (2, 0, 0), and a post ahead of it. */
+  const bridge = (from: AutoMovieArchetypeEnvironment.IPassageEndpoint, width: number) =>
+    AutoMovieArchetypeEnvironment.create({
+      id: "town",
+      items: {
+        house: { use: HALL },
+        far: { at: { x: 2, y: 0, z: -4 }, use: POST },
+        span: {
+          use: AutoMovieArchetypeEnvironment.passage({
+            kind: "bridge",
+            from,
+            to: "far",
+            width,
+          }),
+        },
+      },
+    });
+
+  test("fits an opening named as one and lands a plain anchor as it stands", (): void => {
+    // Wider than the 1 m doorway: refused when fitted, standing on the anchor when not.
+    const fitted = bridge({ opening: "house/ground/door" }, 1.2);
+    assert.ok(!fitted.success, "a deck wider than the doorway was fitted");
+    assert.deepEqual(
+      fitted.errors.map(({ path }) => path),
+      ["entries.span.content.width"],
+    );
+    for (const from of [
+      "house/ground/door",
+      { type: "anchor", anchor: "house/ground/door" },
+    ] as const) {
+      const plain = bridge(from, 1.2);
+      assert.ok(
+        plain.success,
+        plain.success ? "" : plain.errors.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
+      );
+      assert.deepEqual(
+        plain.value.anchors["span/from"]!.translation,
+        plain.value.anchors["house/ground/door"]!.translation,
+      );
+    }
+  });
+
+  test("refuses an opening end whose anchor is no opening", (): void => {
+    const result = bridge({ opening: "house/ground/hall" }, 0.8);
+    assert.ok(!result.success, "a room was taken for an opening");
+    assert.deepEqual(
+      result.errors.map(({ path, value }) => [path, value]),
+      [["entries.span.content.from", "house/ground/hall"]],
+    );
+  });
+});
+
+const HALL = AutoMovieArchetypeEnvironment.building({
+  type: "levels",
+  levels: [
+    {
+      id: "ground",
+      rooms: {
+        hall: { type: "rectangle", value: { x: 0, z: 0, width: 4, depth: 4 } },
+      },
+      openings: [
+        {
+          id: "door",
+          kind: "passage",
+          between: { from: "hall", to: null },
+          edge: { from: { x: 0, z: 0 }, to: { x: 4, z: 0 } },
+          width: 1,
+          height: 2.1,
+        },
+      ],
+    },
+  ],
+});
+
+const POST = AutoMovieArchetypeEnvironment.building({
+  type: "exterior",
+  footprint: { type: "rectangle", value: { x: 20, z: 0, width: 1, depth: 1 } },
+  height: 1,
 });

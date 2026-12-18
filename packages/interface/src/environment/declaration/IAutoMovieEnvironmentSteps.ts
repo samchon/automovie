@@ -16,6 +16,24 @@ export interface IAutoMovieEnvironmentSteps {
   count?: number;
 
   /**
+   * Fewest risers that one flight may take, such as the 2 of a stair product.
+   * None when absent.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  minimumCount?: number;
+
+  /**
+   * Most risers that one flight may take before a landing joins two flights,
+   * such as the 20 of a stair product. None when absent.
+   *
+   * @type uint32
+   * @minimum 1
+   */
+  maximumCount?: number;
+
+  /**
    * Greatest riser, metres.
    *
    * @exclusiveMinimum 0
