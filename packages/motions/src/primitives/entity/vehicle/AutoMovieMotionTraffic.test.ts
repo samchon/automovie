@@ -48,7 +48,7 @@ test("street traffic enters its lane on the film clock and goes at the green", (
       ]),
     ),
   );
-  assert.ok(moved.success, JSON.stringify(moved.errors));
+  assert.ok(moved.success, moved.success ? undefined : JSON.stringify(moved.errors));
   const [follower, leader] = moved.value.bodies;
   assert.equal(moved.value.bodies.length, 2);
   // Bodies come in input order: the follower starts 5 m along a lane from z = 20.
