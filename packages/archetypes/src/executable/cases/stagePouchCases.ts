@@ -1,0 +1,68 @@
+import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
+import type { IArchetypeCase } from "./IArchetypeCase";
+import type { IArchetypePromise } from "./IArchetypePromise";
+
+/** The named place lies on the box's top. */
+function onTop(site: string): IArchetypePromise {
+  return {
+    name: `${site} lies on the box's top`,
+    read: {
+      type: "distance",
+      from: { parts: ["box"], align: { y: "max" } },
+      to: { site },
+      along: "y",
+    },
+    equals: 0,
+    within: 1e-9,
+  };
+}
+
+/** A hook on the box's back turns toward the wearer. */
+function facingWearer(site: string): IArchetypePromise {
+  return {
+    name: `the ${site} loop turns toward the wearer`,
+    read: { type: "angle", from: { site, axis: "y" }, to: "x" },
+    equals: 180,
+    within: 1e-6,
+  };
+}
+
+/** The costume cartridge box: places for tokens, its flap and its hooks. */
+export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
+  "stage-pouch-full": {
+    create: () => AutoMovieArchetypeStagePouch.create({}, 3),
+    promises: [
+      onTop("slot1"),
+      onTop("slot20"),
+      facingWearer("strap"),
+      facingWearer("belt"),
+      {
+        name: "the box stands on the floor",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: ["box"], align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+    ],
+  },
+  "stage-pouch-seven-places": {
+    create: () => AutoMovieArchetypeStagePouch.create({ slots: 7 }, 3),
+    promises: [onTop("slot7")],
+  },
+  "stage-pouch-no-places": {
+    create: () => AutoMovieArchetypeStagePouch.create({ slots: 0 }),
+    refused: true,
+  },
+  "stage-pouch-too-many-places": {
+    create: () => AutoMovieArchetypeStagePouch.create({ slots: 21 }),
+    refused: true,
+  },
+  "stage-pouch-part-of-a-place": {
+    create: () => AutoMovieArchetypeStagePouch.create({ slots: 2.5 }),
+    refused: true,
+  },
+};
