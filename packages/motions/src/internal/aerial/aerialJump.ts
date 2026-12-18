@@ -18,7 +18,7 @@ export function aerialJump(
   const { push, depth, arms }: AutoMovieMotionHumanAerial.IJump = context.params;
   const launch: IAutoMovieMotionHumanFlightCourse = aerialCourse(context.params);
   const arc: IAutoMovieMotionHumanPartFlight<"flight" | "end"> =
-    AutoMovieMotionHumanFlight.arc({ start: "flight", end: "end", launch });
+    AutoMovieMotionHumanFlight.arc({ start: "flight", end: "end", launch, landing: "feet" });
   return prepare(context, {
     timing: {
       phases: [

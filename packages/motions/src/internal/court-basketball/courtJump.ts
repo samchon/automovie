@@ -38,6 +38,7 @@ export function courtJump(jump: ICourtJump): {
       start: "flight",
       end: "touchdown",
       launch,
+      landing: "feet",
     });
   return {
     operations: [

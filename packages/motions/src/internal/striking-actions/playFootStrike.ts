@@ -56,7 +56,7 @@ export function playFootStrike(
     ? (TURN[p.technique]?.spun ?? 360)
     : TURN[p.technique]?.plain;
   const arc: IAutoMovieMotionHumanPartFlight<Instant> =
-    AutoMovieMotionHumanFlight.arc({ start: "hop", end: "land", launch: LAUNCH });
+    AutoMovieMotionHumanFlight.arc({ start: "hop", end: "land", launch: LAUNCH, landing: "feet" });
   return performLayered<Instant>(context, {
     family: "footStrike",
     decisive: "impact",
