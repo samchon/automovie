@@ -1,6 +1,11 @@
+import { AutoMovieArchetypeDrinkware } from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
+import { requireArchetypeFixture } from "../../../internal/test/requireArchetypeFixture";
 import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanHousehold } from "../../../templates/everyday/household/AutoMovieMotionHumanHousehold";
 import { AutoMovieMotionHumanEveryday } from "../../../templates/everyday/tasks/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPropActs } from "../../../templates/interaction/handling/AutoMovieMotionHumanPropActs";
 import { THROW_CASE_BALL } from "../THROW_CASE_BALL";
@@ -30,6 +35,7 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
     during: { type: "at", instants: [during] },
   });
   return [
+    dropped(),
     {
       name: "release-held-ball",
       performers: [{ subject: "a", body: "m-average" }],
@@ -61,4 +67,65 @@ export function releaseFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
   ];
+}
+
+/** A held cup slips from the hand: gripped until the drop, then falling. */
+function dropped(): IMotionFeatureCase {
+  const cup: IAutoMovieMotionHumanProp = {
+    ...AutoMovieMotionHumanObject.prop(
+      "cup",
+      requireArchetypeFixture(
+        AutoMovieArchetypeDrinkware.create({ kind: "cup" }),
+      ),
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0 },
+    ),
+    held: { subject: "a", side: "right", site: "body" },
+  };
+  const at = (bound: "start" | "end"): IMotionFeatureCase.IFilm => ({
+    type: "film",
+    bound,
+  });
+  const grip = (
+    bound: "start" | "end",
+    open: boolean,
+  ): IMotionFeatureCase["promises"][number] => ({
+    type: "contact",
+    part: "rightHand",
+    kind: "grip",
+    with: cup.subject,
+    open,
+    during: { type: "at", instants: [at(bound)] },
+  });
+  return {
+    name: "release-dropped-cup",
+    performers: [{ subject: "a", body: "m-average" }],
+    props: [cup],
+    composition: AutoMovieMotionHumanChain.subject("a").play({
+      name: "dropObject",
+      template: AutoMovieMotionHumanHousehold.dropObject,
+      params: {
+        prop: cup.subject,
+        side: "right",
+        holdSeconds: 0.4,
+        openSeconds: 0.45,
+      },
+    }).node,
+    promises: [
+      grip("start", true),
+      grip("end", false),
+      {
+        type: "travel",
+        point: { type: "site", prop: cup.subject, site: "body" },
+        from: {
+          type: "event",
+          subject: "a",
+          event: "dropped",
+          action: "dropObject",
+        },
+        to: at("end"),
+        measure: "height",
+        maximum: -AutoMovieCoreFilmTolerance.SITE,
+      },
+    ],
+  };
 }
