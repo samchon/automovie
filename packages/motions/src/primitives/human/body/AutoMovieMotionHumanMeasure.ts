@@ -6,10 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { measureHumanArm } from "../../../internal/motion-compiler/body-measure/measureHumanArm";
-import { measureHumanLeg } from "../../../internal/motion-compiler/body-measure/measureHumanLeg";
-import { prepareMeasureHumanFloor } from "../../../internal/motion-compiler/body-measure/prepareMeasureHumanFloor";
-import { prepareMeasureHumanJoint } from "../../../internal/motion-compiler/body-measure/prepareMeasureHumanJoint";
+import { AutoMovieMotionBodyCompiler } from "../../compiler/AutoMovieMotionBodyCompiler";
 
 /**
  * Read what a performer's own segments measure: how long its arm and leg are,
@@ -37,7 +34,10 @@ export namespace AutoMovieMotionHumanMeasure {
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
     to: "wrist" | "palm" | "tip" | undefined = undefined,
   ): number {
-    return measureHumanArm(body, to);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "arm",
+      args: [to],
+    })(body);
   }
 
   /**
@@ -54,7 +54,10 @@ export namespace AutoMovieMotionHumanMeasure {
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
     to: "ankle" | "sole" | undefined = undefined,
   ): number {
-    return measureHumanLeg(body, to);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "leg",
+      args: [to],
+    })(body);
   }
 
   /**
@@ -81,7 +84,10 @@ export namespace AutoMovieMotionHumanMeasure {
       "root" | "yaw" | "pitch" | "roll"
     >,
   ) => IAutoMovieVector3 {
-    return prepareMeasureHumanJoint(body, bone);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "joint",
+      args: [bone],
+    })(body);
   }
 
   /**
@@ -95,6 +101,9 @@ export namespace AutoMovieMotionHumanMeasure {
   export function prepareFloor(
     body: Pick<IAutoMovieMotionHumanBody, "measure">,
   ): (feet: IAutoMovieMotionHumanEntryState["feet"]) => number {
-    return prepareMeasureHumanFloor(body);
+    return AutoMovieMotionBodyCompiler.compile({
+      type: "floor",
+      args: [],
+    })(body);
   }
 }
