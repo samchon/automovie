@@ -37,6 +37,13 @@ export namespace IAutoMovieModelLaw {
 
     /** Terms whose sum is the exponent of `e` the product is multiplied by. */
     exponent?: readonly ITerm<Dimension>[];
+
+    /**
+     * Thresholds the term counts above, each in its dimension's declared unit:
+     * the term adds only while every named dimension exceeds its threshold, and
+     * nothing at or below it, as an escalator adds a flat step above a 6 m rise.
+     */
+    above?: Readonly<Partial<Record<Dimension, number>>>;
   }
 
   /** A power of a dimension measured in another unit or against a mean. */

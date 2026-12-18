@@ -5,9 +5,11 @@ export function collectModelLawDimensions(
   terms: readonly IAutoMovieModelLaw.ITerm[],
   names: Set<string>,
 ): void {
-  for (const { powers = {}, exponent = [] } of terms) {
+  for (const { powers = {}, exponent = [], above = {} } of terms) {
     for (const [name, power] of Object.entries(powers))
       if (power !== undefined) names.add(name);
+    for (const [name, threshold] of Object.entries(above))
+      if (threshold !== undefined) names.add(name);
     collectModelLawDimensions(exponent, names);
   }
 }

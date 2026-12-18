@@ -41,6 +41,31 @@ describe("deriveModelDimension", () => {
     assert.equal(deriveModelDimension(span, { length: 1.2 }), 0.25);
   });
 
+  it("adds a term only above its threshold", () => {
+    // Two flat steps, and a third above a 6 m rise.
+    const flats: IAutoMovieModelLaw<"rise"> = {
+      terms: [{ factor: 2 }, { factor: 1, above: { rise: 6 } }],
+    };
+    assert.equal(deriveModelDimension(flats, { rise: 4 }), 2);
+    assert.equal(deriveModelDimension(flats, { rise: 6 }), 2);
+    assert.equal(deriveModelDimension(flats, { rise: 6.5 }), 3);
+    assert.throws(() => deriveModelDimension(flats, {}), /rise/);
+    assert.throws(() => deriveModelDimension(flats, { rise: NaN }));
+    // Below its threshold a term adds nothing, even where its power has no value.
+    assert.equal(
+      deriveModelDimension(
+        {
+          terms: [
+            { factor: 1 },
+            { factor: 1, powers: { size: -1 }, above: { size: 1 } },
+          ],
+        },
+        { size: 0 },
+      ),
+      1,
+    );
+  });
+
   it("refuses a dimension it lacks and a value that is not finite", () => {
     assert.throws(
       () => deriveModelDimension(TYRE, { width: 185, aspect: 60 }),
