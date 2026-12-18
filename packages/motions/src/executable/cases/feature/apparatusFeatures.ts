@@ -7,6 +7,7 @@ import { AutoMovieMotionHumanChain } from "../../../primitives/human/chain/AutoM
 import { AutoMovieMotionHumanObject } from "../../../primitives/human/perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanBar } from "../../../templates/activity/exercise/AutoMovieMotionHumanBar";
 import { AutoMovieMotionHumanApparatus } from "../../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
+import { AutoMovieMotionHumanWorkout } from "../../../templates/activity/exercise/AutoMovieMotionHumanWorkout";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 
@@ -37,6 +38,27 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
         { type: "order", instants: ["supported", "held"] },
         { type: "last", from: "supported", to: "held", minimum: 2 },
         ...grips("supported", "held"),
+        { type: "end", base: "hanging" },
+      ],
+    },
+    {
+      name: "apparatus-dead-hang",
+      performers: [PERFORMER],
+      props: [bar()],
+      composition: hung().play({
+        name: "deadHang",
+        template: AutoMovieMotionHumanWorkout.deadHang,
+        params: { left: BAR, right: BAR, approach: 0.8, hold: 2 },
+      }).node,
+      promises: [
+        { type: "order", instants: [deadHang("supported"), deadHang("held")] },
+        {
+          type: "last",
+          from: deadHang("supported"),
+          to: deadHang("held"),
+          minimum: 2,
+        },
+        ...grips(deadHang("supported"), deadHang("held")),
         { type: "end", base: "hanging" },
       ],
     },
@@ -77,6 +99,11 @@ export function apparatusFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
   ];
+}
+
+/** An instant of the dead hang, apart from the pull-up that led into it. */
+function deadHang(event: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", action: "deadHang", event };
 }
 
 /** Both hands grip the bar from one instant to another. */
