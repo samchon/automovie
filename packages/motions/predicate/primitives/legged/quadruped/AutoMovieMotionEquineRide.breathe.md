@@ -1,0 +1,9 @@
+# src/primitives/legged/quadruped/AutoMovieMotionEquineRide.ts#AutoMovieMotionEquineRide.breathe
+
+## @evidence .agents/skills/contracts/primitives.md#motion-compiler-boundary
+
+Returns legged breath parameters naming ribcage and nostrils with rest, gait-coupled and flare rates and depths; the compiler drives breathing.
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Returns the literal cited rates 12 and 90, depths 0.004 and 0.012, widen 0.6, gait list, leftFore effector and optional efforts list, without computing ribcage motion.
