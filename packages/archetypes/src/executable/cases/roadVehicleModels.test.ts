@@ -246,6 +246,130 @@ describe("a bicycle's running gear", (): void => {
   });
 });
 
+describe("a bicycle's frame", (): void => {
+  const build = (
+    params: AutoMovieArchetypeBicycle.IParams,
+    seed?: number,
+  ) =>
+    requireArchetypeFixture(AutoMovieArchetypeBicycle.create(params, seed));
+  const axle = (bicycle: ReturnType<typeof build>, id: "front" | "rear") =>
+    bicycle.affordance(`${id}Spin`).frame.translation;
+
+  test("keeps level axles and a road bicycle's wheelbase over 24 seeds", (): void => {
+    for (let seed: number = 1; seed <= 24; ++seed) {
+      const bicycle = build({}, seed);
+      near(axle(bicycle, "front").y, axle(bicycle, "rear").y, `${seed} level`);
+      const wheelbase: number =
+        axle(bicycle, "front").z - axle(bicycle, "rear").z;
+      assert.ok(wheelbase >= 0.95 && wheelbase <= 1.06, `${seed}: ${wheelbase}`);
+    }
+  });
+
+  test("sets the front axle one fork offset ahead of the steering axis", (): void => {
+    for (const [headAngle, forkOffset, stem] of [
+      [71, 0.04, 0.08],
+      [72.5, 0.0475, 0.105],
+      [74, 0.055, 0.13],
+    ] as const) {
+      const bicycle = build({ headAngle, forkOffset, stem });
+      // The fork's head lies down the stem from the grips, which climbs
+      // 90 - headAngle - 6 degrees; the steering axis runs (0, -sin, cos).
+      const grip = bicycle.affordance("leftGrip").frame.translation;
+      const rise: number = ((90 - headAngle - 6) * Math.PI) / 180;
+      const radians: number = (headAngle * Math.PI) / 180;
+      const dy: number =
+        axle(bicycle, "front").y - (grip.y - stem * Math.sin(rise));
+      const dz: number =
+        axle(bicycle, "front").z - (grip.z - stem * Math.cos(rise));
+      near(
+        dz * Math.sin(radians) + dy * Math.cos(radians),
+        forkOffset,
+        `${headAngle} offset`,
+      );
+    }
+  });
+});
+
+describe("a motorcycle's seating and models", (): void => {
+  const build = (params: AutoMovieArchetypeMotorcycle.IParams, seed: number) =>
+    requireArchetypeFixture(AutoMovieArchetypeMotorcycle.create(params, seed));
+  const span = (
+    model: ReturnType<typeof build>,
+    along: "x" | "y" | "z",
+    part: string,
+  ): readonly [number, number] =>
+    spanArchetypeParts(model, [part], readArchetypeDirection(model, along));
+
+  test("seats a scooter rider on a floorboard the body stops behind and a motorcycle rider astride two pegs", (): void => {
+    const scooter = build({ kind: "scooter", model: "pcx125" }, 31);
+    assert.equal(scooter.affordance("seat").astride, false);
+    assert.deepEqual(scooter.affordance("seat").footrests, {
+      left: "leftFloorboard",
+      right: "rightFloorboard",
+    });
+    assert.ok(
+      span(scooter, "z", "body")[1] <= span(scooter, "z", "floorboard")[0],
+      "body over the floorboard",
+    );
+    const motorcycle = build({ kind: "motorcycle" }, 31);
+    assert.equal(motorcycle.affordance("seat").astride, true);
+    assert.deepEqual(motorcycle.affordance("seat").footrests, {
+      left: "leftFootrest",
+      right: "rightFootrest",
+    });
+    for (const side of ["left", "right"])
+      assert.ok(
+        span(motorcycle, "y", "body")[0] <=
+          span(motorcycle, "y", `peg-${side}`)[0] + 1e-12,
+        `${side} peg hangs free`,
+      );
+  });
+
+  // Honda UK's CB500 Hornet and PCX125 pages, Yamaha's 2019 MT-07 factsheet.
+  test("builds each read model whole over 200 seeds", (): void => {
+    const tyre = (width: number, aspect: number, rim: number): number =>
+      rim * 0.0254 + (2 * width * aspect) / 100000;
+    for (const [kind, models] of [
+      [
+        "motorcycle",
+        [
+          [0.785, 1.41, 0.8, tyre(120, 70, 17), tyre(160, 60, 17), 191],
+          [0.805, 1.4, 0.745, tyre(120, 70, 17), tyre(180, 55, 17), 182],
+        ],
+      ],
+      [
+        "scooter",
+        [[0.763, 1.315, 0.74, tyre(110, 70, 14), tyre(130, 70, 13), 134]],
+      ],
+    ] as const) {
+      const seen = new Set<number>();
+      for (let seed: number = 0; seed < 200; ++seed) {
+        const bike = build({ kind }, seed);
+        const front = span(bike, "z", "wheel-front");
+        const rear = span(bike, "z", "wheel-rear");
+        const size = (along: "x" | "y", part: string): number => {
+          const [low, high] = span(bike, along, part);
+          return high - low;
+        };
+        const figures: number[] = [
+          span(bike, "y", "seat")[1],
+          (front[0] + front[1]) / 2 - (rear[0] + rear[1]) / 2,
+          size("x", "handlebar"),
+          size("y", "wheel-front"),
+          size("y", "wheel-rear"),
+          bike.body.mass,
+        ];
+        const at: number = models.findIndex((model) =>
+          model.every((value, i) => Math.abs(value - figures[i]!) <= 1e-6),
+        );
+        assert.ok(at >= 0, `${kind} ${seed}: ${figures.join(", ")}`);
+        seen.add(at);
+      }
+      assert.equal(seen.size, models.length, kind);
+    }
+  });
+});
+
 describe("a motorcycle's running gear", (): void => {
   test("centres its root between its axles, with no turning fork to caster", (): void => {
     for (const params of [
