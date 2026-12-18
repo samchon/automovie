@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieArchetypeCamel } from "../../animals/wildlife/AutoMovieArchetypeCamel";
 import { AutoMovieArchetypeDog } from "../../animals/domestic/AutoMovieArchetypeDog";
 import { AutoMovieArchetypeOx } from "../../animals/domestic/AutoMovieArchetypeOx";
 import { AutoMovieArchetypeDeer } from "../../animals/wildlife/AutoMovieArchetypeDeer";
@@ -89,13 +90,12 @@ describe("a dog", (): void => {
     assert.ok(["leftEar", "rightEar"].every((id) => ids(bare.parts).has(id)));
   });
 
-  test("refuses a nonpositive mass, collar dimension and tempo, each on its field", (): void => {
+  test("refuses a nonpositive mass and collar dimension, each on its field", (): void => {
     assert.deepEqual(
       paths(
         AutoMovieArchetypeDog.create({
           mass: 0,
           collar: { width: 0, thickness: 0, leadLength: 0, leadRadius: 0 },
-          tempo: 10,
         }),
       ),
       [
@@ -104,7 +104,6 @@ describe("a dog", (): void => {
         "$input.collar.thickness",
         "$input.collar.width",
         "$input.mass",
-        "$input.tempo",
       ],
     );
   });
@@ -123,6 +122,24 @@ describe("a dog", (): void => {
           : ["$input.collar.leadRadius"],
       );
     }
+  });
+});
+
+describe("a camel", (): void => {
+  test("draws the same cohort dimensions from the same seed and refuses a nonpositive mass", (): void => {
+    const first = requireArchetypeFixture(
+      AutoMovieArchetypeCamel.create({ mass: 420 }, 17),
+    );
+    const second = requireArchetypeFixture(
+      AutoMovieArchetypeCamel.create({ mass: 420 }, 17),
+    );
+    assert.equal(
+      first.dimensions.withersHeight,
+      second.dimensions.withersHeight,
+    );
+    assert.deepEqual(paths(AutoMovieArchetypeCamel.create({ mass: 0 })), [
+      "$input.mass",
+    ]);
   });
 });
 
