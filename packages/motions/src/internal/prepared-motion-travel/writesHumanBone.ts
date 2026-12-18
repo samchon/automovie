@@ -27,6 +27,10 @@ export function writesHumanBone(
       return track.channels.includes(motionHumanChannel(bone));
     case "goals":
       return true;
+    case "compression":
+    case "limb":
+    case "prop":
+    case "root":
     default:
       return false;
   }

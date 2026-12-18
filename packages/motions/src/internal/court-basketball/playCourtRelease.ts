@@ -1,12 +1,7 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -18,60 +13,8 @@ import { performLayered } from "../layered-action/performLayered";
 import { actWithHolder } from "../prop-custody/actWithHolder";
 import { SIDES } from "../reference-frames/SIDES";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
-
-/** The instants of a release from planted feet or over a gait. */
-export type CourtReleaseInstant =
-  | "start"
-  | "preparation"
-  | "ready"
-  | "strokeStart"
-  | "stroke"
-  | "strokeEnd"
-  | "relax"
-  | "end";
-
-/** A held ball released from planted feet. */
-export interface ICourtRelease {
-  /** The ball. */
-  ball: string;
-
-  /** Both hands, or the one named; the one that holds the ball when unnamed. */
-  hands: "both" | { one: AutoMovieHumanSide | undefined };
-
-  /** Seconds to the ready position. */
-  prepare: number;
-
-  /** Seconds from there to the release. */
-  attack: number;
-
-  /** The hips' drop, a share of the stature. */
-  depth: number;
-
-  /** Degrees the trunk leans forward. */
-  lean: number;
-
-  /** Whether the body rises with the release instead of at the end. */
-  rises?: true;
-
-  /** Where a hand is at each key, with the ball or beside it. */
-  goal: (
-    side: AutoMovieHumanSide,
-    key: "ready" | "stroke" | "strokeEnd",
-    held: boolean,
-  ) => IAutoMovieMotionHumanEffectorGoal;
-
-  /** The elbows' bend; as the arms need when absent. */
-  elbow?: IAutoMovieMotionHumanReach.IElbow;
-
-  /** Where the head looks; nowhere when absent. */
-  watch?: IAutoMovieMotionFrameTarget;
-
-  /** Where the ball goes. */
-  aim: IAutoMovieMotionHumanCustody.IAim<CourtReleaseInstant>;
-
-  /** The pace of the delivery. */
-  manner: IAutoMovieMotionManner | undefined;
-}
+import type { CourtReleaseInstant } from "./CourtReleaseInstant";
+import type { ICourtRelease } from "./ICourtRelease";
 
 /** Carry a held ball to the ready position, release it and follow through. */
 export function playCourtRelease(
@@ -93,7 +36,7 @@ export function playCourtRelease(
             type: "holdsProp",
             side,
             prop: ball,
-            then: act(side, true),
+            ["then"]: act(side, true),
             otherwise: act(side, false),
           }),
         )

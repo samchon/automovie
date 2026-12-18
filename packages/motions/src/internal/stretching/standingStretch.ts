@@ -43,6 +43,10 @@ export function standingStretch(
     case "quadriceps":
     case "tree":
       return oneLeg();
+    case "calf":
+    case "triangle":
+    case "warriorOne":
+    case "warriorTwo":
     default:
       return split();
   }

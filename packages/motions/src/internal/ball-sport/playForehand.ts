@@ -11,7 +11,9 @@ import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/cu
 import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { performLayered } from "../layered-action/performLayered";
 import { actWithHolder } from "../prop-custody/actWithHolder";
-import { ballBack, ballLine, sendBall } from "./ballLine";
+import { ballBack } from "./ballBack";
+import { ballLine } from "./ballLine";
+import { sendBall } from "./sendBall";
 
 type Instant =
   | "start"

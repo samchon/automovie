@@ -10,7 +10,7 @@ import { floorPoint } from "../locomotion/floorPoint";
 import { SIDES } from "../reference-frames/SIDES";
 import { BASKETBALL_ACTION_CUTS } from "./BASKETBALL_ACTION_CUTS";
 import { BASKETBALL_REBOUND_KEYS } from "./BASKETBALL_REBOUND_KEYS";
-import { openHand } from "./courtHand";
+import { openHand } from "./openHand";
 import { courtJump } from "./courtJump";
 
 /** Jump off both feet, reach both palms overhead and bring them to the chin. */

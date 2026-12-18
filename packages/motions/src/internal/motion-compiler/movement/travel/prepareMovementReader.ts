@@ -2,17 +2,8 @@ import { AutoMovieCoreKeyframeSearch } from "@automovie/core";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
 import type { IMovementMove } from "./IMovementMove";
-import type { MovementReach } from "./MovementReach";
 import { prepareMovementReach } from "./prepareMovementReach";
-
-/** One joint over the whole film. */
-export interface IMovementReader {
-  /** Its value at a film second: that of the last move begun, or of its first. */
-  readonly at: (t: number) => number;
-
-  /** The values it passes through between two film seconds. */
-  readonly reach: MovementReach;
-}
+import type { IMovementReader } from "./IMovementReader";
 
 /**
  * Read a joint's moves as one motion.

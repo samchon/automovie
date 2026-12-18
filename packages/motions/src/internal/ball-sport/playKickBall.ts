@@ -7,7 +7,9 @@ import type {
 
 import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
 import { performLayered } from "../layered-action/performLayered";
-import { ballBack, ballLine, sendBall } from "./ballLine";
+import { ballBack } from "./ballBack";
+import { ballLine } from "./ballLine";
+import { sendBall } from "./sendBall";
 
 /** Draw the leg back, drive the instep through a lying ball and return. */
 export function playKickBall(

@@ -1,58 +1,14 @@
 import { AutoMovieCoreMotionOscillator } from "@automovie/core";
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
+import type { ILandingDescent } from "./ILandingDescent";
+import type { ILandingDescentCourse } from "./ILandingDescentCourse";
+import type { ILandingSettling } from "./ILandingSettling";
 
 /**
  * Time constants after which the source calls the landing settled
  * (`settling_time = -8 / eig_z`, `SLIP_dynamics::SLIP_dynamics`).
  */
 const SETTLED: number = 8;
-
-/** How a body arrives on its feet. */
-export interface ILandingDescent {
-  /** Its height at the touchdown above the one it rests at, metres. */
-  readonly offset: number;
-
-  /** Its vertical velocity there, metres per second, positive up. */
-  readonly velocity: number;
-
-  /** The farthest it may sink under its rest, metres. */
-  readonly travel: number;
-
-  /** The seconds it has to settle in. */
-  readonly seconds: number;
-}
-
-/** The one damped system a landing body settles on. */
-export interface ILandingDescentCourse {
-  /** One over its time constant, per second. */
-  readonly rate: number;
-
-  /** Seconds from the touchdown to the lowest point; undefined without one. */
-  readonly bottom: number | undefined;
-
-  /** How an offset from rest decays by a second after the touchdown. */
-  readonly settle: (t: number) => ILandingSettling;
-}
-
-/**
- * The system's answer to a unit offset and to a unit velocity.
- *
- * It is linear, so an offset `x` that arrives at `v` stands at
- * `held x + carried v`.
- */
-export interface ILandingSettling {
-  /** The share of the offset that is left. */
-  readonly held: number;
-
-  /** The offset a unit velocity has made, seconds. */
-  readonly carried: number;
-
-  /** The rate of `held`, per second. */
-  readonly heldRate: number;
-
-  /** The rate of `carried`. */
-  readonly carriedRate: number;
-}
 
 /**
  * Bring a landing body to rest without a bounce.

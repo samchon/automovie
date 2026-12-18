@@ -7,8 +7,9 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { declareHumanTargetFrame } from "../../reference-frames/declareHumanTargetFrame";
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
-import { repetitionsOf } from "./exerciseRepetitions";
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
+import { repetitionsOf } from "./repetitionsOf";
 import { footPlaces } from "./footPlaces";
 
 /** Step onto a raised surface one foot at a time, and off it again. */

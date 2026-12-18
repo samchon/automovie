@@ -8,7 +8,8 @@ import type {
 
 import type { IMatKey } from "./IMatKey";
 import type { IMatPose } from "./IMatPose";
-import { MAT_OUTCOMES, MAT_POSES } from "./MAT_POSES";
+import { MAT_OUTCOMES } from "./MAT_OUTCOMES";
+import { MAT_POSES } from "./MAT_POSES";
 import { MAT_SALUTATION_POSES } from "./MAT_SALUTATION_POSES";
 import type { MatFamily } from "./MatFamily";
 

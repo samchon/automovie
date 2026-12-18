@@ -11,14 +11,8 @@ import { BASKETBALL_SHOULDER_FRAME } from "../court-basketball/BASKETBALL_SHOULD
 import { playCourtRelease } from "../court-basketball/playCourtRelease";
 import type { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
-import { armLengths } from "../throwing/releaseWrist";
-
-/** The releases stated here. */
-export type CourtBallKind =
-  | "dribbleRelease"
-  | "bouncePass"
-  | "setShot"
-  | "handballThrow";
+import { armLengths } from "../throwing/armLengths";
+import type { CourtBallKind } from "./CourtBallKind";
 
 /** A release's data: shares of stature, degrees and provisional seconds. */
 interface ICourtBall {

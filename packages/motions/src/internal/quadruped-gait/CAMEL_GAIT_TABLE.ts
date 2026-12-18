@@ -35,9 +35,9 @@ export const CAMEL_GAIT_TABLE: IAutoMovieGaitTable<
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: 0.6425789503922897 - 0.14293928555816956,
-        leftHind: 1 - 0.14293928555816956,
-        rightHind: 0.5 - 0.14293928555816956,
+        rightFore: 0.6425789503922897 - 0.14293928555816957,
+        leftHind: 1 - 0.14293928555816957,
+        rightHind: 0.5 - 0.14293928555816957,
       },
       rows: [
         {

@@ -11,8 +11,6 @@ import type {
   IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionHumanTrunk,
-  IAutoMovieMotionManner,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -26,32 +24,11 @@ import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 import { ENTERED_ROOT } from "../reference-frames/ENTERED_ROOT";
-import { armLengths } from "../throwing/releaseWrist";
+import { armLengths } from "../throwing/armLengths";
 import { COURT_STROKE_PROFILES } from "./COURT_STROKE_PROFILES";
-import type { CourtStrokeKind } from "./CourtStrokeKind";
 import type { CourtStrokeOffset } from "./CourtStrokeOffset";
 import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
-
-/** One stroke by the hand or the racket it holds. */
-export interface ICourtStroke {
-  /** The stroke. */
-  kind: CourtStrokeKind;
-
-  /** What may take over from it, beside standing and walking. */
-  family: "racket" | "ballSport";
-
-  /** The striking hand; the dominant one when absent. */
-  hand?: AutoMovieHumanSide;
-
-  /** The held racket; the hand itself strikes when absent. */
-  implement?: string;
-
-  /** Where the contact is, world metres; where the stroke puts it when absent. */
-  contactAt?: IAutoMovieVector3;
-
-  /** How it is performed. */
-  manner?: IAutoMovieMotionManner;
-}
+import type { ICourtStroke } from "./ICourtStroke";
 
 type Instant =
   | "start"

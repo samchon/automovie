@@ -1,6 +1,6 @@
 import type { IHumanSequentialConvexRow } from "./IHumanSequentialConvexRow";
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
-import type { IMotionGroupLayout } from "./createMotionGroupLayout";
+import type { IMotionGroupLayout } from "./IMotionGroupLayout";
 
 /**
  * State a variable's value, rate or acceleration less a target over a term's

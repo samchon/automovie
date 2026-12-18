@@ -1,9 +1,4 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
-import type { IFormPlace } from "./holdForm";
-import { GUARDS } from "./martial-art-stance-forms/GUARDS";
-import type { GuardCarriage } from "./martial-art-stance-forms/GuardCarriage";
-import type { IGuardSite } from "./martial-art-stance-forms/IGuardSite";
+import type { IFormPlace } from "./IFormPlace";
 
 /** The hand places of the forms, provisional screen blocking. */
 export const FORM_PLACES = {
@@ -66,19 +61,3 @@ export const FORM_PLACES = {
     palm: "ahead",
   },
 } as const satisfies Record<string, IFormPlace>;
-
-/** A held guard's fist, knuckles ahead and the palm to the midline. */
-export function guardPlace(
-  guard: GuardCarriage,
-  side: AutoMovieHumanSide,
-  lead: AutoMovieHumanSide,
-): IFormPlace {
-  const { inward, up, forward }: IGuardSite =
-    GUARDS[guard][side === lead ? "lead" : "rear"];
-  return {
-    out: { shoulderHalfWidth: -inward },
-    up: { upperArm: up },
-    ahead: { upperArm: forward, forearm: forward },
-    palm: "in",
-  };
-}

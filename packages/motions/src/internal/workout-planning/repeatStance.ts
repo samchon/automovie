@@ -1,8 +1,4 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanWorkoutLoad,
-  IAutoMovieMotionManner,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
@@ -14,30 +10,7 @@ import type { IStandingWorkoutRow } from "./standing-workout/IStandingWorkoutRow
 import { STANDING_WORKOUT_BOTH_FEET } from "./standing-workout/STANDING_WORKOUT_BOTH_FEET";
 import { STANDING_WORKOUT_CUTS } from "./standing-workout/STANDING_WORKOUT_CUTS";
 import { STANDING_WORKOUT_REST } from "./standing-workout/STANDING_WORKOUT_REST";
-
-/** The occurrence's choices over a row. */
-export interface IRepeatStance {
-  /** Whole repetitions; the row's own when absent. */
-  count?: number;
-
-  /** Seconds each held arrival lasts; the row's own when absent. */
-  hold?: number;
-
-  /** Keep the last pose through the end. */
-  stay?: boolean;
-
-  /** Tempo of the moves and scale of the holds. */
-  manner?: IAutoMovieMotionManner;
-
-  /** The prop a hand already holds. */
-  load?: Pick<IAutoMovieMotionHumanWorkoutLoad.IParams, "prop" | "hand">;
-
-  /**
-   * Do a row authored for the right side on the left: every key and every
-   * bearing foot reflected through the body's midplane.
-   */
-  mirrored?: boolean;
-}
+import type { IRepeatStance } from "./IRepeatStance";
 
 /** Pass a row's postures over its bearing feet, then stand again. */
 export function repeatStance(

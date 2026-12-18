@@ -11,6 +11,7 @@ import type {
 import type { MovementResult } from "./MovementResult";
 import { locateMovementFindings } from "./locateMovementFindings";
 import { refuseMovement } from "./refuseMovement";
+import { holdMovementLoad } from "./holdMovementLoad";
 
 /**
  * Carry a separate entity on a link between two cues of its carrier.
@@ -115,26 +116,5 @@ export function prepareMovementLoad(
         travels: {},
       }),
     },
-  };
-}
-
-/** A load that nothing has taken. */
-export function holdMovementLoad({
-  entity,
-  placement,
-}: IAutoMovieMotionLoad): IAutoMovieMotionMoved.IBody {
-  const root = (): IAutoMovieRigidTransform => ({
-    position: { ...placement.position },
-    rotation: { ...placement.rotation },
-  });
-  return {
-    entity,
-    start: -Infinity,
-    end: Infinity,
-    cycles: [],
-    instants: [],
-    root,
-    rate: (): null => null,
-    pose: (): IAutoMovieMotionPose => ({ root: root(), links: {}, travels: {} }),
   };
 }

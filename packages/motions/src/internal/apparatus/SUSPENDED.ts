@@ -1,4 +1,4 @@
-import type { IApparatusSupport } from "./APPARATUS_SUPPORT";
+import type { IApparatusSupport } from "./IApparatusSupport";
 
 /** Bar and still rings use the same suspended support. */
 export const SUSPENDED: IApparatusSupport = {

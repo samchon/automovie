@@ -6,10 +6,8 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { declareEverydayBalance } from "../everyday/declareEverydayBalance";
 import { performLayered } from "../layered-action/performLayered";
-import type {
-  IExerciseBout,
-  IExerciseBoutProps,
-} from "./standing-exercise/IExerciseBout";
+import type { IExerciseBout } from "./standing-exercise/IExerciseBout";
+import type { IExerciseBoutProps } from "./standing-exercise/IExerciseBoutProps";
 import type { IStandingExerciseTempo } from "./standing-exercise/IStandingExerciseTempo";
 import { STANDING_EXERCISE_TEMPI } from "./standing-exercise/STANDING_EXERCISE_TEMPI";
 import { jumpingJackBout } from "./standing-exercise/jumpingJackBout";

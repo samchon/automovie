@@ -55,6 +55,10 @@ export function timeHumanSwim(
       return { ...styled, value: timed(cycles, CYCLE.paddle * tempo) };
     case "falter":
       return { ...styled, value: timed(cycles, CYCLE.falter * tempo) };
+    case "backstroke":
+    case "breaststroke":
+    case "butterfly":
+    case "float":
     default: {
       const stroke: ReturnType<typeof period> = period(props.stroke, tempo);
       return withContactWarnings(

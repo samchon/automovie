@@ -44,6 +44,7 @@ export function prepareGroupMovement(
         },
         null,
       );
+    case "reforming":
     default:
       return refuseMovement(
         {

@@ -29,6 +29,7 @@ import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFrameReader } from "../../reference-frames/prepareHumanFrameReader";
+import type { IAnswerForceSpan } from "./IAnswerForceSpan";
 
 /**
  * A body's answer to a push on its two planted feet: the push recovery IHMC's
@@ -254,24 +255,6 @@ export function measureAnswerForce(
     success: true,
     value: { span, center, ankles, push: at, defaults: [step.use] },
   };
-}
-
-/** A prepared answer and what it starts from. */
-export interface IAnswerForceSpan {
-  /** The recovery span, on action seconds. */
-  span: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanResult;
-
-  /** The centre of mass at the push, world metres. */
-  center: IAutoMovieVector3;
-
-  /** Each ankle at the push, world metres. */
-  ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-
-  /** The push's action second. */
-  push: number;
-
-  /** The defaults it read. */
-  defaults: IAutoMovieMotionHumanDefault.IUse[];
 }
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

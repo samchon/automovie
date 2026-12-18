@@ -34,9 +34,9 @@ export const OX_GAIT_TABLE: IAutoMovieGaitTable<
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: 0.7169512028591289 - 0.22450064886615763,
-        leftHind: 1 - 0.22450064886615763,
-        rightHind: 0.5 - 0.22450064886615763,
+        rightFore: 0.7169512028591289 - 0.22450064886615764,
+        leftHind: 1 - 0.22450064886615764,
+        rightHind: 0.5 - 0.22450064886615764,
       },
       rows: [
         {

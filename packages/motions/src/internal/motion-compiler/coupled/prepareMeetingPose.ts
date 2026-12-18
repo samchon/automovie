@@ -44,13 +44,11 @@ import { influenceKeyTimes } from "../../trunk-authoring/influenceKeyTimes";
 import type { IMotionViolation } from "../terms/IMotionViolation";
 import { refuseMotionTerm } from "../terms/refuseMotionTerm";
 import { admitMeetingPose } from "./admitMeetingPose";
-import {
-  type IMeetingPoseAnchor,
-  type IMeetingPoseContact,
-  type IMeetingPoseJoint,
-  type IMeetingPoseSolution,
-  solveMeetingPose,
-} from "./solveMeetingPose";
+import type { IMeetingPoseAnchor } from "./IMeetingPoseAnchor";
+import type { IMeetingPoseContact } from "./IMeetingPoseContact";
+import type { IMeetingPoseJoint } from "./IMeetingPoseJoint";
+import type { IMeetingPoseSolution } from "./IMeetingPoseSolution";
+import { solveMeetingPose } from "./solveMeetingPose";
 
 /**
  * Hold this performer's part of a key pose that several performers share.

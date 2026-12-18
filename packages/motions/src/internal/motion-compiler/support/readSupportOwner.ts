@@ -51,6 +51,18 @@ export function readSupportOwner(
     case "link":
     case "segment":
       break;
+    case "aimed":
+    case "between":
+    case "centre":
+    case "held":
+    case "meeting":
+    case "mirror":
+    case "place":
+    case "station":
+    case "string":
+    case "surface":
+    case "world":
+    case "worn":
     default:
       return { kind: "ground" };
   }

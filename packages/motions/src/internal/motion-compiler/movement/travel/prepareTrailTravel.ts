@@ -9,7 +9,7 @@ import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 /**
  * Lay segments one after another on the path the root runs on.

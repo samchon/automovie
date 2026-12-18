@@ -33,7 +33,7 @@ export function settleFrameTargetAngle(
   const constraint: IAutoMovieJointConstraint | undefined =
     context.body.bones[AutoMovieCoreBoneIndex[angle.joint]]?.constraint ??
     AutoMovieCoreDefaultHumanoidRom[angle.joint];
-  if (constraint?.twist == null)
+  if (constraint?.twist === null || constraint?.twist === undefined)
     return refuseHumanMotion({
       kind: "parameter",
       axis: `${axis}.joint`,

@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedCuts,
-} from "@automovie/interface";
-
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { SUSPENDED } from "./SUSPENDED";
+import type { IApparatusSupport } from "./IApparatusSupport";
 
 /** What bears on each apparatus, the base it leaves and the cuts it allows. */
 export const APPARATUS_SUPPORT: Readonly<
@@ -29,18 +25,3 @@ export const APPARATUS_SUPPORT: Readonly<
     },
   },
 };
-
-/** One pair of bilateral contacts and its legal cuts. */
-export interface IApparatusSupport {
-  /** The limb that bears on each side. */
-  effector: "hand" | "foot";
-
-  /** Whether it grips or bears. */
-  kind: "grip" | "bear";
-
-  /** The base the hold ends on; read from the contacts when absent. */
-  ends?: IAutoMovieMotionHumanBase.Kind;
-
-  /** The cuts out of the hold. */
-  interrupts: IAutoMovieMotionHumanPreparedCuts;
-}

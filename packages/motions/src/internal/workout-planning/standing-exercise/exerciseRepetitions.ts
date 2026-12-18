@@ -4,51 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import { workoutSeconds } from "../standing-workout/workoutSeconds";
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
-
-type Posture = IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
-
-/** One span of a repetition: a movement, the posture it reaches and its pause. */
-export interface IExerciseSpan {
-  /** The instant the movement starts. */
-  leave: string;
-
-  /** The instant the posture is reached. */
-  arrive: string;
-
-  /** Seconds of the movement. */
-  seconds: number;
-
-  /** Seconds the posture is held; none when absent. */
-  hold?: number;
-
-  /** The posture of each repetition, numbered from 1. */
-  posture: (n: number) => Posture;
-}
-
-/** The two spans most exercises have: down, or open, and back. */
-export function downAndUp(
-  { tempo, top }: Pick<IExerciseBoutProps, "tempo" | "top">,
-  bottom: (n: number) => Posture,
-  stood: Posture,
-): IExerciseSpan[] {
-  return [
-    {
-      leave: "eccentricStart",
-      arrive: "bottom",
-      seconds: tempo.eccentricDuration,
-      hold: tempo.bottomPauseDuration,
-      posture: bottom,
-    },
-    {
-      leave: "concentricStart",
-      arrive: "top",
-      seconds: tempo.concentricDuration,
-      hold: top,
-      posture: () => stood,
-    },
-  ];
-}
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
+import type { IExerciseSpan } from "./IExerciseSpan";
+import { repetitionsOf } from "./repetitionsOf";
 
 /** Number the spans of every repetition and key the postures they reach. */
 export function exerciseRepetitions(
@@ -86,9 +45,4 @@ export function exerciseRepetitions(
       ];
     }),
   };
-}
-
-/** The repetitions by number, from 1. */
-export function repetitionsOf(count: number): number[] {
-  return Array.from({ length: count }, (_, index) => index + 1);
 }

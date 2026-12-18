@@ -7,7 +7,8 @@ import { AutoMovieMotionCompiler } from "../../primitives/compiler/AutoMovieMoti
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import type { AutoMovieMotionHumanApparatus } from "../../templates/activity/exercise/AutoMovieMotionHumanApparatus";
 import { prepareBuiltinMotion } from "../motion-compiler/prepareBuiltinMotion";
-import { APPARATUS_SUPPORT, type IApparatusSupport } from "./APPARATUS_SUPPORT";
+import { APPARATUS_SUPPORT } from "./APPARATUS_SUPPORT";
+import type { IApparatusSupport } from "./IApparatusSupport";
 
 type Phase = "approach" | "supported" | "held";
 

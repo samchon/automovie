@@ -4,7 +4,7 @@ import type { IAutoMovieMotionTravelStride } from "@automovie/interface";
 import type { MovementResult } from "../MovementResult";
 import { locateMovementFindings } from "../locateMovementFindings";
 import type { IMovementTravel } from "./IMovementTravel";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 /**
  * Step legs in a wave from the hind pair to the front.

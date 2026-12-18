@@ -1,7 +1,9 @@
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
 import { LUNGE_SHAPES } from "./LUNGE_SHAPES";
-import { downAndUp, exerciseRepetitions } from "./exerciseRepetitions";
+import { downAndUp } from "./downAndUp";
+import { exerciseRepetitions } from "./exerciseRepetitions";
 import { footPlaces } from "./footPlaces";
 import { strideContact } from "./strideContact";
 

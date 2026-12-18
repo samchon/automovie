@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanSequentialConvexRow } from "./IHumanSequentialConvexRow";
 import type { IMotionGroupMember } from "./IMotionGroupMember";
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
-import type { IMotionGroupLayout } from "./createMotionGroupLayout";
+import type { IMotionGroupLayout } from "./IMotionGroupLayout";
 
 /**
  * State weighted sums of link origins at one step as three errors for each sum.

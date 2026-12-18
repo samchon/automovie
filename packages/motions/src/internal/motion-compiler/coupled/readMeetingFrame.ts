@@ -321,7 +321,9 @@ function nameMeeting(
 ): string {
   return JSON.stringify([
     kind,
-    roles.map(({ name }): string => `${name}=${sides[name]!}`).sort(),
+    roles
+      .map(({ name }): string => `${name}=${sides[name]!}`)
+      .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)),
     point === undefined ? null : [point.x, point.y, point.z],
   ]);
 }

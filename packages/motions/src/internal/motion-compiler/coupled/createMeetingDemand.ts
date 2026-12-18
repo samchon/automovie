@@ -18,11 +18,9 @@ import type { IHumanMeetingDemand } from "../../meeting-contacts/IHumanMeetingDe
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { readHumanVariationRange } from "../../seeded-variation/readHumanVariationRange";
 import { varyHumanAccuracy } from "../../seeded-variation/varyHumanAccuracy";
-import {
-  type IMeetingContactRole,
-  placeMeetingContact,
-  readMeetingRest,
-} from "./placeMeetingContact";
+import type { IMeetingContactRole } from "./IMeetingContactRole";
+import { placeMeetingContact } from "./placeMeetingContact";
+import { readMeetingRest } from "./readMeetingRest";
 
 /**
  * State a contact's kind as what the film resolves once for all its roles.

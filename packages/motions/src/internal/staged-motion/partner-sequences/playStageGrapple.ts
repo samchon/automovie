@@ -214,6 +214,9 @@ function settle(
           pitch: 12,
         }),
       ];
+    case "back":
+    case "side":
+    case "sit":
     default:
       return [
         AutoMovieMotionHumanBase.lieDown<Instant>({

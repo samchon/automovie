@@ -11,21 +11,12 @@ import type { IMotionCertificate } from "../../certificate/IMotionCertificate";
 import type { IMotionMargin } from "../../certificate/IMotionMargin";
 import type { IMotionSpan } from "../../certificate/IMotionSpan";
 import { certifyMotionMargins } from "../../certificate/certifyMotionMargins";
-import type { MovementError } from "../MovementError";
 import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
-import type { IMovementReader } from "./prepareMovementReader";
-import type { IMovementRig } from "./prepareMovementRig";
-
-/** Why a rig cannot play its travels, and how far it can. */
-export interface IMovementJointsRefusal {
-  /** The last second every joint is proven at; undefined when there is none. */
-  readonly until: number | undefined;
-
-  /** What stops the rig there. */
-  readonly findings: readonly MovementError[];
-}
+import type { IMovementReader } from "./IMovementReader";
+import type { IMovementRig } from "./IMovementRig";
+import type { IMovementJointsRefusal } from "./IMovementJointsRefusal";
 
 /** One end of the values a joint must stay within. */
 interface IBound {

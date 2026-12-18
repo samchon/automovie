@@ -3,15 +3,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  type ILandingDescentCourse,
-  prepareLandingDescent,
-} from "./prepareLandingDescent";
-import {
-  type ILandingPressure,
-  type ILandingPressureCourse,
-  prepareLandingPressure,
-} from "./prepareLandingPressure";
+import type { ILandingDescentCourse } from "./ILandingDescentCourse";
+import { prepareLandingDescent } from "./prepareLandingDescent";
+import type { ILandingPressure } from "./ILandingPressure";
+import type { ILandingPressureCourse } from "./ILandingPressureCourse";
+import { prepareLandingPressure } from "./prepareLandingPressure";
 
 const REST: number = 1;
 

@@ -1,25 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDriveKeys,
   IAutoMovieMotionHumanGymMachine,
-  IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { performLayered } from "../../layered-action/performLayered";
-
-/** The moving joints of a machine and when they move. */
-export interface IRideMachine {
-  /** The phases after `ready`, every one at its authored seconds. */
-  phases: readonly Pick<IAutoMovieMotionHumanPhases.IPhase, "name" | "length">[];
-
-  /** The travel of each joint. */
-  joints: readonly Omit<IAutoMovieMotionHumanDriveKeys, "prop">[];
-
-  /** The instant the action is about. */
-  decisive: string;
-}
+import type { IRideMachine } from "./IRideMachine";
 
 /**
  * Keep the seat, both feet and both hands on a machine while its joints move.

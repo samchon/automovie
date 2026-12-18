@@ -1,14 +1,15 @@
 import type { AutoMovieCorePhysicalBalanceTypes } from "@automovie/core";
 import type {
   IAutoMovieMotionError,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import type { IAnswerForceSpan } from "./measureAnswerForce";
+import type { IAnswerForceSpan } from "./IAnswerForceSpan";
+import type { IAnswerForceJudged } from "./IAnswerForceJudged";
+import type { IAnswerForceSwing } from "./IAnswerForceSwing";
 
 /**
  * Hold a prepared answer to its stated outcome and read its instants.
@@ -112,28 +113,4 @@ export function judgeAnswerForce(
       seconds: span.end - push,
     },
   };
-}
-
-/** A judged answer. */
-export interface IAnswerForceJudged {
-  /** Each recovery swing, action seconds. */
-  swings: IAnswerForceSwing[];
-
-  /** Its instants, seconds after the push. */
-  events: IAutoMovieMotionEvent[];
-
-  /** Its length from the push until it settles, seconds. */
-  seconds: number;
-}
-
-/** One foot's swing, action seconds. */
-export interface IAnswerForceSwing {
-  /** The swinging foot's bone. */
-  bone: string;
-
-  /** When it leaves the floor. */
-  lift: number;
-
-  /** When it lands. */
-  land: number;
 }

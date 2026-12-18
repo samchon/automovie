@@ -2,7 +2,8 @@ import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IMatPose } from "./IMatPose";
-import { MAT_OUTCOMES, MAT_POSES } from "./MAT_POSES";
+import { MAT_OUTCOMES } from "./MAT_OUTCOMES";
+import { MAT_POSES } from "./MAT_POSES";
 
 /** The full flexion of the performer's own joint. */
 const FLEXED: IAutoMovieMotionHumanPose.IRangeShare = {

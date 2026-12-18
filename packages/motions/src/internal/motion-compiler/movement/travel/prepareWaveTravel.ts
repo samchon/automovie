@@ -16,7 +16,7 @@ import { locateMovementFindings } from "../locateMovementFindings";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareMovementReach } from "./prepareMovementReach";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 type Wave = IAutoMovieCoreMotionChainHinges<string>["wave"];
 

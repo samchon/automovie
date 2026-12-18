@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { performLayered } from "../layered-action/performLayered";
-import { bladePoint } from "./bladeHold";
+import { bladePoint } from "./bladePoint";
 import { readBladeCuts } from "./readBladeCuts";
 
 /** Keep the stopped blade on the parry that took it until an action ends. */

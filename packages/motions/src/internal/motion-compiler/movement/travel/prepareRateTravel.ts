@@ -9,7 +9,7 @@ import type { MovementResult } from "../MovementResult";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareMovementReach } from "./prepareMovementReach";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 /** Degrees a second of one unit of rate. */
 const UNITS: Readonly<Record<IAutoMovieMotionTravelRate["unit"], number>> = {

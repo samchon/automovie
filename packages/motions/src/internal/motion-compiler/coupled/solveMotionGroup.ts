@@ -11,7 +11,7 @@ import { MOTION_CLEARANCE_COEFFICIENT } from "./MOTION_CLEARANCE_COEFFICIENT";
 import { MOTION_GROUP_PARAMETERS } from "./MOTION_GROUP_PARAMETERS";
 import { createHumanSequentialConvexProblem } from "./createHumanSequentialConvexProblem";
 import { createMotionGroupLayout } from "./createMotionGroupLayout";
-import type { IMotionGroupLayout } from "./createMotionGroupLayout";
+import type { IMotionGroupLayout } from "./IMotionGroupLayout";
 import { hatchGroupClear } from "./hatchGroupClear";
 import { hatchGroupDifferences } from "./hatchGroupDifferences";
 import { hatchGroupPoints } from "./hatchGroupPoints";

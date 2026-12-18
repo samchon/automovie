@@ -75,7 +75,7 @@ export function settleSupportJoints(
       context.body.bones[AutoMovieCoreBoneIndex[bone]]?.constraint ??
       AutoMovieCoreDefaultHumanoidRom[bone];
     const range: IAutoMovieAngleRange | null | undefined = constraint?.[member];
-    if (range == null)
+    if (range === null || range === undefined)
       return refuseHumanMotion(
         {
           kind: "parameter",

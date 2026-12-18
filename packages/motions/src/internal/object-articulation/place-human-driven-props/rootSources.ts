@@ -32,5 +32,15 @@ export function rootSources(
     case "turn":
     case "worn":
       return undefined;
+    case "centre":
+    case "extended":
+    case "kept":
+    case "meeting":
+    case "proportional":
+    case "scattered":
+    case "station":
+    case "string":
+    case "within":
+      break;
   }
 }

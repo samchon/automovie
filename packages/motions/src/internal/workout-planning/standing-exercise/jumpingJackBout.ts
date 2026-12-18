@@ -5,8 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { workoutSeconds } from "../standing-workout/workoutSeconds";
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
-import { repetitionsOf } from "./exerciseRepetitions";
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
+import { repetitionsOf } from "./repetitionsOf";
 import { footPlaces } from "./footPlaces";
 
 type Shape = IAutoMovieMotionHumanExerciseKey.IShape;

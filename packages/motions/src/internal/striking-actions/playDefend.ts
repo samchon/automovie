@@ -164,6 +164,11 @@ function avoid(
       return [carry({ z: CLEAR_AWAY })];
     case "roll":
       return [carry({ y: { shares: { headRadius: -2 } } })];
+    case "check":
+    case "cover":
+    case "elbowBlock":
+    case "highBlock":
+    case "parry":
     default:
       return [];
   }
@@ -246,6 +251,9 @@ function meet(
         }),
         actBySide(incoming, (side) => offer(`${side}Leg`)),
       ];
+    case "roll":
+    case "slip":
+    case "sway":
     default:
       return [];
   }

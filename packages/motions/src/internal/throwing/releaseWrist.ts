@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetProportional,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { armLengths } from "./armLengths";
 
 /** Place the throwing wrist at the release beside the entered shoulder. */
 export function releaseWrist(
@@ -18,11 +18,4 @@ export function releaseWrist(
     y: armLengths(wrist.y),
     z: armLengths(wrist.z),
   };
-}
-
-/** A distance in lengths of the performer's arm from shoulder to wrist. */
-export function armLengths(
-  share: number,
-): IAutoMovieMotionFrameTargetProportional.IDistance {
-  return { shares: { upperArm: share, forearm: share } };
 }

@@ -12,7 +12,8 @@ import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 import { GAIT_YIELDS } from "../locomotion/GAIT_YIELDS";
 import { walkCuts } from "../locomotion/walkCuts";
-import { contestElbow, contestPalm } from "./contestPalm";
+import { contestElbow } from "./contestElbow";
+import { contestPalm } from "./contestPalm";
 
 /** Keep to the line between an attacker and what they attack, facing them. */
 export function playCourtGuard(

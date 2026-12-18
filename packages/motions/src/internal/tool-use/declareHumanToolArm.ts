@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanToolPhase } from "./HumanToolPhase";
-import { declareHumanToolStroke, type IHumanToolStroke } from "./declareHumanToolStroke";
+import { declareHumanToolStroke } from "./declareHumanToolStroke";
+import type { IHumanToolStroke } from "./IHumanToolStroke";
 
 /** Bring a held tool to its work, repeat its cycles and return the arm. */
 export function declareHumanToolArm(

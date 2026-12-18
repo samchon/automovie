@@ -14,7 +14,7 @@ import { locateMovementFindings } from "../locateMovementFindings";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareMovementReach } from "./prepareMovementReach";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 /** The greatest widening of one pumped half swing the source's model keeps, degrees. */
 const INCREMENT: number = 15;

@@ -12,8 +12,9 @@ import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareMovementReach } from "./prepareMovementReach";
-import { type IMovementReader, prepareMovementReader } from "./prepareMovementReader";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementReader } from "./IMovementReader";
+import { prepareMovementReader } from "./prepareMovementReader";
+import type { IMovementRig } from "./IMovementRig";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 

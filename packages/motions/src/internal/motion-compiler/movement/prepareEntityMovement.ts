@@ -19,12 +19,11 @@ import type { MovementError } from "./MovementError";
 import type { MovementResult } from "./MovementResult";
 import type { PrepareMovement } from "./PrepareMovement";
 import { prepareMovementCourse } from "./course/prepareMovementCourse";
-import { holdMovementLoad, prepareMovementLoad } from "./prepareMovementLoad";
+import { holdMovementLoad } from "./holdMovementLoad";
+import { prepareMovementLoad } from "./prepareMovementLoad";
 import { refuseMovement } from "./refuseMovement";
-import {
-  type IMovementTravels,
-  prepareMovementTravels,
-} from "./travel/prepareMovementTravels";
+import type { IMovementTravels } from "./travel/IMovementTravels";
+import { prepareMovementTravels } from "./travel/prepareMovementTravels";
 
 const ORIGIN: IAutoMovieMotionCourse = {
   type: "placement",

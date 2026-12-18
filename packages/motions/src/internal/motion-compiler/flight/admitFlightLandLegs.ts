@@ -21,23 +21,12 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
 import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
+import type { IFlightLandLegs } from "./IFlightLandLegs";
 
 const SUFFIX: Readonly<Record<AutoMovieHumanSide, "Left" | "Right">> = {
   left: "Left",
   right: "Right",
 };
-
-/** What a landing's legs are checked against. */
-export interface IFlightLandLegs {
-  /** The seconds the root's course turns at, the touchdown first. */
-  readonly times: readonly number[];
-
-  /** The feet that bear. */
-  readonly sides: readonly AutoMovieHumanSide[];
-
-  /** The height of their support, world metres. */
-  readonly ground: number;
-}
 
 /**
  * Admit a landing's legs where its course turns.

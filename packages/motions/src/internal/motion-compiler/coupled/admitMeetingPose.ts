@@ -12,11 +12,9 @@ import type {
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
 import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
-import type {
-  IMeetingPoseAnchor,
-  IMeetingPoseContact,
-  IMeetingPoseJoint,
-} from "./solveMeetingPose";
+import type { IMeetingPoseAnchor } from "./IMeetingPoseAnchor";
+import type { IMeetingPoseContact } from "./IMeetingPoseContact";
+import type { IMeetingPoseJoint } from "./IMeetingPoseJoint";
 
 /**
  * Bind a key pose's roles to their performers and its joints to the roles.

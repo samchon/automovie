@@ -97,6 +97,15 @@ export function bindSelfSupport(
           return "head";
         case "hipSeat":
           return "hips";
+        case "ahead":
+        case "boxCarry":
+        case "carry":
+        case "clasp":
+        case "desk":
+        case "floor":
+        case "hang":
+        case "lap":
+        case "shoulder":
         default:
           return undefined;
       }

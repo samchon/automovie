@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanToolPhase } from "./HumanToolPhase";
-import { declareHumanToolStroke, type IHumanToolStroke } from "./declareHumanToolStroke";
+import { declareHumanToolStroke } from "./declareHumanToolStroke";
+import type { IHumanToolStroke } from "./IHumanToolStroke";
 
 /** Time the approach, the cycles and the return of work with a held tool. */
 export function declareHumanToolClock(

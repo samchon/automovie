@@ -1,9 +1,7 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanRacket,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -15,42 +13,7 @@ import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { performLayered } from "../layered-action/performLayered";
 import { actWithHolder } from "../prop-custody/actWithHolder";
 import { SIDES } from "../reference-frames/SIDES";
-
-/** A stance stepped into with an implement, held or rehearsed. */
-export type IImplementAddress = IAddressed &
-  (
-    | {
-        /** Where the feet and the implement are, and when. */
-        address: IAutoMovieMotionHumanRacket.IStance &
-          IAutoMovieMotionHumanRacket.IHeldAddress;
-
-        /** The held implement. */
-        implement: string;
-      }
-    | {
-        /** Where the feet and the hands are, and when. */
-        address: IAutoMovieMotionHumanRacket.IStance &
-          IAutoMovieMotionHumanRacket.IRehearsedAddress;
-
-        /** A rehearsal has no implement. */
-        implement?: undefined;
-      }
-  );
-
-/** What every address states. */
-export interface IAddressed {
-  /** The sport, which may go on from the stance. */
-  family: "racket" | "baseball";
-
-  /** The hand that leads the implement; the one that holds it when absent. */
-  hand?: AutoMovieHumanSide;
-
-  /** Seconds the address is held; none when absent. */
-  hold?: number;
-
-  /** How it is performed. */
-  manner?: IAutoMovieMotionManner;
-}
+import type { IImplementAddress } from "./IImplementAddress";
 
 type Instant =
   | "start"

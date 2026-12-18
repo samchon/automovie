@@ -77,6 +77,10 @@ function effectorOf({
       return { type: "chest" };
     case "head":
       return { type: "head" };
+    case "leftUpperArm":
+    case "leftUpperLeg":
+    case "rightUpperArm":
+    case "rightUpperLeg":
     default:
       return undefined;
   }

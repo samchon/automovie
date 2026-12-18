@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanWeapon } from "../../primitives/human/authoring/han
 import { performLayered } from "../layered-action/performLayered";
 import { strikeTarget } from "../striking-actions/strikeTarget";
 import { BLADE_RANGES } from "./BLADE_RANGES";
-import { bladePoint, bladeSupport } from "./bladeHold";
+import { bladePoint } from "./bladePoint";
+import { bladeSupport } from "./bladeSupport";
 import { readBladeCuts } from "./readBladeCuts";
 
 type Instant =

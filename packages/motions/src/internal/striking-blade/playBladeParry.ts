@@ -10,7 +10,8 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { performLayered } from "../layered-action/performLayered";
-import { bladePoint, bladeSupport } from "./bladeHold";
+import { bladePoint } from "./bladePoint";
+import { bladeSupport } from "./bladeSupport";
 import { readBladeCuts } from "./readBladeCuts";
 
 type Instant = "waits" | "strokeStart" | "stroke" | "relax" | "start" | "end";

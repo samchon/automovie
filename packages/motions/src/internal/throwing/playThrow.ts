@@ -1,44 +1,19 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanSideRule,
-  IAutoMovieMotionHumanThrowObjectLever,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { actBySide } from "../guard-pose/actBySide";
 import { performLayered } from "../layered-action/performLayered";
-import { armLengths, releaseWrist } from "./releaseWrist";
+import { armLengths } from "./armLengths";
+import { releaseWrist } from "./releaseWrist";
 import { THROW_CUTS } from "./THROW_CUTS";
-import { THROW_STYLES, type IThrowStyle } from "./THROW_STYLES";
-
-/** One styled throw from planted feet. */
-export interface IThrowDelivery {
-  /** The throwing hand, or what decides it. */
-  side: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
-
-  /** The thrown prop; what the throwing hand holds when absent. */
-  prop?: string;
-
-  /** Where the prop passes. */
-  target: IAutoMovieMotionFrameTarget;
-
-  /** The style. */
-  style: keyof typeof THROW_STYLES;
-
-  /** Degrees above the horizontal instead of the style's. */
-  angle?: number;
-
-  /** How the prop turns in flight. */
-  attitude?: IAutoMovieMotionHumanCustody.ILaunch["attitude"];
-
-  /** The held implement whose point the prop leaves from. */
-  implement?: IAutoMovieMotionHumanThrowObjectLever.IImplement;
-}
+import { THROW_STYLES } from "./THROW_STYLES";
+import type { IThrowStyle } from "./IThrowStyle";
+import type { IThrowDelivery } from "./IThrowDelivery";
 
 type Instant = "start" | "deliver" | "release" | "end";
 

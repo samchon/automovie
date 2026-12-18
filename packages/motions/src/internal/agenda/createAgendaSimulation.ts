@@ -36,7 +36,7 @@ export function createAgendaSimulation(): IAgendaSimulation {
       const resume = (event: AgendaEvent): void => {
         let value: unknown = event.value;
         for (;;) {
-          const next: IteratorResult<IAgendaSimulation.IEvent, void> = generator.next(value);
+          const next: ReturnType<typeof generator.next> = generator.next(value);
           if (next.done === true) return;
           const yielded: AgendaEvent = next.value as AgendaEvent;
           if (yielded.callbacks !== null) {

@@ -11,16 +11,17 @@ import type {
 
 import { HUMAN_FIT_ANGLES } from "../../body-fit/HUMAN_FIT_ANGLES";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
-import type { IMotionViolation } from "../terms/IMotionViolation";
 import type { IMotionGroupSolution } from "./IMotionGroupSolution";
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
 import { createHumanGroupMember } from "./createHumanGroupMember";
-import {
-  type IInteractionMeshPoint,
-  createInteractionMeshRows,
-} from "./createInteractionMeshRows";
+import type { IInteractionMeshPoint } from "./IInteractionMeshPoint";
+import { createInteractionMeshRows } from "./createInteractionMeshRows";
 import { readHumanKeyPosture } from "./readHumanKeyPosture";
 import { solveMotionGroup } from "./solveMotionGroup";
+import type { IMeetingPoseJoint } from "./IMeetingPoseJoint";
+import type { IMeetingPoseContact } from "./IMeetingPoseContact";
+import type { IMeetingPoseAnchor } from "./IMeetingPoseAnchor";
+import type { IMeetingPoseSolution } from "./IMeetingPoseSolution";
 
 /**
  * Fit one key pose of several performers to their bodies, in the pose's frame.
@@ -157,35 +158,6 @@ export function solveMeetingPose(
   };
   known.push({ bodies, declaration, solution });
   return solution;
-}
-
-/** A joint of one role, by its place among the roles. */
-export interface IMeetingPoseJoint {
-  readonly role: number;
-  readonly bone: AutoMovieHumanoidBone;
-}
-
-/** Two joints kept together. */
-export interface IMeetingPoseContact {
-  readonly a: IMeetingPoseJoint;
-  readonly b: IMeetingPoseJoint;
-
-  /** First joint minus second, metres; the key pose's own when absent. */
-  readonly offset?: IAutoMovieVector3;
-}
-
-/** A joint held at a point of the pose's frame. */
-export interface IMeetingPoseAnchor extends IMeetingPoseJoint {
-  readonly point: IAutoMovieVector3;
-}
-
-/** A key pose fitted to its performers. */
-export interface IMeetingPoseSolution {
-  /** Each role's posture in the pose's frame. */
-  readonly postures: readonly IAutoMovieMotionHumanPosture[];
-
-  /** What the fit leaves unmet, named from the declaration. */
-  readonly violations: readonly IMotionViolation[];
 }
 
 /** A solution and what it was made from. */

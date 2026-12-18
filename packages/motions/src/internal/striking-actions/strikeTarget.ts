@@ -12,6 +12,9 @@ export function strikeTarget(
       return { type: "site", entity: at.subject, site: at.point };
     case "self":
       return { type: "site", site: at.region };
+    case "none":
+    case "person":
+    case "point":
     default:
       return {
         type: "surfacePatch",

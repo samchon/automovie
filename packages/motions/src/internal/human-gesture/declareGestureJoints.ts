@@ -104,6 +104,20 @@ export function declareGestureJoints(
           },
         },
       ];
+    case "cheer":
+    case "clap":
+    case "fistPump":
+    case "palmsTogether":
+    case "palmsUp":
+    case "point":
+    case "pushGlasses":
+    case "raiseHand":
+    case "rubHands":
+    case "scratchHead":
+    case "stopPalm":
+    case "thumbsDown":
+    case "touchFace":
+    case "wave":
     default:
       return [];
   }

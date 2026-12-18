@@ -5,12 +5,11 @@ import type {
 
 import { AutoMovieMotionHumanDominance } from "../../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { BUTT_KICK_KNEE } from "./BUTT_KICK_KNEE";
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
-import {
-  downAndUp,
-  exerciseRepetitions,
-  repetitionsOf,
-} from "./exerciseRepetitions";
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
+import { downAndUp } from "./downAndUp";
+import { exerciseRepetitions } from "./exerciseRepetitions";
+import { repetitionsOf } from "./repetitionsOf";
 import { footPlaces } from "./footPlaces";
 
 /**

@@ -11,7 +11,7 @@ import { refuseMovement } from "../refuseMovement";
 import type { IMovementMove } from "./IMovementMove";
 import type { IMovementTravel } from "./IMovementTravel";
 import { prepareMovementReach } from "./prepareMovementReach";
-import type { IMovementRig } from "./prepareMovementRig";
+import type { IMovementRig } from "./IMovementRig";
 
 /**
  * Take a joint's value from what the entity already has: its laid value, the

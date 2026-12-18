@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateInsert,
 } from "@automovie/interface";
 
 import { strikeTarget } from "../striking-actions/strikeTarget";
+import type { IHumanMechanism } from "./IHumanMechanism";
 
 /**
  * State what a hand does to a mechanism.
@@ -55,13 +55,4 @@ export function declareHumanMechanism(
         },
       };
   }
-}
-
-/** The part a hand works and the way it moves. */
-export interface IHumanMechanism {
-  /** The hand surface on the part. */
-  surface: "indexTip" | "grip";
-
-  /** How the part moves. */
-  mechanism: IAutoMovieMotionHumanGrip.IMechanism;
 }

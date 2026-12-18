@@ -28,21 +28,10 @@ import { prepareFindPreparedSegment } from "../../prepared-track-sampling/prepar
 import { prepareReadPreparedRotation } from "../../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import type { IFlightLandTouchdown } from "./IFlightLandTouchdown";
 
 /** Seconds to each side of an entry whose rates its state already gives. */
 const STEP: number = 1e-4;
-
-/** The body as its flight brings it to the ground. */
-export interface IFlightLandTouchdown {
-  /** The displayed posture. */
-  readonly posture: IAutoMovieMotionHumanPosture;
-
-  /** The root's incoming velocity, metres per second. */
-  readonly velocity: IAutoMovieVector3;
-
-  /** The incoming rate of anything a posture gives, its unit per second. */
-  readonly motion: (point: FlightIncomingPoint) => IAutoMovieVector3;
-}
 
 /**
  * Read the incoming side of a touchdown.

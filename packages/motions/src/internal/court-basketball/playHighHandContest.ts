@@ -11,7 +11,8 @@ import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 import { SIDES } from "../reference-frames/SIDES";
-import { contestElbow, contestPalm } from "./contestPalm";
+import { contestElbow } from "./contestElbow";
+import { contestPalm } from "./contestPalm";
 
 /** Raise both palms from a crouch and hold them high. */
 export function playHighHandContest(

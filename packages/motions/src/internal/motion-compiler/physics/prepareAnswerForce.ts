@@ -42,7 +42,8 @@ import { humanFootHeadingPitch } from "../../foot-support/humanFootHeadingPitch"
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { WALK_REACH_FADE } from "../../locomotion/WALK_REACH_FADE";
 import { prepareWalkFootTakeoff } from "../../walk-foot-contacts/prepareWalkFootTakeoff";
-import { judgeAnswerForce, type IAnswerForceSwing } from "./judgeAnswerForce";
+import { judgeAnswerForce } from "./judgeAnswerForce";
+import type { IAnswerForceSwing } from "./IAnswerForceSwing";
 import { measureAnswerForce } from "./measureAnswerForce";
 
 /**

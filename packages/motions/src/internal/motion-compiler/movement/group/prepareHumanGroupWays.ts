@@ -73,6 +73,10 @@ function plan(
     }
     case "avoiding":
       return planAvoidingGroup(group.spacing, performer);
+    case "coupled":
+    case "driven":
+    case "reforming":
+    case "steered":
     default:
       return refuseHumanMotion({
         kind: "parameter",

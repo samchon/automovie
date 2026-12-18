@@ -15,7 +15,8 @@ import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { actBySide } from "../guard-pose/actBySide";
 import { performLayered } from "../layered-action/performLayered";
-import { FORM_PLACES, guardPlace } from "./FORM_PLACES";
+import { FORM_PLACES } from "./FORM_PLACES";
+import { guardPlace } from "./guardPlace";
 import { holdForm } from "./holdForm";
 import { FORM } from "./martial-art-stance-forms/FORM";
 import type { IForm } from "./martial-art-stance-forms/IForm";
@@ -52,6 +53,13 @@ export function playMartialArt(
       return playTaiChiPush(context);
     case "frontStance":
       return playFrontStance(context);
+    case "capoeiraGinga":
+    case "karateStanceTransfer":
+    case "muayThaiStanceReset":
+    case "sumoShiko":
+    case "taekwondoStanceReset":
+    case "taiChiTransfer":
+    case "wingChunStance":
     default:
       return playPhrase(context, kind);
   }

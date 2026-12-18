@@ -64,6 +64,18 @@ export function prepareMovements(): PrepareMovement {
           },
           null,
         );
+      case "clothClosure":
+      case "clothDressing":
+      case "drawn":
+      case "fluid":
+      case "hitch":
+      case "leggedPose":
+      case "line":
+      case "mate":
+      case "recurring":
+      case "rigid":
+      case "surface":
+      case "vehicle":
       default:
         return refuseMovement(
           {

@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTool,
   IAutoMovieMotionHumanTraceCircle,
 } from "@automovie/interface";
 
 import { faceHumanToolWork } from "./faceHumanToolWork";
+import type { IHumanToolStroke } from "./IHumanToolStroke";
 
 /**
  * State where a tool's face meets its work, the cycle it repeats there and how
@@ -98,21 +98,6 @@ export function declareHumanToolStroke({
       };
     }
   }
-}
-
-/** A tool's contact with the work and the cycles repeated on it. */
-export interface IHumanToolStroke {
-  /** The contact the cycles start from. */
-  goal: IAutoMovieMotionHumanEffectorGoal;
-
-  /** One cycle. */
-  stroke: IAutoMovieMotionHumanRepeat.IStroke;
-
-  /** How many cycles. */
-  count: number;
-
-  /** Seconds of one cycle; the default repeat pace when absent. */
-  cycleSeconds?: number;
 }
 
 /** A point of the cut a share of the forearm along the blade. */

@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionError,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanContactWindowPropSupport,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
@@ -45,47 +44,17 @@ import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoi
 import { FLIGHT_LAND_HEEL_DOWN } from "./FLIGHT_LAND_HEEL_DOWN";
 import type { IFlightLandFoot } from "./IFlightLandFoot";
 import { admitFlightLandLegs } from "./admitFlightLandLegs";
-import type { IFlightLandTouchdown } from "./prepareFlightLandTouchdown";
-import {
-  type ILandingDescentCourse,
-  type ILandingSettling,
-  prepareLandingDescent,
-} from "./prepareLandingDescent";
-import {
-  type ILandingPressureCourse,
-  prepareLandingPressure,
-} from "./prepareLandingPressure";
+import type { IFlightLandTouchdown } from "./IFlightLandTouchdown";
+import type { ILandingDescentCourse } from "./ILandingDescentCourse";
+import type { ILandingSettling } from "./ILandingSettling";
+import { prepareLandingDescent } from "./prepareLandingDescent";
+import type { ILandingPressureCourse } from "./ILandingPressureCourse";
+import { prepareLandingPressure } from "./prepareLandingPressure";
+import type { IFlightLandFeet } from "./IFlightLandFeet";
 
 type Angles = readonly [number, number, number];
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/** A touchdown on its bearing feet. */
-export interface IFlightLandFeet {
-  /** The second of the touchdown on the performer's clock. */
-  readonly start: number;
-
-  /** The second the body stands. */
-  readonly end: number;
-
-  /** The clock's last second. */
-  readonly clockEnd: number;
-
-  /** The arriving body. */
-  readonly touchdown: IFlightLandTouchdown;
-
-  /** The feet that bear it, one or both. */
-  readonly feet: Partial<Record<AutoMovieHumanSide, IFlightLandFoot>>;
-
-  /** The height of their support, world metres. */
-  readonly ground: number;
-
-  /** The knee's deepest flexion, degrees; the source's travel when absent. */
-  readonly depth?: number;
-
-  /** The support; the ground when absent. */
-  readonly on?: IAutoMovieMotionHumanContactWindowPropSupport;
-}
 
 /** Where a landing body comes to rest and how it gets there. */
 interface IArrival {

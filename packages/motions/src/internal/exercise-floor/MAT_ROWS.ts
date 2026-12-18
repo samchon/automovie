@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
 import type { IMatRow } from "./IMatRow";
-import { MAT_OUTCOMES, MAT_POSES } from "./MAT_POSES";
+import { MAT_OUTCOMES } from "./MAT_OUTCOMES";
+import { MAT_POSES } from "./MAT_POSES";
 
 type Contact = IAutoMovieMotionHumanSupport.IContact;
 type Part = IAutoMovieMotionHumanSupport.Part;

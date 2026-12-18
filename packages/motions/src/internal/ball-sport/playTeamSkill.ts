@@ -19,10 +19,8 @@ import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { floorPoint } from "../locomotion/floorPoint";
 import { SIDES } from "../reference-frames/SIDES";
-import { armLengths } from "../throwing/releaseWrist";
-
-/** The skills whose ball is implied, or thrown in from both hands. */
-export type TeamSkill = "dribble" | "dig" | "set" | "ready" | "throwIn";
+import { armLengths } from "../throwing/armLengths";
+import type { TeamSkill } from "./TeamSkill";
 
 type Instant =
   | "start"

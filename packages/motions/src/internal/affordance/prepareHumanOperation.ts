@@ -8,7 +8,8 @@ import type {
 import { strikeTarget } from "../striking-actions/strikeTarget";
 import { OPERATE } from "./OPERATE";
 import { bindHumanOperateBalance } from "./bindHumanOperateBalance";
-import { declareHumanMechanism, type IHumanMechanism } from "./declareHumanMechanism";
+import { declareHumanMechanism } from "./declareHumanMechanism";
+import type { IHumanMechanism } from "./IHumanMechanism";
 import { declareHumanOperateClock } from "./declareHumanOperateClock";
 import { prepareHumanInsertion } from "./prepareHumanInsertion";
 

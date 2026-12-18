@@ -5,7 +5,7 @@ import type { IHumanSequentialConvexRow } from "./IHumanSequentialConvexRow";
 import type { IMotionGroupMember } from "./IMotionGroupMember";
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
 import { MOTION_CLEARANCE_COEFFICIENT } from "./MOTION_CLEARANCE_COEFFICIENT";
-import type { IMotionGroupLayout } from "./createMotionGroupLayout";
+import type { IMotionGroupLayout } from "./IMotionGroupLayout";
 
 /**
  * State shapes that keep a margin at one step as one constraint.

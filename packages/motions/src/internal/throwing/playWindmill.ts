@@ -16,8 +16,8 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
 import { actBySide } from "../guard-pose/actBySide";
 import { performLayered } from "../layered-action/performLayered";
-import type { IThrowDelivery } from "./playThrow";
-import { armLengths } from "./releaseWrist";
+import type { IThrowDelivery } from "./IThrowDelivery";
+import { armLengths } from "./armLengths";
 import { THROW_CUTS } from "./THROW_CUTS";
 
 type Instant =

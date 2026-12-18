@@ -11,7 +11,8 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { performLayered } from "../layered-action/performLayered";
 import { BLADE_GUARDS } from "./BLADE_GUARDS";
 import { BLADE_RANGES } from "./BLADE_RANGES";
-import { bladePoint, bladeSupport } from "./bladeHold";
+import { bladePoint } from "./bladePoint";
+import { bladeSupport } from "./bladeSupport";
 import { readBladeCuts } from "./readBladeCuts";
 
 /** A two-hand hilt stands at least this far ahead, so both fists clear the hips. */

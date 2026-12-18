@@ -3,8 +3,10 @@ import type {
   IAutoMovieMotionHumanExerciseKey,
 } from "@automovie/interface";
 
-import type { IExerciseBout, IExerciseBoutProps } from "./IExerciseBout";
-import { downAndUp, exerciseRepetitions } from "./exerciseRepetitions";
+import type { IExerciseBout } from "./IExerciseBout";
+import type { IExerciseBoutProps } from "./IExerciseBoutProps";
+import { downAndUp } from "./downAndUp";
+import { exerciseRepetitions } from "./exerciseRepetitions";
 import { footPlaces } from "./footPlaces";
 
 /**

@@ -76,6 +76,10 @@ export function measureHumanStroke(
         point,
       );
     }
+    case "aim":
+    case "joint":
+    case "orbit":
+    case "twist":
     default:
       return refuseHumanMotion({
         performer: context.subject,

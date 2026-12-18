@@ -1,34 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetProportional,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPartFootwork,
-  IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/variation/AutoMovieMotionHumanDominance";
-
-/** A stance stepped into by one foot, held, and stepped out of again. */
-export interface IStanceStep {
-  /** The foot that steps. */
-  lead: AutoMovieHumanSide;
-
-  /** Its place to the left of the standing foot; its entered line when absent. */
-  x?: IAutoMovieMotionFrameTargetProportional.IDistance;
-
-  /** Its place ahead of the standing foot; level with its entry when absent. */
-  z?: IAutoMovieMotionFrameTargetProportional.IDistance;
-
-  /** How high the step clears the floor, a share of stature. */
-  lift: number;
-
-  /** How deep the hips stand in the stance; as deep as the feet need when absent. */
-  depth?: IAutoMovieMotionHumanTrunk.Depth;
-
-  /** The shifts of the hips between `ready` and `relax`. */
-  weight?: readonly IAutoMovieMotionHumanBase.IWeight<string>[];
-}
+import type { IStanceStep } from "./IStanceStep";
 
 /** Step into the stance by `ready`, hold it to `relax` and step back by `end`. */
 export function stepStance(

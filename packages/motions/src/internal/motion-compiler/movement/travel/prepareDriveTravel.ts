@@ -8,8 +8,9 @@ import type {
 import type { MovementResult } from "../MovementResult";
 import { refuseMovement } from "../refuseMovement";
 import type { IMovementTravel } from "./IMovementTravel";
-import type { IMovementRig } from "./prepareMovementRig";
-import { type IProfileTravel, prepareProfileTravel } from "./prepareProfileTravel";
+import type { IMovementRig } from "./IMovementRig";
+import type { IProfileTravel } from "./IProfileTravel";
+import { prepareProfileTravel } from "./prepareProfileTravel";
 
 /**
  * Drive one joint: by a declared profile, by the fall of a weighted beam, or by

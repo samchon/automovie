@@ -515,6 +515,23 @@ export function prepareHumanOperand<Instant extends string>(
         return prepareGripDrive(context, { ...operand.props, phases });
       case "handBack":
         return gripHandBack(context, { ...operand.props, phases });
+      case "bearPerson":
+      case "coast":
+      case "crawl":
+      case "drawAcross":
+      case "exertForce":
+      case "immersed":
+      case "intercept":
+      case "lower":
+      case "nestle":
+      case "pressSites":
+      case "seatCycle":
+      case "seatKeys":
+      case "settle":
+      case "stepLunge":
+      case "strike":
+      case "together":
+      case "tumble":
       default:
         return refuseHumanMotion({
           kind: "parameter",

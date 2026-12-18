@@ -15,7 +15,8 @@ import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHum
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { refuseFlightLanding } from "../../jump/refuseFlightLanding";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
-import { type IFlightLandFeet, prepareFlightLandFeet } from "./prepareFlightLandFeet";
+import type { IFlightLandFeet } from "./IFlightLandFeet";
+import { prepareFlightLandFeet } from "./prepareFlightLandFeet";
 import { prepareFlightLandFoot } from "./prepareFlightLandFoot";
 import { prepareFlightLandTouchdown } from "./prepareFlightLandTouchdown";
 

@@ -2,6 +2,7 @@ import { AutoMovieCoreMath, AutoMovieCoreVector3 } from "@automovie/core";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMotionGroupTerm } from "./IMotionGroupTerm";
+import type { IInteractionMeshPoint } from "./IInteractionMeshPoint";
 
 /**
  * State how points lie among each other as the Laplacian coordinates of their
@@ -59,16 +60,4 @@ export function createInteractionMeshRows(
       ];
     },
   );
-}
-
-/** A link's origin and where it lies in the reference. */
-export interface IInteractionMeshPoint {
-  /** The member, by its index in the group. */
-  readonly member: number;
-
-  /** The link. */
-  readonly link: string;
-
-  /** The origin's place in the reference, metres. */
-  readonly place: IAutoMovieVector3;
 }

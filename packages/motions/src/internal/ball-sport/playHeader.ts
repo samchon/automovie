@@ -6,7 +6,9 @@ import type {
 
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { performLayered } from "../layered-action/performLayered";
-import { ballBack, ballLine, sendBall } from "./ballLine";
+import { ballBack } from "./ballBack";
+import { ballLine } from "./ballLine";
+import { sendBall } from "./sendBall";
 
 /** Hinge the trunk, drive the forehead through a ball and rise. */
 export function playHeader(

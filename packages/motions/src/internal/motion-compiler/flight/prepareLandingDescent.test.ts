@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import {
-  type ILandingDescent,
-  type ILandingDescentCourse,
-  prepareLandingDescent,
-} from "./prepareLandingDescent";
+import type { ILandingDescent } from "./ILandingDescent";
+import type { ILandingDescentCourse } from "./ILandingDescentCourse";
+import { prepareLandingDescent } from "./prepareLandingDescent";
 
 const LANDING: ILandingDescent = {
   offset: 0,

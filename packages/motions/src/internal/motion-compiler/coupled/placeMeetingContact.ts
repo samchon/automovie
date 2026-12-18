@@ -1,16 +1,11 @@
 import {
   AutoMovieCoreBoneIndex,
   AutoMovieCoreFilmTolerance,
-  AutoMovieCoreKinematics,
   AutoMovieCoreMath,
   AutoMovieCoreVector3,
 } from "@automovie/core";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionError,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionMeetingRole,
   IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,6 +13,8 @@ import type {
 import { prepareOffset as prepareHandOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanTargetGridHeight } from "../../target-grid/prepareHumanTargetGridHeight";
+import { readMeetingRest } from "./readMeetingRest";
+import type { IMeetingContactRole } from "./IMeetingContactRole";
 
 /**
  * Place the contact that two performers make from where they stand.
@@ -164,30 +161,6 @@ export function placeMeetingContact(
     return refuse(b);
   const point: IAutoMovieVector3 = at(height, along);
   return { success: true, value: [point, point] };
-}
-
-/**
- * Where a role's contact is before it moves: its hand, or its site.
- *
- * @param met The role where it stands.
- * @returns World metres.
- */
-export function readMeetingRest(met: IMeetingContactRole): IAutoMovieVector3 {
-  const { role, side, contact }: IMeetingContactRole = met;
-  if (contact.type === "hand")
-    return role.bones[AutoMovieCoreBoneIndex[`${side}Hand`]]!.worldPosition;
-  const region: IAutoMovieHumanoidSurfaces.IFrame =
-    role.body.surfaces.regions[contact.region];
-  return AutoMovieCoreKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-    region,
-  )(role.bones[AutoMovieCoreBoneIndex[region.bone]]!);
-}
-
-/** A role of a contact where it stands, with the hand it uses. */
-export interface IMeetingContactRole {
-  readonly role: IAutoMovieMotionMeetingRole;
-  readonly side: AutoMovieHumanSide;
-  readonly contact: IAutoMovieMotionHumanMeeting.IKindContact;
 }
 
 /** What a contact turns about and how far it reaches from there. */

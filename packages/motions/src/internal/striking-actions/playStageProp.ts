@@ -13,7 +13,8 @@ import { AutoMovieMotionHumanDominance } from "../../primitives/human/authoring/
 import { actWithHand } from "../guard-pose/actWithHand";
 import { performLayered } from "../layered-action/performLayered";
 import { readBladeCuts } from "../striking-blade/readBladeCuts";
-import { STAGE_PROP_BEATS, type IStagePropBeat } from "./STAGE_PROP_BEATS";
+import { STAGE_PROP_BEATS } from "./STAGE_PROP_BEATS";
+import type { IStagePropBeat } from "./IStagePropBeat";
 
 /** The beat's preparation, its pass through the places, its accent and return. */
 const SHARES = { prepare: 0.19, pass: 0.57, accent: 0.06, back: 0.18 } as const;

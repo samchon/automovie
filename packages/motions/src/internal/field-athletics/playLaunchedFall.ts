@@ -1,51 +1,14 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPartFlight,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFlight } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { defineHumanCuts } from "../action-cuts/defineHumanCuts";
 import { performLayered } from "../layered-action/performLayered";
-
-/** The instants of a push, a flight and an arrival off the feet. */
-export type LaunchedFallInstant =
-  | "start"
-  | "push"
-  | "flight"
-  | "touchdown"
-  | "end";
-
-/** A push into a turning flight that ends on the body. */
-export interface ILaunchedFall
-  extends Pick<
-    IAutoMovieMotionHumanFlight.IRotate,
-    "turns" | "shape" | "land" | "landingPlacement"
-  > {
-  /** The action's family. */
-  family: NonNullable<IAutoMovieMotionHumanBinding["family"]>;
-
-  /** The pushing feet. */
-  feet: "both" | AutoMovieHumanSide;
-
-  /** Seconds of the push. */
-  push: number;
-
-  /** The launch. */
-  launch: IAutoMovieMotionHumanFlight.ILaunch;
-
-  /** Seconds after the arrival. */
-  settle: number;
-
-  /** Whether the arrival states its own touchdown. */
-  arrives?: true;
-
-  /** What happens as the body arrives. */
-  arrival: readonly IAutoMovieMotionHumanOperand<LaunchedFallInstant>[];
-}
+import type { LaunchedFallInstant } from "./LaunchedFallInstant";
+import type { ILaunchedFall } from "./ILaunchedFall";
 
 /** Push off, turn in the air and arrive on the body. */
 export function playLaunchedFall(
