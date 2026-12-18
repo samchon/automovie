@@ -66,6 +66,27 @@ describe("deriveModelDimension", () => {
     );
   });
 
+  it("takes the cosine of an angle in degrees", () => {
+    // How far a neck of a length reaches forward at a pitch from the forward axis.
+    const forward: IAutoMovieModelLaw<"length" | "pitch"> = {
+      terms: [{ factor: 1, powers: { length: 1 }, cosines: { pitch: 1 } }],
+    };
+    assert.equal(deriveModelDimension(forward, { length: 0.8, pitch: 0 }), 0.8);
+    assert.ok(
+      Math.abs(deriveModelDimension(forward, { length: 0.8, pitch: 60 }) - 0.4) <
+        1e-12,
+    );
+    assert.ok(
+      Math.abs(
+        deriveModelDimension(
+          { terms: [{ factor: 1, cosines: { pitch: 2 } }] },
+          { pitch: 45 },
+        ) - 0.5,
+      ) < 1e-12,
+    );
+    assert.throws(() => deriveModelDimension(forward, { length: 0.8 }), /pitch/);
+  });
+
   it("refuses a dimension it lacks and a value that is not finite", () => {
     assert.throws(
       () => deriveModelDimension(TYRE, { width: 185, aspect: 60 }),

@@ -44,6 +44,13 @@ export namespace IAutoMovieModelLaw {
      * nothing at or below it, as an escalator adds a flat step above a 6 m rise.
      */
     above?: Readonly<Partial<Record<Dimension, number>>>;
+
+    /**
+     * The finite power of the cosine of each named dimension, an angle in
+     * degrees: a ray's reach along an axis is its length times the cosine of its
+     * angle from that axis.
+     */
+    cosines?: Readonly<Partial<Record<Dimension, number>>>;
   }
 
   /** A power of a dimension measured in another unit or against a mean. */

@@ -20,7 +20,13 @@ export function evaluateModelLaw(
   values: Readonly<Record<string, number>>,
 ): number {
   let sum: number = 0;
-  for (const { factor, powers = {}, exponent, above = {} } of terms) {
+  for (const {
+    factor,
+    powers = {},
+    exponent,
+    above = {},
+    cosines = {},
+  } of terms) {
     let step: number = 1;
     for (const [name, threshold] of Object.entries(above))
       if (threshold !== undefined) {
@@ -36,6 +42,9 @@ export function evaluateModelLaw(
           typeof power === "number"
             ? values[name]! ** power
             : (values[name]! / power.per) ** power.power;
+    for (const [name, power] of Object.entries(cosines))
+      if (power !== undefined)
+        product *= Math.cos((values[name]! * Math.PI) / 180) ** power;
     sum +=
       exponent === undefined
         ? product
