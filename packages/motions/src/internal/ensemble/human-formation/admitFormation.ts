@@ -48,15 +48,15 @@ export function admitFormation(
       reason: `the formation follows ${f.subject}, whose placed path is read only while the performance places its members`,
       fix: "read the slot from a law's context, or give the formation a fixed or path frame",
     });
-  // A member frame is where the group's movement takes that member, and the
-  // compiler has no service that plans a group movement yet.
+  // A member frame is where the group's movement takes that member; the
+  // performance lowers it to that way, so one read here was never planned.
   if (f.kind === "member")
     return refuseHumanMotion({
       kind: "participant",
       axis: "frame",
       value: f.subject,
-      reason: `the formation follows ${f.subject} through a ${f.group.spacing.type} group movement, which the compiler has no service for yet`,
-      fix: "give the formation a fixed, path, trajectory or guide frame",
+      reason: `the formation follows ${f.subject} through a ${f.group.spacing.type} group movement the performance planned no way for`,
+      fix: "fix the group movement's own finding, name the member in the group, or give the formation a fixed, path, trajectory or guide frame",
     });
   const trajectory: ReturnType<typeof prepareFormationTrajectoryFrame> | undefined =
     f.kind === "trajectory" ? prepareFormationTrajectoryFrame(f) : undefined;

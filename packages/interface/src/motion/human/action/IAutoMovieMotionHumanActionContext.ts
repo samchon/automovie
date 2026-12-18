@@ -4,6 +4,7 @@ import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionJointTiming } from "../../chain/IAutoMovieMotionJointTiming";
+import type { IAutoMovieMotionMovementGroup } from "../../command/movement/IAutoMovieMotionMovementGroup";
 import type { IAutoMovieMotionWeaponContact } from "../../contact/IAutoMovieMotionWeaponContact";
 import type { IAutoMovieMotionEntityReader } from "../../entity/prop/IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionFrameSample } from "../../frame/IAutoMovieMotionFrameSample";
@@ -24,6 +25,7 @@ import type { IAutoMovieMotionHumanSkill } from "../performance/IAutoMovieMotion
 import type { IAutoMovieMotionHumanPosture } from "../posture/IAutoMovieMotionHumanPosture";
 import type { AutoMovieMotionHumanScheduledInstant } from "../templates/interaction/AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionHumanEntryState } from "../templates/interaction/IAutoMovieMotionHumanEntryState";
+import type { IAutoMovieMotionHumanFormationTrajectory } from "../templates/interaction/IAutoMovieMotionHumanFormationTrajectory";
 import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interaction/IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
 import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
@@ -261,6 +263,25 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   prepareTravelPeers?(
     subjects: readonly string[] | "all",
   ): readonly IAutoMovieMotionHumanActionContext.ITravelPeer[];
+
+  /**
+   * The way a group movement takes one of its members, as a trajectory frame
+   * on the film clock in world metres. The performance plans each group once,
+   * from its members' starting places, bodies and attributes. Absent on a
+   * context built outside a performance.
+   *
+   * @param group The group, the one object every member's frame names.
+   * @param subject The member's subject id.
+   * @returns The member's way, or the group's findings.
+   */
+  prepareGroupWay?(
+    group: IAutoMovieMotionMovementGroup,
+    subject: string,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanFormationTrajectory,
+    IAutoMovieMotionError,
+    null
+  >;
 
   /**
    * The forces on this performer in a span of this action

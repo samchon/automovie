@@ -34,9 +34,23 @@ export function walkStationResolve<
 >(
   context: IAutoMovieMotionHumanActionContext<P>,
 ): IAutoMovieResult<IResolvedWalkStation<P>, IAutoMovieMotionError, IResolvedWalkStation<P> | null> {
-  const station: IAutoMovieMotionHumanFormation.IStation | undefined =
+  const authored: IAutoMovieMotionHumanFormation.IStation | undefined =
     context.params.station;
-  if (station === undefined) return { success: true, value: { context } };
+  if (authored === undefined) return { success: true, value: { context } };
+  // A frame that follows a group member stands where the group's movement,
+  // planned once by the performance, takes that member.
+  const member: IAutoMovieMotionHumanFormation.IFrame = authored.formation.frame;
+  const way: ReturnType<
+    NonNullable<IAutoMovieMotionHumanActionContext["prepareGroupWay"]>
+  > | undefined =
+    member.kind === "member"
+      ? context.prepareGroupWay?.(member.group, member.subject)
+      : undefined;
+  if (way?.success === false) return way;
+  const station: IAutoMovieMotionHumanFormation.IStation =
+    way === undefined
+      ? authored
+      : { ...authored, formation: { ...authored.formation, frame: way.value } };
   const { offset: start }: IAutoMovieMotionHumanActionContext<P> = context;
   let guide: IAutoMovieMotionHumanPerformerReader;
   const prepared: ReturnType<typeof humanFormationPrepare> = humanFormationPrepare(

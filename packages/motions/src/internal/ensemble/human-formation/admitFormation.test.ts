@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { admitFormation } from "./admitFormation";
 
-test("a formation that follows a group member is refused, not read through an absent guide", (): void => {
+test("a formation that follows an unplanned group member is refused, not read through an absent guide", (): void => {
   const formation: IAutoMovieMotionHumanFormation = {
     blocks: [],
     frame: {
@@ -31,6 +31,6 @@ test("a formation that follows a group member is refused, not read through an ab
   assert.equal(admitted.value, null);
   assert.match(
     JSON.stringify(admitted.errors),
-    /advancing group movement, which the compiler has no service for yet/,
+    /advancing group movement the performance planned no way for/,
   );
 });
