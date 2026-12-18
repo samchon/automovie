@@ -11,7 +11,12 @@ import { planMotionAgenda } from "./planMotionAgenda";
  *
  * The previous plan is kept only when it was planned from the same declared
  * agenda and the same routes binding: the same name, the same generation and
- * the same value. Otherwise the agenda is planned again.
+ * the same value. Otherwise the agenda is planned again. This is SciPy's
+ * `MemoizeJac._compute_if_needed` (scipy e29dcb65a2,
+ * `scipy/optimize/_optimize.py`): keep the value while the input equals the
+ * one it was computed from, recompute when it does not. The binding's contract
+ * makes its inputs immutable while in use and advances its generation on any
+ * change, so the inputs compare by identity.
  *
  * @param agenda The declared stations, actors and objects.
  * @param routes The routes binding the walks are planned with.
