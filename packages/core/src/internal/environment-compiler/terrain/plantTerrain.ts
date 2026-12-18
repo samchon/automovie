@@ -56,7 +56,7 @@ export function plantTerrain(
   ground: ITerrainGround,
   clear: TerrainClearance,
 ): Required<Pick<IEnvironmentForm, "instanceSets" | "models">> | null {
-  const { source, species } = planting;
+  const { source, species, spacing } = planting;
   const path: string = `plantings.${source.id}`;
   const refuse = (
     finding: Pick<IEnvironmentFinding, "axis" | "value" | "reason" | "fix"> &
@@ -67,11 +67,11 @@ export function plantTerrain(
   };
   const box: IBox = boundArea(planting);
   const cells: number =
-    (box.width * box.depth * 2) / (source.spacing * source.spacing);
+    (box.width * box.depth * 2) / (spacing * spacing);
   if (cells > TERRAIN_CELL_LIMIT)
     return refuse({
       axis: `${path}.spacing`,
-      value: source.spacing,
+      value: spacing,
       reason: `${path} is searched in ${Math.ceil(cells)} cells, more than ${TERRAIN_CELL_LIMIT}`,
       fix: "widen the spacing or divide the area",
     });
@@ -98,7 +98,7 @@ export function plantTerrain(
   const plants: IPlant[] = samplePoissonDisk(
     box.width,
     box.depth,
-    source.spacing,
+    spacing,
     random.stream("places"),
   ).flatMap((point: IAutoMoviePlanarPoint, at: number): IPlant[] => {
     const local: IAutoMoviePlanarPoint = {
@@ -215,7 +215,7 @@ export function plantTerrain(
       height,
       width,
       tints,
-      stem,
+      trunk,
     } = kind.source;
     const tall: number = draw(streams.height, height);
     const wide: number = draw(streams.width, width);
@@ -251,7 +251,7 @@ export function plantTerrain(
           : tints[Math.floor(tints.length * streams.tint.float(at))]!,
       // A leaning stem meets the ground in an ellipse whose long half is its
       // radius over the cosine of the lean.
-      stem: (stem * wide) / Math.cos((tilt * Math.PI) / 180),
+      stem: (trunk * size * wide) / 2 / Math.cos((tilt * Math.PI) / 180),
     };
 
     function draw(

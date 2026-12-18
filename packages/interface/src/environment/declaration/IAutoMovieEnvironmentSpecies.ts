@@ -22,12 +22,13 @@ export interface IAutoMovieEnvironmentSpecies {
   weight?: number;
 
   /**
-   * Radius of the stem at the ground as it stands, metres, which keeps off what
-   * the planting avoids.
+   * Diameter of the model's stem at the ground, metres. Each plant's stem widens
+   * with `scale` and its own width, and keeps off what the planting avoids by its
+   * half.
    *
    * @minimum 0
    */
-  stem: number;
+  trunk: number;
 
   /**
    * Size over the model's; 1 when absent. It multiplies `height` and `width`.

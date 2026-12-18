@@ -244,7 +244,14 @@ export function admitTerrain(
 
   function planting(source: IAutoMovieEnvironmentPlanting): ITerrainPlanting {
     const path: string = `plantings.${source.id}`;
-    number(`${path}.spacing`, source.spacing, SIZE);
+    // Absent, the widest trunk at its scale keeps the plants a trunk apart.
+    const spacing: number =
+      source.spacing ??
+      Math.max(
+        0,
+        ...source.species.map(({ trunk, scale = 1 }): number => trunk * scale),
+      );
+    number(`${path}.spacing`, spacing, SIZE);
     if (source.count !== undefined)
       number(`${path}.count`, source.count, {
         minimum: 1,
@@ -267,7 +274,7 @@ export function admitTerrain(
         name(at, one.id, names);
         number(`${at}.weight`, one.weight ?? 1, { ...SIZE, unit: "" });
         number(`${at}.scale`, one.scale ?? 1, { ...SIZE, unit: "" });
-        number(`${at}.stem`, one.stem, LENGTH);
+        number(`${at}.trunk`, one.trunk, LENGTH);
         for (const key of ["height", "width"] as const) {
           const range: IAutoMovieEnvironmentSpecies.IRange | undefined =
             one[key];
@@ -321,11 +328,16 @@ export function admitTerrain(
       });
     }
     if (source.area.type !== "disk")
-      return { source, species, area: area(`${path}.area`, source.area) };
+      return {
+        source,
+        species,
+        spacing,
+        area: area(`${path}.area`, source.area),
+      };
     number(`${path}.area.center.x`, source.area.center.x, PLACE);
     number(`${path}.area.center.z`, source.area.center.z, PLACE);
     number(`${path}.area.radius`, source.area.radius, SIZE);
-    return { source, species, area: null };
+    return { source, species, spacing, area: null };
   }
 }
 

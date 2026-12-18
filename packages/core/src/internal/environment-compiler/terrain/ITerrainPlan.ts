@@ -55,6 +55,9 @@ export interface ITerrainPlanting extends ITerrainPlanned<
 > {
   /** Its species in their stated order. */
   readonly species: readonly ITerrainSpecies[];
+
+  /** Least distance between two stems, the stated one or the widest trunk. */
+  readonly spacing: number;
 }
 
 /** A species with its model. */

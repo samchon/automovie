@@ -23,11 +23,13 @@ export interface IAutoMovieEnvironmentPlanting {
   area: IAutoMovieEnvironmentOutline | IAutoMovieEnvironmentDisk;
 
   /**
-   * Least distance between two stems, metres.
+   * Least distance between two stems, metres. When absent, the widest trunk of
+   * its species at their scale, so that the plants stand at least one trunk
+   * apart.
    *
    * @exclusiveMinimum 0
    */
-  spacing: number;
+  spacing?: number;
 
   /**
    * How many stand, drawn at random among the plants that fit; all when absent.

@@ -307,8 +307,9 @@ describe("draftEnvironmentTerrain", (): void => {
           area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
           spacing: 1.5,
           species: [
-            { id: "oak", model: MODEL, weight: 3, stem: 0.5, scale: 2 },
-            { id: "fir", model: MODEL, stem: 0.2 },
+            // Trunks 1 m and 0.4 m wide as they stand.
+            { id: "oak", model: MODEL, weight: 3, trunk: 0.5, scale: 2 },
+            { id: "fir", model: MODEL, trunk: 0.4 },
           ],
         },
       ],
@@ -370,6 +371,24 @@ describe("draftEnvironmentTerrain", (): void => {
       },
     ];
     assert.deepEqual(plants(compile(counted(7))), all.slice(0, 7));
+
+    // With no spacing the plants stand at least the widest trunk apart.
+    const close = plants(
+      compile([
+        {
+          id: "land",
+          content: {
+            ...content,
+            plantings: [{ ...content.plantings![0]!, spacing: undefined }],
+          },
+        },
+      ]),
+    );
+    assert.ok(close.length > all.length);
+    close.forEach(({ translation: { x, z } }, i): void => {
+      for (const { translation } of close.slice(i + 1))
+        assert.ok(Math.hypot(translation.x - x, translation.z - z) >= 1);
+    });
     const [error] = refuse(counted(all.length + 1));
     assert.equal(error!.path, "entries.land.content.plantings.woods/north.count");
     assert.ok("feasible" in error!);
@@ -407,8 +426,8 @@ describe("draftEnvironmentTerrain", (): void => {
                   area: { type: "disk", center: { x: 20, z: 15 }, radius: 14 },
                   spacing: 1.5,
                   species: [
-                    { id: "oak", model: MODEL, weight: 3, stem: 0.5, ...species },
-                    { id: "fir", model: MODEL, stem: 0.2, ...species },
+                    { id: "oak", model: MODEL, weight: 3, trunk: 1, ...species },
+                    { id: "fir", model: MODEL, trunk: 0.4, ...species },
                   ],
                   ...vary,
                 },
@@ -510,7 +529,7 @@ describe("draftEnvironmentTerrain", (): void => {
                   {
                     id: "oak",
                     model: MODEL,
-                    stem: 0.5,
+                    trunk: 1,
                     height: { least: 1.2, most: 0.8 },
                     tints: ["white"],
                   },
@@ -547,12 +566,12 @@ describe("draftEnvironmentTerrain", (): void => {
                     id: "old",
                     model: MODEL,
                     weight: 3,
-                    stem: 0.05,
+                    trunk: 0.1,
                     height: { least: 0.8, most: 1.2 },
                     width: { least: 0.9, most: 1.1 },
                     tints: ["#f4f8f0", "#ffffff"],
                   },
-                  { id: "young", model: MODEL, weight: 1, stem: 0.05 },
+                  { id: "young", model: MODEL, weight: 1, trunk: 0.1 },
                 ],
               },
             ],

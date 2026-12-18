@@ -15,7 +15,8 @@ import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype"
 /**
  * The tree disks and woods of a terrain recipe.
  *
- * A disk states no spacing, so its white oaks stand at least one trunk apart.
+ * A disk states no spacing, so the compiler stands its white oaks at least one
+ * trunk apart.
  *
  * @param recipe The recipe.
  * @param seed Draws each species.
@@ -38,7 +39,6 @@ export function declareTerrainPlantings(
         return {
           id: `trees/${id}`,
           area: { type: "disk", center, radius },
-          spacing: 2 * oak.stem,
           count,
           species: [oak],
         };
@@ -74,7 +74,7 @@ export function declareTerrainPlantings(
 }
 
 /**
- * A tree of the archetypes, its stem as wide as its trunk at breast height.
+ * A tree of the archetypes, its trunk as wide as at breast height.
  *
  * With `variation` above 0, each tree turns by its own angle and draws its
  * height and its width over the model's so that its height and trunk fall in
@@ -96,7 +96,7 @@ function declareSpecies(
     id: kind,
     model: { type: "compiled", model },
     weight,
-    stem: (model.dimensions.dbh! * scale) / 2,
+    trunk: model.dimensions.dbh!,
     scale,
   };
   if (variation === 0) return { ...species, turn: false };
