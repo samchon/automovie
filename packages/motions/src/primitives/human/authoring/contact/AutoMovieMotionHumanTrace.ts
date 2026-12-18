@@ -13,12 +13,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareTraceAlong } from "../../../../internal/motion-compiler/path/prepareTraceAlong";
+import { prepareTraceStart } from "../../../../internal/motion-compiler/path/prepareTraceStart";
+import { prepareTraceSwipe } from "../../../../internal/motion-compiler/path/prepareTraceSwipe";
+import { prepareTraceTool } from "../../../../internal/motion-compiler/path/prepareTraceTool";
 import { timeHumanTrace } from "../../../../internal/motion-compiler/timing/timeHumanTrace";
 import { HUMAN_TRACE_AMPLITUDE } from "../../../../internal/trace-timing/HUMAN_TRACE_AMPLITUDE";
-import { traceAlong } from "../../../../internal/trace/traceAlong";
-import { traceStart } from "../../../../internal/trace/traceStart";
-import { traceSwipe } from "../../../../internal/trace/traceSwipe";
-import { traceTool } from "../../../../internal/trace/traceTool";
 
 /**
  * Declares a hand surface or a held tool's point moved along a path: writing,
@@ -65,7 +65,7 @@ export namespace AutoMovieMotionHumanTrace {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     if (props === undefined)
       return { type: "traceSwipe", props: first as Omit<ISwipe<Instant>, "phases"> };
-    return traceSwipe<Instant>(first as IAutoMovieMotionHumanActionContext, props);
+    return prepareTraceSwipe<Instant>(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -132,7 +132,7 @@ export namespace AutoMovieMotionHumanTrace {
     | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
     if (props === undefined)
       return along(first as Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">);
-    return traceTool<Instant>(first as IAutoMovieMotionHumanActionContext, props);
+    return prepareTraceTool<Instant>(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -177,7 +177,7 @@ export namespace AutoMovieMotionHumanTrace {
         type: "traceAlong",
         props: first as Omit<IAutoMovieMotionHumanTrace.IAlong<Instant>, "phases">,
       };
-    return traceAlong<Instant>(first as IAutoMovieMotionHumanActionContext, props);
+    return prepareTraceAlong<Instant>(first as IAutoMovieMotionHumanActionContext, props);
   }
 
   /**
@@ -197,7 +197,7 @@ export namespace AutoMovieMotionHumanTrace {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanTrace.IStart,
   ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    return traceStart(context, props);
+    return prepareTraceStart(context, props);
   }
 
   /**

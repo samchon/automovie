@@ -6,12 +6,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { prepareHumanRepeatedArm } from "./prepareHumanRepeatedArm";
-import { prepareHumanRepeatedJoints } from "./prepareHumanRepeatedJoints";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { prepareHumanRepeatedArm } from "../../repeat-placement/prepareHumanRepeatedArm";
+import { prepareHumanRepeatedJoints } from "../../repeat-placement/prepareHumanRepeatedJoints";
 
 /** Dispatch an authored repeat window after resolving its phase bounds. */
-export function prepareHumanRepeatedStroke<Instant extends string>(
+export function prepareRepeatedStroke<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanRepeat.IOf<Instant>,
 ): IAutoMovieResult<

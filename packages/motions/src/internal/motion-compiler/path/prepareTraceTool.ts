@@ -5,12 +5,12 @@ import type {
   IAutoMovieMotionHumanTracePolyline,
 } from "@automovie/interface";
 
-import { prepareHumanToolTrace } from "../trace-placement/prepareHumanToolTrace";
+import { prepareHumanToolTrace } from "../../trace-placement/prepareHumanToolTrace";
 
 /**
  * Trace a held tool's point along a polyline at a specified pace.
  */
-export function traceTool<Instant extends string>(
+export function prepareTraceTool<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: Pick<
     IAutoMovieMotionHumanTrace.IAlong<Instant>,

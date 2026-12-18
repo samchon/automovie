@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanTrace,
 } from "@automovie/interface";
 
-import { prepareHumanTraceSwipe } from "../trace-placement/prepareHumanTraceSwipe";
+import { prepareHumanTraceSwipe } from "../../trace-placement/prepareHumanTraceSwipe";
 
 /**
  * Slide the index pad along the centreline of a fixed screen.
  */
-export function traceSwipe<Instant extends string>(
+export function prepareTraceSwipe<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.ISwipe<Instant>,
 ): ReturnType<typeof prepareHumanTraceSwipe> {

@@ -75,13 +75,13 @@ import { reachBoth } from "../../reach/reachBoth";
 import { reachLeg } from "../../reach/reachLeg";
 import { reachPoint } from "../../reach/reachPoint";
 import { reachStrike } from "../../reach/reachStrike";
-import { prepareHumanRepeatedStroke } from "../../repeat-placement/prepareHumanRepeatedStroke";
+import { prepareRepeatedStroke } from "../timing/prepareRepeatedStroke";
 import { prepareStairClimb } from "../../stair-contact/prepareStairClimb";
 import { stepLocomote } from "../../step/stepLocomote";
 import { stepShuffleResult } from "../../step/stepShuffleResult";
 import { prepareBaseSwim } from "../../surface-swim/prepareBaseSwim";
-import { traceAlong } from "../../trace/traceAlong";
-import { traceSwipe } from "../../trace/traceSwipe";
+import { prepareTraceAlong } from "../path/prepareTraceAlong";
+import { prepareTraceSwipe } from "../path/prepareTraceSwipe";
 import { prepareTrunkCrouch } from "../reach/trunk/prepareTrunkCrouch";
 import { prepareTrunkLean } from "../reach/trunk/prepareTrunkLean";
 import { prepareTrunkTurn } from "../reach/trunk/prepareTrunkTurn";
@@ -409,7 +409,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "reachPoint":
         return reachPoint(context, { ...operand.props, phases });
       case "traceSwipe":
-        return traceSwipe(context, { ...operand.props, phases });
+        return prepareTraceSwipe(context, { ...operand.props, phases });
       case "swing":
         return prepareBaseHangingSwing(context, { ...operand.props, phases });
       case "hang":
@@ -429,7 +429,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "handShape":
         return handShape(context, { ...operand.props, phases });
       case "traceAlong":
-        return traceAlong(context, { ...operand.props, phases });
+        return prepareTraceAlong(context, { ...operand.props, phases });
       case "custodyPlace":
         return custodyPlace(context, { ...operand.props, phases });
       case "custodyMove":
@@ -483,7 +483,7 @@ export function prepareHumanOperand<Instant extends string>(
             };
       }
       case "of":
-        return prepareHumanRepeatedStroke(context, {
+        return prepareRepeatedStroke(context, {
           ...operand.props,
           phases,
         });

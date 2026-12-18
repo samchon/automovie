@@ -12,31 +12,31 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { withContactWarnings } from "../partner-contact/withContactWarnings";
-import { prepareHumanBeneathObservation } from "../reference-frames/prepareHumanBeneathObservation";
-import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
-import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
-import { humanTraceExtremes } from "../trace-placement/humanTraceExtremes";
-import type { IHandTraceObservation } from "../trace-placement/prepare-human-hand-trace-track/IHandTraceObservation";
-import { prepareHumanHandTraceTrack } from "../trace-placement/prepareHumanHandTraceTrack";
-import { prepareHumanToolTrace } from "../trace-placement/prepareHumanToolTrace";
-import { prepareHumanTraceContacts } from "../trace-placement/prepareHumanTraceContacts";
-import type { IHumanTracePathSpan } from "../trace-timing/IHumanTracePathSpan";
-import type { IHumanTraceTimed } from "../trace-timing/IHumanTraceTimed";
-import { prepareHumanTraceSurfaceSpans } from "../trace-timing/prepareHumanTraceSurfaceSpans";
-import { prepareHumanTraceTimed } from "../trace-timing/prepareHumanTraceTimed";
-import { readHumanTraceSurfaceStops } from "../trace-timing/readHumanTraceSurfaceStops";
-import type { IHeld } from "./IHeld";
-import { handOf } from "./handOf";
-import { holdAt } from "./holdAt";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
+import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
+import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
+import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";
+import { humanTraceExtremes } from "../../trace-placement/humanTraceExtremes";
+import type { IHandTraceObservation } from "../../trace-placement/prepare-human-hand-trace-track/IHandTraceObservation";
+import { prepareHumanHandTraceTrack } from "../../trace-placement/prepareHumanHandTraceTrack";
+import { prepareHumanToolTrace } from "../../trace-placement/prepareHumanToolTrace";
+import { prepareHumanTraceContacts } from "../../trace-placement/prepareHumanTraceContacts";
+import type { IHumanTracePathSpan } from "../../trace-timing/IHumanTracePathSpan";
+import type { IHumanTraceTimed } from "../../trace-timing/IHumanTraceTimed";
+import { prepareHumanTraceSurfaceSpans } from "../../trace-timing/prepareHumanTraceSurfaceSpans";
+import { prepareHumanTraceTimed } from "../../trace-timing/prepareHumanTraceTimed";
+import { readHumanTraceSurfaceStops } from "../../trace-timing/readHumanTraceSurfaceStops";
+import type { IHeld } from "../../trace/IHeld";
+import { handOf } from "../../trace/handOf";
+import { holdAt } from "../../trace/holdAt";
 
 /**
  * Move a hand surface or a point of a held prop along a path over a window.
  */
-export function traceAlong<Instant extends string>(
+export function prepareTraceAlong<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.IAlong<Instant>,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {

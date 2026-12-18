@@ -10,9 +10,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareRepeatedStroke } from "../../../../internal/motion-compiler/timing/prepareRepeatedStroke";
+import { readRepeatStart } from "../../../../internal/motion-compiler/timing/readRepeatStart";
 import { timeHumanStrokes } from "../../../../internal/motion-compiler/timing/timeHumanStrokes";
-import { prepareHumanRepeatedStroke } from "../../../../internal/repeat-placement/prepareHumanRepeatedStroke";
-import { readHumanRepeatStart } from "../../../../internal/repeat-placement/readHumanRepeatStart";
 
 /**
  * Repeats a stroke a whole number of times over a window: a wave, a hammer, a
@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanRepeat {
         type: "of",
         props: first as IAutoMovieMotionHumanPartOf<Instant>["props"],
       };
-    return prepareHumanRepeatedStroke(
+    return prepareRepeatedStroke(
       first as IAutoMovieMotionHumanActionContext,
       props,
     );
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanRepeat {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRepeat.IStart,
   ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
-    return readHumanRepeatStart(context, props);
+    return readRepeatStart(context, props);
   }
 
   /**

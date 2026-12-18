@@ -8,14 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
+import { humanTracePathLayout } from "../../trace-timing/humanTracePathLayout";
 
 /**
  * Where a path starts, as a frame target: the target an approach goal takes
- * before a `trace` stage, and the place an aimed approach's time is read to
- * (`AutoMovieMotionHumanReach.measure`).
+ * before a `trace` stage, and the place an aimed approach's time is read to.
  */
-export function traceStart(
+export function prepareTraceStart(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.IStart,
 ): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieMotionError, null> {
