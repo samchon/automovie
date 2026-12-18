@@ -12,9 +12,11 @@ import { grapplingFeatures } from "./grapplingFeatures";
 import { everydayFeatures } from "./everydayFeatures";
 import { floorStretchFeatures } from "./floorStretchFeatures";
 import { conditioningFeatures } from "./conditioningFeatures";
+import { mannerFeatures } from "./mannerFeatures";
 import { jugglingFeatures } from "./jugglingFeatures";
 import { courtFeatures } from "./courtFeatures";
 import { catchFeatures } from "./catchFeatures";
+import { releaseFeatures } from "./releaseFeatures";
 import { crossbowFeatures } from "./crossbowFeatures";
 import { martialArtFeatures } from "./martialArtFeatures";
 import { rifleFeatures } from "./rifleFeatures";
@@ -91,6 +93,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["everyday", everydayFeatures],
     ["floorStretch", floorStretchFeatures],
     ["conditioning", conditioningFeatures],
+    ["manner", mannerFeatures],
     ["apparatus", apparatusFeatures],
     ["expressive", expressiveFeatures],
     ["affordance", affordanceFeatures],
@@ -99,6 +102,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["rifle", rifleFeatures],
     ["court", courtFeatures],
     ["catch", catchFeatures],
+    ["release", releaseFeatures],
     ["martialArt", martialArtFeatures],
     ["stageFight", stageFightFeatures],
     ["throw", throwFeatures],
