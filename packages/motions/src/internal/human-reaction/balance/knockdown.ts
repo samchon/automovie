@@ -32,5 +32,17 @@ export function knockdown(
       ],
       names: { seated: "stroke", down: "relax" },
     },
+    operands: [
+      {
+        type: "lieDown",
+        props: {
+          start: "start",
+          route: [
+            { posture: "sit", time: "seated" },
+            { posture: "supine", time: "down" },
+          ],
+        },
+      },
+    ],
   });
 }

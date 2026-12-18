@@ -10,16 +10,7 @@ export const KNOCKDOWN: ReturnType<
   AutoMovieMotionCompiler.human<KnockdownPhase, "stroke" | "relax">({
     type: "human",
     timing: { type: "input" },
-    base: {
-      type: "lieDown",
-      props: {
-        start: "start",
-        route: [
-          { posture: "sit", time: "seated" },
-          { posture: "supine", time: "down" },
-        ],
-      },
-    },
+    base: { type: "input", operation: "lieDown", index: 0 },
     parts: [],
     policy: {
       physical: true,

@@ -8,7 +8,7 @@ export const SLIP_ON_ICE: ReturnType<
   AutoMovieMotionCompiler.human<"slipped" | "caught", "recovered">({
     type: "human",
     timing: { type: "input" },
-    base: { type: "standingEntry", props: {} },
+    base: { type: "enteredStanding", props: {} },
     parts: [
       { type: "input", operation: "trunkLean", index: 0 },
       { type: "input", operation: "footSlide", index: 1 },

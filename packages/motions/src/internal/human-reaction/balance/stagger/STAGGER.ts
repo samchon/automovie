@@ -11,7 +11,7 @@ export const STAGGER: ReturnType<
   AutoMovieMotionCompiler.human<StaggerPhase>({
     type: "human",
     timing: { type: "input" },
-    base: { type: "standingEntry", props: {} },
+    base: { type: "enteredStanding", props: {} },
     parts: [{ type: "input", operation: "answerForce", index: 0 }],
     policy: {
       physical: true,

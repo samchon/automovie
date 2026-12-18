@@ -9,7 +9,7 @@ export const BALANCE_RECOVERY: ReturnType<
   AutoMovieMotionCompiler.human<"wait" | "disturbed">({
     type: "human",
     timing: { type: "input" },
-    base: { type: "standingEntry", props: {} },
+    base: { type: "enteredStanding", props: {} },
     parts: [{ type: "input", operation: "answerForce", index: 0 }],
     policy: {
       decisive: "disturbed",
