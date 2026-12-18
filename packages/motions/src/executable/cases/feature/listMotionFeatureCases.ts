@@ -54,6 +54,8 @@ import { strikeFeatures } from "./strikeFeatures";
 import { touchFeatures } from "./touchFeatures";
 import { weaponFeatures } from "./weaponFeatures";
 import { dartFeatures } from "./dartFeatures";
+import { householdFeatures } from "./householdFeatures";
+import { faceRestFeatures } from "./faceRestFeatures";
 
 /**
  * Every feature case, family by family. Each family states its cases in a file
@@ -142,6 +144,8 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["reachArm", reachArmFeatures],
     ["weapon", weaponFeatures],
     ["dart", dartFeatures],
+    ["household", householdFeatures],
+    ["faceRest", faceRestFeatures],
   ].map(([family, list]) => listFamily(family as string, list as Family));
 }
 
