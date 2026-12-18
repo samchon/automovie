@@ -124,6 +124,44 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
         ),
       ],
     },
+    // Up a three-rung ladder onto the landing at its top, ending standing
+    // there with both hands free.
+    {
+      name: "climb-ladder-access",
+      performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.35 }, yaw: 180 }],
+      props: [ladder(), deck()],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "climb",
+        template: AutoMovieMotionHumanLadderTreeClimb.climbLadderAccess,
+        params: {
+          ladder: "ladder",
+          rungs: 3,
+          landing: { prop: "deck", point: "top" },
+          seconds: 16,
+        },
+      }).node,
+      promises: [
+        { type: "order", instants: ["move1", "move2"] },
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...HANDS.map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
+            with: "ladder",
+            open: false,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
+        { type: "end", base: "standing" },
+      ],
+    },
     {
       // A tree climb carries the body from the ground up onto a branch.
       name: "climb-tree-up",
@@ -388,6 +426,49 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
       }),
     ),
   ];
+}
+
+/** A fixed ladder of four rungs, the fourth at the landing's height. */
+function ladderModel() {
+  return requireArchetypeFixture(
+    AutoMovieArchetypeLadder.create({ kind: "fixed", rungs: 4 }),
+  );
+}
+
+function ladder(): IAutoMovieMotionHumanProp {
+  return AutoMovieMotionHumanObject.prop("ladder", ladderModel(), {
+    at: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    fixed: true,
+  });
+}
+
+/** The landing, level with the top rung, its near edge at the ladder. */
+function deck(): IAutoMovieMotionHumanProp {
+  return {
+    subject: "deck",
+    frame: {
+      position: {
+        x: 0,
+        y: ladderModel().affordance("rung4").frame.translation.y,
+        z: 0,
+      },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    points: {},
+    fixed: true,
+    shapes: [],
+    affordances: [
+      toolCaseContact(
+        "top",
+        "surface",
+        { x: 0, y: 0, z: -0.5 },
+        { x: 0, y: 1, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { width: 1, depth: 1 },
+      ),
+    ],
+  };
 }
 
 /** A ledge whose level top starts ahead of the performer, at knee height. */
