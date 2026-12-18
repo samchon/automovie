@@ -110,6 +110,7 @@ function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
 function draft(
   scale: number,
   darts: readonly AutoMovieArchetypeTrousers.IDart[] = [],
+  spacing: number = 0.06,
 ): IAutoMovieGarmentCut {
   const leg: AutoMovieArchetypeTrousers.ILeg = {
     thigh: scale * 0.5,
@@ -138,7 +139,7 @@ function draft(
     darts,
     allowance: { seam: 0.01, waist: 0.01, hem: 0.03 },
     segments: 8,
-    spacing: 0.06,
+    spacing,
   } as AutoMovieArchetypeTrousers.IParams);
   assert.ok(cut.success, JSON.stringify(cut));
   return cut.value;
@@ -166,7 +167,7 @@ function wear(cut: IAutoMovieGarmentCut, scale: number) {
 }
 
 /** A skirt for the standing body's waist and seat, its quarters scaled with it. */
-function skirt(scale: number): IAutoMovieGarmentCut {
+function skirt(scale: number, spacing: number = 0.06): IAutoMovieGarmentCut {
   const quarter = {
     waist: (scale * 0.76) / 4,
     // The seat's quarter and the 0.01 m of ease the trousers' seat has.
@@ -185,7 +186,7 @@ function skirt(scale: number): IAutoMovieGarmentCut {
     flare: 1.1,
     lowAngle: 0,
     density: FABRIC.density,
-    spacing: 0.06,
+    spacing,
     allowances: { seam: 0.01, hem: 0.03, waist: 0.01 },
   });
   assert.ok(cut.success, JSON.stringify(cut));
@@ -211,6 +212,12 @@ describe("a skirt worn through the garment compiler", (): void => {
 
   it("follows the person when drafted again from the wider body", (): void => {
     const fit = wear(skirt(1.15), 1.15);
+    assert.ok(fit.success, JSON.stringify(fit));
+  }, 120_000);
+
+  // The same draft on a mesh half as coarse, to tell resolution from shape.
+  it("follows the wider body when drafted again from it on a 3 cm mesh", (): void => {
+    const fit = wear(skirt(1.15, 0.03), 1.15);
     assert.ok(fit.success, JSON.stringify(fit));
   }, 120_000);
 });
@@ -240,6 +247,24 @@ describe("trousers worn through the garment compiler", (): void => {
           centre: 0.06,
         }),
       ),
+    );
+    const fit = wear(cut, 1);
+    assert.ok(fit.success, JSON.stringify(fit));
+    assert.ok(fit.value.extension <= STRETCH);
+  }, 120_000);
+
+  it("rest on a standing body within the stretch with a dart in each back quarter on a 3 cm mesh", (): void => {
+    const cut = draft(
+      1,
+      (["backLeft", "backRight"] as const).map(
+        (quarter): AutoMovieArchetypeTrousers.IDart => ({
+          quarter,
+          intake: 0.02,
+          depth: 0.1,
+          centre: 0.06,
+        }),
+      ),
+      0.03,
     );
     const fit = wear(cut, 1);
     assert.ok(fit.success, JSON.stringify(fit));
