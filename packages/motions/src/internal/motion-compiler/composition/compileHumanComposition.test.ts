@@ -9,14 +9,12 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import {
-  AutoMovieMotionCompiler,
-  AutoMovieMotionHumanAuthoring,
-} from "../../../index";
+import { AutoMovieMotionCompiler } from "../../../index";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareEnteredBase } from "./prepareEnteredBase";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
@@ -72,7 +70,13 @@ test("snapshots the declared program and rebinds overrides, prepared outcomes an
   assert.equal(first.family, "rest");
   assert.equal(first.end, 2);
   assert.equal(first.claims[0]?.end, Infinity);
-  assert.equal(first.events.at(-2), event);
+  assert.deepEqual(
+    first.events.map((item: IAutoMovieMotionEvent): readonly [string, number] => [
+      item.name,
+      item.time,
+    ]),
+    [["hold", 0], ["contact", 0.25]],
+  );
   assert.equal(first.events.at(-1), event);
   assert.equal(Object.getPrototypeOf(first.interrupts), null);
   assert.equal(first.interrupts, first.accepts);
@@ -123,14 +127,22 @@ test("an invalid forward slot refuses before the clock and a timing refusal skip
     parts: [{ type: "slot", slot: 1 }],
     policy: {},
   };
-  const invalid: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionCompiler.human(program)(context, {
+  const invalid: IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > = AutoMovieMotionCompiler.human(program)(context, {
     get lengths(): never {
       throw new Error("Invalid structure precedes the timing request.");
     },
   });
   assert.ok(!invalid.success);
   assert.equal(invalid.errors[0]?.axis, "parts[0].slot");
-  const timing: ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> = AutoMovieMotionCompiler.human({ ...program, parts: [] })(context, {
+  const timing: IAutoMovieResult<
+    IAutoMovieMotionHumanPrepared,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPrepared | null
+  > = AutoMovieMotionCompiler.human({ ...program, parts: [] })(context, {
     get parts(): never {
       throw new Error("The first part is unreachable.");
     },

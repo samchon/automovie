@@ -4,12 +4,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBinding,
   IAutoMovieMotionHumanComposition,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionProgramError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { AutoMovieMotionHumanAuthoring } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanAuthoring";
 import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
-import type { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
 import type { IMotionSourceScope } from "../IMotionSourceScope";
 import { lowerMotionProgram } from "../lowerMotionProgram";
 
@@ -20,7 +20,11 @@ export function compileHumanComposition<Phase extends string, Alias extends stri
 ): (
   context: IAutoMovieMotionHumanActionContext,
   binding?: IAutoMovieMotionHumanBinding<Phase, Alias>,
-) => ReturnType<typeof AutoMovieMotionHumanAuthoring.prepareResult> {
+) => IAutoMovieResult<
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanPrepared | null
+> {
   // Compile the same operation as an enclosing call. Its only requested
   // result is the action itself, so no generic binder is needed per attempt.
   const lowered: ReturnType<typeof lowerMotionProgram> = lowerMotionProgram(
@@ -46,7 +50,11 @@ export function compileHumanComposition<Phase extends string, Alias extends stri
   if (!lowered.success)
     return (
       context: IAutoMovieMotionHumanActionContext,
-    ): ReturnType<typeof prepareHumanAuthoringResult> => {
+    ): IAutoMovieResult<
+      IAutoMovieMotionHumanPrepared,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPrepared | null
+    > => {
     const offset: number = context.offset;
     return {
       success: false,
