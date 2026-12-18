@@ -1,3 +1,9 @@
+import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
+import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
+import type { IAutoMovieMotionHumanPreparedPart } from "../performance/IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanEffectorGoal } from "../templates/interaction/IAutoMovieMotionHumanEffectorGoal";
+import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
+import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -24,6 +30,121 @@ import type { IAutoMovieMotionHumanStepMediumWind } from "./IAutoMovieMotionHuma
  * obstacles, stairs, lunges and steps between moving supports.
  */
 export namespace IAutoMovieMotionHumanStep {
+  /** A complete gait and the time its action clock must reach. */
+  export interface IGaitPart extends IAutoMovieMotionHumanPreparedPart {
+    /** The gait's end in seconds from its start. */
+    end: number;
+  }
+
+  /** Where the rig can start relative to the fixed near edge, in metres. */
+  export interface IStandOff {
+    /** The farthest entered toe projected along the crossing. */
+    minimum: number;
+
+    /** The farthest near edge that still permits a landing beyond the obstacle. */
+    maximum: number;
+
+    /** The measured near edge of the named obstacle at the current entry. */
+    actual: number;
+  }
+
+  /** A gait and any support that carries its whole route. */
+  export interface IGait<
+    Gait extends IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace =
+      IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace,
+  > {
+    /** The custom gait or a named running pace. */
+    gait: Gait;
+
+    /** The support prop; the fixed ground when absent. */
+    on?: IAutoMovieMotionHumanWalkParams.IOn;
+  }
+
+  /** One landing of a locomotion. */
+  export interface ILocomoteFootfall {
+    /** The foot, or the forearm in `prone`. */
+    side: AutoMovieHumanSide;
+
+    /** Seconds from the first foot's leaving. */
+    time: number;
+
+    /** The contact point, world metres. */
+    point: IAutoMovieVector3;
+  }
+
+  /** A complete walking base and the clock that starts it at entry. */
+  export interface IPreparedWalk {
+    /** The walk's clock from its entry through its final footfall. */
+    phases: IAutoMovieMotionHumanPhases<"start" | "travel" | "end">;
+
+    /** The walking base and its footfalls and plants. */
+    base: IAutoMovieMotionHumanPreparedPart;
+  }
+
+  /**
+   * The stepping a flight of stairs takes (`AutoMovieMotionHumanStep.climbing`):
+   * the flight's tread count and the stepping pattern.
+   */
+  export interface IClimbing {
+    /**
+     * The flight's treads, a whole number, 1 or more.
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
+    /**
+     * One foot per tread (`stepOverStep`) or both feet on each
+     * (`stepByStep`); `stepOverStep` when absent.
+     */
+    pattern?: "stepOverStep" | "stepByStep";
+  }
+
+  /** The base poses to try for a set of goals (`AutoMovieMotionHumanStep.stance`). */
+  export interface IStanceProps {
+    /** The goals every candidate must bring within reach. */
+    goals: readonly IAutoMovieMotionHumanEffectorGoal[];
+    /** The candidates in the order tried. */
+    candidates: readonly ("stay" | "step")[];
+  }
+
+  /** The chosen base pose. */
+  export interface IStance {
+    /** The candidate chosen. */
+    candidate: "stay" | "step";
+    /** The root frame of the stance, world. */
+    root: IAutoMovieRigidTransform;
+  }
+
+  /** A foot schedule prepared before the surrounding clock is placed. */
+  export interface IPreparedLocomotion {
+    /** The schedule's last landing, in seconds from the first lift. */
+    end: number;
+
+    /** Place this schedule in the action's clock, retaining its entered pose on refusal. */
+    place<Instant extends string>(
+      window: ILocomoteWindow<Instant>,
+    ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>;
+  }
+
+  /**
+   * The clock window of a prepared locomotion.
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ILocomoteWindow<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The first foot leaves. */
+    start: Instant;
+
+    /** The last foot has landed. */
+    end: Instant;
+  }
+
   /**
    * Travel to a root frame in whole steps over a window.
    *

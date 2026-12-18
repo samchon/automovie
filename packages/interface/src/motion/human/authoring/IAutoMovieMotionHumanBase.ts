@@ -1,3 +1,4 @@
+import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -637,14 +638,6 @@ export namespace IAutoMovieMotionHumanBase {
      * @maximum 1.3
      */
     stride?: number;
-
-    /**
-     * The arm swing as a multiple of the pace's own, in [0, 2]: 0 holds the
-     * arms still. 1 when absent.
-     * @minimum 0
-     * @maximum 2
-     */
-    armSwing?: number;
   }
 
   /** The floor distance a route leaves between the chest and its target. */
@@ -1727,6 +1720,12 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** A support sequence whose stances and transfer times determine the keys. */
   export interface ISupportStances extends IAutoMovieMotionHumanSupport.IParams {
+    /** Extend the solved events using the position of each stance's keys. */
+    eventsOf?(
+      events: readonly IAutoMovieMotionEvent[],
+      stances: readonly ISupportStanceEvents[],
+    ): IAutoMovieMotionEvent[];
+
     /**
      * The ways into the first stance, by the rest the performer is entered in.
      * The body goes straight to the first stance when absent or when no route

@@ -84,12 +84,11 @@ function portion(kind: AutoMovieArchetypeFoodPortion.Kind): IArchetypeCase {
 
 /** An open dish read from a saved recipe: its own size and a floor inside it. */
 function dish(
-  kind: "bowl" | "ashtray",
-  model: "harris" | "sunnyDay18",
+  recipe: { kind: "ashtray"; model: "harris" } | { kind: "bowl"; model: "sunnyDay18" },
   diameter: number,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeVessel.create({ kind, model }),
+    create: () => AutoMovieArchetypeVessel.create(recipe),
     promises: [
       RESTING,
       measures("x", "diameter"),
@@ -125,13 +124,11 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
   "dish-portion-piece": portion("piece"),
   "dish-portion-morsel": portion("morsel"),
   "dish-vessel-ashtray": dish(
-    "ashtray",
-    "harris",
+    { kind: "ashtray", model: "harris" },
     AutoMovieArchetypeVessel.MODELS.ashtray!.harris.diameter!,
   ),
   "dish-vessel-bowl": dish(
-    "bowl",
-    "sunnyDay18",
+    { kind: "bowl", model: "sunnyDay18" },
     AutoMovieArchetypeVessel.MODELS.bowl!.sunnyDay18.diameter!,
   ),
   "dish-stationery-paper": stationery({ kind: "paper" }, [

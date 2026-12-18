@@ -380,7 +380,7 @@ describe("a car offered on one tyre", (): void => {
       assert.ok(!result.success, `${kind} admitted`);
       assert.deepEqual(
         result.errors.map((error) =>
-          "axis" in error ? error.axis : error.path,
+          error.axis,
         ),
         ["tyre"],
         kind,

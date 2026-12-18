@@ -101,7 +101,7 @@ test("a capsule runs into a pinned patch, moves it and is slowed", (): void => {
       velocity: { x: 0.75, y: 0, z: 0 },
     }),
   );
-  assert.ok(moved.success, JSON.stringify(moved.errors));
+  if (!moved.success) assert.fail(JSON.stringify(moved.errors));
   const value: IAutoMovieMotionMoved = moved.value;
   const corner: number = value.cloth!(0.75).positions[0]!;
   assert.ok(corner > 0, `the free corner stays at x = ${corner}`);

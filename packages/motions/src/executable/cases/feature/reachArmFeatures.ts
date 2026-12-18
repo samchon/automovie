@@ -3,6 +3,8 @@ import { AutoMovieCoreFilmTolerance, AutoMovieCoreQuaternion } from "@automovie/
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanReach,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -676,7 +678,7 @@ function reached(
 
 /** Stand, then perform the stage the test names, with the recourse allowed. */
 function staged(
-  stage: object,
+  stage: IAutoMovieMotionHumanReach.IStage<string>,
   recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
@@ -694,7 +696,7 @@ function staged(
 
 /** Stand, then perform the whole stage list the test names. */
 function withStages(
-  stages: readonly object[],
+  stages: readonly IAutoMovieMotionHumanReach.IStage<string>[],
   recourse: readonly IAutoMovieMotionHumanDefault.Recourse[],
 ): IMotionFeatureCase["composition"] {
   return AutoMovieMotionHumanChain.subject("a")
@@ -725,7 +727,7 @@ function sequenced(
 }
 
 /** A touching contact whose wrist is kept, at an instant. */
-function fixedStage(point: IAutoMovieVector3, start: string): object {
+function fixedStage(point: IAutoMovieVector3, start: string): IAutoMovieMotionHumanReach.IStage<string> {
   return {
     type: "goal",
     goal: {
@@ -754,7 +756,7 @@ function heldCup(): NonNullable<IMotionFeatureCase["props"]>[number] {
 }
 
 /** The grip met at the arm's own hang place, with the margin authored or not. */
-function hangStage(margin: object | undefined): object {
+function hangStage(margin: IAutoMovieMotionHumanEffectorGoal["margin"]): IAutoMovieMotionHumanReach.IStage<string> {
   return {
     type: "goal",
     goal: {
@@ -767,7 +769,7 @@ function hangStage(margin: object | undefined): object {
 }
 
 /** A right palm on a point with the hand turned about world +Y. */
-function turnedOn(point: IAutoMovieVector3, degrees: number): object {
+function turnedOn(point: IAutoMovieVector3, degrees: number): IAutoMovieMotionHumanEffectorGoal {
   return {
     ...palmOn("right", point),
     target: {
@@ -789,7 +791,7 @@ function strokeFrom(
   point: IAutoMovieVector3,
   start: string,
   end: string,
-): object {
+): IAutoMovieMotionHumanReach.IStage<string> {
   return {
     type: "stroke",
     stroke: {
@@ -805,9 +807,9 @@ function strokeFrom(
 }
 
 /** A stroke between a point within the arm and one past it. */
-function betweenStage(): object {
-  const palm = { type: "hand", side: "right" };
-  const at = (position: IAutoMovieVector3): object => ({
+function betweenStage(): IAutoMovieMotionHumanReach.IStage<string> {
+  const palm = { type: "hand", side: "right" } as const;
+  const at = (position: IAutoMovieVector3): IAutoMovieMotionHumanEffectorGoal => ({
     effector: palm,
     target: {
       type: "world",
@@ -845,7 +847,7 @@ function parted(
 }
 
 /** A palm of a side laid on a world point. */
-function palmOn(side: "left" | "right", point: IAutoMovieVector3): object {
+function palmOn(side: "left" | "right", point: IAutoMovieVector3): IAutoMovieMotionHumanEffectorGoal {
   return {
     effector: { type: "hand", side },
     target: {
@@ -857,14 +859,14 @@ function palmOn(side: "left" | "right", point: IAutoMovieVector3): object {
 }
 
 /** The arm of a side that lays its palm on a world point at the hold. */
-function armBy(side: "left" | "right", point: IAutoMovieVector3): object {
+function armBy(side: "left" | "right", point: IAutoMovieVector3) {
   return AutoMovieMotionHumanReach.arm({
     side,
     stages: [{ type: "goal", goal: palmOn(side, point), start: "hold", end: "lower" }],
     start: "start",
     back: "end",
     recourse: [],
-  } as never);
+  });
 }
 
 /** The palm meets the point at the hold. */
@@ -909,10 +911,10 @@ interface IReachParams {
   track?: "frozen" | "live";
 
   /** A stage of the test's own, in place of the palm-on-point stage. */
-  stage?: object;
+  stage?: IAutoMovieMotionHumanReach.IStage<string>;
 
   /** A whole stage list of the test's own, in place of the one stage. */
-  stages?: readonly object[];
+  stages?: readonly IAutoMovieMotionHumanReach.IStage<string>[];
 
   /** A whole reach part of the test's own, in place of the arm. */
   part?: object;
@@ -936,7 +938,7 @@ function armTo(
       [],
       [
         part ??
-        AutoMovieMotionHumanReach.arm({
+        AutoMovieMotionHumanReach.arm<string>({
           side: "right",
           ...(stage === undefined || stages !== undefined || "stroke" in stage
             ? {}

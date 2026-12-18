@@ -1004,11 +1004,11 @@ export function recourse(
   if ("success" in climb) return withContactWarnings(climb, { warnings });
   const parts: IAutoMovieMotionHumanPreparedPart[] = [];
   function place(
-    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>,
+    result: IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, IAutoMovieMotionHumanPreparedPart | null>,
   ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> | undefined {
     warnings.push(...(result.warnings ?? []));
     if (!result.success)
-      return { ...result, ...(warnings.length === 0 ? {} : { warnings }) };
+      return { ...result, value: null, ...(warnings.length === 0 ? {} : { warnings }) };
     parts.push(result.value);
     return undefined;
   }

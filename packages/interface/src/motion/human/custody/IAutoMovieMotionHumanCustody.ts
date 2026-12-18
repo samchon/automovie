@@ -556,29 +556,43 @@ export namespace IAutoMovieMotionHumanCustody {
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILoose<
+  export type ILoose<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > = ILooseProps<Instant> & {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
+  };
+
+  /** Release inputs before binding the act's phases. */
+  export type ILooseProps<Instant extends string> = {
     /** The loosed prop. */
     prop: string;
-    /**
-     * The hand that opens on the launcher, as on a bowstring. No hand opens when
-     * absent, as for a trigger.
-     */
-    side?: AutoMovieHumanSide;
     /** The loosing instant. */
     time: Instant;
-    /** What it leaves along. */
-    line: ILooseLine;
     /**
-     * Metres per second along the line, not negative.
+     * Metres per second along the line.
      *
      * @minimum 0
      */
     speed: number;
-  }
+  } & (
+    | {
+        /** The hand that opens, if any. */
+        side?: AutoMovieHumanSide;
+        /** What the prop leaves along. */
+        line: ILooseLine;
+      }
+    | {
+        /** The hand that opens on the launcher. */
+        side: AutoMovieHumanSide;
+        /** The line runs between two points on the loosed prop. */
+        line?: never;
+        /** The point the line starts at. */
+        from: string;
+        /** The point the line runs toward. */
+        to: string;
+      }
+  );
 
   /** The line a loosed prop leaves along. */
   export type ILooseLine =

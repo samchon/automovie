@@ -733,7 +733,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("walk", { to: to(0.75, -0.2), face: 90 }),
         act("getIn", {
           seat: seat("car", "driverSeat"),
-          through: { $aperture: "car", id: "driverAperture" },
+          through: { type: "aperture", entity: "car", id: "driverAperture" },
         }),
         act("gesture", { kind: "nod" }),
       ]),
@@ -749,7 +749,7 @@ export const SCENES_PARTNER: readonly IScene[] = [
         act("walk", { to: to(-0.75, -0.2), face: 270 }),
         act("getIn", {
           seat: seat("car", "passengerSeat"),
-          through: { $aperture: "car", id: "passengerAperture" },
+          through: { type: "aperture", entity: "car", id: "passengerAperture" },
         }),
         act("gesture", { kind: "nod" }),
       ]),

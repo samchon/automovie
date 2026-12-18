@@ -239,7 +239,7 @@ function carRide(): IScene {
             "getIn",
             {
               seat: seat("car", role + "Seat"),
-              through: { $aperture: "car", id: role + "Aperture" },
+              through: { type: "aperture", entity: "car", id: role + "Aperture" },
             },
             { anchor: `${subject}:getIn` },
           ),

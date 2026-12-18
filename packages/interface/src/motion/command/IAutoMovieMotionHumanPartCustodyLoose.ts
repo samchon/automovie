@@ -8,5 +8,5 @@ export interface IAutoMovieMotionHumanPartCustodyLoose<
   readonly type: "custodyLoose";
 
   /** Live inputs read when this operation is reached. */
-  readonly props: Omit<IAutoMovieMotionHumanCustody.ILoose<Instant>, "phases">;
+  readonly props: IAutoMovieMotionHumanCustody.ILooseProps<Instant>;
 }

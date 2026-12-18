@@ -20,7 +20,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
         template: AutoMovieMotionHumanStrike.punch,
         params: {
           technique: "straight",
-          at: { kind: "person", subject: "b", region: "chest" },
+          at: { kind: "person", subject: "b", region: "sternum" },
         },
       }).node,
       promises: [
@@ -34,8 +34,8 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
         },
         {
           type: "meet",
-          a: { type: "region", subject: "a", region: "fistLeft" },
-          b: { type: "region", subject: "b", region: "chest" },
+          a: { type: "socket", subject: "a", socket: "fistLeft" },
+          b: { type: "region", subject: "b", region: "sternum" },
           during: {
             type: "at",
             instants: [{ type: "event", subject: "a", event: "impact", action: "punch" }],
@@ -54,7 +54,7 @@ export function strikeFeatures(): readonly IMotionFeatureCase[] {
         template: AutoMovieMotionHumanStrike.punch,
         params: {
           technique: "straight",
-          at: { kind: "person", subject: "b", region: "chest" },
+          at: { kind: "person", subject: "b", region: "sternum" },
         },
       }).node,
       promises: [{ type: "refuse", axis: "elbow" }],

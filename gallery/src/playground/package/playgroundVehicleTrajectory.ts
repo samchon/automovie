@@ -13,7 +13,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionVehicle } from "@automovie/motions";
+import { AutoMovieMotionRowing, AutoMovieMotionVehicle } from "@automovie/motions";
 
 import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
 import type { SceneArchetype } from "../../scenes/package/SceneArchetype";
@@ -309,19 +309,26 @@ function drive(
       "Author a stroke and place the referenced ocean.",
     );
   const scull = model as Parameters<typeof archetypes.AutoMovieArchetypeDoubleScull.vehicle>[0];
-  const vehicle = PlaygroundConstraintRefusal.located(
-    archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull, row),
+  const plannedRoute = PlaygroundConstraintRefusal.located(
+    AutoMovieCoreMotionTrajectoryPlanner.plan(trajectory),
     object.subject,
   );
-  if (!vehicle.success) return vehicle;
-  const planned = playgroundVehicleDrive(
-    scull,
-    vehicle.value,
-    trajectory,
+  if (!plannedRoute.success) return { ...plannedRoute, value: null };
+  const planned = playgroundVehicleDrive.ride(
+    AutoMovieMotionRowing.scull({
+      entity: AutoMovieCoreEntity.fromModel(scull),
+      vehicle: archetypes.AutoMovieArchetypeDoubleScull.vehicle(scull),
+      trajectory: plannedRoute.value,
+      surface: ocean,
+      stroke: {
+        stroke: row.stroke,
+        clearance: row.bladeClearance,
+        slide: { driveEnd: row.driveEnd, recoveryStart: row.recoveryStart },
+      },
+    }),
     object.subject,
-    ocean,
   );
-  return { ...planned, warnings: [...(vehicle.warnings ?? []), ...(planned.warnings ?? [])] };
+  return { ...planned, warnings: [...(plannedRoute.warnings ?? []), ...(planned.warnings ?? [])] };
 }
 
 function tow(

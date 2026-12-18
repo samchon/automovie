@@ -37,7 +37,7 @@ test("a slot takes the least slot it reaches, in whatever order the links come",
         labels[slot],
         [0, 1, 2, 3, 4].find((least: number): boolean => reaches(links, slot, least)),
       );
-    assert.deepEqual(labelDisjointSet(size, links.toReversed()), labels);
+    assert.deepEqual(labelDisjointSet(size, [...links].reverse()), labels);
   }
 });
 

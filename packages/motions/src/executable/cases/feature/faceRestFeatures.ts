@@ -66,10 +66,10 @@ export function faceRestFeatures(): readonly IMotionFeatureCase[] {
       (place): IMotionFeatureCase =>
         rest(`rest-${place}`, { left: place, right: place }),
     ),
-    ...(["crossed", "claspedFront", "claspedBehind", "behindHead"] as const).map(
-      (place): IMotionFeatureCase =>
-        rest(`rest-${place}`, { left: place, right: place }),
-    ),
+    rest("rest-crossed", { left: "crossed", right: "crossed" }),
+    rest("rest-claspedFront", { left: "claspedFront", right: "claspedFront" }),
+    rest("rest-claspedBehind", { left: "claspedBehind", right: "claspedBehind" }),
+    rest("rest-behindHead", { left: "behindHead", right: "behindHead" }),
   ];
 }
 

@@ -81,7 +81,7 @@ describe("motion feature cases", () => {
           [
             ...(capture.diagnostics ?? [])
               .filter(({ severity }): boolean => severity === "error")
-              .map((error): string => `${error.axis}: ${error.reason}`),
+              .map((error): string => `${"axis" in error ? error.axis : error.path}: ${error.reason}`),
             ...(capture.verdicts ?? [])
               .filter(({ passed }): boolean => !passed)
               .map((verdict): string => `${verdict.name}: ${verdict.detail}`),

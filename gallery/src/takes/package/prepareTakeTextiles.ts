@@ -20,6 +20,14 @@ export function prepareTakeTextiles(
   const warnings: IAutoMovieError[] = [];
   const readers = (built.textiles ?? []).flatMap(({ subject, soft }) => {
     if (soft === undefined) throw new Error(`No soft domain for ${subject}`);
+    if ("type" in soft && soft.type !== "indexed-cloth") {
+      errors.push(PlaygroundConstraintRefusal.finding(
+        subject, "soft", soft.type,
+        `The ${soft.type} declaration has no compiled surface for recording.`,
+        "Supply the compiled particle domain for this take.",
+      ));
+      return [];
+    }
     const staff = objects.find((object) => object.subject === subject)?.soft?.staff;
     const sewn: boolean = garments.some((garment) => garment.subject === subject);
     const columns ="lattice" in soft ? soft.lattice.columns : undefined;

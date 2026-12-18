@@ -269,8 +269,10 @@ export namespace IAutoMovieMotionHumanProp {
   export type ISoftDomain =
     | IAutoMovieMotionHumanSoftTextile
     | IAutoMovieMotionHumanSoftCord
-    | IAutoMovieSoftBodyDomain
-    | IIndexedSoftCloth;
+    | ICompiledSoftDomain;
+
+  /** Particle domains ready for the soft-body solver. */
+  export type ICompiledSoftDomain = IAutoMovieSoftBodyDomain | IIndexedSoftCloth;
 
   /** A sewn panel whose boundary cycles can be named by physical vertex. */
   export interface IIndexedSoftCloth extends IAutoMovieIndexedSoftCloth {

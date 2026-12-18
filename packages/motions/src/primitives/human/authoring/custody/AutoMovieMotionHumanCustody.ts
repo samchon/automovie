@@ -212,7 +212,7 @@ export namespace AutoMovieMotionHumanCustody {
    * @returns The release and the flight along that line.
    */
   export function loose<Instant extends string>(
-    props: Omit<IAutoMovieMotionHumanCustody.ILoose<Instant>, "phases">,
+    props: IAutoMovieMotionHumanCustody.ILooseProps<Instant>,
   ): IAutoMovieMotionHumanPartCustodyLoose<Instant> {
     return { type: "custodyLoose", props };
   }

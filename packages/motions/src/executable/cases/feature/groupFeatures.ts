@@ -27,7 +27,7 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
       composition: {
         type: "parallel",
         parts: REACTIONS.map(
-          (reaction: string) =>
+          (reaction) =>
             AutoMovieMotionHumanChain.subject(reaction)
               .play({
                 name: "react",
@@ -59,7 +59,7 @@ export function groupFeatures(): readonly IMotionFeatureCase[] {
 }
 
 /** The four reactions, one person each. */
-const REACTIONS: readonly string[] = ["cheer", "deject", "startle", "brace"];
+const REACTIONS = ["cheer", "deject", "startle", "brace"] as const;
 
 /** The focus the four watch, ahead and above them, with a point to look at. */
 function focus(): IAutoMovieMotionHumanProp {

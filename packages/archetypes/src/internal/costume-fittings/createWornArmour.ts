@@ -43,7 +43,7 @@ export function createWornArmour<
   const dimensions = AutoMovieCoreModelCompiler.draw<
     Dimension,
     {
-      kind: AutoMovieArchetypeArmour.Kind;
+      kind: string;
       model?: AutoMovieArchetypeArmour.Model;
     }
   >({
@@ -54,7 +54,7 @@ export function createWornArmour<
     choices: {
       kind: {
         value: params.kind ?? kinds[0],
-        options: Object.fromEntries(
+        options: Object.fromEntries<IAutoMovieModelOption<Dimension>>(
           kinds.map((kind) => [
             kind,
             {
@@ -80,15 +80,14 @@ export function createWornArmour<
               },
             },
           ]),
-        ) as Record<
-          AutoMovieArchetypeArmour.Kind,
-          IAutoMovieModelOption<Dimension>
-        >,
+        ),
       },
     },
   });
   if (!dimensions.success) return dimensions;
-  const { kind, model } = dimensions.value.choices;
+  const { model } = dimensions.value.choices;
+  const kind = kinds.find((candidate) => candidate === dimensions.value.choices.kind);
+  if (kind === undefined) throw new Error("Armour draw selected an unavailable kind");
   const values = dimensions.value.values as Readonly<
     Record<AutoMovieArchetypeArmour.Dimension, number>
   >;

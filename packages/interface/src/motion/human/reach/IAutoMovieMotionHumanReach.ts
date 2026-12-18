@@ -622,6 +622,175 @@ export namespace IAutoMovieMotionHumanReach {
 
     /** The hand holding the opening and its grip site; none when absent. */
     held?: IThreadHold;
+
+    /** The material trajectory of a posed indexed-cloth opening. */
+    material?:
+      | IThreadMaterial<Instant>
+      | IThreadTrouserMaterial<Instant>
+      | IThreadGloveMaterial<Instant>
+      | IThreadSockMaterial<Instant>;
+  }
+
+  /**
+   * A sleeve boundary from the preceding holder solve.
+   */
+  export interface IThreadMaterial<Instant extends string> {
+    /** The approach ends clear of the rim at this instant. */
+    ready: Instant;
+
+    /** The end of the preceding solve in film seconds, starting at zero. */
+    end: number;
+
+    /**
+     * The named rim's cyclic world vertices at film seconds, from a prepared
+     * material solve such as `Performance.softRim`. Its film span covers the
+     * entire pass. The solve already includes the holder's motion and cannot
+     * depend on the arm this action places.
+     */
+    read: (t: number) => readonly IAutoMovieVector3[];
+
+    /** The trouser course belongs to the trouser variant. */
+    trouser?: never;
+
+    /** The glove chamber belongs to the glove variant. */
+    glove?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /**
+   * The clock and preceding holder solve for a seated trouser passage.
+   */
+  export interface IThreadTrouserMaterial<Instant extends string> {
+    /** The approach ends before the waistband at this instant. */
+    ready: Instant;
+
+    /** The end of the preceding solve in film seconds, starting at zero. */
+    end: number;
+
+    /** The second opening and cloth walls when threading a seated foot into trousers. */
+    trouser: IThreadTrouser<Instant>;
+
+    /** The glove chamber belongs to the glove variant. */
+    glove?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /**
+   * The cuff and cloth surface beyond a trouser waistband.
+   */
+  export interface IThreadTrouser<Instant extends string> {
+    /** The chosen leg's cuff rim, distinct from the waistband opening. */
+    cuff: string;
+
+    /** The foot's centre crosses the cuff here, between opening and clear. */
+    crossing: Instant;
+
+    /**
+     * The cloth's packed world positions at film seconds, from `Performance.soft`.
+     * The solve includes the holding hand and is independent of the leg.
+     */
+    particles: (t: number) => readonly number[];
+  }
+
+  /** The approach clock and prepared cloth of a separately held glove. */
+  export interface IThreadGloveMaterial<Instant extends string> {
+    /** The hand has aligned outside the cuff at this action instant. */
+    ready: Instant;
+
+    /** The end of the independent material solve, in film seconds from zero. */
+    end: number;
+
+    /** The cuff, palm chamber and optional individual finger stalls. */
+    glove: IThreadGlove;
+
+    /** The trouser course belongs to the trouser variant. */
+    trouser?: never;
+
+    /** The sock chamber belongs to the sock variant. */
+    sock?: never;
+  }
+
+  /** The material around a glove's named cuff and palm chamber. */
+  export interface IThreadGlove {
+    /**
+     * The indexed particles in packed world metres at film seconds, from
+     * `Performance.soft`. The cuff includes a material point held by another
+     * performer. The solve is independent of the wearer and interpolates
+     * linearly between the cloth solver's fixed-step film times.
+     */
+    particles: (t: number) => readonly number[];
+
+    /**
+     * The rest triangle set: the cloth's faces as declared data, three particle
+     * indices per triangle in order, each index into the particle order of
+     * {@link particles}, wound with the outward normal by the right-hand rule.
+     *
+     * It is the topology a triangle model is built over, as the position-based
+     * dynamics `TriangleModel` takes its faces (InteractiveComputerGraphics/
+     * PositionBasedDynamics, `Simulation/TriangleModel.cpp`:
+     * `TriangleModel::initMesh`, whose `indices` are the same index triples). A
+     * consumer reads this field instead of calling an authored function. The
+     * length is a multiple of 3 and every index is below the particle count;
+     * when absent, no face set is declared.
+     */
+    restTriangles?: readonly number[];
+
+    /**
+     * The five interior entrance loops, in the indexed cloth's particle order.
+     * Each loop is wound along the faces on its finger's side of the opening.
+     * The passage keeps all five distal solids in their own stalls from `clear`.
+     */
+    stalls?: IThreadGloveStalls;
+  }
+
+  /** Loops separating each finger's closed-ended stall from the palm chamber. */
+  export interface IThreadGloveStalls {
+    /** The thumb's oriented entrance loop. */
+    thumb: readonly number[];
+
+    /** The index finger's oriented entrance loop. */
+    index: readonly number[];
+
+    /** The middle finger's oriented entrance loop. */
+    middle: readonly number[];
+
+    /** The ring finger's oriented entrance loop. */
+    ring: readonly number[];
+
+    /** The little finger's oriented entrance loop. */
+    little: readonly number[];
+  }
+
+  /** The approach clock and prepared cloth of a separately held sock. */
+  export interface IThreadSockMaterial<Instant extends string> {
+    /** The whole foot has aligned outside the cuff at this action instant. */
+    ready: Instant;
+
+    /** The end of the preceding independent solve, in film seconds from zero. */
+    end: number;
+
+    /** The cuff and closed fabric around the foot chamber. */
+    sock: IThreadSock;
+
+    /** A glove uses its own material variant. */
+    glove?: never;
+
+    /** Trousers use their own material variant. */
+    trouser?: never;
+  }
+
+  /** The material around a sock's named cuff and closed foot chamber. */
+  export interface IThreadSock {
+    /**
+     * The indexed particles in packed world metres at film seconds, from
+     * `Performance.soft`. Another performer holds the named cuff particle.
+     * The material solve is independent of the wearer.
+     */
+    particles: (t: number) => readonly number[];
   }
 
   /** `thread`'s instants. */
@@ -677,7 +846,7 @@ export namespace IAutoMovieMotionHumanReach {
   /**
    * The clock and contact frame for an open-palm reach and return.
    */
-  export interface IOpenPalmReturn<Instant extends string> {
+  export interface IOpenPalmTarget<Instant extends string> {
     /** The reaching hand. */
     side: AutoMovieHumanSide;
 
@@ -701,6 +870,90 @@ export namespace IAutoMovieMotionHumanReach {
      * @minimum 0
      */
     setback?: number | IAutoMovieMotionFrameTargetProportional.IDistance;
+  }
+
+  /**
+   * The clock and contact frame for an open-palm reach and return.
+   */
+  export interface IOpenPalmReturn<Instant extends string> {
+    /** The reaching hand. */
+    side: AutoMovieHumanSide;
+
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** When the palm arrives at the target. */
+    time: Instant;
+
+    /** When the palm leaves the target to return to its entry pose. */
+    holdEnd: Instant;
+
+    /** The palm target in world metres and rotation. */
+    frame: IAutoMovieRigidTransform;
+
+    /**
+     * Strike from this distance behind the palm along its normal, metres.
+     * The arm folds on approach and retraces the same poses on return.
+     * For a strike without a clasp the frame marks the plane shared by both
+     * palm heels. With no setback the arm blends directly in joint space.
+     *
+     * @minimum 0
+     */
+    setback?: number;
+
+    /**
+     * Close the digits on a partner's hand through the hold and pump it, as a
+     * handshake does. The palm arrives open and returns open when absent.
+     */
+    clasp?: IOpenPalmClasp;
+  }
+
+  /** The closed hand and its pump over an open palm's hold. */
+  export interface IOpenPalmClasp {
+    /** The open digits at arrival and departure. Defaults to a flat hand. */
+    offered?: IAutoMovieMotionHumanPosture["joints"];
+
+    /**
+     * The digits' angles closed on the partner's hand, clinical degrees, as
+     * `AutoMovieMotionHumanMeeting.clasp` fits them.
+     */
+    fingers: IAutoMovieMotionHumanPosture["joints"];
+
+    /** Vertical pump cycles over the hold; none when absent. */
+    pump?: IOpenPalmPump;
+  }
+
+  /** A vertical pump of a clasped hand about its target. */
+  export interface IOpenPalmPump {
+    /** If supplied, pump only while the hand is already closed. */
+    timing?: IOpenPalmPumpTiming;
+
+    /**
+     * Whole cycles over the hold, at least 1.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    count: number;
+
+    /**
+     * The pump's peak rise and fall about the target, metres; positive.
+     *
+     * @exclusiveMinimum 0
+     */
+    amplitude: number;
+  }
+
+  /** Action seconds between the open palm's arrival and departure. */
+  export interface IOpenPalmPumpTiming {
+    /** Fingers finish closing and the first cycle begins. */
+    start: number;
+
+    /** The last cycle ends at rest. */
+    end: number;
+
+    /** The fingers begin opening, at or after the last cycle. */
+    release: number;
   }
 
   /** `overHead`'s inputs. */

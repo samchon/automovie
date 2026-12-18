@@ -294,7 +294,7 @@ function contact(
 function radiusOf(
   model: Parameters<typeof AutoMovieMotionHumanObject.prop>[1],
 ): number {
-  const [shape] = model.shapes();
+  const shape = model.shapes?.()[0];
   if (shape?.kind !== "sphere") throw new Error("Expected a golf ball sphere");
   return shape.radius;
 }

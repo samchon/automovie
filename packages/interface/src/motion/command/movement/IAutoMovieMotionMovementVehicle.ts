@@ -11,7 +11,7 @@ export interface IAutoMovieMotionMovementVehicle {
   readonly entity: IAutoMovieEntity<string>;
 
   /** Its kinematic sheet. */
-  readonly vehicle: IAutoMovieVehicle<string>;
+  readonly vehicle: IAutoMovieVehicle<string> | IAutoMovieVehicle.ITowed<string>;
 
   /** What it follows: an authored trajectory or the entity that draws it. */
   readonly guide: IAutoMovieMotionGuide;

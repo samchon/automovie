@@ -113,7 +113,7 @@ export function exerciseFeatures(): readonly IMotionFeatureCase[] {
  * right knee to 130 degrees (Novacheck 1998).
  */
 function observe(
-  kind: IAutoMovieMotionHumanExercise.Kind,
+  kind: (typeof KINDS)[number],
 ): IMotionFeaturePromise[] {
   switch (kind) {
     case "squat":

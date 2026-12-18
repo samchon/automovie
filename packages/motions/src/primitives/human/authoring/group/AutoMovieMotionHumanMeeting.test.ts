@@ -66,6 +66,7 @@ test("a cue reaches the cued entity's track once, at its instant", (): void => {
             links: {},
             travels: {},
           }),
+          rate: () => null,
           cycles: [],
           instants: [],
         };

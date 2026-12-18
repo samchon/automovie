@@ -191,7 +191,7 @@ describe("a wall", (): void => {
     assert.ok(!refused.success, JSON.stringify(params));
     assert.deepEqual(
       refused.errors.map((error) =>
-        "axis" in error ? error.axis : error.path,
+        error.axis,
       ),
       [axis],
       JSON.stringify(params),

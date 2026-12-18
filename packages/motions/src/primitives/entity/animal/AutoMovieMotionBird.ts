@@ -89,8 +89,9 @@ export namespace AutoMovieMotionBird {
           { effector: "rightFoot", pair: "legs", side: "right" },
         ],
         gaits: {
-          walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 }, follow: { legs: 0 } },
+          walk: { ...gait, phases: { leftFoot: 0, rightFoot: 0.5 } },
         },
+        follow: { legs: 0 },
         hysteresis: 0,
       },
     };

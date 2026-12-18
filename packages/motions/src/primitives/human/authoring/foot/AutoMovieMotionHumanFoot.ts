@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanFoot,
@@ -6,6 +7,8 @@ import type {
   IAutoMovieMotionHumanPartFootPlant,
   IAutoMovieMotionHumanPartFootSlide,
 } from "@automovie/interface";
+
+import { footPlant } from "../../../../internal/foot/footPlant";
 
 import { HUMAN_FOOT_BEARING } from "../../../../internal/foot-support/HUMAN_FOOT_BEARING";
 import { declareFootPattern } from "../../../../internal/foot/declareFootPattern";
@@ -31,7 +34,16 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function plant<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IPlant<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartFootPlant<Instant> {
+  ): IAutoMovieMotionHumanPartFootPlant<Instant>;
+  export function plant<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IPlant<Instant>,
+  ): ReturnType<typeof footPlant<Instant>>;
+  export function plant<Instant extends string>(
+    ...args: [Omit<IAutoMovieMotionHumanFoot.IPlant<Instant>, "phases">] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot.IPlant<Instant>]
+  ): IAutoMovieMotionHumanPartFootPlant<Instant> | ReturnType<typeof footPlant<Instant>> {
+    if (args.length === 2) return footPlant(args[0], args[1]);
+    const props = args[0];
     return { type: "footPlant", props };
   }
 
@@ -65,7 +77,21 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function rock<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IRock<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartFootPlant<Instant> {
+  ): IAutoMovieMotionHumanPartFootPlant<Instant>;
+  export function rock<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IRock<Instant>,
+  ): ReturnType<typeof footPlant<Instant>>;
+  export function rock<Instant extends string>(
+    ...args:
+      | [Omit<IAutoMovieMotionHumanFoot.IRock<Instant>, "phases">]
+      | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot.IRock<Instant>]
+  ): IAutoMovieMotionHumanPartFootPlant<Instant> | ReturnType<typeof footPlant<Instant>> {
+    if (args.length === 2) {
+      const operation = rock<Instant>(args[1]);
+      return footPlant(args[0], { ...operation.props, phases: args[1].phases });
+    }
+    const props = args[0];
     return plant({
       side: props.side,
       point: props.point,
@@ -93,7 +119,21 @@ export namespace AutoMovieMotionHumanFoot {
    */
   export function pivot<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFoot.IPivot<Instant>, "phases">,
-  ): IAutoMovieMotionHumanPartFootPlant<Instant | "end"> {
+  ): IAutoMovieMotionHumanPartFootPlant<Instant | "end">;
+  export function pivot<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFoot.IPivot<Instant>,
+  ): ReturnType<typeof footPlant<Instant>>;
+  export function pivot<Instant extends string>(
+    ...args:
+      | [Omit<IAutoMovieMotionHumanFoot.IPivot<Instant>, "phases">]
+      | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot.IPivot<Instant>]
+  ): IAutoMovieMotionHumanPartFootPlant<Instant | "end"> | ReturnType<typeof footPlant<Instant>> {
+    if (args.length === 2) {
+      const operation = pivot<Instant>(args[1]);
+      return footPlant(args[0], { ...operation.props, phases: args[1].phases });
+    }
+    const props = args[0];
     return plant<Instant | "end">({
       side: props.side,
       point: props.point,

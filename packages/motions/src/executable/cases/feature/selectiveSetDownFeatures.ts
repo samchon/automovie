@@ -14,7 +14,7 @@ import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
  * the mark and keeps the other.
  */
 export function selectiveSetDownFeatures(): readonly IMotionFeatureCase[] {
-  const table = requireArchetypeFixture(AutoMovieArchetypeTable.create({}));
+  const table = requireArchetypeFixture(AutoMovieArchetypeTable.create({ kind: "dining" }));
   const top: number = table.affordances.find((a) => a.id === "top")!.frame
     .translation.y;
   // Just ahead of the right hand.

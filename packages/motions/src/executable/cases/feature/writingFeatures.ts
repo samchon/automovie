@@ -30,10 +30,10 @@ function stroke(): IMotionFeatureCase {
   const top: number = table.affordances.find((a) => a.id === "top")!.frame
     .translation.y;
   const paper = requireArchetypeFixture(
-    AutoMovieArchetypePaper.create({ kind: "sheet" }),
+    AutoMovieArchetypePaper.create(),
   );
   const pen = requireArchetypeFixture(AutoMovieArchetypePen.create());
-  const surface: IAutoMovieMotionFrameTargetSite = {
+  const surface: IAutoMovieMotionFrameTargetSite & { entity: string } = {
     type: "site",
     entity: "paper",
     site: "face",

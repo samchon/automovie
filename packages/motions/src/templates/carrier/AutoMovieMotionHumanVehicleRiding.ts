@@ -339,7 +339,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
         [
           {
             type: "gripOn",
-            beneath: true,
             props: {
               target: handle,
               side: hand,

@@ -1,5 +1,6 @@
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type {
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -122,8 +123,7 @@ export function reactionFeatures(): readonly IMotionFeatureCase[] {
 /** One reaction played by one standing performer. */
 function single<P extends object>(
   name: string,
-  play: Parameters<ReturnType<typeof AutoMovieMotionHumanChain.subject>["play"]>[0] &
-    object & { params?: P },
+  play: IAutoMovieMotionHumanPlaying<P>,
   promises: IMotionFeatureCase["promises"],
 ): IMotionFeatureCase {
   return {
