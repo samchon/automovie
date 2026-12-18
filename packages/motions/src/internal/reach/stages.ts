@@ -31,6 +31,7 @@ import { observeHumanReach } from "../reach-placement/observeHumanReach";
 import { prepareHumanReachTrajectory } from "../reach-placement/prepareHumanReachTrajectory";
 import { readHumanReachEndBone as endBone } from "../reach-placement/readHumanReachEndBone";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { measureFrameTargetDistance } from "../reference-frames/measureFrameTargetDistance";
 import { humanStrokeArm } from "../repeat-placement/humanStrokeArm";
 import { humanReachVariationScatter } from "../seeded-variation/reach/humanReachVariationScatter";
 import { prepareHumanReachVariationAimed } from "../seeded-variation/reach/prepareHumanReachVariationAimed";
@@ -94,6 +95,18 @@ export function stages(
     const prepared: ReturnType<typeof reader> = reader(goal);
     warnings.push(...(prepared.warnings ?? []));
     return prepared;
+  }
+  /** A straight stretch in metres; a distance in body measures is this subject's. */
+  function metres(
+    axis: string,
+    length: IAutoMovieMotionHumanEffectorGoal["setback"],
+  ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
+    if (length === undefined) return { success: true, value: 0 };
+    if (typeof length === "number") return { success: true, value: length };
+    const measured: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+      measureFrameTargetDistance(context, axis, length);
+    if (measured.success) warnings.push(...(measured.warnings ?? []));
+    return measured;
   }
   /**
    * Whether two neighbouring stages may share one instant. A stroke or a trace
@@ -270,6 +283,9 @@ export function stages(
             end: ends,
             axis: `stages[${i}].end`,
             label: stage.end,
+            ...(stage.times === undefined
+              ? {}
+              : { times: stage.times.map((instant: string): number => phases.time(instant)) }),
           },
         );
         if (trace.warnings !== undefined) warnings.push(...trace.warnings);
@@ -413,14 +429,22 @@ export function stages(
         uses,
         variations,
       };
-      const setback: number = stage.goal.setback ?? 0;
+      // A distance in body measures is read in metres once, for this subject.
+      const setbackRead: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+        metres(`stages[${i}].goal.setback`, stage.goal.setback);
+      if (!setbackRead.success) return setbackRead;
+      const retreatRead: IAutoMovieResult<number, IAutoMovieMotionError, null> =
+        metres(`stages[${i}].goal.retreat`, stage.goal.retreat);
+      if (!retreatRead.success) return retreatRead;
+      const setback: number = setbackRead.value;
+      const retreat: number = retreatRead.value;
       // Only a bare palm with unrestricted spin can incline before bearing.
       // Drake a09e1934c7ef, AngleBetweenVectorsConstraint. At a clearance
       // key the palm still faces the receiver (the forward hemisphere).
       // The move closes that cone at contact and opens it after release.
       const freedom: IAutoMovieMotionHumanEffectorGoal["freedom"] = stage.goal.freedom;
       const normal: IAutoMovieVector3 | undefined =
-        (setback > 0 || (stage.goal.retreat ?? 0) > 0) &&
+        (setback > 0 || retreat > 0) &&
         props.keep?.onPartner !== undefined && stage.touch === true &&
         stage.goal.effector.type === "hand" &&
         (stage.goal.effector.surface ?? "palm") === "palm" &&
@@ -623,7 +647,6 @@ export function stages(
         read,
         progress,
       };
-      const retreat: number = stage.goal.retreat ?? 0;
       const clearTime: number =
         leaveTime + Math.min(straight(retreat), (next - leaveTime) / 2);
       const retreats: boolean = retreat > 0 && leaveTime < next;
