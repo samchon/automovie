@@ -10,6 +10,11 @@ import { stencilSubdivisionLimit } from "./stencilSubdivisionLimit";
 export function fitSubdivisionLimit(
   props: IAutoMovieFitSubdivisionLimit.IProps,
 ): IAutoMovieFitSubdivisionLimit.IResult {
+  if (props.targets.length % 3 !== 0)
+    throw new Error("subdivision limit targets must hold x, y, z triples");
+  for (let i: number = 0; i < props.targets.length; ++i)
+    if (!Number.isFinite(props.targets[i]))
+      throw new Error(`subdivision limit target ${i} must be finite`);
   const count: number = props.targets.length / 3;
   const stencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
     props.faces,

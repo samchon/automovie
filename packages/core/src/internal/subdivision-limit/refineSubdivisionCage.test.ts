@@ -100,6 +100,31 @@ describe("refineSubdivisionCage", () => {
       }
   });
 
+  test("orients refined cube normals outward for smooth and infinitely sharp cages", () => {
+    for (const sharpness of [undefined, Infinity]) {
+      const table = refineSubdivisionCage({
+        cage: cube(sharpness),
+        levels: 2,
+        projectToLimit: true,
+      });
+      const positions = new Float64Array(3 * table.refinedVertexCount);
+      const normals = new Float64Array(3 * table.refinedVertexCount);
+      evaluateSubdivisionStencilTable(
+        table,
+        CUBE_POSITIONS,
+        positions,
+        normals,
+      );
+      for (let i: number = 0; i < positions.length; i += 3) {
+        const dot: number =
+          positions[i]! * normals[i]! +
+          positions[i + 1]! * normals[i + 1]! +
+          positions[i + 2]! * normals[i + 2]!;
+        assert.ok(dot > 0, `outward normal ${i / 3}: dot ${dot}`);
+      }
+    }
+  });
+
   test("keeps an infinitely sharp cube exact and a smooth cube closed with Euler characteristic two", () => {
     const sharp = refineSubdivisionCage({ cage: cube(Infinity), levels: 2 });
     const sharpPositions = new Float64Array(3 * sharp.refinedVertexCount);
@@ -171,13 +196,16 @@ describe("refineSubdivisionCage", () => {
     const second = new Float64Array(3 * table.refinedVertexCount);
     evaluateSubdivisionStencilTable(table, strip.positions, first);
     evaluateSubdivisionStencilTable(table, strip.positions, second);
-    assert.deepEqual(first, second);
+    near(second, first, 0, "deterministic strip positions");
     // Editing cage positions keeps topology and UVs unchanged.
     const moved = strip.positions.map((x: number, i: number): number =>
       i % 3 === 1 ? x * 2 : x,
     );
     evaluateSubdivisionStencilTable(table, moved, second);
-    assert.notDeepEqual(first, second);
+    let changed: number = 0;
+    for (let i: number = 0; i < first.length; ++i)
+      changed = Math.max(changed, Math.abs(first[i]! - second[i]!));
+    assert.ok(changed > 1e-9, `edited positions moved by ${changed}`);
     assert.equal(table.semanticLoops["boundary"]!.length, loop.length);
   });
 
@@ -208,6 +236,88 @@ describe("refineSubdivisionCage", () => {
           `dart ${sharpness} level ${levels}`,
         );
       }
+  });
+
+  test("matches direct limits when a crease meets an open boundary", () => {
+    const columns: number = 4;
+    const rows: number = 3;
+    const positions: number[] = [];
+    for (let j: number = 0; j < rows; ++j)
+      for (let i: number = 0; i < columns; ++i) positions.push(i, j, 0);
+    const faces: number[][] = [];
+    for (let j: number = 0; j + 1 < rows; ++j)
+      for (let i: number = 0; i + 1 < columns; ++i) {
+        const a: number = j * columns + i;
+        faces.push([a, a + 1, a + columns + 1, a + columns]);
+      }
+    const cage: IAutoMovieSubdivisionCage = {
+      positions,
+      faces,
+      creases: [
+        { from: 1, to: 5, sharpness: 2.5 },
+        { from: 5, to: 9, sharpness: 2.5 },
+      ],
+    };
+    for (const levels of [1, 2] as const) {
+      const table = refineSubdivisionCage({ cage, levels });
+      const out = new Float64Array(3 * table.refinedVertexCount);
+      evaluateSubdivisionStencilTable(table, positions, out);
+      near(
+        out,
+        subdivideSurface({ cage, levels }).limitPositions,
+        1e-10,
+        `boundary crease level ${levels}`,
+      );
+    }
+  });
+
+  test("propagates semantic face tags and refuses malformed loop, face and cage inputs", () => {
+    const one = refineSubdivisionCage({
+      cage: cube(),
+      levels: 1,
+      semanticCageFaces: { second: [1] },
+    });
+    assert.deepEqual([...one.semanticFaces!.second!], [4, 5, 6, 7]);
+    const two = refineSubdivisionCage({
+      cage: cube(),
+      levels: 2,
+      semanticCageFaces: { second: [1] },
+    });
+    assert.equal(two.semanticFaces!.second!.length, 16);
+    assert.equal(two.semanticFaces!.second![0], 16);
+
+    assert.throws(
+      () => refineSubdivisionCage({ cage: cube(), levels: 0 as 1 }),
+      /levels must be 1 or 2/,
+    );
+    assert.throws(
+      () => refineSubdivisionCage({ cage: cube(), levels: 3 as 1 }),
+      /levels must be 1 or 2/,
+    );
+    const badPosition = { ...cube(), positions: CUBE_POSITIONS.slice() };
+    badPosition.positions[4] = NaN;
+    assert.throws(
+      () => refineSubdivisionCage({ cage: badPosition, levels: 1 }),
+      /positions must be finite/,
+    );
+    assert.throws(
+      () =>
+        refineSubdivisionCage({
+          cage: cube(),
+          levels: 1,
+          semanticCageLoops: { diagonal: [0, 7] },
+        }),
+      /not joined by a cage edge/,
+    );
+    assert.throws(
+      () =>
+        refineSubdivisionCage({
+          cage: cube(),
+          levels: 1,
+          semanticCageFaces: { bad: [6] },
+        }),
+      /unknown cage face 6/,
+    );
   });
 
   test("reuses one creased table after a cage edit with exact limit positions", () => {
@@ -272,6 +382,6 @@ describe("refineSubdivisionCage", () => {
       assert.ok(
         Math.abs(Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!) - 1) <= 1e-12,
       );
-    assert.deepEqual(repeated, out.slice(0, repeated.length));
+    near(repeated, out.slice(0, repeated.length), 0, "repeated large cage");
   });
 });

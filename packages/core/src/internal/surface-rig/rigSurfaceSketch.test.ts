@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import type {
   IAutoMovieSurfaceNetwork,
   IAutoMovieSurfaceNetworkSweepEdge,
@@ -17,6 +18,31 @@ import { rigSurfaceNetwork } from "./rigSurfaceNetwork";
 
 function fixed(n: number): IAutoMovieSurfaceNetwork.ICounts {
   return { lowest: n, low: n, medium: n, high: n };
+}
+
+function assertArrayClose(
+  actual: ArrayLike<number>,
+  expected: ArrayLike<number>,
+  tolerance: number,
+  what: string,
+): void {
+  assert.equal(actual.length, expected.length, what);
+  for (let i: number = 0; i < actual.length; ++i)
+    assert.ok(
+      nclose(actual[i]!, expected[i]!, tolerance),
+      `${what}[${i}]: ${actual[i]} vs ${expected[i]}`,
+    );
+}
+
+function assertArrayDiffers(
+  actual: ArrayLike<number>,
+  expected: ArrayLike<number>,
+): void {
+  assert.equal(actual.length, expected.length);
+  let largest: number = 0;
+  for (let i: number = 0; i < actual.length; ++i)
+    largest = Math.max(largest, Math.abs(actual[i]! - expected[i]!));
+  assert.ok(largest > 1e-9, `arrays differ by ${largest}`);
 }
 
 const COLUMNS: number = 16;
@@ -183,7 +209,7 @@ describe("rigSurfaceNetwork surface compiler capabilities", () => {
               positions[3 * v + axis]! - rig.cage.targets[3 * v + axis]!,
             ),
           );
-    assert.ok(fitError <= 1e-8, `fitted limit error ${fitError} m`);
+    assert.ok(nclose(fitError, 0, 1e-8), `fitted limit error ${fitError} m`);
     // The subdivision table agrees with direct Catmull-Clark on the same cage,
     // including the creases collected from the sharp sketch knot.
     const direct = subdivideSurface({
@@ -225,8 +251,45 @@ describe("rigSurfaceNetwork surface compiler capabilities", () => {
     evaluateSubdivisionStencilTable(table, moved, again);
     const repeated = new Float64Array(3 * table.refinedVertexCount);
     evaluateSubdivisionStencilTable(table, moved, repeated);
-    assert.deepEqual(repeated, again);
-    assert.notDeepEqual(again, positions);
+    assertArrayClose(repeated, again, 0, "deterministic snapped table");
+    assertArrayDiffers(again, positions);
+  });
+
+  test("refuses invalid curve and ring sharpness and admits Infinity", () => {
+    for (const sharpness of [
+      NaN,
+      -1,
+      Number.NEGATIVE_INFINITY,
+      11,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      const tube = sketchTube();
+      tube.rings = tube.rings!.map((ring, k) =>
+        k === 0 ? { ...ring, sharpness } : ring,
+      );
+      if (sharpness === Number.POSITIVE_INFINITY) {
+        const rig = rigSurfaceNetwork({ network: tube, tier: "medium" });
+        assert.ok(
+          rig.cage.creases!.some((crease) => crease.sharpness === Infinity),
+        );
+        continue;
+      }
+      assert.throws(
+        () => rigSurfaceNetwork({ network: tube, tier: "medium" }),
+        /surface crease sharpness/,
+      );
+
+      const bottle = sweepBottle();
+      const curveName: string = Object.keys(bottle.curves!)[0]!;
+      bottle.curves![curveName] = {
+        ...bottle.curves![curveName]!,
+        sharpness,
+      };
+      assert.throws(
+        () => rigSurfaceNetwork({ network: bottle, tier: "low" }),
+        /surface crease sharpness/,
+      );
+    }
   });
 
   test("collects curve and ring sharpness and keeps Coons and bridge surfaces manifold", () => {

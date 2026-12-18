@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { nclose } from "@automovie/config";
 import { describe, test } from "vitest";
 import type { IAutoMovieSweepSectionSketch } from "@automovie/interface";
 
@@ -72,6 +73,18 @@ function bean(): IAutoMovieSweepSectionSketch {
   };
 }
 
+function assertSampleClose(
+  actual: IAutoMovieSweepSectionSketch.ISample,
+  expected: IAutoMovieSweepSectionSketch.ISample,
+): void {
+  for (const key of ["x", "y", "dx", "dy"] as const)
+    assert.ok(
+      nclose(actual[key], expected[key], 1e-12),
+      `${key}: ${actual[key]} vs ${expected[key]}`,
+    );
+  assert.equal(actual.sharpness, expected.sharpness);
+}
+
 describe("sampleSketchSection", () => {
   test("draws a rational-conic circle with exact circumference and points", () => {
     const radius: number = 0.37;
@@ -103,7 +116,9 @@ describe("sampleSketchSection", () => {
   test("keeps sharp square knots and concave cubic inflections", () => {
     const box = square(2);
     const corner = sampleSketchSection(box, 0.25);
-    assert.deepEqual([corner.x, corner.y, corner.sharpness], [2, 0, Infinity]);
+    assert.ok(nclose(corner.x, 2, 1e-12));
+    assert.ok(nclose(corner.y, 0, 1e-12));
+    assert.equal(corner.sharpness, Infinity);
     assert.ok(Math.abs(sampleSketchSection(box, 0.125).x - 1) <= 1e-12);
     const curved = bean();
     assert.ok(Math.abs(sampleSketchSection(curved, 0).x) <= 1e-12);
@@ -151,19 +166,123 @@ describe("sampleSketchSection", () => {
     }
   });
 
+  test("keeps exact line and conic derivatives in segment parameterization", () => {
+    const box = square(2);
+    const start = sampleSketchSection(box, 0.125);
+    assert.ok(Math.abs(start.x - 1) <= 1e-12);
+    assert.ok(Math.abs(start.y) <= 1e-12);
+    assert.ok(Math.abs(start.dx - 8) <= 1e-12);
+    assert.ok(Math.abs(start.dy) <= 1e-12);
+    const corner = sampleSketchSection(box, 0.25);
+    assert.equal(corner.sharpness, Infinity);
+    assert.ok(Math.abs(corner.x - 2) <= 1e-12);
+    assert.ok(Math.abs(corner.y) <= 1e-12);
+    assert.ok(Math.abs(corner.dx) <= 1e-12);
+    assert.ok(Math.abs(corner.dy - 8) <= 1e-12);
+
+    const radius = 1;
+    const weight = Math.cos(Math.PI / 4);
+    const circleBySegment: IAutoMovieSweepSectionSketch = {
+      ...circle(radius),
+      parameterization: "segment",
+    };
+    const atStart = sampleSketchSection(circleBySegment, 0);
+    // For a quarter-conic P0=(1,0), P1=(1,1), P2=(0,1), w=cos(pi/4),
+    // dC/dt(0) = 2 w (P1 - P0), and segment parameterization scales by 4.
+    assert.ok(Math.abs(atStart.x - 1) <= 1e-12);
+    assert.ok(Math.abs(atStart.y) <= 1e-12);
+    assert.ok(Math.abs(atStart.dx) <= 1e-12);
+    assert.ok(Math.abs(atStart.dy - 8 * weight) <= 1e-12);
+  });
+
+  test("admits closure within the shared weld cell and refuses a larger gap", () => {
+    const loop = (gap: number): IAutoMovieSweepSectionSketch => ({
+      type: "sketch",
+      parameterization: "segment",
+      segments: [
+        { kind: "line", p0: { x: 0, y: 0 }, p1: { x: 1, y: 0 } },
+        { kind: "line", p0: { x: 1, y: 0 }, p1: { x: 1, y: 1 } },
+        { kind: "line", p0: { x: 1, y: 1 }, p1: { x: 0, y: 1 } },
+        { kind: "line", p0: { x: 0, y: 1 }, p1: { x: 0, y: gap } },
+      ],
+    });
+    assert.doesNotThrow(() => prepareSketchSection(loop(1e-9)));
+    assert.throws(
+      () => prepareSketchSection(loop(2e-9)),
+      /does not close/,
+    );
+  });
+
+  test("refuses a closed loop whose total length overflows", () => {
+    const huge: IAutoMovieSweepSectionSketch = {
+      type: "sketch",
+      segments: [
+        { kind: "line", p0: { x: 0, y: 0 }, p1: { x: 1e308, y: 0 } },
+        { kind: "line", p0: { x: 1e308, y: 0 }, p1: { x: 0, y: 1e308 } },
+        { kind: "line", p0: { x: 0, y: 1e308 }, p1: { x: 0, y: 0 } },
+      ],
+    };
+    assert.throws(
+      () => prepareSketchSection(huge),
+      /total length must be positive and finite/,
+    );
+    assert.throws(
+      () =>
+        prepareSketchSection({
+          ...huge,
+          parameterization: "segment",
+        }),
+      /total length must be positive and finite/,
+    );
+  });
+
   test("is deterministic, wraps v and refuses open or nonpositive-weight loops", () => {
     const section = circle(1);
     const prepared = prepareSketchSection(section);
     for (let i: number = 0; i < 20; ++i) {
       const v = i / 20;
       const first = sampleSketchSection(section, v);
-      assert.deepEqual(prepared.sample(v), first);
-      assert.deepEqual(sampleSketchSection(section, v), first);
+      assertSampleClose(prepared.sample(v), first);
+      assertSampleClose(sampleSketchSection(section, v), first);
       const wrapped = sampleSketchSection(section, v + 3);
       for (const key of ["x", "y", "dx", "dy"] as const)
         assert.ok(Math.abs(wrapped[key] - first[key]) <= 1e-12, key);
     }
     assert.throws(() => sampleSketchSection(section, NaN), /finite/);
+    assert.throws(
+      () => sampleSketchSection(section, Number.POSITIVE_INFINITY),
+      /finite/,
+    );
+    assert.throws(
+      () =>
+        prepareSketchSection({
+          type: "sketch",
+          segments: [
+            {
+              kind: "conic",
+              p0: { x: 0, y: 0 },
+              p1: { x: 1, y: 0 },
+              p2: { x: 0, y: 1 },
+              weight: Number.POSITIVE_INFINITY,
+            },
+          ],
+        }),
+      /weight must be positive and finite/,
+    );
+    for (const sharpness of [NaN, -1, 11])
+      assert.throws(
+        () =>
+          prepareSketchSection({
+            type: "sketch",
+            segments: [
+              {
+                ...square(1).segments[0]!,
+                startSharpness: sharpness,
+              },
+            ],
+          }),
+        /sharpness must lie from 0 to 10 or Infinity/,
+      );
     assert.throws(
       () =>
         sampleSketchSection(

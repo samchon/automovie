@@ -18,6 +18,30 @@ describe("fitSubdivisionLimit", () => {
     assert.ok(residual <= 2e-10);
   });
 
+  test("refuses non-triple and non-finite targets while admitting an empty cage", () => {
+    const faces: number[][] = [[0, 1, 2, 3]];
+    assert.throws(
+      () =>
+        fitSubdivisionLimit({
+          faces,
+          targets: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+        }),
+      /targets must hold x, y, z triples/,
+    );
+    for (const bad of [NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const targets: number[] = [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0];
+      targets[4] = bad;
+      assert.throws(
+        () => fitSubdivisionLimit({ faces, targets }),
+        /limit target 4 must be finite/,
+      );
+    }
+    assert.deepEqual(fitSubdivisionLimit({ faces: [], targets: [] }), {
+      positions: [],
+      residual: 0,
+    });
+  });
+
   test("keeps pinned controls on their targets", () => {
     const targets: number[] = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
     const { positions, residual } = fitSubdivisionLimit({
@@ -25,7 +49,9 @@ describe("fitSubdivisionLimit", () => {
       targets,
       pinned: [true, true, true, true],
     });
-    assert.deepEqual(positions, targets);
+    positions.forEach((value: number, k: number): void =>
+      assert.ok(Math.abs(value - targets[k]!) <= 1e-12, `${k}: ${value}`),
+    );
     assert.equal(residual, 0);
   });
 

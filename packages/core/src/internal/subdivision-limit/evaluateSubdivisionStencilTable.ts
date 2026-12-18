@@ -19,7 +19,7 @@ import type { IAutoMovieSubdivisionStencilTable } from "@automovie/interface";
  * @param outPositions Caller buffer for `3 * refinedVertexCount` metres.
  * @param outNormals Optional caller buffer for unit normals, same length.
  * @throws Error when a buffer length differs, an input is non-finite, or a
- *   computed coordinate or normal overflows.
+ *   computed coordinate or normal is non-finite or overflows.
  */
 export function evaluateSubdivisionStencilTable(
   table: IAutoMovieSubdivisionStencilTable,
@@ -64,12 +64,9 @@ export function evaluateSubdivisionStencilTable(
       z += w * cage[j + 2]!;
     }
     if (
-      x === Infinity ||
-      x === -Infinity ||
-      y === Infinity ||
-      y === -Infinity ||
-      z === Infinity ||
-      z === -Infinity
+      !Number.isFinite(x) ||
+      !Number.isFinite(y) ||
+      !Number.isFinite(z)
     )
       throw new Error("subdivision stencil evaluation must remain finite");
     const at: number = 3 * i;

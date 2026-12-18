@@ -15,11 +15,12 @@ interface IPreparedSketchSection {
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
  *
  * Segment points are finite; conic weights are positive; consecutive endpoints
- * close within one shared mesh weld cell (`1 / AutoMovieCoreMeshWeldGrid`); and
- * every segment has positive finite length. Arc lengths use five-point
- * Gauss-Legendre quadrature of the exact analytic derivative (`GAUSS_LEGENDRE_FIVE`,
- * exact to polynomial degree nine). Rational quadratic evaluation and its
- * quotient derivative follow Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4.
+ * close within one shared mesh weld cell (`1 / AutoMovieCoreMeshWeldGrid`);
+ * every segment has positive finite length; and their total length is positive
+ * and finite. Arc lengths use five-point Gauss-Legendre quadrature of the exact
+ * analytic derivative (`GAUSS_LEGENDRE_FIVE`, exact to polynomial degree
+ * nine). Rational quadratic evaluation and its quotient derivative follow
+ * Piegl and Tiller, *The NURBS Book* (1997) Ch. 1.4.
  */
 export function prepareSketchSection(
   section: IAutoMovieSweepSectionSketch,
@@ -89,10 +90,14 @@ export function prepareSketchSection(
         );
     },
   );
+  const length: number = lengths.reduce(
+    (sum: number, value: number): number => sum + value,
+    0,
+  );
+  if (!(length > 0) || !Number.isFinite(length))
+    throw new Error("sketch section total length must be positive and finite");
   const total: number =
-    section.parameterization === "segment"
-      ? count
-      : lengths.reduce((sum: number, value: number): number => sum + value, 0);
+    section.parameterization === "segment" ? count : length;
   const starts: number[] = [0];
   if (section.parameterization === "segment")
     for (let i: number = 1; i <= count; ++i) starts.push(i / count);
@@ -129,7 +134,7 @@ export function prepareSketchSection(
   }
   return {
     segments: count,
-    length: lengths.reduce((a: number, b: number): number => a + b, 0),
+    length,
     sample,
     knots: (): readonly {
       readonly v: number;

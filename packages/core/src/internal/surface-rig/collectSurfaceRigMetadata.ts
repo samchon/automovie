@@ -29,9 +29,11 @@ interface ISurfaceRigMetadata {
  * curve sharpness becomes edges along a Coons side or bridge loop arc; ring
  * sharpness becomes cage edges round the ring, following Pixar OpenSubdiv
  * `Sdc::Crease` (`opensubdiv/sdc/crease.h`, commit `3fdf57f527`) values of 0
- * to 10 or `Infinity`. Duplicate edge assignments keep the greatest positive
- * sharpness. Patch tags collect their cage face indices and ring tags collect
- * their ordered cage vertex loops.
+ * to 10 or `Infinity`; other values are refused when encountered on a curve,
+ * ring or sketch knot. Duplicate edge assignments keep the greatest positive
+ * sharpness. Patch
+ * tags collect their cage face indices and ring tags collect their ordered cage
+ * vertex loops.
  */
 export function collectSurfaceRigMetadata(props: {
   readonly network: IAutoMovieSurfaceNetwork;
@@ -48,17 +50,16 @@ export function collectSurfaceRigMetadata(props: {
     return `${Math.min(a, b)},${Math.max(a, b)}`;
   }
   function addCrease(a: number, b: number, sharpness: number): void {
-    if (a === b || !(sharpness > 0)) return;
     if (
       !(
         sharpness === Infinity ||
-        (Number.isFinite(sharpness) && sharpness <= 10)
-      ) ||
-      sharpness < 0
+        (Number.isFinite(sharpness) && sharpness >= 0 && sharpness <= 10)
+      )
     )
       throw new Error(
         `surface crease sharpness must lie from 0 to 10 or Infinity, not ${sharpness}`,
       );
+    if (a === b || sharpness === 0) return;
     const id: string = key(a, b);
     const previous = edges.get(id);
     if (previous === undefined || sharpness > previous.sharpness)
@@ -194,7 +195,7 @@ export function collectSurfaceRigMetadata(props: {
           if (edge.type !== "curve") return;
           const sharpness: number | undefined =
             network.curves?.[edge.curve]?.sharpness;
-          if (sharpness === undefined || !(sharpness > 0)) return;
+          if (sharpness === undefined) return;
           if (side === 0)
             for (let i: number = 0; i < columns; ++i)
               addCrease(grid[0]![i]!, grid[0]![i + 1]!, sharpness);
@@ -227,7 +228,7 @@ export function collectSurfaceRigMetadata(props: {
           if (edge.type === "curve") {
             const sharpness: number | undefined =
               network.curves?.[edge.curve]?.sharpness;
-            if (sharpness !== undefined && sharpness > 0)
+            if (sharpness !== undefined)
               for (let k: number = 0; k < count; ++k)
                 addCrease(
                   grid[row]![(offset + k) % columns]!,
@@ -253,7 +254,7 @@ export function collectSurfaceRigMetadata(props: {
         throw new Error(`semantic loop tag ${ring.semanticTag} repeats`);
       semanticLoops[ring.semanticTag] = [...members];
     }
-    if (ring.sharpness !== undefined && ring.sharpness > 0)
+    if (ring.sharpness !== undefined)
       for (let k: number = 0; k < members.length; ++k)
         addCrease(
           members[k]!,

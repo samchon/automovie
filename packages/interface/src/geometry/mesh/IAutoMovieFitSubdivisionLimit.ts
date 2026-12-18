@@ -39,9 +39,9 @@ export namespace IAutoMovieFitSubdivisionLimit {
 
     /**
      * Packed finite XYZ limit targets in one common frame and unit, metres for
-     * surface networks. Supply one triple per cage vertex. The solver relies on
-     * finite coordinates. An empty cage yields empty controls and zero
-     * residual.
+     * surface networks. Supply one triple per cage vertex; a length that is not
+     * a multiple of three or a non-finite coordinate is refused. An empty cage
+     * yields empty controls and zero residual.
      */
     targets: readonly number[];
 

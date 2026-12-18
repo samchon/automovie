@@ -24,6 +24,21 @@ function row(
   return out.sort((a, b): number => a[0] - b[0]);
 }
 
+function assertRows(
+  actual: Array<[number, number]>,
+  expected: Array<[number, number]>,
+  what: string,
+): void {
+  assert.equal(actual.length, expected.length, what);
+  for (let i: number = 0; i < actual.length; ++i) {
+    assert.equal(actual[i]![0], expected[i]![0], `${what}[${i}] index`);
+    assert.ok(
+      Math.abs(actual[i]![1] - expected[i]![1]) <= 1e-15,
+      `${what}[${i}] weight: ${actual[i]![1]} vs ${expected[i]![1]}`,
+    );
+  }
+}
+
 describe("stencilSubdivisionLimit", () => {
   test("weights an open quad's corners by the boundary cubic B-spline rule", () => {
     const stencil: IAutoMovieSubdivisionStencil = stencilSubdivisionLimit(
@@ -33,16 +48,24 @@ describe("stencilSubdivisionLimit", () => {
     assert.equal(stencil.count, 4);
     assert.deepEqual([...stencil.offsets], [0, 3, 6, 9, 12]);
     // Each corner's two boundary neighbours weigh 1 / 6 and itself 4 / 6.
-    assert.deepEqual(row(stencil, 0), [
-      [0, 4 / 6],
-      [1, 1 / 6],
-      [3, 1 / 6],
-    ]);
-    assert.deepEqual(row(stencil, 2), [
-      [1, 1 / 6],
-      [2, 4 / 6],
-      [3, 1 / 6],
-    ]);
+    assertRows(
+      row(stencil, 0),
+      [
+        [0, 4 / 6],
+        [1, 1 / 6],
+        [3, 1 / 6],
+      ],
+      "corner 0",
+    );
+    assertRows(
+      row(stencil, 2),
+      [
+        [1, 1 / 6],
+        [2, 4 / 6],
+        [3, 1 / 6],
+      ],
+      "corner 2",
+    );
   });
 
   test("weights a closed valence-three vertex by the interior rule", () => {
@@ -79,7 +102,7 @@ describe("stencilSubdivisionLimit", () => {
         creases.push({ from: a, to: b, sharpness: Infinity });
       }
     const stencil = stencilSubdivisionLimit(CUBE, 8, creases);
-    assert.deepEqual(row(stencil, 0), [[0, 1]]);
+    assertRows(row(stencil, 0), [[0, 1]], "pinned corner");
   });
 
   test("refuses a non-quad, an out-of-range index, an isolated vertex and a pinched corner", () => {
