@@ -1,6 +1,7 @@
 import {
   AutoMovieArchetypeLadder,
   AutoMovieArchetypePullUpBar,
+  AutoMovieArchetypeTree,
 } from "@automovie/archetypes";
 import { AutoMovieCoreFilmTolerance } from "@automovie/core";
 import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
@@ -114,6 +115,47 @@ export function climbFeatures(): readonly IMotionFeatureCase[] {
             part,
             kind: "grip",
             with: "ladder",
+            open: true,
+            during: { type: "at", instants: [{ type: "film", bound: "end" }] },
+          }),
+        ),
+      ],
+    },
+    {
+      // A tree climb carries the body from the ground up onto a branch.
+      name: "climb-tree-up",
+      performers: [{ ...PERFORMER, at: { x: 0, y: 0, z: 0.6 }, yaw: 180 }],
+      props: [
+        AutoMovieMotionHumanObject.prop(
+          "tree",
+          requireArchetypeFixture(
+            AutoMovieArchetypeTree.create({
+              kind: "whiteOak",
+              branches: 2,
+              branchHeight: 1.8,
+            }),
+          ),
+          { at: { x: 0, y: 0, z: 0 }, yaw: 0, fixed: true },
+        ),
+      ],
+      composition: AutoMovieMotionHumanChain.subject("a").play({
+        name: "climb",
+        template: AutoMovieMotionHumanLadderTreeClimb.climbTree,
+        params: { tree: "tree", to: 0, seconds: 12 },
+      }).node,
+      promises: [
+        {
+          type: "travel",
+          point: { type: "joint", bone: "hips" },
+          from: { type: "film", bound: "start" },
+          to: { type: "film", bound: "end" },
+          measure: "height",
+          minimum: AutoMovieCoreFilmTolerance.REFINEMENT,
+        },
+        ...(["leftFoot", "rightFoot"] as const).map(
+          (part): IMotionFeaturePromise => ({
+            type: "contact",
+            part,
             open: true,
             during: { type: "at", instants: [{ type: "film", bound: "end" }] },
           }),
