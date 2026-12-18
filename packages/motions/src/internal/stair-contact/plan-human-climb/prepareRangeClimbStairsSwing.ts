@@ -30,7 +30,14 @@ import type { IClimbStairsFeetFoot } from "../IClimbStairsFeetFoot";
  * Winter 1988, J Biomech 21(9):733: plantar flexion through the swing's lift),
  * and the ankle rises by how far the turn carries the sole's lowest point below
  * the flat sole's, so every point of the sole stays where the flat sole cleared
- * the flight. The onset is rounded over the margin, as the footwork's swing
+ * the flight. The raise moves the ankle, which changes the shank's lean, so the
+ * clamp is read again on the moved ankle for a fixed count
+ * ({@link HUMAN_FOOT_RELAX_PASSES}), as `ChainIkSolverPos_NR_JL::CartToJnt` of
+ * `orocos/orocos_kinematics_dynamics` at de3e8ea92c
+ * (`orocos_kdl/src/chainiksolverpos_nr_jl.cpp`, LGPL-2.1) clamps each joint to
+ * `[q_min, q_max]` after every step of its bounded iteration. The onset is
+ * rounded over the margin by the quadratic smooth minimum
+ * (`AutoMovieCoreMotionSampling.prepareSmoothMinimum`), as the footwork's swing
  * does (`prepareHumanFootwork`), so the correction starts at zero rate, and it
  * is weighed by the swing's share away from its rocker
  * (`prepareClimbStairsSwing`), a minimum-jerk share that is zero at the
