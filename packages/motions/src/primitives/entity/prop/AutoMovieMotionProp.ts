@@ -25,6 +25,7 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWind,
 } from "@automovie/interface";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Props that move by themselves: their own joints, a roll, a slide, a fall, a
@@ -410,7 +411,7 @@ export namespace AutoMovieMotionProp {
         ...targets.map(placed),
       ],
       planes: [level(floor)],
-      end: release + duration,
+      end: AutoMovieMotionCompiler.measure({ kind: "finish", start: release, duration }),
     };
 
     function placed(

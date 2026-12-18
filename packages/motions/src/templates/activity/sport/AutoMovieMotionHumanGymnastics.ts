@@ -17,6 +17,7 @@ import { STOOD_POSTURE } from "../../../internal/base/STOOD_POSTURE";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { AutoMovieMotionHumanFoot } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 
 /**
  * Gymnastics skills borne on the hands: on the floor, over a vault and on a bar.
@@ -228,7 +229,7 @@ export namespace AutoMovieMotionHumanGymnastics {
         phases: [
           { name: "draw", length: draw, fixed: true, event: false },
           ...Array.from(
-            { length: 2 * count },
+            { length: AutoMovieMotionCompiler.measure({ kind: "halfCycles", cycles: count }) },
             (_, index): IAutoMovieMotionHumanPhases.IPhase<string> => ({
               name: `swing${index + 1}`,
               length: AutoMovieMotionHumanBase.measureSwing(swing),

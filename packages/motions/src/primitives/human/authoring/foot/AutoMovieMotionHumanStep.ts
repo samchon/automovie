@@ -22,6 +22,7 @@ import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWa
 import { declareTimedTravel } from "../../../../internal/locomotion/declareTimedTravel";
 import { declareWalk } from "../../../../internal/locomotion/declareWalk";
 import { AutoMovieMotionHumanBase } from "../locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Declares movement of the body's support in whole steps.
@@ -100,7 +101,7 @@ export namespace AutoMovieMotionHumanStep {
               site: props.side === "left" ? "soleRight" : "soleLeft",
             },
             axes: "heading",
-            x: { metres: props.side === "left" ? -props.by : props.by },
+            x: { metres: AutoMovieMotionCompiler.measure({ kind: "axis", distance: props.by, direction: props.side === "left" ? "negative" : "positive" }) },
             z: { shares: { footLength: -1 } },
           },
         },

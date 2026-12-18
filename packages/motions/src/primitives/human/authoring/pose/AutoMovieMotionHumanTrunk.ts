@@ -14,6 +14,7 @@ import { prepareAuthoredHumanTrunkLean } from "../../../../internal/trunk-author
 import { prepareAuthoredHumanTrunkTurn } from "../../../../internal/trunk-authoring/prepareAuthoredHumanTrunkTurn";
 import { prepareHumanTrunkWithinReach } from "../../../../internal/trunk-clearance/prepareHumanTrunkWithinReach";
 import { prepareAuthoredHumanTrunkCrouch } from "../../../../internal/trunk-crouch/prepareAuthoredHumanTrunkCrouch";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Declares how the trunk moves over planted feet.
@@ -104,7 +105,7 @@ export namespace AutoMovieMotionHumanTrunk {
         ...lean,
         toward: { type: "heading", azimuth: 0 },
         share: "hips",
-        ...(back === undefined ? {} : { shift: -back }),
+        ...(back === undefined ? {} : { shift: AutoMovieMotionCompiler.measure({ kind: "axis", distance: back, direction: "negative" }) }),
       },
     };
   }

@@ -9,6 +9,7 @@ import type {
 import { BAR_POSES } from "../../../internal/exercise-bar/BAR_POSES";
 import type { IBarRepetition } from "../../../internal/exercise-bar/IBarRepetition";
 import { barSet } from "../../../internal/exercise-bar/barSet";
+import { AutoMovieMotionCompiler } from "../../../primitives/compiler/AutoMovieMotionCompiler";
 
 /**
  * Bar exercises: pull-ups and chin-ups on an overhead bar, knee raises hanging
@@ -185,7 +186,7 @@ export namespace AutoMovieMotionHumanBar {
           type: "offset",
           of: bar,
           transform: {
-            position: { x: side === "left" ? width / 2 : -width / 2, y: 0, z: 0 },
+            position: { x: AutoMovieMotionCompiler.measure({ kind: "span", width, side }), y: 0, z: 0 },
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
         },

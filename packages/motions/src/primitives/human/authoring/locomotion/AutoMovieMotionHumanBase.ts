@@ -55,6 +55,7 @@ import { prepareKneelingClock } from "../../../../internal/base/prepareKneelingC
 import { seatTarget } from "../../../../internal/base/seatTarget";
 import { STOOD_POSTURE } from "../../../../internal/base/STOOD_POSTURE";
 import { HUMAN_ROLL_TUCK } from "../../../../internal/floor-support/travel/HUMAN_ROLL_TUCK";
+import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
 
 /**
  * Declares what carries the body.
@@ -697,7 +698,7 @@ export namespace AutoMovieMotionHumanBase {
       turns:
         props.type === "to"
           ? { to: props.to, ends: props.end }
-          : (props.toward === "left" ? props.halfTurns : -props.halfTurns) / 2,
+          : AutoMovieMotionCompiler.measure({ kind: "turns", toward: props.toward, halfTurns: props.halfTurns }),
       start: "start",
       end: "end",
     });

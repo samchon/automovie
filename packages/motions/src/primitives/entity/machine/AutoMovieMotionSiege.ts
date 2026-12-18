@@ -11,6 +11,7 @@ import type {
 
 import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
+import { AutoMovieMotionCompiler } from "../../compiler/AutoMovieMotionCompiler";
 
 /** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
@@ -164,7 +165,7 @@ export namespace AutoMovieMotionSiege {
       travels: [
         ...(cock === undefined
           ? []
-          : [track(link, 0, -mechanics.cocked, cock)]),
+          : [track(link, 0, AutoMovieMotionCompiler.measure({ kind: "axis", distance: mechanics.cocked, direction: "negative" }), cock)]),
         ...(pin === undefined ? [] : [track(pin.link, 0, pin.travel, pin)]),
         {
           type: "lever",
