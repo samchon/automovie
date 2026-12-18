@@ -63,6 +63,7 @@ import type { IClimbStairsLegStep } from "./IClimbStairsLegStep";
 import type { IClimbStairsSchedule } from "./IClimbStairsSchedule";
 import type { IClimbStairsStepValues } from "./IClimbStairsStepValues";
 import { prepareClimbStairsLeg } from "./prepareClimbStairsLeg";
+import { prepareRangeClimbStairsSwing } from "./prepareRangeClimbStairsSwing";
 import { scheduleClimbStairs } from "./scheduleClimbStairs";
 
 /**
@@ -248,17 +249,32 @@ export function climb<Instant extends string>(
     );
     // The root stays where the swinging leg reaches its foot too, so the
     // foot keeps its clearing path.
-    const feet: IClimbStairsFrame["feet"] = {
+    const planned: IClimbStairsFrame["feet"] = {
       left: footAt.left(t),
       right: footAt.right(t),
     };
     const root: IAutoMovieVector3 = reached(
       placed,
-      feet.left.placement,
-      feet.right.placement,
+      planned.left.placement,
+      planned.right.placement,
     );
+    // A swinging foot turns within its unloaded range under the hip that
+    // carries it; it only rises, so the reached root still reaches it.
+    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
+      root,
+      humanPostureHeading(placed),
+      placed.joints.hips,
+    );
+    const feet: IClimbStairsFrame["feet"] = {
+      left: ranged.left(hips.left, planned.left),
+      right: ranged.right(hips.right, planned.right),
+    };
     return { placed, feet, root };
   }
+  const ranged: Record<AutoMovieHumanSide, ReturnType<typeof prepareRangeClimbStairsSwing>> = {
+    left: prepareRangeClimbStairsSwing(body, "left", sign > 0),
+    right: prepareRangeClimbStairsSwing(body, "right", sign > 0),
+  };
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const flexions: Record<AutoMovieHumanSide, (t: number) => number[]> =
     prepareClimbStairsToes({
