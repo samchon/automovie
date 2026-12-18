@@ -17,6 +17,7 @@ import { chromium, type Browser, type Page, type Route } from "playwright";
 import { checkWalkContributions } from "./checkWalkContributions";
 import { createExportCard } from "./createExportCard";
 import { createExportCoat } from "./createExportCoat";
+import { createExportFollowedGarment } from "./createExportFollowedGarment";
 import { createExportTimeline } from "./createExportTimeline";
 import { createExportWalker } from "./createExportWalker";
 import { damageExportFiles } from "./damageExportFiles";
@@ -60,6 +61,7 @@ export async function test_e2e_export_browser(): Promise<void> {
       bundle: true,
       write: false,
     })).outputFiles[0]!.contents;
+    const followed = createExportFollowedGarment();
     const coat = createExportCoat();
     const walker = createExportWalker();
     for (const format of ["glb", "gltf"] as const) {
@@ -119,6 +121,29 @@ export async function test_e2e_export_browser(): Promise<void> {
       files = await compareExportHosts(page, format, "garment", garment);
       for (const rewrite of [false, true])
         assert.deepEqual(await page.evaluate(`Reader.readExportGarment("moved/scene.${format}", ${rewrite})`), [0.5, 0.75]);
+      files = await followed.deliver(format);
+      for (const rewrite of [false, true]) {
+        const received: number[] = await page.evaluate<number[]>(
+          `Reader.readExportFollowedGarment("moved/scene.${format}", ${rewrite})`,
+        );
+        // The recipient holds the performance's own solve, in any vertex order.
+        assert.equal(received.length, followed.vertices.length);
+        for (let i: number = 0; i < followed.vertices.length; i += 3)
+          assert.ok(
+            nearest(received, followed.vertices.slice(i, i + 3)) <= 1e-6,
+            JSON.stringify({ format, rewrite, received, recorded: followed.vertices }),
+          );
+        // The anchored particle rides the displayed neck, and the two free
+        // particles have fallen below it under gravity.
+        assert.ok(
+          nearest(received, followed.neck) <= 1e-6,
+          JSON.stringify({ format, rewrite, received, neck: followed.neck }),
+        );
+        const below: number = [1, 4, 7].filter(
+          (y: number): boolean => received[y]! < followed.neck[1]!,
+        ).length;
+        assert.equal(below, 2, JSON.stringify({ format, rewrite, received }));
+      }
       files = edited;
       const times: number[] = [0.75, 0.125, 0.5, 0, 0.75, 1];
       const poses: number[][] = await page.evaluate<number[][]>(
@@ -261,6 +286,16 @@ function skinError(source: number[], imported: number[]): number {
       source[i]! - imported[i]!, source[i + 1]! - imported[i + 1]!, source[i + 2]! - imported[i + 2]!,
     ));
   return maximum;
+}
+
+/** The distance from a point to the nearest of a flat list of points. */
+function nearest(points: readonly number[], point: readonly number[]): number {
+  let least: number = Infinity;
+  for (let i: number = 0; i < points.length; i += 3)
+    least = Math.min(least, Math.hypot(
+      points[i]! - point[0]!, points[i + 1]! - point[1]!, points[i + 2]! - point[2]!,
+    ));
+  return least;
 }
 
 /** Compare a browser SDK, a Node SDK and the production command on one input. */
