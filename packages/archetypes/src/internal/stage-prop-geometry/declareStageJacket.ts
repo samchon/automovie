@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageJacket } from "../../props/equipment/AutoMovieArchetypeStageJacket";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { STAGE_JACKET_WALL } from "./STAGE_JACKET_WALL";
 
 /**
@@ -31,22 +32,28 @@ export function declareStageJacket(
   const wall: number = STAGE_JACKET_WALL;
   const cloth: string = "#437b89";
   const seam: string = "#30616e";
-  const panel: number = length - sleeveLength;
+  const panel: number = sumArchetypeTerms([1, length], [-1, sleeveLength]);
   // The back hangs 11 cm farther out than the fronts.
-  const front: number = depth / 2 + wall;
-  const back: number = front + 0.11;
-  const zip: number = -0.58 * length;
+  const front: number = sumArchetypeTerms([0.5, depth], [1, wall]);
+  const back: number = sumArchetypeTerms([1, front], [0.11]);
+  const zip: number = sumArchetypeTerms([-0.58, length]);
+  const shoulder = sumArchetypeTerms([-1, sleeveLength]);
+  const backZ = sumArchetypeTerms([-1, back]);
+  const frontWidth = sumArchetypeTerms([0.42, width]);
+  const sideDepth = sumArchetypeTerms([1, front], [1, back]);
+  const sleeveDepth = sumArchetypeTerms([1, sleeveWidth], [2, wall]);
+  const sleeveZ = sumArchetypeTerms([3, wall]);
   const sides = [
-    { side: "left", sign: 1, outer: "max", inner: "min" },
-    { side: "right", sign: -1, outer: "min", inner: "max" },
+    { side: "left", x: sumArchetypeTerms([0.5, width]), outer: "max", inner: "min" },
+    { side: "right", x: sumArchetypeTerms([-0.5, width]), outer: "min", inner: "max" },
   ] as const;
   const collars = [
-    { id: "hold", stripe: "hold-stripe", sign: 1, z: front + 0.035 },
+    { id: "hold", stripe: "hold-stripe", sign: 1, z: sumArchetypeTerms([1, front], [0.035]) },
     {
       id: "backCollar",
       stripe: "back-collar-stripe",
       sign: -1,
-      z: -(back + 0.035),
+      z: sumArchetypeTerms([1, backZ], [-0.035]),
     },
   ] as const;
 
@@ -66,7 +73,7 @@ export function declareStageJacket(
           color: cloth,
           shape: {
             type: "box",
-            width: 0.42 * width,
+            width: frontWidth,
             height: panel,
             depth: wall,
           },
@@ -78,7 +85,7 @@ export function declareStageJacket(
             type: "box",
             width: wall,
             height: panel,
-            depth: front + back,
+            depth: sideDepth,
           },
         },
         ...["inner", "outer"].map(
@@ -89,7 +96,7 @@ export function declareStageJacket(
               type: "box",
               width: wall,
               height: sleeveLength,
-              depth: sleeveWidth + 2 * wall,
+              depth: sleeveDepth,
             },
           }),
         ),
@@ -112,14 +119,14 @@ export function declareStageJacket(
         shape: {
           type: "box",
           width: 0.024,
-          height: zipTravel + 0.02,
+          height: sumArchetypeTerms([1, zipTravel], [0.02]),
           depth: wall,
         },
       },
       {
         id: "zipPull",
         color: "#f2b644",
-        shape: { type: "box", width: 0.027, height: 0.021, depth: 1.8 * wall },
+        shape: { type: "box", width: 0.027, height: 0.021, depth: sumArchetypeTerms([1.8, wall]) },
       },
       ...collars.map(
         ({ stripe, z }): IAutoMovieModelElement => ({
@@ -128,30 +135,30 @@ export function declareStageJacket(
           shape: {
             type: "strut",
             radius: 0.018,
-            from: { part: null, offset: { x: -0.035, y: -sleeveLength, z } },
-            to: { part: null, offset: { x: 0.035, y: -sleeveLength, z } },
+            from: { part: null, offset: { x: -0.035, y: shoulder, z } },
+            to: { part: null, offset: { x: 0.035, y: shoulder, z } },
           },
         }),
       ),
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: -sleeveLength, z: -back } },
+        parent: { part: null, offset: { y: shoulder, z: backZ } },
         child: { part: "back", align: { y: "max" } },
       },
       ...sides.flatMap(
-        ({ side, sign, outer, inner }): IAutoMovieModelConnection[] => [
+        ({ side, x, outer, inner }): IAutoMovieModelConnection[] => [
           {
             parent: {
               part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: front },
+              offset: { x, y: shoulder, z: front },
             },
             child: { part: `${side}-front`, align: { x: outer, y: "max" } },
           },
           {
             parent: {
               part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: front },
+              offset: { x, y: shoulder, z: front },
             },
             child: {
               part: `${side}-side`,
@@ -170,8 +177,8 @@ export function declareStageJacket(
               parent: {
                 part: null,
                 offset: {
-                  x: (sign * width + sleeve.x * sleeveWidth) / 2,
-                  z: 3 * wall + (sleeve.z * sleeveWidth) / 2,
+                  x: sleeve.x === 0 ? x : sumArchetypeTerms([1, x], [0.5, sleeve.x, sleeveWidth]),
+                  z: sleeve.z === 0 ? sleeveZ : sumArchetypeTerms([1, sleeveZ], [0.5, sleeve.z, sleeveWidth]),
                 },
               },
               child: {
@@ -183,11 +190,11 @@ export function declareStageJacket(
         ],
       ),
       {
-        parent: { part: null, offset: { y: zip - 0.01, z: front + wall } },
+        parent: { part: null, offset: { y: sumArchetypeTerms([1, zip], [-0.01]), z: sumArchetypeTerms([1, front], [1, wall]) } },
         child: { part: "closurePath", align: { y: "min" } },
       },
       {
-        parent: { part: null, offset: { y: zip, z: front + 2 * wall } },
+        parent: { part: null, offset: { y: zip, z: sumArchetypeTerms([1, front], [2, wall]) } },
         child: { part: "zipPull" },
       },
     ],
@@ -208,7 +215,7 @@ export function declareStageJacket(
       ...sides.flatMap(
         ({
           side,
-          sign,
+          x,
         }): IAutoMovieModelSite<AutoMovieArchetypeStageJacket.Affordance>[] => [
           {
             id: `${side}SleeveOpening`,
@@ -226,7 +233,7 @@ export function declareStageJacket(
             kind: "socket",
             at: {
               part: null,
-              offset: { x: (sign * width) / 2, y: -sleeveLength, z: 3 * wall },
+              offset: { x, y: shoulder, z: sleeveZ },
             },
           },
         ],
