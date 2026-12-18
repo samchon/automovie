@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { prepareEnteredBase } from "../../entry-support/prepareEnteredBase";
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
 import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanSlotClaim } from "../../human-slot/prepareHumanSlotClaim";
@@ -52,13 +51,14 @@ export function compileHumanPart<Instant extends string>(
     case "enteredStanding":
       return (context: Context, phases: Clock): Outcome =>
         prepareEnteredStandingBase(context, { ...part.props, phases });
-    case "entered":
+    case "entered": {
+      const entry: ReturnType<typeof compileMotionEntry> = compileMotionEntry(
+        part.props,
+      );
       if (part.bindEnds)
         return (context: Context, phases: Clock, binding: Binding): Outcome => {
-        const base: ReturnType<typeof prepareEnteredBase> = prepareEnteredBase(
-          context,
-          { ...part.props, phases },
-        );
+        const base: Outcome = entry(context, phases);
+        if ("success" in base) return base;
         const ends: IHumanPartBinding<Instant>["ends"] = binding?.ends;
         return ends === undefined
           ? refuseHumanMotion(
@@ -73,7 +73,8 @@ export function compileHumanPart<Instant extends string>(
             )
           : { ...base, ends };
       };
-      return compileMotionEntry(part.props);
+      return entry;
+    }
     case "add":
       return (context: Context, phases: Clock): Outcome =>
         prepareHumanOperand(context, phases, "add", part, 0);
