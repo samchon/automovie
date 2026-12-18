@@ -1,4 +1,4 @@
-import { AutoMovieCoreGravity } from "@automovie/core";
+import { AutoMovieCoreFilmTolerance, AutoMovieCoreGravity, AutoMovieCoreVector3 } from "@automovie/core";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -57,6 +57,16 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
       ),
     );
     assert.ok(names(flown).includes("apex"), names(flown).join());
+    // The flight leaves from where the push left the body.
+    const root = (part: IAutoMovieMotionHumanPreparedPart) =>
+      evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: PUSH + AIR })(
+        PUSH,
+        [],
+        undefined,
+        context.entry.posture,
+      ).root;
+    const gap: number = AutoMovieCoreVector3.distance(root(pushed), root(flown));
+    assert.ok(gap <= AutoMovieCoreFilmTolerance.SITE, `${gap} m at the release`);
   });
 
   test("a turning flight closes, peaks and opens", () => {
