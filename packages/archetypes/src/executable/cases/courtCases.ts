@@ -65,10 +65,10 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
       {
-        name: "the left rail lies against the bed",
+        name: "the left rail lies against its stretch of the bed",
         read: {
           type: "distance",
-          from: { parts: ["bed-center"], align: { x: "max" } },
+          from: { parts: ["bed-side-1--1"], align: { x: "max" } },
           to: { parts: ["rail-left"], align: { x: "min" } },
           along: "x",
         },
