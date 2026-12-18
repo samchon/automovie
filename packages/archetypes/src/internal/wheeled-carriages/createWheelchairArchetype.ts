@@ -9,7 +9,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/land/AutoMovieArchetypeWheelchair";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { AXLE } from "../vehicle-structures/AXLE";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -105,15 +104,15 @@ function declareWheelchair(
     Record<AutoMovieArchetypeWheelchair.Dimension, number>
   >;
   const selfPropelled: boolean = dimensions.choices.kind === "selfPropelled";
-  const wheel: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
-  const caster: number = sumArchetypeTerms([0.5, d.casterDiameter]);
-  const arm: number = sumArchetypeTerms([1, d.seatHeight], [1, d.armHeight]);
-  const plate: number = sumArchetypeTerms([1, d.seatHeight], [-1, d.footDrop]);
-  const halfSeat: number = sumArchetypeTerms([0.5, d.seatWidth]);
-  const footplateZ: number = sumArchetypeTerms([1, d.length], [-1, wheel]);
+  const wheel: number = 0.5 * d.wheelDiameter;
+  const caster: number = 0.5 * d.casterDiameter;
+  const arm: number = (d.seatHeight + d.armHeight);
+  const plate: number = (d.seatHeight - d.footDrop);
+  const halfSeat: number = 0.5 * d.seatWidth;
+  const footplateZ: number = (d.length - wheel);
   /** A place across the chair, this far in from its half width on one side. */
   const across = (sign: number, inset: number): number =>
-    sumArchetypeTerms([sign / 2, d.width], [-sign * inset]);
+    ((sign / 2) * d.width - sign * inset);
   // The sheet gives the seat's depth level and the back's height along its
   // slope. The seat's centre line leaves its front edge rearward, a tilt below
   // level, to the plane through the rear wheels' axle; its lower face lies half
@@ -143,7 +142,7 @@ function declareWheelchair(
     {
       side: "right",
       sign: -1,
-      x: sumArchetypeTerms([-1, halfSeat]),
+      x: -halfSeat,
       outer: "min",
       inner: "max",
     },
@@ -157,7 +156,7 @@ function declareWheelchair(
         part: "seat",
         align: { z: "min" },
         axes: "model",
-        turn: { x: sumArchetypeTerms([-1, d.backAngle]) },
+        turn: { x: -d.backAngle },
       },
       by: { y: "min" },
       color: CLOTH,
@@ -179,7 +178,7 @@ function declareWheelchair(
       },
       {
         id: `spoke-${side}`,
-        size: [0.006, sumArchetypeTerms([1.8, wheel]), 0.02],
+        size: [0.006, 1.8 * wheel, 0.02],
         on: {
           part: null,
           offset: { x: across(sign, 0.015), y: wheel },
@@ -202,7 +201,7 @@ function declareWheelchair(
             stop: {
               plane: {
                 part: null,
-                offset: { y: sumArchetypeTerms([1, d.height], [-0.014]) },
+                offset: { y: (d.height - 0.014) },
               },
             },
           },
@@ -254,7 +253,7 @@ function declareWheelchair(
         from: {
           part: null,
           offset: {
-            x: sumArchetypeTerms([1, x], [-0.015]),
+            x: (x - 0.015),
             y: caster,
             z: d.seatDepth,
           },
@@ -262,7 +261,7 @@ function declareWheelchair(
         to: {
           part: null,
           offset: {
-            x: sumArchetypeTerms([1, x], [0.015]),
+            x: (x + 0.015),
             y: caster,
             z: d.seatDepth,
           },

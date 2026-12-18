@@ -1,7 +1,6 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWagon } from "../../vehicles/land/AutoMovieArchetypeWagon";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
@@ -38,16 +37,16 @@ function declareWagon(
 ): ICartForm[] {
   const { drop, bed, lock } = AutoMovieArchetypeCart.WAGON;
   const board: number = AutoMovieArchetypeCart.BOARD;
-  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
-  const floor: number = sumArchetypeTerms([1, radius], [bed]);
+  const radius: number = 0.5 * d.wheelDiameter;
+  const floor: number = (radius + bed);
   // The end boards close over both side boards.
-  const across: number = sumArchetypeTerms([1, d.width], [2, board]);
+  const across: number = (d.width + 2 * board);
   const paint = { color: AutoMovieArchetypeCart.COLORS.coachPaint };
   return [
     ...declareCartGear({
       wheelbase: d.wheelbase,
       track: d.track,
-      radii: [sumArchetypeTerms([0.5, d.frontWheelDiameter]), radius],
+      radii: [0.5 * d.frontWheelDiameter, radius],
       spokes: [12, 14],
       pole: d.poleLength,
       tip: drop,
@@ -62,8 +61,8 @@ function declareWagon(
           size: [d.width, 0.04, d.length],
           on: placeCart(
             0,
-            sumArchetypeTerms([1, floor], [-0.04]),
-            sumArchetypeTerms([0.5, d.wheelbase]),
+            (floor - 0.04),
+            0.5 * d.wheelbase,
           ),
           by: { y: "min" },
           color: AutoMovieArchetypeCart.COLORS.wood,

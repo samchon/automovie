@@ -8,7 +8,6 @@ import type {
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/rail/AutoMovieArchetypeRailCarriage";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { boxBetween } from "../vehicle-structures/boxBetween";
@@ -367,9 +366,9 @@ function running(): IBoxRow[] {
 
 /** Six rows either side of the aisle in the two bays behind the doors. */
 function seats(height: number): IBoxRow[] {
-  const top: number = sumArchetypeTerms([FLOOR], [1, height]);
-  const pad: number = sumArchetypeTerms([1, top], [-0.07]);
-  const crown: number = sumArchetypeTerms([1, top], [seatBack]);
+  const top: number = (FLOOR + height);
+  const pad: number = (top - 0.07);
+  const crown: number = (top + seatBack);
   return (
     [
       ["rear", -PITCH],

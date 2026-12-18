@@ -3,7 +3,6 @@ import type { IAutoMovieModelAnchor } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/land/AutoMovieArchetypeShoppingTrolley";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -41,18 +40,14 @@ export function createShoppingTrolleyArchetype(
 function declareTrolley(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm {
-  const grip: number = sumArchetypeTerms([0.5, d.gripDiameter]);
-  const wheel: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
-  const half: number = sumArchetypeTerms([0.5, d.width]);
-  const floor: number = sumArchetypeTerms([1, d.wheelDiameter], [0.3]);
-  const depth: number = sumArchetypeTerms(
-    [1, d.handleHeight],
-    [-0.08],
-    [-1, floor],
-  );
-  const run: number = sumArchetypeTerms([1, d.length], [-0.15]);
-  const back: number = sumArchetypeTerms([-0.5, d.length], [0.15]);
-  const bar: number = sumArchetypeTerms([-0.5, d.length], [1, grip]);
+  const grip: number = 0.5 * d.gripDiameter;
+  const wheel: number = 0.5 * d.wheelDiameter;
+  const half: number = 0.5 * d.width;
+  const floor: number = (d.wheelDiameter + 0.3);
+  const depth: number = (d.handleHeight - 0.08 - floor);
+  const run: number = (d.length - 0.15);
+  const back: number = (-0.5 * d.length + 0.15);
+  const bar: number = (-0.5 * d.length + grip);
   const steel = { color: "#8a8d91" };
   const { parts, connections } = declareBoxes([
     {
@@ -89,7 +84,7 @@ function declareTrolley(
             };
             const inset = {
               x: -sign * 0.05,
-              y: sumArchetypeTerms([-1, wheel]),
+              y: -wheel,
               z: (end === "front" ? -1 : 1) * 0.125,
             };
             return {
@@ -115,7 +110,7 @@ function declareTrolley(
             part,
             align: { x: sign > 0 ? "max" : "min", y, z },
             axes: "model",
-            offset: { x: sumArchetypeTerms([-sign, grip]), z: ahead },
+            offset: { x: -sign * grip, z: ahead },
           });
           return [
             {
@@ -133,7 +128,7 @@ function declareTrolley(
                 part: "handle",
                 align: { x: sign > 0 ? "max" : "min" },
                 axes: "model",
-                offset: { x: sumArchetypeTerms([-sign, grip]) },
+                offset: { x: -sign * grip },
               },
               ...steel,
             },
@@ -142,7 +137,7 @@ function declareTrolley(
         {
           id: "handle",
           radius: grip,
-          from: placeCart(sumArchetypeTerms([-1, half]), d.handleHeight, bar),
+          from: placeCart(-half, d.handleHeight, bar),
           to: placeCart(half, d.handleHeight, bar),
           color: "#c0392b",
         },
@@ -164,7 +159,7 @@ function declareTrolley(
         kind: "bar" as const,
         symmetry: "round" as const,
         at: placeCart(
-          sumArchetypeTerms([sign / 2, half]),
+          (sign / 2) * half,
           d.handleHeight,
           bar,
         ),

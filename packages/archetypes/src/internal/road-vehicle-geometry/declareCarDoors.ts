@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -125,27 +124,27 @@ function hinged(
   { role, name, sign, hinge, end, span, behind }: IDoor,
 ): ICarGroup {
   const { half, floor, belt, top } = l;
-  const x: number = sumArchetypeTerms([sign, half]);
+  const x: number = sign * half;
   const out = { x: sign, y: 0, z: 0 };
   const across = { x: 0, y: 0, z: sign };
   const leaf: string = `door-${name}`;
   const handle: string = `door-handle-${name}`;
   const glass: string = `window-${name}`;
   // The leaf's height above the floor, and the middle of it.
-  const height: number = sumArchetypeTerms([1, belt], [-1, floor]);
+  const height: number = (belt - floor);
   // A leaf the stations span is a bar from its rear edge to its hinge, whose
   // section stands upright; a leaf of a given depth is a box on its neighbour.
   const bar: boolean = span === undefined;
   const reach: number = CAR_RECIPE_HANDLE.length / 2;
   const grip = {
-    x: sumArchetypeTerms([1, x], [sign * 0.03]),
-    y: sumArchetypeTerms([1, belt], [-CAR_RECIPE_HANDLE.drop], [-1, floor]),
+    x: (x + sign * 0.03),
+    y: (belt - CAR_RECIPE_HANDLE.drop - floor),
     z: CAR_RECIPE_HANDLE.aft,
   };
   const pane = {
-    y: sumArchetypeTerms([1, height], [CAR_RECIPE_WINDOW / 2]),
+    y: (height + CAR_RECIPE_WINDOW / 2),
   };
-  const halfway: number = sumArchetypeTerms([0.5, height]);
+  const halfway: number = 0.5 * height;
   const { parts, connections } = declareBoxes(
     span === undefined
       ? []
@@ -165,7 +164,7 @@ function hinged(
             size: [
               0.01,
               CAR_RECIPE_WINDOW,
-              sumArchetypeTerms([1, span], [-2 * INSET]),
+              (span - 2 * INSET),
             ],
             on: {
               part: leaf,
@@ -219,11 +218,11 @@ function hinged(
           radius: 0.01,
           from: shiftCarAnchor(end, {
             ...grip,
-            z: sumArchetypeTerms([1, grip.z], [reach]),
+            z: (grip.z + reach),
           }),
           to: shiftCarAnchor(end, {
             ...grip,
-            z: sumArchetypeTerms([1, grip.z], [-reach]),
+            z: (grip.z - reach),
           }),
           ...CAR_LOOKS.metal,
         },
@@ -233,12 +232,12 @@ function hinged(
                 id: `pillar-mid-${name}`,
                 radius: 0.03,
                 from: shiftCarAnchor(end, {
-                  x: sumArchetypeTerms([sign, half], [-sign * 0.03]),
+                  x: (sign * half - sign * 0.03),
                   y: height,
                 }),
                 to: shiftCarAnchor(end, {
-                  x: sumArchetypeTerms([sign, half], [-sign * 0.03]),
-                  y: sumArchetypeTerms([1, top], [-0.04], [-1, floor]),
+                  x: (sign * half - sign * 0.03),
+                  y: (top - 0.04 - floor),
                 }),
                 ...CAR_LOOKS.body,
               },
@@ -291,7 +290,7 @@ function hinged(
         kind: "aperture",
         at: { ...foot, ...lie },
         width: { between: [end, hinge] },
-        height: sumArchetypeTerms([1, height], [CAR_RECIPE_WINDOW]),
+        height: (height + CAR_RECIPE_WINDOW),
       },
       ...(role === "rearLeft" || role === "rearRight"
         ? [
@@ -332,18 +331,11 @@ function sliding(l: ICarLayout): ICarGroup {
   const width: number = l.d.sideDoorWidth;
   const height: number = l.d.sideDoorHeight;
   // An estimated 10 mm running clearance past the rear hub.
-  const outside: number = sumArchetypeTerms(
-    [1, half],
-    [CAR_RECIPE_HUB_PROJECTION],
-    [0.01],
-  );
+  const outside: number = (half + CAR_RECIPE_HUB_PROJECTION + 0.01);
   // Thin returns reach the leaf's inner plane and stay ahead of the rear tyre.
   const trim: number = 0.01;
-  const depth: number = sumArchetypeTerms([1, outside], [-1, half]);
-  const centre: number = sumArchetypeTerms(
-    [kerb / 2, half],
-    [kerb / 2, outside],
-  );
+  const depth: number = (outside - half);
+  const centre: number = ((kerb / 2) * half + (kerb / 2) * outside);
   // A return at the opening's front edge, or at its rear edge `width` behind.
   const jamb = (id: string, edge: "min" | "max", z: number) => ({
     id,
@@ -355,7 +347,7 @@ function sliding(l: ICarLayout): ICarGroup {
   return {
     ...declareBoxes([
       jamb("sliding-jamb-front", "min", 0),
-      jamb("sliding-jamb-rear", "max", sumArchetypeTerms([-1, width])),
+      jamb("sliding-jamb-rear", "max", -width),
       {
         id: "sliding-sill",
         size: [depth, PANEL, width],
@@ -367,14 +359,11 @@ function sliding(l: ICarLayout): ICarGroup {
         id: "sliding-header",
         size: [
           CAR_RECIPE_VAN_WALL,
-          sumArchetypeTerms([1, top], [-1, l.floor], [-1, height]),
+          (top - l.floor - height),
           width,
         ],
         on: shiftCarAnchor(at.pillar, {
-          x: sumArchetypeTerms(
-            [kerb, half],
-            [(-kerb * CAR_RECIPE_VAN_WALL) / 2],
-          ),
+          x: (kerb * half - (kerb * CAR_RECIPE_VAN_WALL) / 2),
           y: height,
         }),
         by: { y: "min", z: "max" },
@@ -383,12 +372,12 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         id: "sliding-track",
         size: [
-          sumArchetypeTerms([1, depth], [PANEL]),
+          (depth + PANEL),
           PANEL,
-          sumArchetypeTerms([2, width]),
+          2 * width,
         ],
         on: shiftCarAnchor(at.pillar, {
-          x: sumArchetypeTerms([1, centre], [(kerb * PANEL) / 2]),
+          x: (centre + (kerb * PANEL) / 2),
           y: height,
         }),
         by: { y: "min", z: "max" },
@@ -398,7 +387,7 @@ function sliding(l: ICarLayout): ICarGroup {
         id: "door-sliding",
         size: [PANEL, height, width],
         on: shiftCarAnchor(at.pillar, {
-          x: sumArchetypeTerms([kerb, outside], [(kerb * PANEL) / 2]),
+          x: (kerb * outside + (kerb * PANEL) / 2),
         }),
         by: { y: "min", z: "max" },
         ...CAR_LOOKS.door,
@@ -424,8 +413,8 @@ function sliding(l: ICarLayout): ICarGroup {
         kind: "aperture",
         at: {
           ...shiftCarAnchor(at.pillar, {
-            x: sumArchetypeTerms([kerb, half]),
-            z: sumArchetypeTerms([-0.5, width]),
+            x: kerb * half,
+            z: -0.5 * width,
           }),
           facing: { out: UP, along: { x: 0, y: 0, z: -kerb } },
         },

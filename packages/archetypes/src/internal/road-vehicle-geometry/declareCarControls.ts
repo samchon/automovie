@@ -1,6 +1,5 @@
 import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { CAR_LOOKS } from "./CAR_LOOKS";
 import { CAR_RECIPE_BALL } from "./CAR_RECIPE_BALL";
@@ -20,9 +19,9 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 export function declareCarControls(l: ICarLayout): ICarGroup {
   const { steeringDiameter, steeringAngle, lockTurns, pedalTravel } = l.d;
   const rim = { part: "steering-rim" };
-  const radius: number = sumArchetypeTerms([0.5, steeringDiameter]);
-  const spoke: number = sumArchetypeTerms([-1, radius]);
-  const lean: number = sumArchetypeTerms([-1, l.pedal]);
+  const radius: number = 0.5 * steeringDiameter;
+  const spoke: number = -radius;
+  const lean: number = -l.pedal;
   // SAE J1516: the ball of foot lies its tool reference distance ahead of the
   // seating reference point, and the heel point 203 mm back down the pedal
   // plane from it.
@@ -77,16 +76,16 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
           ...shiftCarAnchor(l.at.seat, {
             x: l.driver,
             y: CAR_RECIPE_WHEEL_HEIGHT,
-            z: sumArchetypeTerms([1, ball], [-CAR_RECIPE_WHEEL_AFT]),
+            z: (ball - CAR_RECIPE_WHEEL_AFT),
           }),
-          turn: { x: sumArchetypeTerms([1, steeringAngle], [-90]) },
+          turn: { x: (steeringAngle - 90) },
         },
         child: rim,
       },
       {
         // Up the pedal plane from the heel point to the ball of foot.
         parent: {
-          ...sole(sumArchetypeTerms([1, l.driver], [-CAR_RECIPE_FOOT])),
+          ...sole((l.driver - CAR_RECIPE_FOOT)),
           turn: { x: lean },
           reach: { z: CAR_RECIPE_BALL },
         },
@@ -103,7 +102,7 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         grip: "power",
         aperture: 0.03,
         radius,
-        travel: sumArchetypeTerms([180, lockTurns]),
+        travel: 180 * lockTurns,
       },
       {
         id: "accelerator",
@@ -133,15 +132,15 @@ export function declareCarControls(l: ICarLayout): ICarGroup {
         [
           [
             "driverLeftRest",
-            sumArchetypeTerms([1, l.driver], [CAR_RECIPE_FOOT]),
+            (l.driver + CAR_RECIPE_FOOT),
           ],
           [
             "passengerLeftRest",
-            sumArchetypeTerms([CAR_RECIPE_FOOT], [-1, l.driver]),
+            (CAR_RECIPE_FOOT - l.driver),
           ],
           [
             "passengerRightRest",
-            sumArchetypeTerms([-1, l.driver], [-CAR_RECIPE_FOOT]),
+            (-l.driver - CAR_RECIPE_FOOT),
           ],
         ] as const
       ).map(

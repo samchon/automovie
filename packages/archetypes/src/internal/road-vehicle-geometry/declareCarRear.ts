@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { CAR_LOOKS } from "./CAR_LOOKS";
@@ -44,14 +43,14 @@ function boot(l: ICarLayout): ICarGroup {
   const lid: number = sedan ? 0.03 : 0.04;
   // The rim's height above the cabin floor.
   const rim: number = sedan
-    ? sumArchetypeTerms([1, l.belt], [-1, floor])
-    : sumArchetypeTerms([1, l.top], [-0.04], [-1, floor]);
+    ? (l.belt - floor)
+    : (l.top - 0.04 - floor);
   const body = CAR_LOOKS.body;
   const deck = { y: LOAD } as const;
-  const wallHeight: number = sumArchetypeTerms([1, rim], [-LOAD]);
-  const inset: number = sumArchetypeTerms([1, l.d.width], [-0.04]);
-  const side: number = sumArchetypeTerms([1, half], [-0.02]);
-  const middle: number = sumArchetypeTerms([0.5, LOAD], [0.5, rim]);
+  const wallHeight: number = (rim - LOAD);
+  const inset: number = (l.d.width - 0.04);
+  const side: number = (half - 0.02);
+  const middle: number = (0.5 * LOAD + 0.5 * rim);
   const { parts, connections } = declareBoxes([
     ...(sedan
       ? [
@@ -100,7 +99,7 @@ function boot(l: ICarLayout): ICarGroup {
           ["boot-right", -1],
         ] as const
       ).map(([id, sign]) => {
-        const x: number = sumArchetypeTerms([sign, side]);
+        const x: number = sign * side;
         const y: number = middle;
         return declareCarWall({
           id,
@@ -117,7 +116,7 @@ function boot(l: ICarLayout): ICarGroup {
             board(
               "boot-roof",
               l.d.width,
-              sumArchetypeTerms([1, l.top], [-1, floor], [-1, rim]),
+              (l.top - floor - rim),
               rim,
             ),
           ]),
@@ -156,7 +155,7 @@ function boot(l: ICarLayout): ICarGroup {
         id: "load",
         kind: "surface",
         at: { part: "boot", align: { y: "max" } },
-        width: sumArchetypeTerms([1, l.d.width], [-0.08]),
+        width: (l.d.width - 0.08),
         depth: { between: [shiftCarAnchor(at.rear, { z: 0.04 }), at.back] },
       },
     ],
@@ -172,13 +171,13 @@ function van(l: ICarLayout): ICarGroup {
   const kerb = l.side > 0 ? -1 : 1;
   const wall: number = CAR_RECIPE_VAN_WALL;
   // The cargo floor's and the walls' heights above the cabin floor.
-  const cargo: number = sumArchetypeTerms([1, l.d.cargoFloor], [-1, floor]);
+  const cargo: number = (l.d.cargoFloor - floor);
   const opening = shiftCarAnchor(at.pillar, {
-    z: sumArchetypeTerms([-1, l.d.sideDoorWidth]),
+    z: -l.d.sideDoorWidth,
   });
-  const cabin: number = sumArchetypeTerms([1, top], [-1, floor]);
-  const upper: number = sumArchetypeTerms([1, cabin], [-1, cargo]);
-  const flank: number = sumArchetypeTerms([1, half], [-wall / 2]);
+  const cabin: number = (top - floor);
+  const upper: number = (cabin - cargo);
+  const flank: number = (half - wall / 2);
   const body = CAR_LOOKS.body;
   const leaves = [
     { side: "Left", sign: 1, outer: "max", inward: RIGHT, axis: DOWN },
@@ -188,7 +187,7 @@ function van(l: ICarLayout): ICarGroup {
     id: `rear-door-handle-${side.toLowerCase()}`,
     sign,
     x: sign * CAR_RECIPE_HANDLE.aft,
-    y: sumArchetypeTerms([1, belt], [-CAR_RECIPE_HANDLE.drop], [-1, floor]),
+    y: (belt - CAR_RECIPE_HANDLE.drop - floor),
   }));
   const reach: number = CAR_RECIPE_HANDLE.length / 2;
   const { parts, connections } = declareBoxes([
@@ -203,7 +202,7 @@ function van(l: ICarLayout): ICarGroup {
       id: `rear-door-${side.toLowerCase()}`,
       size: [half, upper, CAR_RECIPE_REAR_PANEL] as const,
       on: shiftCarAnchor(at.rear, {
-        x: sumArchetypeTerms([sign / 2, half]),
+        x: (sign / 2) * half,
         y: cargo,
       }),
       by: { y: "min", z: "min" } as const,
@@ -220,7 +219,7 @@ function van(l: ICarLayout): ICarGroup {
         id: `${id}-${end}`,
         size: [0.02, 0.02, 0.04] as const,
         on: shiftCarAnchor(at.rear, {
-          x: sumArchetypeTerms([1, x], [side * (reach + 0.01)]),
+          x: (x + side * (reach + 0.01)),
           y,
         }),
         by: { z: "max" } as const,
@@ -232,7 +231,7 @@ function van(l: ICarLayout): ICarGroup {
       id: "side-driver",
       size: [wall, upper, l.d.loadLength],
       on: shiftCarAnchor(at.back, {
-        x: sumArchetypeTerms([l.side, flank]),
+        x: l.side * flank,
         y: cargo,
       }),
       by: { y: "min", z: "min" },
@@ -243,10 +242,10 @@ function van(l: ICarLayout): ICarGroup {
       size: [
         wall,
         upper,
-        sumArchetypeTerms([1, l.d.loadLength], [-1, l.d.sideDoorWidth]),
+        (l.d.loadLength - l.d.sideDoorWidth),
       ],
       on: shiftCarAnchor(at.back, {
-        x: sumArchetypeTerms([kerb, flank]),
+        x: kerb * flank,
         y: cargo,
       }),
       by: { y: "min", z: "min" },
@@ -259,14 +258,14 @@ function van(l: ICarLayout): ICarGroup {
       // The chassis floor stays exposed at the sliding threshold.
       cargoFloor(
         "cargo-floor",
-        sumArchetypeTerms([1, l.d.width], [-wall]),
+        (l.d.width - wall),
         (l.side * wall) / 2,
         at.pillar,
       ),
       cargoFloor(
         "cargo-floor-kerb",
         wall,
-        sumArchetypeTerms([kerb, flank]),
+        kerb * flank,
         opening,
       ),
       ...declareBars(
@@ -274,12 +273,12 @@ function van(l: ICarLayout): ICarGroup {
           id,
           radius: 0.01,
           from: shiftCarAnchor(at.rear, {
-            x: sumArchetypeTerms([1, x], [-reach]),
+            x: (x - reach),
             y,
             z: -0.03,
           }),
           to: shiftCarAnchor(at.rear, {
-            x: sumArchetypeTerms([1, x], [reach]),
+            x: (x + reach),
             y,
             z: -0.03,
           }),
@@ -329,9 +328,9 @@ function van(l: ICarLayout): ICarGroup {
         kind: "surface",
         at: shiftCarAnchor(at.back, {
           y: cargo,
-          z: sumArchetypeTerms([0.5, l.d.loadLength]),
+          z: 0.5 * l.d.loadLength,
         }),
-        width: sumArchetypeTerms([1, l.d.width], [-2 * wall]),
+        width: (l.d.width - 2 * wall),
         depth: l.d.loadLength,
       },
     ],
@@ -364,20 +363,12 @@ function bed(l: ICarLayout): ICarGroup {
   const { half, floor, belt, top, at } = l;
   const { bedWidth, bedFloor, bedDepth, bedLength } = l.d;
   // The bed floor's underside above the cabin floor.
-  const under: number = sumArchetypeTerms([1, bedFloor], [-0.06], [-1, floor]);
-  const cabin: number = sumArchetypeTerms([1, top], [-1, floor]);
-  const gateFoot: number = sumArchetypeTerms([1, under], [0.06]);
-  const sideHeight: number = sumArchetypeTerms(
-    [1, under],
-    [0.5, bedDepth],
-    [0.03],
-  );
-  const sideWidth: number = sumArchetypeTerms([1, half], [-0.5, bedWidth]);
-  const wallHeight: number = sumArchetypeTerms(
-    [1, belt],
-    [-1, bedFloor],
-    [0.06],
-  );
+  const under: number = (bedFloor - 0.06 - floor);
+  const cabin: number = (top - floor);
+  const gateFoot: number = (under + 0.06);
+  const sideHeight: number = (under + 0.5 * bedDepth + 0.03);
+  const sideWidth: number = (half - 0.5 * bedWidth);
+  const wallHeight: number = (belt - bedFloor + 0.06);
   const { parts, connections } = declareBoxes([
     {
       id: "cab-back",
@@ -410,10 +401,7 @@ function bed(l: ICarLayout): ICarGroup {
           ["bed-right", -1],
         ] as const
       ).map(([id, sign]) => {
-        const x: number = sumArchetypeTerms(
-          [sign / 4, bedWidth],
-          [sign / 2, half],
-        );
+        const x: number = ((sign / 4) * bedWidth + (sign / 2) * half);
         const y: number = sideHeight;
         return declareCarWall({
           id,

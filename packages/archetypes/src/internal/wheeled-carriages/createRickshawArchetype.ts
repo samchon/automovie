@@ -2,7 +2,6 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeRickshaw } from "../../vehicles/land/AutoMovieArchetypeRickshaw";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -43,19 +42,16 @@ export function createRickshawArchetype(
 function declareRickshaw(
   d: Readonly<Record<AutoMovieArchetypeCart.Dimension, number>>,
 ): ICartForm[] {
-  const radius: number = sumArchetypeTerms([0.5, d.wheelDiameter]);
+  const radius: number = 0.5 * d.wheelDiameter;
   const half: number = AutoMovieArchetypeCart.RICKSHAW_SEAT_WIDTH / 2;
   const seat: number = AutoMovieArchetypeCart.RICKSHAW_SEAT;
   const front: number = 0.2;
   const board: number = front + AutoMovieArchetypeCart.RICKSHAW_FOOTBOARD;
-  const tip: number = sumArchetypeTerms([1, d.length], [-1, radius]);
-  const hold: number = sumArchetypeTerms(
-    [1, tip],
-    [-0.5, AutoMovieArchetypeCart.RICKSHAW_HOLD],
-  );
+  const tip: number = (d.length - radius);
+  const hold: number = (tip - 0.5 * AutoMovieArchetypeCart.RICKSHAW_HOLD);
   // The seat box runs from the floor's line up to under the cushion.
-  const box: number = sumArchetypeTerms([seat], [-0.05], [-1, radius]);
-  const footing: number = sumArchetypeTerms([1, radius], [0.04]);
+  const box: number = (seat - 0.05 - radius);
+  const footing: number = (radius + 0.04);
   const paint = { color: AutoMovieArchetypeCart.COLORS.paint };
   const wood = { color: AutoMovieArchetypeCart.COLORS.wood };
   const cloth = { color: AutoMovieArchetypeCart.COLORS.cloth, density: 0.2 };
@@ -158,7 +154,7 @@ function declareRickshaw(
       ],
     },
     declareCartWheels({
-      track: sumArchetypeTerms([1, d.width], [-AutoMovieArchetypeUnits.INCH]),
+      track: (d.width - AutoMovieArchetypeUnits.INCH),
       radius,
       spokes: 12,
       z: 0,

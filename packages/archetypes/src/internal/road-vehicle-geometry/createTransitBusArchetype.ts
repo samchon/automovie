@@ -8,7 +8,6 @@ import type {
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/land/AutoMovieArchetypeTransitBus";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { boxBetween } from "../vehicle-structures/boxBetween";
@@ -443,16 +442,12 @@ function doors(): IBoxRow[] {
 function seats(aisle: number): IBoxRow[] {
   const { floor, seat }: typeof TRANSIT_BUS = TRANSIT_BUS;
   const top: number = floor + seat.height;
-  const edge: number = sumArchetypeTerms([0.5, aisle]);
-  const middle: number = sumArchetypeTerms([1, edge], [seat.width]);
-  const supportInner: number = sumArchetypeTerms([1, middle], [-0.05]);
-  const supportOuter: number = sumArchetypeTerms([1, middle], [0.05]);
-  const windowInner: number = sumArchetypeTerms([1, middle], [0.006]);
-  const windowOuter: number = sumArchetypeTerms(
-    [1, middle],
-    [seat.width],
-    [-0.006],
-  );
+  const edge: number = 0.5 * aisle;
+  const middle: number = (edge + seat.width);
+  const supportInner: number = (middle - 0.05);
+  const supportOuter: number = (middle + 0.05);
+  const windowInner: number = (middle + 0.006);
+  const windowOuter: number = (middle + seat.width - 0.006);
   return (
     [
       ["street", 1],

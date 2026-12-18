@@ -3,7 +3,6 @@ import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCar } from "../../vehicles/land/AutoMovieArchetypeCar";
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 
 /**
  * The car's running gear as a vehicle law reads it
@@ -16,7 +15,7 @@ import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 export function vehicleCarArchetype(
   car: AutoMovieArchetype<AutoMovieArchetypeCar.Affordance, AutoMovieArchetypeCar.Dimension>,
 ): IAutoMovieVehicleAckermann<AutoMovieArchetypeCar.Affordance> {
-  const radius: number = sumArchetypeTerms([0.5, car.dimensions.wheelDiameter!]);
+  const radius: number = 0.5 * car.dimensions.wheelDiameter!;
   return {
     type: "ackermann",
     wheelbase: car.dimensions.wheelbase!,
@@ -33,10 +32,10 @@ export function vehicleCarArchetype(
         right: car.affordance("frontRightWheel").frame.translation.x,
       },
     ),
-    rear: sumArchetypeTerms([0.5, car.dimensions.wheelbase!]),
+    rear: 0.5 * car.dimensions.wheelbase!,
     column: "wheel",
     ratio: car.dimensions.steeringRatio!,
-    lock: sumArchetypeTerms([180, car.dimensions.lockTurns!]),
+    lock: 180 * car.dimensions.lockTurns!,
     wheels: [
       { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
       { spin: "frontRightSpin", steer: "frontRightWheel", radius },

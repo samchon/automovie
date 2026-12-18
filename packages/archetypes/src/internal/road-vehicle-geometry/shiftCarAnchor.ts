@@ -3,7 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 
 /** The anchor moved on by more metres along each axis, after its own offset. */
 export function shiftCarAnchor(
@@ -14,9 +13,9 @@ export function shiftCarAnchor(
   return {
     ...anchor,
     offset: {
-      x: sumArchetypeTerms([1, x], [1, offset.x ?? 0]),
-      y: sumArchetypeTerms([1, y], [1, offset.y ?? 0]),
-      z: sumArchetypeTerms([1, z], [1, offset.z ?? 0]),
+      x: (x + (offset.x ?? 0)),
+      y: (y + (offset.y ?? 0)),
+      z: (z + (offset.z ?? 0)),
     },
   };
 }
