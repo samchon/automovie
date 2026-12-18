@@ -24,9 +24,9 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
       promises: [
         ...facing(
           { type: "region", subject: "b", region: "noseBridge" },
-          "settled",
+          answered("look"),
         ),
-        ...planted({ type: "film", bound: "end" }),
+        ...planted(answered("look")),
       ],
     },
     {
@@ -38,27 +38,30 @@ export function sceneFeatures(): readonly IMotionFeatureCase[] {
           type: "travel",
           point: { type: "joint", bone: "head" },
           from: { type: "film", bound: "start" },
-          to: { type: "film", bound: "end" },
+          to: answered("stand"),
           measure: "distance",
           maximum: AutoMovieCoreFilmTolerance.SITE,
         },
-        ...planted({ type: "film", bound: "end" }),
+        ...planted(answered("stand")),
       ],
     },
     {
       name: "scene-look-back-planted",
       performers: [LISTENER],
+      cues: { noise: [{ name: "call", time: 0.75 }] },
       composition: AutoMovieMotionHumanScene.lookBack(
         standing("a", "wait", 0.5),
         {
           type: "planted",
           target: { kind: "point", at: BEHIND, frame: "world" },
+          cue: "signal",
           hold: 1,
         },
+        { of: "noise", event: "call" },
       ).node,
       promises: [
-        ...facing({ type: "world", point: BEHIND }, "settled"),
-        ...planted("settled"),
+        ...facing({ type: "world", point: BEHIND }, answered("look")),
+        ...planted(answered("look")),
       ],
     },
   ];
@@ -71,7 +74,7 @@ function addressed(
   return {
     type: "parallel",
     parts: [
-      standing("b", "line", 3).node,
+      standing("b", "line", 3, "line").node,
       AutoMovieMotionHumanScene.respond(standing("a", "wait", 0.5), {
         speaker: "b",
         cue: { of: "line", offset: 0.5 },
@@ -86,18 +89,25 @@ function standing(
   subject: string,
   name: string,
   hold: number,
+  anchor?: string,
 ): AutoMovieMotionHumanChain {
   return AutoMovieMotionHumanChain.subject(subject).play({
     name,
     template: AutoMovieMotionHumanEveryday.stand,
     params: { hold },
+    ...(anchor === undefined ? {} : { anchor }),
   });
+}
+
+/** When the listener's answering action has settled. */
+function answered(action: string): IMotionFeatureCase.IEvent {
+  return { type: "event", subject: "a", action, event: "settled" };
 }
 
 /** The listener's eyes face a point at an instant. */
 function facing(
   at: IMotionFeaturePoint,
-  instant: string,
+  instant: IMotionFeatureCase.Instant,
 ): IMotionFeaturePromise[] {
   return (["leftEye", "rightEye"] as const).map(
     (bone): IMotionFeaturePromise => ({
