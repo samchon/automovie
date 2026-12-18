@@ -4,12 +4,10 @@ import { describe, test } from "vitest";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
-import {
-  checkMotionFeatureCase,
-  playMotionFeatureCase,
-} from "./checkMotionFeatureCase";
+import { checkMotionFeatureCase } from "./checkMotionFeatureCase";
+import { playMotionFeatureCase } from "./playMotionFeatureCase";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
-import { listMotionFeatureFamilies } from "./listMotionFeatureCases";
+import { listMotionFeatureFamilies } from "./listMotionFeatureFamilies";
 
 /** This run's part of the list, as `<index>/<count>` from 0; all when absent. */
 const [shard, shards]: number[] = (process.env.MOTION_CASE_SHARD ?? "0/1")

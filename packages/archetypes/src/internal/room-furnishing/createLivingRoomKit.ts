@@ -11,11 +11,9 @@ import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArc
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { LIVING_ROOM_TABLE_GAP } from "./LIVING_ROOM_TABLE_GAP";
-import {
-  declareFurnishing,
-  furnishingSource,
-  refuseFurnishingGap,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingSource } from "./furnishingSource";
+import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing

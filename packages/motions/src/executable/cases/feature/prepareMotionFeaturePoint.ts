@@ -3,22 +3,12 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { upward } from "../../../internal/human-performance-reading/display/bind-display-site/upward";
 import { formatHumanRefusal } from "../../../internal/human-refusal-diagnostics/formatHumanRefusal";
 import type { IMotionFeaturePoint } from "./IMotionFeaturePoint";
-
-/** A point read at a film second, or why the film does not show it. */
-export type MotionFeaturePlace =
-  | {
-      /** World metres. */
-      point: IAutoMovieVector3;
-      /** The outward normal of its surface; none for a joint or a bare point. */
-      normal?: IAutoMovieVector3;
-    }
-  | string;
+import type { MotionFeaturePlace } from "./MotionFeaturePlace";
 
 /**
  * Prepare a reader of one point of the displayed film.

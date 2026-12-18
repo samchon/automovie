@@ -23,6 +23,8 @@ export function createLightArchetype(
       return createPendantLampArchetype(params, seed);
     case "lantern":
       return createLanternArchetype(params, seed);
+    case "floorLamp":
+    case "tableLamp":
     default:
       return createStandingLampArchetype({ ...params, kind: params.kind }, seed);
   }

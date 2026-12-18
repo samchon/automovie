@@ -92,6 +92,22 @@ function own(
           during: stroke,
         },
       ];
+    case "beckon":
+    case "bow":
+    case "cheer":
+    case "chinLift":
+    case "clap":
+    case "fistPump":
+    case "palmsUp":
+    case "point":
+    case "raiseHand":
+    case "rubHands":
+    case "shrug":
+    case "slump":
+    case "squareShoulders":
+    case "stopPalm":
+    case "thumbsDown":
+    case "wave":
     default:
       return [];
   }

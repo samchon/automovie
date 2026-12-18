@@ -17,6 +17,7 @@ export function createMachineArchetype(
       return createVendingMachineArchetype(params, seed);
     case "payStation":
       return createPayStationArchetype(params, seed);
+    case "atm":
     default:
       return createAtmArchetype(params, seed);
   }

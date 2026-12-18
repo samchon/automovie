@@ -1,6 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
+import type { ISkirtQuarter } from "./ISkirtQuarter";
 
 /**
  * A skirt's draft as `declareSkirt` reads it: the arcs and the hip's drop may be
@@ -17,10 +18,4 @@ export interface ISkirtDraft
   readonly backLeft: ISkirtQuarter;
   readonly backRight: ISkirtQuarter;
   readonly hipDrop: IAutoMovieGarmentDeclaration.Formula;
-}
-
-/** One quarter of an `ISkirtDraft`. */
-export interface ISkirtQuarter extends Omit<Skirt.IQuarter, "waist" | "hip"> {
-  readonly waist: IAutoMovieGarmentDeclaration.Formula;
-  readonly hip: IAutoMovieGarmentDeclaration.Formula;
 }

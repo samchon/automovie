@@ -18,6 +18,8 @@ export function createStorageArchetype(
     case "chest":
     case "filingCabinet":
       return createDrawerUnitArchetype(params, seed);
+    case "locker":
+    case "wardrobe":
     default:
       return createHingedCabinetArchetype(params, seed);
   }

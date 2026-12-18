@@ -3,7 +3,7 @@ import type {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { furnishingSource } from "./declareFurnishing";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Make a placeable environment prop from a model and its declared affordances.

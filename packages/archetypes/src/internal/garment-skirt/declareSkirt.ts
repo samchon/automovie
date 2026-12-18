@@ -9,7 +9,8 @@ import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
 import { skirtPoints } from "./skirtPoints";
-import { SKIRT_EXTENT, skirtTop } from "./skirtTop";
+import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
+import { skirtTop } from "./skirtTop";
 
 type Face = "front" | "back";
 type Side = "left" | "right";

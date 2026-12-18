@@ -5,11 +5,9 @@ import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
-import {
-  BRIEFS_BACK_LEG,
-  briefsFigures,
-  briefsPoints,
-} from "./briefsPoints";
+import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
+import { briefsFigures } from "./briefsFigures";
+import { briefsPoints } from "./briefsPoints";
 
 type Face = "front" | "back";
 type Side = "left" | "right";

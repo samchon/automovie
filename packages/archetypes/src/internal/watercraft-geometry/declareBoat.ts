@@ -23,7 +23,8 @@ import { BOAT_RECIPE_RAIL } from "./BOAT_RECIPE_RAIL";
 import { BOAT_RECIPE_ROWBOAT } from "./BOAT_RECIPE_ROWBOAT";
 import { BOAT_RECIPE_THWART } from "./BOAT_RECIPE_THWART";
 import { BOAT_RECIPE_TRANSOM } from "./BOAT_RECIPE_TRANSOM";
-import { type BoatOars, declareBoatOars } from "./declareBoatOars";
+import type { BoatOars } from "./BoatOars";
+import { declareBoatOars } from "./declareBoatOars";
 
 /** One seat across the boat. */
 interface IThwart {

@@ -2,7 +2,6 @@ import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelConnection,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
   IAutoMovieModelSite,
@@ -21,12 +20,7 @@ import { BOAT_OARS_RATIO } from "./BOAT_OARS_RATIO";
 import { BOAT_OARS_THICKNESS } from "./BOAT_OARS_THICKNESS";
 import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
 import { BOAT_RECIPE_LOCK } from "./BOAT_RECIPE_LOCK";
-
-/** The oars' share of a boat's declaration. */
-export type BoatOars = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeBoat.Affordance>,
-  "parts" | "connections" | "joints" | "sites"
->;
+import type { BoatOars } from "./BoatOars";
 
 /**
  * Both oars at rest in their oarlocks, square to the boat with the blades at

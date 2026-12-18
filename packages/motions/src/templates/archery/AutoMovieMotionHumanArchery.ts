@@ -19,7 +19,7 @@ import type {
 import { sightLine } from "../../internal/aimed-line/sightLine";
 import { sightTarget } from "../../internal/aimed-line/sightTarget";
 import { performLayered } from "../../internal/layered-action/performLayered";
-import { armLengths } from "../../internal/throwing/releaseWrist";
+import { armLengths } from "../../internal/throwing/armLengths";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";

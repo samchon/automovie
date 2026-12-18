@@ -29,7 +29,7 @@ import { toolCases } from "./toolCases";
 import { variationCases } from "./variationCases";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { checkMotionFeatureCase } from "./feature/checkMotionFeatureCase";
-import { listMotionFeatureFamilies } from "./feature/listMotionFeatureCases";
+import { listMotionFeatureFamilies } from "./feature/listMotionFeatureFamilies";
 
 /*
  * The captures one name stands for, or none for an unknown name: a sweep or a

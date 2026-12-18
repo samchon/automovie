@@ -18,6 +18,8 @@ export function createVesselArchetype(
       return createCookingPotArchetype(params, seed);
     case "vase":
       return createVaseArchetype(params, seed);
+    case "ashtray":
+    case "bowl":
     default:
       return createDishArchetype(params.kind, params, seed);
   }

@@ -444,7 +444,7 @@ export namespace AutoMovieMotionHumanCrossbow {
         type: "holdsProp",
         side,
         prop: crossbow,
-        then: AutoMovieMotionHumanCustody.prepareCarry({
+        ["then"]: AutoMovieMotionHumanCustody.prepareCarry({
           prop: crossbow,
           sides: [side],
           start: "start",

@@ -10,12 +10,10 @@ import type {
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
 import type { FurnishingResult } from "./FurnishingResult";
-import {
-  declareFurnishing,
-  furnishingAisle,
-  furnishingOrigin,
-  furnishingSource,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingAisle } from "./furnishingAisle";
+import { furnishingOrigin } from "./furnishingOrigin";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room by relations: pieces against walls, after one another along a

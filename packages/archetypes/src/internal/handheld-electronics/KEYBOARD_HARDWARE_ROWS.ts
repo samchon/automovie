@@ -4,7 +4,7 @@
  * `+X` from the middle of the home row's ten keys, `a` to `;`. Both are in key
  * pitches; each further key of `keys` lies one pitch on.
  */
-export interface IKeyboardHardwareRow {
+interface IKeyboardHardwareRow {
   /** The keys of the run, left to right, one character each. */
   keys: string;
 

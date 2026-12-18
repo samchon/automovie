@@ -30,6 +30,8 @@ export function createScenicContainer(
       return createPlankCofferArchetype(params, seed);
     case "moldedCrate":
       return createMoldedCrateArchetype(params, seed);
+    case "coilBasket":
+    case "woodenFishBasket":
     default:
       return createScenicBasketArchetype({ ...params, kind: params.kind }, seed);
   }

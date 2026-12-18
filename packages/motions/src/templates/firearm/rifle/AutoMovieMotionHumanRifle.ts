@@ -433,7 +433,7 @@ export namespace AutoMovieMotionHumanRifle {
           type: "holdsProp",
           side: support,
           prop: rifle,
-          then: AutoMovieMotionHumanCustody.prepareCarry({
+          ["then"]: AutoMovieMotionHumanCustody.prepareCarry({
             prop: rifle,
             sides: [support],
             start: "start",

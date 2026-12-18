@@ -230,6 +230,9 @@ function declareFittings(
       );
     case "suitcase":
       return join(grip, declarePull(d, bar));
+    case "briefcase":
+    case "duffel":
+    case "toolbox":
     default:
       return grip;
   }

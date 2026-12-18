@@ -20,6 +20,7 @@ export function createSanitaryArchetype(
       return createToiletArchetype(params, seed);
     case "bathtub":
       return createBathtubArchetype(params, seed);
+    case "shower":
     default:
       return createShowerArchetype(params, seed);
   }

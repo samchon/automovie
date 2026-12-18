@@ -48,6 +48,6 @@ export function declareQuadrupedAnimal<Id extends string>(
     joints: body.joints,
     sites: fragments.flatMap(({ sites }) => sites ?? []),
     entity: body.entity,
-    physics: { mass: props.mass ?? mass!, material: "skin" },
+    physics: { mass: (props.mass ?? mass)!, material: "skin" },
   };
 }

@@ -12,11 +12,9 @@ import { createHingedCabinetArchetype } from "../storage-mechanisms/createHinged
 import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
 import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import {
-  declareFurnishing,
-  furnishingSource,
-  refuseFurnishingGap,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingSource } from "./furnishingSource";
+import { refuseFurnishingGap } from "./refuseFurnishingGap";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a

@@ -21,11 +21,9 @@ import { DINGHY_MAIN_AREA } from "./DINGHY_MAIN_AREA";
 import { DINGHY_PAINT } from "./DINGHY_PAINT";
 import { DINGHY_SPARS } from "./DINGHY_SPARS";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";
-import {
-  type IHullSection,
-  around,
-  declareHullWall,
-} from "./declareHullWall";
+import type { IHullSection } from "./IHullSection";
+import { around } from "./around";
+import { declareHullWall } from "./declareHullWall";
 
 /** The hull's thickness, metres. */
 const PLANK: number = 0.017;

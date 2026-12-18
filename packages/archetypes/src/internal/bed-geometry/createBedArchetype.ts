@@ -26,6 +26,8 @@ export function createBedArchetype(
       return createCribArchetype(params, seed);
     case "bunk":
       return createBunkBedArchetype(params, seed);
+    case "double":
+    case "single":
     default:
       return createPlatformBedArchetype(
         { ...params, kind: params.kind },

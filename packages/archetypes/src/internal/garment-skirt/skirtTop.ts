@@ -1,6 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { ISkirtDraft, ISkirtQuarter } from "./ISkirtDraft";
+import type { ISkirtDraft } from "./ISkirtDraft";
+import type { ISkirtQuarter } from "./ISkirtQuarter";
+import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 
 /**
  * The figures of one quarter of a skirt, by `FittedSkirtPanel` in
@@ -57,9 +59,3 @@ export function skirtTop(
     { id: id("tilt"), value: { product: [{ tan: lowAngle }, id("low")] } },
   ];
 }
-
-/** 123, with the back's `hipline_ext` of 359. */
-export const SKIRT_EXTENT: Readonly<Record<"front" | "back", number>> = {
-  front: 1,
-  back: 1.05,
-};

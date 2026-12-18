@@ -9,11 +9,9 @@ import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUni
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import {
-  declareFurnishing,
-  furnishingAisle,
-  furnishingSource,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingAisle } from "./furnishingAisle";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish an office: repeated desks, each with an office chair facing it, a

@@ -6,11 +6,9 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
-import {
-  declareFurnishing,
-  furnishingAisle,
-  furnishingSource,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingAisle } from "./furnishingAisle";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two

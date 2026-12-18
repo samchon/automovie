@@ -12,9 +12,11 @@ import type {
 import { defineHumanCuts } from "../../../internal/action-cuts/defineHumanCuts";
 import { performLayered } from "../../../internal/layered-action/performLayered";
 import { strikeTarget } from "../../../internal/striking-actions/strikeTarget";
-import { type IThrowDelivery, playThrow } from "../../../internal/throwing/playThrow";
+import type { IThrowDelivery } from "../../../internal/throwing/IThrowDelivery";
+import { playThrow } from "../../../internal/throwing/playThrow";
 import { playWindmill } from "../../../internal/throwing/playWindmill";
-import { armLengths, releaseWrist } from "../../../internal/throwing/releaseWrist";
+import { armLengths } from "../../../internal/throwing/armLengths";
+import { releaseWrist } from "../../../internal/throwing/releaseWrist";
 import { THROW_CUTS } from "../../../internal/throwing/THROW_CUTS";
 import { THROW_STYLES } from "../../../internal/throwing/THROW_STYLES";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";

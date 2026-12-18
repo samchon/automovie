@@ -13,7 +13,8 @@ import { requireStockArchetype } from "../seeded-parameters/requireStockArchetyp
 import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import { declareFurnishing, furnishingSource } from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,

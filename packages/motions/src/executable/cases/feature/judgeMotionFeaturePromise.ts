@@ -21,10 +21,8 @@ import { FamilyCaseKit } from "../FamilyCaseKit";
 import type { IMotionFeatureCase } from "./IMotionFeatureCase";
 import type { IMotionFeaturePromise } from "./IMotionFeaturePromise";
 import { listMotionFeatureTimes } from "./listMotionFeatureTimes";
-import {
-  type MotionFeaturePlace,
-  prepareMotionFeaturePoint,
-} from "./prepareMotionFeaturePoint";
+import type { MotionFeaturePlace } from "./MotionFeaturePlace";
+import { prepareMotionFeaturePoint } from "./prepareMotionFeaturePoint";
 import { readMotionFeatureInstant } from "./readMotionFeatureInstant";
 
 /**

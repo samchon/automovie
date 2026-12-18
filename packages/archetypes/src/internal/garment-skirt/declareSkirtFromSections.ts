@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieArchetypeSkirt as Skirt } from "../../garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
-import type { ISkirtQuarter } from "./ISkirtDraft";
+import type { ISkirtQuarter } from "./ISkirtQuarter";
 import { declareSkirt } from "./declareSkirt";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;

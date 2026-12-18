@@ -6,11 +6,9 @@ import { createDumbbellArchetype } from "../load-models/createDumbbellArchetype"
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireStockArchetype } from "../seeded-parameters/requireStockArchetype";
 import type { FurnishingResult } from "./FurnishingResult";
-import {
-  declareFurnishing,
-  furnishingAisle,
-  furnishingSource,
-} from "./declareFurnishing";
+import { declareFurnishing } from "./declareFurnishing";
+import { furnishingAisle } from "./furnishingAisle";
+import { furnishingSource } from "./furnishingSource";
 
 /**
  * Furnish a room with bench and free-weight stations.

@@ -1,65 +1,19 @@
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieEnvironmentArea,
-  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentPiece,
   IAutoMovieEnvironmentPieceMove,
   IAutoMovieEnvironmentPieceRow,
   IAutoMovieEnvironmentRelationAt,
   IAutoMovieFurnishingLayout,
-  IAutoMovieFurnishingOverride,
-  IAutoMovieModel,
 } from "@automovie/interface";
 
 import type { IArchetypeErrorInput } from "../seeded-parameters/IArchetypeErrorInput";
 import { createArchetypeError } from "../seeded-parameters/createArchetypeError";
 import { refusedArchetypeConstruction } from "../seeded-parameters/refusedArchetypeConstruction";
-import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 import type { FurnishingResult } from "./FurnishingResult";
-
-/** The width between groups and at the room's sides that a layout states. */
-export function furnishingAisle(layout: IAutoMovieFurnishingLayout): number {
-  return layout.aisle ?? FURNISH_ROOM_DEFAULT_AISLE;
-}
-
-/** A finished model as the source of a piece. */
-export function furnishingSource(
-  model: IAutoMovieModel,
-): IAutoMovieEnvironmentModelSource {
-  return { type: "compiled", model };
-}
-
-/** A stated origin in the room's frame, with the underside on the floor. */
-export function furnishingOrigin({
-  at,
-  heading,
-}: IAutoMovieFurnishingOverride): IAutoMovieEnvironmentRelationAt {
-  return {
-    type: "at",
-    at: { x: at.x, z: at.z },
-    heading: heading ?? 0,
-    elevation: 0,
-  };
-}
-
-/** The finding on a kit's gap below zero, or none. */
-export function refuseFurnishingGap(
-  axis: string,
-  gap: number,
-): Omit<IArchetypeErrorInput, "archetype">[] {
-  return gap >= 0
-    ? []
-    : [
-        {
-          kind: "parameter",
-          axis,
-          value: gap,
-          feasible: { kind: "range", minimum: 0, maximum: null, unit: "m" },
-          reason: `${axis} needs a nonnegative distance: ${gap}`,
-          fix: "Give the gap in nonnegative metres.",
-        },
-      ];
-}
+import { furnishingAisle } from "./furnishingAisle";
+import { furnishingOrigin } from "./furnishingOrigin";
 
 /**
  * What stands in the layout's room: its pieces and rows as props, its `keepClear`

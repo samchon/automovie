@@ -232,7 +232,7 @@ function declareSupport(
     case "desk":
     case "coffee":
     case "workbench":
-    case "pupilDesk":
+    case "pupilDesk": {
       const drop: number = law([{ factor: -1, powers: { height: 1 } }]);
       return {
         parts: LEGS.map((leg): IAutoMovieModelElement => {
@@ -255,6 +255,7 @@ function declareSupport(
         }),
         connections: [],
       };
+    }
     case "altar":
       return {
         parts: PEDESTALS.map(

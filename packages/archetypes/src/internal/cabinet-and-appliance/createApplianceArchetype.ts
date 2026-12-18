@@ -20,6 +20,7 @@ export function createApplianceArchetype(
       return createRangeArchetype(params, seed);
     case "microwave":
       return createMicrowaveArchetype(params, seed);
+    case "washingMachine":
     default:
       return createWashingMachineArchetype(params, seed);
   }

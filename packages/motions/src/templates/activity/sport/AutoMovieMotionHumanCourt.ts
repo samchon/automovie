@@ -21,15 +21,14 @@ import { BASKETBALL_JUMP_SHOT_KEYS } from "../../../internal/court-basketball/BA
 import { BASKETBALL_LAYUP_KEYS } from "../../../internal/court-basketball/BASKETBALL_LAYUP_KEYS";
 import { BASKETBALL_READY_INTERRUPTS } from "../../../internal/court-basketball/BASKETBALL_READY_INTERRUPTS";
 import { BASKETBALL_READY_KEYS } from "../../../internal/court-basketball/BASKETBALL_READY_KEYS";
-import { ballHand, openHand } from "../../../internal/court-basketball/courtHand";
+import { ballHand } from "../../../internal/court-basketball/ballHand";
+import { openHand } from "../../../internal/court-basketball/openHand";
 import { holdCourtStance } from "../../../internal/court-basketball/holdCourtStance";
 import { playCourtGuard } from "../../../internal/court-basketball/playCourtGuard";
 import { playCourtRebound } from "../../../internal/court-basketball/playCourtRebound";
 import { playCourtRelease } from "../../../internal/court-basketball/playCourtRelease";
-import {
-  declareCourtShot,
-  playCourtShot,
-} from "../../../internal/court-basketball/playCourtShot";
+import { declareCourtShot } from "../../../internal/court-basketball/declareCourtShot";
+import { playCourtShot } from "../../../internal/court-basketball/playCourtShot";
 import { playDribble } from "../../../internal/court-basketball/playDribble";
 import { playHighHandContest } from "../../../internal/court-basketball/playHighHandContest";
 import { playStageCatch } from "../../../internal/court-basketball/playStageCatch";

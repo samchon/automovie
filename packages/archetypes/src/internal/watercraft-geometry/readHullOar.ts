@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /** Which joints and sites of a finished boat make one oar. */
-export interface IHullOar<Link extends string> extends Pick<
+interface IHullOar<Link extends string> extends Pick<
   IAutoMovieVehicleOar<Link>,
   "sweep" | "dip" | "feather"
 > {
