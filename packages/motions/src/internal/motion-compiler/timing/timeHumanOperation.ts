@@ -11,7 +11,7 @@ import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMo
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
 import { readHumanSide } from "../composition/readHumanSide";
-import { bindWalkRoute } from "../../step/stepPrepareWalk";
+import { bindWalkRoute } from "../../step/bindWalkRoute";
 import { measureFlightBounce } from "../flight/bounce/measureFlightBounce";
 import { measureFlight } from "../flight/measureFlight";
 import { measureFlightFall } from "../flight/measureFlightFall";

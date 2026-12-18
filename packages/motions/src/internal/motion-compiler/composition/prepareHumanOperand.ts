@@ -92,7 +92,7 @@ import { prepareMeetingPose } from "../coupled/prepareMeetingPose";
 import { measureFlightTakeoffRelease } from "../flight/measureFlightTakeoffRelease";
 import { prepareFlight } from "../flight/prepareFlight";
 import { prepareFlightFall } from "../flight/prepareFlightFall";
-import { bindWalkRoute } from "../../step/stepPrepareWalk";
+import { bindWalkRoute } from "../../step/bindWalkRoute";
 import { prepareFlightBounce } from "../flight/bounce/prepareFlightBounce";
 import { prepareFlightImpact } from "../flight/impact/prepareFlightImpact";
 import { prepareFlightLand } from "../flight/prepareFlightLand";

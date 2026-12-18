@@ -13,7 +13,7 @@ import { prepareLadderCourse } from "../climbing/prepareLadderCourse";
 import { prepareLadderDescent } from "../climbing/prepareLadderDescent";
 import { readHumanValidation } from "../human-refusal-diagnostics/readHumanValidation";
 import { refuseHumanMotion } from "../human-refusal-diagnostics/refuseHumanMotion";
-import { planRopeTraverse } from "../jump-rope/prepareBaseRopeTraverse";
+import { planRopeTraverse } from "../jump-rope/planRopeTraverse";
 import { prepareBaseRopeCourse } from "../jump-rope/prepareBaseRopeCourse";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { planLadderAccess } from "../support-contacts/planLadderAccess";

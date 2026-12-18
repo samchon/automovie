@@ -7,7 +7,7 @@ import type {
 import { prepareBaseRopeTraverse } from "../../internal/jump-rope/prepareBaseRopeTraverse";
 import { measureFlightBounce } from "../../internal/motion-compiler/flight/bounce/measureFlightBounce";
 import { prepareFlightImpact } from "../../internal/motion-compiler/flight/impact/prepareFlightImpact";
-import { bindWalkRoute } from "../../internal/step/stepPrepareWalk";
+import { bindWalkRoute } from "../../internal/step/bindWalkRoute";
 
 /**
  * Bind support and flight requests before an occurrence supplies its body,
