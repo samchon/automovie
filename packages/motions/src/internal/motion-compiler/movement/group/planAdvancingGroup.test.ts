@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFormationTrajectory,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionSpacingAdvancing,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -33,7 +32,7 @@ function performers(
 
 test("a line steps up: the head leaves at the start, each follower once the one ahead has walked and waited", async (): Promise<void> => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const spacing: IAutoMovieMotionSpacingAdvancing = {
+  const spacing: Parameters<typeof planAdvancingGroup>[0] = {
     type: "advancing",
     members: [{ subject: "a" }, { subject: "b" }, { subject: "c" }],
     exit: { x: 0, y: 0, z: 2 },

@@ -32,14 +32,15 @@ export function prepareGroupMovement(
     case "driven":
       return prepareDrivenGroup(spacing);
     case "advancing":
+    case "avoiding":
       return refuseMovement(
         {
           kind: "type",
           path: "$input.spacing.type",
           value: spacing.type,
           expected: "a group the movement service plans on its own",
-          reason: "A line of performers is planned by their performance, from their places and bodies.",
-          fix: "Give each member's travel a station on its frame from AutoMovieMotionHumanGroup.queue.",
+          reason: "A group of performers on foot is planned by their performance, from their places and bodies.",
+          fix: "Give each member's travel a station on its frame from AutoMovieMotionHumanGroup.queue or crowd.",
         },
         null,
       );

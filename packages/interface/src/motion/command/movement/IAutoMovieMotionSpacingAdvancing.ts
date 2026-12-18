@@ -1,4 +1,5 @@
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieMotionHumanQueueAdvance } from "../../human/templates/interaction/IAutoMovieMotionHumanQueueAdvance";
 import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
 import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
 
@@ -23,8 +24,13 @@ export interface IAutoMovieMotionSpacingAdvancing {
   /** How fast they want to go. */
   readonly pace: IAutoMovieMotionSpacingPace;
 
-  /** The film second the head leaves. */
-  readonly start: number;
+  /**
+   * When the head leaves: a film second, or the instant of a cue track of the
+   * performance that releases the head, such as a compiled agenda's station
+   * releases (`IAutoMovieMotionAgendaPlan.releases`), read in film seconds
+   * when the performance plans the line.
+   */
+  readonly start: number | IAutoMovieMotionHumanQueueAdvance.IOn;
 
   /**
    * Seconds each member waits after the one ahead has walked; 0 when absent.

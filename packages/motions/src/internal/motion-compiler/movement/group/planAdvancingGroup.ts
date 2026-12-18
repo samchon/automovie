@@ -24,13 +24,15 @@ import { prepareGroupDesiredSpeed } from "./prepareGroupDesiredSpeed";
  * neighbours clears their summed shoulder half breadths both where they stand
  * and where they stand after the release.
  *
- * @param spacing The line.
+ * @param spacing The line, its release read in film seconds.
  * @param performer The performer a subject names, if any.
  * @returns Each member's way as a trajectory frame by subject, or the line's
  *   finding.
  */
 export function planAdvancingGroup(
-  spacing: IAutoMovieMotionSpacingAdvancing,
+  spacing: Omit<IAutoMovieMotionSpacingAdvancing, "start"> & {
+    readonly start: number;
+  },
   performer: (subject: string) => IAutoMovieMotionHumanPerformer | undefined,
 ): IAutoMovieResult<
   ReadonlyMap<string, IAutoMovieMotionHumanFormationTrajectory>,

@@ -4,6 +4,7 @@ import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd
 import type { IAutoMovieMotionHumanCueTrack } from "../performance/IAutoMovieMotionHumanCueTrack";
 import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMotionHumanEnsemble";
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
+import type { IAutoMovieMotionHumanQueueAdvance } from "../templates/interaction/IAutoMovieMotionHumanQueueAdvance";
 import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanObstacle } from "../templates/locomotion/IAutoMovieMotionHumanObstacle";
 
@@ -83,8 +84,13 @@ export namespace IAutoMovieMotionHumanGroup {
     /** Where the head goes, world metres. */
     exit: IAutoMovieVector3;
 
-    /** The film second the head leaves. */
-    time: number;
+    /**
+     * When the head leaves: a film second, or the instant of a cue track of the
+     * performance that releases the head, such as a compiled agenda's station
+     * releases (`IAutoMovieMotionAgendaPlan.releases`, event `release`, index
+     * `k` for the `k`-th actor served).
+     */
+    time: number | IAutoMovieMotionHumanQueueAdvance.IOn;
 
     /** Seconds each member waits after the one ahead leaves; 0 when absent. */
     delay?: number;
