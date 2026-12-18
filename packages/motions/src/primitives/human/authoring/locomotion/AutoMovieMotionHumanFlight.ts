@@ -23,6 +23,8 @@ import { prepareFlightFallPlacement } from "../../../../internal/motion-compiler
 import { prepareFlightLand } from "../../../../internal/motion-compiler/flight/prepareFlightLand";
 import { prepareFlightSolve } from "../../../../internal/motion-compiler/flight/prepareFlightSolve";
 import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/flight/prepareFlightTakeoff";
+import { measureFlightTether } from "../../../../internal/motion-compiler/flight/tether/measureFlightTether";
+import { prepareFlightTether } from "../../../../internal/motion-compiler/flight/tether/prepareFlightTether";
 
 /**
  * Declares how a body leaves the ground, flies and arrives.
@@ -148,6 +150,51 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionHumanPreparedPart | null
   > {
     return prepareFlightBounce(context, props);
+  }
+
+  /**
+   * Measure the first taut and lowest instants of the virtual cord from rest.
+   *
+   * Measure seconds from the displayed root at action second zero. If the
+   * root only approaches equilibrium, `lowest` is infinite and `drop` is the
+   * limiting distance from the anchor. Skill and seed leave this unchanged.
+   *
+   * @param context The occurrence's context.
+   * @param props The anchor and the cord.
+   * @returns The measure or a typed refusal for the cord parameters, an
+   *   off-axis start, or a path below the scene floor.
+   */
+  export function measureTether(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IMeasureTether,
+  ): IAutoMovieMotionHumanFlight.ITetherMeasure {
+    return measureFlightTether(context, props);
+  }
+
+  /**
+   * Animate a vertical fall and rebound on a virtual elastic cord.
+   *
+   * Freeze the anchor at `start`, directly over the displayed root. The root
+   * free-falls while the cord is slack and follows a damped spring while the
+   * cord pulls. The motion publishes the first `taut`, `lowest` and `rebound`
+   * cues that occur in its window. It holds the entry attitude and ends
+   * `airborne` without a contact window.
+   *
+   * @param context The occurrence's context.
+   * @param props The phases, anchor, cord, window and velocity.
+   * @returns The tethered motion or findings for an off-axis start or velocity,
+   *   a nonpositive length or stiffness, an invalid damping ratio or a path
+   *   below the scene floor.
+   */
+  export function tether<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.ITether<Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  > {
+    return prepareFlightTether(context, props);
   }
 
   /**

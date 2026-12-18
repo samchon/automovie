@@ -260,7 +260,7 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
   test("a trampoline bout reaches each measured apex over a bed that rides under the feet", () => {
     const identity = { x: 0, y: 0, z: 0, w: 1 };
     const context = motionActionContext(body, {}, {
-      props: [{ subject: "bed", frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity } }],
+      props: [{ subject: "bed", frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity }, points: {} }],
     });
     const bed = {
       bed: { type: "root", entity: "bed" },
@@ -288,6 +288,59 @@ describe("AutoMovieMotionHumanFlight on a prepared clock", () => {
       ...bed, phases, start: "start", end: "start",
     });
     if (short.success) assert.fail("a bout with no window was not refused");
+  });
+
+  test("a cord catches the fall at its slack length and turns it at the energy's depth", () => {
+    // aae68a6b2c checkTether: a ballistic drop and the undamped oscillator at the named cue.
+    const context = motionActionContext(body, {}, { at: { x: 1, y: 3, z: 2 }, offset: 15 });
+    const origin = context.entry.pose.root!.translation;
+    const slack: number = 0.3;
+    const length: number = 1;
+    const omega: number = 7;
+    const g: number = AutoMovieCoreGravity.STANDARD;
+    const anchor = { ...origin, y: origin.y + length - slack };
+    const world = (position: { x: number; y: number; z: number }) => ({
+      type: "world",
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }) as const;
+    const props = {
+      anchor: world(anchor),
+      length,
+      stiffness: body.massModel.mass * omega ** 2,
+      damping: 0,
+    };
+    const measure = requireMotionValue(AutoMovieMotionHumanFlight.measureTether(context, props));
+    const taut: number = Math.sqrt((2 * slack) / g);
+    const equilibrium: number = g / omega ** 2;
+    const extension: number = equilibrium + Math.hypot(equilibrium, (g * taut) / omega);
+    const turn: number = Math.atan2(g * taut, -omega * equilibrium) / omega;
+    assert.ok(Math.abs(measure.taut - taut) < 1e-12);
+    assert.ok(Math.abs(measure.lowest - (taut + turn)) < 1e-12);
+    assert.ok(Math.abs(measure.drop - (length + extension)) < 1e-12);
+    const phases = clock(context, [
+      { name: "wait", length: 0.4, event: false },
+      { name: "cord", length: 2, event: false },
+    ]);
+    const part = requireMotionValue(
+      AutoMovieMotionHumanFlight.tether(context, { ...props, phases, start: "cord", end: "end" }),
+    );
+    const read = evaluatorPrepareRead(body, { ...preparedMotion.of(part.tracks), end: phases.end });
+    const root = (t: number) => read(t, [], undefined, context.entry.posture).root;
+    const start: number = phases.time("cord");
+    assert.ok(Math.abs(root(start + taut / 2).y - (origin.y - slack / 4)) < 1e-10);
+    assert.ok(Math.abs(root(start + measure.lowest).y - (origin.y - slack - extension)) < 1e-10);
+    assert.ok(root(start + measure.lowest + 0.1).y > root(start + measure.lowest).y);
+    assert.deepEqual(
+      [names(part), part.contacts.length, part.ends?.kind],
+      [["taut", "lowest", "rebound"], 0, "airborne"],
+    );
+    const offAxis = AutoMovieMotionHumanFlight.measureTether(context, {
+      ...props, anchor: world({ ...anchor, x: origin.x + 0.1 }),
+    });
+    const below = AutoMovieMotionHumanFlight.measureTether(context, { ...props, stiffness: props.stiffness / 100 });
+    if (offAxis.success || below.success) assert.fail("an anchor off the axis or a path through the floor was not refused");
+    assert.equal(offAxis.errors[0]!.axis, "anchor");
+    assert.equal(below.errors[0]!.axis, "anchor");
   });
 
   test("a push off one foot is refused on the launch's own path", () => {

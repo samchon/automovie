@@ -18,6 +18,7 @@ import type { IAutoMovieMotionHumanFlightFallen } from "./IAutoMovieMotionHumanF
 import type { IAutoMovieMotionHumanFlightImpulse } from "./IAutoMovieMotionHumanFlightImpulse";
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
 import type { IAutoMovieMotionHumanFlightRebound } from "./IAutoMovieMotionHumanFlightRebound";
+import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 
 /**
@@ -252,6 +253,55 @@ export namespace IAutoMovieMotionHumanFlight {
      * at least `bounced`'s `seconds` after `from`.
      */
     end: Instant;
+  }
+
+  /** A fall on a cord, as `AutoMovieMotionHumanFlight.measureTether` takes it. */
+  export interface IMeasureTether {
+    /** Where the cord is fixed. */
+    anchor: IAutoMovieMotionFrameTarget;
+
+    /**
+     * The cord's unstretched length, metres, positive.
+     * @exclusiveMinimum 0
+     */
+    length: number;
+
+    /**
+     * The cord's stiffness, newtons per metre, positive.
+     * @exclusiveMinimum 0
+     */
+    stiffness: number;
+
+    /**
+     * The cord's damping ratio, 0 to 1; 0.1 when absent.
+     * @minimum 0
+     * @maximum 1
+     */
+    damping?: number;
+  }
+
+  /** `measureTether`'s result. */
+  export type ITetherMeasure = IAutoMovieResult<IAutoMovieMotionHumanFlightTethered, IAutoMovieMotionError, null>;
+
+  /**
+   * A fall on an elastic cord (`AutoMovieMotionHumanFlight.tether`).
+   *
+   * @template Instant The instants the phases name.
+   */
+  export interface ITether<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > extends IMeasureTether {
+    /** The act's phases. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** The body leaves its support. */
+    start: Instant;
+
+    /** The motion's end; the body may still oscillate. */
+    end: Instant;
+
+    /** The velocity at `from`, world m/s; at rest when absent. */
+    velocity?: IAutoMovieVector3;
   }
 
   /** A take-off apex that also grows with how far the course travels level. */
