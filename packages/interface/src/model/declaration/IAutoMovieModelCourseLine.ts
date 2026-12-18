@@ -7,7 +7,9 @@ import type { AutoMovieModelSpace } from "./AutoMovieModelSpace";
  * - `length` and a `count` share the length by `space`.
  * - `length` and a `spacing` of `most` or `least` let the limit give the count.
  * - A `count` at a `spacing` in metres reaches from the first copy to the last.
- * - `length` and a `spacing` in metres hold as many copies as fit.
+ * - `length` and a `spacing` in metres hold as many copies as fit, the last on
+ *   its end where the steps divide it; with `space: "start"`, one at the start
+ *   of each step and none on its end: flat bars every brace below a ceiling.
  *
  * Follows `GridLocations` of build123d's `build_common.py`, with the spacing
  * modes of a path array in FreeCAD's `patharray.py`.
@@ -33,7 +35,7 @@ export interface IAutoMovieModelCourseLine {
   length?: number;
 
   /**
-   * How the copies share `length`; not beside a spacing in metres.
+   * How the copies share `length`; beside a spacing in metres, only `"start"`.
    *
    * @default "between"
    */

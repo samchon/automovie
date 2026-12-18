@@ -337,6 +337,56 @@ describe("repeatModelParts", () => {
     );
   });
 
+  it("starts a copy at every step of a length at a spacing, none on its end", () => {
+    // NumPy's `arange(0, 3, 0.75)` takes ceil(3 / 0.75) = 4 values.
+    near(steps({ course: { ...LINE, length: 3 }, spacing: 0.75 }), [
+      0, 0.75, 1.5, 2.25, 3,
+    ]);
+    near(
+      steps({ course: { ...LINE, length: 3, space: "start" }, spacing: 0.75 }),
+      [0, 0.75, 1.5, 2.25],
+    );
+    near(
+      steps({ course: { ...LINE, length: 3.5, space: "start" }, spacing: 1 }),
+      [0, 1, 2, 3],
+    );
+    // The row is the length, so its middle is the length's.
+    near(
+      steps({
+        course: { ...LINE, align: "center", length: 3, space: "start" },
+        spacing: 0.75,
+      }),
+      [-1.5, -0.75, 0, 0.75],
+    );
+    assert.match(
+      refuse({
+        parts: [BOX],
+        repeats: [
+          {
+            parts: ["box"],
+            course: { ...LINE, length: 3, space: "around" },
+            spacing: 0.75,
+          },
+        ],
+      }),
+      /share a length only by \\"start\\"/,
+    );
+    assert.match(
+      refuse({
+        parts: [BOX],
+        repeats: [
+          {
+            parts: ["box"],
+            course: { ...LINE, space: "start" },
+            count: 3,
+            spacing: 0.75,
+          },
+        ],
+      }),
+      /start their steps only on a length/,
+    );
+  });
+
   it("repeats a pattern of steps and numbers the copies as stated", () => {
     const keys = boxes({
       course: LINE,

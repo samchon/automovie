@@ -27,6 +27,10 @@ export interface IModelLinePlaces {
  *   spacing" and the `SpacingPattern` of `placements_on_path` of FreeCAD
  *   `a0659e0f9d` (`src/Mod/Draft/draftobjects/patharray.py`): copies follow for
  *   as long as the length lasts, and the pattern starts again when it runs out.
+ * - Copies that start their steps on a length stop before its end, as `arange`
+ *   of NumPy `0532af47d6` takes `ceil((stop - start) / step)` values
+ *   (`_calc_length` in `numpy/_core/src/multiarray/ctors.c`); the row is then
+ *   the length.
  * - The fewest equal steps within a limit are its quotient rounded up, as
  *   `Calc::get_fragments_from_r` of OpenSCAD 2021.01 (`src/calc.cc`) divides a
  *   circle by `$fs`, and the most above one its quotient rounded down, the
@@ -47,18 +51,26 @@ export function placeModelLine(
   let after: number | null;
   if (typeof spacing === "number") {
     positive(spacing, "spacing");
-    if (course.space !== undefined)
-      throw new Error("copies at a distance from one another share no length");
+    const starts: boolean = course.space === "start";
+    if (course.space !== undefined && !starts)
+      throw new Error(
+        'copies at a distance from one another share a length only by "start"',
+      );
     if ((steps.count === undefined) === (length === undefined))
       throw new Error("copies at a distance take either a count or a length");
     if (length !== undefined && pattern !== undefined)
       throw new Error("a pattern of steps takes a count");
+    if (starts && length === undefined)
+      throw new Error('copies at a distance start their steps only on a length');
     const count: number = checkModelCount(
-      steps.count ?? Math.floor(length! / spacing) + 1,
+      steps.count ??
+        (starts
+          ? Math.ceil(length! / spacing)
+          : Math.floor(length! / spacing) + 1),
     );
     offsets = row(count + 1, pattern).map((at: number): number => at * spacing);
     after = offsets.pop()!;
-    size = offsets[count - 1]!;
+    size = starts ? length! : offsets[count - 1]!;
   } else {
     if (length === undefined) throw new Error("copies share no stated length");
     if (pattern !== undefined)
