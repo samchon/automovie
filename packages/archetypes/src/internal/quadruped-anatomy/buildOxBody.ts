@@ -3,8 +3,6 @@ import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
-import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
 
 /**
  * A coarse ox control body anchored to the Kathani working-bullock means.
@@ -24,26 +22,17 @@ import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
  * `OX_BODY_CONSTRUCTION`.
  */
 export function buildOxBody(): AutoMovieArchetypeQuadrupedBody.IBody {
-  const transfer: number = ratioQuadrupedMeasure(
-    OX_BODY_MEASURES.withers,
-    OX_LIMB_SEGMENTS.withers,
-  );
-  const carried = (length: number): number =>
-    scaleQuadrupedMeasure(length, transfer);
-  const distal: number = scaleQuadrupedMeasure(
-    OX_BODY_CONSTRUCTION.distalLength,
-    OX_BODY_MEASURES.withers,
-  );
+  const transfer: number = OX_BODY_MEASURES.withers / OX_LIMB_SEGMENTS.withers;
+  const carried = (length: number): number => length * transfer;
+  const distal: number =
+    OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers;
   return buildQuadrupedBodyProfile({
     measures: {
       withers: OX_BODY_MEASURES.withers,
       girth: OX_BODY_MEASURES.girth,
       body: OX_BODY_MEASURES.body,
       neck: carried(OX_LIMB_SEGMENTS.neck),
-      neckRadius: scaleQuadrupedMeasure(
-        OX_BODY_MEASURES.headWidth,
-        OX_BODY_CONSTRUCTION.neckRadius,
-      ),
+      neckRadius: OX_BODY_MEASURES.headWidth * OX_BODY_CONSTRUCTION.neckRadius,
       head: OX_BODY_MEASURES.head,
       headDiameter: OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,

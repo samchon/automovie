@@ -6,7 +6,6 @@ import type {
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
 import { CANNON_PIECES_MORTAR_ELEVATION } from "../stage-mechanisms/CANNON_PIECES_MORTAR_ELEVATION";
-import { scaleDrawnSize } from "./scaleDrawnSize";
 
 /** A mortar on its bed, its tube fixed at 45 degrees about its middle. */
 export function declareMortar(
@@ -24,11 +23,11 @@ export function declareMortar(
     part: "bed",
     align: { y: "max" },
     offset: {
-      y: scaleDrawnSize(bedWidth, CANNON_PIECES_ESTIMATES.mortar),
+      y: CANNON_PIECES_ESTIMATES.mortar * bedWidth,
     },
     turn: { x: 90 - CANNON_PIECES_MORTAR_ELEVATION },
   } as const;
-  const half: number = scaleDrawnSize(length, 0.5);
+  const half: number = 0.5 * length;
   return {
     id,
     name: "mortar",
@@ -40,7 +39,7 @@ export function declareMortar(
         shape: {
           type: "box",
           width: bedWidth,
-          height: scaleDrawnSize(bedWidth, CANNON_PIECES_ESTIMATES.bed),
+          height: CANNON_PIECES_ESTIMATES.bed * bedWidth,
           depth: bedLength,
         },
       },
@@ -49,7 +48,7 @@ export function declareMortar(
         color: "#3f4246",
         shape: {
           type: "strut",
-          radius: scaleDrawnSize(bore, CANNON_PIECES_ESTIMATES.tube / 2),
+          radius: (CANNON_PIECES_ESTIMATES.tube / 2) * bore,
           from: { ...trunnions, reach: { y: -half } },
           to: { ...trunnions, reach: { y: half } },
         },
@@ -73,7 +72,7 @@ export function declareMortar(
           part: "tube",
           align: { y: "min" },
           offset: {
-            y: scaleDrawnSize(length, CANNON_PIECES_ESTIMATES.vent),
+            y: CANNON_PIECES_ESTIMATES.vent * length,
           },
           facing: { out: { x: 0, y: 0, z: -1 } },
         },

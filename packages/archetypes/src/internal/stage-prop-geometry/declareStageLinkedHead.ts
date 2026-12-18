@@ -1,5 +1,4 @@
 import type { IStageWeaponHead } from "./IStageWeaponHead";
-import { deriveStagePropShare } from "./deriveStagePropShare";
 
 /**
  * A ball on a thin connector that swings up to half a turn about the shaft's
@@ -18,7 +17,7 @@ export function declareStageLinkedHead(
         color: "#bca6df",
         shape: {
           type: "strut",
-          radius: deriveStagePropShare(shaft, 0.32),
+          radius: 0.32 * shaft,
           from: pivot,
           to: { part: "ornament" },
         },
@@ -26,7 +25,7 @@ export function declareStageLinkedHead(
       {
         id: "ornament",
         color: "#968ccc",
-        shape: { type: "sphere", radius: deriveStagePropShare(height, 0.11) },
+        shape: { type: "sphere", radius: 0.11 * height },
       },
     ],
     connections: [

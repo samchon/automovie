@@ -11,9 +11,6 @@ import { DOG_TAIL_DOCKS } from "./DOG_TAIL_DOCKS";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
-import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
-import { scaleQuadrupedMeasure } from "./scaleQuadrupedMeasure";
-import { sumQuadrupedMeasures } from "./sumQuadrupedMeasures";
 
 /**
  * A coarse Husky from one whole cohort's mean measures.
@@ -31,18 +28,10 @@ export function buildDogBody(
   const m: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
   const s: Readonly<IDogSkeletonSites> = DOG_SKELETON_SITES;
   const h: number = m.withers;
-  const over = (value: number): number => ratioQuadrupedMeasure(value, h);
-  const radius: number = ratioQuadrupedMeasure(
-    m.foreCircumference,
-    h,
-    1 / (2 * Math.PI),
-  );
+  const over = (value: number): number => value / h;
+  const radius: number = m.foreCircumference / (2 * Math.PI * h);
   const back: number = over(m.tailBase);
-  const trunk: number = sumQuadrupedMeasures(
-    [1, over(m.body)],
-    [1, s.shoulderAhead],
-    [1, s.hipBehind],
-  );
+  const trunk: number = over(m.body) + s.shoulderAhead + s.hipBehind;
 
   // The torso's section has the dm_control dog's semi-axes in proportion and
   // the cohort's girth for its perimeter.
@@ -51,16 +40,13 @@ export function buildDogBody(
     DOG_TORSO.along,
   );
   const section = {
-    across: ratioQuadrupedMeasure(DOG_TORSO.across, perimeter),
-    along: ratioQuadrupedMeasure(DOG_TORSO.along, perimeter),
+    across: DOG_TORSO.across / perimeter,
+    along: DOG_TORSO.along / perimeter,
   };
 
   // The hindquarters' rounded end reaches the point of buttock from the loin:
   // its centre midway, and its depth half the distance.
-  const loinDrop: number = sumQuadrupedMeasures(
-    [1, s.hipDrop],
-    [-1, over(scaleQuadrupedMeasure(section.along, m.girth))],
-  );
+  const loinDrop: number = s.hipDrop - over(section.along * m.girth);
   const square: number = AutoMovieCoreModelCompiler.derive(
     {
       terms: [
@@ -76,33 +62,33 @@ export function buildDogBody(
     chains: {
       fore: {
         offsets: DOG_LIMB_SEGMENTS.fore.offsets,
-        joint: sumQuadrupedMeasures([1, 1], [-1, s.shoulderDrop]),
+        joint: 1 - s.shoulderDrop,
       },
       hind: {
         offsets: DOG_LIMB_SEGMENTS.hind.offsets,
-        joint: sumQuadrupedMeasures([1, back], [-1, s.hipDrop]),
+        joint: back - s.hipDrop,
       },
     },
     back,
-    buttock: sumQuadrupedMeasures([1, trunk], [1, s.buttockBehind]),
+    buttock: trunk + s.buttockBehind,
     croup: {
-      rise: ratioQuadrupedMeasure(loinDrop, 2),
-      behind: ratioQuadrupedMeasure(s.buttockBehind, 2),
+      rise: loinDrop / 2,
+      behind: s.buttockBehind / 2,
       depth: AutoMovieCoreModelCompiler.derive(
         { terms: [{ factor: 0.5, powers: { square: 0.5 } }] },
         { square },
       ),
     },
-    withers: sumQuadrupedMeasures([1, 1], [-1, back]),
+    withers: 1 - back,
     neck: {
       root: s.neckRoot,
-      radius: ratioQuadrupedMeasure(m.neck, h, 1 / (2 * Math.PI)),
+      radius: m.neck / (2 * Math.PI * h),
     },
     head: {
       poll: { rise: s.pollRise, ahead: s.pollAhead },
       nose: {
         drop: s.noseDrop,
-        ahead: sumQuadrupedMeasures([1, s.stopAhead], [1, over(m.snout)]),
+        ahead: s.stopAhead + over(m.snout),
       },
       radius: s.headRadius,
       mouth: 0,
@@ -120,7 +106,7 @@ export function buildDogBody(
       pastern: radius,
     },
     section,
-    track: { shoulders: ratioQuadrupedMeasure(m.chestWidth, h, 0.5) },
+    track: { shoulders: (0.5 * m.chestWidth) / h },
     colors: { coat: "#8a8c90", tail: "#d5d6d8" },
   };
 }

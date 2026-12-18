@@ -19,7 +19,6 @@ import { declareOxHead } from "./declareOxHead";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
 import { nameQuadrupedCollarWidth } from "./nameQuadrupedCollarWidth";
-import { ratioQuadrupedMeasure } from "./ratioQuadrupedMeasure";
 
 /** Draw and compile the Kathani working ox with its optional tack. */
 export function createOxArchetype(
@@ -38,11 +37,8 @@ export function createOxArchetype(
     equipment,
   });
   if (errors.length > 0) return refusedArchetypeConstruction(errors);
-  const neck: number = ratioQuadrupedMeasure(
-    withers,
-    OX_LIMB_SEGMENTS.withers,
-    OX_LIMB_SEGMENTS.neck,
-  );
+  const neck: number =
+    (OX_LIMB_SEGMENTS.neck * withers) / OX_LIMB_SEGMENTS.withers;
   const dimensions = AutoMovieCoreModelCompiler.draw({
     family: "ox",
     units: QUADRUPED_UNITS,

@@ -7,7 +7,6 @@ import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
-import { deriveStagePropShare } from "./deriveStagePropShare";
 
 /**
  * A flat blade through its authored sections from the shaft's top to the display
@@ -21,9 +20,12 @@ export function declareStagePoleBladeHead(
   const { sections, edge }: IStagePoleBladePropBlade =
     STAGE_POLE_BLADE_PROP_BLADES[kind];
   const ratio: number = sections[0]![0];
-  const length: number = deriveStagePropShare(height, ratio);
-  const aperture: number = deriveStagePropShare(shaft, 2);
-  const gripLength: number = deriveStagePropShare(height, deriveStagePropShare(ratio, 0.18), 0.14);
+  const length: number = ratio * height;
+  const aperture: number = 2 * shaft;
+  const gripLength: number = AutoMovieCoreModelCompiler.derive(
+    { terms: [{ factor: 0.18 * ratio, powers: { height: 1 } }], most: 0.14 },
+    { height },
+  );
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: 0, y: 1, z: 0 },
@@ -107,7 +109,7 @@ export function declareStagePoleBladeHead(
             at: {
               part: "shaft",
               align: { y: "min" },
-              offset: { y: deriveStagePropShare(height, deriveStagePropShare(ratio, at)) },
+              offset: { y: at * ratio * height },
               facing: behind,
             },
             grip: "power",

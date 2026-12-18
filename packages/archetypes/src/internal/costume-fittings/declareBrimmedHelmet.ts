@@ -3,8 +3,6 @@ import type { IAutoMovieBodyMeasure } from "@automovie/interface";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import type { IArmourShell } from "./IArmourShell";
-import { deriveArmourSize } from "./deriveArmourSize";
-import { halveArmourSize } from "./halveArmourSize";
 
 /**
  * A cabasset's bowl as a share of its brim's width and depth, a coarse authoring
@@ -30,40 +28,16 @@ export function declareBrimmedHelmet(
   const ball: number | undefined =
     measure === undefined
       ? undefined
-      : deriveArmourSize(
-          [
-            { factor: 1, powers: { head: 1 } },
-            { factor: 1, powers: { pad: 1 } },
-            { factor: 1, powers: { thickness: 1 } },
-          ],
-          { head: measure.headRadius, pad, thickness },
-        );
+      : measure.headRadius + pad + thickness;
   const radii =
     ball === undefined
       ? {
-          x: deriveArmourSize([{ factor: BOWL / 2, powers: { width: 1 } }], {
-            width,
-          }),
-          y: deriveArmourSize(
-            [
-              { factor: 1, powers: { height: 1 } },
-              { factor: -1, powers: { thickness: 1 } },
-            ],
-            { height, thickness },
-          ),
-          z: deriveArmourSize([{ factor: BOWL / 2, powers: { depth: 1 } }], {
-            depth,
-          }),
+          x: (BOWL / 2) * width,
+          y: height - thickness,
+          z: (BOWL / 2) * depth,
         }
       : { x: ball, y: ball, z: ball };
-  const under = (radius: number): number =>
-    deriveArmourSize(
-      [
-        { factor: 1, powers: { radius: 1 } },
-        { factor: -1, powers: { thickness: 1 } },
-      ],
-      { radius, thickness },
-    );
+  const under = (radius: number): number => radius - thickness;
   const base = { x: under(radii.x), z: under(radii.z) };
   return {
     parts: [
@@ -89,8 +63,8 @@ export function declareBrimmedHelmet(
               segments: 16,
               radii: "face",
               stations: [
-                { y: 0, outer: halveArmourSize(depth), inner: base.x },
-                { y: thickness, outer: halveArmourSize(depth), inner: base.x },
+                { y: 0, outer: 0.5 * depth, inner: base.x },
+                { y: thickness, outer: 0.5 * depth, inner: base.x },
               ],
             }
           : {
@@ -99,8 +73,8 @@ export function declareBrimmedHelmet(
               outer: [0, thickness].map((y) => ({
                 y,
                 radius: {
-                  x: halveArmourSize(width),
-                  z: halveArmourSize(depth),
+                  x: 0.5 * width,
+                  z: 0.5 * depth,
                 },
                 segments: 16,
               })),
@@ -117,7 +91,7 @@ export function declareBrimmedHelmet(
         ? []
         : [
             {
-              parent: { part: null, offset: { y: halveArmourSize(height) } },
+              parent: { part: null, offset: { y: 0.5 * height } },
               child: { part: "bowl", align: { y: "max" } },
             } as const,
           ]),
@@ -128,13 +102,7 @@ export function declareBrimmedHelmet(
     ],
     derived: fitted
       ? {
-          height: deriveArmourSize(
-            [
-              { factor: 1, powers: { bowl: 1 } },
-              { factor: 1, powers: { thickness: 1 } },
-            ],
-            { bowl: radii.y, thickness },
-          ),
+          height: radii.y + thickness,
           width: depth,
         }
       : {},

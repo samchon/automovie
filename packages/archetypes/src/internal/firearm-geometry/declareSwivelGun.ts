@@ -6,7 +6,6 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
-import { scaleDrawnSize } from "./scaleDrawnSize";
 
 /**
  * A swivel gun: its pin standing in a socket at the origin, a Y-shaped yoke on
@@ -25,8 +24,8 @@ export function declareSwivelGun(
   >;
   const { swivel, tube, vent } = CANNON_PIECES_ESTIMATES;
   const iron: string = "#3f4246";
-  const outer: number = scaleDrawnSize(bore, tube / 2);
-  const half: number = scaleDrawnSize(length, 0.5);
+  const outer: number = (tube / 2) * bore;
+  const half: number = 0.5 * length;
   const top = { part: "pin", align: { y: "max" } } as const;
   return {
     id,
@@ -36,7 +35,7 @@ export function declareSwivelGun(
       {
         id: "pin",
         color: iron,
-        shape: { type: "cylinder", radius: scaleDrawnSize(outer, 0.5), height: swivel.pin },
+        shape: { type: "cylinder", radius: 0.5 * outer, height: swivel.pin },
       },
       ...(
         [
@@ -49,7 +48,7 @@ export function declareSwivelGun(
           color: iron,
           shape: {
             type: "strut",
-            radius: scaleDrawnSize(outer, 0.25),
+            radius: 0.25 * outer,
             from: top,
             to: {
               ...top,
@@ -73,7 +72,7 @@ export function declareSwivelGun(
         color: "#6b5a3e",
         shape: {
           type: "strut",
-          radius: scaleDrawnSize(outer, 1 / 3),
+          radius: outer / 3,
           from: { part: "tube", align: { y: "min" } },
           to: {
             part: "tube",
@@ -133,7 +132,7 @@ export function declareSwivelGun(
           part: "tube",
           align: { y: "min" },
           axes: "model",
-          offset: { y: outer, z: scaleDrawnSize(length, vent) },
+          offset: { y: outer, z: vent * length },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },
@@ -147,7 +146,7 @@ export function declareSwivelGun(
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
-        aperture: scaleDrawnSize(outer, 2 / 3),
+        aperture: (2 / 3) * outer,
         length: swivel.tiller,
       },
     ],

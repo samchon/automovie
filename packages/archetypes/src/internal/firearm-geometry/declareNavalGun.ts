@@ -7,7 +7,6 @@ import type {
 
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { CANNON_PIECES_ESTIMATES } from "../stage-mechanisms/CANNON_PIECES_ESTIMATES";
-import { scaleDrawnSize } from "./scaleDrawnSize";
 
 /**
  * A naval gun on its carriage, whose four trucks stand on the deck, each at its
@@ -27,9 +26,9 @@ export function declareNavalGun(
   const { carriage, tube, trunnion, vent, elevation, depression } =
     CANNON_PIECES_ESTIMATES;
   const wood: string = "#6b5a3e";
-  const outer: number = scaleDrawnSize(bore, tube / 2);
-  const fore: number = scaleDrawnSize(frontWheelDiameter, 0.5);
-  const hind: number = scaleDrawnSize(wheelDiameter, 0.5);
+  const outer: number = (tube / 2) * bore;
+  const fore: number = 0.5 * frontWheelDiameter;
+  const hind: number = 0.5 * wheelDiameter;
   // The carriage clears its taller trucks.
   const bed: number = AutoMovieCoreModelCompiler.fits(fore, { minimum: hind }) ? fore : hind;
   const hub: number = AutoMovieCoreModelCompiler.derive(
@@ -41,8 +40,8 @@ export function declareNavalGun(
     },
     { outer },
   );
-  const muzzle: number = scaleDrawnSize(length, 0.5);
-  const oppositeHub: number = scaleDrawnSize(hub, -1);
+  const muzzle: number = 0.5 * length;
+  const oppositeHub: number = -hub;
   const trucks = [
     { id: "truck-fore-left", side: 1, end: 1, radius: fore },
     { id: "truck-hind-left", side: 1, end: -1, radius: hind },
@@ -88,7 +87,7 @@ export function declareNavalGun(
           from: {
             part: "carriage",
             align: { y: "max" },
-            offset: { z: scaleDrawnSize(muzzle, -1) },
+            offset: { z: -muzzle },
           },
           to: {
             part: "carriage",
@@ -111,7 +110,7 @@ export function declareNavalGun(
         at: {
           part: "tube",
           axes: "model",
-          offset: { z: scaleDrawnSize(length, -trunnion) },
+          offset: { z: -trunnion * length },
           facing: { out: { x: -1, y: 0, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         travel: elevation,
@@ -140,7 +139,7 @@ export function declareNavalGun(
           part: "tube",
           align: { y: "min" },
           axes: "model",
-          offset: { y: outer, z: scaleDrawnSize(length, vent) },
+          offset: { y: outer, z: vent * length },
           facing: { out: { x: 0, y: 1, z: 0 } },
         },
       },

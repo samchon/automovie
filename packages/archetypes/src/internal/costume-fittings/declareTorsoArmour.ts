@@ -9,8 +9,6 @@ import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeA
 import { ARMOUR_PLATE } from "./ARMOUR_PLATE";
 import { ARMOUR_TORSO_COVER } from "./ARMOUR_TORSO_COVER";
 import type { IArmourShell } from "./IArmourShell";
-import { deriveArmourSize } from "./deriveArmourSize";
-import { halveArmourSize } from "./halveArmourSize";
 
 /**
  * A cuirass or a mail shirt: a front and a back with two shoulders beside the
@@ -32,94 +30,49 @@ export function declareTorsoArmour(
   const height: number =
     mail || measure === undefined
       ? values.height
-      : deriveArmourSize(
-          [
-            { factor: 1, powers: { shoulders: 1 } },
-            { factor: -1, powers: { waist: 1 } },
-          ],
-          { shoulders: measure.shoulderHeight, waist: measure.waistHeight },
-        );
+      : measure.shoulderHeight - measure.waistHeight;
   const breadth: number =
     measure === undefined
-      ? deriveArmourSize(
-          [{ factor: mail ? spread : 1, powers: { width: 1 } }],
-          { width: values.width },
-        )
+      ? (mail ? spread : 1) * values.width
       : measure.chestBreadth;
   const girth: number =
     measure === undefined ? values.depth : measure.chestDepth;
   // The sheet of solid steel that weighs a mail shirt's mass over its cover.
   const wall: number = mail
-    ? deriveArmourSize([{ factor: 1, powers: { mass: 1, cover: -1 } }], {
-        mass: values.mass,
-        cover: deriveArmourSize(
-          [
-            {
-              factor:
-                AutoMovieArchetypeDensity.STEEL * 2 * (1 - neck * shoulder),
-              powers: { height: 1, breadth: 1 },
-            },
-            {
-              factor: AutoMovieArchetypeDensity.STEEL * 2 * (1 - arm),
-              powers: { height: 1, girth: 1 },
-            },
-          ],
-          { height, breadth, girth },
-        ),
-      })
+    ? values.mass /
+      (AutoMovieArchetypeDensity.STEEL *
+        2 *
+        ((1 - neck * shoulder) * height * breadth + (1 - arm) * height * girth))
     : values.thickness;
   /** A trunk's outer size round the plate or the sheet. */
-  const round = (size: number): number =>
-    deriveArmourSize(
-      [
-        { factor: 1, powers: { size: 1 } },
-        { factor: 2, powers: { wall: 1 } },
-      ],
-      { size, wall },
-    );
+  const round = (size: number): number => size + 2 * wall;
   // A fitted piece lies round the trunk; a catalogue one is as large as its record.
   const width: number = measure === undefined ? breadth : round(breadth);
   const depth: number = measure === undefined ? girth : round(girth);
-  const panel: number = deriveArmourSize(
-    [{ factor: 1 - shoulder, powers: { height: 1 } }],
-    { height },
-  );
+  const panel: number = (1 - shoulder) * height;
   const strap = {
-    width: deriveArmourSize(
-      [{ factor: (1 - neck) / 2, powers: { width: 1 } }],
-      { width },
-    ),
-    height: deriveArmourSize([{ factor: shoulder, powers: { height: 1 } }], {
-      height,
-    }),
+    width: ((1 - neck) / 2) * width,
+    height: shoulder * height,
   };
   const flank = {
-    height: deriveArmourSize([{ factor: 1 - arm, powers: { height: 1 } }], {
-      height,
-    }),
-    depth: deriveArmourSize(
-      [
-        { factor: 1, powers: { depth: 1 } },
-        { factor: -2, powers: { wall: 1 } },
-      ],
-      { depth, wall },
-    ),
+    height: (1 - arm) * height,
+    depth: depth - 2 * wall,
   };
   const look = mail
     ? ({ color: "#6f757b", surface: "steel" } as const)
     : ARMOUR_PLATE;
   const reach = {
-    x: halveArmourSize(width),
-    y: halveArmourSize(height, -1),
-    z: halveArmourSize(depth),
+    x: 0.5 * width,
+    y: -0.5 * height,
+    z: 0.5 * depth,
   };
   const faces = [
     { id: "front", z: reach.z, face: "max" },
-    { id: "back", z: halveArmourSize(depth, -1), face: "min" },
+    { id: "back", z: -reach.z, face: "min" },
   ] as const;
   const sides = [
     { id: "left", x: reach.x, face: "max" },
-    { id: "right", x: halveArmourSize(width, -1), face: "min" },
+    { id: "right", x: -reach.x, face: "min" },
   ] as const;
   return {
     parts: [
