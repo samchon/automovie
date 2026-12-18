@@ -78,3 +78,5 @@ The checker refuses:
 - an enrolled function that its package entry does not export.
 
 Neither judges whether a statement is true. A change to a private helper does not expire the statements of the public functions that reach it. After changing a helper, review again the statement of every public function that reaches it.
+
+A function-typed interface member, such as `AutoMovieArchetypeVessel.IProducers.bowl`, is enrolled by its signature, and its fingerprint covers only the signature. State the getter of `PRODUCERS` or the object that implements it, and review the statement again after changing that implementation.
