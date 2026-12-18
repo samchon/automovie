@@ -61,6 +61,7 @@ import { surfaceFeatures } from "./surfaceFeatures";
 import { musicFeatures } from "./musicFeatures";
 import { benchFeatures } from "./benchFeatures";
 import { pourFeatures } from "./pourFeatures";
+import { utensilFeatures } from "./utensilFeatures";
 import { sceneFeatures } from "./sceneFeatures";
 
 /**
@@ -143,6 +144,7 @@ export function listMotionFeatureFamilies(): readonly IMotionFeatureFamily[] {
     ["social", socialFeatures],
     ["handling", handlingFeatures],
     ["pour", pourFeatures],
+    ["utensil", utensilFeatures],
     ["strike", strikeFeatures],
     ["lead", leadFeatures],
     ["grappling", grapplingFeatures],
