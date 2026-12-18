@@ -54,6 +54,7 @@ export function triggerPhysicalDisturbanceBranches(
     falling,
     swing,
     geometry.polygon,
+    stance,
   );
   const reachable = reach(falling.state);
   const placedAt: AutoMovieCorePhysicalDisturbancePlacement.IPlaceResult =

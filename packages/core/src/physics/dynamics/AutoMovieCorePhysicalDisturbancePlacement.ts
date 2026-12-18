@@ -22,15 +22,23 @@ export namespace AutoMovieCorePhysicalDisturbancePlacement {
    *
    * The remaining support's one-step capture region, cut by the
    * `maximumStep` disc about the lift-off place and, with the leg known, its
-   * reach about the hip carried by the centre of mass.
+   * reach about the hip carried by the centre of mass. A two-footed body
+   * on one `stance` sole also keeps to that sole's swing side
+   * (`OneStepCaptureRegionCalculator` l.102-121), so no step crosses it.
    */
   export function prepareReachable(
     scope: Pick<AutoMovieCorePhysicalDisturbanceResponse.IResponse, "input" | "omega">,
     swing: AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
     support: readonly AutoMovieCorePhysicalPlanarPolygon.IPoint[],
+    stance: readonly AutoMovieCorePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[] = [],
   ): (state: AutoMovieCorePhysicalDisturbanceForm.IState) =>
     (remaining: number) => AutoMovieCorePhysicalPlanarPolygon.IPoint[] {
-    return preparePhysicalDisturbancePlacementReachable(scope, swing, support);
+    return preparePhysicalDisturbancePlacementReachable(
+      scope,
+      swing,
+      support,
+      stance,
+    );
   }
 
   /**
