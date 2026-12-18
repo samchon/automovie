@@ -2,6 +2,7 @@ import { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArche
 import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBowl } from "../../props/container/AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "../../props/container/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeMoldedCrate } from "../../props/container/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
@@ -456,6 +457,44 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-vase-negative-diameter": {
     create: () => AutoMovieArchetypeVase.create({ diameter: -0.1 }, 1),
     refused: true,
+  },
+  "container-molded-crate": {
+    create: () => AutoMovieArchetypeMoldedCrate.create({}, 1),
+    promises: [
+      {
+        name: "the crate's bottom rests at Y zero",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the crate stands its height dimension tall",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { y: "min" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" } },
+        within: 1e-9,
+      },
+      {
+        name: "the inside lies on the floor's top, twelve percent of the height up",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { site: "inside" },
+          along: "y",
+        },
+        equals: { read: { type: "dimension", id: "height" }, times: 0.12 },
+        within: 1e-9,
+      },
+    ],
   },
   "container-cup-fill-above-full": {
     create: () => AutoMovieArchetypeDrinkware.create({ kind: "cup", fill: 1.5 }),
