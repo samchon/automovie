@@ -58,6 +58,8 @@ describe("an ox's yoke and pack", (): void => {
     for (const [yoke, field] of [
       [{ ...YOKE, width: 0.05 }, "width"],
       [{ ...YOKE, neckAt: 100 }, "neckAt"],
+      // The beam's rear edge would pass behind the neck root.
+      [{ ...YOKE, neckAt: 0.02 }, "neckAt"],
       [{ ...YOKE, hook: { ...HOOK, radius: 0.05 } }, "hook.radius"],
       [{ ...YOKE, width: 0 }, "width"],
       [{ ...YOKE, clearance: -1e-9 }, "clearance"],
@@ -75,6 +77,8 @@ describe("an ox's yoke and pack", (): void => {
     for (const [pack, field] of [
       [{ ...PACK, width: 10 }, "width"],
       [{ ...PACK, length: 10 }, "length"],
+      // Longer than the barrel holds between the neck and the hindquarters.
+      [{ ...PACK, length: 0.6 }, "length"],
       [{ ...PACK, railRadius: 0.031 }, "railRadius"],
       [{ ...PACK, hook: { ...HOOK, opening: 0.57 } }, "hook.opening"],
       [{ ...PACK, thickness: 0 }, "thickness"],
