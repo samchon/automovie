@@ -17,11 +17,11 @@ interface IEntry {
  * the capacity trims the lowest access count, ties by earliest insertion
  * (`mjCCache::Insert`, `mjCCache::Trim` in `src/user/user_cache.cc`;
  * `mjCAssetCompare` in `src/user/user_cache.h`). Capacity and size count
- * deterministic geometric payload scalars as {@link measureModelFormCost}
+ * deterministic geometric payload bytes as {@link measureModelFormCost}
  * defines; keys and other control or schema metadata cost zero and are not
- * process memory bytes. The shared default capacity adopts MuJoCo's global
+ * process memory bytes. The shared default capacity is MuJoCo's global
  * compiler cache capacity, 500 MiB (`src/user/user_api.cc`,
- * `kGlobalCacheSize = 500 * (1 << 20)`), as the same nominal budget number.
+ * `kGlobalCacheSize = 500 * (1 << 20)`), in the same byte unit.
  */
 export class ModelFormCache extends Map<string, IModelForm> {
   readonly #entries: Map<string, IEntry> = new Map();
@@ -35,12 +35,12 @@ export class ModelFormCache extends Map<string, IModelForm> {
     this.#capacity = capacity;
   }
 
-  /** The deterministic geometric payload scalars currently charged. */
+  /** The deterministic geometric payload bytes currently charged. */
   public get costSize(): number {
     return this.#cost;
   }
 
-  /** The deterministic geometric payload scalar capacity. */
+  /** The deterministic geometric payload byte capacity. */
   public get costCapacity(): number {
     return this.#capacity;
   }
@@ -87,7 +87,7 @@ export class ModelFormCache extends Map<string, IModelForm> {
     this.#insertions = 0;
   }
 
-  /** Change the geometric payload scalar capacity and trim low-priority entries to meet it. */
+  /** Change the geometric payload byte capacity and trim low-priority entries to meet it. */
   public setCostCapacity(capacity: number): void {
     admitCapacity(capacity);
     this.#capacity = capacity;

@@ -6,11 +6,14 @@ import type { IModelForm } from "./IModelForm";
  * This is not process memory usage and says nothing about a JavaScript object's
  * layout. It adapts the policy of MuJoCo `da8449a12f4ced1b41fbb8418b863ef437037957`,
  * whose `mjCMesh::CacheMesh` (`src/user/user_mesh.cc`) passes an estimated
- * semantic mesh payload size to `mjCCache::Insert` (`src/user/user_cache.cc`).
- * The unit is one deterministic geometric scalar: every numeric leaf counts
- * once, including every numeric element of an array or numeric typed array.
- * There are no per-type weights: a number is one scalar rather than an
- * arbitrary byte or unit class.
+ * semantic mesh payload size in bytes to `mjCCache::Insert`
+ * (`src/user/user_cache.cc`), estimating each geometric array as its element
+ * count times `sizeof(element type)`. Here the unit is one deterministic
+ * geometric payload byte: every numeric leaf is one binary64 value
+ * (`Float64Array.BYTES_PER_ELEMENT`), and a numeric typed array contributes its
+ * length times `BYTES_PER_ELEMENT`. This makes the unit the same byte unit as
+ * `MODEL_FORM_CACHE_COST_CAPACITY` (`kGlobalCacheSize` in `src/user/user_api.cc`)
+ * without measuring engine-specific object layout.
  *
  * Booleans, strings, object keys, null and undefined are control or schema
  * metadata and cost zero. The solid-index list `loose` and the motion-beam
@@ -47,7 +50,7 @@ export function measureModelFormCost(form: IModelForm): number {
 
 function measure(value: unknown, seen: Set<object>): number {
   if (value === null || value === undefined) return 0;
-  if (typeof value === "number") return 1;
+  if (typeof value === "number") return Float64Array.BYTES_PER_ELEMENT;
   if (typeof value === "boolean" || typeof value === "string") return 0;
   if (
     typeof value === "bigint" ||
@@ -65,7 +68,11 @@ function measure(value: unknown, seen: Set<object>): number {
       value instanceof BigUint64Array
     )
       throw new Error("a model form payload cannot hold bigint");
-    return (value as unknown as { readonly length: number }).length;
+    return (
+      (value as unknown as { readonly length: number }).length *
+      (value as unknown as { readonly BYTES_PER_ELEMENT: number })
+        .BYTES_PER_ELEMENT
+    );
   }
   if (value instanceof ArrayBuffer)
     throw new Error("a model form payload cannot hold an ArrayBuffer");

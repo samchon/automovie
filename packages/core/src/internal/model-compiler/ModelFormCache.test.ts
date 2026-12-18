@@ -50,14 +50,15 @@ describe("modelFormCache", () => {
     assert.equal(ties.has("second"), true);
   });
 
-  test("charges only deterministic geometric scalar payload and no key metadata", () => {
+  test("charges only deterministic geometric payload bytes and no key metadata", () => {
     const payload: IModelForm = form(1);
     const cost: number = measureModelFormCost(payload);
     assert.equal(cost, measureModelFormCost(payload));
     assert.ok(cost > 0);
+    assert.equal(cost % Float64Array.BYTES_PER_ELEMENT, 0);
 
     // Booleans, strings, object keys and nullish metadata are control/schema
-    // metadata: they do not change the geometric payload count.
+    // metadata: they do not change the geometric payload byte count.
     const flagged: IModelForm = structuredClone(payload);
     const solid = flagged.solids[0] as unknown as {
       round: boolean;
@@ -85,6 +86,30 @@ describe("modelFormCache", () => {
     assert.equal(cache.costSize, cost);
     cache.set("a-much-longer-content-key", form(1));
     assert.equal(cache.costSize, 2 * cost);
+
+    const typed: IModelForm = structuredClone(payload);
+    const mesh = (typed.solids[0] as unknown as {
+      geometry: { mesh: { positions: number[]; indices: Int32Array | null } };
+    }).geometry.mesh;
+    mesh.indices = Int32Array.from([0, 1, 2]);
+    assert.equal(
+      measureModelFormCost(typed),
+      cost + 3 * Int32Array.BYTES_PER_ELEMENT,
+    );
+  });
+
+  test("gives booleans and control records zero cost while their key differs", () => {
+    const plain: IModelForm = form(1);
+    const cost: number = measureModelFormCost(plain);
+    const original = plain as unknown as { flagged?: boolean };
+    original.flagged = false;
+    assert.equal(measureModelFormCost(plain), cost);
+    original.flagged = true;
+    assert.equal(measureModelFormCost(plain), cost);
+    assert.notEqual(
+      keyModelShape({ shape: "strut", flagged: false }),
+      keyModelShape({ shape: "strut", flagged: true }),
+    );
   });
 
   test("refuses a variable-width bigint instead of miscounting it", () => {
