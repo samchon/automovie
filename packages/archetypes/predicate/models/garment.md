@@ -2,58 +2,58 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the blocks to `declareBlocks`, which builds an `IAutoMovieGarmentDeclaration` of figures, four-run pieces, darts and limits as data; `AutoMovieCoreGarmentCompiler.cut` computes the values, points, outline, allowances and findings.
+The `AutoMovieArchetypePattern.draft` function returns `AutoMovieCoreGarmentCompiler.cut(declareBlocks(blocks))`; `declareBlocks` emits each block's figures, four-run piece, dart and limits as declaration data, and the garment compiler computes the cut and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the helpers only form declaration data and limits, and the genuine garment-compiler service `cut` performs every computation.
+The `AutoMovieArchetypePattern.draft` call path reaches only `declareBlocks` and its formula/limit helpers plus the genuine `AutoMovieCoreGarmentCompiler.cut` service; no moved pattern calculation remains in archetypes.
 
 # src/models/garment/AutoMovieArchetypeShirt.ts#AutoMovieArchetypeShirt.draft
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the shirt measures to `declareShirt`, which emits the FreeSewing-derived figures, cap unknowns, solves, seams, closures, passages, limits and piece control points as declaration data; `AutoMovieCoreGarmentCompiler.cut` computes the figures, fitting, points, outline and findings.
+The `AutoMovieArchetypeShirt.draft` returns `AutoMovieCoreGarmentCompiler.cut(declareShirt(params))`; `declareShirt` supplies the FreeSewing-derived figures, cap unknowns, solve, seams, closures, passages, limits and control points as declaration data for the garment compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: `declareShirt` and its helpers only assemble declaration formulas and cited FreeSewing proportions, and the genuine garment-compiler service `cut` computes them.
+The `AutoMovieArchetypeShirt.draft` route passes only through `declareShirt`'s declaration and cited FreeSewing proportion helpers to `AutoMovieCoreGarmentCompiler.cut`; it contains no old fitting solver or hidden calculation.
 
 # src/models/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.draft
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the skirt draft to `declareSkirt`, which emits the GarmentCode-derived figures, points, curves, darts, unknowns, solve, limits and allowances as declaration data; `AutoMovieCoreGarmentCompiler.cut` computes the adapted figures, fitted values, points, outline and findings.
+The `AutoMovieArchetypeSkirt.draft` returns `AutoMovieCoreGarmentCompiler.cut(declareSkirt(input))`; `declareSkirt` declares the GarmentCode-derived figures, darts, unknowns, solve, curves, limits and allowances, and `cut` evaluates them.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the declaration helpers only assemble formulas and cited GarmentCode/FreeSewing proportions, and the genuine garment-compiler service `cut` computes them.
+The `AutoMovieArchetypeSkirt.draft` path uses `declareSkirt`'s declaration formulas and cited GarmentCode/FreeSewing constants before `AutoMovieCoreGarmentCompiler.cut`; no skirt calculation is hidden in an archetype helper.
 
 # src/models/garment/AutoMovieArchetypeSkirt.ts#AutoMovieArchetypeSkirt.fromSections
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the measured sections to `declareSkirtFromSections`, which builds the skirt declaration from the sections' figures, widths and profile sections; `AutoMovieCoreGarmentCompiler.cut` computes the figures, points, outline and findings.
+The `AutoMovieArchetypeSkirt.fromSections` returns `AutoMovieCoreGarmentCompiler.cut(declareSkirtFromSections(waist, hip, style))`; the section declaration supplies each quarter's waist and hip figures, profile sections, limits and pieces, and the garment compiler evaluates them.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: `declareSkirtFromSections` and its helpers only assemble declaration formulas and cited FreeSewing proportions, and the genuine garment-compiler service `cut` computes them.
+The `AutoMovieArchetypeSkirt.fromSections` path reaches `declareSkirtFromSections` and its declaration helpers plus `AutoMovieCoreGarmentCompiler.cut`; no section measurement, dart solving or other old calculation sits on the archetype side.
 
 # src/models/garment/AutoMovieArchetypeTrousers.ts#AutoMovieArchetypeTrousers.draft
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the trouser measures to `declareTrousers`, which emits the FreeSewing-derived figures, points, darted waists, solve, seams, passages, limits and allowances as declaration data; `AutoMovieCoreGarmentCompiler.cut` computes the fitted values, points, outline and findings.
+The `AutoMovieArchetypeTrousers.draft` returns `AutoMovieCoreGarmentCompiler.cut(declareTrousers(params))`; `declareTrousers` declares the FreeSewing/GarmentCode figures, darted waists, solve, seams, passages, limits and control points, which the garment compiler computes.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the declaration helpers only assemble formulas and cited FreeSewing/GarmentCode proportions, and the genuine garment-compiler service `cut` computes them.
+The `AutoMovieArchetypeTrousers.draft` route through `declareTrousers` contains only declaration formulas, cited trouser proportions and the genuine `AutoMovieCoreGarmentCompiler.cut` service; no moved waist, dart or seam calculation is hidden.
 
 # src/models/garment/AutoMovieArchetypeUnderwear.ts#AutoMovieArchetypeUnderwear.preparePose
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function passes the wearer, measures and chosen garments to `declareUnderwear`, which builds the layer and stretch declarations from FreeSewing-derived blocks, limits and conventions; `AutoMovieCoreGarmentCompiler.layer` computes the cut, placement, coverage, update and findings.
+The `AutoMovieArchetypeUnderwear.preparePose` returns `AutoMovieCoreGarmentCompiler.layer(wearer, declareUnderwear(params, underwear))`; `declareUnderwear` assembles the chosen bra, briefs or boxer briefs declarations with their support and coverage data, and the garment compiler computes the layers and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the declaration helpers only assemble formulas, cited FreeSewing blocks and declared coverage, and the genuine garment-compiler service `layer` computes the result.
+The `AutoMovieArchetypeUnderwear.preparePose` path reaches only `declareUnderwear` and its FreeSewing-derived block/coverage helpers plus `AutoMovieCoreGarmentCompiler.layer`; no underwear fit or coverage calculation is hidden in archetypes.

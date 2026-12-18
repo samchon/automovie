@@ -2,498 +2,498 @@
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeAxillaryCrutch.create` only returns `createAxillaryCrutchArchetype(params, seed)`; its producer path declares the family's dimensions, parts, connections, joints, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeAxillaryCrutch.create` reaches only `createAxillaryCrutchArchetype` and its declaration/data helpers plus genuine model-compiler services; no renamed or moved calculation appears on that path.
 
 # src/models/props/equipment/AutoMovieArchetypeBanknote.ts#AutoMovieArchetypeBanknote.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeBanknote.create` forwards directly to `createBanknoteArchetype(params)`; that producer declares the family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeBanknote.create` has no body work beyond `createBanknoteArchetype(params)`; every helper on its producer route is declaration data or a genuine model-compiler service, never a hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeCane.ts#AutoMovieArchetypeCane.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeCane.create` delegates to `createCaneArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeCane.create`, the path through `createCaneArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeCareItem.ts#AutoMovieArchetypeCareItem.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeCareItem.create` evaluates `createCareItemArchetype(params, seed)`; its producer supplies the family declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeCareItem.create`, the `createCareItemArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeChessBoard.ts#AutoMovieArchetypeChessBoard.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeChessBoard.create` only returns `createChessBoardArchetype(params)`; the producer path declares the family's dimensions, parts, repeats, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeChessBoard.create` reaches only `createChessBoardArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeChessPiece.ts#AutoMovieArchetypeChessPiece.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeChessPiece.create` forwards directly to `createChessPieceArchetype(params)`; that producer declares the family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeChessPiece.create` has no body work beyond `createChessPieceArchetype(params)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeChoppingBlock.ts#AutoMovieArchetypeChoppingBlock.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeChoppingBlock.create` delegates to `createChoppingBlockArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeChoppingBlock.create`, the path through `createChoppingBlockArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeCigarette.ts#AutoMovieArchetypeCigarette.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeCigarette.create` evaluates `createCigaretteArchetype(params, seed)`; its producer supplies the family declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeCigarette.create`, the `createCigaretteArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeClipboard.ts#AutoMovieArchetypeClipboard.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeClipboard.create` only returns `createClipboardArchetype(params, seed)`; the producer path declares the family's dimensions, parts, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeClipboard.create` reaches only `createClipboardArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeCord.ts#AutoMovieArchetypeCord.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeCord.create` forwards directly to `createCord(params, seed)`; that producer declares the cord family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeCord.create` has no body work beyond `createCord(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeCrutch.ts#AutoMovieArchetypeCrutch.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeCrutch.create` delegates to `createCrutchArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeCrutch.create`, the path through `createCrutchArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeCyclingHelmet.ts#AutoMovieArchetypeCyclingHelmet.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, loft sections, parts, connections, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+Calling `AutoMovieArchetypeCyclingHelmet.create` evaluates `createCyclingHelmetArchetype(params, seed)`; its producer supplies the helmet loft declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeCyclingHelmet.create`, the `createCyclingHelmetArchetype(params, seed)` delegation leads only to helmet declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeDie.ts#AutoMovieArchetypeDie.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeDie.create` only returns `createDieArchetype(params)`; the producer path declares the die family's dimensions, parts, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeDie.create` reaches only `createDieArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeDiveMask.ts#AutoMovieArchetypeDiveMask.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeDiveMask.create` forwards directly to `createDiveMaskArchetype(params, seed)`; that producer declares the dive-mask family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeDiveMask.create` has no body work beyond `createDiveMaskArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeEasel.ts#AutoMovieArchetypeEasel.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeEasel.create` delegates to `createEaselArchetype(params)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeEasel.create`, the path through `createEaselArchetype(params)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeFingerRing.ts#AutoMovieArchetypeFingerRing.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeFingerRing.create` evaluates `createFingerRingArchetype(params, seed)`; its producer supplies the finger-ring declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeFingerRing.create`, the `createFingerRingArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeFireExtinguisher.ts#AutoMovieArchetypeFireExtinguisher.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares its fixed dimensions, parts, connections, joints, sites and physics; the model compiler computes shapes, placement, mass and contacts, and returns the admitted model or findings.
+The `AutoMovieArchetypeFireExtinguisher.create` only returns `createFireExtinguisherArchetype(params)`; the producer path declares the fixed extinguisher dimensions, parts, connections, joints, sites and physics for the model compiler to compile.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration and data helpers together with the genuine model-compiler service `compile`.
+The implementation of `AutoMovieArchetypeFireExtinguisher.create` reaches only `createFireExtinguisherArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeFireTorch.ts#AutoMovieArchetypeFireTorch.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeFireTorch.create` forwards directly to `createFireTorchArchetype(params, seed)`; that producer declares the fire-torch family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeFireTorch.create` has no body work beyond `createFireTorchArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeGamingChip.ts#AutoMovieArchetypeGamingChip.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeGamingChip.create` delegates to `createGamingChipArchetype(params)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeGamingChip.create`, the path through `createGamingChipArchetype(params)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeHandcuffs.ts#AutoMovieArchetypeHandcuffs.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeHandcuffs.create` evaluates `createHandcuffsArchetype(params, seed)`; its producer supplies the handcuff parts, chain line and declarations from its perimeter and chain data and lets the model compiler compute the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeHandcuffs.create`, the `createHandcuffsArchetype(params, seed)` delegation leads only to handcuff declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeHat.ts#AutoMovieArchetypeHat.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeHat.create` only returns `createHatArchetype(params, seed)`; the producer path declares the hat family's dimensions, parts, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeHat.create` reaches only `createHatArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeHoseLine.ts#AutoMovieArchetypeHoseLine.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeHoseLine.create` forwards directly to `createHoseLineArchetype(params)`; that producer declares the hose-line family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeHoseLine.create` has no body work beyond `createHoseLineArchetype(params)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeInfant.ts#AutoMovieArchetypeInfant.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeInfant.create` delegates to `createInfantArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeInfant.create`, the path through `createInfantArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeInfusionStand.ts#AutoMovieArchetypeInfusionStand.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeInfusionStand.create` evaluates `createInfusionStandArchetype(params, seed)`; its producer supplies the infusion-stand declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeInfusionStand.create`, the `createInfusionStandArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeLaceUpShoe.ts#AutoMovieArchetypeLaceUpShoe.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only dimensions, parts, connections, sites, physics and own-dimension formulas; the model compiler draws the footprint bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The `AutoMovieArchetypeLaceUpShoe.create` only returns `createLaceUpShoeArchetype(params, seed)`; the producer path declares the shoe's footprint-scaled boxes, eyelets, sites and physics as data for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeLaceUpShoe.create` reaches only `createLaceUpShoeArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeLantern.ts#AutoMovieArchetypeLantern.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeLantern.create` forwards directly to `createLanternArchetype(params, seed)`; that producer declares the lantern family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeLantern.create` has no body work beyond `createLanternArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeLipstick.ts#AutoMovieArchetypeLipstick.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeLipstick.create` delegates to `createLipstickArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeLipstick.create`, the path through `createLipstickArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeLongCane.ts#AutoMovieArchetypeLongCane.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeLongCane.create` evaluates `createLongCaneArchetype(params, seed)`; its producer supplies the long-cane declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeLongCane.create`, the `createLongCaneArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeLure.ts#AutoMovieArchetypeLure.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeLure.create` only returns `createLureArchetype(params, seed)`; the producer path declares the lure family's dimensions, parts, connections, joints, sites, physics and own formulas as data for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeLure.create` reaches only `createLureArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeMedal.ts#AutoMovieArchetypeMedal.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeMedal.create` forwards directly to `createMedalArchetype(params, seed)`; that producer declares the medal family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeMedal.create` has no body work beyond `createMedalArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer and aid dispatch, which declare only the selected aid's dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The `AutoMovieArchetypeMobilityAid.create` delegates to `createMobilityAidArchetype(params, seed)`, whose dispatch selects the cane, walker or infusion-stand declaration and lets the model compiler compute geometry, placement, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeMobilityAid.create`, the path through `createMobilityAidArchetype(params, seed)` contains aid-kind dispatch, declaration helpers and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeNecklace.ts#AutoMovieArchetypeNecklace.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which draws the length, breadth and disc bands, computes the ellipse semi-axis through the named shared core geometry service `ellipseSemiAxisRamanujan1`, and declares only dimensions, parts, connections, sites, physics and own-dimension formulas; the model compiler compiles them and computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeNecklace.create` evaluates `createNecklaceArchetype(params, seed)`; its producer uses the shared `ellipseSemiAxisRamanujan1` core formula for the ellipse dimension and declares the loop, pendant, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: its formula path is the genuine shared core geometry service for its own ellipse dimension, beside the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeNecklace.create`, the `createNecklaceArchetype(params, seed)` path reaches only declaration data, the genuine shared ellipse-axis service and genuine model-compiler services; no moved family calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypePalette.ts#AutoMovieArchetypePalette.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypePalette.create` only returns `createPaletteArchetype(params)`; the producer path declares the palette family's dimensions, parts, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypePalette.create` reaches only `createPaletteArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypePaper.ts#AutoMovieArchetypePaper.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to `createPaperArchetype`, which draws the selected sheet or folded-map figures and compiles the declaration of dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypePaper.create` forwards directly to `createPaperArchetype(params, seed)`; that producer dispatches sheet or folded-map declaration data and lets the model compiler compute the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypePaper.create` has no body work beyond `createPaperArchetype(params, seed)`; every helper on its producer route is declaration data or a genuine model-compiler service, never a hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypePen.ts#AutoMovieArchetypePen.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypePen.create` delegates to `createPenArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypePen.create`, the path through `createPenArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypePlayingCard.ts#AutoMovieArchetypePlayingCard.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypePlayingCard.create` evaluates `createPlayingCardArchetype(params)`; its producer supplies the playing-card declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypePlayingCard.create`, the `createPlayingCardArchetype(params)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeScubaSet.ts#AutoMovieArchetypeScubaSet.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeScubaSet.create` only returns `createScubaSetArchetype(params, seed)`; the producer path declares the scuba-set dimensions, parts, connections, joints, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeScubaSet.create` reaches only `createScubaSetArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeSledgehammer.ts#AutoMovieArchetypeSledgehammer.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to `createSledgehammerArchetype`, which draws the sledgehammer or pickaxe figures with the mass-constraint law and compiles the declaration of dimensions, parts, connections, sites, physics and own-dimension formulas; the model compiler computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeSledgehammer.create` forwards directly to `createSledgehammerArchetype(params, seed)`; that producer draws the sledgehammer or pickaxe figures under the mass-constraint law and declares parts, connections, sites and physics for the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeSledgehammer.create` has no body work beyond `createSledgehammerArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeSmoking.ts#AutoMovieArchetypeSmoking.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer and kind dispatch, which declare only the selected prop's dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The `AutoMovieArchetypeSmoking.create` delegates to `createSmokingArchetype(params, seed)`, whose dispatch selects the smoking-prop declaration and lets the model compiler compute geometry, placement, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeSmoking.create`, the path through `createSmokingArchetype(params, seed)` contains prop-kind dispatch, declaration helpers and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeSnorkel.ts#AutoMovieArchetypeSnorkel.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeSnorkel.create` evaluates `createSnorkelArchetype(params, seed)`; its producer supplies the snorkel declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeSnorkel.create`, the `createSnorkelArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeSpectacles.ts#AutoMovieArchetypeSpectacles.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeSpectacles.create` only returns `createSpectaclesArchetype(params, seed)`; the producer path declares the spectacles dimensions, lenses, frames, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeSpectacles.create` reaches only `createSpectaclesArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeStationery.ts#AutoMovieArchetypeStationery.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer and format dispatch, which declare only the selected item's dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The body of `AutoMovieArchetypeStationery.create` forwards directly to `createStationeryArchetype(params, seed)`; that producer dispatches the stationery kind to its declaration and lets the model compiler compute the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeStationery.create` has no body work beyond `createStationeryArchetype(params, seed)`; the dispatch and stationery declaration helpers reach only data and genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeSwimFin.ts#AutoMovieArchetypeSwimFin.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeSwimFin.create` delegates to `createSwimFinArchetype(params, seed)`, leaving declaration data and own-dimension formulas to the producer and every geometric, mass and contact result to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeSwimFin.create`, the path through `createSwimFinArchetype(params, seed)` contains declaration builders and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeToothbrush.ts#AutoMovieArchetypeToothbrush.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+Calling `AutoMovieArchetypeToothbrush.create` evaluates `createToothbrushArchetype(params, seed)`; its producer supplies the toothbrush declaration and the model compiler computes geometry, placement, contact sites, mass properties and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+For `AutoMovieArchetypeToothbrush.create`, the `createToothbrushArchetype(params, seed)` delegation leads only to family declaration data and genuine model-compiler services; no helper renames or hides an old family calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeTorch.ts#AutoMovieArchetypeTorch.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The `AutoMovieArchetypeTorch.create` only returns `createTorchArchetype(params, seed)`; the producer path declares the torch family's dimensions, parts, connections, sites, physics and own formulas as data, and the model compiler computes the model and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The implementation of `AutoMovieArchetypeTorch.create` reaches only `createTorchArchetype` and its declaration/data helpers plus genuine model-compiler services; no moved or hidden calculation sits on that route.
 
 # src/models/props/equipment/AutoMovieArchetypeWalker.ts#AutoMovieArchetypeWalker.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer, which declares only family data such as dimensions, parts, connections, joints, repeats, lines, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass, contacts and findings.
+The body of `AutoMovieArchetypeWalker.create` forwards directly to `createWalkerArchetype(params, seed)`; that producer declares the walker family's dimensions, parts, connections, sites, physics and own formulas for the model compiler to compute.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+The `AutoMovieArchetypeWalker.create` has no body work beyond `createWalkerArchetype(params, seed)`; the producer path consists of declaration and cited data helpers plus genuine model-compiler services, with no hidden old calculation.
 
 # src/models/props/equipment/AutoMovieArchetypeWearable.ts#AutoMovieArchetypeWearable.create
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-The function delegates to its private producer and wearable dispatch, which declare only the selected wearable's dimensions, parts, connections, joints, sites, physics and own-dimension formulas; the model compiler draws the bands and choices, computes shapes, placement, mass and contacts, and returns the findings.
+The `AutoMovieArchetypeWearable.create` delegates to `createWearableArchetype(params, seed)`, whose dispatch selects the wearable producer declaration and lets the model compiler compute geometry, placement, contacts and findings.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-No helper on the call path is an old calculation moved into a compiler or internal folder or hidden behind a helper: the path holds only declaration, dispatch and data helpers together with the genuine model-compiler services `draw`, `derive` and `compile`.
+Around `AutoMovieArchetypeWearable.create`, the path through `createWearableArchetype(params, seed)` contains wearable-kind dispatch, declaration helpers and model-compiler services only; it holds no solver, check or moved calculation in internal code.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.cane
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This type-only `IProducers` member declares the callable signature of the named cane producer; the runtime binding returns that public factory, which declares and compiles its model through the shared bases.
+The `AutoMovieArchetypeMobilityAid.IProducers.cane` is a type-only callable signature for the cane producer; the runtime `PRODUCERS` binding returns `AutoMovieArchetypeCane.create`, which delegates the cane declaration to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration is an interface signature with no body, and its runtime binding is the named public factory; no helper or old calculation is hidden in it.
+The `AutoMovieArchetypeMobilityAid.IProducers.cane` signature contains no function body, and its runtime binding points directly at `AutoMovieArchetypeCane.create`; no calculation is hidden in this interface member.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.walker
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This type-only `IProducers` member declares the callable signature of the named walker producer; the runtime binding returns that public factory, which declares and compiles its model through the shared bases.
+The `AutoMovieArchetypeMobilityAid.IProducers.walker` types the walker producer callback, and the runtime `PRODUCERS` entry returns `AutoMovieArchetypeWalker.create`, which supplies the walker declaration to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration is an interface signature with no body, and its runtime binding is the named public factory; no helper or old calculation is hidden in it.
+The `AutoMovieArchetypeMobilityAid.IProducers.walker` member has no implementation body; its `PRODUCERS` getter only returns `AutoMovieArchetypeWalker.create`, so no calculation path exists in the signature.
 
 # src/models/props/equipment/AutoMovieArchetypeMobilityAid.ts#AutoMovieArchetypeMobilityAid.IProducers.infusionStand
 
 ## @evidence .agents/skills/contracts/models.md#model-compiler-boundary
 
-This type-only `IProducers` member declares the callable signature of the named infusion-stand producer; the runtime binding returns that public factory, which declares and compiles its model through the shared bases.
+The `AutoMovieArchetypeMobilityAid.IProducers.infusionStand` interface member declares the infusion-stand factory signature, while the runtime `PRODUCERS` getter returns `AutoMovieArchetypeInfusionStand.create` and leaves compilation to the model compiler.
 
 ## @evidence .agents/skills/contracts/models.md#no-hidden-calculation
 
-The declaration is an interface signature with no body, and its runtime binding is the named public factory; no helper or old calculation is hidden in it.
+The `AutoMovieArchetypeMobilityAid.IProducers.infusionStand` member is callable type metadata only; its runtime value comes from `AutoMovieArchetypeInfusionStand.create`, and no body or hidden calculation belongs to this signature.
