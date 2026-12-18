@@ -23,6 +23,12 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
   const top: number = deck;
   const pommel: number = sumArchetypeTerms([0.5, d.seatSize]);
   const half: number = EQUINE_SADDLE_SEAT_WIDTH / 2;
+  const crest: number = sumArchetypeTerms([1, top], [1, gripRise]);
+  const hornTop: number = sumArchetypeTerms([1, crest], [1, horn]);
+  const strapTop: number = sumArchetypeTerms([1, top], [-0.5, deck]);
+  const strapEnd: number = sumArchetypeTerms([1, top], [-1, strap]);
+  const hippodromeTop: number = sumArchetypeTerms([1, top], [1, hippodrome]);
+  const negHalf: number = sumArchetypeTerms([-1, half]);
   const leather = { color: "#4a3324", share: 0 } as const;
   const place = (x: number, y: number, z: number) =>
     placeEquineBack({ x, y, z });
@@ -34,24 +40,24 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
         id: "horn",
         ...leather,
         radius: 0.015,
-        from: place(0, top + gripRise, pommel),
-        to: place(0, top + gripRise + horn, pommel),
+        from: place(0, crest, pommel),
+        to: place(0, hornTop, pommel),
       },
       ...EQUINE_HARNESS_SIDES.map(
         ([side, sign]): IBarRow => ({
           id: `strap-${side}`,
           ...leather,
           radius: 0.008,
-          from: hang(sign, top - deck / 2),
-          to: hang(sign, top - strap),
+          from: hang(sign, strapTop),
+          to: hang(sign, strapEnd),
         }),
       ),
       {
         id: "hippodrome",
         ...leather,
         radius: 0.008,
-        from: place(-half, top + hippodrome, 0),
-        to: place(half, top + hippodrome, 0),
+        from: place(negHalf, hippodromeTop, 0),
+        to: place(half, hippodromeTop, 0),
       },
     ]),
     sites: [
@@ -71,7 +77,7 @@ export function declareEquineTrick({ d }: IEquineTackProps): IEquineTackForm {
               id: `${side}Handhold`,
               kind: "handle",
               symmetry: "none",
-              at: place(sign * half, top, pommel),
+              at: place(sumArchetypeTerms([sign, half]), top, pommel),
               grip: "power",
               aperture: 0.03,
               length: 0.1,

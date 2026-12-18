@@ -47,10 +47,20 @@ export function declareEquineStirrup({
   const sign: number = side === "left" ? 1 : -1;
   const prefix: string = `stirrup-${side}`;
   const { depth, thickness } = EQUINE_STIRRUP_TREAD;
-  const wrap: number = steel + EQUINE_STIRRUP_LEATHER_RADIUS;
-  const eye: number = EQUINE_STIRRUP_FILLIS.eye / 2 + steel;
-  const above: number = EQUINE_STIRRUP_FILLIS.height - thickness - steel;
-  const lower: number = above - 2 * wrap;
+  const wrap: number = sumArchetypeTerms([1, steel], [1, EQUINE_STIRRUP_LEATHER_RADIUS]);
+  const eye: number = sumArchetypeTerms([0.5, EQUINE_STIRRUP_FILLIS.eye], [1, steel]);
+  const above: number = sumArchetypeTerms(
+    [1, EQUINE_STIRRUP_FILLIS.height],
+    [-1, thickness],
+    [-1, steel],
+  );
+  const lower: number = sumArchetypeTerms([1, above], [-2, wrap]);
+  const negWrap: number = sumArchetypeTerms([-1, wrap]);
+  const negEye: number = sumArchetypeTerms([-1, eye]);
+  const negSteel: number = sumArchetypeTerms([-1, steel]);
+  const turn: number = sumArchetypeTerms([1, lower], [-1, wrap]);
+  const arch: number = sumArchetypeTerms([1, lower], [-1, steel]);
+  const eyeCentre: number = sumArchetypeTerms([1, eye], [-0.5, steel]);
   const half: number = sumArchetypeTerms([0.5, width], [steel]);
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
@@ -98,7 +108,7 @@ export function declareEquineStirrup({
     to: iron(...to),
   });
   const runs = [
-    { run: `leather-${side}-aft`, z: -wrap, align: { y: "min" } },
+    { run: `leather-${side}-aft`, z: negWrap, align: { y: "min" } },
     { run: `leather-${side}-fore`, z: wrap, align: { y: "max" } },
   ] as const;
 
@@ -130,14 +140,14 @@ export function declareEquineStirrup({
           points: [
             {
               x: sumArchetypeTerms([end, half], [-end / 2, steel]),
-              y: -steel,
+              y: negSteel,
               z: 0,
             },
             {
-              center: { x: end * (eye - steel / 2), y: steel },
+              center: { x: sumArchetypeTerms([end, eyeCentre]), y: steel },
               radii: {
                 x: sumArchetypeTerms([1, half], [-eye]),
-                y: lower - steel,
+                y: arch,
               },
               from: end > 0 ? 0 : 180,
               to: 90,
@@ -149,10 +159,14 @@ export function declareEquineStirrup({
     ),
     ...declareBars([
       ...([1, -1] as const).map((end) =>
-        rail(`${prefix}-eye-${end}`, [end * eye, lower], [end * eye, above]),
+        rail(
+          `${prefix}-eye-${end}`,
+          [sumArchetypeTerms([end, eye]), lower],
+          [sumArchetypeTerms([end, eye]), above],
+        ),
       ),
-      rail(bearing, [-eye, lower], [eye, lower]),
-      rail(`${prefix}-crown`, [-eye, above], [eye, above]),
+      rail(bearing, [negEye, lower], [eye, lower]),
+      rail(`${prefix}-crown`, [negEye, above], [eye, above]),
     ]),
     // The two runs meet under the round rail.
     {
@@ -163,9 +177,9 @@ export function declareEquineStirrup({
         radius: EQUINE_STIRRUP_LEATHER_RADIUS,
         round: true,
         points: [
-          { x: 0, y: lower, z: -wrap },
-          { x: 0, y: lower - wrap, z: -wrap },
-          { x: 0, y: lower - wrap, z: wrap },
+          { x: 0, y: lower, z: negWrap },
+          { x: 0, y: turn, z: negWrap },
+          { x: 0, y: turn, z: wrap },
           { x: 0, y: lower, z: wrap },
         ],
       },
@@ -190,8 +204,8 @@ export function declareEquineStirrup({
           ...metal,
           radius: steel,
           round: true,
-          from: bar(ahead - wrap),
-          to: bar(ahead + wrap),
+          from: bar(sumArchetypeTerms([1, ahead], [-1, wrap])),
+          to: bar(sumArchetypeTerms([1, ahead], [1, wrap])),
         },
       ]),
       ...runs.map(
@@ -202,7 +216,7 @@ export function declareEquineStirrup({
             type: "strap",
             round: "trunk",
             plane: {
-              ...tread(ahead + z),
+              ...tread(sumArchetypeTerms([1, ahead], [1, z])),
               facing: { out: { x: 0, y: 0, z: 1 } },
             },
             toward: along,

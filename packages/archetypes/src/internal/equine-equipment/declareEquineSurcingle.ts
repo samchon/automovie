@@ -1,5 +1,6 @@
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { sumArchetypeTerms } from "../model-assembly/sumArchetypeTerms";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_SURCINGLE_AHEAD } from "./EQUINE_SURCINGLE_AHEAD";
 import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
@@ -22,6 +23,8 @@ export function declareEquineSurcingle(): IEquineTackForm {
   const { radius, segments } = EQUINE_SURCINGLE_STRAP;
   const quiet = { color: "#2f3a4a", share: 0 } as const;
   const z: number = EQUINE_SURCINGLE_AHEAD;
+  const foreGrip: number = sumArchetypeTerms([0.5, grip]);
+  const aftGrip: number = sumArchetypeTerms([-0.5, grip]);
   const onTop = (x: number, y: number, ahead: number) =>
     ({
       part: "surcingle",
@@ -67,9 +70,9 @@ export function declareEquineSurcingle(): IEquineTackForm {
       ),
       ...declareBars(
         EQUINE_HARNESS_SIDES.flatMap(([side, sign]): IBarRow[] => {
-          const x: number = (sign * EQUINE_SURCINGLE_SPREAD) / 2;
-          const aft = onTop(x, rise, -grip / 2);
-          const fore = onTop(x, rise, grip / 2);
+          const x: number = sumArchetypeTerms([sign * 0.5, EQUINE_SURCINGLE_SPREAD]);
+          const aft = onTop(x, rise, aftGrip);
+          const fore = onTop(x, rise, foreGrip);
           return [
             {
               id: `handle-${side}`,
@@ -82,14 +85,14 @@ export function declareEquineSurcingle(): IEquineTackForm {
               id: `handle-${side}-fore`,
               ...quiet,
               radius: 0.012,
-              from: onTop(x, 0, grip / 2),
+              from: onTop(x, 0, foreGrip),
               to: fore,
             },
             {
               id: `handle-${side}-aft`,
               ...quiet,
               radius: 0.012,
-              from: onTop(x, 0, -grip / 2),
+              from: onTop(x, 0, aftGrip),
               to: aft,
             },
           ];

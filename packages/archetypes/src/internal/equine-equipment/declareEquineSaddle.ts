@@ -24,6 +24,7 @@ export function declareEquineSaddle(
   const { deck } = EQUINE_SADDLE_TREE_STOCK;
   // The stirrup bars, ahead of the saddle's middle.
   const bar: number = 0.05;
+  const cheek: number = sumArchetypeTerms([0.75, deck]);
   return [
     declareEquineSaddleTree(props, bar, trick),
     ...EQUINE_HARNESS_SIDES.map(([side, sign]) =>
@@ -31,8 +32,8 @@ export function declareEquineSaddle(
         side,
         bar: (ahead) =>
           placeEquineBack({
-            x: (sign * EQUINE_SADDLE_TREE_WIDTHS.twist) / 2,
-            y: deck - deck / 4,
+            x: sumArchetypeTerms([sign * 0.5, EQUINE_SADDLE_TREE_WIDTHS.twist]),
+            y: cheek,
             z: ahead,
           }),
         tread: (ahead) =>

@@ -14,6 +14,7 @@ import { placeEquineMouth } from "./placeEquineMouth";
 export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
   const { d } = props;
   const bit: number = sumArchetypeTerms([0.05, d.withersHeight]);
+  const grasp: number = sumArchetypeTerms([1, EQUINE_SADDLE_BEHIND], [-0.1]);
   return {
     sites: EQUINE_HARNESS_SIDES.map(([side, sign]) => ({
       id: `${side}Rein`,
@@ -22,9 +23,9 @@ export function declareEquineReins(props: IEquineTackProps): IEquineTackForm {
       at: {
         // 0.1 m short of the plane of the shoulder joints.
         ...placeEquineBack({
-          x: sign * 0.08,
+          x: sumArchetypeTerms([sign, 0.08]),
           y: 0.15,
-          z: EQUINE_SADDLE_BEHIND - 0.1,
+          z: grasp,
         }),
         facing: {
           out: { x: 0, y: 1, z: 0 },

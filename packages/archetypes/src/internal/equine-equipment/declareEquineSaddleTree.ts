@@ -39,10 +39,12 @@ export function declareEquineSaddleTree(
 ): IEquineTackForm {
   const { deck, gripRadius, gripHalf, gripRise } = EQUINE_SADDLE_TREE_STOCK;
   const top: number = deck;
-  const bottom: number = top - deck / 2;
+  const bottom: number = sumArchetypeTerms([1, top], [-0.5, deck]);
+  const crest: number = sumArchetypeTerms([1, top], [1, gripRise]);
+  const thickness: number = sumArchetypeTerms([1, top], [-1, bottom]);
   const rear: number = sumArchetypeTerms([-0.5, d.seatSize]);
   const front: number = sumArchetypeTerms([0.5, d.seatSize]);
-  const ramp: number = gripRise + gripRadius;
+  const ramp: number = sumArchetypeTerms([1, gripRise], [1, gripRadius]);
   const broad: number = EQUINE_SADDLE_TREE_WIDTHS.broad / 2;
   const waist: number = EQUINE_SADDLE_TREE_WIDTHS.twist / 2;
   const panBack: ISection = {
@@ -50,7 +52,11 @@ export function declareEquineSaddleTree(
     half: broad,
     top,
   };
-  const panFront: ISection = { z: bar - ramp, half: broad, top };
+  const panFront: ISection = {
+    z: sumArchetypeTerms([1, bar], [-1, ramp]),
+    half: broad,
+    top,
+  };
   const twist: ISection = { z: bar, half: waist, top };
   const pommel: ISection = {
     z: sumArchetypeTerms([1, front], [-ramp]),
@@ -80,7 +86,7 @@ export function declareEquineSaddleTree(
   // A panel's underside is the plane that touches the barrel straight under the
   // middle of the twist's panel.
   const inner: number = EQUINE_SADDLE_TREE_CHANNEL / 2;
-  const middle: number = (inner + waist) / 2;
+  const middle: number = sumArchetypeTerms([0.5, inner], [0.5, waist]);
   const panel = (
     id: string,
     a: ISection,
@@ -124,7 +130,7 @@ export function declareEquineSaddleTree(
         shape: {
           type: "box",
           width: 2 * broad,
-          height: top - bottom,
+          height: thickness,
           depth: pan,
         },
       },
@@ -133,11 +139,11 @@ export function declareEquineSaddleTree(
       join("saddle-pommel", pommel, {
         z: front,
         half: trick ? EQUINE_SADDLE_SEAT_WIDTH / 2 : waist,
-        top: top + gripRise,
+        top: crest,
       }),
       join(
         "saddle-cantle",
-        { z: rear, half: gripHalf, top: top + gripRise },
+        { z: rear, half: gripHalf, top: crest },
         panBack,
       ),
       ...panel("pan", panBack, panFront),
@@ -148,8 +154,8 @@ export function declareEquineSaddleTree(
           ...leather,
           share: 0,
           radius: gripRadius,
-          from: placeEquineBack({ x: -gripHalf, y: top + gripRise, z }),
-          to: placeEquineBack({ x: gripHalf, y: top + gripRise, z }),
+          from: placeEquineBack({ x: -gripHalf, y: crest, z }),
+          to: placeEquineBack({ x: gripHalf, y: crest, z }),
         })),
       ),
     ],
@@ -176,7 +182,7 @@ export function declareEquineSaddleTree(
             id,
             kind: "handle",
             symmetry: "none",
-            at: placeEquineBack({ y: top + gripRise, z }),
+            at: placeEquineBack({ y: crest, z }),
             grip: "power",
             aperture: 2 * gripRadius,
             length: 2 * gripHalf,
