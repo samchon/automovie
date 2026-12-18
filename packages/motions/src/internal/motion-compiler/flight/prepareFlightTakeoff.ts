@@ -20,6 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
@@ -33,6 +34,7 @@ import { prepareJumpPushArms } from "../../jump/prepareJumpPushArms";
 import { prepareHumanLegReader } from "../../limb-swivel/prepareHumanLegReader";
 import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { SIDES } from "../../reference-frames/SIDES";
+import { humanBeneathPosed } from "../../reference-frames/humanBeneathPosed";
 import { ZERO } from "../../reference-frames/ZERO";
 import type { IFlightTakeoffPlan } from "./IFlightTakeoffPlan";
 import { admitFlightLandLegs } from "./admitFlightLandLegs";
@@ -163,6 +165,40 @@ export function prepareFlightTakeoff<Instant extends string>(
     "rightLeg",
     ...swinging.map((side) => `${side}Arm` as const),
   ];
+  // The body the push does not drive holds its entered display, the trunk,
+  // head, hands and any still arm, as an entered base does (`prepareEnteredPose`)
+  // but bearing nothing, so the flight leaves from the pose that was shown.
+  const entered: IAutoMovieMotionHumanPosture = humanBeneathPosed(
+    context.entry.pose,
+    context.entry.posture,
+  );
+  const held: IAutoMovieMotionHumanPreparedPosture[] = [];
+  const still: IAutoMovieMotionHumanPreparedPosture["channels"] = HUMAN_CHANNEL_ORDER
+    .filter((channel) => !channels.includes(channel));
+  if (still.length > 0)
+    held.push({
+      type: "posture",
+      name: `${name}:entered`,
+      slot: 0,
+      start: 0,
+      end: phases.end,
+      over: false,
+      channels: still,
+      driven: still,
+      read: (): IAutoMovieMotionHumanPosture => entered,
+    });
+  if (start > 0)
+    held.push({
+      type: "posture",
+      name: `${name}:stance`,
+      slot: 0,
+      start: 0,
+      end: start,
+      over: false,
+      channels,
+      driven: channels,
+      read: (): IAutoMovieMotionHumanPosture => entered,
+    });
   const carry: IAutoMovieMotionHumanPreparedPosture[] = [];
   if (end < phases.end) {
     // The released pose, joints resolved and no foot held, stays as a base
@@ -189,6 +225,7 @@ export function prepareFlightTakeoff<Instant extends string>(
     success: true,
     value: prepareHumanPart({
       tracks: [
+        ...held,
         {
           type: "posture",
           name,

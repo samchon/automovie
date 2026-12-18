@@ -160,6 +160,36 @@ describe("prepareFlightTakeoff", () => {
     }
   });
 
+  test("shows the same body on both sides of the release", () => {
+    const release = requireMotionValue(
+      measureFlightTakeoffRelease(context, takeoff, { start: 0, time: PUSH }, "takeoff"),
+    );
+    const seconds: number = requireMotionValue(measureFlight(context, flight, release, "flight")).seconds;
+    const phases = requireMotionValue(prepareAuthoredHumanPhaseSequenceResult(context, {
+      phases: [
+        { name: "push", length: PUSH, fixed: true, event: false },
+        { name: "air", length: seconds, fixed: true },
+      ],
+    }));
+    const pushed = requireMotionValue(prepareFlightTakeoff(context, phases, takeoff, "takeoff"));
+    const flown = requireMotionValue(
+      prepareFlight({ ...context, beneath: [pushed] }, phases, flight, release, "flight"),
+    );
+    // The display reads the act with nothing beneath it.
+    const read = evaluatorPrepareRead(body, {
+      ...preparedMotion.of([...pushed.tracks, ...flown.tracks]),
+      end: PUSH + seconds,
+    });
+    const before = read(PUSH - 1e-4, []).joints;
+    const after = read(PUSH + 1e-4, []).joints;
+    for (const bone of new Set([...Object.keys(before), ...Object.keys(after)]) as Set<keyof typeof before>)
+      for (const axis of [0, 1, 2] as const) {
+        const a: number = before[bone]?.[axis] ?? 0;
+        const b: number = after[bone]?.[axis] ?? 0;
+        assert.ok(Math.abs(a - b) < 0.5, `${bone}[${axis}] ${a} -> ${b}`);
+      }
+  });
+
   test("refuses a push off one foot until a service exists", () => {
     const refused = measureFlightTakeoffRelease(
       context,
