@@ -25,6 +25,7 @@ import { closeGarmentSeams } from "./closeGarmentSeams";
 import { levelGarment } from "./levelGarment";
 import { measureGarmentEdges } from "./measureGarmentEdges";
 import { measureGarmentExtension } from "./measureGarmentExtension";
+import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
 import { placeGarment } from "./placeGarment";
 import { prepareGarmentClearance } from "./prepareGarmentClearance";
@@ -198,9 +199,13 @@ export function wearGarment(
     if (!result.closed) {
       // The cloth lies at rest in its pieces, pulled tight over something.
       const { extension, place } = measureGarmentExtension(cloth, pattern, pose);
+      const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
+      const open: string = opening
+        ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
+        : "";
       if (extension > stretch)
-        reject("stretch", stretch, `${place} must stretch by ${extension} before its seams meet`);
-      else reject("at", at, "the body keeps the seams from meeting");
+        reject("stretch", stretch, `${place} must stretch by ${extension} before its seams meet${open}`);
+      else reject("at", at, `the body keeps the seams from meeting${open}`);
       return { success: false, value: null, errors };
     }
     // Joined copies touch each other until they are one particle.
