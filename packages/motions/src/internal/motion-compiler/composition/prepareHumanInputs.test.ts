@@ -15,7 +15,7 @@ import { prepareBuiltinMotion } from "../prepareBuiltinMotion";
 test("a chained group lays each flight over the push before it, as a part over it does", async (): Promise<void> => {
   const { context } = await standingPerformanceState();
   const launch: IAutoMovieMotionHumanFlightCourse = { type: "course", apex: 0.3 };
-  const arc = AutoMovieMotionHumanFlight.arc<"push" | "flight">({
+  const arc = AutoMovieMotionHumanFlight.arc<"push" | "flight" | "end">({
     start: "flight", end: "end", launch, landing: "feet",
   });
   const chained = prepareBuiltinMotion<"push" | "flight", "touchdown">(() =>
