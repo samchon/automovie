@@ -1,12 +1,21 @@
 import type {
+  IAutoMovieMotionError,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPartFlight,
   IAutoMovieMotionHumanPartFlightFall,
   IAutoMovieMotionHumanPartFlightLand,
   IAutoMovieMotionHumanPartFlightTakeoff,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
+import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
+import { prepareFlightFall } from "../../../../internal/motion-compiler/flight/prepareFlightFall";
+import { prepareFlightLand } from "../../../../internal/motion-compiler/flight/prepareFlightLand";
+import { prepareFlightTakeoff } from "../../../../internal/motion-compiler/flight/prepareFlightTakeoff";
 
 /**
  * Declares how a body leaves the ground, flies and arrives.
@@ -32,8 +41,38 @@ export namespace AutoMovieMotionHumanFlight {
    */
   export function takeoff<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
-  ): IAutoMovieMotionHumanPartFlightTakeoff<Instant> {
-    return { type: "flightTakeoff", props };
+  ): IAutoMovieMotionHumanPartFlightTakeoff<Instant>;
+
+  /**
+   * Prepare a push off the bearing feet on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the push.
+   * @returns The prepared push, or its findings.
+   */
+  export function takeoff<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.ITakeoff<Instant>, Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function takeoff<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.ITakeoff<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.ITakeoff<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightTakeoff<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "flightTakeoff",
+        props: first as IAutoMovieMotionHumanFlight.ITakeoff<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightTakeoff(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "takeoff",
+    );
   }
 
   /**
@@ -49,8 +88,49 @@ export namespace AutoMovieMotionHumanFlight {
    */
   export function arc<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">,
-  ): IAutoMovieMotionHumanPartFlight<Instant> {
-    return { type: "flight", props };
+  ): IAutoMovieMotionHumanPartFlight<Instant>;
+
+  /**
+   * Prepare a flight without turning on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the flight.
+   * @returns The prepared flight, or its findings.
+   */
+  export function arc<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function arc<Instant extends string>(
+    first:
+      | Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">
+      | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlight<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return {
+        type: "flight",
+        props: first as Omit<IAutoMovieMotionHumanFlight.IAirborne<Instant>, "turns">,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlight(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      undefined,
+      "arc",
+    );
   }
 
   /**
@@ -62,12 +142,44 @@ export namespace AutoMovieMotionHumanFlight {
    */
   export function rotate<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
-  ): IAutoMovieMotionHumanPartFlight<Instant> {
-    const { shape, ...flight }: IAutoMovieMotionHumanFlight.IRotate<Instant> = props;
-    return {
-      type: "flight",
-      props: shape === "straight" ? flight : { ...flight, shape: FLIGHT_SHAPES[shape] },
-    };
+  ): IAutoMovieMotionHumanPartFlight<Instant>;
+
+  /**
+   * Prepare a turning flight on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the turning flight.
+   * @returns The prepared flight, or its findings.
+   */
+  export function rotate<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.IRotate<Instant>, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function rotate<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.IRotate<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.IRotate<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlight<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return declareRotate(first as IAutoMovieMotionHumanFlight.IRotate<Instant>);
+    const { phases, ...rest } = props;
+    return prepareFlight(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      declareRotate<Instant>(rest).props,
+      undefined,
+      "rotate",
+    );
   }
 
   /**
@@ -83,8 +195,46 @@ export namespace AutoMovieMotionHumanFlight {
    */
   export function fall<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
-  ): IAutoMovieMotionHumanPartFlightFall<Instant> {
-    return { type: "flightFall", props };
+  ): IAutoMovieMotionHumanPartFlightFall<Instant>;
+
+  /**
+   * Prepare a fall on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the fall.
+   * @returns The prepared fall, or its findings.
+   */
+  export function fall<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.IFall<Instant>, Instant>,
+  ): IAutoMovieResult<
+    IAutoMovieMotionHumanPreparedPart,
+    IAutoMovieMotionError,
+    IAutoMovieMotionHumanPreparedPart | null
+  >;
+
+  export function fall<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.IFall<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.IFall<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightFall<Instant>
+    | IAutoMovieResult<
+      IAutoMovieMotionHumanPreparedPart,
+      IAutoMovieMotionError,
+      IAutoMovieMotionHumanPreparedPart | null
+    > {
+    if (props === undefined)
+      return {
+        type: "flightFall",
+        props: first as IAutoMovieMotionHumanFlight.IFall<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightFall(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "fall",
+    );
   }
 
   /**
@@ -96,7 +246,53 @@ export namespace AutoMovieMotionHumanFlight {
    */
   export function land<Instant extends string>(
     props: IAutoMovieMotionHumanFlight.ILand<Instant>,
-  ): IAutoMovieMotionHumanPartFlightLand<Instant> {
-    return { type: "flightLand", props };
+  ): IAutoMovieMotionHumanPartFlightLand<Instant>;
+
+  /**
+   * Prepare a landing on a prepared clock now.
+   *
+   * @param context The occurrence's context.
+   * @param props The clock and the landing.
+   * @returns The prepared landing, or its findings.
+   */
+  export function land<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IPrepared<IAutoMovieMotionHumanFlight.ILand<Instant>, Instant>,
+  ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null>;
+
+  export function land<Instant extends string>(
+    first: IAutoMovieMotionHumanFlight.ILand<Instant> | IAutoMovieMotionHumanActionContext,
+    props?: IPrepared<IAutoMovieMotionHumanFlight.ILand<Instant>, Instant>,
+  ):
+    | IAutoMovieMotionHumanPartFlightLand<Instant>
+    | IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
+    if (props === undefined)
+      return {
+        type: "flightLand",
+        props: first as IAutoMovieMotionHumanFlight.ILand<Instant>,
+      };
+    const { phases, ...rest } = props;
+    return prepareFlightLand(
+      first as IAutoMovieMotionHumanActionContext,
+      phases,
+      rest,
+      "land",
+    );
+  }
+
+  /** A declaration with the prepared clock its instants name. */
+  export type IPrepared<Props, Instant extends string> = Props & {
+    /** The act's phases, whose instants the declaration names. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+  };
+
+  function declareRotate<Instant extends string>(
+    props: IAutoMovieMotionHumanFlight.IRotate<Instant>,
+  ): IAutoMovieMotionHumanPartFlight<Instant> {
+    const { shape, ...flight }: IAutoMovieMotionHumanFlight.IRotate<Instant> = props;
+    return {
+      type: "flight",
+      props: shape === "straight" ? flight : { ...flight, shape: FLIGHT_SHAPES[shape] },
+    };
   }
 }

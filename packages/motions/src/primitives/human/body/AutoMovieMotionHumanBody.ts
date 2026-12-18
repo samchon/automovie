@@ -1,14 +1,17 @@
 import type {
   AutoMovieHumanSex,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionError,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanLimits,
   IAutoMoviePhysicalProfile,
   IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
 import { createHumanBody } from "../../../internal/body-kinematics/createHumanBody";
+import { narrowHumanBody } from "../../../internal/body-kinematics/narrowHumanBody";
 
 /**
  * Prepares the body a performer's actions act on.
@@ -62,5 +65,29 @@ export namespace AutoMovieMotionHumanBody {
     sex?: AutoMovieHumanSex,
   ): IAutoMovieResult<IAutoMovieMotionHumanBody, IAutoMovieMotionError, null> {
     return createHumanBody(skeleton, profile, anthropometry, sex);
+  }
+
+  /**
+   * The same body with some joints' ranges narrowed, as a cast, a tight sleeve
+   * or an injury narrows them (`AutoMovieMotionHumanLimits.narrow`).
+   *
+   * Each narrowed axis is intersected with the rig's own range; an axis the
+   * joint lacks stays locked. Only what reads the ranges is prepared again.
+   * The result is memoized per body and set of ranges, and narrowing a
+   * narrowed body narrows its source.
+   *
+   * @param body The body.
+   * @param joints The narrowed ranges by bone, clinical degrees; each within
+   *   the body's own (`AutoMovieMotionHumanLimits.of`).
+   * @returns The narrowed body; when `joints` names no bone, the body itself,
+   *   or the body it was narrowed from.
+   */
+  export function narrow(
+    body: IAutoMovieMotionHumanBody,
+    joints: Readonly<
+      Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanLimits.IJoint>>
+    >,
+  ): IAutoMovieMotionHumanBody {
+    return narrowHumanBody(body, joints);
   }
 }
