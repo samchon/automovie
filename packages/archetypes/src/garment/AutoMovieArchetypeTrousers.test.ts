@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { listUnnamedMeasures } from "../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
-import { listUnnamedMeasures } from "./internal/listUnnamedMeasures";
 
 function even(value: number): AutoMovieArchetypeTrousers.IQuarters {
   return {

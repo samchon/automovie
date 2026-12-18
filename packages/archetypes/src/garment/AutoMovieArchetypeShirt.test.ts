@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { listUnnamedMeasures } from "../internal/test/archetypes/listUnnamedMeasures";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
-import { listUnnamedMeasures } from "./internal/listUnnamedMeasures";
 
 function quarters(value: number): AutoMovieArchetypeShirt.IQuarters {
   return {
