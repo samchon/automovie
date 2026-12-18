@@ -122,9 +122,9 @@ export function wearGarment(
     levels,
   );
   if (!worn.success) return worn;
-  const { extension, place } = measureGarmentExtension(topology, pattern, worn.value);
+  const { extension, place, yarns } = measureGarmentExtension(topology, pattern, worn.value);
   if (!(extension <= stretch)) {
-    reject("stretch", stretch, `${place} must stretch by ${extension} to fit`);
+    reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit`);
     return { success: false, value: null, errors };
   }
   return { success: true, value: { positions: worn.value, extension } };
@@ -198,13 +198,13 @@ export function wearGarment(
     }
     if (!result.closed) {
       // The cloth lies at rest in its pieces, pulled tight over something.
-      const { extension, place } = measureGarmentExtension(cloth, pattern, pose);
+      const { extension, place, yarns } = measureGarmentExtension(cloth, pattern, pose);
       const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
       const open: string = (opening
         ? `; its seam at ${opening.place} stays ${opening.gap} m apart`
         : "") + ` after ${result.steps} steps and ${result.iterations} Newton steps`;
       if (extension > stretch)
-        reject("stretch", stretch, `${place} must stretch by ${extension} before its seams meet${open}`);
+        reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} before its seams meet${open}`);
       else reject("at", at, `the body keeps the seams from meeting${open}`);
       return { success: false, value: null, errors };
     }
