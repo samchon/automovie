@@ -35,6 +35,18 @@ describe("a horse cart's shafts and its gap behind the horse", (): void => {
     near(gig(0.45) - gig(0.3), 0.15);
   });
 
+  test("cannot be stated for a cart whose shafts are read", (): void => {
+    const refused = AutoMovieArchetypeCart.create(
+      { kind: "cart", model: "multiUse", clearance: 0.3 },
+      1,
+    );
+    assert.equal(refused.success, false);
+    assert.deepEqual(
+      refused.success ? [] : refused.errors!.map((error) => error.path),
+      ["clearance"],
+    );
+  });
+
   test("report the gap that read shafts leave behind the same horse", (): void => {
     const gap = (name: AutoMovieArchetypeCart.Shaft): number =>
       cart({ model: "multiUse", shaft: name, withersHeight: 1.6 }).dimensions
