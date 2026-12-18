@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUmbrella } from "../../props/household/AutoMovieArchetypeUmbrella";
 import { AutoMovieArchetypeTray } from "../../props/household/AutoMovieArchetypeTray";
 import { AutoMovieArchetypeBowl } from "../../props/container/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../props/container/AutoMovieArchetypeVase";
 import { AutoMovieArchetypeBox } from "../../props/container/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../props/container/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../props/container/AutoMovieArchetypePourVessel";
@@ -402,6 +403,59 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         within: 1e-9,
       },
     ],
+  },
+  "container-vase": {
+    create: () =>
+      AutoMovieArchetypeVase.create({ diameter: 0.155, height: 0.3 }, 1),
+    promises: [
+      {
+        name: "the vase's bottom rests at Y zero",
+        read: {
+          type: "distance",
+          from: { at: {} },
+          to: { parts: null, align: { y: "min" } },
+          along: "y",
+        },
+        equals: 0,
+        within: 1e-9,
+      },
+      {
+        name: "the vase stands the height it was given",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { y: "min" } },
+          to: { parts: null, align: { y: "max" } },
+          along: "y",
+        },
+        equals: 0.3,
+        within: 1e-9,
+      },
+      {
+        name: "the vase is the diameter it was given across",
+        read: {
+          type: "distance",
+          from: { parts: null, align: { x: "min" } },
+          to: { parts: null, align: { x: "max" } },
+          along: "x",
+        },
+        equals: 0.155,
+        within: 1e-9,
+      },
+      {
+        name: "the rim's face looks up",
+        read: { type: "angle", from: { site: "rim", axis: "y" }, to: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
+    ],
+  },
+  "container-vase-height-outside-band": {
+    create: () => AutoMovieArchetypeVase.create({ height: 0.25 }, 1),
+    refused: true,
+  },
+  "container-vase-negative-diameter": {
+    create: () => AutoMovieArchetypeVase.create({ diameter: -0.1 }, 1),
+    refused: true,
   },
   "container-cup-fill-above-full": {
     create: () => AutoMovieArchetypeDrinkware.create({ kind: "cup", fill: 1.5 }),
