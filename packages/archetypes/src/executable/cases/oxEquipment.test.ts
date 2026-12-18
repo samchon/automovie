@@ -18,7 +18,7 @@ const YOKE: AutoMovieArchetypeQuadrupedEquipment.IYoke = {
   hook: HOOK,
 };
 const PACK: AutoMovieArchetypeQuadrupedEquipment.IPack = {
-  length: 0.6,
+  length: 0.5,
   width: 0.3,
   thickness: 0.06,
   railRadius: 0.02,

@@ -125,6 +125,66 @@ describe("a dog", (): void => {
   });
 });
 
+describe("a fitted lead", (): void => {
+  const led = (collar: Partial<typeof COLLAR | Record<string, number>>) =>
+    AutoMovieArchetypeDog.create({
+      mass: 22,
+      cohort: "pet",
+      collar: { ...COLLAR, ...collar },
+    });
+
+  test("is a rein grasp as wide as the lead, held at hand height on the dog's left", (): void => {
+    // A walking leash, long enough for its middle to reach a standing hand.
+    const short = requireArchetypeFixture(
+      led({ leadLength: 1.2 }),
+    ).affordance("lead");
+    const long = requireArchetypeFixture(
+      led({ leadLength: 1.8 }),
+    ).affordance("lead");
+    assert.equal(short.kind, "rein");
+    assert.ok(Math.abs(short.aperture! - 2 * COLLAR.leadRadius) < 1e-12);
+    for (const grasp of [short, long])
+      assert.ok(Math.abs(grasp.frame.translation.y - 0.95) < 1e-6);
+    assert.ok(short.frame.translation.x > 0);
+    assert.ok(long.frame.translation.x > short.frame.translation.x);
+  });
+
+  test("refuses a collar wider than the neck is long, on the width", (): void => {
+    assert.deepEqual(paths(led({ width: 10 })), ["$input.collar.width"]);
+  });
+});
+
+describe("a dog's cohort", (): void => {
+  const size = (cohort: "pet" | "show" | "sled" | undefined, seed?: number) => {
+    const dog = requireArchetypeFixture(
+      AutoMovieArchetypeDog.create({ mass: 22, cohort }, seed),
+    );
+    return [dog.dimensions.withersHeight, dog.dimensions.girth] as const;
+  };
+  const row = (cohort: "pet" | "show" | "sled") =>
+    [
+      AutoMovieArchetypeDog.MODELS[cohort].withersHeight,
+      AutoMovieArchetypeDog.MODELS[cohort].girth,
+    ] as const;
+
+  test("builds the named cohort's measured pair, pet without a cohort or a seed", (): void => {
+    for (const cohort of ["pet", "show", "sled"] as const)
+      assert.deepEqual(size(cohort), row(cohort));
+    assert.deepEqual(size(undefined), row("pet"));
+  });
+
+  test("draws one whole measured pair under a seed, the same each time", (): void => {
+    const rows = (["pet", "show", "sled"] as const).map((cohort) =>
+      row(cohort).join(),
+    );
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const drawn = size(undefined, seed);
+      assert.ok(rows.includes(drawn.join()), drawn.join());
+      assert.deepEqual(size(undefined, seed), drawn);
+    }
+  });
+});
+
 describe("a camel", (): void => {
   test("draws the same cohort dimensions from the same seed and refuses a nonpositive mass", (): void => {
     const first = requireArchetypeFixture(
