@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 
-/** A key is black on the A-numbered keyboard when A, B, C... make it so. */
+/** Whether the key, numbered 1 from the bottom A, is a black one. */
 const black = (key: number): boolean =>
   [1, 3, 6, 8, 10].includes((key + 8) % 12);
 
