@@ -13,7 +13,8 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../internal/foot/foot-prior/HUMAN_FOOT_P
 import { fetchHumanHm08Bodies } from "./fetchHumanHm08Bodies";
 import { HUMAN_SOMA_REVISION } from "./HUMAN_SOMA_REVISION";
 import { fetchHumanSomaAsset } from "./fetchHumanSomaAsset";
-import { type IHumanHm08Measure, measureHumanHm08Body } from "./measureHumanHm08Body";
+import type { IHumanHm08Measure } from "./IHumanHm08Measure";
+import { measureHumanHm08Body } from "./measureHumanHm08Body";
 import { measureHumanSomaPalm } from "./measureHumanSomaPalm";
 import { readHumanSomaRig } from "./readHumanSomaRig";
 

@@ -1,6 +1,5 @@
 import {
   AutoMovieCoreMath,
-  AutoMovieCorePlanarHull,
   AutoMovieCoreVector3 as V,
 } from "@automovie/core";
 import type {
@@ -18,34 +17,17 @@ import { HUMAN_TRUNK_LANDMARKS_CHEST } from "../internal/trunk/trunk-landmarks/H
 import { HUMAN_TRUNK_LANDMARKS_FOLD_DROP } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_FOLD_DROP";
 import { HUMAN_TRUNK_LANDMARKS_WAIST } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_WAIST";
 import type { IHumanHm08Body } from "./IHumanHm08Body";
-
-/** Named numbers of one body, or lists of them by station. */
-export interface IHumanHm08Measure {
-  readonly [name: string]: number | IHumanHm08Measure;
-}
+import type { IHumanHm08Measure } from "./IHumanHm08Measure";
+import type { ISection } from "./ISection";
+import { nearest } from "./nearest";
+import { section } from "./section";
+import { shoulderOf } from "./shoulderOf";
 
 /** The step of clad-body's sweeps, metres. */
 const SWEEP: number = 0.002;
 
 /** clad-body's `ARM_HAND_BONES` by name, and its left half. */
 const ARM: RegExp = /^(?:shoulder01|upperarm0\d|lowerarm0\d|wrist|metacarpal\d|finger\d-\d)\./u;
-
-const hullOf = AutoMovieCorePlanarHull.prepareVertices("x", "y");
-const lengthOf = AutoMovieCorePlanarHull.prepareBoundaryLength("x", "y");
-
-/** The hull of a cut in a frame of its own, `x` to the front and `y` to the side. */
-export interface ISection {
-  readonly points: readonly IAutoMovieVector2[];
-  readonly hull: readonly IAutoMovieVector2[];
-  readonly front: number;
-  readonly back: number;
-  readonly lateral: number;
-  readonly medial: number;
-
-  /** How far to the front the widest lateral point lies. */
-  readonly widest: number;
-  readonly girth: number;
-}
 
 /**
  * Read the proportions that Human's body laws take as tables from one HM08 body.
@@ -512,56 +494,6 @@ function crossings(
       return -a.z < lateral === -b.z < lateral
         ? [] : [a.x + (lateral + a.z) / (a.z - b.z) * (b.x - a.x)];
     }));
-}
-
-/** The contour about the origin, as clad-body's `_perpendicular_limb_contour` picks it. */
-export function nearest(contours: readonly (readonly IAutoMovieVector2[])[]): readonly IAutoMovieVector2[] {
-  const distance = (points: readonly IAutoMovieVector2[]): number => Math.hypot(
-    points.reduce((sum, { x }) => sum + x, 0) / points.length,
-    points.reduce((sum, { y }) => sum + y, 0) / points.length);
-  return contours.reduce((best, one) => distance(one) < distance(best) ? one : best);
-}
-
-export function section(points: readonly IAutoMovieVector2[]): ISection {
-  const hull: IAutoMovieVector2[] = hullOf([...points]);
-  const widest: IAutoMovieVector2 = hull.reduce((best, one) => one.y > best.y ? one : best);
-  return {
-    points,
-    hull,
-    front: Math.max(...hull.map(({ x }) => x)),
-    back: Math.min(...hull.map(({ x }) => x)),
-    lateral: widest.y,
-    medial: Math.min(...hull.map(({ y }) => y)),
-    widest: widest.x,
-    girth: lengthOf(hull),
-  };
-}
-
-/**
- * How full a quadrant of a hull is: where the line from its chord's middle (0) to
- * its box's corner (1) leaves the hull. A conic calls this its shoulder.
- */
-export function shoulderOf(
-  { hull, front, back, lateral, medial }: ISection,
-  x: number,
-  y: number,
-  ahead: 1 | -1,
-  side: 1 | -1,
-): number {
-  const dx: number = (ahead > 0 ? front : back) - x;
-  const dy: number = (side > 0 ? lateral : medial) - y;
-  let exit: number = 0;
-  hull.forEach((a, i) => {
-    const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
-    const ex: number = b.x - a.x;
-    const ey: number = b.y - a.y;
-    const turn: number = dx * ey - dy * ex;
-    if (turn === 0) return;
-    const on: number = ((a.x - x) * dy - (a.y - y) * dx) / turn;
-    if (on >= 0 && on <= 1)
-      exit = Math.max(exit, ((a.x - x) * ey - (a.y - y) * ex) / turn);
-  });
-  return 2 * exit - 1;
 }
 
 /** The exponent of the superellipse quadrant of a shoulder: `2 ((1 + s) / 2)^n = 1`. */

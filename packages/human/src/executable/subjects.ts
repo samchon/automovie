@@ -14,8 +14,8 @@ import * as THREE from "three";
 import { AutoMovieHumanParameters } from "../generation/anatomy/AutoMovieHumanParameters";
 import type { IHumanContactSource } from "../internal/self-contact/IHumanContactSource";
 import type { IHumanSkinPreparationSpec } from "../internal/skin-rig/archive/IHumanSkinPreparationSpec";
-import { F_AVERAGE } from "../internal/test/people/F_AVERAGE";
-import { M_AVERAGE } from "../internal/test/people/M_AVERAGE";
+import { F_AVERAGE_PARAMETERS } from "./F_AVERAGE_PARAMETERS";
+import { M_AVERAGE_PARAMETERS } from "./M_AVERAGE_PARAMETERS";
 import { buildPreparedPoseMatrix } from "./buildPreparedPoseMatrix";
 import { AutoMovieHumanCaptureFigure } from "./capture/AutoMovieHumanCaptureFigure";
 import { AutoMovieHumanCaptureSubject } from "./capture/AutoMovieHumanCaptureSubject";
@@ -95,8 +95,8 @@ export function subjects(props?: unknown): Readonly<
         ],
       ),
     ),
-    ...commission("f-average", F_AVERAGE.params),
-    ...commission("m-average", M_AVERAGE.params),
+    ...commission("f-average", F_AVERAGE_PARAMETERS),
+    ...commission("m-average", M_AVERAGE_PARAMETERS),
   };
 }
 

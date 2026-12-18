@@ -3,13 +3,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieVector3 } from "@automovie/interf
 
 import { prepareHumanSkinContours } from "../internal/garment-wearer/prepareHumanSkinContours";
 import type { IHumanSomaRig } from "./IHumanSomaRig";
-import {
-  type IHumanHm08Measure,
-  type ISection,
-  nearest,
-  section,
-  shoulderOf,
-} from "./measureHumanHm08Body";
+import type { IHumanHm08Measure } from "./IHumanHm08Measure";
+import type { ISection } from "./ISection";
+import { nearest } from "./nearest";
+import { section } from "./section";
+import { shoulderOf } from "./shoulderOf";
 import { turnHumanSomaAxes } from "./turnHumanSomaAxes";
 
 /**
