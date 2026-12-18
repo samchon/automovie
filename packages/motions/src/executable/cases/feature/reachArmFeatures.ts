@@ -411,6 +411,46 @@ export function reachArmFeatures(): readonly IMotionFeatureCase[] {
       ],
     },
     {
+      // An open palm reaches out, stays still on its target for the hold and
+      // returns by the way it came.
+      name: "reach-open-palm-and-return",
+      performers: [{ subject: "a", body: "m-average" }],
+      composition: parted(
+        AutoMovieMotionHumanReach.openPalmReturn({
+          side: "right",
+          time: "hold",
+          holdEnd: "lower",
+          target: {
+            type: "world",
+            transform: {
+              position: { x: -0.2, y: 1.25, z: 0.45 },
+              // The palm faces ahead with the fingers up.
+              rotation: { x: 0, y: Math.SQRT1_2, z: Math.SQRT1_2, w: 0 },
+            },
+          },
+        } as never),
+      ),
+      promises: [
+        {
+          type: "travel",
+          point: { type: "region", subject: "a", region: "palmRight" },
+          from: { type: "film", bound: "start" },
+          to: HOLD,
+          measure: "distance",
+          minimum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        {
+          type: "travel",
+          point: { type: "region", subject: "a", region: "palmRight" },
+          from: HOLD,
+          to: LOWER,
+          measure: "distance",
+          maximum: AutoMovieCoreFilmTolerance.SITE,
+        },
+        ...hangsAgain(),
+      ],
+    },
+    {
       // The hand that strains less takes a point on the performer's left: the
       // left palm lands on it and the right arm stays by the side.
       name: "reach-side-nearer-hand",
