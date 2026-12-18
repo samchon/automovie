@@ -113,6 +113,16 @@ export function prepareHumanKeyedSupport<Instant extends string>(
       reason: "a supported action needs a positive duration",
       fix: "give the support at least one moving or holding phase",
     }]);
+  // The entered supports bear only until the first stated one opens, so a
+  // support states at least one (`ISupport.contacts`).
+  if (props.contacts.length === 0)
+    return humanValidationFailure(context, [{
+      kind: "parameter",
+      axis: "contacts",
+      value: props.contacts,
+      reason: "a support states at least one contact for the entered supports to hand the body to",
+      fix: "state the contacts that bear the body, or keep the entered stance with a hold",
+    }]);
   const errors: IAutoMovieMotionError[] = [];
   const warnings: IAutoMovieMotionError[] = [];
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
