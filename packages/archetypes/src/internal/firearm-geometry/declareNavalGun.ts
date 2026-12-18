@@ -31,7 +31,7 @@ export function declareNavalGun(
   const fore: number = scaleDrawnSize(frontWheelDiameter, 0.5);
   const hind: number = scaleDrawnSize(wheelDiameter, 0.5);
   // The carriage clears its taller trucks.
-  const bed: number = Math.max(fore, hind);
+  const bed: number = AutoMovieCoreModelCompiler.fits(fore, { minimum: hind }) ? fore : hind;
   const hub: number = AutoMovieCoreModelCompiler.derive(
     {
       terms: [
@@ -42,6 +42,7 @@ export function declareNavalGun(
     { outer },
   );
   const muzzle: number = scaleDrawnSize(length, 0.5);
+  const oppositeHub: number = scaleDrawnSize(hub, -1);
   const trucks = [
     { id: "truck-fore-left", side: 1, end: 1, radius: fore },
     { id: "truck-hind-left", side: 1, end: -1, radius: hind },
@@ -74,7 +75,7 @@ export function declareNavalGun(
             type: "strut",
             radius: truck.radius,
             from: { part: null, offset: { x: truck.side * x, y, z } },
-            to: { part: null, offset: { x: truck.side * hub, y, z } },
+            to: { part: null, offset: { x: truck.side === 1 ? hub : oppositeHub, y, z } },
           },
         };
       }),
@@ -87,7 +88,7 @@ export function declareNavalGun(
           from: {
             part: "carriage",
             align: { y: "max" },
-            offset: { z: -muzzle },
+            offset: { z: scaleDrawnSize(muzzle, -1) },
           },
           to: {
             part: "carriage",

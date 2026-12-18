@@ -72,9 +72,10 @@ export function declareHandBow(
     { string },
   );
   const wood = longbow ? ({ surface: "wood" } as const) : {};
+  const lowerHinge: number = sumArchetypeTerms([-1, hinge]);
   const limbs = [
-    { id: "lowerLimb", line: "string-lower", side: -1 },
-    { id: "upperLimb", line: "string-upper", side: 1 },
+    { id: "lowerLimb", line: "string-lower", side: -1, hinge: lowerHinge },
+    { id: "upperLimb", line: "string-upper", side: 1, hinge },
   ] as const;
   return {
     id,
@@ -93,7 +94,7 @@ export function declareHandBow(
               shape: {
                 type: "strut",
                 radius: riser,
-                from: { part: "grip", offset: { y: -hinge } },
+                from: { part: "grip", offset: { y: lowerHinge } },
                 to: { part: "grip", offset: { y: hinge } },
               },
             },
@@ -106,7 +107,7 @@ export function declareHandBow(
           shape: {
             type: "strut",
             radius,
-            from: { part: "grip", offset: { y: limb.side * hinge } },
+            from: { part: "grip", offset: { y: limb.hinge } },
             to: {
               part: "nockingPoint",
               offset: { y: sumArchetypeTerms([limb.side * 0.5, length]) },
@@ -150,7 +151,7 @@ export function declareHandBow(
           kind: "hinge",
           at: {
             part: "grip",
-            offset: { y: limb.side * hinge },
+            offset: { y: limb.hinge },
             facing: {
               out: { x: limb.side, y: 0, z: 0 },
               along: { x: 0, y: 0, z: 1 },
