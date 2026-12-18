@@ -68,7 +68,7 @@ function squeezed(): IMotionFeatureCase {
         type: "travel",
         point: lever,
         from: at("squeeze"),
-        to: at("end"),
+        to: { type: "film", bound: "end" },
         measure: "distance",
         maximum: AutoMovieCoreFilmTolerance.SITE,
       },
