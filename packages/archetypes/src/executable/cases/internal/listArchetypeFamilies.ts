@@ -73,6 +73,15 @@ const ALTERNATIVES: Readonly<
   ]),
 );
 
+/** A consumer of dimensions that shape no part: the model records them. */
+const recorded =
+  (...names: string[]) =>
+  (_family: unknown, model: AutoMovieArchetype): unknown =>
+    names.map(
+      (name: string) =>
+        (model.dimensions as Readonly<Record<string, number>>)[name],
+    );
+
 /**
  * The consumers some families offer for dimensions the frame does not carry,
  * by export name.
@@ -86,10 +95,15 @@ const CONSUMERS: Readonly<
   ...Object.fromEntries(
     ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
       `AutoMovieArchetype${name}`,
-      (_family: unknown, model: AutoMovieArchetype): unknown =>
-        (model.dimensions as Readonly<Record<string, number>>).tempo,
+      recorded("tempo"),
     ]),
   ),
+  // A bow's draw force and a cannon's shot calibre are records of the model.
+  AutoMovieArchetypeBow: recorded("draw"),
+  AutoMovieArchetypeCannon: recorded("ball"),
+  // A throwing arm's mass and weight are stated apart from the parts' mass.
+  AutoMovieArchetypeSiegeEngine: recorded("armMass", "counterweight"),
+  AutoMovieArchetypeTrebuchet: recorded("armMass", "counterweight"),
   AutoMovieArchetypeDoor: (family, model) => {
     // A sliding door has no hinge to resist: the model only records its
     // reference opening force.
@@ -100,8 +114,7 @@ const CONSUMERS: Readonly<
     ).hingeResistance(model);
   },
   // A reel's line per handle turn shapes no part: the model only records it.
-  AutoMovieArchetypeSpinningRod: (_family, model) =>
-    (model.dimensions as Readonly<Record<string, number>>).retrieve,
+  AutoMovieArchetypeSpinningRod: recorded("retrieve"),
 };
 
 /**
