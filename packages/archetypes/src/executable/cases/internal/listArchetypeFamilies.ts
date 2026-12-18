@@ -99,9 +99,6 @@ const CONSUMERS: Readonly<
       family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
     ).hingeResistance(model);
   },
-  // A reel's line per handle turn shapes no part: the model only records it.
-  AutoMovieArchetypeSpinningRod: (_family, model) =>
-    (model.dimensions as Readonly<Record<string, number>>).retrieve,
 };
 
 /**
