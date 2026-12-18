@@ -14,7 +14,8 @@ import { measureGarmentCoverage } from "../garment-coverage/measureGarmentCovera
 import { adoptGarmentErrors } from "../garment-cut/adoptGarmentErrors";
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import { cutGarment } from "../garment-cut/cutGarment";
-import { type GarmentFollow, prepareGarmentFollow } from "../garment-follow/prepareGarmentFollow";
+import type { GarmentFollow } from "../garment-follow/GarmentFollow";
+import { prepareGarmentFollow } from "../garment-follow/prepareGarmentFollow";
 import { wearGarment } from "../garment-wear/wearGarment";
 import { markGarmentRegions } from "./markGarmentRegions";
 

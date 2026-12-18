@@ -23,12 +23,10 @@ import { admitEnvironmentNumber } from "../admitEnvironmentNumber";
 import { describeEnvironmentId } from "../describeEnvironmentId";
 import { planEnvironmentOutline } from "../planEnvironmentOutline";
 import type { ITerrainArea } from "./ITerrainArea";
-import type {
-  ITerrainPlan,
-  ITerrainPlanned,
-  ITerrainPlanting,
-  ITerrainSpecies,
-} from "./ITerrainPlan";
+import type { ITerrainPlan } from "./ITerrainPlan";
+import type { ITerrainPlanned } from "./ITerrainPlanned";
+import type { ITerrainPlanting } from "./ITerrainPlanting";
+import type { ITerrainSpecies } from "./ITerrainSpecies";
 import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
 import { describeTerrainPlantingId } from "./describeTerrainPlantingId";
 import { planTerrainArea } from "./planTerrainArea";

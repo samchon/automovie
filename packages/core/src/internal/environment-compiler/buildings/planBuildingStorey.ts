@@ -177,7 +177,7 @@ export function planBuildingStorey(
 
   /** Refuse two rooms once, at the first wall that shows it. */
   function overlap(left: string, right: string, where: string): void {
-    const pair: string = JSON.stringify([left, right].sort());
+    const pair: string = JSON.stringify(left < right ? [left, right] : [right, left]);
     if (pairs.has(pair)) return;
     pairs.add(pair);
     refuse({

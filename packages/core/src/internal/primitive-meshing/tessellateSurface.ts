@@ -7,10 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieCoreSpace } from "../../space";
-import {
-  type IGroundDrawing,
-  prepareGroundTriangles,
-} from "../graded-ground/prepareGroundTriangles";
+import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
+import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../graded-ground/tessellateGround";
 import { latticeCuts } from "./latticeCuts";
 import { prepareClipConvexPlan } from "./prepareClipConvexPlan";

@@ -1,7 +1,8 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IGarmentBind } from "./IGarmentBind";
 
 /** The source's `FLT_EPSILON`. */
-const EPSILON: number = 2 ** -23;
+const EPSILON: number = powBinary64(2, -23);
 
 /** What the source keeps of one face until all faces are read. */
 interface IFace extends Omit<IGarmentBind, "influence"> {
@@ -63,8 +64,10 @@ export function bindGarmentPoint(
         share,
       ));
       face.distance = fade(face.distance / average);
-      if (face.distance < EPSILON) atCentre = overCentre = true;
-      else if (face.projected < EPSILON) overCentre = true;
+      if (face.distance < EPSILON) {
+        atCentre = true;
+        overCentre = true;
+      } else if (face.projected < EPSILON) overCentre = true;
       else if (face.angular < EPSILON) alongEdge = true;
     }
   } else if (!atCentre)
@@ -185,7 +188,8 @@ function weighAngles(faces: readonly IFace[]): void {
   for (const sides of edges.values()) {
     const shares: number[] = sides.map(([face, edge]) =>
       Math.sin(Math.min(face.point[edge] / face.middle, 1) * Math.PI / 2));
-    const share: number = shares[0]! * (shares[1] ?? shares[0]!);
+    const first: number = shares[0]!;
+    const share: number = first * (shares[1] ?? first);
     for (const [face] of sides) face.angular *= share;
   }
 }

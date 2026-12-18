@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieGeometryError,
@@ -137,7 +138,7 @@ export function correspondenceConstructionPortCurvePhases(
       low: (turn * j) / samples,
       high: (turn * (j + 1)) / samples,
       known: { low: 0, high: 1 },
-      tolerance: (turn / samples) * 2 ** -47.5,
+      tolerance: (turn / samples) * powBinary64(2, -47.5),
     });
     if (!crossing.success) return crossing;
     found.push((crossing.value.low + crossing.value.high) / 2);

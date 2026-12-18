@@ -7,10 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IGradedGround } from "../../graded-ground/IGradedGround";
-import {
-  type IBedConflict,
-  measureBedConflict,
-} from "../../graded-ground/measureBedConflict";
+import type { IBedConflict } from "../../graded-ground/IBedConflict";
+import { measureBedConflict } from "../../graded-ground/measureBedConflict";
 import { prepareGradedGround } from "../../graded-ground/prepareGradedGround";
 import type { IEnvironmentFinding } from "../IEnvironmentFinding";
 import type { ITerrainArea } from "./ITerrainArea";
@@ -18,7 +16,8 @@ import type { ITerrainGround } from "./ITerrainGround";
 import type { ITerrainPad } from "./ITerrainPad";
 import type { ITerrainPathPiece } from "./ITerrainPathPiece";
 import type { ITerrainPlaced } from "./ITerrainPlaced";
-import type { ITerrainPlan, ITerrainPlanned } from "./ITerrainPlan";
+import type { ITerrainPlan } from "./ITerrainPlan";
+import type { ITerrainPlanned } from "./ITerrainPlanned";
 import type { ITerrainRoute } from "./ITerrainRoute";
 import { admitTerrainAreas } from "./admitTerrainAreas";
 import { placeTerrainArea } from "./placeTerrainArea";
@@ -163,7 +162,9 @@ export function gradeTerrain(
         if (i === k) return;
         const conflict: IBedConflict = measureBedConflict(bed, other);
         if (!(conflict.excess > content.tolerance)) return;
-        const pair: string[] = [owners[i]!, owners[k]!].sort();
+        const left: string = owners[i]!;
+        const right: string = owners[k]!;
+        const pair: string[] = left < right ? [left, right] : [right, left];
         const key: string = pair.join(" ");
         if (!(conflict.excess <= (worst.get(key)?.excess ?? 0)))
           worst.set(key, { ...conflict, pair });

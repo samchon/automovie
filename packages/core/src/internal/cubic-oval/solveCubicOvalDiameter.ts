@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { measureCubicOvalPerimeter } from "./measureCubicOvalPerimeter";
 
@@ -16,7 +17,7 @@ export function solveCubicOvalDiameter(
       measureCubicOvalPerimeter(diameter, fixedDiameter) < circumference,
     0,
     circumference / 2,
-    circumference * 2 ** -64.5,
+    circumference * powBinary64(2, -64.5),
     "middle",
   );
 }

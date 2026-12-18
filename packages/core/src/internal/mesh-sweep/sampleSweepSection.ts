@@ -124,7 +124,7 @@ export function sampleSweepSection(
         (t: number): boolean => angleAt(t, goal) <= goal,
         a,
         b,
-        (b - a) * 2 ** (0.5 - SWEEP_POLAR_BISECTIONS),
+        (b - a) * powBinary64(2, 0.5 - SWEEP_POLAR_BISECTIONS),
         "middle",
       ),
     );

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieBlendColumn } from "@automovie/interface";
 
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
@@ -19,7 +20,7 @@ export function largestConstructionSplitBand(
     (band: number): boolean => constructionSplitBandMonotone(column, band),
     lo,
     hi,
-    (hi - lo) * 2 ** -39.5,
+    (hi - lo) * powBinary64(2, -39.5),
     "lower",
   );
 }

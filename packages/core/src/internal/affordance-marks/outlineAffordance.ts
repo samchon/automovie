@@ -74,6 +74,13 @@ export function outlineAffordance(
               }),
             ),
           );
+    case "button":
+    case "hinge":
+    case "hook":
+    case "knob":
+    case "socket":
+    case "stack-top":
+    case "trigger":
     default:
       return null;
   }

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTessellation,
@@ -12,8 +13,9 @@ import type { IGroundFace } from "./IGroundFace";
 import type { IGroundSlope } from "./IGroundSlope";
 import type { IGroundWeld } from "./IGroundWeld";
 import { createGroundWeld } from "./createGroundWeld";
-import type { IGroundTriangles } from "./divideGround";
-import { type IGroundDivision, subtractBed } from "./subtractBed";
+import type { IGroundTriangles } from "./IGroundTriangles";
+import type { IGroundDivision } from "./IGroundDivision";
+import { subtractBed } from "./subtractBed";
 
 type Corner = IAutoMovieHeightRule.IBedCorner;
 
@@ -53,7 +55,7 @@ export function tessellateGround(
 
   const weld: IGroundWeld = createGroundWeld();
   const lattice: Map<number, number> = new Map();
-  const stride: number = 2 ** 26;
+  const stride: number = powBinary64(2, 26);
   function latticeIndex(i: number, j: number): number {
     const key: number = i * stride + j;
     const known: number | undefined = lattice.get(key);
@@ -353,7 +355,7 @@ function edgesOf(
 }
 
 function keyEdge(from: number, to: number): number {
-  return Math.min(from, to) * 2 ** 26 + Math.max(from, to);
+  return Math.min(from, to) * powBinary64(2, 26) + Math.max(from, to);
 }
 
 /** How far along an edge a point lies on it, strictly between its ends. */

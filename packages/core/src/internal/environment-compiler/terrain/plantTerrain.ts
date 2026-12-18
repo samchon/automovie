@@ -21,10 +21,11 @@ import type { IEnvironmentForm } from "../IEnvironmentForm";
 import type { IEnvironmentScope } from "../IEnvironmentScope";
 import type { ITerrainArea } from "./ITerrainArea";
 import type { ITerrainGround } from "./ITerrainGround";
-import type { ITerrainPlanting, ITerrainSpecies } from "./ITerrainPlan";
+import type { ITerrainPlanting } from "./ITerrainPlanting";
+import type { ITerrainSpecies } from "./ITerrainSpecies";
 import { TERRAIN_CELL_LIMIT } from "./TERRAIN_CELL_LIMIT";
 import { TERRAIN_PLANT_LIMIT } from "./TERRAIN_PLANT_LIMIT";
-import type { TerrainClearance } from "./prepareTerrainClearance";
+import type { TerrainClearance } from "./TerrainClearance";
 
 /**
  * Scatter a planting over the finished ground.

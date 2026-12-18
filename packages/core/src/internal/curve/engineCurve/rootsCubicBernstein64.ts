@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { quadraticRoots } from "../../polynomial-roots/quadraticRoots";
 
@@ -51,7 +52,7 @@ export function rootsCubicBernstein64(q: readonly number[]): number[] {
         (t: number): boolean => Math.sign(f(t)) === sign,
         lo,
         hi,
-        (hi - lo) * 2 ** -57.5,
+        (hi - lo) * powBinary64(2, -57.5),
         "middle",
       ),
     );

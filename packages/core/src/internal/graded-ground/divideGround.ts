@@ -4,18 +4,7 @@ import { GROUND_LATTICE } from "./GROUND_LATTICE";
 import { GROUND_TRIANGLE_LIMIT } from "./GROUND_TRIANGLE_LIMIT";
 import type { IGradedGround } from "./IGradedGround";
 import { boundGroundTriangle } from "./boundGroundTriangle";
-
-/** A ground divided into right triangles that meet edge to edge. */
-export interface IGroundTriangles {
-  /** World metres of one lattice cell. */
-  readonly cell: number;
-
-  /**
-   * Lattice coordinates of each triangle's corners, clockwise as points of `x` and
-   * `z`, its long side first: six numbers each.
-   */
-  readonly corners: readonly number[];
-}
+import type { IGroundTriangles } from "./IGroundTriangles";
 
 /**
  * Divide a ground until every triangle misses it by at most its tolerance.

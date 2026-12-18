@@ -13,12 +13,7 @@ import type { IOwnedResource } from "./IOwnedResource";
 import { buildGeometry } from "./buildGeometry";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { samePlainValue } from "./samePlainValue";
-
-/** What was drawn before an edit. */
-export interface IPlantingDrawing {
-  props: IAutoMovieRenderBuildPlantingObjectProps;
-  levels: readonly IDrawnPlantingLevel[];
-}
+import type { IPlantingDrawing } from "./IPlantingDrawing";
 
 /**
  * Upload every level's wood and leaves, keeping each geometry of `previous`

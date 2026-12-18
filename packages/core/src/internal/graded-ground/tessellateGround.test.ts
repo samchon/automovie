@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { IGradedGround } from "./IGradedGround";
-import { type IGroundTriangles, divideGround } from "./divideGround";
+import type { IGroundTriangles } from "./IGroundTriangles";
+import { divideGround } from "./divideGround";
 import { prepareGradedGround } from "./prepareGradedGround";
 import { tessellateGround } from "./tessellateGround";
 

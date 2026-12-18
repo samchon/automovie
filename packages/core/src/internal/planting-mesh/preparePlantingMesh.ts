@@ -11,16 +11,10 @@ import type {
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPlantingLimb } from "./IPlantingLimb";
 import { PLANTING_BLADE } from "./PLANTING_BLADE";
-import { type IKeptPlantingLeaves, keepPlantingLeaves } from "./keepPlantingLeaves";
+import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+import { keepPlantingLeaves } from "./keepPlantingLeaves";
 import { limbPlanting } from "./limbPlanting";
-
-/** A level counted and ready to fill. */
-export interface IPreparedPlantingMesh {
-  plan: IAutoMoviePlantingMeshPlan;
-  limbs: IPlantingLimb[];
-  kept: IKeptPlantingLeaves;
-  leaf: IAutoMovieMesh;
-}
+import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
 
 /**
  * Choose and count what a level draws before any buffer exists, as the planning

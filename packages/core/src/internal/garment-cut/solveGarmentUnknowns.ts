@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieGarmentDeclaration,
@@ -73,7 +74,7 @@ export function solveGarmentUnknowns(
       if (!move) break;
       let next: number[] | null = null;
       for (let tries: number = 0; tries < 8 && !next; ++tries) {
-        const trial: number[] = values.map((x, i) => x + move[i]! / 2 ** tries);
+        const trial: number[] = values.map((x, i) => x + move[i]! / powBinary64(2, tries));
         const left: number[] = residuals(trial);
         if (dot(left, left) < dot(residual, residual)) {
           next = trial;

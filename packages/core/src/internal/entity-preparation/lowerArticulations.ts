@@ -2,7 +2,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { articulationJoint } from "./articulationJoint";
-import type { ILoweredJoint } from "./lowerContacts";
+import type { ILoweredJoint } from "./ILoweredJoint";
 
 /** The joints among a model's affordances, in their order. */
 export function lowerArticulations(

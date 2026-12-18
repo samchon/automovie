@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { weight } from "../engineConicArcField/weight";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
@@ -23,5 +24,5 @@ export function turned(a: number, b: number, r: number, share: number): number {
     const dy: number = (2 * w * (1 - 2 * t) * B + 2 * t * B) * D - y * D1;
     return Math.atan2(dy, dx) - Math.PI / 2 + Math.atan2(y, x) < target;
   }
-  return bracketedBisection(before, 0, 1, 2 ** -60, "middle");
+  return bracketedBisection(before, 0, 1, powBinary64(2, -60), "middle");
 }

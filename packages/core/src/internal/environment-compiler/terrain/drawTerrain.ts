@@ -12,10 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IGroundFace } from "../../graded-ground/IGroundFace";
-import {
-  type IGroundDrawing,
-  prepareGroundTriangles,
-} from "../../graded-ground/prepareGroundTriangles";
+import type { IGroundDrawing } from "../../graded-ground/IGroundDrawing";
+import { prepareGroundTriangles } from "../../graded-ground/prepareGroundTriangles";
 import { tessellateGround } from "../../graded-ground/tessellateGround";
 import { MODEL_ACOUSTIC } from "../../model-compiler/properties/MODEL_ACOUSTIC";
 import { tessellateSurface } from "../../primitive-meshing/tessellateSurface";

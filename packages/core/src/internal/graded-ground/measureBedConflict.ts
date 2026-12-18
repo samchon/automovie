@@ -3,17 +3,9 @@ import type { IAutoMovieHeightRule } from "@automovie/interface";
 import type { IBedEdge } from "./IBedEdge";
 import type { IGroundBed } from "./IGroundBed";
 import type { IGroundSlope } from "./IGroundSlope";
+import type { IBedConflict } from "./IBedConflict";
 
 type Corner = IAutoMovieHeightRule.IBedCorner;
-
-/** How far one bed's verge would move another bed, and where. */
-export interface IBedConflict {
-  /** Metres; none or less where both keep their heights. */
-  readonly excess: number;
-
-  /** The place on the other bed where it is greatest. */
-  readonly at: Corner;
-}
 
 /**
  * Measure how far the verges of one bed lie past the height of another.

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
 import type { IGarmentPair } from "./IGarmentPair";
 import { prepareGarmentBarrier } from "./prepareGarmentBarrier";
@@ -89,7 +90,7 @@ export function prepareGarmentFriction(props: {
         const { vertices, shares, normal, force } = grip;
         const [along, length] = travel(grip);
         // Beyond the threshold the source drops the direction of slip, whose tangent is zero.
-        const bend: number = length >= slip ? -1 / length ** 3
+        const bend: number = length >= slip ? -1 / powBinary64(length, 3)
           : length > 0 ? -1 / (slip * slip * length) : 0;
         for (const [i, row] of vertices.entries())
           for (const [j, column] of vertices.entries()) {

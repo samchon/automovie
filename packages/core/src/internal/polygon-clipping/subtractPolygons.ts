@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMoviePlanarPoint,
   IAutoMoviePlanarRegion,
@@ -34,7 +35,7 @@ export function subtractPolygons(
   const reach: number = Math.max(maxX - minX, maxY - minY) / 2;
   if (!(reach > 0)) return [];
   // One power below 2^25 absorbs the rounding of the logarithm.
-  const scale: number = 2 ** (24 - Math.ceil(Math.log2(reach)));
+  const scale: number = powBinary64(2, (24 - Math.ceil(Math.log2(reach))));
 
   const originals: Map<string, IAutoMoviePlanarPoint> = new Map();
   function keyOf({ x, y }: IAutoMoviePlanarPoint): string {

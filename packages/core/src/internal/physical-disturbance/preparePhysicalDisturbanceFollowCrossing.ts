@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { AutoMovieCorePhysicalPlanarPolygon } from "../../physics/collision/AutoMovieCorePhysicalPlanarPolygon";
 import type { AutoMovieCorePhysicalDisturbanceFollow } from "../../physics/dynamics/AutoMovieCorePhysicalDisturbanceFollow";
 import type { AutoMovieCorePhysicalIcpPlannerTools } from "../../physics/solver/AutoMovieCorePhysicalIcpPlannerTools";
@@ -61,7 +62,7 @@ export function preparePhysicalDisturbanceFollowCrossing(
         (at: number): boolean => !inside(at),
         before,
         t,
-        Math.max(Number.MIN_VALUE, (t - before) * 2 ** -47.5),
+        Math.max(Number.MIN_VALUE, (t - before) * powBinary64(2, -47.5)),
       );
     before = t;
   }

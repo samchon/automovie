@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedArticulation,
@@ -309,7 +310,7 @@ export function prepareHingedArmArticulation(
           (turned: number): boolean => legal(probe(from + sign * turned)),
           inside,
           reach,
-          (reach - inside) * 2 ** (0.5 - SWIVEL_EDGE_BISECTIONS),
+          (reach - inside) * powBinary64(2, 0.5 - SWIVEL_EDGE_BISECTIONS),
           "lower",
         );
         break;

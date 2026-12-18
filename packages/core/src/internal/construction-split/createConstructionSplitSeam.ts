@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplitSeam,
@@ -265,7 +266,7 @@ export function createConstructionSplitSeam(
         (s: number): boolean => partial(i, s) < target,
         0,
         h[i]!,
-        h[i]! * 2 ** -51.5,
+        h[i]! * powBinary64(2, -51.5),
         "middle",
       );
       const at: ICreateConstructionSplitSeamSpanResult = span(i, reach / h[i]!);

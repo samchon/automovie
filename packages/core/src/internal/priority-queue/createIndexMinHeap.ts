@@ -40,7 +40,7 @@ export function createIndexMinHeap(): IIndexMinHeap {
         if (
           child + 1 < size &&
           (keys[child + 1]! < keys[child]! ||
-            (keys[child + 1]! === keys[child]! &&
+            (keys[child + 1] === keys[child] &&
               indices[child + 1]! < indices[child]!))
         )
           ++child;

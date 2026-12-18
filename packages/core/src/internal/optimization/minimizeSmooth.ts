@@ -1,10 +1,5 @@
 import { searchWolfeStep } from "./searchWolfeStep";
-
-/** A smooth function's value and gradient at one point. */
-export interface ISmoothSample {
-  readonly value: number;
-  readonly gradient: readonly number[];
-}
+import type { ISmoothSample } from "./ISmoothSample";
 
 /** The largest component of the gradient at rest, the source's `gtol`. */
 const FLAT: number = 1e-5;

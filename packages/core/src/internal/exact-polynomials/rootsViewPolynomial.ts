@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 
 /**
@@ -51,7 +52,7 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
       (t: number): boolean => Math.sign(value(t)) === sign,
       lo,
       hi,
-      (hi - lo) * 2 ** -59.5,
+      (hi - lo) * powBinary64(2, -59.5),
       "middle",
     );
     if (root > 0 && root < 1) roots.push(root);

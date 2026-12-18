@@ -7,10 +7,8 @@ import { prepareGroundRelief } from "../../graded-ground/prepareGroundRelief";
 import type { IGroundRelief } from "../../graded-ground/IGroundRelief";
 import type { ITerrainPad } from "./ITerrainPad";
 import { readTerrainMargin } from "./readTerrainMargin";
-import {
-  type TerrainClearance,
-  prepareTerrainClearance,
-} from "./prepareTerrainClearance";
+import type { TerrainClearance } from "./TerrainClearance";
+import { prepareTerrainClearance } from "./prepareTerrainClearance";
 
 /**
  * Bind the ground as the pads leave it: the level of the first pad that holds a

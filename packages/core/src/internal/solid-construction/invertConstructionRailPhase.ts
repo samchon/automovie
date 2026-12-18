@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { AutoMovieCoreMath } from "../../math/algebra/AutoMovieCoreMath";
 import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -33,7 +34,7 @@ export function invertConstructionRailPhase(
       low: 0,
       high: turn,
       known: { low: 0, high: 1 },
-      tolerance: turn * 2 ** -200,
+      tolerance: turn * powBinary64(2, -200),
     });
   return Math.abs(past(low)) <= Math.abs(past(high)) ? low : high % turn;
 }

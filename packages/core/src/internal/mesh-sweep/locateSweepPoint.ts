@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieLocateSweepPoint,
   IAutoMovieSweepFrame,
@@ -37,7 +38,7 @@ export function locateSweepPoint(
           (at: number): boolean => Math.sign(plane(at)) === side,
           (k - 1) / LOCATE_SWEEP_POINT_SAMPLES,
           u,
-          2 ** (0.5 - LOCATE_SWEEP_POINT_BISECTIONS) / LOCATE_SWEEP_POINT_SAMPLES,
+          powBinary64(2, 0.5 - LOCATE_SWEEP_POINT_BISECTIONS) / LOCATE_SWEEP_POINT_SAMPLES,
           "middle",
         ),
       );

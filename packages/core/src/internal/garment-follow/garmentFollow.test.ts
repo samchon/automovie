@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { bindGarmentPoint } from "./bindGarmentPoint";
-import { type GarmentFollow, prepareGarmentFollow } from "./prepareGarmentFollow";
+import type { GarmentFollow } from "./GarmentFollow";
+import { prepareGarmentFollow } from "./prepareGarmentFollow";
 
 /** Six equal triangles around the origin, outward along `+Z`. */
 const hexagon: IAutoMovieGarmentWearer = {

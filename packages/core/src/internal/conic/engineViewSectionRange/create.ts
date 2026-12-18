@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieSource,
   IAutoMovieViewSection,
@@ -40,7 +41,7 @@ export function create(
       (r: number): boolean => at(r) !== null,
       inside,
       outside,
-      Math.abs(outside - inside) * 2 ** (0.5 - steps),
+      Math.abs(outside - inside) * powBinary64(2, 0.5 - steps),
       "lower",
     );
   }

@@ -68,7 +68,10 @@ export function prepareHumanHairMaterials(): IHumanHairMaterials {
       if (HUMAN_HAIR_MIXTURES[color] !== undefined)
         return borrow(cards, `${color} ${seed}`, (): THREE.MeshPhysicalMaterial => build(color, seed));
       return borrow(cards, color, (): THREE.MeshPhysicalMaterial => {
-        if (white === undefined) return white = build(color, seed);
+        if (white === undefined) {
+          white = build(color, seed);
+          return white;
+        }
         const tint: IAutoMovieColor = humanHairTint(color);
         const material: THREE.MeshPhysicalMaterial = white.clone();
         material.color.setRGB(tint.r, tint.g, tint.b);

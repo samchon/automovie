@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionComposedEnd,
@@ -107,7 +108,7 @@ export function deriveConstructionSplitCompose(
         low: (turn * k) / m,
         high: (turn * (k + 1)) / m,
         known: { low: 0, high: 1 },
-        tolerance: (turn / m) * 2 ** -200,
+        tolerance: (turn / m) * powBinary64(2, -200),
       });
       if (!crossing.success) return crossing;
       (here > 0 ? falls : rises).push(crossing.value.high);
@@ -303,7 +304,7 @@ export function deriveConstructionSplitCompose(
           low: Math.min(pa, to),
           high: Math.max(pa, to),
           known: { low: 0, high: 1 },
-          tolerance: Math.abs(to - pa) * 2 ** -200,
+          tolerance: Math.abs(to - pa) * powBinary64(2, -200),
         });
         if (!crossing.success) return crossing;
         const point = at((crossing.value.low + crossing.value.high) / 2);

@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSkinCut,
@@ -182,7 +183,7 @@ export function createConstructionSkinCut(
           low: Math.min(before, here),
           high: Math.max(before, here),
           known: { low: 0, high: 1 },
-          tolerance: Math.abs(here - before) * 2 ** -200,
+          tolerance: Math.abs(here - before) * powBinary64(2, -200),
         });
         return crossing.success
           ? {

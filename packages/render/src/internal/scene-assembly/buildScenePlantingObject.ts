@@ -11,7 +11,8 @@ import type { IAutoMovieRenderPlantingObject } from "../../scene/geometry/IAutoM
 import { preparePopulationView } from "../formation-instancing/preparePopulationView";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IOwnedResource } from "./IOwnedResource";
-import { type IPlantingDrawing, drawPlantingLevels } from "./drawPlantingLevels";
+import type { IPlantingDrawing } from "./IPlantingDrawing";
+import { drawPlantingLevels } from "./drawPlantingLevels";
 import { reportSceneRetirement } from "./reportSceneRetirement";
 import { samePlainValue } from "./samePlainValue";
 

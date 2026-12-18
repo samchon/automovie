@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
@@ -128,7 +129,7 @@ export function reach(
             inside,
             lo,
             hi,
-            (hi - lo) * 2 ** (0.5 - HALVINGS),
+            (hi - lo) * powBinary64(2, 0.5 - HALVINGS),
             "lower",
           )
         : 0;

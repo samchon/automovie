@@ -2,12 +2,7 @@ import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
 import { pointInPolygon } from "../../planar-outline/pointInPolygon";
 import { prepareBoundary } from "../../planar-polygon-edges/prepareBoundary";
-
-/** Whether a disk on the plan is clear of everything. */
-export type TerrainClearance = (
-  center: IAutoMoviePlanarPoint,
-  radius: number,
-) => boolean;
+import type { TerrainClearance } from "./TerrainClearance";
 
 /** Bind convex pieces for the question whether a disk reaches any of them. */
 export function prepareTerrainClearance(

@@ -1,44 +1,9 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieArticulatedRig,
-  IAutoMovieJoint,
-  IAutoMovieMotionSlot,
-  IAutoMovieSite,
-  IAutoMovieTransform,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieMotionSlot, IAutoMovieSite, IAutoMovieTransform } from "@automovie/interface";
 
 import { relativeRigidTransform } from "./relativeRigidTransform";
 import { slotOf } from "./slotOf";
-
-/** A joint at rest in its model's space, the link of its parts. */
-export interface ILoweredJoint {
-  /** The joint's id, which its link takes. */
-  readonly id: string;
-
-  /** The affordance kind, or `ball`. */
-  readonly kind: IAutoMovieAffordance["kind"] | "ball";
-
-  /** The joint that carries it; the root link when absent. */
-  readonly rides?: string | undefined;
-
-  /** Its frame. */
-  readonly frame: IAutoMovieTransform;
-
-  /** How it moves. */
-  readonly joint: IAutoMovieJoint;
-}
-
-/** The links of joints and the sites and slots on them. */
-export interface ILoweredContacts {
-  /** One link for each joint, each after the link that carries it. */
-  readonly bones: IAutoMovieArticulatedRig.IBone[];
-
-  /** Every affordance on the link that moves it. */
-  readonly sites: IAutoMovieSite[];
-
-  /** The sites another may occupy. */
-  readonly slots: IAutoMovieMotionSlot.ISlot[];
-}
+import type { ILoweredContacts } from "./ILoweredContacts";
+import type { ILoweredJoint } from "./ILoweredJoint";
 
 /**
  * Hang a model's joints and contacts on a root link, every frame in the link

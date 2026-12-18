@@ -1,16 +1,5 @@
 import type * as THREE from "three";
-
-/** Each vertex's leaf: its base and tip, model metres, and the farthest vertex. */
-export interface ILeafBlades {
-  /** Its leaf's base, three numbers per vertex. */
-  readonly base: Float32Array;
-
-  /** Its leaf's tip, three numbers per vertex. */
-  readonly tip: Float32Array;
-
-  /** The greatest distance of a vertex from its leaf's base. */
-  readonly reach: number;
-}
+import type { ILeafBlades } from "./ILeafBlades";
 
 /**
  * Find every leaf of a mesh: each connected piece of its triangles, whose
@@ -32,7 +21,11 @@ export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades {
   // Union-find over the triangles' corners.
   const root: Int32Array = new Int32Array(count).map((_, i: number): number => i);
   const find = (i: number): number => {
-    while (root[i] !== i) i = root[i] = root[root[i]!]!;
+    while (root[i] !== i) {
+      const ancestor: number = root[root[i]!]!;
+      root[i] = ancestor;
+      i = ancestor;
+    }
     return i;
   };
   const index: THREE.BufferAttribute | null = geometry.index;

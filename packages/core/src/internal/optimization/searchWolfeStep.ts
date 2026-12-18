@@ -1,8 +1,4 @@
-/** A function's value and slope at one step. */
-export interface IStepSample {
-  readonly value: number;
-  readonly slope: number;
-}
+import type { IStepSample } from "./IStepSample";
 
 /** One end of the interval that holds the step. */
 interface IEnd extends IStepSample {

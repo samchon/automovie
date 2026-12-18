@@ -305,7 +305,7 @@ export function prepareHumanSkin(
   lap("bodyTransfer");
   const tBodyWeights: number =
     emitSubStage === undefined ? 0 : performance.now();
-  const stride: 8 = 8;
+  const stride = 8 as const;
   const boneIndices: number[] = new Array<number>(vertexCount * stride);
   const weights: number[] = new Array<number>(vertexCount * stride);
   packHumanBodySkinWeights({

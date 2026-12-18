@@ -14,11 +14,9 @@ import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES"
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { humanoidLimit } from "./humanoidLimit";
 import { lowerArticulations } from "./lowerArticulations";
-import {
-  lowerContacts,
-  type ILoweredContacts,
-  type ILoweredJoint,
-} from "./lowerContacts";
+import { lowerContacts } from "./lowerContacts";
+import type { ILoweredContacts } from "./ILoweredContacts";
+import type { ILoweredJoint } from "./ILoweredJoint";
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;

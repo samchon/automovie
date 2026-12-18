@@ -1,3 +1,4 @@
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieConicHermite,
   IAutoMovieConicHermiteField,
@@ -90,7 +91,7 @@ export function locateReading(
     (middle: number): boolean => angleAt(middle) < angle,
     -span,
     span,
-    span * 2 ** -62.5,
+    span * powBinary64(2, -62.5),
     "middle",
   );
   const reading: IAutoMovieConicHermiteField.IProjective<number> = projective(

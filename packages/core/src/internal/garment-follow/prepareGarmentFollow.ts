@@ -13,12 +13,7 @@ import { segmentShare } from "../segment-geometry/segmentShare";
 import { closestPointOnTriangle } from "../triangle-geometry/closestPointOnTriangle";
 import type { IGarmentBind } from "./IGarmentBind";
 import { bindGarmentPoint } from "./bindGarmentPoint";
-
-/** Write each bound point, in order, for a posed skin. */
-export type GarmentFollow = (
-  skin: ArrayLike<number>,
-  out: Float32Array | Float64Array,
-) => void;
+import type { GarmentFollow } from "./GarmentFollow";
 
 type Vector = readonly [number, number, number];
 interface ITriangle extends IAutoMovieMeshQueryHierarchy.IEntry {

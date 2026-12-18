@@ -1,3 +1,4 @@
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
 
 import { filmGlareLevels } from "./filmGlareLevels";
@@ -28,8 +29,8 @@ export function planFilmResponseTargets(
   ): IAutoMovieFilmPassPlan.ITarget {
     return {
       name,
-      width: Math.ceil(width / 2 ** level),
-      height: Math.ceil(height / 2 ** level),
+      width: Math.ceil(width / powBinary64(2, level)),
+      height: Math.ceil(height / powBinary64(2, level)),
       format: "rgba16f",
       depth: null,
     };

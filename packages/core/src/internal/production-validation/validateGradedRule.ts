@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IGroundBed } from "../graded-ground/IGroundBed";
-import {
-  type IBedConflict,
-  measureBedConflict,
-} from "../graded-ground/measureBedConflict";
+import type { IBedConflict } from "../graded-ground/IBedConflict";
+import { measureBedConflict } from "../graded-ground/measureBedConflict";
 import { prepareGroundBed } from "../graded-ground/prepareGroundBed";
 import { planarCross } from "../planar-intersection/planarCross";
 import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";

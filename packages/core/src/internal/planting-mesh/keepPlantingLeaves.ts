@@ -6,18 +6,7 @@ import type {
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { SALT_LEAF_RANK } from "../planting-salts/SALT_LEAF_RANK";
-
-/** The leaves a level keeps, and how much they grow to cover for the rest. */
-export interface IKeptPlantingLeaves {
-  /** Kept leaves, in the plant's order. */
-  leaves: IAutoMoviePlantingLeaf[];
-
-  /** Factor on each kept leaf's size. */
-  growth: number;
-
-  /** Drawn leaf area over the area of all the leaves. */
-  cover: number;
-}
+import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 
 /**
  * Keep the leaves whose rank falls under the level's share.

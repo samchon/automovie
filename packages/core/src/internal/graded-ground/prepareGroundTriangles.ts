@@ -1,14 +1,9 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import type { IGradedGround } from "./IGradedGround";
-import { type IGroundTriangles, divideGround } from "./divideGround";
+import { divideGround } from "./divideGround";
 import { prepareGradedGround } from "./prepareGradedGround";
-
-/** A graded ground with the triangles that it is drawn in. */
-export interface IGroundDrawing {
-  readonly ground: IGradedGround;
-  readonly triangles: IGroundTriangles;
-}
+import type { IGroundDrawing } from "./IGroundDrawing";
 
 /**
  * Prepare a graded rule for drawing. Surfaces that share a rule object share the

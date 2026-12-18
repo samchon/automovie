@@ -1,6 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { type ISmoothSample, minimizeSmooth } from "../optimization/minimizeSmooth";
+import type { ISmoothSample } from "../optimization/ISmoothSample";
+import { minimizeSmooth } from "../optimization/minimizeSmooth";
 
 /**
  * Find the control point of a quadratic Bezier that leaves its start and

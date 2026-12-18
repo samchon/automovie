@@ -12,7 +12,8 @@ import type { ILeafFlutter } from "./ILeafFlutter";
 import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
 import { applyLeafFlutterMaterial } from "./applyLeafFlutterMaterial";
 import { readBoundLeafFlutter } from "./readBoundLeafFlutter";
-import { type ILeafBlades, readLeafBlades } from "./readLeafBlades";
+import type { ILeafBlades } from "./ILeafBlades";
+import { readLeafBlades } from "./readLeafBlades";
 
 /**
  * Teach each kind of leaf to turn on its stem in the shot's wind.

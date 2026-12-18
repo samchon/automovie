@@ -1,15 +1,7 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
 import { CLIP_EPSILON } from "../primitive-meshing/CLIP_EPSILON";
-
-/** A convex polygon divided by another one. */
-export interface IGroundDivision {
-  /** What lies in the other one; `null` when they share no area. */
-  readonly inside: readonly IAutoMovieHeightRule.IBedCorner[] | null;
-
-  /** Convex polygons that make up the rest. */
-  readonly outside: readonly (readonly IAutoMovieHeightRule.IBedCorner[])[];
-}
+import type { IGroundDivision } from "./IGroundDivision";
 
 /**
  * Divide a convex polygon by a convex area, one half-plane after another.

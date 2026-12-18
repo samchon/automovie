@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { rotateVector } from "../rotation/quaternion/rotateVector";
-import type { IKeptPlantingLeaves } from "./keepPlantingLeaves";
+import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 
 /**
  * Place the leaf's mesh at every kept leaf, grown about its base, and write them
