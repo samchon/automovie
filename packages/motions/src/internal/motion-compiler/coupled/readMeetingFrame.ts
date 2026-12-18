@@ -74,6 +74,21 @@ export function readMeetingFrame(
       );
     const pad: IAutoMovieMotionHumanArmWrestle.IParamsPad =
       meeting.elbows[role as keyof typeof meeting.elbows];
+    // Each elbow bears on its own point: one point under both would plant the
+    // two elbows together and leave the clasp's sway no axis between them.
+    const { first, second } = meeting.elbows;
+    if (first.prop === second.prop && first.point === second.point)
+      return refuseHumanMotion(
+        {
+          performer: context.subject,
+          kind: "parameter",
+          axis: `${path}.meeting.elbows`,
+          value: meeting.elbows,
+          reason: `both elbows are planted on ${first.prop}'s point "${first.point}"`,
+          fix: "name each role's own elbow pad",
+        },
+        context.offset,
+      );
     return prepareReferenceFrameAt(context, {
       target: { type: "site", entity: pad.prop, site: pad.point },
     })(0);
