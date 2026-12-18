@@ -17,33 +17,36 @@ import { walkWalking } from "../locomotion/walkWalking";
 import { withContactWarnings } from "../partner-contact/withContactWarnings";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanTravelAvoidance } from "../travel-clearance/prepareHumanTravelAvoidance";
-import { admitUnsteadyWalk } from "./admitUnsteadyWalk";
 import { prepareLocomotion } from "./prepareLocomotion";
 import { stepGait } from "./stepGait";
 
 /**
  * Prepare a walking route with a named pace and its complete foot schedule.
  */
-export function stepPrepareWalk(
-  context: IAutoMovieMotionHumanActionContext,
+export function bindWalkRoute(
   props: IAutoMovieMotionHumanWalkParams,
-): WalkResult {
-  const { from, feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
-  const admitted = admitUnsteadyWalk(props);
-  if (!admitted.success) return admitted;
-  const unsteady: boolean =
-    props.limp !== undefined ||
+): (context: IAutoMovieMotionHumanActionContext) => WalkResult {
+  const gait = props.limp !== undefined ||
     props.width !== undefined ||
-    props.unevenness !== undefined;
-  const useGaitClock: boolean =
-    unsteady ||
-    (from?.family === "run" && !feet.left.planted && !feet.right.planted) ||
+    props.unevenness !== undefined ||
     props.manner !== undefined ||
     props.station !== undefined ||
     props.cadence !== undefined ||
     props.on !== undefined ||
     (props.facing?.type === "yaw" && (props.facing.keys?.length ?? 0) > 0) ||
-    (props.facing?.type === "toward" && props.facing.turn !== undefined) ||
+    (props.facing?.type === "toward" && props.facing.turn !== undefined);
+  return (context) => stepPrepareWalk(context, props, gait);
+}
+
+function stepPrepareWalk(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanWalkParams,
+  gait: boolean,
+): WalkResult {
+  const { from, feet }: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
+  const useGaitClock: boolean =
+    gait ||
+    (from?.family === "run" && !feet.left.planted && !feet.right.planted) ||
     (context.tempo !== undefined && context.tempo !== 1);
   // A level route with no peers has no scene-dependent targets. Its own
   // streams, body, entry and clock determine the complete foot schedule.

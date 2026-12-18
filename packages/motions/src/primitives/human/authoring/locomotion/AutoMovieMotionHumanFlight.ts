@@ -13,10 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { FLIGHT_SHAPES } from "../../../../internal/aerial/FLIGHT_SHAPES";
-import { measureFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/measureFlightBounce";
+import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWalkCompiler";
 import { prepareFlightBounce } from "../../../../internal/motion-compiler/flight/bounce/prepareFlightBounce";
 import { flightVelocityFromPush } from "../../../../internal/motion-compiler/flight/flightVelocityFromPush";
-import { prepareFlightImpact } from "../../../../internal/motion-compiler/flight/impact/prepareFlightImpact";
 import { measureFlightLeap } from "../../../../internal/motion-compiler/flight/leap/measureFlightLeap";
 import { prepareFlightLeap } from "../../../../internal/motion-compiler/flight/leap/prepareFlightLeap";
 import { prepareFlight } from "../../../../internal/motion-compiler/flight/prepareFlight";
@@ -115,7 +114,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IBed,
   ): IAutoMovieResult<IAutoMovieMotionHumanFlight.IBounced, IAutoMovieMotionError, null> {
-    return measureFlightBounce(context.body.massModel.mass, props);
+    return AutoMovieMotionWalkCompiler.compile({ type: "bounced", props })(context);
   }
 
   /**
@@ -221,7 +220,7 @@ export namespace AutoMovieMotionHumanFlight {
     IAutoMovieMotionError,
     IAutoMovieMotionHumanPreparedPart | null
   > {
-    return prepareFlightImpact(context, props);
+    return AutoMovieMotionWalkCompiler.compile({ type: "impact", props })(context);
   }
 
   /**

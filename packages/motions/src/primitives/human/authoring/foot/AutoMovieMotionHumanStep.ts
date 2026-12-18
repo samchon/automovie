@@ -17,7 +17,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { stepPrepareWalk } from "../../../../internal/step/stepPrepareWalk";
+import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWalkCompiler";
 
 import { declareTimedTravel } from "../../../../internal/locomotion/declareTimedTravel";
 import { declareWalk } from "../../../../internal/locomotion/declareWalk";
@@ -153,7 +153,7 @@ export namespace AutoMovieMotionHumanStep {
   export function prepareWalk(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanWalkParams,
-  ): ReturnType<typeof stepPrepareWalk>;
+  ): AutoMovieMotionWalkCompiler.IWalkResult;
   export function prepareWalk(
     ...args:
       | [IAutoMovieMotionHumanWalkParams]
@@ -161,8 +161,9 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanTimedOperation<
     "travel",
     IAutoMovieMotionHumanPartTravel<"start" | "end">
-  > | ReturnType<typeof stepPrepareWalk> {
-    if (args.length === 2) return stepPrepareWalk(args[0], args[1]);
+  > | AutoMovieMotionWalkCompiler.IWalkResult {
+    if (args.length === 2)
+      return AutoMovieMotionWalkCompiler.compile({ type: "walk", props: args[1] })(args[0]);
     const props = args[0];
     return declareWalk(props);
   }

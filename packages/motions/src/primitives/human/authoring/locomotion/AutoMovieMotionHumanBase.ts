@@ -43,7 +43,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareEnteredBase } from "../../../../internal/entry-support/prepareEnteredBase";
-import { prepareBaseRopeTraverse } from "../../../../internal/jump-rope/prepareBaseRopeTraverse";
+import { AutoMovieMotionWalkCompiler } from "../../../compiler/AutoMovieMotionWalkCompiler";
 import { baseTravel } from "../../../../internal/base/baseTravel";
 
 import { declareCarEntry } from "../../../../internal/base/declareCarEntry";
@@ -559,14 +559,15 @@ export namespace AutoMovieMotionHumanBase {
   export function prepareRopeTraverse(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation,
-  ): ReturnType<typeof prepareBaseRopeTraverse>;
+  ): AutoMovieMotionWalkCompiler.ITraverseResult;
   export function prepareRopeTraverse(
     ...args: [IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation] | [IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanRopeTraverseRope | IAutoMovieMotionHumanBase.IHookedTraverseContinuation]
   ): IAutoMovieMotionHumanTimedOperation<
     "traversing",
     IAutoMovieMotionHumanPartClimb<"start" | "end">
-  > | ReturnType<typeof prepareBaseRopeTraverse> {
-    if (args.length === 2) return prepareBaseRopeTraverse(args[0], args[1]);
+  > | AutoMovieMotionWalkCompiler.ITraverseResult {
+    if (args.length === 2)
+      return AutoMovieMotionWalkCompiler.compile({ type: "traverse", props: args[1] })(args[0]);
     const route = args[0];
     const { manner, along, style }: typeof route = route;
     const operation: IAutoMovieMotionHumanPartClimb<"start" | "end"> = climb({
