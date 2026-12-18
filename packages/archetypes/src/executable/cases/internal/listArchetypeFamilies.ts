@@ -23,15 +23,30 @@ import { isArchetypeFamily } from "./isArchetypeFamily";
 const VARIANTS: Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>
 > = {
+  AutoMovieArchetypeCloth: {
+    towel: { model: "towel" },
+    sheet: { model: "sheet" },
+    flag: { model: "flag" },
+  },
   AutoMovieArchetypeControl: {
     lever: { kind: "lever" },
     dial: { kind: "dial" },
+  },
+  AutoMovieArchetypeCord: {
+    rope: { model: "rope" },
+    lace: { model: "lace" },
   },
   AutoMovieArchetypeDoor: {
     lever: { hardware: "lever" },
     knob: { hardware: "knob" },
     plate: { hardware: "plate" },
     sliding: { kind: "sliding" },
+  },
+  AutoMovieArchetypeThrowingCircle: {
+    shot: { event: "shot" },
+    hammer: { event: "hammer" },
+    discus: { event: "discus" },
+    javelin: { event: "javelin" },
   },
 };
 
@@ -61,10 +76,18 @@ const CONSUMERS: Readonly<
 > = {
   AutoMovieArchetypeSwing: (family, model) =>
     (family as { seat: (swing: AutoMovieArchetype) => unknown }).seat(model),
-  AutoMovieArchetypeDoor: (family, model) =>
-    (
-      family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
-    ).hingeResistance(model),
+  AutoMovieArchetypeDoor: (family, model) => {
+    const hinged = (
+      family as {
+        hingeResistance: (
+          door: AutoMovieArchetype,
+        ) => AutoMovieArchetype.IAdmission<unknown>;
+      }
+    ).hingeResistance(model);
+    // A sliding door has no hinge to resist: the model only records its
+    // reference opening force.
+    return hinged.success ? hinged : model.dimensions.force;
+  },
 };
 
 /**
@@ -121,6 +144,12 @@ export function listArchetypeFamilies(): Readonly<
           value.create({ ...base, ...choice, ...params }, seed),
         alternatives: modelFormsOf(value, key, { ...base, ...choice }),
         excludes: (form, dimension, figure) => {
+          // Read shafts settle a cart's gap behind the horse, so a model that
+          // has them refuses a stated one.
+          const shafts = (
+            value as { MODELS?: { shafts?: Record<string, unknown> } }
+          ).MODELS?.shafts?.[form];
+          if (dimension === "clearance" && shafts !== undefined) return true;
           const range = (
             value as {
               MODELS?: {
