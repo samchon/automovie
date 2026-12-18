@@ -12,7 +12,8 @@ import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { UP } from "../vectors/vector3/UP";
 import { scale } from "../vectors/vector3/scale";
 import { AFFORDANCE_MARK_COLORS } from "./AFFORDANCE_MARK_COLORS";
-import { type IAffordanceOutline, outlineAffordance } from "./outlineAffordance";
+import type { IAffordanceOutline } from "./IAffordanceOutline";
+import { outlineAffordance } from "./outlineAffordance";
 
 /** Draw an arrow out of every joint and site, and the outline of its extent. */
 export function markAffordances({

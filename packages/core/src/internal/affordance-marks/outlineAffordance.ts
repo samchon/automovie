@@ -4,15 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
-
-/** The line of an extent, in the joint's or site's own frame. */
-export interface IAffordanceOutline {
-  /** Whether the last corner joins the first. */
-  readonly closed: boolean;
-
-  /** The corners, metres; the two ends of a line that is not closed. */
-  readonly corners: readonly IAutoMovieVector3[];
-}
+import type { IAffordanceOutline } from "./IAffordanceOutline";
 
 /**
  * Outline how far a joint or site extends.
