@@ -26,9 +26,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
-import { assemblePosture } from "../body/assemblePosture";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "../../posture-curves/IPrepareHumanAdaptiveKnotsPoint";
 import { prepareHumanSeededKnotsResult } from "../../posture-curves/prepareHumanSeededKnotsResult";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
@@ -89,7 +89,7 @@ export function prepareWarpRoot<Instant extends string>(
   const landed: ReturnType<typeof beneath> = observe(land);
   if (!landed.success) return landed;
   const opened: ReturnType<typeof beneath> = observe(start);
-  if (!opened.success) return withStageWarnings(opened, { warnings });
+  if (!opened.success) return withContactWarnings(opened, { warnings });
   function sample(t: number): ReturnType<typeof beneath> {
     return t === start ? opened : t === land ? landed : observe(t);
   }
@@ -105,12 +105,12 @@ export function prepareWarpRoot<Instant extends string>(
     props.point === undefined
       ? { success: true, value: landing }
       : prepareLiveHumanFrame(context, props.point).at(arrival, land);
-  if (!point.success) return withStageWarnings(point, { warnings });
+  if (!point.success) return withContactWarnings(point, { warnings });
   warnings.push(...(point.warnings ?? []));
   const target: ReturnType<typeof prepareLiveHumanFrame>["at"] =
     prepareLiveHumanFrame(context, props.target).at;
   const goal: ReturnType<typeof target> = target(arrival, land);
-  if (!goal.success) return withStageWarnings(goal, { warnings });
+  if (!goal.success) return withContactWarnings(goal, { warnings });
   warnings.push(...(goal.warnings ?? []));
 
   const mode: IAutoMovieMotionWarp.Mode = props.mode ?? "displace";
@@ -129,7 +129,7 @@ export function prepareWarpRoot<Instant extends string>(
         }, start, land, context.offset)
       : undefined;
   if (travelled?.success === false)
-    return withStageWarnings(travelled, { warnings });
+    return withContactWarnings(travelled, { warnings });
   warnings.push(...(travelled?.warnings ?? []));
   const displacement: ReturnType<
     typeof AutoMovieCoreMotionWarp.prepareDisplacement
@@ -171,8 +171,8 @@ export function prepareWarpRoot<Instant extends string>(
         ({ lower, effector }: IAutoMoviePlantChain): AutoMovieHumanoidBone[] =>
           [lower, effector],
       ));
-  const assemble: ReturnType<typeof assemblePosture> =
-    assemblePosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
 
   const knots: ReturnType<typeof prepareHumanSeededKnotsResult<IWarpRootSample>> =
     prepareHumanSeededKnotsResult<IWarpRootSample>({
@@ -259,7 +259,7 @@ export function prepareWarpRoot<Instant extends string>(
         };
       },
     });
-  if (!knots.success) return withStageWarnings(knots, { warnings });
+  if (!knots.success) return withContactWarnings(knots, { warnings });
   const { times, payloads }: typeof knots.value = knots.value;
 
   const limbs: IAutoMovieMotionHumanPreparedLimb[] = [];
@@ -296,14 +296,14 @@ export function prepareWarpRoot<Instant extends string>(
         command: "warpRoot",
         ...(context.work === undefined ? {} : { work: context.work }),
       });
-    if (!fitted.success) return withStageWarnings(fitted, { warnings });
+    if (!fitted.success) return withContactWarnings(fitted, { warnings });
     warnings.push(...(fitted.warnings ?? []));
     limbs.push(fitted.value);
   }
 
   const type = (i: number): "stop" | "pass" =>
     i === times.length - 1 ? "stop" : "pass";
-  return withStageWarnings({ success: true, value: prepareMotionPart({
+  return withContactWarnings({ success: true, value: prepareHumanPart({
     tracks: [
       prepareHumanRootTrack({
         start,

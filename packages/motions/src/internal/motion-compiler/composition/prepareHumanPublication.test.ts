@@ -12,8 +12,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionCompiler } from "../../../compiler/AutoMovieMotionCompiler";
-import { prepareMotionPart } from "../part/prepareMotionPart";
-import { toMotionError } from "../diagnostics/toMotionError";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import { compileHumanComposition } from "./compileHumanComposition";
@@ -24,7 +24,7 @@ type Outcome = IAutoMovieMotionHumanAuthoring.IPartOutcome;
 type Operand = IAutoMovieMotionHumanOperand<Instant>;
 
 function finding(axis: string, severity: "error" | "warning" = "warning"): IAutoMovieMotionError {
-  return toMotionError({
+  return toHumanMotionError({
     kind: "parameter", axis, value: -1, reason: "Motion outside the admitted window.", fix: "Increase the window.",
   }, 0, undefined, severity);
 }
@@ -47,7 +47,7 @@ test("a transfer binds the seat only after support and keeps it through a refuse
   }, { bindSupportedEnds: true });
   const origin: IAutoMovieMotionHumanBase = { kind: "seated", seat: { at: { x: 0, y: 0.4, z: 0 }, yaw: 0 } };
   const destination: IAutoMovieMotionHumanBase = { kind: "seated", seat: { at: { x: 1, y: 0.4, z: 0 }, yaw: 90 } };
-  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({ ends: origin });
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({ ends: origin });
   const warning: IAutoMovieMotionError = finding("support");
   for (const stop of ["null", "partial", "clasp", "none"] as const) {
     const admitted: boolean = stop === "clasp" || stop === "none";
@@ -103,7 +103,7 @@ test("support, temporary layers and the entry hold gate the implement path in or
       clocks: [timing],
       parts: [stop === "support"
         ? { success: false, value: null, errors: [finding("footwork", "error")] }
-        : prepareMotionPart({})],
+        : prepareHumanPart({})],
       operands: [{
         type: "add",
         get props(): Extract<Operand, { type: "add" }>["props"] {
@@ -137,7 +137,7 @@ test("warning placement follows each stage once even when a later arm shares the
   const b: IAutoMovieMotionError = finding("second");
   const c: IAutoMovieMotionError = finding("arm");
   const error: IAutoMovieMotionError = finding("refused", "error");
-  const empty: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
+  const empty: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
   for (const mode of ["evaluation", "publication"] as const) {
     const run: ReturnType<typeof AutoMovieMotionCompiler.human<"hold">> = AutoMovieMotionCompiler.human<"hold">({
       type: "human", timing: { type: "prepared", index: 0 }, base: { type: "prepared", index: 0 },
@@ -198,12 +198,12 @@ test("independent grips keep each admitted hand and skip the suffix until both s
     function hand(side: string, bit: number): Outcome {
       reads.push(side);
       return mask & bit ? { success: false, value: null, errors: [finding(side, "error")] }
-        : { success: true, value: prepareMotionPart({ events: [{ name: side, time: 0 }] }) };
+        : { success: true, value: prepareHumanPart({ events: [{ name: side, time: 0 }] }) };
     }
     const result: ReturnType<typeof run> = run(context, {
       clocks: [timing],
       get parts(): Outcome[] {
-        return new Proxy<Outcome[]>([prepareMotionPart({})], {
+        return new Proxy<Outcome[]>([prepareHumanPart({})], {
           get(target: Outcome[], key: string | symbol): unknown {
             return key === "1" ? hand("left", 1) : key === "2" ? hand("right", 2) : Reflect.get(target, key);
           },
@@ -240,7 +240,7 @@ test("a refused trace never touches digit keys and an empty sequence publishes n
     }], policy: {},
   });
   const timing: Clock = clockFor(context);
-  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
   for (const state of ["refused", "empty"] as const) {
     const reads: string[] = [];
     const result: ReturnType<typeof run> = run(context, {

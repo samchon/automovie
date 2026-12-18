@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanOperationTiming } from "../../timing/IHumanOperationTiming";
 import { prepareFlightTetherLaw } from "./prepareFlightTetherLaw";
 
@@ -29,7 +29,7 @@ export function timeFlightTether<Instant extends string>(
   if (!tether.success) return { ...tether, value: null };
   const { taut, lowest } = tether.value.measure;
   if (!Number.isFinite(lowest))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
       axis: "velocity",

@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { readHumanPhaseSpan } from "../../phase-clock/readHumanPhaseSpan";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
@@ -86,14 +86,14 @@ export function prepareFootPlant<Instant extends string>(
           ...(back === undefined ? {} : { back: back.time }),
         });
     }
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter", axis: "turns", value: props.turns,
       reason: "the plant service supports only a rock or pivot on the entered foot",
       fix: "use the rock or pivot turn sequence",
     }, context.offset + start);
   }
   if (props.target === undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: "target",
       value: props.target,
@@ -119,7 +119,7 @@ export function prepareFootPlant<Instant extends string>(
   };
   const reachable: ReturnType<ReturnType<typeof prepareReachable>> =
     prepareReachable(context, props.side)(placed.ankle, start);
-  if (!reachable.success) return withStageWarnings(reachable, opened);
+  if (!reachable.success) return withContactWarnings(reachable, opened);
   const leg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
     context.body,
     props.side,
@@ -183,7 +183,7 @@ export function prepareFootPlant<Instant extends string>(
     const time: number = start + influence.value.rise;
     aligned = target(time);
     if (!aligned.success)
-      return withStageWarnings(aligned, opened, reachable);
+      return withContactWarnings(aligned, opened, reachable);
     const entry: IAutoMovieHumanLimbGoal = leg(
       context.entry.posture,
       foot,
@@ -209,9 +209,9 @@ export function prepareFootPlant<Instant extends string>(
   const closed: IAutoMovieResult<IAutoMovieRigidTransform | undefined, IAutoMovieMotionError, null> =
     live ? target(end) : { success: true, value: undefined };
   if (!closed.success)
-    return withStageWarnings(closed, opened, reachable, aligned);
+    return withContactWarnings(closed, opened, reachable, aligned);
   if (!influence.success)
-    return withStageWarnings(influence, opened, reachable, aligned, closed);
+    return withContactWarnings(influence, opened, reachable, aligned, closed);
 
   keys.push({
     type: "stop",
@@ -233,9 +233,9 @@ export function prepareFootPlant<Instant extends string>(
     },
   );
   if (!track.success)
-    return withStageWarnings(track, opened, reachable, aligned, closed, influence);
+    return withContactWarnings(track, opened, reachable, aligned, closed, influence);
   const duration: number = props.phases.end;
-  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: [track.value],
     inputs: live ? [{ name: input, target: props.target }] : [],
     contacts: [
@@ -248,7 +248,7 @@ export function prepareFootPlant<Instant extends string>(
       },
     ],
   });
-  return withStageWarnings(
+  return withContactWarnings(
     { ...track, value },
     opened,
     reachable,

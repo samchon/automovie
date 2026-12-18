@@ -9,10 +9,10 @@ import type {
 
 import type { IPreparedFallAt } from "../../flight/IPreparedFallAt";
 import { prepareFallAt } from "../../flight/prepareFallAt";
-import { noMotionValue } from "../diagnostics/noMotionValue";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanFallPart } from "../../prepared-tracks/prepareHumanFallPart";
 
 /**
@@ -40,7 +40,7 @@ export function prepareFlightFall<Instant extends string>(
   IAutoMovieMotionHumanPreparedPart | null
 > {
   if (props.line !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.line`,
       value: undefined,
@@ -58,7 +58,7 @@ export function prepareFlightFall<Instant extends string>(
   if (!window.success) return window;
   const [start, end] = window.value;
   if (!(end > start))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.end`,
       value: end,
@@ -67,7 +67,7 @@ export function prepareFlightFall<Instant extends string>(
       fix: "end the fall after it starts",
     }, context.offset + start);
   const fall: ReturnType<typeof prepareFallAt> = prepareFallAt(context, props, start);
-  if (fall.value === null) return noMotionValue(fall);
+  if (fall.value === null) return noHumanMotionValue(fall);
   const { entry, path: descent }: IPreparedFallAt = fall.value;
   const placed: ReturnType<typeof prepareHumanFallPart<Instant>> =
     prepareHumanFallPart(
@@ -82,7 +82,7 @@ export function prepareFlightFall<Instant extends string>(
       descent,
     );
   return fall.success
-    ? withStageWarnings(placed, window, fall)
+    ? withContactWarnings(placed, window, fall)
     : {
         ...placed,
         success: false,

@@ -4,7 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IFlightTurns } from "./IFlightTurns";
 
 /**
@@ -20,7 +20,7 @@ export function admitFlightTurns(
   offset: number,
 ): IAutoMovieResult<IFlightTurns, IAutoMovieMotionError, null> {
   if (turns.somersaults === "hipFirst")
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.somersaults`,
       value: turns.somersaults,
@@ -28,7 +28,7 @@ export function admitFlightTurns(
       fix: "give a finite number of somersaults or land on feet",
     }, offset);
   if (!Number.isFinite(turns.somersaults))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.somersaults`,
       value: turns.somersaults,
@@ -37,7 +37,7 @@ export function admitFlightTurns(
     }, offset);
   const twists: number = turns.twists ?? 0;
   if (!Number.isFinite(twists))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.twists`,
       value: twists,

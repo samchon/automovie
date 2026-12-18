@@ -11,7 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { toMotionError } from "../../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 import { requireMotionValue } from "../../../test/motions/requireMotionValue";
 import type { IFilmLayer } from "../layers/IFilmLayer";
 import type { IAffectKey } from "./IAffectKey";
@@ -255,7 +255,7 @@ test("starts a display at the instant of an event and keeps the others when one 
             success: false,
             value: null,
             errors: [
-              toMotionError({
+              toHumanMotionError({
                 kind: "participant",
                 axis: "of",
                 value: time.of,

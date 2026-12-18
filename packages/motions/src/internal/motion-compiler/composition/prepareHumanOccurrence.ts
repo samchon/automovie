@@ -8,7 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { decideHumanChance } from "../occurrence/decideHumanChance";
 import { prepareDefaults } from "../occurrence/prepareDefaults";
@@ -55,7 +55,7 @@ export function prepareHumanOccurrence<Phase extends string, Alias extends strin
         : decideHumanChance(context, when, `${path}.when`);
       if (!chance.success) return chance;
       if (chance.value.uses.length !== 0)
-        parts.push(prepareMotionPart({ variations: chance.value.uses }));
+        parts.push(prepareHumanPart({ variations: chance.value.uses }));
       if (!chance.value.happens) break;
       binding = instead.play as IAutoMovieMotionHumanBinding<Phase, Alias>;
       instead = binding.instead;

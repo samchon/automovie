@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { planAgenda } from "../../agenda/planAgenda";
-import { toMotionError } from "../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 
 /**
  * The compiler service of the `agenda` command: plan an agenda's walks through
@@ -72,7 +72,7 @@ function admitRoutes(
   const errors: IAutoMovieMotionError[] = [];
   const refuse = (axis: string, value: unknown, reason: string, fix: string, performer?: string): void => {
     errors.push(
-      toMotionError({
+      toHumanMotionError({
         kind: "parameter",
         axis,
         value,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { toMotionError } from "../../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 
 /**
@@ -56,7 +56,7 @@ export function placeOrderCues(
       success: false,
       value: track.length === 0 ? null : track,
       errors: [
-        toMotionError(
+        toHumanMotionError(
           {
             kind: "parameter",
             axis: `orders[${index}].caution`,

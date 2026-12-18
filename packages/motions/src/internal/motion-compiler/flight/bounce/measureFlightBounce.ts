@@ -9,7 +9,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitMotionRange } from "../../diagnostics/admitMotionRange";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import type { IFlightBounceSpan } from "./IFlightBounceSpan";
 
 /**
@@ -36,7 +36,7 @@ export function measureFlightBounce(
     ["stiffness.linear", stiffness.linear, null, "N/m", "minimum"],
     ["stiffness.cubic", stiffness.cubic, null, "N/m³", undefined],
   ] as const) {
-    const admitted = admitMotionRange(axis, value, {
+    const admitted = admitHumanNumericRange(axis, value, {
       kind: "range",
       minimum: 0,
       maximum,
@@ -45,7 +45,7 @@ export function measureFlightBounce(
     });
     if (!admitted.success) return admitted;
   }
-  const repetitions = admitMotionRange("count", count, {
+  const repetitions = admitHumanNumericRange("count", count, {
     kind: "range",
     minimum: 1,
     maximum: Number.MAX_SAFE_INTEGER,
@@ -54,7 +54,7 @@ export function measureFlightBounce(
   });
   if (!repetitions.success) return repetitions;
   const ceiling: number = push / (1 - keep);
-  const attainable = admitMotionRange("apex", apex, {
+  const attainable = admitHumanNumericRange("apex", apex, {
     kind: "range",
     minimum: 0,
     maximum: Number.isFinite(ceiling) ? ceiling : null,

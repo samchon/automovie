@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { measurePhaseTravel } from "../../phase-clock/measurePhaseTravel";
 import { prepareHumanReferenceDistance } from "../frame/prepareHumanReferenceDistance";
 import { humanStrokeTraceLoop } from "../../repeat-placement/humanStrokeTraceLoop";
@@ -58,7 +58,7 @@ export function measureHumanReachSpans(
     }
     const at: string = `${axis}.stages[${index}]`;
     if (stage.type === "course")
-      return failed(refuseMotion({
+      return failed(refuseHumanMotion({
         performer: context.subject,
         kind: "parameter",
         axis: at,

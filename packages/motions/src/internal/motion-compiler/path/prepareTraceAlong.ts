@@ -12,10 +12,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
-import { assemblePosture } from "../body/assemblePosture";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import { prepareLiveHumanFrame } from "../../reference-frames/prepareLiveHumanFrame";
 import type { IHumanTraceSize } from "../../trace-placement/IHumanTraceSize";
@@ -42,7 +42,7 @@ export function prepareTraceAlong<Instant extends string>(
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (props.effector.type === "held") {
     if (props.contact !== undefined)
-      return refuseMotion({
+      return refuseHumanMotion({
         performer: context.subject,
         kind: "parameter",
         axis: "contact",
@@ -83,7 +83,7 @@ export function prepareTraceAlong<Instant extends string>(
       ...(props.ratios === undefined ? {} : { ratios: props.ratios }),
     },
   );
-  if (!timing.success) return withStageWarnings(timing, effector);
+  if (!timing.success) return withContactWarnings(timing, effector);
   const traced: IHumanTraceTimed = timing.value;
   const size: IHumanTraceSize = traced.size;
   const readBeneath: ReturnType<typeof prepareHumanBeneathObservation> =
@@ -97,21 +97,21 @@ export function prepareTraceAlong<Instant extends string>(
     if (!lower.success) return lower;
     const placed: ReturnType<typeof frame.at> =
       frame.at((): IAutoMovieMotionHumanPosture => lower.value, time);
-    if (!placed.success) return withStageWarnings(placed, lower);
-    return withStageWarnings(
+    if (!placed.success) return withContactWarnings(placed, lower);
+    return withContactWarnings(
       { ...placed, value: { posture: lower.value, transform: placed.value } },
       lower,
     );
   }
-  const assemble: ReturnType<typeof assemblePosture> | undefined =
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> | undefined =
     context.beneath?.length
-      ? assemblePosture(context.body)
+      ? prepareAssembleSelectedHumanPosture(context.body, context.body.skeleton.bones)
       : undefined;
   function poseAt(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     return assemble?.(posture).pose ?? context.entry.pose;
   }
   const placed: ReturnType<typeof observe> = observe(begins);
-  if (!placed.success) return withStageWarnings(placed, effector, timing);
+  if (!placed.success) return withContactWarnings(placed, effector, timing);
   const opening: IAutoMovieRigidTransform = placed.value.transform;
   const opened: IAutoMoviePose = poseAt(placed.value.posture);
   const holding: ReturnType<typeof holdAt> = holdAt(
@@ -125,7 +125,7 @@ export function prepareTraceAlong<Instant extends string>(
     begins,
   );
   if (!holding.success)
-    return withStageWarnings(holding, effector, timing, placed);
+    return withContactWarnings(holding, effector, timing, placed);
   const held: IHeld = holding.value;
   const spans: readonly IHumanTracePathSpan[] = prepareHumanTraceSurfaceSpans(traced)(
     begins,
@@ -152,8 +152,8 @@ export function prepareTraceAlong<Instant extends string>(
       time === begins ? { success: true, value: placed.value } : observe(time),
   });
   if (!track.success)
-    return withStageWarnings(track, effector, timing, placed, holding);
-  return withStageWarnings({ ...track, value: prepareMotionPart({
+    return withContactWarnings(track, effector, timing, placed, holding);
+  return withContactWarnings({ ...track, value: prepareHumanPart({
     tracks: [track.value],
     inputs: [{ name: input, target: props.frame }],
     contacts:

@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { findMeetingPlace } from "../coupled/findMeetingPlace";
 import { prepareTraceStart } from "../path/prepareTraceStart";
 
@@ -30,7 +30,7 @@ export function readRepeatStart(
     case "aim":
     case "joint":
     case "orbit":
-      return refuseMotion({
+      return refuseHumanMotion({
         performer: context.subject,
         kind: "parameter",
         axis: "stroke",

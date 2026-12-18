@@ -19,13 +19,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
-import { admitMotionRange } from "../diagnostics/admitMotionRange";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanChainBetween } from "../../limb-chain-placement/humanChainBetween";
 import { humanInfluenceKeys } from "../../motion-influence/humanInfluenceKeys";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { preparePlacePreparedBone } from "../../prepared-track-sampling/preparePlacePreparedBone";
 import type { IHumanTrackKeys } from "../../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanAimTrack } from "../../prepared-tracks/prepareHumanAimTrack";
@@ -66,7 +66,7 @@ export function prepareAim<Instant extends string>(
   if (!timed.success) return timed;
   const influence: IAutoMovieMotionInfluence = timed.value;
   const warnings: IAutoMovieMotionError[] = [...(timed.warnings ?? [])];
-  const line: ReturnType<typeof admitMotionRange> = admitMotionRange(
+  const line: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
     `${path}.props.axis`,
     AutoMovieCoreVector3.length(props.axis),
     {
@@ -74,14 +74,14 @@ export function prepareAim<Instant extends string>(
       open: "minimum",
     },
   );
-  if (!line.success) return withStageWarnings(line, { warnings });
+  if (!line.success) return withContactWarnings(line, { warnings });
   if (props.delay !== undefined) {
-    const late: ReturnType<typeof admitMotionRange> = admitMotionRange(
+    const late: ReturnType<typeof admitHumanNumericRange> = admitHumanNumericRange(
       `${path}.props.delay`,
       props.delay,
       { kind: "range", minimum: 0, maximum: Number.MAX_VALUE, unit: "s" },
     );
-    if (!late.success) return withStageWarnings(late, { warnings });
+    if (!late.success) return withContactWarnings(late, { warnings });
   }
   const { effector, root }: typeof props = props;
   const { left, right } = context.entry.holds;
@@ -94,7 +94,7 @@ export function prepareAim<Instant extends string>(
           ? "rightHand"
           : null;
   if (carrier === null)
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "affordance",
       performer: context.subject,
       axis: `${path}.props.effector`,
@@ -109,7 +109,7 @@ export function prepareAim<Instant extends string>(
     carrier,
   );
   if (bones === null)
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
       axis: `${path}.props.root`,
@@ -123,7 +123,7 @@ export function prepareAim<Instant extends string>(
   let offset: IAutoMovieRigidTransform | undefined;
   if (effector.type === "held") {
     const opened: ReturnType<typeof beneath> = beneath(influence.start);
-    if (!opened.success) return withStageWarnings(opened, { warnings });
+    if (!opened.success) return withContactWarnings(opened, { warnings });
     warnings.push(...(opened.warnings ?? []));
     const site: ReturnType<typeof prepareAimHeldSite> = prepareAimHeldSite(
       context,
@@ -133,7 +133,7 @@ export function prepareAim<Instant extends string>(
       influence.start,
       `${path}.props.effector`,
     );
-    if (!site.success) return withStageWarnings(site, { warnings });
+    if (!site.success) return withContactWarnings(site, { warnings });
     warnings.push(...(site.warnings ?? []));
     offset = site.value;
   }
@@ -152,7 +152,7 @@ export function prepareAim<Instant extends string>(
         : AutoMovieCoreQuaternion.rotateVector(offset.rotation, props.axis),
       ...(offset === undefined ? {} : { point: offset.position }),
     }, context);
-  if (!aimed.success) return withStageWarnings(aimed, { warnings });
+  if (!aimed.success) return withContactWarnings(aimed, { warnings });
 
   const live: boolean = props.track !== "frozen";
   const readTarget: ReturnType<typeof prepareReferenceFrameAt> =
@@ -164,7 +164,7 @@ export function prepareAim<Instant extends string>(
     ? undefined
     : readTarget(influence.start);
   if (frozen?.success === false)
-    return withStageWarnings(frozen, { warnings });
+    return withContactWarnings(frozen, { warnings });
   warnings.push(...(frozen?.warnings ?? []));
 
   const tolerance: IAutoMovieMotionHumanDefault.INumbered = defaultsNumber(
@@ -182,10 +182,10 @@ export function prepareAim<Instant extends string>(
   const held: { time: number; posture: IAutoMovieMotionHumanPosture }[] = [];
   for (const time of back > full ? [full, back] : [full]) {
     const under: ReturnType<typeof beneath> = beneath(time);
-    if (!under.success) return withStageWarnings(under, { warnings });
+    if (!under.success) return withContactWarnings(under, { warnings });
     warnings.push(...(under.warnings ?? []));
     const goal: ReturnType<typeof readTarget> = frozen ?? readTarget(time);
-    if (!goal.success) return withStageWarnings(goal, { warnings });
+    if (!goal.success) return withContactWarnings(goal, { warnings });
     if (frozen === undefined) warnings.push(...(goal.warnings ?? []));
     const posture: IAutoMovieMotionHumanPosture = turn(
       under.value,
@@ -194,7 +194,7 @@ export function prepareAim<Instant extends string>(
     );
     const miss: number = measure(posture, goal.value.position);
     if (miss > tolerance.value)
-      return withStageWarnings(refuseMotion({
+      return withContactWarnings(refuseHumanMotion({
         kind: "reach",
         performer: context.subject,
         axis: `${path}.props.target`,
@@ -206,7 +206,7 @@ export function prepareAim<Instant extends string>(
   }
 
   if (live)
-    return withStageWarnings({ success: true, value: prepareMotionPart({
+    return withContactWarnings({ success: true, value: prepareHumanPart({
       tracks: [aimed.value],
       inputs: [{
         name: input,
@@ -215,7 +215,7 @@ export function prepareAim<Instant extends string>(
       }],
       defaults: [tolerance.use],
     }) }, { warnings });
-  return withStageWarnings({ success: true, value: prepareMotionPart({
+  return withContactWarnings({ success: true, value: prepareHumanPart({
     tracks: bones.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({

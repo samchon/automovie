@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedWeapon,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import type { ILimbOffer } from "./ILimbOffer";
 import { prepareLimbCapsules } from "./prepareLimbCapsules";
@@ -30,7 +30,7 @@ export function prepareLimbOffer(
     key: "weapon.tail",
   });
   const ride: string = `weapon.${limb}`;
-  return prepareMotionPart({
+  return prepareHumanPart({
     weapons: prepareLimbCapsules(
       context.body,
       limb,

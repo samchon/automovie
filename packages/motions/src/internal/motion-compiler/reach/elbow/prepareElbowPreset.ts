@@ -13,7 +13,7 @@ import type {
 
 import { HUMAN_BEND_ARM_SHARES } from "../../../bend/HUMAN_BEND_ARM_SHARES";
 import { YAW } from "../../../body-kinematics/human-posture-heading/YAW";
-import { readPostureHeading } from "../../body/readPostureHeading";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 
 /**
  * Read the point an elbow bends toward in a named pose.
@@ -60,7 +60,7 @@ export function prepareElbowPreset(
     return AutoMovieCoreVector3.add(
       root,
       AutoMovieCoreQuaternion.rotateVector(
-        readPostureHeading({ yaw, pitch, roll }),
+        humanPostureHeading({ yaw, pitch, roll }),
         elbow,
       ),
     );

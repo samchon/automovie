@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IWarpWindow } from "./IWarpWindow";
 
 /**
@@ -43,7 +43,7 @@ export function admitWarpWindow<Instant extends string>(
   if (!clock.success) return clock;
   const [start, land]: readonly [number, number] = clock.value;
   if (!(land > start))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
       axis: `${path}.props.time`,
@@ -67,15 +67,15 @@ export function admitWarpWindow<Instant extends string>(
   ];
   for (const [field, weight] of weights) {
     if (weight === undefined) continue;
-    const weighed: ReturnType<typeof admitMotionRange> =
-      admitMotionRange(`${path}.props.mask.${field}`, weight, {
+    const weighed: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${path}.props.mask.${field}`, weight, {
         kind: "range", minimum: 0, maximum: 1, unit: "",
       });
     if (!weighed.success) return weighed;
   }
   if (mask?.rotationRate !== undefined) {
-    const rate: ReturnType<typeof admitMotionRange> =
-      admitMotionRange(
+    const rate: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(
         `${path}.props.mask.rotationRate`,
         mask.rotationRate,
         { kind: "range", minimum: 1, maximum: Number.MAX_VALUE, unit: "" },

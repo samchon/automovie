@@ -9,9 +9,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Name the held prop an act works with, its working point and its line.
@@ -41,7 +41,7 @@ export function prepareCustodyTool<Instant extends string>(
         ? "left"
         : undefined);
   if (side === undefined || holds[side] !== props.prop)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: `${path}.props.${props.side === undefined ? "prop" : "side"}`,
       value: props.side ?? props.prop,
@@ -59,7 +59,7 @@ export function prepareCustodyTool<Instant extends string>(
   for (const key of ["tip", "from", "edge"] as const) {
     const site: string | undefined = props[key];
     if (site !== undefined && !sites.includes(site))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: `${path}.props.${key}`,
         value: site,
@@ -70,7 +70,7 @@ export function prepareCustodyTool<Instant extends string>(
   }
   return {
     success: true,
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       wields: {
         prop: props.prop,
         side,

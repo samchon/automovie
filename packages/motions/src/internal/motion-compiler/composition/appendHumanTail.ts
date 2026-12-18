@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBinding,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Iterate a reached external list once before observing any of its findings. */
 export function appendHumanTail(
@@ -15,7 +15,7 @@ export function appendHumanTail(
 ): void {
   const tail: Iterable<IAutoMovieMotionHumanAuthoring.IPartOutcome> | undefined = binding?.tails?.[index];
   if (tail === undefined)
-    parts.push(refuseMotion({
+    parts.push(refuseHumanMotion({
       kind: "parameter", axis: `tails[${index}]`, value: index,
       reason: "the binding supplies no outcome list at this index",
       fix: "supply the referenced list, which may be empty",

@@ -8,7 +8,7 @@ import type {
 import type { IHumanBendSearchCandidate } from "../../../bend-search/IHumanBendSearchCandidate";
 import { humanBendSearchStrained } from "../../../bend-search/humanBendSearchStrained";
 import { prepareSearchHumanBendSearch } from "../../../bend-search/prepareSearchHumanBendSearch";
-import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareElbowPreset } from "./prepareElbowPreset";
 
 /**
@@ -71,7 +71,7 @@ export function prepareElbowStrain({
         return { success: true, value: found.elbow };
       if (preset !== undefined)
         return { success: true, value: preset(placed.posture) };
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "reach",
         axis: "elbow",
         value: side,

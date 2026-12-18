@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Refuse an unsupported or unreachable flight landing on its authored axis. */
 export function refuseFlightLanding(
@@ -9,8 +9,8 @@ export function refuseFlightLanding(
   reason: string,
   filmTime?: number,
   point?: IAutoMovieVector3,
-): ReturnType<typeof refuseMotion> {
-  return refuseMotion({
+): ReturnType<typeof refuseHumanMotion> {
+  return refuseHumanMotion({
     kind: axis === "base" ? "base" : "reach",
     axis,
     value,

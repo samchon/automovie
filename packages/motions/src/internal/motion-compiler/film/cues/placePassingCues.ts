@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { admitMotionRange } from "../../diagnostics/admitMotionRange";
-import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 
 /**
@@ -28,10 +28,10 @@ export function placePassingCues(
   ) => IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null>,
 ): ICueTrackOutcome {
   for (const admitted of [
-    admitMotionRange("speed", track.speed, {
+    admitHumanNumericRange("speed", track.speed, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m/s",
     }),
-    admitMotionRange("width", track.width, {
+    admitHumanNumericRange("width", track.width, {
       kind: "range", minimum: 0, maximum: null, open: "minimum", unit: "m",
     }),
   ])
@@ -40,7 +40,7 @@ export function placePassingCues(
   if ("x" in track.at) at = track.at;
   else {
     if (start === undefined || track.at.entity === undefined)
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "participant",
         axis: "at",
         value: track.at.entity ?? null,

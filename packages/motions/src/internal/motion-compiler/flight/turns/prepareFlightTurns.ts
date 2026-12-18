@@ -15,14 +15,32 @@ import type {
   IAutoMovieTrajectoryIntegrationError,
 } from "@automovie/interface";
 
-import { assemblePosture } from "../../body/assemblePosture";
-import { readPoseBones } from "../../body/readPoseBones";
-import { readPostureHeading } from "../../body/readPostureHeading";
-import { refuseMotion } from "../../diagnostics/refuseMotion";
-import { toMotionError } from "../../diagnostics/toMotionError";
-import { withStageWarnings } from "../../diagnostics/withStageWarnings";
+import { prepareAssembleSelectedHumanPosture } from "../../../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { admitFlightTurns } from "./admitFlightTurns";
 import type { IFlightTurn } from "./IFlightTurn";
+
+/**
+ * The take-off frame Core's solve reports a sagittal somersault in.
+ *
+ * The posture's canonical axes are +X left, +Y up and +Z forward
+ * (`AutoMovieCoreHumanoidRestFrame`). `IAutoMovieMotionHumanFlight.ITurns`
+ * defines a sagittal somersault as a positive turn toward the performer's left;
+ * with those axes, a positive right-handed turn carries +Y toward +X about -Z.
+ * Core's solve always measures the somersault about its frame's +X axis, so the
+ * sagittal frame takes +X to -Z by a right-handed quarter turn about +Y: the
+ * half-angle quaternion is `(0, sin(π/4), 0, cos(π/4))`.
+ */
+const SAGITTAL_FRAME: IAutoMovieQuaternion = AutoMovieCoreQuaternion.create(
+  0,
+  Math.SQRT1_2,
+  0,
+  Math.SQRT1_2,
+);
 
 /**
  * Turn a body in torque-free flight through the declared somersaults and
@@ -64,9 +82,9 @@ export function prepareFlightTurns(
     roll: 0,
     limbs: {},
   };
-  const assemble: ReturnType<typeof assemblePosture> =
-    assemblePosture(context.body);
-  const bones: ReturnType<typeof readPoseBones> = readPoseBones(context.body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(context.body, context.body.skeleton.bones);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(context.body);
   const shape: (time: number) => IAutoMovieResolvedBones = (
     time: number,
   ) => bones(assemble({ ...flat, joints: jointsAt(time) }).pose);
@@ -76,9 +94,9 @@ export function prepareFlightTurns(
       shape,
       { start, end },
     );
-  const q0: IAutoMovieQuaternion = readPostureHeading(posture);
+  const q0: IAutoMovieQuaternion = humanPostureHeading(posture);
   const frame: IAutoMovieQuaternion | undefined = declared.axis === "sagittal"
-    ? AutoMovieCoreQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90)
+    ? SAGITTAL_FRAME
     : undefined;
   const solved: ReturnType<typeof AutoMovieCoreMotionAirborneTakeoff.prepareSolve> =
     AutoMovieCoreMotionAirborneTakeoff.prepareSolve({
@@ -101,8 +119,8 @@ export function prepareFlightTurns(
   > = warnings.length === 0 ? {} : { warnings };
   if (!solved.success) return refused(solved.errors, notices);
   if (!solved.value.met)
-    return withStageWarnings(
-      refuseMotion({
+    return withContactWarnings(
+      refuseHumanMotion({
         kind: "parameter",
         axis: `${path}.${Math.abs(solved.value.residual.twist) > Math.abs(solved.value.residual.somersault) ? "twists" : "somersaults"}`,
         value: [turns.somersaults, declared.twists],
@@ -134,7 +152,7 @@ export function prepareFlightTurns(
     source: IAutoMovieTrajectoryIntegrationError,
     severity: IAutoMovieMotionError["severity"],
   ): IAutoMovieMotionError {
-    return toMotionError({
+    return toHumanMotionError({
       kind: "reach",
       axis: `${path}.rotation`,
       value: source.time,

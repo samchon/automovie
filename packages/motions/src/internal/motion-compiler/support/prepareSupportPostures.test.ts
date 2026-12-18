@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPostureHeading } from "../body/readPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { UP } from "../../reference-frames/UP";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
@@ -156,5 +156,5 @@ describe("prepareSupportPostures", () => {
 
 /** Where the head lies from the hips. */
 function headEnd(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-  return AutoMovieCoreQuaternion.rotateVector(readPostureHeading(posture), UP);
+  return AutoMovieCoreQuaternion.rotateVector(humanPostureHeading(posture), UP);
 }

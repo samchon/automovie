@@ -10,14 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_BALANCE_RANGE } from "../../balance-authoring/HUMAN_BALANCE_RANGE";
 import { prepareLeantHumanBalance } from "../../balance-authoring/prepareLeantHumanBalance";
 import { prepareTippedHumanBalance } from "../../balance-authoring/prepareTippedHumanBalance";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../../trunk-authoring/IInfluenceKeyTime";
@@ -56,9 +56,9 @@ export function prepareBalanceLeanInto<Instant extends string>(
     prepareReadHumanStanceObservation(context),
     influence.start,
   );
-  if (!leant.success) return withStageWarnings(leant, timed);
+  if (!leant.success) return withContactWarnings(leant, timed);
   const first: ReturnType<typeof leant.value> = leant.value(influence.start);
-  if (!first.success) return withStageWarnings(first, timed, leant);
+  if (!first.success) return withContactWarnings(first, timed, leant);
   const warnings: IAutoMovieMotionError[] = [
     ...(timed.warnings ?? []),
     ...(leant.warnings ?? []),
@@ -67,7 +67,7 @@ export function prepareBalanceLeanInto<Instant extends string>(
   const needed: IAutoMovieVector3 = first.value.shift;
   const length: number = Math.hypot(needed.x, needed.z);
   if (length > HUMAN_BALANCE_RANGE)
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "base",
       axis: `${path}.props.force`,
       value: length,
@@ -90,7 +90,7 @@ export function prepareBalanceLeanInto<Instant extends string>(
     const sampled: ReturnType<typeof leant.value> = key.time === influence.start
       ? first
       : leant.value(key.time);
-    if (!sampled.success) return withStageWarnings(sampled, { warnings });
+    if (!sampled.success) return withContactWarnings(sampled, { warnings });
     if (sampled !== first) warnings.push(...(sampled.warnings ?? []));
     const { beneath, shift }: typeof sampled.value = sampled.value;
     const delta: IAutoMovieVector3 = AutoMovieCoreVector3.scale(
@@ -105,11 +105,11 @@ export function prepareBalanceLeanInto<Instant extends string>(
         : { ...beneath, root: AutoMovieCoreVector3.add(beneath.root, delta) },
     });
   }
-  return withStageWarnings(
+  return withContactWarnings(
     readHumanValidation(
       context,
       (): IAutoMovieMotionHumanPreparedPart =>
-        prepareMotionPart({
+        prepareHumanPart({
           tracks: prepareHumanChange(
             context,
             keys,

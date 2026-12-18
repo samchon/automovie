@@ -19,16 +19,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { prepareDisplayHumanPosture } from "../../body-kinematics/prepareDisplayHumanPosture";
 import { defaultsNumber } from "../../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
-import { admitMotionRange } from "../diagnostics/admitMotionRange";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../../prepared-tracks/prepareHumanChange";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
@@ -76,7 +76,7 @@ export function prepareKeepClear<Instant extends string>(
   const from: number = phases.time(props.start);
   const to: number = phases.time(props.end);
   if (to < from)
-    return refuseMotion(
+    return refuseHumanMotion(
       {
         performer: context.subject,
         kind: "parameter",
@@ -98,8 +98,8 @@ export function prepareKeepClear<Instant extends string>(
     ],
   ] as const) {
     if (metres === undefined) continue;
-    const admitted: ReturnType<typeof admitMotionRange> =
-      admitMotionRange(`${path}.props.${field}`, metres, {
+    const admitted: ReturnType<typeof admitHumanNumericRange> =
+      admitHumanNumericRange(`${path}.props.${field}`, metres, {
         kind: "range",
         minimum: 0,
         maximum: Number.MAX_VALUE,
@@ -155,7 +155,7 @@ export function prepareKeepClear<Instant extends string>(
   for (const { type, time } of influenceKeyTimes(influence, true)) {
     const observed: ReturnType<typeof observe> = observe(time);
     warnings.push(...(observed.warnings ?? []));
-    if (!observed.success) return withStageWarnings(observed, { warnings });
+    if (!observed.success) return withContactWarnings(observed, { warnings });
     const beneath: IAutoMovieMotionHumanPosture = observed.value;
     const still: IHumanChangeKey = { type, time, beneath, changed: beneath };
     // The change is nothing where its ramps open and close.
@@ -168,7 +168,7 @@ export function prepareKeepClear<Instant extends string>(
     }
     const read: ReturnType<typeof closest> = closest(time);
     warnings.push(...(read.warnings ?? []));
-    if (!read.success) return withStageWarnings(read, { warnings });
+    if (!read.success) return withContactWarnings(read, { warnings });
 
     const shown: IAutoMovieMotionHumanPosture = humanBeneathPosed(
       display(beneath),
@@ -231,8 +231,8 @@ export function prepareKeepClear<Instant extends string>(
       (bone: AutoMovieHumanoidBone): boolean => held.has(bone),
     );
     if (kept.length !== 0)
-      return withStageWarnings(
-        refuseMotion(
+      return withContactWarnings(
+        refuseHumanMotion(
           {
             performer: context.subject,
             kind: "channel",
@@ -287,7 +287,7 @@ export function prepareKeepClear<Instant extends string>(
       ],
     });
     if (solved.violations.length !== 0)
-      return withStageWarnings(
+      return withContactWarnings(
         refuseMotionTerm({
           type: "coupled",
           path,
@@ -324,11 +324,11 @@ export function prepareKeepClear<Instant extends string>(
     ...(gap === undefined ? [] : [gap.use]),
     lead.use,
   ];
-  return withStageWarnings(
+  return withContactWarnings(
     readHumanValidation(
       context,
       (): IAutoMovieMotionHumanPreparedPart =>
-        prepareMotionPart({
+        prepareHumanPart({
           tracks: changes
             ? prepareHumanChange(context, keys, influence.start, influence.end)
             : [],

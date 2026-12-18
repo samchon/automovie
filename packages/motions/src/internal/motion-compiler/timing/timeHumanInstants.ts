@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanOperationTiming } from "./IHumanOperationTiming";
 import type { IHumanReachSpans } from "./IHumanReachSpans";
 import type { IMotionInstants } from "./IMotionInstants";
@@ -28,7 +28,7 @@ export function timeHumanInstants(
     limbs.flatMap(({ spans }: IHumanReachSpans) => spans),
   );
   if (cycle !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       performer: context.subject,
       kind: "parameter",
       axis,

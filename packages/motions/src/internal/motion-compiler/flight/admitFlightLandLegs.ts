@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assemblePosture } from "../body/assemblePosture";
-import { readPoseBones } from "../body/readPoseBones";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareAdmitHumanLimbReach } from "../../limb-chain-placement/prepareAdmitHumanLimbReach";
@@ -46,8 +46,8 @@ export function admitFlightLandLegs(
   { times, sides, ground }: IFlightLandLegs,
 ): IAutoMovieResult<undefined, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const assemble: ReturnType<typeof assemblePosture> =
-    assemblePosture(body);
+  const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
+    prepareAssembleSelectedHumanPosture(body, body.skeleton.bones);
   const reaches: readonly (readonly [
     AutoMovieHumanSide,
     ReturnType<typeof prepareAdmitHumanLimbReach>,
@@ -85,7 +85,7 @@ export function admitFlightLandLegs(
   ];
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const bonesOf: ReturnType<typeof readPoseBones> = readPoseBones(
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     [toe, ...soles].map((socket) => body.surfaces.sockets[socket].bone),
   );

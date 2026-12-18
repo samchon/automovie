@@ -7,7 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { beforeAll, describe, test } from "vitest";
 
-import { readPostureHeading } from "../../body/readPostureHeading";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 import { humanFixtureBody } from "../../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../../test/motions/motionActionContext";
 import { admitFlightTurns } from "./admitFlightTurns";
@@ -30,7 +30,7 @@ describe("prepareFlightTurns", () => {
     const joints: () => IAutoMovieMotionHumanPosture["joints"] = () => posture.joints;
     const prepared = prepareFlightTurns(
       context,
-      { somersaults: 1, shape: "straight" },
+      { somersaults: 1 },
       posture,
       joints,
       0,
@@ -38,7 +38,7 @@ describe("prepareFlightTurns", () => {
       "flight.turns",
     );
     assert.ok(prepared.success, JSON.stringify(prepared.success ? null : prepared.errors));
-    const q0 = readPostureHeading(posture);
+    const q0 = humanPostureHeading(posture);
     const start = prepared.value.orientation(0);
     assert.ok(AutoMovieCoreQuaternion.dot(q0, start) > 1 - 1e-9);
     const middle = prepared.value.orientation(AIR / 2);

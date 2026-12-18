@@ -6,7 +6,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IAnswerForceSpan } from "./IAnswerForceSpan";
 import type { IAnswerForceJudged } from "./IAnswerForceJudged";
 import type { IAnswerForceSwing } from "./IAnswerForceSwing";
@@ -37,8 +37,8 @@ export function judgeAnswerForce(
     value: unknown,
     reason: string,
     fix: string,
-  ): ReturnType<typeof refuseMotion> =>
-    refuseMotion(
+  ): ReturnType<typeof refuseHumanMotion> =>
+    refuseHumanMotion(
       {
         kind: "parameter",
         performer: context.subject,

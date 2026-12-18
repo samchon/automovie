@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@aut
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import type { IStagedKey } from "../../gesture-vocabulary/phrases/human-hand-sequence/IStagedKey";
 import { prepareContinuingGripTracks } from "../../part-composition/prepareContinuingGripTracks";
 import { prepareReadPreparedVector } from "../../prepared-track-sampling/prepareReadPreparedVector";
@@ -111,7 +111,7 @@ test("live two-key inputs keep axis-major reads and a carried grip snapshots onl
   exactCurve(actual.weight, expected.weight);
   exactCurve(actual.angles, expected.angles);
   const grip: ReturnType<typeof prepareContinuingGripTracks> = prepareContinuingGripTracks(
-    prepareMotionPart({
+    prepareHumanPart({
       holds: [
         { prop: "cup", side: "left", start: 0, fingers: {
           get leftIndexProximal(): readonly [number, number, number] { reads.push(5); return [5, -0, 2]; },

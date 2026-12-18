@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { evaluatorPrepareRead } from "../../evaluator/evaluatorPrepareRead";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IMotionCertificate } from "./IMotionCertificate";
 import type { IMotionHumanPair } from "./IMotionHumanPair";
 import { certifyMotionMargins } from "./certifyMotionMargins";
@@ -45,7 +45,7 @@ export function certifyHumanDigits(
   );
   const sample: ReturnType<typeof evaluatorPrepareRead> = evaluatorPrepareRead(
     body,
-    { ...prepareMotionPart({ tracks }), end, interrupts: {} },
+    { ...prepareHumanPart({ tracks }), end, interrupts: {} },
   );
   const proof: IMotionCertificate = certifyMotionMargins(
     { start, end },
@@ -59,7 +59,7 @@ export function certifyHumanDigits(
   );
   if (proof.success) return { success: true, value: undefined };
   const time: number = proof.type === "violated" ? proof.time : proof.span.start;
-  return refuseMotion(
+  return refuseHumanMotion(
     {
       kind: "reach",
       axis: "keys",

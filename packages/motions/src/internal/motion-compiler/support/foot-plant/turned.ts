@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { footCommandContact } from "../../../foot/footCommandContact";
 import { HumanFootRotation } from "../../../foot-support/HumanFootRotation";
 import { humanFootHeadingPitch } from "../../../foot-support/humanFootHeadingPitch";
-import { motionValidationFailure } from "../../diagnostics/motionValidationFailure";
+import { humanValidationFailure } from "../../../human-refusal-diagnostics/humanValidationFailure";
 import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../../pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../../../prepared-tracks/IHumanLimbKey";
@@ -55,7 +55,7 @@ export function turned<Instant extends string>(
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     props.side === "left" ? context.entry.feet.left : context.entry.feet.right;
   if (!foot.planted)
-    return motionValidationFailure(context, [{
+    return humanValidationFailure(context, [{
       kind: "base",
       axis: "side",
       value: props.side,
@@ -159,7 +159,7 @@ export function turned<Instant extends string>(
   return track.success
     ? {
         ...track,
-        value: prepareMotionPart({
+        value: prepareHumanPart({
           tracks: [track.value],
           contacts: [
             footCommandContact(

@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** A dressing refusal, named by the authored call. */
 export function dressingFailure(
@@ -12,7 +12,7 @@ export function dressingFailure(
   reason: string,
   time?: number,
 ): IAutoMovieResult.IFailure<null, IAutoMovieMotionError> {
-  return refuseMotion({
+  return refuseHumanMotion({
     act: "AutoMovieMotionGarmentDressing.prepare",
     kind: "affordance",
     axis,

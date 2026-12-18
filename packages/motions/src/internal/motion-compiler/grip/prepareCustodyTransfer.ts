@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { transferEvent } from "../../custody/transferEvent";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { humanCustodyGrip } from "../../prop-custody/humanCustodyGrip";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
@@ -59,7 +59,7 @@ export function prepareCustodyTransfer<Instant extends string>(
   if (!binding.success) return binding;
   const moving: IAutoMovieMotionHumanProp = binding.value.prop;
   if (moving.fixed === true || moving.motion !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: `${path}.props.prop`,
       value: prop,
@@ -78,7 +78,7 @@ export function prepareCustodyTransfer<Instant extends string>(
 
   if (to.type === "mount") {
     if (to.entity === prop)
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `${path}.props.to.entity`,
         value: to.entity,
@@ -91,7 +91,7 @@ export function prepareCustodyTransfer<Instant extends string>(
     const sites: readonly IAutoMovieAffordance[] =
       carrier.value.prop.affordances ?? [];
     if (!sites.some(({ id }: IAutoMovieAffordance): boolean => id === to.site))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "affordance",
         axis: `${path}.props.to.site`,
         value: to.site,
@@ -104,7 +104,7 @@ export function prepareCustodyTransfer<Instant extends string>(
       }, film);
     return {
       success: true,
-      value: prepareMotionPart({
+      value: prepareHumanPart({
         contacts: kept,
         mounts: [{ prop, onto: to.entity, point: to.site, start: ratio }],
       }),
@@ -113,18 +113,18 @@ export function prepareCustodyTransfer<Instant extends string>(
 
   if (to.subject !== undefined && to.subject !== context.subject)
     return losing === undefined
-      ? refuseMotion({
+      ? refuseHumanMotion({
           kind: "affordance",
           axis: `${path}.props.prop`,
           value: prop,
           reason: `${context.subject} does not hold ${prop} for ${to.subject} to take`,
           fix: `declare the transfer on ${to.subject}, or on the performer who holds the prop`,
         }, film)
-      : { success: true, value: prepareMotionPart({ contacts: kept }) };
+      : { success: true, value: prepareHumanPart({ contacts: kept }) };
 
   const occupied: string | undefined = holds[to.side];
   if (occupied !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: `${path}.props.to.side`,
       value: to.side,
@@ -136,7 +136,7 @@ export function prepareCustodyTransfer<Instant extends string>(
   if (!beneath.success) return beneath;
   const events: IAutoMovieResult<readonly IAutoMovieMotionEvent[], IAutoMovieMotionError, null> =
     transferEvent(phases.events(), "taken", time, film);
-  if (!events.success) return withStageWarnings(events, beneath);
+  if (!events.success) return withContactWarnings(events, beneath);
   const hold: IAutoMovieMotionPropHold = {
     side: to.side,
     prop,
@@ -145,9 +145,9 @@ export function prepareCustodyTransfer<Instant extends string>(
       AutoMovieMotionHumanPosture.prepareDisplay(context.body)(beneath.value),
     ),
   };
-  return withStageWarnings({
+  return withContactWarnings({
     success: true,
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       events: events.value,
       contacts: [...kept, humanCustodyGrip(to.side, prop, ratio, 1)],
       holds: [hold],

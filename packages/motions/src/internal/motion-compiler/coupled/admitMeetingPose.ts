@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanPerformerBinding } from "../../human-performance-reading/readHumanPerformerBinding";
-import { admitMotionRange } from "../diagnostics/admitMotionRange";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IMeetingPoseAnchor } from "./IMeetingPoseAnchor";
 import type { IMeetingPoseContact } from "./IMeetingPoseContact";
 import type { IMeetingPoseJoint } from "./IMeetingPoseJoint";
@@ -39,7 +39,7 @@ export function admitMeetingPose(
   const keys: IAutoMovieMotionHumanMeeting.IMeshKey[] = [];
   for (const [i, { name, subject }] of props.roles.entries()) {
     if (names.indexOf(name) !== i)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -51,7 +51,7 @@ export function admitMeetingPose(
         context.offset,
       );
     if (props.roles.findIndex((each) => each.subject === subject) !== i)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "participant",
@@ -65,7 +65,7 @@ export function admitMeetingPose(
     const key: IAutoMovieMotionHumanMeeting.IMeshKey | undefined =
       Object.hasOwn(props.pose, name) ? props.pose[name] : undefined;
     if (key === undefined)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -78,7 +78,7 @@ export function admitMeetingPose(
         context.offset,
       );
     if (key.bones[AutoMovieCoreBoneIndex.hips] === undefined)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -103,7 +103,7 @@ export function admitMeetingPose(
   }
   const role: number = names.indexOf(props.role);
   if (role === -1 || props.roles[role]!.subject !== context.subject)
-    return refuseMotion(
+    return refuseHumanMotion(
       {
         performer: context.subject,
         kind: "participant",
@@ -127,7 +127,7 @@ export function admitMeetingPose(
   ): IAutoMovieResult<IMeetingPoseJoint, IAutoMovieMotionError, null> {
     const index: number = names.indexOf(named.role);
     if (index === -1)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -144,7 +144,7 @@ export function admitMeetingPose(
       keys[index]!.bones[bone] === undefined ||
       bodies[index]!.bones[bone] === undefined
     )
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -163,8 +163,8 @@ export function admitMeetingPose(
     axis: string,
   ): IAutoMovieResult<IAutoMovieVector3, IAutoMovieMotionError, null> {
     for (const coordinate of ["x", "y", "z"] as const) {
-      const admitted: ReturnType<typeof admitMotionRange> =
-        admitMotionRange(`${axis}.${coordinate}`, point[coordinate], {
+      const admitted: ReturnType<typeof admitHumanNumericRange> =
+        admitHumanNumericRange(`${axis}.${coordinate}`, point[coordinate], {
           kind: "range",
           minimum: -Number.MAX_VALUE,
           maximum: Number.MAX_VALUE,
@@ -182,7 +182,7 @@ export function admitMeetingPose(
     const b: ReturnType<typeof joint> = joint(contact.b, `${axis}.b`);
     if (!b.success) return b;
     if (a.value.role === b.value.role)
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",
@@ -215,7 +215,7 @@ export function admitMeetingPose(
           other.role === named.value.role && other.bone === named.value.bone,
       )
     )
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           performer: context.subject,
           kind: "parameter",

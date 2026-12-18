@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanChanceDecision } from "./IHumanChanceDecision";
 
 /**
@@ -33,7 +33,7 @@ export function decideHumanChance(
   if (chance.type === "rate") {
     const { key, rate, source }: IAutoMovieMotionHumanChance.IRate = chance;
     if (!(rate >= 0 && rate <= 1))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter",
         performer: context.subject,
         axis: `${path}.rate`,
@@ -52,7 +52,7 @@ export function decideHumanChance(
   }
   const { key, among, count, seed }: IAutoMovieMotionHumanChance.IDrawn = chance;
   if (!Number.isInteger(count) || count < 0 || count > among.length)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
       axis: `${path}.count`,

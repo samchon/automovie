@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFallAt } from "../../flight/prepareFallAt";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanOperationTiming } from "../timing/IHumanOperationTiming";
 
 /**
@@ -25,7 +25,7 @@ export function measureFlightFall(
   path: string,
 ): IAutoMovieResult<IHumanOperationTiming, IAutoMovieMotionError, null> {
   if (props.line !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.line`,
       value: undefined,

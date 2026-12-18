@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanObjectAffordanceReader } from "../../object-articulation/IHumanObjectAffordanceReader";
 import { locateHumanObjectFinding } from "../../object-articulation/locateHumanObjectFinding";
 import { prepareHumanObjectAffordance } from "../../object-articulation/prepareHumanObjectAffordance";
@@ -65,7 +65,7 @@ export function preparePoleBend(
         a.frame.translation.y - b.frame.translation.y,
     );
   if (foot === undefined || articulated === undefined || sites.length === 0)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "affordance",
       axis: `${path}.props.prop`,
       value: prop.subject,
@@ -121,7 +121,7 @@ export function preparePoleBend(
       return { success: false, value: null, errors, ...told };
     return posed === undefined
       ? {
-          ...refuseMotion({
+          ...refuseHumanMotion({
             kind: "affordance",
             axis: `${path}.props.prop`,
             value: read.rest!.id,
@@ -149,7 +149,7 @@ export function preparePoleBend(
     // Distances within the film's site tolerance are the same place.
     if (chord >= straight)
       return chord > straight + tolerance
-        ? refuseMotion({
+        ? refuseHumanMotion({
             kind: "reach",
             axis: `${path}.props.plant`,
             value: chord,
@@ -233,7 +233,7 @@ export function preparePoleBend(
     const miss: number = solved.evaluation.violations[0]!;
     if (miss > tolerance)
       return {
-        ...refuseMotion({
+        ...refuseHumanMotion({
           kind: "reach",
           axis: `${path}.props.plant`,
           value: chord,

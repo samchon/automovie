@@ -6,9 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readPoseBones } from "../body/readPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanLowestSole } from "../../foot-support/prepareHumanLowestSole";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { IHumanOperationTiming } from "../timing/IHumanOperationTiming";
 import type { IFlightRelease } from "./IFlightRelease";
 import { planFlight } from "./planFlight";
@@ -55,7 +55,7 @@ export function measureFlight(
 
   function entered(): IAutoMovieResult<IFlightRelease, IAutoMovieMotionError, null> {
     if (props.launch === undefined)
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `${path}.launch`,
         value: undefined,
@@ -77,7 +77,7 @@ export function measureFlight(
         position: context.entry.posture.root,
         velocity: launched.value,
         lowest: prepareHumanLowestSole(context.body)(
-          readPoseBones(context.body)(context.entry.pose),
+          preparePoseBones(context.body)(context.entry.pose),
         ),
       },
     };

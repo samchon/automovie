@@ -7,11 +7,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_DEFAULT_ENTRIES } from "../../defaults/HUMAN_DEFAULT_ENTRIES";
 import { valued } from "../../defaults/valued";
-import type { IMotionFinding } from "../diagnostics/IMotionFinding";
-import { motionValidationFailure } from "../diagnostics/motionValidationFailure";
+import type { IHumanMotionFinding } from "../../human-refusal-diagnostics/IHumanMotionFinding";
+import { humanValidationFailure } from "../../human-refusal-diagnostics/humanValidationFailure";
 
 /**
  * Replace defaults for a whole occurrence. The part carries each new value as
@@ -28,7 +28,7 @@ export function prepareDefaults(
   props: IAutoMovieMotionHumanPartDefaults["props"],
   path: string,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
-  const findings: IMotionFinding[] = [];
+  const findings: IHumanMotionFinding[] = [];
   const seen: Set<IAutoMovieMotionHumanDefault.Key> = new Set();
   for (const [i, item] of props.overrides.entries()) {
     const axis: string = `${path}.props.overrides[${i}]`;
@@ -93,10 +93,10 @@ export function prepareDefaults(
       });
     seen.add(item.key);
   }
-  if (findings.length > 0) return motionValidationFailure(context, findings);
+  if (findings.length > 0) return humanValidationFailure(context, findings);
   return {
     success: true,
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       defaults: props.overrides.map(
         (
           item: IAutoMovieMotionHumanDefault.IOverride,

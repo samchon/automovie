@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPostureHeading } from "../body/readPostureHeading";
-import { turnPosture } from "../body/turnPosture";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { turnHumanPosture } from "../../body-kinematics/turnHumanPosture";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { FORWARD } from "../../reference-frames/FORWARD";
 import { UP } from "../../reference-frames/UP";
@@ -56,8 +56,8 @@ export function prepareSupportPostures(
   heading?: number,
 ) => IAutoMovieResult<ISettledSupportPosture, IAutoMovieMotionError, null> {
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const entered: ReturnType<typeof turnPosture> =
-    turnPosture(preferred);
+  const entered: ReturnType<typeof turnHumanPosture> =
+    turnHumanPosture(preferred);
   let shaped:
     | ReturnType<typeof prepareExerciseKeyFrom>
     | undefined;
@@ -110,7 +110,7 @@ export function prepareSupportPostures(
       key.mirrored === true
         ? mirrorSupportShape(stated.value.shape)
         : stated.value.shape;
-    const tip: IAutoMovieQuaternion = readPostureHeading({
+    const tip: IAutoMovieQuaternion = humanPostureHeading({
       yaw: base + shape.yaw,
       pitch: shape.pitch,
       roll: shape.roll,
@@ -132,7 +132,7 @@ export function prepareSupportPostures(
       roll: shape.roll,
       joints: jointsOf(shape.joints),
     };
-    head = lying ? headOf(readPostureHeading(posture)) : undefined;
+    head = lying ? headOf(humanPostureHeading(posture)) : undefined;
     return {
       success: true,
       ...(warnings.length === 0 ? {} : { warnings }),

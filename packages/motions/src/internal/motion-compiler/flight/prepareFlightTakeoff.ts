@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanToeGrounded } from "../../foot-support/prepareHumanToeGrounded";
@@ -33,7 +33,7 @@ import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareJumpPath } from "../../jump/prepareJumpPath";
 import { prepareJumpPushArms } from "../../jump/prepareJumpPushArms";
 import { prepareHumanLegReader } from "../../limb-swivel/prepareHumanLegReader";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { SIDES } from "../../reference-frames/SIDES";
 import { humanBeneathPosed } from "../../reference-frames/humanBeneathPosed";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -78,7 +78,7 @@ export function prepareFlightTakeoff<Instant extends string>(
     window.value,
     path,
   );
-  if (!planned.success) return withStageWarnings(planned, window);
+  if (!planned.success) return withContactWarnings(planned, window);
   const plan: IFlightTakeoffPlan = planned.value;
   const { body } = context;
   const { entry, release, down, descent, propulsion, heel, feet } = plan;
@@ -158,7 +158,7 @@ export function prepareFlightTakeoff<Instant extends string>(
     read,
     { times: [start, bottom, end], sides: SIDES, ground: release.lowest.y },
   );
-  if (!admitted.success) return withStageWarnings(admitted, window, planned);
+  if (!admitted.success) return withContactWarnings(admitted, window, planned);
 
   const name: string = `flightTakeoff:${start}:${end}`;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [
@@ -223,9 +223,9 @@ export function prepareFlightTakeoff<Instant extends string>(
       read: (): IAutoMovieMotionHumanPosture => released,
     });
   }
-  return withStageWarnings({
+  return withContactWarnings({
     success: true,
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       tracks: [
         ...held,
         {

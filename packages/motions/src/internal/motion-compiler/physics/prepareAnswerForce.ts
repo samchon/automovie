@@ -24,12 +24,12 @@ import type {
 
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
-import { readPostureHeading } from "../body/readPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { preparePelvisReachHeight } from "../../foot-support/preparePelvisReachHeight";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { WALK_NATIVE_SWING_LIFT } from "../../walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
 import { prepareWalkFootSwing } from "../../walk-foot-contacts/prepareWalkFootSwing";
@@ -79,7 +79,7 @@ export function prepareAnswerForce<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (!(0 <= start && start < end && end <= phases.end))
-    return refuseMotion(
+    return refuseHumanMotion(
       {
         kind: "parameter",
         performer: context.subject,
@@ -102,19 +102,19 @@ export function prepareAnswerForce<Instant extends string>(
     start,
     path,
   );
-  if (!measured.success) return withStageWarnings(measured, met);
+  if (!measured.success) return withContactWarnings(measured, met);
   const judged: ReturnType<typeof judgeAnswerForce> = judgeAnswerForce(
     context,
     props,
     measured.value,
     path,
   );
-  if (!judged.success) return withStageWarnings(judged, met, measured);
+  if (!judged.success) return withContactWarnings(judged, met, measured);
   const { span, center, ankles } = measured.value;
   const settled: number = start + judged.value.seconds;
   if (settled > end)
-    return withStageWarnings(
-      refuseMotion(
+    return withContactWarnings(
+      refuseHumanMotion(
         {
           kind: "parameter",
           performer: context.subject,
@@ -148,7 +148,7 @@ export function prepareAnswerForce<Instant extends string>(
   ];
   for (const t of checks) {
     const read: ReturnType<typeof stance> = stance(t);
-    if (!read.success) return withStageWarnings(read, { warnings });
+    if (!read.success) return withContactWarnings(read, { warnings });
     warnings.push(...(read.warnings ?? []));
   }
 
@@ -204,7 +204,7 @@ export function prepareAnswerForce<Instant extends string>(
       z: pushed.root.z + sample.center.z - center.z,
     };
     root.y -= Math.max(0, excess(root, pushed.yaw, legs) - rested);
-    return hipsAt(root, readPostureHeading(pushed), pushed.joints.hips)[side];
+    return hipsAt(root, humanPostureHeading(pushed), pushed.joints.hips)[side];
   };
   // A stepping foot lands as a gait's foot does on the span's footprints
   // (`prepareWalkFootStance`): a step forward strikes on its heel and one
@@ -444,7 +444,7 @@ export function prepareAnswerForce<Instant extends string>(
       const foot: IAutoMovieMotionHumanFoot.IPlacement = step.range(
         swung,
         u,
-        hipsAt(placed.root, readPostureHeading(placed), placed.joints.hips)[
+        hipsAt(placed.root, humanPostureHeading(placed), placed.joints.hips)[
           side
         ],
       );

@@ -15,10 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../../part/prepareMotionPart";
-import { readPostureHeading } from "../../body/readPostureHeading";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../body-kinematics/humanPostureHeadingAngles";
-import { admitMotionRange } from "../../diagnostics/admitMotionRange";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { prepareHumanPostureShort } from "../../../jump/prepareHumanPostureShort";
 import { refuseFlightLanding } from "../refuseFlightLanding";
 import { prepareHumanLegGoal } from "../../../limb-chain-placement/prepareHumanLegGoal";
@@ -45,7 +45,7 @@ export function prepareFlightLandingPart(
   const { start, end, clockEnd, posture, speed, feet, depth }: IFlightLanding = landing;
   const { body }: IAutoMovieMotionHumanActionContext = context;
   if (depth !== undefined) {
-    const admitted = admitMotionRange("depth", depth, {
+    const admitted = admitHumanNumericRange("depth", depth, {
       kind: "range",
       minimum: 0,
       maximum: 130,
@@ -53,7 +53,7 @@ export function prepareFlightLandingPart(
     });
     if (!admitted.success) return admitted;
   }
-  const descent = admitMotionRange("speed", speed, {
+  const descent = admitHumanNumericRange("speed", speed, {
     kind: "range",
     minimum: 0,
     maximum: null,
@@ -66,7 +66,7 @@ export function prepareFlightLandingPart(
   );
   const hip: ReturnType<ReturnType<typeof prepareHipJoints>> = prepareHipJoints(body)(
     posture.root,
-    readPostureHeading(posture),
+    humanPostureHeading(posture),
     posture.joints.hips,
   );
   let sink: number;
@@ -91,7 +91,7 @@ export function prepareFlightLandingPart(
       : (end - start) / 2
     : (3 * sink) / speed;
   const lowest: number = start + compression;
-  const recover = admitMotionRange("end", end, {
+  const recover = admitHumanNumericRange("end", end, {
     kind: "range",
     minimum: lowest,
     maximum: null,
@@ -199,8 +199,8 @@ export function prepareFlightLandingPart(
   const rightRoll: ReturnType<typeof rolling> = rolling("right");
   const heading: ReturnType<typeof AutoMovieCoreQuaternion.prepareSlerp> =
     AutoMovieCoreQuaternion.prepareSlerp(
-      readPostureHeading(posture),
-      readPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
+      humanPostureHeading(posture),
+      humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
   // Takeoff's ball pivot dorsiflexes the toes while pushing off, and flight may
   // hold the arms raised. Relax carried toe angles over the heel-roll window and
@@ -291,7 +291,7 @@ export function prepareFlightLandingPart(
     "leftLeg",
     "rightLeg",
   ];
-  const value = prepareMotionPart({
+  const value = prepareHumanPart({
     tracks: [
       {
         type: "posture",

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { placeFilmPerformer } from "./placeFilmPerformer";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * Read where a film's performer starts: its declared place, or its formation
@@ -25,7 +25,7 @@ export function readFilmPerformerStart(
         candidate.subject === subject,
     );
     if (performer === undefined)
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "participant",
         axis: "entity",
         value: subject,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Admit a positive flight datum or refuse it on its authored axis. */
 export function positive(
@@ -12,7 +12,7 @@ export function positive(
   unit: string,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   if (Number.isFinite(value) && value > 0) return { success: true, value };
-  return refuseMotion({
+  return refuseHumanMotion({
     kind: "parameter",
     axis,
     value,

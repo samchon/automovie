@@ -7,17 +7,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
-
-/** The shared start instant name of every motion clock. */
-const START: string = "start";
-
-/** The shared end instant name of every motion clock. */
-const END: string = "end";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /**
  * The action second of an instant a declaration names, or a finding on its
  * axis where the clock has no such phase, alias, `start` or `end`.
+ *
+ * The known names are the contract's shared ends and every instant and event
+ * the phases declare; the second itself comes from the clock's own reader.
  */
 export function readPhaseInstant<Instant extends string>(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "subject">,
@@ -26,8 +23,8 @@ export function readPhaseInstant<Instant extends string>(
   axis: string,
 ): IAutoMovieResult<number, IAutoMovieMotionError, null> {
   const known: Set<string> = new Set([
-    START,
-    END,
+    "start",
+    "end",
     ...phases.clock.instants.map(
       ({ name }: IAutoMovieMotionClockInstant): string => name,
     ),
@@ -35,7 +32,7 @@ export function readPhaseInstant<Instant extends string>(
   ]);
   return known.has(instant)
     ? { success: true, value: phases.time(instant) }
-    : refuseMotion({
+    : refuseHumanMotion({
         kind: "parameter",
         performer: context.subject,
         axis,

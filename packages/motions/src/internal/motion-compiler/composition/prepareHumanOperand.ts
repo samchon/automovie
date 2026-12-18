@@ -10,7 +10,7 @@ import type {
 import { admitHumanEntryHeld } from "../../action-entry/admitHumanEntryHeld";
 import { prepareBaseClimb } from "../../action-preparation/prepareBaseClimb";
 import { prepareBaseHangingSwing } from "../../action-preparation/prepareBaseHangingSwing";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanReachThread } from "../../action-preparation/prepareHumanReachThread";
 import { prepareHumanReachOverHead } from "../../apparel/overhead/prepareHumanReachOverHead";
 import { prepareHumanOpenPalmReturn } from "../../arm-targeting/prepareHumanOpenPalmReturn";
@@ -58,10 +58,10 @@ import { handShape } from "../../hand/handShape";
 import { prepareAuthoredHumanHeadPlacement } from "../../head-placement/prepareAuthoredHumanHeadPlacement";
 import { prepareHumanReachFace } from "../../held-prop/prepareHumanReachFace";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readHumanMeetingLinkPart } from "../../linked-meeting/readHumanMeetingLinkPart";
 import { preparePoseAdd } from "./preparePoseAdd";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { preparePoseKeys } from "./preparePoseKeys";
 import { prepare as prepareStepOver } from "../../prepared-tracks/prepare-step-over/prepare";
 import { prepareCustodyJuggle } from "../../prepared-tracks/prepareCustodyJuggle";
@@ -139,7 +139,7 @@ export function prepareHumanOperand<Instant extends string>(
   },
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
   if (operand === undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: path,
       value: index,
@@ -163,7 +163,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "freeHand":
         return context.entry.holds[operand.side] === undefined
           ? nested(operand.operation, `${path}.operation`)
-          : prepareMotionPart({});
+          : prepareHumanPart({});
       case "holdsProp":
         return chosen(
           holdsEntryProp(context.entry.holds, operand.prop, operand.side),
@@ -179,11 +179,11 @@ export function prepareHumanOperand<Instant extends string>(
         );
       case "defaults":
         // The occurrence replaced them before its clock and publishes them.
-        return prepareMotionPart({});
+        return prepareHumanPart({});
       case "cue":
         // The cue moves no part of the body: the cued entity answers it at
         // its instant on this clock.
-        return prepareMotionPart({
+        return prepareHumanPart({
           cues: [
             {
               entity: operand.props.entity,
@@ -281,7 +281,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "reachOpenPalmReturn": {
         const { target, setback, ...palm } = operand.props;
         if (target.type !== "world" || typeof setback === "object")
-          return refuseMotion({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: path,
             value: operand.props,
@@ -364,7 +364,7 @@ export function prepareHumanOperand<Instant extends string>(
         if (!walked.success && walked.value === null) return { ...walked, value: null };
         const { phases: clock, base } = walked.value!;
         if (clock.end !== phases.end)
-          return refuseMotion({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: path,
             value: phases.end,
@@ -401,8 +401,8 @@ export function prepareHumanOperand<Instant extends string>(
         if (!window.success) return window;
         const release: ReturnType<typeof measureFlightTakeoffRelease> =
           measureFlightTakeoffRelease(pushed, push, window.value, `${path}.takeoff`);
-        if (!release.success) return withStageWarnings(release, window);
-        return withStageWarnings(
+        if (!release.success) return withContactWarnings(release, window);
+        return withContactWarnings(
           prepareFlight(context, phases, operand.props, release.value, path),
           window,
           release,
@@ -521,14 +521,14 @@ export function prepareHumanOperand<Instant extends string>(
         if (!validStart || duration !== closingDuration || !(from <= to &&
           to <= duration) ||
             (from < to && start === end))
-          return refuseMotion({
+          return refuseHumanMotion({
             kind: "parameter",
             axis: `${path}.props.${validStart ? "end" : "start"}`,
             value: [from, to],
             reason: "the clock cannot represent the ordered contact bounds as shares",
             fix: "supply ordered instants on a positive finite clock with distinct shares for distinct instants",
           }, context.offset);
-        return prepareMotionPart({
+        return prepareHumanPart({
           contacts: [{ part: region, kind, start, end, support: props.support }],
         });
       }
@@ -564,7 +564,7 @@ export function prepareHumanOperand<Instant extends string>(
       case "together":
       case "tumble":
       default:
-        return refuseMotion({
+        return refuseHumanMotion({
           kind: "parameter",
           axis: path,
           value: type,
@@ -573,7 +573,7 @@ export function prepareHumanOperand<Instant extends string>(
         }, context.offset);
     }
   }
-  return refuseMotion(
+  return refuseHumanMotion(
     {
       kind: "parameter",
       axis: path,
@@ -594,7 +594,7 @@ export function prepareHumanOperand<Instant extends string>(
   ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
     if (applies) return nested(then, `${path}.then`);
     return otherwise === undefined
-      ? prepareMotionPart({})
+      ? prepareHumanPart({})
       : nested(otherwise, `${path}.otherwise`);
   }
 

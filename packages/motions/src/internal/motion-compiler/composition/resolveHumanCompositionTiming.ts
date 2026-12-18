@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareAgreedHumanPhases } from "../../authored-motion-timing/prepareAgreedHumanPhases";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import type { IHumanOperationScope } from "../timing/IHumanOperationScope";
 
@@ -40,7 +40,7 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
     const declared: IAutoMovieMotionHumanPhases.ISequence<Phase, Alias> | undefined =
       binding?.timing;
     return declared === undefined
-      ? refuseMotion(
+      ? refuseHumanMotion(
           {
             kind: "parameter",
             axis: "timing",
@@ -60,7 +60,7 @@ export function resolveHumanCompositionTiming<Phase extends string, Alias extend
   const clock: IAutoMovieMotionHumanPhases<Phase | Alias | "start" | "end"> | undefined =
     binding?.clocks?.[timing.index];
   return clock === undefined
-    ? refuseMotion(
+    ? refuseHumanMotion(
         {
           kind: "parameter",
           axis: `clocks[${timing.index}]`,

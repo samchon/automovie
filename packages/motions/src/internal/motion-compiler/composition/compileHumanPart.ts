@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanHandSequence } from "../../gesture-vocabulary/phrases/prepareHumanHandSequence";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareHumanSlotClaim } from "../../human-slot/prepareHumanSlotClaim";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { prepareRepeatedStroke as prepareHumanRepeatedStroke } from "../timing/prepareRepeatedStroke";
@@ -61,7 +61,7 @@ export function compileHumanPart<Instant extends string>(
         if ("success" in base) return base;
         const ends: IHumanPartBinding<Instant>["ends"] = binding?.ends;
         return ends === undefined
-          ? refuseMotion(
+          ? refuseHumanMotion(
               {
                 kind: "parameter",
                 axis: "ends",
@@ -131,7 +131,7 @@ export function compileHumanPart<Instant extends string>(
             return prepareHumanOperand(context, phases, operation, input, index);
           const { type } = input;
           if (type !== "handSequence")
-            return refuseMotion({
+            return refuseHumanMotion({
               kind: "parameter",
               axis: `operands[${index}]`,
               value: type,

@@ -16,8 +16,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieMotionHumanPosture } from "../../../primitives/human/posture/AutoMovieMotionHumanPosture";
-import { prepareMotionPart } from "../part/prepareMotionPart";
-import { toMotionError } from "../diagnostics/toMotionError";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareAuthoredHumanPhaseSequenceResult } from "../../phase-clock/prepareAuthoredHumanPhaseSequenceResult";
 import type { IHumanLimbKey } from "../../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrackResult } from "../../prepared-tracks/prepareHumanLimbTrackResult";
@@ -114,7 +114,7 @@ describe("prepareWarpEffector", () => {
     >;
     const context = motionActionContext(await BODY, {}, { offset: 2 });
     const goal: IHumanLimbKey["goal"] = goalAtEntry(context, "rightArm", "right");
-    const warning: IAutoMovieMotionError = toMotionError({
+    const warning: IAutoMovieMotionError = toHumanMotionError({
       kind: "reach", axis: "rail", value: 2.625,
       reason: "the handle approaches the rail stop", fix: "shorten the stroke",
     }, 2.625, undefined, "warning");
@@ -134,7 +134,7 @@ describe("prepareWarpEffector", () => {
     const result = prepareWarpEffector({
       ...context,
       prop: (): IAutoMovieMotionHumanPropReader => reader,
-      beneath: [prepareMotionPart({
+      beneath: [prepareHumanPart({
         tracks: [held(context, goal, { input: "rail", frame: ORIGIN })],
         inputs: [{
           name: "rail", delay: 0.125,
@@ -156,7 +156,7 @@ function raised(body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanActionCon
   const goal: IHumanLimbKey["goal"] = goalAtEntry(context, "rightArm", "right");
   return {
     ...context,
-    beneath: [prepareMotionPart({ tracks: [held(context, {
+    beneath: [prepareHumanPart({ tracks: [held(context, {
       ...goal,
       point: AutoMovieCoreVector3.add(goal.point, { x: 0, y: 0.2, z: 0.2 }),
     })] })],

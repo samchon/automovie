@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPostureHeading } from "../body/readPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /** Bind a rest joint in the root frame for placement at each posture. */
 export function prepareMeasureHumanJoint(
@@ -30,6 +30,6 @@ export function prepareMeasureHumanJoint(
   ): IAutoMovieVector3 =>
     AutoMovieCoreRigidTransform.preparePoint({
       position: posture.root,
-      rotation: readPostureHeading(posture),
+      rotation: humanPostureHeading(posture),
     })(rest);
 }

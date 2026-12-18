@@ -23,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { readMotionHumanHeld } from "../../compose/readMotionHumanHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import { readHumanPropBinding } from "../../human-performance-reading/readHumanPropBinding";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { humanCustodyGrip } from "../../prop-custody/humanCustodyGrip";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { ZERO } from "../../reference-frames/ZERO";
@@ -76,7 +76,7 @@ export function prepareCustodyBend<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if (end <= start)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.props.end`,
       value: end,
@@ -182,7 +182,7 @@ export function prepareCustodyBend<Instant extends string>(
     if (Math.abs(shown - span.value) <= AutoMovieCoreFilmTolerance.SITE / 2)
       return { success: true, value: [first] };
     if (depth === DEPTH)
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "reach",
         axis: `${path}.props.plant`,
         value: span.value,
@@ -300,7 +300,7 @@ export function prepareCustodyBend<Instant extends string>(
   return {
     success: true,
     ...(warnings.length === 0 ? {} : { warnings }),
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       drives,
       contacts: [{ ...humanCustodyGrip(side, prop, 0, 1), inHand }],
       holds: [humanHeldHold(context, held)],

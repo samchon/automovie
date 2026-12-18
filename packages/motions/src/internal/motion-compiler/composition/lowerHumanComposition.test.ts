@@ -12,14 +12,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionCompiler } from "../../../index";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { motionCompilerEntry } from "../../test/motions/motionCompilerEntry";
 import type { IHumanCompositionSignature } from "./IHumanCompositionSignature";
 import { lowerHumanComposition } from "./lowerHumanComposition";
 
 test("policy structure is read once while publication owns fresh rows and live overrides", async (): Promise<void> => {
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
   let scans: number = 0;
   const cuts: IAutoMovieMotionHumanPreparedCuts = new Proxy<IAutoMovieMotionHumanPreparedCuts>({
     any: [{ kind: "inertialize", entry: 0, window: { start: 0, end: 1 } }],
@@ -108,7 +108,7 @@ test("direct and nested occurrences bind one human declaration to their own live
   const plan: IAutoMovieMotionPlan = compiled.value;
   law.policy.family = "edited";
   const context: IAutoMovieMotionHumanActionContext = await motionCompilerEntry();
-  const base: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({});
+  const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({});
   const reads: string[] = [];
   const bound: ReturnType<typeof plan.bind> = plan.bind([
     {

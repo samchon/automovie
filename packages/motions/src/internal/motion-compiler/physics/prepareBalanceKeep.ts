@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { HUMAN_BALANCE_RANGE } from "../../balance-authoring/HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { preparePlacedHumanBalanceCentre } from "../../balance-authoring/preparePlacedHumanBalanceCentre";
@@ -23,10 +23,10 @@ import { prepareHumanTrunkBalance } from "../../body-kinematics/prepareHumanTrun
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { prepareReadHumanStanceObservation } from "../../foot-support/prepareReadHumanStanceObservation";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { prepareSupportOffset } from "../../law/human-physics/prepareSupportOffset";
 import { prepareHumanTimedInfluence } from "../../motion-influence/prepareHumanTimedInfluence";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../../prepared-tracks/prepareHumanChange";
 import type { IInfluenceKeyTime } from "../../trunk-authoring/IInfluenceKeyTime";
@@ -64,7 +64,7 @@ export function prepareBalanceKeep<Instant extends string>(
     ["ramp.out", ramp?.out ?? 0, Number.MAX_VALUE],
   ] as const)
     if (!(value >= 0 && value <= maximum))
-      return refuseMotion(
+      return refuseHumanMotion(
         {
           kind: "parameter",
           axis: `${path}.props.${field}`,
@@ -88,7 +88,7 @@ export function prepareBalanceKeep<Instant extends string>(
   const closing: ReturnType<typeof readBalanceBound> = to === undefined
     ? { success: true, value: phases.time(props.end) }
     : readBalanceBound(context, phases, to, `${path}.props.to`);
-  if (!closing.success) return withStageWarnings(closing, opening);
+  if (!closing.success) return withContactWarnings(closing, opening);
   // Ramps longer than the window share it in their own ratio.
   const room: number = closing.value - opening.value;
   const longest: number = Math.max(ramp?.in ?? 0, ramp?.out ?? 0);
@@ -111,7 +111,7 @@ export function prepareBalanceKeep<Instant extends string>(
       context,
     );
   if (!timed.success)
-    return refuseMotion(
+    return refuseHumanMotion(
       {
         kind: "parameter",
         axis: `${path}.props.${to === undefined ? "end" : "to"}`,
@@ -133,8 +133,8 @@ export function prepareBalanceKeep<Instant extends string>(
   const first: number = Math.max(0, influence.start);
   const last: number = Math.min(phases.end, influence.end);
   if (weight === 0 || last <= first)
-    return withStageWarnings(
-      { success: true, value: prepareMotionPart({}) },
+    return withContactWarnings(
+      { success: true, value: prepareHumanPart({}) },
       opening,
       closing,
     );
@@ -148,7 +148,7 @@ export function prepareBalanceKeep<Instant extends string>(
   const place: ReturnType<typeof preparePlacedHumanBalanceCentre> =
     preparePlacedHumanBalanceCentre(context);
   const correction: ReturnType<typeof prepareCorrection> = prepareCorrection();
-  if (!correction.success) return withStageWarnings(correction, { warnings });
+  if (!correction.success) return withContactWarnings(correction, { warnings });
   warnings.push(...(correction.warnings ?? []));
   const correct: Correct = correction.value;
   const weigh: (t: number) => number = prepareInfluenceKeyWeight(influence);
@@ -167,19 +167,19 @@ export function prepareBalanceKeep<Instant extends string>(
   const keys: IHumanChangeKey[] = [];
   for (const [t, key] of [...seconds].sort(([a], [b]): number => a - b)) {
     const observed: ReturnType<typeof stance> = stance(t);
-    if (!observed.success) return withStageWarnings(observed, { warnings });
+    if (!observed.success) return withContactWarnings(observed, { warnings });
     warnings.push(...(observed.warnings ?? []));
     const beneath: IAutoMovieMotionHumanPosture = observed.value;
     const placed: ReturnType<typeof place> = place(beneath);
-    if (!placed.success) return withStageWarnings(placed, { warnings });
+    if (!placed.success) return withContactWarnings(placed, { warnings });
     warnings.push(...(placed.warnings ?? []));
     const [centre, base]: [IAutoMovieVector3, IAutoMovieVector3[]] = placed.value;
     if (checks.has(t)) {
       const margin: number =
         AutoMovieCoreKinematics.prepareResolveAutoMovieCenterOfMassMargin(base)(centre);
       if (margin < -HUMAN_BALANCE_RANGE)
-        return withStageWarnings(
-          refuseMotion(
+        return withContactWarnings(
+          refuseHumanMotion(
             {
               kind: "base",
               axis: `${path}.props.by`,
@@ -206,14 +206,14 @@ export function prepareBalanceKeep<Instant extends string>(
         (): IAutoMovieMotionHumanPosture => correct(beneath, { centre, points: base }, weigh(t)),
         t,
       );
-    if (!changed.success) return withStageWarnings(changed, { warnings });
+    if (!changed.success) return withContactWarnings(changed, { warnings });
     keys.push({ ...key, beneath, changed: changed.value });
   }
-  return withStageWarnings(
+  return withContactWarnings(
     readHumanValidation(
       context,
       (): IAutoMovieMotionHumanPreparedPart =>
-        prepareMotionPart({ tracks: prepareHumanChange(context, keys, first, last) }),
+        prepareHumanPart({ tracks: prepareHumanChange(context, keys, first, last) }),
       first,
     ),
     { warnings },

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBinding,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 
 /** Read one prepared outcome when the owning reference becomes active. */
 export function readHumanPreparedPart(
@@ -12,7 +12,7 @@ export function readHumanPreparedPart(
   binding: Pick<IAutoMovieMotionHumanBinding, "parts"> | undefined,
   index: number,
 ): IAutoMovieMotionHumanAuthoring.IPartOutcome {
-  return binding?.parts?.[index] ?? refuseMotion({
+  return binding?.parts?.[index] ?? refuseHumanMotion({
     kind: "parameter",
     axis: `parts[${index}]`,
     value: index,

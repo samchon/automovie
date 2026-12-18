@@ -11,12 +11,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPostureHeading } from "../body/readPostureHeading";
-import { readPoseBones } from "../body/readPoseBones";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../foot-support/HUMAN_FOOT_ROTATION_PITCH";
 import { prepareHumanLowestSole } from "../../foot-support/prepareHumanLowestSole";
-import { admitMotionRange } from "../diagnostics/admitMotionRange";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { admitHumanNumericRange } from "../../human-refusal-diagnostics/admitHumanNumericRange";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { JUMP_PUSH_DESCENT } from "../../jump/JUMP_PUSH_DESCENT";
 import { JUMP_PUSH_HEEL } from "../../jump/JUMP_PUSH_HEEL";
 import { JUMP_PUSH_SPEED_LIMIT } from "../../jump/JUMP_PUSH_SPEED_LIMIT";
@@ -25,12 +25,12 @@ import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
 import { humanBeneathPosed } from "../../reference-frames/humanBeneathPosed";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkCrouchRetreat } from "../../trunk-crouch/prepareHumanTrunkCrouchRetreat";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import type { IFlightTakeoffPlan } from "./IFlightTakeoffPlan";
 import type { IFlightTakeoffWindow } from "./IFlightTakeoffWindow";
 import { admitFlightTakeoffEntry } from "./admitFlightTakeoffEntry";
-import { prepareFlightCoursePush } from "./prepareFlightCourse";
+import { prepareFlightCoursePush } from "./prepareFlightCoursePush";
 import { prepareFlightLaunch } from "./prepareFlightLaunch";
 
 /**
@@ -67,7 +67,7 @@ export function planFlightTakeoff(
     ["depth", depth, 0, 130, undefined],
     ["heel", heel, 0, 45, "minimum"],
   ] as const) {
-    const admitted = admitMotionRange(`${path}.${axis}`, value, {
+    const admitted = admitHumanNumericRange(`${path}.${axis}`, value, {
       kind: "range",
       minimum,
       maximum,
@@ -77,7 +77,7 @@ export function planFlightTakeoff(
     if (!admitted.success) return admitted;
   }
   if (props.feet !== "both")
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.feet`,
       value: props.feet,
@@ -86,7 +86,7 @@ export function planFlightTakeoff(
       fix: "push off both feet",
     }, context.offset + start);
   if (props.give !== undefined || props.support !== undefined)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.${props.give !== undefined ? "give" : "support"}`,
       value: undefined,
@@ -99,7 +99,7 @@ export function planFlightTakeoff(
   const share: number = window.lowest === undefined
     ? props.descent ?? JUMP_PUSH_DESCENT
     : (window.lowest - start) / seconds;
-  const lowered = admitMotionRange(`${path}.descent`, share, {
+  const lowered = admitHumanNumericRange(`${path}.descent`, share, {
     kind: "range", minimum: 0, maximum: 1, unit: "", open: "both",
   });
   if (!lowered.success) return lowered;
@@ -109,7 +109,7 @@ export function planFlightTakeoff(
     context.entry.pose,
     context.entry.posture,
   );
-  const heading: IAutoMovieQuaternion = readPostureHeading(entry);
+  const heading: IAutoMovieQuaternion = humanPostureHeading(entry);
   const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareHipJoints(body)(
     entry.root,
     heading,
@@ -169,12 +169,12 @@ export function planFlightTakeoff(
     ahead = 0;
     raised = 0;
   }
-  const upward = admitMotionRange(`${path}.launch.y`, velocity.y, {
+  const upward = admitHumanNumericRange(`${path}.launch.y`, velocity.y, {
     kind: "range", minimum: 0, maximum: null, unit: "m/s", open: "minimum",
   });
   if (!upward.success) return upward;
   const level: number = Math.hypot(velocity.x, velocity.z);
-  const leaning = admitMotionRange(`${path}.launch`, level, {
+  const leaning = admitHumanNumericRange(`${path}.launch`, level, {
     kind: "range",
     minimum: 0,
     maximum: (JUMP_PUSH_SPEED_LIMIT * span) / propulsion,
@@ -194,7 +194,7 @@ export function planFlightTakeoff(
   };
   const preferred: number = capacity(depth);
   if (preferred <= 0)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.depth`,
       value: depth,
@@ -203,7 +203,7 @@ export function planFlightTakeoff(
     }, context.offset + start, entry.root);
   const deepest: number = props.depth === undefined ? capacity(130) : preferred;
   if (required > deepest)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "reach",
       axis: `${path}.launch.y`,
       value: velocity.y,
@@ -227,7 +227,7 @@ export function planFlightTakeoff(
   // The balls stay on the support as the feet leave, so the release's lowest
   // sole point lies on the entered support.
   const lowest: IAutoMovieVector3 = prepareHumanLowestSole(body)(
-    readPoseBones(body)(context.entry.pose),
+    preparePoseBones(body)(context.entry.pose),
   );
   // A crouch the flat feet cannot hold with the shanks within the ankles'
   // dorsiflexion sends the hips back over the heels (`bendLowerRetreat`).
@@ -240,7 +240,7 @@ export function planFlightTakeoff(
     feet,
   );
   if (!Number.isFinite(retreat))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "reach",
       axis: `${path}.depth`,
       value: depth,
@@ -251,7 +251,7 @@ export function planFlightTakeoff(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   })({ x: 0, y: 0, z: -retreat });
-  return withStageWarnings({
+  return withContactWarnings({
     success: true,
     value: {
       release: { position, velocity, lowest },

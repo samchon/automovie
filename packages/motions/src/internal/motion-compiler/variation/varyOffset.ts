@@ -5,8 +5,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IMotionAbortProps } from "../diagnostics/IMotionAbortProps";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
 import { prepareHumanVariationDrawNormals } from "../../seeded-variation/prepareHumanVariationDrawNormals";
@@ -19,11 +19,11 @@ export function varyOffset(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IOffset,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IOffsetted, IAutoMovieMotionError, null> {
-  const finding: IMotionAbortProps | null =
+  const finding: IHumanMotionAbortProps | null =
     nonnegativeHumanVariationFinding("deviation", props.deviation, "") ??
     nonnegativeHumanVariationFinding("bound", props.bound, "");
   if (finding !== null)
-    return refuseMotion({ ...finding, performer: context.subject }, context.offset);
+    return refuseHumanMotion({ ...finding, performer: context.subject }, context.offset);
   const reach: number =
     HUMAN_VARIATION_DRAW_TRUNCATE * Math.sqrt(props.dimensions);
   const sigma: number =

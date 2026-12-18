@@ -10,7 +10,7 @@ import { beforeAll, describe, test } from "vitest";
 import { prepareBallistic } from "../../human-reaction/fall/prepare-human-fall/prepareBallistic";
 import { humanFixtureBody } from "../../test/motions/humanFixtureBody";
 import { motionActionContext } from "../../test/motions/motionActionContext";
-import { prepareFlightCoursePush } from "./prepareFlightCourse";
+import { prepareFlightCoursePush } from "./prepareFlightCoursePush";
 
 const world = (position: IAutoMovieVector3) => ({
   type: "world",

@@ -17,15 +17,15 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../../action-channels/HUMAN_CHANNEL_ORDER";
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { readPoseBones } from "../body/readPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { prepareHumanLowestSole } from "../../foot-support/prepareHumanLowestSole";
 import { readHumanValidation } from "../../human-refusal-diagnostics/readHumanValidation";
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { prepareHumanBeneathObservation } from "../../reference-frames/prepareHumanBeneathObservation";
 import type { IFlightRelease } from "./IFlightRelease";
@@ -71,7 +71,7 @@ export function prepareFlight<Instant extends string>(
   if (!window.success) return window;
   const { start, end } = window.value;
   if (!(end > start))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.end`,
       value: end,
@@ -83,7 +83,7 @@ export function prepareFlight<Instant extends string>(
   const closed: number = window.value.closed ?? start + span / 5;
   const open: number = window.value.open ?? end - span / 5;
   if (props.shape !== undefined && !(start < closed && closed <= open && open < end))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       axis: `${path}.closed`,
       value: closed,
@@ -92,7 +92,7 @@ export function prepareFlight<Instant extends string>(
     }, context.offset + closed);
   const beneath = prepareHumanBeneathObservation(context);
   const leaving: ReturnType<typeof beneath> = beneath(start);
-  if (!leaving.success) return withStageWarnings(leaving, window);
+  if (!leaving.success) return withContactWarnings(leaving, window);
   const posture: IAutoMovieMotionHumanPosture = leaving.value;
   const gravity: number = props.gravity ?? AutoMovieCoreGravity.STANDARD;
 
@@ -101,7 +101,7 @@ export function prepareFlight<Instant extends string>(
   let apex: number | undefined;
   if (props.launch === undefined) {
     const arriving: ReturnType<typeof beneath> = beneath(end);
-    if (!arriving.success) return withStageWarnings(arriving, window, leaving);
+    if (!arriving.success) return withContactWarnings(arriving, window, leaving);
     const to: IAutoMovieVector3 = arriving.value.root;
     from = {
       position: posture.root,
@@ -136,14 +136,14 @@ export function prepareFlight<Instant extends string>(
         start,
         `${path}.launch`,
       );
-      if (!launched.success) return withStageWarnings(launched, window, leaving);
+      if (!launched.success) return withContactWarnings(launched, window, leaving);
       from = { position: posture.root, velocity: launched.value, lowest: lowestOf(posture) };
     }
     const plan: ReturnType<typeof planFlight> = planFlight(context, props, from, path);
-    if (!plan.success) return withStageWarnings(plan, window, leaving);
+    if (!plan.success) return withContactWarnings(plan, window, leaving);
     const expected: number = start + plan.value.seconds;
     if (Math.abs(end - expected) > 16 * Number.EPSILON * Math.max(1, end, expected))
-      return withStageWarnings(refuseMotion({
+      return withContactWarnings(refuseHumanMotion({
         kind: "parameter",
         axis: props.land === undefined ? `${path}.end` : `${path}.land`,
         value: end,
@@ -172,7 +172,7 @@ export function prepareFlight<Instant extends string>(
           `${path}.turns`,
         );
   if (turns !== undefined && !turns.success)
-    return withStageWarnings(turns, window, leaving);
+    return withContactWarnings(turns, window, leaving);
   const turn = turns !== undefined && turns.success ? turns.value : undefined;
   const { x: px, y: py, z: pz } = from.position;
   const { x: vx, y: vy, z: vz } = from.velocity;
@@ -195,9 +195,9 @@ export function prepareFlight<Instant extends string>(
     ...(props.shape === undefined ? [] : [{ name: "opened", time: open }]),
     ...(props.land === undefined ? [] : [{ name: "land", time: end }]),
   ].sort((a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number => a.time - b.time);
-  return withStageWarnings({
+  return withContactWarnings({
     success: true,
-    value: prepareMotionPart({
+    value: prepareHumanPart({
       tracks: [{
         type: "posture",
         name: `flight:${start}:${end}`,
@@ -217,7 +217,7 @@ export function prepareFlight<Instant extends string>(
 
   function lowestOf(of: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
     return prepareHumanLowestSole(context.body)(
-      readPoseBones(context.body)(prepareResolveHumanPosture(context.body)(of).pose),
+      preparePoseBones(context.body)(prepareResolveHumanPosture(context.body)(of).pose),
     );
   }
 

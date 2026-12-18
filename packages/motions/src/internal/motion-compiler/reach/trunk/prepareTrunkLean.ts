@@ -12,11 +12,11 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../../defaults/defaultsNumber";
-import { refuseMotion } from "../../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
 import { joinHumanParts } from "../../../part-composition/joinHumanParts";
-import { withStageWarnings } from "../../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import { readHumanLimits } from "../../../reach-range/readHumanLimits";
 import { measureFrameTargetDistance } from "../../../reference-frames/measureFrameTargetDistance";
 import { settleHumanQuantity } from "../../../seeded-variation/settleHumanQuantity";
@@ -61,12 +61,12 @@ export function prepareTrunkLean<Instant extends string>(
   const quantity = typeof props.angle === "object" && !("newtons" in props.angle)
     ? settleHumanQuantity(context, "angle", props.angle)
     : undefined;
-  if (quantity?.success === false) return withStageWarnings(quantity, timed);
+  if (quantity?.success === false) return withContactWarnings(quantity, timed);
   const variations = [...timed.value.variations, ...(quantity?.value.uses ?? [])];
   const shift = typeof props.shift === "object"
     ? measureFrameTargetDistance(context, "shift", props.shift)
     : undefined;
-  if (shift?.success === false) return withStageWarnings(shift, timed);
+  if (shift?.success === false) return withContactWarnings(shift, timed);
   const filmTime: number = context.offset + influence.start;
   // A lean against a steady force takes the angle whose tangent is the
   // force's share on this body over the body's weight.
@@ -85,7 +85,7 @@ export function prepareTrunkLean<Instant extends string>(
     angle === undefined &&
     props.shift !== undefined;
   if (!travel && (props.toward === undefined) !== (angle === undefined))
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "parameter",
       axis: props.toward === undefined ? "toward" : "angle",
       value: props.toward ?? angle,
@@ -95,7 +95,7 @@ export function prepareTrunkLean<Instant extends string>(
   const goals: readonly IAutoMovieMotionHumanEffectorGoal[] =
     props.within ?? [];
   if (props.toward === undefined && goals.length === 0)
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "parameter",
       axis: "toward",
       value: props.toward,
@@ -103,7 +103,7 @@ export function prepareTrunkLean<Instant extends string>(
       fix: "give toward and angle, or the goals the lean keeps within reach",
     }, filmTime), timed);
   if (angle !== undefined && angle <= 0)
-    return withStageWarnings(refuseMotion({
+    return withContactWarnings(refuseHumanMotion({
       kind: "parameter",
       axis: "angle",
       value: angle,
@@ -172,7 +172,7 @@ export function prepareTrunkLean<Instant extends string>(
                 }
               : { left: undefined, right: undefined },
         }, props.phases.end, pullPartner);
-  if (!stated.success) return withStageWarnings(stated, timed);
+  if (!stated.success) return withContactWarnings(stated, timed);
   const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = stated.value;
   // The lean lowers the root onto the planted legs it writes, which keep their
   // feet on the entered ground.
@@ -187,9 +187,9 @@ export function prepareTrunkLean<Instant extends string>(
     context,
     { leans },
   );
-  if (!reachable.success) return withStageWarnings(reachable, timed, stated);
+  if (!reachable.success) return withContactWarnings(reachable, timed, stated);
   const value: IAutoMovieMotionHumanPreparedPart = joinHumanParts([
-    prepareMotionPart({
+    prepareHumanPart({
       tracks,
       contacts: prepareHumanTrunkHeldPlants(context, {
         legs,
@@ -204,7 +204,7 @@ export function prepareTrunkLean<Instant extends string>(
     }),
     reachable.value,
   ]);
-  return withStageWarnings(
+  return withContactWarnings(
     { success: true, value },
     timed,
     stated,

@@ -18,10 +18,10 @@ import { admitHumanEntryBase } from "../../action-entry/admitHumanEntryBase";
 import { admitHumanEntryPlanted } from "../../action-entry/admitHumanEntryPlanted";
 import { readHumanEntrySupport } from "../../action-entry/readHumanEntrySupport";
 import { fixedFlightSurface } from "../../flight/fixedFlightSurface";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { isLevelFlightSupport } from "./isLevelFlightSupport";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 
 type Support =
   | IAutoMovieMotionHumanContactWindowGround
@@ -55,7 +55,7 @@ export function admitFlightTakeoffEntry(
   if (!planted.success) return planted;
   const beneath: number = context.beneath?.length ?? 0;
   if (beneath !== 0)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "base",
       axis: "beneath",
       value: beneath,
@@ -66,7 +66,7 @@ export function admitFlightTakeoffEntry(
   const linear: number = AutoMovieCoreVector3.length(context.entry.velocity.linear);
   const drift: number = AutoMovieCoreFilmTolerance.REFINEMENT / seconds;
   if (linear > drift)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.linear",
       value: linear,
@@ -78,7 +78,7 @@ export function admitFlightTakeoffEntry(
   const turn: number =
     (AutoMovieCoreFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180 / seconds;
   if (angular > turn)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "base",
       axis: "entry.velocity.angular",
       value: angular,
@@ -100,7 +100,7 @@ export function admitFlightTakeoffEntry(
     );
     const bearing = readHumanEntrySupport(context, `${side}Foot`)?.support;
     if (bearing?.kind !== "ground" && bearing?.kind !== "prop")
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "base",
         axis: `entry.${side}Foot.support`,
         value: bearing?.kind,
@@ -109,14 +109,14 @@ export function admitFlightTakeoffEntry(
         fix: "stand both feet on level ground or a fixed level prop before the push",
       }, filmTime, ball);
     const plane: ReturnType<typeof fixedFlightSurface> = fixedFlightSurface(context, bearing);
-    if (!plane.success) return withStageWarnings(plane, ...planes);
+    if (!plane.success) return withContactWarnings(plane, ...planes);
     planes.push(plane);
     const off: number = ball.y - plane.value;
     if (
       !isLevelFlightSupport({ position: ball, rotation: flat.rotation }) ||
       Math.abs(off) > AutoMovieCoreFilmTolerance.SITE
     )
-      return withStageWarnings(refuseMotion({
+      return withContactWarnings(refuseHumanMotion({
         kind: "base",
         axis: `entry.${side}Foot`,
         value: off,
@@ -131,7 +131,7 @@ export function admitFlightTakeoffEntry(
       }, filmTime, ball), ...planes);
     supports[side] = bearing;
   }
-  return withStageWarnings(
+  return withContactWarnings(
     {
       success: true,
       value: supports as Record<AutoMovieHumanSide, Support>,

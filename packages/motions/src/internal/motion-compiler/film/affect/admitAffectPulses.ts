@@ -5,9 +5,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { admitMotionRange } from "../../diagnostics/admitMotionRange";
+import { admitHumanNumericRange } from "../../../human-refusal-diagnostics/admitHumanNumericRange";
 import { createHumanRangeRefusal } from "../../../human-refusal-diagnostics/createHumanRangeRefusal";
-import { toMotionError } from "../../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 
 const FINITE: IAutoMovieErrorRange = {
   kind: "range",
@@ -86,12 +86,12 @@ export function admitAffectPulses(
     feasible: IAutoMovieErrorRange,
   ): void {
     const admitted: IAutoMovieResult<number, IAutoMovieMotionError, null> =
-      admitMotionRange(axis, value, feasible);
+      admitHumanNumericRange(axis, value, feasible);
     if (!admitted.success) errors.push(...admitted.errors);
     // An endless range holds an infinity, and no key can stand there.
     else if (!Number.isFinite(value))
       errors.push(
-        createHumanRangeRefusal(axis, value, feasible, toMotionError),
+        createHumanRangeRefusal(axis, value, feasible, toHumanMotionError),
       );
   }
 
@@ -107,7 +107,7 @@ export function admitAffectPulses(
     );
     if (wrong !== -1)
       errors.push(
-        toMotionError({
+        toHumanMotionError({
           kind: "parameter",
           axis: `${axis}[${wrong}]`,
           value: times[wrong]!,

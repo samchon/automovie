@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readPoseBones } from "../body/readPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { UP } from "../../reference-frames/UP";
 import { prepareExternalHumanFrame } from "../../reference-frames/prepareExternalHumanFrame";
 import type { SupportTarget } from "./SupportTarget";
@@ -34,7 +34,7 @@ export function bindSelfSupport(
 ): IAutoMovieResult<ISelfSupportPlace, IAutoMovieMotionError, null> {
   const bone: AutoMovieHumanoidBone | undefined = boneOf(target);
   if (bone === undefined)
-    return refuseMotion(
+    return refuseHumanMotion(
       {
         kind: "parameter",
         axis,
@@ -53,7 +53,7 @@ export function bindSelfSupport(
   ).at(0);
   if (!frame.success) return frame;
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const carrier: IAutoMovieResolvedBone = readPoseBones(body)(
+  const carrier: IAutoMovieResolvedBone = preparePoseBones(body)(
     prepareResolveHumanPosture(body)(entry.posture).pose,
   )[AutoMovieCoreBoneIndex[bone]]!;
   const local: IAutoMovieRigidTransform =

@@ -6,8 +6,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IMotionAbortProps } from "../diagnostics/IMotionAbortProps";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import type { IHumanMotionAbortProps } from "../../human-refusal-diagnostics/IHumanMotionAbortProps";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "../../seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import type { IHumanVariationFitts as IFitts } from "../../seeded-variation/IHumanVariationFitts";
 import { nonnegativeHumanVariationFinding } from "../../seeded-variation/nonnegativeHumanVariationFinding";
@@ -23,11 +23,11 @@ export function varyAccuracy(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.IAccuracy,
 ): IAutoMovieResult<IAutoMovieMotionHumanVariation.IAccurate, IAutoMovieMotionError, null> {
-  const finding: IMotionAbortProps | null =
+  const finding: IHumanMotionAbortProps | null =
     nonnegativeHumanVariationFinding("distance", props.distance, "m") ??
     nonnegativeHumanVariationFinding("target", props.target, "m");
   if (finding !== null)
-    return refuseMotion({ ...finding, performer: context.subject }, context.offset);
+    return refuseHumanMotion({ ...finding, performer: context.subject }, context.offset);
   const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
   const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
     mechanisms(context, props.discipline);

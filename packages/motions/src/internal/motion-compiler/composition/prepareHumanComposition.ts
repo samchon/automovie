@@ -13,10 +13,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanSupportedAction } from "../../base/prepareHumanSupportedAction";
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { extendHumanAuthoringContext } from "../../part-composition/extendHumanAuthoringContext";
 import { prepareHumanAuthoringResult } from "../../part-composition/prepareHumanAuthoringResult";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import type { HumanSlot } from "./HumanSlot";
 import { admitsHumanSlots } from "./admitsHumanSlots";
 import { appendHumanGroup } from "./appendHumanGroup";
@@ -61,7 +61,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     ): ReturnType<typeof prepareHumanAuthoringResult> {
       const phases: IAutoMovieMotionHumanAuthoring.IPrepareResult["phases"] | undefined = binding?.summaries?.[timing.index];
       if (phases === undefined)
-        return refuseMotion({
+        return refuseHumanMotion({
           kind: "parameter", axis: `summaries[${timing.index}]`, value: timing.index,
           reason: "the binding supplies no realized end and events at this index",
           fix: "supply the referenced summary in the binding",
@@ -222,7 +222,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     const projection: typeof program.onBaseFailure = program.onBaseFailure;
     if (projection !== undefined && "success" in under && !under.success) {
       if (under.value === null)
-        return withStageWarnings({ ...under, value: null }, timed);
+        return withContactWarnings({ ...under, value: null }, timed);
       const prefix: IAutoMovieMotionHumanPreparedPart & { end?: number } = under.value;
       const end: number = prefix.end ?? phases.end;
       const include: boolean = projection.policy !== "omit";
@@ -250,7 +250,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         include ? publication?.() : undefined,
       );
       return times
-        ? withStageWarnings(result, timed)
+        ? withContactWarnings(result, timed)
         : result;
     }
     if (timing.type === "supported") {
@@ -261,7 +261,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
       if (bindSupportedEnds && support.success) {
         const ends: IAutoMovieMotionHumanBinding["ends"] = binding?.ends;
         if (ends === undefined)
-          return refuseMotion({
+          return refuseHumanMotion({
             kind: "parameter", axis: "ends", value: undefined,
             reason: "the accepted support requires a terminal posture",
             fix: "supply the admitted posture in the binding",
@@ -319,7 +319,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         ? {}
         : { family: policy.family };
       if ("success" in under && !under.success)
-        return withStageWarnings(prepareHumanAuthoringResult(context, {
+        return withContactWarnings(prepareHumanAuthoringResult(context, {
           ...family, phases, base: under, parts: [],
         }), timed);
       earlier = [timed];
@@ -338,7 +338,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
         parts.push(outcome);
         if ("success" in outcome) {
           if (!outcome.success)
-            return withStageWarnings(prepareHumanAuthoringResult(context, {
+            return withContactWarnings(prepareHumanAuthoringResult(context, {
               ...family, phases, base: under, parts,
             }), ...earlier);
         }
@@ -428,7 +428,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
           if (independent !== 0) return admitted(prefix, binding);
           return earlier === undefined
             ? prefix
-            : withStageWarnings(prefix, ...earlier);
+            : withContactWarnings(prefix, ...earlier);
         }
       }
       if (program.stageWarnings === "publication" && stages !== undefined && slots !== undefined &&
@@ -495,9 +495,9 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     const assembled: Result = finish(result, binding);
     if (independent !== 0) return admitted(assembled, binding);
     if (earlier !== undefined)
-      return withStageWarnings(assembled, ...earlier);
+      return withContactWarnings(assembled, ...earlier);
     return times
-      ? withStageWarnings(assembled, timed)
+      ? withContactWarnings(assembled, timed)
       : assembled;
   }
 
@@ -508,7 +508,7 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     const warnings: IAutoMovieMotionHumanBinding["admittedWarnings"] = binding?.admittedWarnings;
     return warnings === undefined || warnings.length === 0
       ? result
-      : withStageWarnings(result, { warnings });
+      : withContactWarnings(result, { warnings });
   }
 
   function finish(
@@ -518,6 +518,6 @@ export function prepareHumanComposition<Phase extends string, Alias extends stri
     const warnings: IAutoMovieMotionHumanBinding["assemblyWarnings"] = binding?.assemblyWarnings;
     return warnings === undefined || warnings.length === 0
       ? result
-      : withStageWarnings(result, { warnings });
+      : withContactWarnings(result, { warnings });
   }
 }

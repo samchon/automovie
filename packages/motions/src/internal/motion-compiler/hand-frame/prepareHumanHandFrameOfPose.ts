@@ -5,7 +5,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { readPoseBones } from "../body/readPoseBones";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 
 /**
@@ -21,7 +21,7 @@ function prepareOfPose(
 ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanHand.IFrame {
   const frame: ReturnType<typeof prepareFrameRead> =
     prepareFrameRead(body, side, surface, shape);
-  const posed: ReturnType<typeof readPoseBones> = readPoseBones(
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     frame.requiredBones(),
   );

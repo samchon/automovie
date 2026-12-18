@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { entersOneFooted } from "../composition/entersOneFooted";
 import { readHumanSide } from "../composition/readHumanSide";
 import { bindWalkRoute } from "../../step/bindWalkRoute";
@@ -61,7 +61,7 @@ export function timeHumanOperation(
         `${axis}.by`,
       );
       return side.success
-        ? withStageWarnings(
+        ? withContactWarnings(
             timeHumanOperation(
               context,
               `${axis}.${side.value}`,
@@ -191,7 +191,7 @@ export function timeHumanOperation(
         takeoff.lowest === undefined ? undefined : scope!.opened(takeoff.lowest);
       if (start === undefined || time === undefined ||
         (takeoff.lowest !== undefined && lowest === undefined))
-        return refuseMotion({
+        return refuseHumanMotion({
           kind: "parameter",
           performer: context.subject,
           axis: `${axis}.takeoff`,
@@ -207,7 +207,7 @@ export function timeHumanOperation(
           `${axis}.takeoff`,
         );
       if (!release.success) return release;
-      return withStageWarnings(
+      return withContactWarnings(
         measureFlight(context, operation.props, release.value, props),
         release,
       );
@@ -307,7 +307,7 @@ export function timeHumanOperation(
     case "warpEffector":
     case "warpRoot":
     default:
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter",
         performer: context.subject,
         axis,

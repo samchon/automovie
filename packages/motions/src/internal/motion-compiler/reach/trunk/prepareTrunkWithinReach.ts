@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../../part/prepareMotionPart";
+import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { defaultsNumber } from "../../../defaults/defaultsNumber";
 import { prepareReadHumanStanceObservation } from "../../../foot-support/prepareReadHumanStanceObservation";
 import { readHumanHeadTargetTolerance } from "../../../head-placement/readHumanHeadTargetTolerance";
 import { rightHumanHeadPlacement } from "../../../head-placement/rightHumanHeadPlacement";
-import { refuseMotion } from "../../diagnostics/refuseMotion";
-import { withStageWarnings } from "../../diagnostics/withStageWarnings";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { withContactWarnings } from "../../../partner-contact/withContactWarnings";
 import type { IHumanChangeKey } from "../../../prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../../../prepared-tracks/prepareHumanChange";
 import { prepareHumanReachTrajectoryArmResult } from "../../../reach-placement/prepareHumanReachTrajectoryArmResult";
@@ -71,12 +71,12 @@ export function prepareTrunkWithinReach(
   props: IAutoMovieMotionHumanTrunk.IWithin,
 ): IAutoMovieResult<IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionError, null> {
   if (props.leans.length === 0)
-    return { success: true, value: prepareMotionPart({}) };
+    return { success: true, value: prepareHumanPart({}) };
   for (const [i, lean] of props.leans.entries()) {
     const type: IAutoMovieMotionHumanEffector["type"] =
       lean.goal.effector.type;
     if (type !== "hand" && type !== "held" && !isHumanTrunkHingeEffector(type))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter",
         axis: `leans[${i}].goal.effector`,
         value: type,
@@ -129,7 +129,7 @@ export function prepareTrunkWithinReach(
     const tolerance = isHumanTrunkHingeEffector(effector.type)
       ? readHumanHeadTargetTolerance(context, lean.goal, contact?.value ?? 0)
       : undefined;
-    if (tolerance?.success === false) return withStageWarnings(tolerance, { warnings });
+    if (tolerance?.success === false) return withContactWarnings(tolerance, { warnings });
     warnings.push(...(tolerance?.warnings ?? []));
     const reach: number = tolerance?.value ?? readHumanTrunkWithinArmReach(
             context,
@@ -153,7 +153,7 @@ export function prepareTrunkWithinReach(
         uses,
         variations: [],
       });
-    if (!arm.success) return withStageWarnings(arm, { warnings });
+    if (!arm.success) return withContactWarnings(arm, { warnings });
     if (arm.warnings !== undefined) warnings.push(...arm.warnings);
     wrists.push({ lean, reach, held: { side, read: arm.value } });
   }
@@ -298,7 +298,7 @@ export function prepareTrunkWithinReach(
   const stops: Map<number, IHumanTrunkWithinHingeKey> = new Map();
   for (const key of keys) {
     const result: ReturnType<typeof fit> = fit(key);
-    if (!result.success) return withStageWarnings(result, { warnings });
+    if (!result.success) return withContactWarnings(result, { warnings });
     stops.set(key.time, result.value);
   }
   const anchors: ReadonlyMap<number, number> = new Map(
@@ -346,7 +346,7 @@ export function prepareTrunkWithinReach(
       continue;
     }
     const result: ReturnType<typeof fit> = fit(key);
-    if (!result.success) return withStageWarnings(result, { warnings });
+    if (!result.success) return withContactWarnings(result, { warnings });
     fitted.push(result.value);
   }
   const changes: readonly IHumanChangeKey[] = fitted.map(
@@ -384,8 +384,8 @@ export function prepareTrunkWithinReach(
       ({ beneath, changed }: IHumanChangeKey): boolean => changed === beneath,
     )
   )
-    return withStageWarnings({ success: true, value: prepareMotionPart({ defaults: uses }) }, { warnings });
-  const value: IAutoMovieMotionHumanPreparedPart = prepareMotionPart({
+    return withContactWarnings({ success: true, value: prepareHumanPart({ defaults: uses }) }, { warnings });
+  const value: IAutoMovieMotionHumanPreparedPart = prepareHumanPart({
     tracks: prepareHumanChange(
       context,
       changes,
@@ -394,5 +394,5 @@ export function prepareTrunkWithinReach(
     ),
     defaults: uses,
   });
-  return withStageWarnings({ success: true, value }, { warnings });
+  return withContactWarnings({ success: true, value }, { warnings });
 }

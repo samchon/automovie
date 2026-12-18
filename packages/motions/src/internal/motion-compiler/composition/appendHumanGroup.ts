@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import type { HumanSlot } from "./HumanSlot";
 import { prepareHumanGroupContext } from "./prepareHumanGroupContext";
 import { prepareHumanOperand } from "./prepareHumanOperand";
@@ -26,7 +26,7 @@ export function appendHumanGroup<Instant extends string>(
   const width: number = each.operations.length;
   if (inputs === undefined || length === undefined || length % width !== 0) {
     outcomes.push(
-      refuseMotion(
+      refuseHumanMotion(
         {
           kind: "parameter",
           axis: `groups[${each.index}]`,

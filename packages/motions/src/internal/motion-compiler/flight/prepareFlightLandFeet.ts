@@ -23,23 +23,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareMotionPart } from "../part/prepareMotionPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanBalanceReadingPlacement } from "../../balance-reading/prepareHumanBalanceReadingPlacement";
 import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
-import { assemblePosture } from "../body/assemblePosture";
-import { readPoseBones } from "../body/readPoseBones";
+import { prepareAssembleSelectedHumanPosture } from "../../body-kinematics/prepareAssembleSelectedHumanPosture";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareHumanToeGrounded } from "../../foot-support/prepareHumanToeGrounded";
-import { readPostureHeading } from "../body/readPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { toMotionError } from "../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../human-refusal-diagnostics/toHumanMotionError";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanPostureShort } from "../../jump/prepareHumanPostureShort";
 import { refuseFlightLanding } from "./refuseFlightLanding";
 import { prepareHumanLegGoal } from "../../limb-chain-placement/prepareHumanLegGoal";
 import { prepareHumanLegReader } from "../../limb-swivel/prepareHumanLegReader";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { FLIGHT_LAND_HEEL_DOWN } from "./FLIGHT_LAND_HEEL_DOWN";
 import type { IFlightLandFoot } from "./IFlightLandFoot";
@@ -117,7 +117,7 @@ export function prepareFlightLandFeet(
   if (free !== undefined)
     for (const part of ["UpperLeg", "LowerLeg", "Foot", "Toes"] as const)
       stance[`${free}${part}`] = posture.joints[`${free}${part}`] ?? [0, 0, 0];
-  const upright: IAutoMovieQuaternion = readPostureHeading({
+  const upright: IAutoMovieQuaternion = humanPostureHeading({
     yaw: posture.yaw,
     pitch: 0,
     roll: 0,
@@ -135,7 +135,7 @@ export function prepareFlightLandFeet(
   const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const hips: ReturnType<typeof hipsAt> = hipsAt(
     posture.root,
-    readPostureHeading(posture),
+    humanPostureHeading(posture),
     posture.joints.hips,
   );
   const place: ReturnType<typeof prepareHumanBalanceReadingPlacement> =
@@ -218,7 +218,7 @@ export function prepareFlightLandFeet(
         velocity,
       };
 
-  const turned: IAutoMovieQuaternion = readPostureHeading(posture);
+  const turned: IAutoMovieQuaternion = humanPostureHeading(posture);
   const tilt: IAutoMovieVector3 = AutoMovieCorePhysicalRotationVector.log(
     AutoMovieCoreQuaternion.multiply(
       turned,
@@ -230,7 +230,7 @@ export function prepareFlightLandFeet(
     motion((posed): IAutoMovieVector3 =>
       AutoMovieCorePhysicalRotationVector.log(
         AutoMovieCoreQuaternion.multiply(
-          readPostureHeading(posed),
+          humanPostureHeading(posed),
           AutoMovieCoreQuaternion.inverse(turned),
         ),
       ),
@@ -332,10 +332,10 @@ export function prepareFlightLandFeet(
     "leftLeg",
     "rightLeg",
   ];
-  return withStageWarnings(
+  return withContactWarnings(
     {
       success: true,
-      value: prepareMotionPart({
+      value: prepareHumanPart({
         tracks: [
           {
             type: "posture",
@@ -387,7 +387,7 @@ export function prepareFlightLandFeet(
       ? {}
       : {
           warnings: [
-            toMotionError(
+            toHumanMotionError(
               {
                 kind: "reach",
                 axis: `${path}.props.feet`,
@@ -565,8 +565,8 @@ export function prepareFlightLandFeet(
     side: AutoMovieHumanSide,
   ): (posed: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
     const index: number = AutoMovieCoreBoneIndex[`${side}Foot`];
-    const foot: IAutoMovieResolvedBone = readPoseBones(body, [`${side}Foot`])(
-      assemblePosture(body)(posture).pose,
+    const foot: IAutoMovieResolvedBone = preparePoseBones(body, [`${side}Foot`])(
+      prepareAssembleSelectedHumanPosture(body, body.skeleton.bones)(posture).pose,
     )[index]!;
     const goal: ReturnType<typeof prepareHumanLegReader> = prepareHumanLegReader(
       body,

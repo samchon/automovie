@@ -3,7 +3,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { toMotionError } from "../../diagnostics/toMotionError";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 import { orderCues } from "./orderCues";
 
@@ -105,7 +105,7 @@ export function placeDialogueCues(
       success: false,
       value: track.length === 0 ? null : orderCues(track),
       errors: [
-        toMotionError(
+        toHumanMotionError(
           { kind: "parameter", axis, value, reason, fix },
           typeof value === "number" ? value : undefined,
         ),

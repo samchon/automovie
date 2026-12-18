@@ -7,7 +7,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../diagnostics/refuseMotion";
+import { refuseHumanMotion } from "../../human-refusal-diagnostics/refuseHumanMotion";
 import { readPhaseInstant } from "../timing/readPhaseInstant";
 import { prepareLimbOffer } from "./prepareLimbOffer";
 
@@ -44,7 +44,7 @@ export function prepareOfferLimb<Instant extends string>(
   const start: number = opening.value;
   const end: number = closing.value;
   if (!(start < end))
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter",
       performer: context.subject,
       axis: `${path}.props.end`,

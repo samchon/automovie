@@ -3,8 +3,8 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { refuseMotion } from "../../diagnostics/refuseMotion";
-import { toMotionError } from "../../diagnostics/toMotionError";
+import { refuseHumanMotion } from "../../../human-refusal-diagnostics/refuseHumanMotion";
+import { toHumanMotionError } from "../../../human-refusal-diagnostics/toHumanMotionError";
 import type { ICueTrackOutcome } from "./ICueTrackOutcome";
 
 /**
@@ -23,13 +23,13 @@ export function placeSectionWaveCues(
   if (wave.times !== undefined) values = wave.times;
   else {
     if (!(wave.start >= 0))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter", axis: "start", value: wave.start,
         reason: "a section wave needs a nonnegative origin second",
         fix: "start the wave at or after the film origin",
       });
     if (!(wave.speed > 0))
-      return refuseMotion({
+      return refuseHumanMotion({
         kind: "parameter", axis: "speed", value: wave.speed,
         reason: "a section wave needs a positive speed",
         fix: "give a speed above zero metres per second",
@@ -40,7 +40,7 @@ export function placeSectionWaveCues(
   }
   const field: string = metres ? "distances" : "times";
   if (values.length === 0)
-    return refuseMotion({
+    return refuseHumanMotion({
       kind: "parameter", axis: field, value: values,
       reason: "a section wave needs at least one section",
       fix: "supply at least one section",
@@ -73,7 +73,7 @@ export function placeSectionWaveCues(
       success: false,
       value: track.length === 0 ? null : track,
       errors: [
-        toMotionError(
+        toHumanMotionError(
           { kind: "parameter", axis: `${field}[${index}]`, value, reason, fix },
           time,
         ),

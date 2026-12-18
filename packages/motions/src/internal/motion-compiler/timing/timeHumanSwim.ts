@@ -7,8 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { noMotionValue } from "../diagnostics/noMotionValue";
-import { withStageWarnings } from "../diagnostics/withStageWarnings";
+import { noHumanMotionValue } from "../../human-refusal-diagnostics/noHumanMotionValue";
+import { withContactWarnings } from "../../partner-contact/withContactWarnings";
 import { readMotionManner } from "../../phase-clock/readMotionManner";
 import { admitSurfaceSwim } from "../../surface-swim/admitSurfaceSwim";
 import { CYCLE } from "../../surface-swim/plan-swim-surface-paddle/CYCLE";
@@ -28,7 +28,7 @@ export function timeHumanSwim(
       props,
       props.path,
     );
-    if (!path.success) return noMotionValue(path);
+    if (!path.success) return noHumanMotionValue(path);
     const { cycles, duration } = path.value.measure;
     return { ...path, value: timed(cycles, duration / cycles) };
   }
@@ -61,7 +61,7 @@ export function timeHumanSwim(
     case "float":
     default: {
       const stroke: ReturnType<typeof period> = period(props.stroke, tempo);
-      return withStageWarnings(
+      return withContactWarnings(
         stroke.success
           ? { ...stroke, value: timed(cycles, stroke.value) }
           : stroke,
