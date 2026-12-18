@@ -1,5 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
-
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCart } from "../../vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeHorseCart } from "../../vehicles/land/AutoMovieArchetypeHorseCart";
@@ -35,33 +33,10 @@ export function createHorseCartArchetype(
   // clearance; read shafts leave the clearance they leave, so it cannot be
   // stated beside them.
   const derived = {
-    girth: AutoMovieCoreModelCompiler.derive(
-      { terms: [{ factor: HORSE_GIRTH, powers: { withers: 1 } }] },
-      { withers },
-    ),
+    girth: HORSE_GIRTH * withers,
     ...(values.shaftLength === undefined
-      ? {
-          shaftLength: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: HORSE_BODY.buttock, powers: { withers: 1 } },
-                { factor: 1, powers: { clearance: 1 } },
-              ],
-            },
-            { withers, clearance: values.clearance! },
-          ),
-        }
-      : {
-          clearance: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { shaft: 1 } },
-                { factor: -HORSE_BODY.buttock, powers: { withers: 1 } },
-              ],
-            },
-            { shaft: values.shaftLength, withers },
-          ),
-        }),
+      ? { shaftLength: HORSE_BODY.buttock * withers + values.clearance! }
+      : { clearance: values.shaftLength - HORSE_BODY.buttock * withers }),
   };
   return AutoMovieArchetype.compile(
     declareCart(

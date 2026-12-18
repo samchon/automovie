@@ -186,8 +186,8 @@ function declareRailCarriage(
         id: "doorway",
         kind: "aperture",
         at: {
-          part: null,
-          offset: { x: HALF, y: FLOOR },
+          part: "floor-edge-platform",
+          align: { x: "max", y: "max" },
           facing: { out: UP, along: { x: 0, y: 0, z: -1 } },
         },
         width: 2 * LEAF,
@@ -426,16 +426,18 @@ function seats(height: number): IBoxRow[] {
       ENDS.flatMap((side): IBoxRow[] => {
         const key: string = `${bay}-${row}-${side}`;
         const back: number = station + 2 * LEAF + 0.11 + row * 32 * INCH;
+        const sideName: string = side > 0 ? "platform" : "far";
+        const outer = side > 0 ? "max" : "min";
         return [
           {
             id: `seat-base-${key}`,
             size: [width, baseHeight, seatDepth],
             on: {
-              part: "cabin-floor",
-              align: { y: "max" },
-              offset: { x: side * (HALF - wall), z: back },
+              part: `floor-edge-${sideName}`,
+              align: { x: outer, y: "max" },
+              offset: { x: -side * wall, z: back },
             },
-            by: { x: side > 0 ? "max" : "min", y: "min", z: "min" },
+            by: { x: outer, y: "min", z: "min" },
             ...DARK,
           },
           {
@@ -478,12 +480,22 @@ function bars(): IBarRow[] {
             ...DARK,
           },
           ...ENDS.map((side): IBarRow => {
-            const x: number = (side * GAUGE) / 2;
+            const endAlign = side > 0 ? "max" : "min";
             return {
               id: `wheel-${end}-${axle}-${side}`,
               radius,
-              from: { part: null, offset: { x: x - 0.065, y: radius, z } },
-              to: { part: null, offset: { x: x + 0.065, y: radius, z } },
+              from: {
+                part: `axle-${end}-${axle}`,
+                align: { y: endAlign },
+                axes: "model",
+                offset: { x: -0.065 },
+              },
+              to: {
+                part: `axle-${end}-${axle}`,
+                align: { y: endAlign },
+                axes: "model",
+                offset: { x: 0.065 },
+              },
               ...DARK,
             };
           }),
@@ -492,12 +504,22 @@ function bars(): IBarRow[] {
     ),
     ...[-1, 0, 1].flatMap((door: number) =>
       ENDS.map((side): IBarRow => {
-        const at = { x: side * (HALF - 0.47), z: door * PITCH + LEAF + 0.16 };
+        const sideName: string = side > 0 ? "platform" : "far";
+        const outer = side > 0 ? "max" : "min";
+        const at = { x: -side * 0.47, z: door * PITCH + LEAF + 0.16 };
         return {
           id: `grab-rail-${door + 1}-${side}`,
           radius: POLE / 2,
-          from: { part: "cabin-floor", align: { y: "max" }, offset: at },
-          to: { part: "roof", align: { y: "min" }, offset: at },
+          from: {
+            part: `floor-edge-${sideName}`,
+            align: { x: outer, y: "max" },
+            offset: at,
+          },
+          to: {
+            part: "roof",
+            align: { x: outer, y: "min" },
+            offset: at,
+          },
           ...STEEL,
         };
       }),

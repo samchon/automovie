@@ -126,8 +126,9 @@ function declareTransitBus(
             id: `${door}Doorway`,
             kind: "aperture",
             at: {
-              part: null,
-              offset: { x: -bus.half, y: bus.floor, z },
+              part: "deck",
+              align: { y: "max" },
+              offset: { x: -bus.half, z },
               facing: { out: UP, along: { x: 0, y: 0, z: 1 } },
             },
             width: 2 * bus.leaf,
@@ -137,8 +138,9 @@ function declareTransitBus(
             id: `${door}Threshold`,
             kind: "surface",
             at: {
-              part: null,
-              offset: { x: -bus.half + 0.195, y: bus.floor, z },
+              part: "deck",
+              align: { y: "max" },
+              offset: { x: -bus.half + 0.195, z },
             },
             width: 0.39,
             depth: 2 * bus.leaf,
@@ -461,28 +463,28 @@ function doors(): IBoxRow[] {
       ] as const
     ).flatMap(([leaf, aft]): IBoxRow[] => [
       {
-        id: `${leaf}-panel`,
-        size: [0.035, panelHeight, bus.leaf],
+        id: `${leaf}-cap`,
+        size: [0.035, capHeight, bus.leaf],
         on: {
-          part: "deck",
-          align: { y: "max" },
-          offset: { x: -bus.half + bus.wall + 0.0175, z: aft },
+          part: "curb-header",
+          align: { x: "max", y: "min" },
+          offset: { x: 0.0175, z: aft },
         },
-        by: { x: "min", y: "min", z: "min" },
+        by: { x: "min", y: "max", z: "min" },
         ...BODY,
       },
       {
         id: `${leaf}-window`,
         size: [0.035, windowHeight, bus.leaf],
-        on: { part: `${leaf}-panel`, align: { y: "max" } },
-        by: { y: "min" },
+        on: { part: `${leaf}-cap`, align: { y: "min" } },
+        by: { y: "max" },
         ...GLASS,
       },
       {
-        id: `${leaf}-cap`,
-        size: [0.035, capHeight, bus.leaf],
-        on: { part: `${leaf}-window`, align: { y: "max" } },
-        by: { y: "min" },
+        id: `${leaf}-panel`,
+        size: [0.035, panelHeight, bus.leaf],
+        on: { part: `${leaf}-window`, align: { y: "min" } },
+        by: { y: "max" },
         ...BODY,
       },
     ]),
@@ -493,10 +495,7 @@ function doors(): IBoxRow[] {
 function seats(aisle: number): IBoxRow[] {
   const { seat }: typeof TRANSIT_BUS = TRANSIT_BUS;
   const cushionThickness: number = 0.06;
-  const edge: number = 0.5 * aisle;
-  const middle: number = edge + seat.width;
-  const windowInner: number = middle + 0.006;
-  const windowOuter: number = middle + seat.width - 0.006;
+  const middle: number = 0.5 * aisle + seat.width;
   return (
     [
       ["street", 1],
@@ -520,24 +519,24 @@ function seats(aisle: number): IBoxRow[] {
         // The window seat is a little narrower, clear of the wall.
         ...(
           [
-            [-side, edge, middle],
-            [side, windowInner, windowOuter],
+            [-side, seat.width, side > 0 ? "max" : "min", 0],
+            [side, seat.width - 0.012, side > 0 ? "min" : "max", side * 0.006],
           ] as const
-        ).flatMap(([place, inner, outer]): IBoxRow[] => [
+        ).flatMap(([place, width, edgeAlign, gap]): IBoxRow[] => [
           {
             id: `${row}-cushion-${place}`,
-            size: [outer - inner, cushionThickness, seat.depth],
+            size: [width, cushionThickness, seat.depth],
             on: {
               part: `${row}-support`,
               align: { y: "max" },
-              offset: { x: side * ((inner + outer) / 2 - middle) },
+              ...(gap === 0 ? {} : { offset: { x: gap } }),
             },
-            by: { y: "min" },
+            by: { x: edgeAlign, y: "min" },
             ...SEAT,
           },
           {
             id: `${row}-back-${place}`,
-            size: [outer - inner, seat.back, 0.07],
+            size: [width, seat.back, 0.07],
             on: {
               part: `${row}-cushion-${place}`,
               align: { y: "max", z: "min" },
@@ -582,20 +581,14 @@ function bars(): IBarRow[] {
           id: `hub-${axle}-${side}`,
           radius: 0.21,
           from: {
-            part: null,
-            offset: {
-              x: side * (bus.half - 0.04),
-              y: bus.radius,
-              z: bus[axle],
-            },
+            part: `tyre-${axle}-${side}`,
+            align: { y: "max" },
+            offset: { y: -0.01 },
           },
           to: {
-            part: null,
-            offset: {
-              x: side * (bus.half - 0.012),
-              y: bus.radius,
-              z: bus[axle],
-            },
+            part: `tyre-${axle}-${side}`,
+            align: { y: "max" },
+            offset: { y: 0.018 },
           },
           ...BODY,
         },

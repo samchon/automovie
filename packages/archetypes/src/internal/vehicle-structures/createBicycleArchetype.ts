@@ -209,17 +209,18 @@ function declareBicycle(
             type: "strut",
             radius: 0.01,
             from: {
-              part: null,
-              offset: {
-                x: sign * halfstance,
-                y: d.bottomBracket,
-              },
+              part: "seat-tube",
+              align: { y: "min" },
+              axes: "model",
+              offset: { x: sign * halfstance },
             },
             to: {
-              part: null,
+              part: "seat-tube",
+              align: { y: "min" },
+              axes: "model",
               offset: {
                 x: sign * halfstance,
-                y: (d.bottomBracket + sign * d.crank),
+                y: sign * d.crank,
               },
             },
           },
@@ -290,18 +291,14 @@ function declareBicycle(
         radius: d.crank,
         carries: ["crank-left", "crank-right"],
       },
-      ...cranks.map(({ side, sign, pedal }) => ({
+      ...cranks.map(({ side, pedal }) => ({
         id: pedal,
         kind: "pedal" as const,
-        at: {
-          part: `crank-${side}`,
-          align: { y: "max" as const },
-          offset: { x: (sign * BICYCLE_PEDAL.width) / 2 },
-          ...UPRIGHT,
-        },
+        at: { part: `pedal-${side}`, align: { y: "max" as const } },
         width: BICYCLE_PEDAL.width,
         depth: BICYCLE_PEDAL.depth,
         carries: [`pedal-${side}`],
+        rides: "crank" as const,
       })),
     ],
     sites: [
@@ -317,16 +314,17 @@ function declareBicycle(
       },
       ...(
         [
-          ["leftGrip", 1],
-          ["rightGrip", -1],
+          ["leftGrip", 1, "max"],
+          ["rightGrip", -1, "min"],
         ] as const
-      ).map(([grip, sign]) => ({
+      ).map(([grip, sign, end]) => ({
         id: grip,
         kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: "handlebar",
-          offset: { x: (sign * halfbar - 0.06 * sign) },
+          align: { y: end },
+          offset: { x: -0.06 * sign },
           ...UPRIGHT,
         },
         grip: "power" as const,

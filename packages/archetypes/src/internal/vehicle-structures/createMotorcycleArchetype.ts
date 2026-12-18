@@ -101,70 +101,31 @@ function declareMotorcycle(
   const kind: AutoMovieArchetypeMotorcycle.Kind = dimensions.choices.kind;
   const scooter: boolean = kind === "scooter";
   // The seat is behind the middle, and a scooter's floorboard ahead of it.
-  const seatStation: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: -0.175, powers: { wheelbase: 1 } }] },
-    { wheelbase: d.wheelbase },
-  );
-  const boardStation: number = AutoMovieCoreModelCompiler.derive(
-    { terms: [{ factor: 1, powers: { seat: 1 } }, { factor: 0.45 }] },
-    { seat: seatStation },
-  );
+  const seatStation: number = -0.175 * d.wheelbase;
+  const boardStation: number = seatStation + 0.45;
   // A motorcycle's body fills the frame between the wheels down to the rear
   // axle or the pegs' underside, so each peg's inner end stays on it. A
   // scooter's stops at the floorboard, so the space over the board is open.
-  const rear: number = AutoMovieCoreModelCompiler.derive(
-    {
-      terms: [{ factor: -0.05 }, { factor: -0.35, powers: { wheelbase: 1 } }],
-    },
-    { wheelbase: d.wheelbase },
-  );
+  const rear: number = -0.05 - 0.35 * d.wheelbase;
   const front: number = scooter
-    ? AutoMovieCoreModelCompiler.derive(
-        { terms: [{ factor: 1, powers: { board: 1 } }, { factor: -0.2 }] },
-        { board: boardStation },
-      )
-    : AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [
-            { factor: -0.05 },
-            { factor: 0.35, powers: { wheelbase: 1 } },
-          ],
-        },
-        { wheelbase: d.wheelbase },
-      );
+    ? boardStation - 0.2
+    : -0.05 + 0.35 * d.wheelbase;
   const under: number = scooter
-    ? AutoMovieCoreModelCompiler.derive(
-        { terms: [{ factor: 1, powers: { footrest: 1 } }, { factor: -0.03 }] },
-        { footrest: d.footrestHeight },
-      )
-    : AutoMovieCoreModelCompiler.derive(
-        {
-          terms: [{ factor: 0.5, powers: { wheel: 1 } }],
-          most: AutoMovieCoreModelCompiler.derive(
-            {
-              terms: [
-                { factor: 1, powers: { footrest: 1 } },
-                { factor: -2, powers: { peg: 1 } },
-              ],
-            },
-            { footrest: d.footrestHeight, peg: MOTORCYCLE_PEG },
-          ),
-        },
-        { wheel: d.wheelDiameter },
-      );
+    ? d.footrestHeight - 0.03
+    : Math.min(0.5 * d.wheelDiameter, d.footrestHeight - 2 * MOTORCYCLE_PEG);
   const sides = [
-    { side: "left", sign: 1 },
-    { side: "right", sign: -1 },
+    { side: "left", sign: 1, end: "max" },
+    { side: "right", sign: -1, end: "min" },
   ] as const;
 
   // The front axle's place, the handlebar's height and station and half-width,
   // and the pegs' height and station.
   const axle: number = 0.5 * d.wheelbase;
-  const handle: number = (d.seatHeight + 0.22);
-  const reach: number = (axle - 0.32);
+  const handle: number = d.seatHeight + 0.22;
+  const reach: number = axle - 0.32;
   const halfbar: number = 0.5 * d.width;
-  const pegHeight: number = (d.footrestHeight - MOTORCYCLE_PEG);
-  const pegStation: number = (seatStation + 0.05);
+  const pegHeight: number = d.footrestHeight - MOTORCYCLE_PEG;
+  const pegStation: number = seatStation + 0.05;
 
   const bars: IBarRow[] = [
     ...(
@@ -193,8 +154,8 @@ function declareMotorcycle(
       to: {
         part: null,
         offset: {
-          y: (d.seatHeight + MOTORCYCLE_FORK.rise),
-          z: (axle - MOTORCYCLE_FORK.back),
+          y: d.seatHeight + MOTORCYCLE_FORK.rise,
+          z: axle - MOTORCYCLE_FORK.back,
         },
       },
       color: "#8a8d91",
@@ -237,28 +198,7 @@ function declareMotorcycle(
     },
     {
       id: "body",
-      size: [
-        0.3,
-        AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { seat: 1 } },
-              { factor: -1, powers: { under: 1 } },
-              { factor: -0.06 },
-            ],
-          },
-          { seat: d.seatHeight, under },
-        ),
-        AutoMovieCoreModelCompiler.derive(
-          {
-            terms: [
-              { factor: 1, powers: { front: 1 } },
-              { factor: -1, powers: { rear: 1 } },
-            ],
-          },
-          { front, rear },
-        ),
-      ],
+      size: [0.3, d.seatHeight - under - 0.06, front - rear],
       on: { part: null, offset: { y: under, z: rear } },
       by: { y: "min", z: "min" },
       color: "#a33a2c",
@@ -278,20 +218,7 @@ function declareMotorcycle(
           // The front shield's thickness and height are picture only.
           {
             id: "shield",
-            size: [
-              0.4,
-              AutoMovieCoreModelCompiler.derive(
-                {
-                  terms: [
-                    { factor: 1, powers: { seat: 1 } },
-                    { factor: -1, powers: { under: 1 } },
-                    { factor: 0.1 },
-                  ],
-                },
-                { seat: d.seatHeight, under },
-              ),
-              0.04,
-            ],
+            size: [0.4, d.seatHeight - under + 0.1, 0.04],
             on: { part: "floorboard", align: { y: "min", z: "max" } },
             by: { y: "min" },
             color: "#a33a2c",
@@ -342,13 +269,14 @@ function declareMotorcycle(
           ? { left: "leftFloorboard", right: "rightFloorboard" }
           : { left: "leftFootrest", right: "rightFootrest" },
       },
-      ...sides.map(({ side, sign }) => ({
+      ...sides.map(({ side, sign, end }) => ({
         id: `${side}Grip` as const,
         kind: "handle" as const,
         symmetry: "round" as const,
         at: {
           part: "handlebar",
-          offset: { x: (sign * halfbar - 0.06 * sign) },
+          align: { y: end },
+          offset: { x: -0.06 * sign },
           ...UPRIGHT,
         },
         grip: "power" as const,

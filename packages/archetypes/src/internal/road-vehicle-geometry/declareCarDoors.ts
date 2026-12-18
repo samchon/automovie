@@ -328,20 +328,19 @@ function hinged(
 function sliding(l: ICarLayout): ICarGroup {
   const { half, top, at } = l;
   const kerb = l.side > 0 ? -1 : 1;
+  const outer = kerb > 0 ? "max" : "min";
+  const inner = kerb > 0 ? "min" : "max";
   const width: number = l.d.sideDoorWidth;
   const height: number = l.d.sideDoorHeight;
-  // An estimated 10 mm running clearance past the rear hub.
-  const outside: number = (half + CAR_RECIPE_HUB_PROJECTION + 0.01);
-  // Thin returns reach the leaf's inner plane and stay ahead of the rear tyre.
+  // Thin returns reach the leaf's inner plane, 10 mm clear of the rear hub.
   const trim: number = 0.01;
-  const depth: number = (outside - half);
-  const centre: number = ((kerb / 2) * half + (kerb / 2) * outside);
+  const depth: number = CAR_RECIPE_HUB_PROJECTION + 0.01;
   // A return at the opening's front edge, or at its rear edge `width` behind.
   const jamb = (id: string, edge: "min" | "max", z: number) => ({
     id,
     size: [depth, height, trim] as const,
-    on: shiftCarAnchor(at.pillar, { x: centre, z }),
-    by: { y: "min", z: edge } as const,
+    on: shiftCarAnchor(at.pillar, { x: kerb * half, z }),
+    by: { x: inner, y: "min", z: edge } as const,
     ...CAR_LOOKS.door,
   });
   return {
@@ -351,45 +350,29 @@ function sliding(l: ICarLayout): ICarGroup {
       {
         id: "sliding-sill",
         size: [depth, PANEL, width],
-        on: shiftCarAnchor(at.pillar, { x: centre }),
-        by: { y: "max", z: "max" },
+        on: shiftCarAnchor(at.pillar, { x: kerb * half }),
+        by: { x: inner, y: "max", z: "max" },
         ...CAR_LOOKS.door,
       },
       {
         id: "sliding-header",
-        size: [
-          CAR_RECIPE_VAN_WALL,
-          (top - l.floor - height),
-          width,
-        ],
-        on: shiftCarAnchor(at.pillar, {
-          x: (kerb * half - (kerb * CAR_RECIPE_VAN_WALL) / 2),
-          y: height,
-        }),
-        by: { y: "min", z: "max" },
+        size: [CAR_RECIPE_VAN_WALL, top - l.floor - height, width],
+        on: shiftCarAnchor(at.pillar, { x: kerb * half, y: height }),
+        by: { x: outer, y: "min", z: "max" },
         ...CAR_LOOKS.door,
       },
       {
         id: "sliding-track",
-        size: [
-          (depth + PANEL),
-          PANEL,
-          2 * width,
-        ],
-        on: shiftCarAnchor(at.pillar, {
-          x: (centre + (kerb * PANEL) / 2),
-          y: height,
-        }),
-        by: { y: "min", z: "max" },
+        size: [depth + PANEL, PANEL, 2 * width],
+        on: { part: "sliding-header", align: { x: outer, y: "min", z: "max" } },
+        by: { x: inner, y: "min", z: "max" },
         ...CAR_LOOKS.door,
       },
       {
         id: "door-sliding",
         size: [PANEL, height, width],
-        on: shiftCarAnchor(at.pillar, {
-          x: (kerb * outside + (kerb * PANEL) / 2),
-        }),
-        by: { y: "min", z: "max" },
+        on: { part: "sliding-sill", align: { x: outer, y: "max", z: "max" } },
+        by: { x: inner, y: "min", z: "max" },
         ...CAR_LOOKS.door,
       },
     ]),

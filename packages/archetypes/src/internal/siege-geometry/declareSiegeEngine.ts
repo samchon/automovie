@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
@@ -47,19 +46,8 @@ export function declareSiegeEngine(
   const iron: string = "#5a5a5a";
   const cord: string = "#645139";
   const hung: boolean = kind === "trebuchet";
-  /**
-   * A share of one dimension, moved by a fixed length or angle; `NaN` for a
-   * dimension the draw lacks, which the compiler then reports.
-   */
-  const linear = (value: number, factor: number, add: number): number =>
-    Number.isFinite(value)
-      ? AutoMovieCoreModelCompiler.derive(
-          { terms: [{ factor, powers: { value: 1 } }, { factor: add }] },
-          { value },
-        )
-      : Number.NaN;
   // Energy kept, the arm swings through straight up and as far again.
-  const reach: number = linear(cocked, 1, 180);
+  const reach: number = cocked + 180;
   const radius: number = SIEGE_ARM_ESTIMATES.arm[kind];
   const shaft: number = SIEGE_ARM_ESTIMATES.shaft[kind];
   // The cradle is as wide as the arm and a sixth of that thick.
@@ -68,18 +56,6 @@ export function declareSiegeEngine(
   const stock: number = pin.aperture / 2;
   const guide: number = pin.length + pin.pull;
   const rail: number = beam / 2 - stock;
-  const crank: number = linear(width, 0.5, post);
-  // Half the axle past the posts, and half the drum between them.
-  const span: number = linear(width, 0.5, post / 2);
-  const drum: number = linear(width, 0.5, -post / 2);
-  // Where the pin starts and ends, its guide's far end and the rail's.
-  const pinStart: number = linear(long, 1, -pin.length / 2);
-  const pinEnd: number = linear(long, 1, pin.length / 2);
-  const guideEnd: number = linear(long, 1, pin.pull + pin.length / 2);
-  const railEnd: number = linear(long, 0.5, pin.pull + pin.length / 2);
-  const crankTop: number = linear(winchRadius, 1, winch);
-  const gripEnd: number = linear(crank, 1, pin.length);
-  const pouchTop: number = linear(axle, 1, radius);
   const sides = [
     { side: "left", sign: 1, end: "max" },
     { side: "right", sign: -1, end: "min" },
@@ -128,11 +104,8 @@ export function declareSiegeEngine(
         shape: {
           type: "strut",
           radius: shaft,
-          from: {
-            part: null,
-            offset: { x: -span, y: axle },
-          },
-          to: { part: null, offset: { x: span, y: axle } },
+          from: { part: "post-right", align: { x: "min", y: "max" } },
+          to: { part: "post-left", align: { x: "max", y: "max" } },
         },
       },
       ...(hung
@@ -195,10 +168,72 @@ export function declareSiegeEngine(
         shape: {
           type: "strut",
           radius: stock,
-          from: { part: null, offset: { x: -beam / 2, y: beam, z: long } },
-          to: { part: null, offset: { x: beam / 2, y: beam, z: long } },
+          from: {
+            part: "base",
+            align: { y: "max" },
+            offset: { x: -beam / 2, z: long },
+          },
+          to: {
+            part: "base",
+            align: { y: "max" },
+            offset: { x: beam / 2, z: long },
+          },
         },
       },
+      {
+        id: "release-pin",
+        color: iron,
+        shape: {
+          type: "strut",
+          radius: stock,
+          from: {
+            part: "release-carriage",
+            axes: "model",
+            offset: { z: -pin.length / 2 },
+          },
+          to: {
+            part: "release-carriage",
+            axes: "model",
+            offset: { z: pin.length / 2 },
+          },
+        },
+      },
+      {
+        id: "release-link",
+        color: iron,
+        shape: {
+          type: "strut",
+          radius: stock,
+          from: { part: "release-carriage", axes: "model" },
+          // The long end where the cocked arm is caught.
+          to: {
+            part: null,
+            offset: { y: axle },
+            turn: { x: cocked },
+            reach: { z: long },
+          },
+        },
+      },
+      ...sides.map(
+        ({ sign, end }): IAutoMovieModelElement => ({
+          id: `release-guide-${sign}`,
+          color: iron,
+          shape: {
+            type: "strut",
+            radius: stock,
+            from: {
+              part: `release-bed-${sign}`,
+              align: { x: end, y: "max", z: "min" },
+              offset: { x: -sign * stock, y: stock },
+            },
+            to: {
+              part: `release-bed-${sign}`,
+              align: { x: end, y: "max", z: "max" },
+              offset: { x: -sign * stock, y: stock },
+            },
+          },
+        }),
+      ),
       ...sides.map(
         ({ side, sign }): IAutoMovieModelElement => ({
           id: `release-rail-${side}`,
@@ -212,12 +247,10 @@ export function declareSiegeEngine(
               offset: { x: (sign * beam) / 2 },
             },
             to: {
-              part: "base",
-              align: { z: "max" },
-              offset: {
-                x: (sign * beam) / 2,
-                z: railEnd,
-              },
+              part: `release-guide-${sign}`,
+              align: { y: "max" },
+              axes: "model",
+              offset: { x: -sign * stock, y: -beam / 2 },
             },
           },
         }),
@@ -233,68 +266,21 @@ export function declareSiegeEngine(
         },
       },
       {
-        id: "release-pin",
-        color: iron,
-        shape: {
-          type: "strut",
-          radius: stock,
-          from: {
-            part: null,
-            offset: { y: beam, z: pinStart },
-          },
-          to: { part: null, offset: { y: beam, z: pinEnd } },
-        },
-      },
-      {
-        id: "release-link",
-        color: iron,
-        shape: {
-          type: "strut",
-          radius: stock,
-          from: { part: null, offset: { y: beam, z: long } },
-          // The long end where the cocked arm is caught.
-          to: {
-            part: null,
-            offset: { y: axle },
-            turn: { x: cocked },
-            reach: { z: long },
-          },
-        },
-      },
-      ...sides.map(
-        ({ sign }): IAutoMovieModelElement => ({
-          id: `release-guide-${sign}`,
-          color: iron,
-          shape: {
-            type: "strut",
-            radius: stock,
-            from: {
-              part: null,
-              offset: {
-                x: sign * (beam / 2 + stock),
-                y: beam,
-                z: pinStart,
-              },
-            },
-            to: {
-              part: null,
-              offset: {
-                x: sign * (beam / 2 + stock),
-                y: beam,
-                z: guideEnd,
-              },
-            },
-          },
-        }),
-      ),
-      {
         id: "winch-shaft",
         color: iron,
         shape: {
           type: "strut",
           radius: stock,
-          from: { part: null, offset: { x: -crank, y: winch } },
-          to: { part: null, offset: { x: crank, y: winch } },
+          from: {
+            part: "post-right",
+            align: { x: "min", y: "min" },
+            offset: { x: -post / 2, y: winch },
+          },
+          to: {
+            part: "post-left",
+            align: { x: "max", y: "min" },
+            offset: { x: post / 2, y: winch },
+          },
         },
       },
       {
@@ -303,8 +289,16 @@ export function declareSiegeEngine(
         shape: {
           type: "strut",
           radius: beam / 2,
-          from: { part: null, offset: { x: -drum, y: winch } },
-          to: { part: null, offset: { x: drum, y: winch } },
+          from: {
+            part: "post-right",
+            align: { x: "max", y: "min" },
+            offset: { y: winch },
+          },
+          to: {
+            part: "post-left",
+            align: { x: "min", y: "min" },
+            offset: { y: winch },
+          },
         },
       },
       {
@@ -313,8 +307,13 @@ export function declareSiegeEngine(
         shape: {
           type: "strut",
           radius: stock,
-          from: { part: null, offset: { x: crank, y: winch } },
-          to: { part: null, offset: { x: crank, y: crankTop } },
+          from: { part: "winch-shaft", align: { y: "max" } },
+          to: {
+            part: "winch-shaft",
+            align: { y: "max" },
+            axes: "model",
+            offset: { y: winchRadius },
+          },
         },
       },
       {
@@ -323,8 +322,13 @@ export function declareSiegeEngine(
         shape: {
           type: "strut",
           radius: stock,
-          from: { part: null, offset: { x: crank, y: crankTop } },
-          to: { part: null, offset: { x: gripEnd, y: crankTop } },
+          from: { part: "winch-crank", align: { y: "max" } },
+          to: {
+            part: "winch-crank",
+            align: { y: "max" },
+            axes: "model",
+            offset: { x: pin.length },
+          },
         },
       },
     ],
@@ -342,13 +346,18 @@ export function declareSiegeEngine(
       ...(hung
         ? ([
             {
-              parent: { part: null, offset: { y: axle, z: -short } },
+              parent: { part: "arm", align: { y: "min" }, axes: "model" },
               child: { part: "counterweight", align: { y: "max" } },
             },
           ] satisfies IAutoMovieModelConnection[])
         : []),
       {
-        parent: { part: null, offset: { y: pouchTop, z: long } },
+        parent: {
+          part: "arm",
+          align: { y: "max" },
+          axes: "model",
+          offset: { y: radius },
+        },
         child: { part: "pouch", align: { y: "max" } },
       },
       ...sides.map(
@@ -364,8 +373,10 @@ export function declareSiegeEngine(
       // The carriage slides on the beds, whose open middle clears the drawbar.
       {
         parent: {
-          part: null,
-          offset: { x: stock, y: beam - stock, z: pinStart },
+          part: "release-pin",
+          align: { y: "min" },
+          axes: "model",
+          offset: { x: stock, y: -stock },
         },
         child: {
           part: "release-bed-1",
@@ -374,8 +385,10 @@ export function declareSiegeEngine(
       },
       {
         parent: {
-          part: null,
-          offset: { x: -stock, y: beam - stock, z: pinStart },
+          part: "release-pin",
+          align: { y: "min" },
+          axes: "model",
+          offset: { x: -stock, y: -stock },
         },
         child: {
           part: "release-bed--1",
@@ -430,8 +443,8 @@ export function declareSiegeEngine(
         id: "pin",
         kind: "slider",
         at: {
-          part: null,
-          offset: { y: beam, z: long },
+          part: "release-carriage",
+          axes: "model",
           facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } },
         },
         grip: "power",
@@ -439,18 +452,21 @@ export function declareSiegeEngine(
         length: pin.length,
         travel: pin.pull,
         carries: ["release-pin", "release-link", "release-carriage"],
+        rides: null,
       },
       {
         id: "winch",
         kind: "crank",
         at: {
-          part: null,
-          offset: { x: crank, y: winch },
+          part: "winch-shaft",
+          align: { y: "max" },
+          axes: "model",
           facing: { out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 } },
         },
         radius: winchRadius,
         follows: { type: "ratio", id: "arm", ratio: -winchRatio },
         carries: ["winch-shaft", "winch-drum", "winch-crank", "winch-grip"],
+        rides: null,
       },
     ],
     sites: [

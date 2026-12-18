@@ -1,4 +1,3 @@
-import { AutoMovieCoreModelCompiler } from "@automovie/core";
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -20,18 +19,9 @@ export function vehicleCarArchetype(
     type: "ackermann",
     wheelbase: car.dimensions.wheelbase!,
     // Between the compiled front steering pivots, the left one on `+X`.
-    track: AutoMovieCoreModelCompiler.derive(
-      {
-        terms: [
-          { factor: 1, powers: { left: 1 } },
-          { factor: -1, powers: { right: 1 } },
-        ],
-      },
-      {
-        left: car.affordance("frontLeftWheel").frame.translation.x,
-        right: car.affordance("frontRightWheel").frame.translation.x,
-      },
-    ),
+    track:
+      car.affordance("frontLeftWheel").frame.translation.x -
+      car.affordance("frontRightWheel").frame.translation.x,
     rear: 0.5 * car.dimensions.wheelbase!,
     column: "wheel",
     ratio: car.dimensions.steeringRatio!,

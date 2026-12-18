@@ -73,7 +73,6 @@ function declareSpacecraft(
     >;
   // The nose tapers over the front 30 percent to 60 percent of the width.
   const cabin: number = 0.7 * length;
-  const shoulder: number = 0.2 * length;
   const noseWidth: number = 0.6 * width;
   const sill: number = 0.48 * cabinHeight;
   const windscreen: number = 0.36 * cabinHeight;
@@ -202,12 +201,9 @@ function declareSpacecraft(
       id: "seat-pan",
       size: [SEAT.width, SPACECRAFT_PANEL, SEAT.depth],
       on: {
-        part: null,
-        offset: {
-          x: station,
-          y: SEAT.height,
-          z: (shoulder - 0.64),
-        },
+        part: "cabin-deck",
+        align: { y: "max", z: "max" },
+        offset: { x: station, y: SEAT.height, z: -0.64 },
       },
       by: { y: "max", z: "max" },
       color: GLAZING,
@@ -230,12 +226,9 @@ function declareSpacecraft(
       id: "console-top",
       size: [CONSOLE.width, SPACECRAFT_PANEL, CONSOLE.depth],
       on: {
-        part: null,
-        offset: {
-          x: station,
-          y: CONSOLE.height,
-          z: (shoulder + 0.02),
-        },
+        part: "cabin-deck",
+        align: { y: "max", z: "max" },
+        offset: { x: station, y: CONSOLE.height, z: 0.02 },
       },
       by: { y: "max" },
       color: GLAZING,
@@ -349,7 +342,7 @@ function declareSpacecraft(
     connections: [
       ...placed.connections,
       ...nose.map(({ id: panel }) => ({
-        parent: { part: null, offset: { z: shoulder } },
+        parent: { part: "cabin-deck", align: { y: "max" as const, z: "max" as const } },
         child: { part: panel },
       })),
     ],

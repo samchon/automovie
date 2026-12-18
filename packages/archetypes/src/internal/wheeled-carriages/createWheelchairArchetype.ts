@@ -179,10 +179,7 @@ function declareWheelchair(
       {
         id: `spoke-${side}`,
         size: [0.006, 1.8 * wheel, 0.02],
-        on: {
-          part: null,
-          offset: { x: across(sign, 0.015), y: wheel },
-        },
+        on: { part: `wheel-${side}`, axes: "model" },
         color: FRAME,
       },
     ]),
