@@ -82,23 +82,13 @@ const CONSUMERS: Readonly<
 > = {
   AutoMovieArchetypeSwing: (family, model) =>
     (family as { seat: (swing: AutoMovieArchetype) => unknown }).seat(model),
-  // An equid's stride tempo shapes no part: the model records it for the gait.
-  ...Object.fromEntries(
-    ["Horse", "Pony", "Mule", "Donkey"].map((name: string) => [
-      `AutoMovieArchetype${name}`,
-      (_family: unknown, model: AutoMovieArchetype): unknown =>
-        (model.dimensions as Readonly<Record<string, number>>).tempo,
-    ]),
-  ),
-  AutoMovieArchetypeDoor: (family, model) => {
-    // A sliding door has no hinge to resist: the model only records its
-    // reference opening force.
-    if (model.affordances.some(({ id }) => id === "slide"))
-      return model.dimensions.force;
-    return (
-      family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
-    ).hingeResistance(model);
-  },
+  // A sliding door has no hinge to resist, so nothing here consumes its force.
+  AutoMovieArchetypeDoor: (family, model) =>
+    model.affordances.some(({ id }) => id === "slide")
+      ? undefined
+      : (
+          family as { hingeResistance: (door: AutoMovieArchetype) => unknown }
+        ).hingeResistance(model),
 };
 
 /**
